@@ -49,13 +49,49 @@ use std::cell::{
 };
 use std::rc::Rc;
 
+/// The recorded clone's parent pinning it under the pool.
+const PARENT: &str = "tank/wt";
+/// The name a cloned child answers after a rename.
+const RENAMED: &str = "tank/wt/renamed-clone";
+/// A GUID that is not the plan's clone GUID.
+const ANOTHER_GUID: u64 = CLONE_GUID + 1;
+
+/// One dataset identity reply carrying `guid`.
+fn identity_of(guid: u64) -> DatasetIdentity {
+    return DatasetIdentity {
+        stats: the_stats(guid, false, CLONE_CREATETXG, 0, ""),
+        properties: NvList::new(),
+    };
+}
+
+/// The pool's answer when a dataset name is absent.
+fn no_such_dataset() -> ReadFailure {
+    return ReadFailure {
+        said: String::from("no such dataset"),
+        errno: Some(libc::ENOENT),
+    };
+}
+
+/// The renamed child the pinned parent lists.
+fn listed_renamed_child() -> ListedChild {
+    return ListedChild {
+        name: String::from(RENAMED),
+        identity: None,
+        cursor: 1,
+    };
+}
+
 /// The fake device writes every snapshot request's names and the head destroy to this log.
 struct FakeDevice {
     /// Every snapshot name and creation transaction group the clone lists.
     listed: Vec<(String, u64)>,
+    /// Every name whose snapshots were listed.
+    listed_for: RefCell<Vec<String>>,
     /// The snapshot destroy requests,
     /// in order.
     destroyed_snaps: RefCell<Vec<Vec<String>>>,
+    /// Every head name whose destroy was sent.
+    destroyed_heads: Rc<RefCell<Vec<String>>>,
     /// The order of snapshot and head requests for one arm.
     events: RefCell<Vec<String>>,
     /// Whether the head destroy was sent.
@@ -82,16 +118,18 @@ impl SnapshotDestroyDevice for FakeDevice {
 impl OwedCloneDevice for FakeDevice {
     fn listed_snapshots(
         &self,
-        _clone: &str,
+        clone: &str,
     ) -> Result<Vec<(String, u64)>, DeviceError> {
+        self.listed_for.borrow_mut().push(String::from(clone));
         return Ok(self.listed.clone());
     }
 
     fn destroy(
         &self,
-        _name: &str,
+        name: &str,
         _defer: bool,
     ) -> Result<(), DeviceError> {
+        self.destroyed_heads.borrow_mut().push(String::from(name));
         self.head_destroyed.set(true);
         self.events.borrow_mut().push(String::from("head"));
         return Ok(());
@@ -145,7 +183,9 @@ fn an_owed_clone_destroys_its_current_own_snapshots_not_the_plans_rotated_names(
             (later.clone(), CLONE_CREATETXG + 2),
             (after.clone(), CLONE_CREATETXG + 1),
         ],
+        listed_for: RefCell::new(Vec::new()),
         destroyed_snaps: RefCell::new(Vec::new()),
+        destroyed_heads: Rc::new(RefCell::new(Vec::new())),
         events: RefCell::new(Vec::new()),
         head_destroyed: Rc::clone(&head_destroyed),
     };
@@ -208,7 +248,9 @@ fn an_owed_clone_splits_snapshot_destroys_by_the_request_budget() {
     let head_destroyed: Rc<Cell<bool>> = Rc::new(Cell::new(false));
     let device: FakeDevice = FakeDevice {
         listed,
+        listed_for: RefCell::new(Vec::new()),
         destroyed_snaps: RefCell::new(Vec::new()),
+        destroyed_heads: Rc::new(RefCell::new(Vec::new())),
         events: RefCell::new(Vec::new()),
         head_destroyed: Rc::clone(&head_destroyed),
     };
@@ -266,7 +308,9 @@ fn a_refused_absence_proof_reports_the_pools_own_reason() {
     let head_destroyed: Rc<Cell<bool>> = Rc::new(Cell::new(false));
     let device: FakeDevice = FakeDevice {
         listed: Vec::new(),
+        listed_for: RefCell::new(Vec::new()),
         destroyed_snaps: RefCell::new(Vec::new()),
+        destroyed_heads: Rc::new(RefCell::new(Vec::new())),
         events: RefCell::new(Vec::new()),
         head_destroyed: Rc::clone(&head_destroyed),
     };
@@ -292,4 +336,324 @@ fn a_refused_absence_proof_reports_the_pools_own_reason() {
         !head_destroyed.get(),
         "no destroy is sent on a refused proof"
     );
+}
+
+/// What one owed destruction came to, as words a failed assertion prints.
+fn said_of(outcome: OwedDestruction) -> String {
+    return match outcome {
+        OwedDestruction::Refused {
+            said,
+        } => said,
+        OwedDestruction::StillBusy => String::from("still busy"),
+        OwedDestruction::Destroyed {
+            ..
+        } => String::from("destroyed"),
+    };
+}
+
+/// What one owed destruction call came to, as words a failed assertion prints.
+fn outcome_words(outcome: Result<(), OwedDestruction>) -> String {
+    return match outcome {
+        Ok(()) => String::from("destroyed"),
+        Err(refusal) => said_of(refusal),
+    };
+}
+
+/// One device that records listing and head names through shared state a probe can read.
+fn a_recording_device(
+    listed: Vec<(String, u64)>,
+    head_destroyed: Rc<Cell<bool>>,
+    destroyed_heads: Rc<RefCell<Vec<String>>>,
+) -> FakeDevice {
+    return FakeDevice {
+        listed,
+        listed_for: RefCell::new(Vec::new()),
+        destroyed_snaps: RefCell::new(Vec::new()),
+        destroyed_heads,
+        events: RefCell::new(Vec::new()),
+        head_destroyed,
+    };
+}
+
+/// A probe that has the recorded name absent and the clone under a renamed child.
+struct RenamedProbe {
+    /// The head names already destroyed.
+    destroyed_heads: Rc<RefCell<Vec<String>>>,
+}
+
+impl RenamedProbe {
+    /// Whether the renamed clone still answers.
+    fn the_clone_is_there(&self) -> bool {
+        return !self
+            .destroyed_heads
+            .borrow()
+            .iter()
+            .any(|name| return name == RENAMED);
+    }
+}
+
+impl DatasetReader for RenamedProbe {
+    fn identity(
+        &self,
+        dataset: &str,
+    ) -> Result<DatasetIdentity, ReadFailure> {
+        if dataset == POOL || dataset == PARENT {
+            return Ok(identity_of(CLONE_GUID));
+        }
+        if dataset == RENAMED && self.the_clone_is_there() {
+            return Ok(identity_of(CLONE_GUID));
+        }
+        return Err(no_such_dataset());
+    }
+
+    fn next_child(
+        &self,
+        parent: &str,
+        cursor: u64,
+    ) -> Result<Option<ListedChild>, String> {
+        if parent == PARENT && cursor == 0 && self.the_clone_is_there() {
+            return Ok(Some(listed_renamed_child()));
+        }
+        return Ok(None);
+    }
+}
+
+/// A probe whose renamed child answers the plan's GUID until one read, then another GUID.
+struct ANameThatChanges {
+    /// How many reads of the renamed name happened.
+    reads: Cell<usize>,
+    /// The read number at which the name answers another GUID.
+    changes_from: usize,
+}
+
+impl ANameThatChanges {
+    /// The probe answers the plan's GUID before `changes_from` and another GUID after.
+    fn changing_from(changes_from: usize) -> ANameThatChanges {
+        return ANameThatChanges {
+            reads: Cell::new(0),
+            changes_from,
+        };
+    }
+}
+
+impl DatasetReader for ANameThatChanges {
+    fn identity(
+        &self,
+        dataset: &str,
+    ) -> Result<DatasetIdentity, ReadFailure> {
+        if dataset == POOL || dataset == PARENT {
+            return Ok(identity_of(CLONE_GUID));
+        }
+        if dataset == RENAMED {
+            let read: usize = self.reads.get() + 1;
+            self.reads.set(read);
+            if read >= self.changes_from {
+                return Ok(identity_of(ANOTHER_GUID));
+            }
+            return Ok(identity_of(CLONE_GUID));
+        }
+        return Err(no_such_dataset());
+    }
+
+    fn next_child(
+        &self,
+        parent: &str,
+        cursor: u64,
+    ) -> Result<Option<ListedChild>, String> {
+        if parent == PARENT && cursor == 0 {
+            return Ok(Some(listed_renamed_child()));
+        }
+        return Ok(None);
+    }
+}
+
+/// A probe whose recorded name now answers another dataset's GUID.
+struct ReusedNameProbe;
+
+impl DatasetReader for ReusedNameProbe {
+    fn identity(
+        &self,
+        dataset: &str,
+    ) -> Result<DatasetIdentity, ReadFailure> {
+        if dataset == POOL || dataset == PARENT {
+            return Ok(identity_of(CLONE_GUID));
+        }
+        if dataset == CLONE {
+            return Ok(identity_of(ANOTHER_GUID));
+        }
+        return Err(no_such_dataset());
+    }
+
+    fn next_child(
+        &self,
+        _parent: &str,
+        _cursor: u64,
+    ) -> Result<Option<ListedChild>, String> {
+        return Ok(None);
+    }
+}
+
+#[test]
+fn a_renamed_clone_is_listed_and_destroyed_by_the_name_that_carries_its_guid() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("destroying-owed-clone-renamed");
+    let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
+    let head_destroyed: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let destroyed_heads: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
+    let own: String = format!("{RENAMED}@autosnap-after");
+    let device: FakeDevice = a_recording_device(
+        vec![(own.clone(), CLONE_CREATETXG + 1)],
+        Rc::clone(&head_destroyed),
+        Rc::clone(&destroyed_heads),
+    );
+    let probe: RenamedProbe = RenamedProbe {
+        destroyed_heads: Rc::clone(&destroyed_heads),
+    };
+    let outcome = destroy_an_owed_clone_with(&device, &probe, &plan);
+    if let Err(refusal) = outcome {
+        panic!("the renamed clone is destroyed: {}", said_of(refusal));
+    }
+    assert_eq!(
+        device.listed_for.borrow().as_slice(),
+        &[String::from(RENAMED)],
+        "the snapshots are listed under the name that carries the plan's GUID"
+    );
+    assert_eq!(
+        device.destroyed_snaps.borrow().as_slice(),
+        &[vec![own]],
+        "the live own snapshot of the renamed clone is destroyed"
+    );
+    assert_eq!(
+        destroyed_heads.borrow().as_slice(),
+        &[String::from(RENAMED)],
+        "the head is destroyed under the name that carries the plan's GUID"
+    );
+    assert!(head_destroyed.get(), "the head destroy was sent");
+}
+
+#[test]
+fn a_name_that_changes_before_snapshots_are_listed_is_refused_with_both_names_and_guids() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("destroying-owed-clone-changed-before-list");
+    let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
+    let head_destroyed: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let destroyed_heads: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
+    let device: FakeDevice = a_recording_device(
+        Vec::new(),
+        Rc::clone(&head_destroyed),
+        Rc::clone(&destroyed_heads),
+    );
+    let probe: ANameThatChanges = ANameThatChanges::changing_from(2);
+    let said: String = match destroy_an_owed_clone_with(&device, &probe, &plan) {
+        Err(OwedDestruction::Refused {
+            said,
+        }) => said,
+        other => panic!("the changed name is refused: {}", outcome_words(other)),
+    };
+    assert!(said.contains(CLONE), "the refusal names the plan's recorded name: {said}");
+    assert!(said.contains(RENAMED), "the refusal names the acted name: {said}");
+    assert!(
+        said.contains(CLONE_GUID.to_string().as_str()),
+        "the refusal names the plan's GUID: {said}"
+    );
+    assert!(
+        said.contains(ANOTHER_GUID.to_string().as_str()),
+        "the refusal names the live GUID: {said}"
+    );
+    assert!(device.listed_for.borrow().is_empty(), "no snapshots are listed");
+    assert!(device.destroyed_snaps.borrow().is_empty(), "no snapshot is destroyed");
+    assert!(destroyed_heads.borrow().is_empty(), "no head is destroyed");
+}
+
+#[test]
+fn a_name_that_changes_before_the_head_destroy_is_refused_with_both_names_and_guids() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("destroying-owed-clone-changed-before-head");
+    let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
+    let head_destroyed: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let destroyed_heads: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
+    let own: String = format!("{RENAMED}@autosnap-after");
+    let device: FakeDevice = a_recording_device(
+        vec![(own.clone(), CLONE_CREATETXG + 1)],
+        Rc::clone(&head_destroyed),
+        Rc::clone(&destroyed_heads),
+    );
+    let probe: ANameThatChanges = ANameThatChanges::changing_from(4);
+    let said: String = match destroy_an_owed_clone_with(&device, &probe, &plan) {
+        Err(OwedDestruction::Refused {
+            said,
+        }) => said,
+        other => panic!("the changed name is refused: {}", outcome_words(other)),
+    };
+    assert!(said.contains(CLONE), "the refusal names the plan's recorded name: {said}");
+    assert!(said.contains(RENAMED), "the refusal names the acted name: {said}");
+    assert!(said.contains(CLONE_GUID.to_string().as_str()), "the plan's GUID is named: {said}");
+    assert!(said.contains(ANOTHER_GUID.to_string().as_str()), "the live GUID is named: {said}");
+    assert_eq!(device.destroyed_snaps.borrow().as_slice(), &[vec![own]], "the first snapshot chunk went");
+    assert!(destroyed_heads.borrow().is_empty(), "the head is not destroyed");
+}
+
+#[test]
+fn a_name_that_changes_between_snapshot_requests_is_refused_before_the_next_request() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("destroying-owed-clone-changed-between-chunks");
+    let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
+    let budget = the_removals_request_budget();
+    let sample: String = format!("{RENAMED}@autosnap-0000");
+    let another: String = format!("{RENAMED}@autosnap-0001");
+    let one_bytes: usize = encoded_request_bytes(POOL, std::slice::from_ref(&sample)).expect("one name encodes");
+    let two_bytes: usize = encoded_request_bytes(POOL, &[sample, another]).expect("two names encode");
+    let per_name_bytes: usize = two_bytes - one_bytes;
+    let count: usize = (budget.input_bytes() * 2) / per_name_bytes + 2;
+    let mut listed: Vec<(String, u64)> = Vec::new();
+    for index in 0..count {
+        listed.push((format!("{RENAMED}@autosnap-{index:04}"), CLONE_CREATETXG + 1));
+    }
+    let names: Vec<String> = listed.iter().map(|(name, _)| return name.clone()).collect();
+    let expected = plan_requests(POOL, names.as_slice(), budget).expect("the split plans");
+    assert!(expected.chunks().len() > 1, "the control's set needs more than one request");
+    let head_destroyed: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let destroyed_heads: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
+    let device: FakeDevice = a_recording_device(
+        listed,
+        Rc::clone(&head_destroyed),
+        Rc::clone(&destroyed_heads),
+    );
+    let probe: ANameThatChanges = ANameThatChanges::changing_from(4);
+    let said: String = match destroy_an_owed_clone_with(&device, &probe, &plan) {
+        Err(OwedDestruction::Refused {
+            said,
+        }) => said,
+        other => panic!("the changed name is refused: {}", outcome_words(other)),
+    };
+    assert!(said.contains(CLONE), "the refusal names the plan's recorded name: {said}");
+    assert!(said.contains(RENAMED), "the refusal names the acted name: {said}");
+    assert_eq!(
+        device.destroyed_snaps.borrow().as_slice(),
+        &expected.chunks()[..1],
+        "only the first snapshot chunk went before the next GUID check refused"
+    );
+    assert!(destroyed_heads.borrow().is_empty(), "no head is destroyed");
+}
+
+#[test]
+fn a_reused_name_refuses_with_both_guids() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("destroying-owed-clone-reused-name");
+    let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
+    let head_destroyed: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let destroyed_heads: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
+    let device: FakeDevice = a_recording_device(
+        Vec::new(),
+        Rc::clone(&head_destroyed),
+        Rc::clone(&destroyed_heads),
+    );
+    let probe: ReusedNameProbe = ReusedNameProbe;
+    let said: String = match destroy_an_owed_clone_with(&device, &probe, &plan) {
+        Err(OwedDestruction::Refused {
+            said,
+        }) => said,
+        other => panic!("the reused name is refused: {}", outcome_words(other)),
+    };
+    assert!(said.contains(CLONE), "the refusal names the cloned dataset: {said}");
+    assert!(said.contains(CLONE_GUID.to_string().as_str()), "the plan's GUID is named: {said}");
+    assert!(said.contains(ANOTHER_GUID.to_string().as_str()), "the live GUID is named: {said}");
+    assert!(device.listed_for.borrow().is_empty(), "no snapshots are listed");
+    assert!(device.destroyed_snaps.borrow().is_empty(), "no snapshot is destroyed");
+    assert!(destroyed_heads.borrow().is_empty(), "no head is destroyed");
 }
