@@ -178,12 +178,12 @@
       "version": "26.15.1",
       "route": "archive",
       "bins": [
-        "node",
-        "npm",
-        "npx"
+        "node"
       ],
       "env": {},
-      "options": {},
+      "options": {
+        "systemPackage": "nodejs"
+      },
       "artifacts": {
         "linux-arm64": {
           "url": "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-arm64.tar.gz",
@@ -1693,5 +1693,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:77dd1b7a2a917060127120ef0e20d9d822086594e913d97601c4c35dbe74cef6"
+  "digest": "sha256:b7692fbebf01684b2d64577870f8673707ad61ff20ce01b1bd90eb2b44a22019"
 }
