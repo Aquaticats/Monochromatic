@@ -15,7 +15,7 @@ Each choice it rests on is the owner's and is quoted in
 everything else this page adds starts with "Proposal".
 Nothing is built.
 Left to do:
-four prototypes the reviews asked for,
+three prototypes the reviews asked for,
 named in section `Not decided`,
 and the owner's acceptance.
 
@@ -577,12 +577,17 @@ which does not meet "displayed async vs each other" for a person who is not typi
 That requirement,
 with the owner's "It's fine if the display is very broken",
 leaves the writer.
-Its key handler for Enter,
-ending the worker before the line is accepted,
-is being shown;
-without it,
-a result during a command's output overwrote a row of it.
-Evidence so far:
+A key handler for Enter ended the writer and its whole process group before `AcceptLine()`,
+in about 31 ms,
+and no process of the writer's was left;
+a command that printed for a second kept every output row,
+where without the handler a result had overwritten one.
+At the first Enter of a command of several lines the handler ends the writer too,
+so results due while the rest is typed are not painted.
+Ctrl+C at the prompt runs no Enter handler,
+and the writer went on painting the new prompt drawn under the old one.
+At clear screen the `prompt` function read the results so far and showed them.
+Evidence:
 [the PowerShell on Linux record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompt-in-powershell-on-linux-2026-12-20.md),
 its cases with a direct writer.
 
@@ -701,13 +706,11 @@ Before it is trusted on the owner's machine it is run by hand in OdyTTY.
 
 ## Not decided
 
-- Four prototypes are running,
+- Three prototypes are running,
   and their results change sections `zsh`,
-  `fish`,
-  `PowerShell on Windows` and `PowerShell on Linux`:
+  `fish` and `PowerShell on Windows`:
   `before-enter` beside the zsh and fish repaints,
-  a worker outside PowerShell on Windows that paints and ends at Enter,
-  and the PowerShell on Linux writer ended at Enter.
+  and a worker outside PowerShell on Windows that paints and ends at Enter.
 - Every paragraph marked "Proposal".
 - Colours,
   symbols,
