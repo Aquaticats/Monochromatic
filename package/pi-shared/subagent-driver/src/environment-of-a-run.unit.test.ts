@@ -297,7 +297,7 @@ await describe({
              */
             const run = runAProgramOfTheRun({
               environment: built.environment,
-              wordsOfTheCall: ['--user', '--scope', '--', 'true',],
+              wordsOfTheCall: ['--user', '--scope', '--property=RuntimeMaxSec=60', '--property=MemoryMax=64M', '--property=CPUQuota=10%', '--property=TasksMax=16', '--', 'true',],
             },);
             // The tool this test writes ends with 0, which is the status the stand-in hands back untouched.
             expect(run.printed,).toContain('status 0',);

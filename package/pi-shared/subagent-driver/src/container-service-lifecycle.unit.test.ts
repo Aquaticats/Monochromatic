@@ -18,10 +18,23 @@ import {
   CONTAINER_SERVICE_LABEL,
   CONTAINER_SERVICE_SECONDS,
   KILL_MODE_OF_A_CONTAINER_SERVICE,
+  LAUNCH_UNIT_CPU_PERCENT,
+  LAUNCH_UNIT_MEMORY,
+  LAUNCH_UNIT_TASK_COUNT,
   containerCleanupCommandLineOf,
   containerServicePropertiesOf,
   systemdCommandWordOf,
 } from '../dist/final/node/index.mjs';
+
+/**
+ The cap words every container service carries beside its bound, which the guard of a run requires of every unit it lets start.
+ */
+const CAP_WORDS: readonly string[] = [
+  `--property=MemoryMax=${LAUNCH_UNIT_MEMORY}`,
+  `--property=MemorySwapMax=${LAUNCH_UNIT_MEMORY}`,
+  `--property=CPUQuota=${String(LAUNCH_UNIT_CPU_PERCENT,)}%`,
+  `--property=TasksMax=${String(LAUNCH_UNIT_TASK_COUNT,)}`,
+];
 
 /**
  The owning unit one service property test binds to.
@@ -132,6 +145,7 @@ await describe({
               runsAContainer: true,
             },),).toStrictEqual([
               `--property=RuntimeMaxSec=${String(CONTAINER_SERVICE_SECONDS,)}`,
+              ...CAP_WORDS,
               '--property=Type=exec',
               `--property=KillMode=${KILL_MODE_OF_A_CONTAINER_SERVICE}`,
               `--property=BindsTo=${OWN_UNIT}`,
@@ -152,6 +166,7 @@ await describe({
               runsAContainer: false,
             },),).toStrictEqual([
               `--property=RuntimeMaxSec=${String(CONTAINER_SERVICE_SECONDS,)}`,
+              ...CAP_WORDS,
               '--property=Type=exec',
               `--property=KillMode=${KILL_MODE_OF_A_CONTAINER_SERVICE}`,
               `--property=BindsTo=${OWN_UNIT}`,
@@ -170,6 +185,7 @@ await describe({
               runsAContainer: false,
             },),).toStrictEqual([
               `--property=RuntimeMaxSec=${String(CONTAINER_SERVICE_SECONDS,)}`,
+              ...CAP_WORDS,
               '--property=Type=exec',
               `--property=KillMode=${KILL_MODE_OF_A_CONTAINER_SERVICE}`,
             ],);

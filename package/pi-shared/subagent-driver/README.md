@@ -1145,7 +1145,53 @@ so everything after the command word belongs to that command,
 which is how the doubled name asked the system manager;
 - an option or a letter the table cannot place is refused rather than guessed at,
 because an option nobody here knows may be one that picks a manager,
-and the table is systemd 262's.
+and the table is systemd 262's;
+- every `--property=` and `-p` assignment before the command word is read,
+with every spelling a caller can use
+(`--property=NAME=VALUE`,
+`--property NAME=VALUE`,
+`-p NAME=VALUE`,
+`-pNAME=VALUE`,
+a short bundle ending in `p`,
+and a unique long prefix),
+and a later assignment of one property replaces an earlier one as systemd reads it;
+a value that is empty or `infinity` sets no limit;
+`--unit=` and `-u` are read the same way,
+and `--scope` says which unit type the call starts.
+
+A `systemd-run --user` call starts a scope or service whose control group is its own and inherits none of the run unit's caps.
+So a `systemd-run --user` call that does not set `TasksMax`,
+`MemoryMax`,
+`CPUQuota` and `RuntimeMaxSec` is refused before it leaves this process,
+and the refusal names each missing property on a line of its own,
+with the `--property=NAME=<...>` word that adds it and how to size it.
+The guard chooses no value and writes no number:
+the caller sizes every property to its command.
+`RuntimeMaxSec` applies to a scope on the systemd 262 this machine runs:
+`systemd.scope(5)` says "Configures a maximum time for the scope to run.
+If this is used and the scope has been active for longer than the specified time it is terminated and put into a failure state.
+Pass \"infinity\" (the default) to configure no runtime limit",
+and `systemd.service(5)` states the same limit for a service,
+so the guard requires it on both.
+A `--help` or `--version` call opens no unit and is not asked for the properties.
+The controls are in `src/refusal-of-a-call-to-the-system-manager.unit.test.ts`,
+including a hostile spelling for each property and a property that only stands after the command word.
+
+A run's environment names `<run folder>/system-manager-units.jsonl` and a unit prefix made from the run folder's name.
+For a `systemd-run --user` call whose words name no unit,
+the guard adds `--unit=<prefix>-<pid>-<hex>` in front of the call's words,
+and for every call it lets through it appends `{"unit":"<name>"}` to that manifest.
+The driver reads the manifest when the run ends,
+asks `systemctl --user show` for each unit's `ControlGroup`,
+and writes `1` to that control group's `cgroup.kill`,
+falling back to `systemctl --user kill --signal=SIGKILL <unit>` where the cgroup file cannot be written;
+it never finds or signals processes one by one.
+The scopes and units it ended are in `summary.json`'s `endedUnits`.
+This is the run's own record rather than the slice or the run unit's cgroup tree:
+from the code and a real scope started from inside a run's unit,
+a scope with `--slice=agent-work.slice` is a sibling under that shared slice,
+not under the run unit's control group,
+and systemd's automatic name (`run-p<pid>-i<id>.scope`) carries no run name.
 
 A call that says `--user` runs,
 and the shell becomes the real tool with `exec`,
@@ -1158,11 +1204,13 @@ it cannot keep a word that is not UTF-8,
 and reaching any of its three streams puts the caller's descriptors into non-blocking mode
 (`doc/troubleshooting/node-cannot-pass-on-a-calls-bytes-or-descriptors.md`).
 So the entry answers the shell on a descriptor of its own,
-with the real tool's path and then the one word to put in front of the call's own,
+with the real tool's path and then on the lines after it the words to put in front of the call's own,
 and the shell reads that answer and `exec`s the tool.
-Two words can stand there:
-`--no-ask-password` for a call that only reads the system manager,
-and `--slice=agent.slice` for a `systemd-run --user` call whose own words name no slice.
+Up to two words can stand there:
+`--no-ask-password` for a call that only reads the system manager;
+`--slice=agent.slice` for a `systemd-run --user` call whose own words name no slice;
+and `--unit=<the run prefix and a fresh identifier>` for a `systemd-run --user` call whose own words name no unit
+when the run's environment carries that prefix.
 `systemd-run --user` starts its unit in `app.slice` unless the call names a slice,
 so the unit of a slice-less call stood beside the owner's desktop applications,
 where the polkit rule that answers a run's requests does not match it:
@@ -1348,6 +1396,7 @@ The copy is
   `src/the-call-a-stand-in-was-given.ts`,
   `src/refusal-of-a-call-to-the-system-manager.ts`,
   `src/reading-the-words-of-a-call-to-the-system-manager.ts`,
+  `src/required-properties-of-a-unit-the-guard-starts.ts`,
   `src/options-the-system-manager-tools-accept.data.ts`,
   `src/names-of-the-stand-ins.ts`,
   `src/error-code-of.ts`),
@@ -1400,6 +1449,7 @@ so they are not a second copy of anything:
 `src/the-call-a-stand-in-was-given.ts`,
 `src/refusal-of-a-call-to-the-system-manager.ts`,
 `src/reading-the-words-of-a-call-to-the-system-manager.ts`,
+`src/required-properties-of-a-unit-the-guard-starts.ts`,
 `src/options-the-system-manager-tools-accept.data.ts`,
 `src/names-of-the-stand-ins.ts` and `src/error-code-of.ts`.
 They read the link and the call's words through one function,
@@ -6343,6 +6393,9 @@ before it makes anything
   how long it had waited,
   why no run happened,
   and what to do next,
+  `endedUnits` names every scope and unit the driver ended through its control group's `cgroup.kill` or `systemctl --user kill --signal=SIGKILL`
+  when the run ended,
+  and is absent when it ended none,
   plus `cpuThrottling` with the unit's quota,
   throttled periods of total periods and seconds throttled when the unit was throttled
   (the section "A start that ended without a run"),

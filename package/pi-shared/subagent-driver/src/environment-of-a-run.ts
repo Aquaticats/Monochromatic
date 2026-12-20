@@ -10,6 +10,10 @@
  @module
  */
 
+import {
+  basename,
+  join,
+} from 'node:path';
 import { armingOfTheMainCheckoutGuard, } from './arming-the-main-checkout-guard-of-a-run.ts';
 import {
   CARGO_SHADOW_PRIVATE_CARGO_STATE_VARIABLE,
@@ -26,7 +30,22 @@ import {
   type EnvironmentWithoutCredentials,
   stripCredentialsFromEnvironment,
 } from './environment-without-credentials.ts';
+import {
+  UNITS_STARTED_FILE_NAME,
+  UNITS_STARTED_VARIABLE,
+  UNIT_PREFIX_VARIABLE,
+} from './names-of-the-stand-ins.ts';
 import { variablesNamingTemporaryFolder, } from './temporary-folder-of-a-run.ts';
+
+//region Constants
+
+/**
+ The longest unit prefix a run takes from its folder's name, which leaves room under systemd's 256-byte unit name limit for the
+ identifier and suffix the guard appends to a name a caller did not choose.
+ */
+const UNIT_PREFIX_CHARACTERS = 200;
+
+//endregion Constants
 
 //region Types
 
@@ -48,6 +67,76 @@ export type EnvironmentOfARun = {
 //endregion Types
 
 //region Building it
+
+/**
+ Reads a unit prefix from the name of a run's folder, so a unit whose caller named none carries a mark the run's manifest and the
+ manager's own name both show.
+
+ @param runFolder - the folder this run writes
+
+ @returns the prefix, made of the characters a systemd unit name allows
+
+ @example
+ ```ts
+ const prefix = unitPrefixOfRunFolder({ runFolder: '/runs/copy-route-4', }); // pi-copy-route-4
+ ```
+ */
+/**
+ Says whether one character is allowed in a systemd unit name, so a run folder named with anything else still yields a valid
+ prefix.
+
+ @param character - the character to read
+
+ @returns whether it is a letter, a digit, or one of the four punctuation marks a unit name accepts
+
+ @example
+ ```ts
+ const allowed = isAUnitNameCharacter({ character: '-', }); // true
+ ```
+ */
+function isAUnitNameCharacter({ character }: { readonly character: string },): boolean {
+  return ((character >= 'a') && (character <= 'z'))
+    || ((character >= 'A') && (character <= 'Z'))
+    || ((character >= '0') && (character <= '9'))
+    || (character === '-')
+    || (character === '_')
+    || (character === '.')
+    || (character === ':');
+}
+
+/**
+ Reads a unit prefix from the name of a run's folder, so a unit whose caller named none carries a mark the run's manifest and the
+ manager's own name both show.
+
+ @param runFolder - the folder this run writes
+
+ @returns the prefix, made of the characters a systemd unit name allows
+
+ @example
+ ```ts
+ const prefix = unitPrefixOfRunFolder({ runFolder: '/runs/copy-route-4', }); // pi-copy-route-4
+ ```
+ */
+export function unitPrefixOfRunFolder({ runFolder }: { readonly runFolder: string },): string {
+  /**
+   The folder's own name, or a stand-in when it names none.
+   */
+  const folderName = basename(runFolder) || 'run';
+  /**
+   That name with every character a unit name does not allow replaced by a dash.
+   */
+  const allowed = folderName
+    .slice(
+    0,
+    UNIT_PREFIX_CHARACTERS,
+    )
+    .split('',)
+    .map(function allowedOrDash(character,) {
+      return isAUnitNameCharacter({ character, },) ? character : '-';
+    },)
+    .join('',);
+  return `pi-${allowed}`;
+}
 
 /**
  Builds the environment of one run, noting what was taken from the driver's own and which folders the guard holds.
@@ -135,6 +224,11 @@ export async function environmentOfARun({
       ...standIns.environment,
       [CARGO_SHADOW_PRIVATE_CARGO_STATE_VARIABLE]: cargoShadowPrivateCargoStateOfARun({ runFolder, },),
       [ENDED_COMMAND_NOTICE_VARIABLE]: endedCommandsFileIn({ runFolder, },),
+      [UNITS_STARTED_VARIABLE]: join(
+        runFolder,
+        UNITS_STARTED_FILE_NAME,
+      ),
+      [UNIT_PREFIX_VARIABLE]: unitPrefixOfRunFolder({ runFolder, },),
     },
     piArguments: [
       ...guardArming.piArguments,

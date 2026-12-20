@@ -339,6 +339,7 @@ export {
 export {
   type EnvironmentOfARun,
   environmentOfARun,
+  unitPrefixOfRunFolder,
 } from './environment-of-a-run.ts';
 
 /**
