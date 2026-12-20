@@ -19,6 +19,14 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     CloneAbsence,
     the_clone_absence,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_budget::the_removals_request_budget;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_plan::plan_requests;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::{
+    RequestResult,
+    SnapshotDestroyDevice,
+    send_request,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_name_outcome::NameOutcome;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DeviceError,
     ZfsDevice,
@@ -106,19 +114,12 @@ pub(crate) struct TheLiveOwedCloneDestroyer {
 ///   destroy(name, defer): void;
 /// }
 /// ```
-pub(super) trait OwedCloneDevice {
+pub(super) trait OwedCloneDevice: SnapshotDestroyDevice {
     /// Every live snapshot of the clone as its name and creation transaction group.
     fn listed_snapshots(
         &self,
         clone: &str,
     ) -> Result<Vec<(String, u64)>, DeviceError>;
-
-    /// Destroy the named snapshots in one request.
-    fn destroy_snaps(
-        &self,
-        pool: &str,
-        names: &[&str],
-    ) -> Result<(), DeviceError>;
 
     /// Destroy the clone's head.
     fn destroy(
@@ -143,15 +144,6 @@ impl OwedCloneDevice for ZfsDevice {
             listed_snapshots.push((listed.name, listed.stats.dds_creation_txg));
         }
         return Ok(listed_snapshots);
-    }
-
-    fn destroy_snaps(
-        &self,
-        pool: &str,
-        names: &[&str],
-    ) -> Result<(), DeviceError> {
-        let _reply = ZfsDevice::destroy_snaps(self, pool, names)?;
-        return Ok(());
     }
 
     fn destroy(
@@ -221,15 +213,45 @@ pub(super) fn destroy_an_owed_clone_with(
             }
             names.sort();
             if !names.is_empty() {
-                let refs: Vec<&str> = names.iter().map(String::as_str).collect();
-                match device.destroy_snaps(pool, refs.as_slice()) {
-                    Ok(()) => {}
-                    Err(error) if error.errno() == Some(libc::EBUSY) => {
+                let requested = match plan_requests(pool, names.as_slice(), the_removals_request_budget()) {
+                    Ok(requested) => requested,
+                    Err(refusal) => {
+                        return Err(OwedDestruction::Refused {
+                            said: format!("the snapshot destroy could not be planned ({refusal})"),
+                        });
+                    }
+                };
+                for chunk in requested.chunks() {
+                    let answer: RequestResult = match send_request(device, pool, chunk.as_slice()) {
+                        Ok(answer) => answer,
+                        Err(refusal) => {
+                            return Err(OwedDestruction::Refused {
+                                said: format!("the snapshot destroy request could not be built ({refusal})"),
+                            });
+                        }
+                    };
+                    // What: the answer when a non-empty planned chunk was sent.
+                    // Why: `plan_requests` never makes an empty chunk, so this arm cannot be reached.
+                    let RequestResult::Answered(outcome) = answer else {
+                        unreachable!("a planned chunk is never empty, so send_request submits it");
+                    };
+                    if outcome.errno() == Some(libc::EBUSY) {
                         return Err(OwedDestruction::StillBusy);
                     }
-                    Err(error) => {
+                    let not_destroyed: Option<String> = outcome.names().iter().find_map(|submitted| {
+                        return match &submitted.outcome {
+                            NameOutcome::Destroyed => None,
+                            NameOutcome::Refused {
+                                errno,
+                            } => Some(format!("`{}` was refused with errno {errno}", submitted.name)),
+                            NameOutcome::Unknown {
+                                said,
+                            } => Some(format!("`{}` answered unknown ({said})", submitted.name)),
+                        };
+                    });
+                    if let Some(said) = not_destroyed {
                         return Err(OwedDestruction::Refused {
-                            said: format!("the snapshot destroy was refused ({error})"),
+                            said: format!("the snapshot destroy was refused ({said})"),
                         });
                     }
                 }

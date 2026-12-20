@@ -31,6 +31,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_budget::the_removals_request_budget;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_plan::plan_requests;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::SnapshotDestroyDevice;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_destroy_request::encoded_request_bytes;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{
     DatasetReader,
@@ -61,19 +62,12 @@ struct FakeDevice {
     head_destroyed: Rc<Cell<bool>>,
 }
 
-impl OwedCloneDevice for FakeDevice {
-    fn listed_snapshots(
-        &self,
-        _clone: &str,
-    ) -> Result<Vec<(String, u64)>, DeviceError> {
-        return Ok(self.listed.clone());
-    }
-
+impl SnapshotDestroyDevice for FakeDevice {
     fn destroy_snaps(
         &self,
         _pool: &str,
         names: &[&str],
-    ) -> Result<(), DeviceError> {
+    ) -> Result<Option<NvList>, DeviceError> {
         self.destroyed_snaps.borrow_mut().push(
             names
                 .iter()
@@ -81,7 +75,16 @@ impl OwedCloneDevice for FakeDevice {
                 .collect(),
         );
         self.events.borrow_mut().push(String::from("snapshots"));
-        return Ok(());
+        return Ok(None);
+    }
+}
+
+impl OwedCloneDevice for FakeDevice {
+    fn listed_snapshots(
+        &self,
+        _clone: &str,
+    ) -> Result<Vec<(String, u64)>, DeviceError> {
+        return Ok(self.listed.clone());
     }
 
     fn destroy(
