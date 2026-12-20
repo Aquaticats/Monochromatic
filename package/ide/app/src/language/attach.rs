@@ -449,14 +449,18 @@ pub(super) fn end_cause(
         } => {
             let updated = with_lines(reason, &lines);
             tracing::debug!(server = %server.name, lines = lines.len(), "stated the cause of a failed start");
-            record.state = ServerState::FailedToStart { reason: updated };
+            record.state = ServerState::FailedToStart {
+                reason: updated,
+            };
         }
         ServerState::Crashed {
             reason,
         } => {
             let updated = with_lines(reason, &lines);
             tracing::debug!(server = %server.name, lines = lines.len(), "stated the crash's last lines");
-            record.state = ServerState::Crashed { reason: updated };
+            record.state = ServerState::Crashed {
+                reason: updated,
+            };
         }
         _ => {}
     }

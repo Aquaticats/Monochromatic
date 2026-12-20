@@ -215,11 +215,15 @@ fn a_crashed_server_gives_its_last_lines() {
         &[],
     );
     assert!(
-        has_line_with(&shown, &["typescript-native crashed: the server process ended unexpectedly"]),
+        has_line_with(
+            &shown,
+            &["typescript-native crashed: the server process ended unexpectedly"]
+        ),
         "{shown:?}"
     );
     assert!(
-        shown.iter().any(|line| return line.contains("thread 'tsrs' panicked at crates/tsrs_cli/src/lsp.rs:43:21:")),
+        shown.iter().any(|line| return line
+            .contains("thread 'tsrs' panicked at crates/tsrs_cli/src/lsp.rs:43:21:")),
         "{shown:?}"
     );
 }

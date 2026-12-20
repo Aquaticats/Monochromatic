@@ -128,14 +128,8 @@ fn project_without_typescript_shows_the_missing_executable_reason() {
     let Some(Unavailable::Missing(reason)) = languages.unavailable(typescript::SERVER) else {
         panic!("the tsrs server was not reported missing");
     };
-    assert!(
-        reason.contains("node_modules/tsrs/bin/tsrs"),
-        "{reason}"
-    );
-    assert!(
-        reason.contains("tsrs 7 or later is required"),
-        "{reason}"
-    );
+    assert!(reason.contains("node_modules/tsrs/bin/tsrs"), "{reason}");
+    assert!(reason.contains("tsrs 7 or later is required"), "{reason}");
     assert!(
         startable(&languages, "main.ts").is_empty(),
         "Helix could still start a server whose program is missing"
@@ -301,10 +295,7 @@ fn a_typescript_install_above_the_project_is_named_but_never_used() {
         reason.contains("open the folder that holds it as the project"),
         "{reason}"
     );
-    assert!(
-        reason.contains("tsrs 7 or later is required"),
-        "{reason}"
-    );
+    assert!(reason.contains("tsrs 7 or later is required"), "{reason}");
     assert!(languages.launch(typescript::SERVER).is_none());
 }
 

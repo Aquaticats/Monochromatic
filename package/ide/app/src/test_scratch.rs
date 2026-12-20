@@ -59,11 +59,7 @@ pub(crate) fn scratch() -> std::io::Result<tempfile::TempDir> {
 /// The paths are repeated here because the native test binary has no `language` module to import them from.
 fn assumed_absent_above(directory: &Path) -> Option<String> {
     for ancestor in directory.ancestors() {
-        for marker in [
-            ".git",
-            "chromapm.plan.jsonc",
-            "node_modules/tsrs/bin/tsrs",
-        ] {
+        for marker in [".git", "chromapm.plan.jsonc", "node_modules/tsrs/bin/tsrs"] {
             let found: PathBuf = ancestor.join(marker);
             if found.exists() {
                 return Some(found.display().to_string());

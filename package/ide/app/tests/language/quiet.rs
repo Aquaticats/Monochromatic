@@ -169,7 +169,8 @@ fn a_crashed_server_is_logged_with_its_last_stderr_lines() {
     );
     probe.wait_for("the crash in the entry");
     while !(probe.notice_contains("crashed")
-        && probe.notice_contains("panicked at the hover request")) {
+        && probe.notice_contains("panicked at the hover request"))
+    {
         probe.step();
     }
     drop(probe);

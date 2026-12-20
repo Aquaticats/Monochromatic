@@ -3,8 +3,15 @@
 // Why: the workspace keeps one global virtual store whose folders carry the version and a content hash, so a path and a
 //      version written into a check go stale silently: the copy fails or copies nothing, and the check reports the
 //      harness with the same weight as the behaviour it measures.
-import { readFile, readdir } from 'node:fs/promises';
+import {
+  readFile,
+  readdir
+} from 'node:fs/promises';
 import { join } from 'node:path';
+import {
+  isJsonObject,
+  parseJsonAs
+} from './json-boundary.ts';
 
 /**
  What: the installed tsrs version the workspace uses.
@@ -19,6 +26,9 @@ import { join } from 'node:path';
  @internal
  */
 async function workspaceTsrsVersion(): Promise<string> {
+  /**
+   The workspace's installed tsrs manifest.
+   */
   const manifest = join(
     import.meta.dirname,
     '..',
@@ -29,8 +39,17 @@ async function workspaceTsrsVersion(): Promise<string> {
     'tsrs',
     'package.json'
   );
-  const parsed = JSON.parse(await readFile(manifest, 'utf8')) as { readonly version?: unknown };
-  if (typeof parsed.version !== 'string' || parsed.version === '') {
+  /**
+   The manifest decoded as an object whose version is checked next.
+   */
+  const parsed = parseJsonAs({
+    text: await readFile(
+      manifest,
+      'utf8'
+    ),
+    guard: isJsonObject
+  });
+  if (((typeof parsed.version) !== 'string') || (parsed.version === '')) {
     throw new Error(`cannot read the tsrs version from ${manifest}`);
   }
   return parsed.version;
@@ -52,13 +71,19 @@ async function workspaceTsrsVersion(): Promise<string> {
  
  @internal
  */
-export async function typescriptInStore({ store, version }: {
+export async function typescriptInStore({
+  store,
+  version
+}: {
   readonly store: string;
   readonly version?: string
 }): Promise<{
   readonly compiler: string;
   readonly platformBinary: string
 }> {
+  /**
+   The version whose directories are copied.
+   */
   const wanted = version ?? await workspaceTsrsVersion();
   return {
     compiler: (await packageInStore({
@@ -176,6 +201,9 @@ async function entriesOf({
   readonly name: string;
   readonly step: string
 }): Promise< string[] > {
+  /**
+   The entries the directory holds.
+   */
   const held = await entries(directory);
   if (held.length !== 1) {
     /**
