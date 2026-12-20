@@ -966,7 +966,8 @@ run the real Git unchanged.
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
   A wrapped Git command other than a management command that meets a slot whose unfinished add already made its clone settles it before Git runs:
-  when the fill prepared the exchange,
+  an add at that slot and a removal of it go to their own routes instead;
+  when the record reached the mounted phase and the fill prepared the exchange,
   or the exchange already ran,
   it finishes the exchange,
   verifies the worktree and marks the record filled;

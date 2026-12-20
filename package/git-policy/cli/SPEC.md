@@ -6140,7 +6140,8 @@ and the record's phase names the last step that wrote.
 Every wrapped Git command other than a management command meets unfinished adds at phases `snapshotted`,
 `cloned`,
 `mounted` and `settling` before any Git query starts:
-when the trash's manifest records the copied administration and its pointer entry,
+an add at that slot and a removal of it go to their own routes;
+when the record is `mounted` and either the trash's manifest records the copied administration and its pointer entry,
 or the slot's `.git` already is the saved pointer,
 it finishes the exchange,
 checks the result and marks the record `filled`;

@@ -40,6 +40,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     GlobalLayout,
     GlobalOutcome,
 };
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_operands::operands_after_options;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::worktree_add_arguments::{
     copy_add_operands,
     copy_start_directory,
@@ -197,6 +198,17 @@ fn home_directory(environment: &[(OsString, OsString)]) -> Option<PathBuf> {
     return None;
 }
 
+/// Join one relative destination operand under the directory the command starts in.
+fn destination_under(
+    current: &std::path::Path,
+    operands: &[&OsString],
+) -> Option<PathBuf> {
+    let Some(first) = operands.first() else {
+        return None;
+    };
+    return Some(current.join(first.as_os_str()));
+}
+
 /// What:
 ///  Plan an invocation that is not a management command,
 ///  once the real Git is known.
@@ -266,10 +278,22 @@ pub(super) fn plan_with_real_git(
             copy_add_operands(&global_clean[layout.prefix_len + 2..]),
             command_start.as_ref(),
         ) {
-            (Some(operands), Some(current)) => match operands.first() {
-                Some(first) => Some(current.join(first)),
-                None => None,
-            },
+            (Some(operands), Some(current)) => destination_under(current, operands.as_slice()),
+            _missing => None,
+        }
+    } else {
+        None
+    };
+    let direct_removal_destination: Option<PathBuf> = if layout.outcome == GlobalOutcome::Command
+        && global_clean[layout.prefix_len].as_encoded_bytes() == b"worktree"
+        && matches!(
+            global_clean.get(layout.prefix_len + 1),
+            Some(word) if word.as_encoded_bytes() == b"remove"
+        ) {
+        let operands: Vec<&std::ffi::OsString> =
+            operands_after_options(&global_clean[layout.prefix_len + 2..]);
+        match (operands.first(), command_start.as_ref()) {
+            (Some(first), Some(current)) => Some(current.join(first)),
             _missing => None,
         }
     } else {
@@ -281,6 +305,7 @@ pub(super) fn plan_with_real_git(
             overlay.as_slice(),
             command_start.as_deref(),
             direct_add_destination.as_deref(),
+            direct_removal_destination.as_deref(),
         ) {
             Ok(lines) if !lines.is_empty() => Some(lines.concat()),
             Ok(_none) => None,

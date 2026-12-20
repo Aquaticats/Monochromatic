@@ -66,7 +66,7 @@ pub(super) fn fill_is_ready_to_exchange(record: &BindingRecord) -> bool {
     let Some(admin_path) = record.registration_path() else {
         return false;
     };
-    if record.pointer.is_none() {
+    if record.phase != Phase::Mounted || record.pointer.is_none() {
         return false;
     }
     let git_entry: PathBuf = slot_path.join(".git");

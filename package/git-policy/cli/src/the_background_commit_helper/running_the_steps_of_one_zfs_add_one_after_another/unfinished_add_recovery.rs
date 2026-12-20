@@ -240,6 +240,7 @@ fn settle_one(
     meeting: &Meeting<'_>,
     inside_slot: Option<&Path>,
     add_destination: Option<&Path>,
+    removal_destination: Option<&Path>,
     real_git: &Path,
     overlay: &[(OsString, OsString)],
 ) -> Result<Option<String>, String> {
@@ -255,6 +256,12 @@ fn settle_one(
         && names_the_same_slot(destination, slot_path.as_path())
     {
         // The add itself continues its recorded request through the route's own resume.
+        return Ok(None);
+    }
+    if let Some(destination) = removal_destination
+        && names_the_same_slot(destination, slot_path.as_path())
+    {
+        // The removal route clears this slot and prints what it removed.
         return Ok(None);
     }
     let home_path: PathBuf = home_folder(meeting.common_dir);
@@ -336,6 +343,7 @@ pub fn recover_unfinished_adds_before_a_command(
     overlay: &[(OsString, OsString)],
     command_start: Option<&Path>,
     direct_add_destination: Option<&Path>,
+    direct_removal_destination: Option<&Path>,
 ) -> Result<Vec<String>, String> {
     let Some(start) = command_start else {
         return Ok(Vec::new());
@@ -367,6 +375,7 @@ pub fn recover_unfinished_adds_before_a_command(
             &meeting,
             inside_slot,
             direct_add_destination,
+            direct_removal_destination,
             real_git,
             overlay,
         )? {
