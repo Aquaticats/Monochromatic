@@ -71,10 +71,10 @@ index 0f0175d0..bf94e7e4 100644
  // GetDetails collects information of a process.
 diff --git a/daemon/procmon/ebpf/events_tree_growth_test.go b/daemon/procmon/ebpf/events_tree_growth_test.go
 new file mode 100644
-index 00000000..89725a71
+index 00000000..882874b8
 --- /dev/null
 +++ b/daemon/procmon/ebpf/events_tree_growth_test.go
-@@ -0,0 +1,282 @@
+@@ -0,0 +1,312 @@
 +package ebpf
 +
 +import (
@@ -111,15 +111,16 @@ index 00000000..89725a71
 +`
 +
 +type growthResult struct {
-+	depth          int
-+	treeEntries    int
-+	maxTreeEntries int
-+	cacheLen       int
-+	feedDuration   time.Duration
-+	heapInuseDelta int64
-+	heapAllocDelta int64
-+	heapInuseAfter uint64
-+	heapAllocAfter uint64
++	depth                   int
++	treeEntries             int
++	maxTreeEntries          int
++	distinctParentProcesses int
++	cacheLen                int
++	feedDuration            time.Duration
++	heapInuseDelta          int64
++	heapAllocDelta          int64
++	heapInuseAfter          uint64
++	heapAllocAfter          uint64
 +}
 +
 +func parsePIDFile(path string) ([]int, error) {
@@ -168,6 +169,27 @@ index 00000000..89725a71
 +	copy(event.Comm[:], []byte(probe.Comm))
 +	copy(event.Filename[:], []byte(probe.Path))
 +	return event
++}
++
++// countDistinctParentProcesses walks Parent pointers from every chain cache
++// entry and counts the *Process values reached by pointer identity. The cache
++// returns items by value, so starting at item.Proc.Parent reaches the heap
++// copies that GetParent attaches to the cached chain.
++func countDistinctParentProcesses(pids []int) int {
++	seen := make(map[*procmon.Process]struct{})
++	for _, pid := range pids {
++		item, found := procmon.EventsCache.IsInStoreByPID(pid)
++		if !found {
++			continue
++		}
++		for node := item.Proc.Parent; node != nil; node = node.Parent {
++			if _, ok := seen[node]; ok {
++				break
++			}
++			seen[node] = struct{}{}
++		}
++	}
++	return len(seen)
 +}
 +
 +func checkParentChain(t *testing.T, pids []int) {
@@ -292,17 +314,19 @@ index 00000000..89725a71
 +		}
 +	}
 +	checkParentChain(t, pids)
++	distinctParentProcesses := countDistinctParentProcesses(pids)
 +
 +	result := growthResult{
-+		depth:          depth,
-+		treeEntries:    treeEntries,
-+		maxTreeEntries: maxTreeEntries,
-+		cacheLen:       procmon.EventsCache.Len(),
-+		feedDuration:   feedDuration,
-+		heapInuseDelta: int64(after.HeapInuse) - int64(baseline.HeapInuse),
-+		heapAllocDelta: int64(after.HeapAlloc) - int64(baseline.HeapAlloc),
-+		heapInuseAfter: after.HeapInuse,
-+		heapAllocAfter: after.HeapAlloc,
++		depth:                   depth,
++		treeEntries:             treeEntries,
++		maxTreeEntries:          maxTreeEntries,
++		distinctParentProcesses: distinctParentProcesses,
++		cacheLen:                procmon.EventsCache.Len(),
++		feedDuration:            feedDuration,
++		heapInuseDelta:          int64(after.HeapInuse) - int64(baseline.HeapInuse),
++		heapAllocDelta:          int64(after.HeapAlloc) - int64(baseline.HeapAlloc),
++		heapInuseAfter:          after.HeapInuse,
++		heapAllocAfter:          after.HeapAlloc,
 +	}
 +
 +	waitChain()
@@ -330,16 +354,17 @@ index 00000000..89725a71
 +
 +// TestProcessTreeCopyGrowth feeds processExecEvent a real parent-to-child
 +// chain for depths whose sum exceeds the old quadratic growth. It reports the
-+// cache tree entries, heap after garbage collection and feed duration, and
-+// fails when tree entries grow faster than linearly.
++// cache tree entries, distinct Parent *Process pointers, heap after garbage
++// collection and feed duration, and fails when tree entries or distinct Parent
++// pointers grow faster than linearly.
 +func TestProcessTreeCopyGrowth(t *testing.T) {
 +	depths := []int{100, 200, 400}
 +	results := make([]growthResult, 0, len(depths))
 +	for _, depth := range depths {
 +		result := measureChain(t, depth)
 +		results = append(results, result)
-+		t.Logf("CHAIN_RESULT depth=%d tree_entries=%d max_tree_entries=%d cache_len=%d feed_duration=%s feed_duration_ns=%d heap_inuse_after=%d heap_inuse_delta=%d heap_alloc_after=%d heap_alloc_delta=%d",
-+			result.depth, result.treeEntries, result.maxTreeEntries, result.cacheLen,
++		t.Logf("CHAIN_RESULT depth=%d tree_entries=%d max_tree_entries=%d distinct_parent_processes=%d cache_len=%d feed_duration=%s feed_duration_ns=%d heap_inuse_after=%d heap_inuse_delta=%d heap_alloc_after=%d heap_alloc_delta=%d",
++			result.depth, result.treeEntries, result.maxTreeEntries, result.distinctParentProcesses, result.cacheLen,
 +			result.feedDuration, result.feedDuration.Nanoseconds(),
 +			result.heapInuseAfter, result.heapInuseDelta,
 +			result.heapAllocAfter, result.heapAllocDelta)
@@ -350,10 +375,15 @@ index 00000000..89725a71
 +		}
 +		previous := results[i-1]
 +		current := results[i]
-+		limit := previous.treeEntries * 3
-+		if current.treeEntries > limit {
++		treeLimit := previous.treeEntries * 3
++		if current.treeEntries > treeLimit {
 +			t.Errorf("tree entries grew superlinearly with depth: depth %d has %d entries, depth %d has %d entries (limit %d)",
-+				previous.depth, previous.treeEntries, current.depth, current.treeEntries, limit)
++				previous.depth, previous.treeEntries, current.depth, current.treeEntries, treeLimit)
++		}
++		parentLimit := previous.distinctParentProcesses * 3
++		if current.distinctParentProcesses > parentLimit {
++			t.Errorf("distinct Parent Process pointers grew superlinearly with depth: depth %d has %d, depth %d has %d (limit %d)",
++				previous.depth, previous.distinctParentProcesses, current.depth, current.distinctParentProcesses, parentLimit)
 +		}
 +	}
 +}

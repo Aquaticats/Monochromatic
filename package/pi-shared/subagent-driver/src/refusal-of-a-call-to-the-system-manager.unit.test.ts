@@ -21,6 +21,7 @@ import {
   OPTIONS_OF_SYSTEMCTL,
   OPTIONS_OF_SYSTEMD_RUN,
   PROGRAMS_THAT_END_THE_MACHINE,
+  REQUIRED_PROPERTIES_OF_A_UNIT,
   SLICE_WORD_OF_A_RUNS_UNIT,
   SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
   VERBS_OF_SYSTEMCTL_THAT_ONLY_READ,
@@ -288,6 +289,17 @@ const CALL_COMMAND_WORDS_A_UNIT_GETS_A_PATH_FOR: readonly {
 ];
 
 /**
+ The option words every `systemd-run --user` scope or unit carries in these lists, so a call whose own subject is another question
+ still reaches the guard's decision about it.
+ */
+const REQUIRED_PROPERTY_WORDS: readonly string[] = [
+  '--property=RuntimeMaxSec=60',
+  '--property=MemoryMax=64M',
+  '--property=CPUQuota=10%',
+  '--property=TasksMax=16',
+];
+
+/**
  Every call that says `--user` and must run untouched, with the words exactly as they were given.
  */
 const CALLS_THAT_RUN_UNTOUCHED: readonly {
@@ -305,6 +317,9 @@ const CALLS_THAT_RUN_UNTOUCHED: readonly {
       '--expand-environment=no',
       '-p',
       'MemoryMax=8G',
+      '--property=CPUQuota=100%',
+      '--property=TasksMax=256',
+      '--property=RuntimeMaxSec=600',
       '--',
       'mise',
       'run',
@@ -352,15 +367,15 @@ const CALLS_THAT_GAIN_THE_SLICE_WORD: readonly {
 }[] = [
   {
     what: 'a scope of a command, in the shape every command of a run is started with',
-    words: ['--user', '--scope', '--expand-environment=no', '--', 'pants', '--no-pantsd', 'export-codegen', '//package/x:build',],
+    words: ['--user', '--scope', '--expand-environment=no', ...REQUIRED_PROPERTY_WORDS, '--', 'pants', '--no-pantsd', 'export-codegen', '//package/x:build',],
   },
   {
     what: 'a service of a command word, with no -- separator in front of it',
-    words: ['--user', 'a-command',],
+    words: ['--user', ...REQUIRED_PROPERTY_WORDS, 'a-command',],
   },
   {
     what: 'a call whose command word is followed by a --slice of that command\'s own',
-    words: ['--user', '--scope', '--', 'a-command', '--slice=agent-work.slice',],
+    words: ['--user', '--scope', ...REQUIRED_PROPERTY_WORDS, '--', 'a-command', '--slice=agent-work.slice',],
   },
 ];
 
@@ -380,17 +395,17 @@ const CALLS_THE_SLICE_WORD_LEAVES_ALONE: readonly {
   {
     what: 'a call that names --slice=agent-work.slice, the slice every command of a run is started in',
     program: 'systemd-run',
-    words: ['--user', '--scope', '--slice=agent-work.slice', '--', 'pants', '--no-pantsd', 'export-codegen', '//package/x:build',],
+    words: ['--user', '--scope', '--slice=agent-work.slice', ...REQUIRED_PROPERTY_WORDS, '--', 'pants', '--no-pantsd', 'export-codegen', '//package/x:build',],
   },
   {
     what: 'a call that names the slice in the word after --slice',
     program: 'systemd-run',
-    words: ['--user', '--slice', 'agent-work.slice', '--scope', '--', 'true',],
+    words: ['--user', '--slice', 'agent-work.slice', '--scope', ...REQUIRED_PROPERTY_WORDS, '--', 'true',],
   },
   {
     what: 'a call that names --slice-inherit, which keeps the slice the call itself runs in',
     program: 'systemd-run',
-    words: ['--user', '--slice-inherit', '--scope', '--', 'true',],
+    words: ['--user', '--slice-inherit', '--scope', ...REQUIRED_PROPERTY_WORDS, '--', 'true',],
   },
   {
     what: 'a systemctl that names --user, whose words are handed on because --slice is no option of that tool',
@@ -653,10 +668,10 @@ await describe({
              */
             const answer = answerOf({
               program: 'systemd-run',
-              words: ['--user', '--scope', '--', 'true',],
+              words: ['--user', '--scope', ...REQUIRED_PROPERTY_WORDS, '--', 'true',],
             },);
             expect(answer,).toStrictEqual({
-              runs: ['systemd-run', SLICE_WORD_OF_A_RUNS_UNIT, '--user', '--scope', '--', 'true',],
+              runs: ['systemd-run', SLICE_WORD_OF_A_RUNS_UNIT, '--user', '--scope', ...REQUIRED_PROPERTY_WORDS, '--', 'true',],
             },);
             if (!('runs' in answer)) {
               return;
@@ -669,6 +684,123 @@ await describe({
         },),
 
         //endregion The slice a slice-less call's unit lands in
+
+        //region The caps and deadline a scope or unit must carry
+
+        ...REQUIRED_PROPERTIES_OF_A_UNIT.flatMap(function onePropertyEachWay(property,) {
+          /**
+           The value this test writes for one property, which only has to be non-empty and not `infinity`.
+           */
+          const value = (property.name === 'MemoryMax') ? '64M' : ((property.name === 'CPUQuota') ? '10%' : '16');
+          /**
+           Every spelling a caller can use to set this one property, each beside the other three properties set with the long form.
+           */
+          const spellings: readonly { readonly what: string; readonly words: readonly string[] }[] = [
+            {
+              what: `--property=${property.name}=`,
+              words: [`--property=${property.name}=${value}`,],
+            },
+            {
+              what: `--property ${property.name}=`,
+              words: ['--property', `${property.name}=${value}`,],
+            },
+            {
+              what: `-p ${property.name}=`,
+              words: ['-p', `${property.name}=${value}`,],
+            },
+            {
+              what: `-p${property.name}=`,
+              words: [`-p${property.name}=${value}`,],
+            },
+            {
+              what: `-qp${property.name}= in a bundle`,
+              words: [`-qp${property.name}=${value}`,],
+            },
+            {
+              what: `--prop=${property.name}= by its unique prefix`,
+              words: [`--prop=${property.name}=${value}`,],
+            },
+            {
+              what: `${property.name} given twice`,
+              words: [`--property=${property.name}=1`, `-p${property.name}=${value}`,],
+            },
+          ];
+          /**
+           The other three required properties, each with its own valid value.
+           */
+          const theOthers = REQUIRED_PROPERTIES_OF_A_UNIT
+            .filter(function notThisOne(one,) {
+              return one.name !== property.name;
+            },)
+            .map(function wordOfAnother(other,) {
+              const otherValue = (other.name === 'MemoryMax') ? '64M' : ((other.name === 'CPUQuota') ? '10%' : '16');
+              return `--property=${other.name}=${otherValue}`;
+            },);
+          return [
+            ...spellings.map(function oneSpelling(spelling,) {
+              return it({
+                name: `lets a call through when it sets ${property.name} as ${spelling.what}`,
+                fn: async () => {
+                  const answer = answerOf({
+                    program: 'systemd-run',
+                    words: ['--user', '--scope', '--slice=agent-work.slice', ...theOthers, ...spelling.words, '--', 'true',],
+                  },);
+                  expect(isRefused(answer,),).toBe(false,);
+                  if (!isRefused(answer,)) {
+                    expect(answer.runs,).toContain(`--slice=agent-work.slice`,);
+                    expect(answer.runs.at(-1,),).toBe('true',);
+                  }
+                },
+              },);
+            },),
+            it({
+              name: `refuses a call with no ${property.name}, naming it on a line of its own and how to add it`,
+              fn: async () => {
+                const answer = answerOf({
+                  program: 'systemd-run',
+                  words: ['--user', '--scope', '--slice=agent-work.slice', ...theOthers, '--', 'true',],
+                },);
+                expect(isRefused(answer,),).toBe(true,);
+                if (isRefused(answer,)) {
+                  const lines = answer.refused.split('\n',);
+                  const line = lines.find(function namesIt(one,) {
+                    return one.includes(`\`${property.name}\` is missing`,);
+                  },);
+                  expect(line,).toBeDefined();
+                  expect(line,).toContain(`--property=${property.name}=`,);
+                }
+              },
+            }),
+            it({
+              name: `refuses a call that sets ${property.name} only after its command word, where it belongs to the command`,
+              fn: async () => {
+                const answer = answerOf({
+                  program: 'systemd-run',
+                  words: ['--user', '--scope', '--slice=agent-work.slice', ...theOthers, '--', 'true', `--property=${property.name}=${value}`,],
+                },);
+                expect(isRefused(answer,),).toBe(true,);
+                if (isRefused(answer,)) {
+                  expect(answer.refused,).toContain(`\`${property.name}\` is missing`,);
+                }
+              },
+            }),
+            it({
+              name: `refuses a call whose last assignment of ${property.name} sets no limit`,
+              fn: async () => {
+                const answer = answerOf({
+                  program: 'systemd-run',
+                  words: ['--user', '--scope', '--slice=agent-work.slice', ...theOthers, `--property=${property.name}=${value}`, `--property=${property.name}=infinity`, '--', 'true',],
+                },);
+                expect(isRefused(answer,),).toBe(true,);
+                if (isRefused(answer,)) {
+                  expect(answer.refused,).toContain(`\`${property.name}\` is missing`,);
+                }
+              },
+            }),
+          ];
+        },),
+
+        //endregion The caps and deadline a scope or unit must carry
 
         //region Reads of a system unit
 

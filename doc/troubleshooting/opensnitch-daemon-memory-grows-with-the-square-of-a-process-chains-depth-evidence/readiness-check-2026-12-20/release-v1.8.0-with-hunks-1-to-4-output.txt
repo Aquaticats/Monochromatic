@@ -1,0 +1,7 @@
+=== RUN   TestProcessTreeCopyGrowth
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=100 tree_entries=300 max_tree_entries=3 cache_len=100 feed_duration=9.393538ms feed_duration_ns=9393538 heap_inuse_after=3309568 heap_inuse_delta=-663552 heap_alloc_after=2333216 heap_alloc_delta=-712648
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=200 tree_entries=600 max_tree_entries=3 cache_len=200 feed_duration=14.993615ms feed_duration_ns=14993615 heap_inuse_after=3686400 heap_inuse_delta=-1302528 heap_alloc_after=2660024 heap_alloc_delta=-1344176
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=400 tree_entries=1200 max_tree_entries=3 cache_len=400 feed_duration=36.025595ms feed_duration_ns=36025595 heap_inuse_after=4325376 heap_inuse_delta=-2686976 heap_alloc_after=3251088 heap_alloc_delta=-2677088
+--- PASS: TestProcessTreeCopyGrowth (7.57s)
+PASS
+ok  	github.com/evilsocket/opensnitch/daemon/procmon/ebpf	7.577s

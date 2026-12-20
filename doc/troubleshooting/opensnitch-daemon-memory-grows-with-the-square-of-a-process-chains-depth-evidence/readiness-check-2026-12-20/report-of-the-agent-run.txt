@@ -1,0 +1,255 @@
+# OpenSnitch process-chain readiness check, items 1, 2, 4 and 6
+
+Date: 2026-12-20, observations between 17:30 and 17:41 -05:00.
+Scratch folder: `/home/user/temp/agent/opensnitch-process-chain-readiness-check-2026-12-20`.
+Status: unapproved and non-final; readiness items 1, 2, 4 and 6 were run, item 3, 5 and 7 were not in this brief, and nothing was posted, edited in the Monochromatic repository, or committed.
+
+Test, build, clone and container commands ran in their own `systemd-run --user --scope --slice=agent-work.slice --expand-environment=no` unit with `CPUQuota`, `MemoryMax`, `TasksMax`, `IOWeight=1` and `RuntimeMaxSec`; read-only `gh` metadata queries ran as plain commands. Chains of at most depth 400 ran only inside the capped podman container. No run process, container or scope was left behind. The host's own `opensnitchd`, service manager, Git config and Monochromatic checkout were not touched.
+
+## Item 1: release lines, release test, and patch applicability
+
+### Commands
+
+```sh
+# release and branch metadata, 2026-12-20
+gh release list --repo evilsocket/opensnitch --limit 50
+gh api repos/evilsocket/opensnitch/releases --paginate
+gh api repos/evilsocket/opensnitch/branches --paginate
+gh api repos/evilsocket/opensnitch/commits/v1.8.0
+gh api repos/evilsocket/opensnitch/commits/master
+
+# fresh clone, push disabled immediately after clone
+DIR=$(mktemp --directory "${HOME}/temp/agent/upstream-prototype.XXXXXXXX")
+gh repo clone evilsocket/opensnitch "$DIR" -- --depth 1
+cd "$DIR"
+git remote set-url --push origin DISABLED
+git rev-parse HEAD
+git fetch --depth 1 origin tag v1.8.0
+git rev-parse v1.8.0^{commit}
+```
+
+Clone path: `/home/user/temp/agent/upstream-prototype.fhN0gAY5`.
+`HEAD` at clone was `a1353848ba1b660320e90cefea782c3fba272c00` (`master` on 2026-12-20).
+`v1.8.0` resolves to commit `b404c4c6316760fa7bc415509d3f8d747f7dc9cc` (2025-12-13).
+Release metadata: `v1.8.0`, published `2025-12-15T00:54:11Z`, target `master`, not prerelease.
+Raw release and branch output is in `release-lines-gh.txt`.
+
+### What the release list and branches show
+
+Releases listed by `gh release list`: `v1.8.0` is `Latest` (2025-12-15), followed by `v1.7.2` (2025-08-12), `v1.7.1` (2025-07-02), `v1.7.0.0` (2025-05-30), `v1.6.8` (2025-02-24) and older lines. No release followed `v1.8.0`.
+
+Branch heads observed:
+- `master`: `a1353848ba1b660320e90cefea782c3fba272c00`, 2026-07-26, active.
+- `1.6.0`: `d423e7addc501738bccd663497bd374bf8bd3166`, 2025-04-27, `Bump versions to v1.6.9`. Tag `v1.6.9` exists, but no GitHub release entry for it appears in the release list.
+- `1.5.0`: `a4862f8a363b7de760fe539a8a17e6263efc3bff`, 2024-11-05.
+- `1.4.0`: `6b2a8296d4516cdc11ba3c95c6dc4109ecb0fb0c`, 2023-01-23.
+- No `1.7` or `1.8` branch exists.
+
+No explicit version-support policy was found in the root files or README; from the release dates and branch heads, the only active line observed is `master`, with `v1.8.0` its latest release; the old `1.4.0`, `1.5.0` and `1.6.0` branches are dormant and `v1.7.2` received no patch release after `v1.8.0`. Lines tested here: `v1.8.0` and `master` `a1353848` only. Older dormant lines were not tested.
+
+### Environment note and first attempt
+
+The recorded command in the troubleshooting record runs with `--network none` against `localhost/opensnitch-prototype-golang:1.27-netfilter`. On this machine that image contains only `golang:1.27` plus `libnetfilter-queue-dev` (podman history shows one apt layer); `/go` has only `bin` and `src`, no module cache; and `daemon/ui/protocol/ui.pb.go` is generated and gitignored, not committed. The first attempt with the recorded command therefore failed before compiling:
+
+```text
+# master-first-attempt.log
+go: downloading github.com/cilium/ebpf v0.22.0
+...
+procmon/ebpf/ebpf.go:11:2: github.com/cilium/ebpf@v0.22.0: Get "https://proxy.golang.org/...": dial tcp: lookup proxy.golang.org on 1.0.0.1:53: connect: network is unreachable
+```
+
+After generating `daemon/ui/protocol/ui.pb.go` and `daemon/ui/protocol/ui_grpc.pb.go` with `protoc` 37.0 and plugins `protoc-gen-go@v1.34.1` / `protoc-gen-go-grpc@v1.3.0` (as `.github/workflows/go.yml` does), and populating a private Go module cache at `SCRATCH/gomodcache` from the host with the versions required by each `daemon/go.mod`, the test ran with `--network none` and an added read-only cache mount:
+
+```sh
+podman run --rm --cpus 2 --memory 4g --pids-limit 1000 --network none \
+  --volume "$PWD":/src:rw \
+  --volume /home/user/temp/agent/opensnitch-process-chain-readiness-check-2026-12-20/gomodcache:/go/pkg/mod:ro \
+  --workdir /src/daemon localhost/opensnitch-prototype-golang:1.27-netfilter \
+  go test -count=1 -v -run TestProcessTreeCopyGrowth ./procmon/ebpf
+```
+
+Only `daemon/procmon/ebpf/events_tree_growth_test.go` from the patch was applied to the source tree (`git apply --include=daemon/procmon/ebpf/events_tree_growth_test.go <patch>`); the generated proto files are ignored build artifacts and the module cache is outside the clone. Setup log: `setup-module-cache-and-proto.log`.
+
+### Master `a1353848`, test file only
+
+Raw output (`master-a1353848-test-only-run1.log`):
+
+```text
+=== RUN   TestProcessTreeCopyGrowth
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=100 tree_entries=5250 max_tree_entries=102 cache_len=100 feed_duration=77.439649ms feed_duration_ns=77439649 heap_inuse_after=6127616 heap_inuse_delta=2785280 heap_alloc_after=4814520 heap_alloc_delta=2365464
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=200 tree_entries=20500 max_tree_entries=202 cache_len=200 feed_duration=342.533088ms feed_duration_ns=342533088 heap_inuse_after=15745024 heap_inuse_delta=11395072 heap_alloc_after=14055848 heap_alloc_delta=10650272
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=400 tree_entries=81000 max_tree_entries=402 cache_len=400 feed_duration=1.08475907s feed_duration_ns=1084759070 heap_inuse_after=53174272 heap_inuse_delta=46899200 heap_alloc_after=50006216 heap_alloc_delta=44689840
+    events_tree_growth_test.go:278: tree entries grew superlinearly with depth: depth 100 has 5250 entries, depth 200 has 20500 entries (limit 15750)
+    events_tree_growth_test.go:278: tree entries grew superlinearly with depth: depth 200 has 20500 entries, depth 400 has 81000 entries (limit 61500)
+--- FAIL: TestProcessTreeCopyGrowth (8.95s)
+FAIL
+FAIL	github.com/evilsocket/opensnitch/daemon/procmon/ebpf	8.966s
+```
+
+This reproduces the recorded failure on `master` at `a1353848` (the recorded before-change log had slightly different parent ancillaries, 5350/20700/81400 entries and `max_tree_entries` 103, because the chain root's parent chain in the container differed by one cached ancestor; growth is still about 4 times per doubling).
+
+### Release `v1.8.0` (`b404c4c`), test file only
+
+Raw output (`release-v1.8.0-test-only-run1.log`):
+
+```text
+=== RUN   TestProcessTreeCopyGrowth
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=100 tree_entries=300 max_tree_entries=3 cache_len=100 feed_duration=75.780412ms feed_duration_ns=75780412 heap_inuse_after=6701056 heap_inuse_delta=2654208 heap_alloc_after=5347192 heap_alloc_delta=2302096
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=200 tree_entries=600 max_tree_entries=3 cache_len=200 feed_duration=273.868626ms feed_duration_ns=273868626 heap_inuse_after=16285696 heap_inuse_delta=11272192 heap_alloc_after=14475160 heap_alloc_delta=10486456
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=400 tree_entries=1200 max_tree_entries=3 cache_len=400 feed_duration=1.097723589s feed_duration_ns=1097723589 heap_inuse_after=53313536 heap_inuse_delta=46317568 heap_alloc_after=49930128 heap_alloc_delta=43976280
+--- PASS: TestProcessTreeCopyGrowth (8.61s)
+PASS
+ok  	github.com/evilsocket/opensnitch/daemon/procmon/ebpf	8.622s
+```
+
+What the release does: the test passes on `v1.8.0`, because `BuildTree` returns early when the reused `Tree` ends in pid 1 and `v1.8.0` has no `TreeInsertItem` (that was added by `42600fc16359` on 2025-12-30), so each process keeps a three-entry tree, `max_tree_entries` 3. The release still grows quadratically in time and heap: feed duration 75.78 ms, 273.87 ms, 1.0977 s, and heap after GC 6,701,056, 16,285,696, 53,313,536 bytes for depths 100, 200 and 400 (each doubling about 3.5 to 4 times) through `GetParent`'s copied ancestors. Thus the test as written is a false green on the latest release for the memory growth; its assertion checks only tree entries.
+
+### Patch applicability on `v1.8.0`
+
+`git apply --check --verbose` on `v1.8.0` with the full patch (`release-v1.8.0-patch-apply-check.log`):
+
+```text
+Checking patch daemon/procmon/details.go...
+error: while searching for:
+	p.Lock()
+	defer p.Unlock()
+
+	p.Tree = append(
+		[]*protocol.StringInt{{
+			Key: path, Value: uint32(pid),
+		}},
+		p.Tree...)
+}
+
+// GetDetails collects information of a process.
+
+error: patch failed: daemon/procmon/details.go:83
+error: daemon/procmon/details.go: patch does not apply
+Checking patch daemon/procmon/ebpf/events_tree_growth_test.go...
+```
+
+The full patch does not apply to `v1.8.0`: its `TreeInsertItem` hunk expects the function added after the release by commit `42600fc16359` (2025-12-30). `patch --dry-run -p1` confirms hunks 1 to 4 for `details.go` and the new test file apply, while hunk 5 fails at line 91 (`release-v1.8.0-patch-dry-run-patch-tool.log`).
+
+With hunks 1 to 4 and the test file applied (hunk 5 rejected; partial patch changes `GetParent` and `BuildTree`, leaving out `TreeInsertItem`), the test passes and the heap and time fall back to linear (`release-v1.8.0-partial-patch-run1.log`):
+
+```text
+=== RUN   TestProcessTreeCopyGrowth
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=100 tree_entries=300 max_tree_entries=3 cache_len=100 feed_duration=9.393538ms feed_duration_ns=9393538 heap_inuse_after=3309568 heap_inuse_delta=-663552 heap_alloc_after=2333216 heap_alloc_delta=-712648
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=200 tree_entries=600 max_tree_entries=3 cache_len=200 feed_duration=14.993615ms feed_duration_ns=14993615 heap_inuse_after=3686400 heap_inuse_delta=-1302528 heap_alloc_after=2660024 heap_alloc_delta=-1344176
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=400 tree_entries=1200 max_tree_entries=3 cache_len=400 feed_duration=36.025595ms feed_duration_ns=36025595 heap_inuse_after=4325376 heap_inuse_delta=-2686976 heap_alloc_after=3251088 heap_alloc_delta=-2677088
+--- PASS: TestProcessTreeCopyGrowth (7.57s)
+PASS
+ok  	github.com/evilsocket/opensnitch/daemon/procmon/ebpf	7.577s
+```
+
+So the patch needs adaptation for `v1.8.0` (drop the `TreeInsertItem` hunk or port it with its caller in `events.go`), and the test passes on the release both before and after that partial change; only heap/time measurements show the release defect.
+
+## Item 2: prior art in the touched symbols
+
+### Commands
+
+```sh
+gh api "repos/evilsocket/opensnitch/commits?path=daemon/procmon/details.go&per_page=100" --paginate
+gh api "repos/evilsocket/opensnitch/commits?path=daemon/procmon/ebpf/events.go&per_page=100" --paginate
+gh api repos/evilsocket/opensnitch/commits/<sha>        # for df8390e, 42600fc, 5eebaf40, 01edd361, 431e2d3, 19d376ab, 0556dc1, etc.
+gh api repos/evilsocket/opensnitch/commits/<sha>/pulls  # Accept: application/vnd.github+json
+gh api repos/evilsocket/opensnitch/issues/413
+gh api "repos/evilsocket/opensnitch/issues/413/comments?per_page=100" --paginate
+gh api repos/evilsocket/opensnitch/issues/406
+gh api "repos/evilsocket/opensnitch/issues/406/comments?per_page=100" --paginate
+gh api repos/evilsocket/opensnitch/issues/1315 -- and its comments
+gh api repos/evilsocket/opensnitch/pulls/1396 -- and files/comments
+gh api repos/evilsocket/opensnitch/pulls/1707 -- and files/comments/reviews
+gh search prs/issues --repo evilsocket/opensnitch --state closed/open <queries>
+```
+
+Commit lists and linked-PR counts are in `prior-art-commit-lists.txt`. For every key commit checked (`42600fc`, `5eebaf40`, `01edd361`, `431e2d3`, `19d376ab`, `0556dc1`, `df8390e`), the GitHub `/commits/<sha>/pulls` answer was an empty list (0), so these changes were direct pushes, not linked pull requests.
+
+### Last changes to each symbol (commit, date, author)
+
+- `processExecEvent` and `TreeInsertItem`: `42600fc1635957e347a886d81d92530c6f459370`, 2025-12-30, Gustavo Iñiguez Goia, subject `add the current process to the tree when re-using it`; body: "When re-using the tree of a process, we were not adding the current process to the tree." It adds `TreeInsertItem` in `daemon/procmon/details.go` and calls it in `daemon/procmon/ebpf/events.go` before the cache insert, plus two debug log lines. This commit is after `v1.8.0`.
+- `GetParent`: `5eebaf40fce204fb124589e7deb8a5c3e65af55e`, 2025-02-11, Gustavo Iñiguez Goia, `improved the process tree retrieval`; the only change is `if hasParent {` to `if hasParent && p.ID == 1 {` in `daemon/procmon/details.go`. No reason is written in the commit body.
+- `BuildTree`: last functional change `01edd361fe8de88ac0fe05e549203a01a6b7a778`, 2024-01-18, Gustavo Iñiguez Goia, `process tree improvements`; and before that `431e2d3ed948e9f41a78fc996806a005bb31ed39`, 2023-12-12, `procmon/cache improvements` (added appending the process itself and reusing the parent tree, `rel: #413`).
+- `daemon/procmon/details.go` latest commit `df8390e57f8a74c3dee98dcc328341d00843ec23` (2026-07-05) changes only `readDescriptors` (`ConcatStrings`), not `GetParent`, `BuildTree` or `TreeInsertItem`.
+- `daemon/procmon/ebpf/events.go` latest commit is `42600fc16359` (2025-12-30).
+
+### Maintainer's stated reasons, quoted
+
+Commit messages by the maintainer (Gustavo Iñiguez Goia):
+- `19d376abf0f86ea7e651d2d307654644599c2eca` (2023-10-03): "Deoptimizing GetParents() until we figure out how to do it without leaking mem."
+- `01edd361fe8de88ac0fe05e549203a01a6b7a778` (2024-01-18): "When discovering the hierarchy of a process, reuse components of the tree if they're already on cache, to improve speed and reduce mem allocs. When building the tree of a proces, rebuild the tree if the first component doesn't have pid 1. Otherwise reuse the tree."
+- `431e2d3ed948e9f41a78fc996806a005bb31ed39` (2023-12-12): "proc's tree is reused if we've got the parent in cache." and "proc details are rebuilt if needed (checksums, proc tree, etc)" with `rel: #413`.
+- `42600fc1635957e347a886d81d92530c6f459370` (2025-12-30): "When re-using the tree of a process, we were not adding the current process to the tree."
+
+Issue #413 (`[Feature Request] Calculate a checksum for each whitelisted executable`, opened 2021-05-13, closed 2025-11-23), maintainer Gustavo Iñiguez Goia:
+- 2023-08-04: "On the other hand, the work on this feature will unlock new features, like displaying the process' parents that executed the process or filtering by parent PID."
+- 2023-09-22: "Due to certain requirements, now we obtain the parent of a process. As a result, displaying the entire chain of processes that led to the opening of a connection should be straightforward."
+- 2023-09-22 TODO list: "Show the path of the process' parents on the pop-up + Process dialog."
+
+Issue #406 (`Does the program understand processes hierarchy ?`, opened 2021-05-04, still open), maintainer 2021-05-04 before parent tracking existed: "Right now we don't track the Parent PID of a process that's trying to open a new connection." The later issue #413 comment records parent chain retrieval as intentional for display and `process.parent` filtering.
+
+No maintainer statement found in these commits, issues or PRs gives a reason for an unbounded `Tree` or for any maximum depth, and no maintainer comment on the depth growth was found. Pull requests touching the same area in the searches: #1396 `Add Operand process.parent.command` (closed unmerged 2026-08-05, author b2ag; touches `daemon/rule/operator.go` only, parent command matching), #1707 `procmon: build the exec-time process once` (open since 2026-11-07, bearyjd; says "The `ebpf` exec path and the events cache (2 s exit delay, 20 s TTL) are untouched", no maintainer comments or reviews in the fetched data). Issue #1315 (closed) reports wrong path/user and its reporter suspected `procmon` process tree details logic, but no maintainer statement about tree shape or depth.
+
+## Item 4: target intake and automation
+
+### Commands
+
+```sh
+gh api repos/evilsocket/opensnitch/contents/.github/workflows --jq '.[].name'
+for f in build_ebpf_modules.yml generic_validations.yml go.yml; do
+  gh api repos/evilsocket/opensnitch/contents/.github/workflows/$f -H 'Accept: application/vnd.github.raw'
+done
+for f in bug_report.md config.yml feature-request.md; do
+  gh api repos/evilsocket/opensnitch/contents/.github/ISSUE_TEMPLATE/$f --jq '.content' | base64 -d
+done
+gh api repos/evilsocket/opensnitch/contents/.github
+gh api repos/evilsocket/opensnitch/contents/
+gh api repos/evilsocket/opensnitch/community/profile
+```
+
+Raw files are saved in `automation-workflows-and-issue-templates.txt`.
+
+### What runs on a new issue
+
+No workflow has an `issues`, `issue_comment`, `pull_request_target` or schedule trigger, and no triage bot, auto-labeler, auto-close action or trust-list workflow exists in `.github/workflows` (only `build_ebpf_modules.yml`, `generic_validations.yml` and `go.yml`, all triggered by `push`, `pull_request` and `workflow_dispatch`). So no Actions job and no bot runs on a new issue. The only automatic action from the issue form is GitHub applying the template front matter: `bug_report.md` sets `title: '[Bug Report] <title>'`, `labels: 'bug'`; `feature-request.md` sets `title: '[Feature Request] <title>'`, `labels: feature`. `config.yml` only defines a contact link for questions to Discussions; it does not set `blank_issues_enabled: false`, so blank issues remain allowed.
+
+What `bug_report.md` asks the poster for: pre-checks (FAQ, GUI known problems, daemon known problems wiki links, `opensnitchd -check-requirements`), and in the body: OpenSnitch version, OS, OS version, Window Manager, Kernel version, steps to reproduce under `To Reproduce`, error logs under `Post error logs` (last 15 lines of `/var/log/opensnitchd.log` or terminal output), optional expected behavior, screenshots, additional context. What `feature-request.md` asks: search existing requests, then a `Summary` section only.
+
+### What runs on a pull request from a fork
+
+All three workflows use `pull_request` with path filters, not `pull_request_target`:
+- `go.yml`: paths `daemon/**` and `.github/workflows/go.yml`; `ubuntu-latest`, Go 1.23.0, installs `libnetfilter-queue-dev libmnl-dev libpcap-dev protobuf-compiler`, installs protoc plugins, generates proto, runs `go mod tidy; go mod vendor`, `go build -v .`, and `sudo PRIVILEGED_TESTS=1 NETLINK_TESTS=1 go test ./...`.
+- `build_ebpf_modules.yml`: paths `ebpf_prog/*` and its workflow file; matrix kernel `6.0` and tags `v1.7.2`, `v1.8.0`, `master`; installs build dependencies, builds eBPF modules, uploads artifact.
+- `generic_validations.yml`: paths `ui/resources/*` and its workflow file; installs `desktop-file-utils appstream`, validates the desktop file and appstream XML.
+
+Nothing asks the poster for issue-form fields on a pull request: there is no `PULL_REQUEST_TEMPLATE` and no `CONTRIBUTING.md` (the GitHub community profile reports `contributing: null` and `pull_request_template: null`; root file listing has no such file). A fork pull request runs only the workflows whose path filters match its changed files, under the `pull_request` event with the platform's default fork token restrictions (the repository files contain no approval or bot policy).
+
+## Item 6: the draft's own reproduction, run as written
+
+File saved: `reproduction-as-the-draft-would-carry-it.md`. It contains the test file and exact commands for a stranger's Linux machine with `git` and `podman`: `git init`/`fetch --depth 1` of commit `a1353848ba1b660320e90cefea782c3fba272c00`, writes `daemon/procmon/ebpf/events_tree_growth_test.go`, and runs a capped `podman run --cpus 2 --memory 4g --pids-limit 1000` of `docker.io/library/golang:1.27` to install `libnetfilter-queue-dev` and `protobuf-compiler`, install the protoc plugins, generate the proto files, and run `go test -count=1 -v -run TestProcessTreeCopyGrowth ./procmon/ebpf`. The container uses the default network for apt and Go module downloads; Go 1.27.4 is inside the container so host Go is not needed (host has Go 1.27.5). The deepest chain is 400 processes.
+
+Execution on this machine, 2026-12-20: the Markdown `sh` block was extracted literally into `reproduction-script-as-run.sh` by `python3` and executed with `bash` from `SCRATCH/repro-run`, inside a `systemd-run --user --scope --slice=agent-work.slice --expand-environment=no` scope with `CPUQuota=200%`, `MemoryMax=6G`, `TasksMax=2000`, `IOWeight=1`, `RuntimeMaxSec=900`. Exit code 1, recorded in `reproduction-as-the-draft-would-carry-it-run1-exit.txt`; full output in `reproduction-as-the-draft-would-carry-it-run1.log`. Final raw output:
+
+```text
+=== RUN   TestProcessTreeCopyGrowth
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=100 tree_entries=5250 max_tree_entries=102 cache_len=100 feed_duration=74.226313ms feed_duration_ns=74226313 heap_inuse_after=6627328 heap_inuse_delta=3276800 heap_alloc_after=4822384 heap_alloc_delta=2373480
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=200 tree_entries=20500 max_tree_entries=202 cache_len=200 feed_duration=282.633417ms feed_duration_ns=282633417 heap_inuse_after=16580608 heap_inuse_delta=12214272 heap_alloc_after=14071136 heap_alloc_delta=10666160
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=400 tree_entries=81000 max_tree_entries=402 cache_len=400 feed_duration=1.191617852s feed_duration_ns=1191617852 heap_inuse_after=54976512 heap_inuse_delta=48685056 heap_alloc_after=50034928 heap_alloc_delta=44721840
+    events_tree_growth_test.go:278: tree entries grew superlinearly with depth: depth 100 has 5250 entries, depth 200 has 20500 entries (limit 15750)
+    events_tree_growth_test.go:278: tree entries grew superlinearly with depth: depth 200 has 20500 entries, depth 400 has 81000 entries (limit 61500)
+--- FAIL: TestProcessTreeCopyGrowth (8.74s)
+FAIL
+FAIL	github.com/evilsocket/opensnitch/daemon/procmon/ebpf	8.754s
+FAIL
+```
+
+So the reproduction as written is red on the asserting step on master `a1353848`, while the same test is green on the latest release `v1.8.0` (see item 1).
+
+## What could not be done, and disagreements with the brief/record
+
+- Could not run the record's source-level command verbatim on the existing image: with `--network none`, a fresh clone lacks generated `daemon/ui/protocol/ui.pb.go` and the image has no Go module cache, so setup fails at module download. I generated the proto files and mounted a private module cache read-only; the test command itself is otherwise the recorded one. The record's Verification section omits these two prerequisites.
+- Older release lines (`v1.7.2`, `1.6.x`, `1.5.x`, `1.4.x`) were not tested. Branches and release dates show them dormant; the brief asked for the latest release and every other maintained line, and only the `v1.8.0`/`master` line showed recent activity.
+- Item 3, 5 and 7 of the skill's readiness list were not in this brief: the issue template requirement mapping, day-of duplicate/work-in-progress/trust searches, and the public CI reproduction repository were not done; nothing was posted or created on GitHub.
+- Disagreement with the record's "Source-level reproduction" framing: on `v1.8.0` the recorded test passes (tree entries stay at 3 per process) even though heap and time still grow quadratically through `GetParent`; the test only shows the tree-entry growth introduced on `master` by `42600fc16359` (after `v1.8.0`). A reproducer for the latest release needs an assertion on heap or feed time, or on `GetParent` work, not only `len(Tree)`.
+- The full prototype patch does not apply to `v1.8.0` (hunk 5 for `TreeInsertItem` fails); only hunks 1 to 4 and the test file apply with `patch`. The partial patch (`GetParent` and `BuildTree` hunks) removes the release's quadratic heap and time growth, but the patch as recorded needs porting to the release.
+- The draft reproduction uses network during the container's apt and Go module setup, unlike the record's offline `--network none` test; it pins Go inside `docker.io/library/golang:1.27`, so it does not require host Go, only `git` and `podman`.

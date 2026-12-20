@@ -65,6 +65,7 @@ export const FILES_THE_GUARDS_COPY_HOLDS: readonly string[] = [
   'the-call-a-stand-in-was-given.ts',
   'refusal-of-a-call-to-the-system-manager.ts',
   'reading-the-words-of-a-call-to-the-system-manager.ts',
+  'required-properties-of-a-unit-the-guard-starts.ts',
   'options-the-system-manager-tools-accept.data.ts',
   'names-of-the-stand-ins.ts',
   'error-code-of.ts',
