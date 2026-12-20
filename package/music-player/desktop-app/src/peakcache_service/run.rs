@@ -23,7 +23,8 @@ use super::keystore_retry::{
 
 /// Import the actor state from the sibling module.
 use super::actor::ActorState;
-/// Import the queue types, wake sender and dequeue helper from the service module.
+/// Import the queue types,
+/// wake sender and dequeue helper from the service module.
 use super::{
     NextWork,
     Read,
