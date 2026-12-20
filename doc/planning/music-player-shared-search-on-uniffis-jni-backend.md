@@ -220,18 +220,25 @@ Port the prototype's `ffi.rs` into the repository's style,
 behind `#[cfg(feature = "uniffi")]`,
 with `uniffi::setup_scaffolding!()` in `lib.rs` under the same feature.
 
+How the surface shares the index between Kotlin's threads is not settled.
+The outside prototype held the index behind a read-write lock and two mutexes.
+The project uses as few concurrency locks as possible,
+preferably none
+([owner answers of 2026-12-20, "Concurrency locks"](../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#concurrency-locks)),
+so this step starts once the owner has seen a design of the surface without them.
+
 Exported surface:
 
 - `SharedSearchIndex::new(generation)`,
   Kotlin constructor:
-  an empty index behind a lock.
+  an empty index.
 - `append(expected_generation, paths: Vec<String>) -> bool`,
   Kotlin `append(ULong, List<String>)`:
-  prepares the batch without the lock,
-  pushes under it,
+  prepares the batch on the calling thread,
+  pushes it into the index,
   and returns false for a stale generation.
 - `replace_library(generation, paths)`:
-  builds a new index without the lock and swaps it in,
+  builds a new index beside the old one and swaps it in,
   so a search meanwhile sees the old library,
   not an empty one.
 - `replace_paths(expected_generation, paths) -> bool`:
@@ -518,8 +525,9 @@ Changes:
   `replaceLibrary` to `replace_library`,
   `replacePaths` to `replace_paths`,
   and the warm-up loop to `warmCharacters` and `warm`.
-  The lock moves into Rust,
-  so `readIndex` and `pushUnderWriteLock` go;
+  Kotlin's read-write lock around the index goes,
+  and with it `readIndex` and `pushUnderWriteLock`;
+  what orders the calls instead is the surface design of step 2;
   the slow-push log times the call.
 - The service keeps its own list of track URIs,
   because the shared index holds display paths only,
