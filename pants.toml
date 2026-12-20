@@ -1,7 +1,10 @@
 # Locked-tool settings for Pants. The task-generator branch owns the [GLOBAL] keys that select the Pants version,
 # backends, ignores, workspace and system binaries; merge these keys into that [GLOBAL] table.
 [GLOBAL]
-pants_version = "2.33.2"
+pants_version = "2.34.0"
+# The locked asset is the free-threaded CPython 3.14t build, which matches Pants 2.34's default; setting
+# `pants_free_threaded = false` selects the GIL interpreter and would need the `cp314` asset instead.
+# pants_free_threaded = true
 backend_packages = ["pants.backend.experimental.adhoc", "pants.backend.shell"]
 # `**/uses/` holds the Rust layout's tracked link mirrors; a `**/*` glob that
 # follows the symlinked folders multiplies through their DAG and exhausts memory.

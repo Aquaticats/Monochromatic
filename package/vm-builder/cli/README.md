@@ -23,7 +23,7 @@ verifies its SHA-256,
 and seeds the existing OdyTTY preferences and KDE/XDG terminal defaults.
 The version matches the user's interim desktop choice;
 change the version and checksum together when updating it.
-It installs Pants `2.33.2` from that release's GitHub asset and verifies its SHA-256 against the value
+It installs Pants `2.34.0` from that release's GitHub asset and verifies its SHA-256 against the value
 `chromapm.lock.json` records for linux-x64;
 change the version,
 URL and checksum together when updating it too.
