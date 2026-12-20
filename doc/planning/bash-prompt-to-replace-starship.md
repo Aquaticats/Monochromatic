@@ -144,6 +144,67 @@ with Starship 1.28.0 and runs interleaved.
   The Starship figure includes its own start and its configuration read,
   so it bounds `gix` from the slow side and does not measure `gix` alone.
 
+### Which Starship modules show in the owner's projects
+
+Run on 2026-12-20 with Starship 1.28.0,
+for the built-in tool versions the owner tied to "What Starship detects".
+
+How it was run:
+a script walked the home folder five folders deep,
+skipping hidden folders and folders named `temp`,
+`tmp`,
+`node_modules`,
+`target`,
+`dist` and `build`,
+and kept each Git repository whose `origin` names the owner's GitHub account or that has no `origin`.
+For each tracked folder it applied the `detect_files`,
+`detect_extensions` and `detect_folders` lists of `starship print-config --default`,
+entries starting with `!` counted as exclusions,
+and for each module that matched it ran `starship module <name>` in one matching folder.
+
+What it found:
+
+- Three repositories are the owner's:
+  `~/Monochromatic`,
+  `~/Plain/Text/Conf/caddy` and `~/Plain/Text/Reference/Legal`.
+  Four more are clones of other people's and were skipped.
+- In the two under `~/Plain`,
+  no module with file detection matched.
+- In `~/Monochromatic`,
+  these printed text in a matching folder,
+  with the count of tracked folders that match:
+  `bun` in 1 (the root,
+  `via 🥟 v1.5.0`),
+  `nodejs` in 1247,
+  `rust` in 660,
+  `python` in 34,
+  `kotlin` in 15 (its symbol alone,
+  with no version),
+  `c` in 10,
+  `java` in 7,
+  `gradle` in 3,
+  `deno` in 1,
+  and `terraform` in 1 (the workspace name `default`,
+  with no version).
+- These matched and printed nothing:
+  `docker_context`,
+  and `cpp` and `mise`,
+  which Starship has off by default.
+- At each repository's root,
+  `starship timings` showed text for `directory`,
+  `git_branch`,
+  `gcloud`,
+  `time`,
+  `shell` and `character`,
+  and for `git_status` where there was something to report.
+
+What it missed:
+folders deeper than five under the home folder,
+untracked folders below a repository's root,
+modules that show from the environment and not from files (a Python virtual environment is one),
+and tools not installed on this machine,
+for which Starship prints less or nothing.
+
 ## Candidates against the requirements
 
 None of these was run except Starship.
@@ -364,8 +425,20 @@ and the candidates named are unvetted:
   reading the Google Cloud configuration files,
   noting when a command starts.
   `before-enter` has no answer here.
-- The list of built-in tool versions,
-  which waits for the survey of which Starship modules show in the owner's projects.
+- How a built-in tool version is made.
+  The survey names them,
+  in section `Which Starship modules show in the owner's projects`:
+  `bun`,
+  `nodejs`,
+  `rust`,
+  `python`,
+  `kotlin`,
+  `c`,
+  `java`,
+  `gradle`,
+  `deno` and `terraform`.
+  Starship does more for some of them than run one command:
+  `terraform` printed a workspace name and `kotlin` a symbol alone.
 - In bash,
   how many rows the prompt reserves before results arrive,
   since flowing segments onto more rows changes the prompt's height and bash cannot move its own prompt row.
@@ -405,7 +478,6 @@ and the candidates named are unvetted:
 ## Next step
 
 Read the PowerShell prototype for Windows when it ends,
-run the survey of Starship modules in the owner's projects,
 and put what is still to choose to the owner,
 one question each.
 Open work is in [the handover](../handover/bash-prompt-to-replace-starship.md).
