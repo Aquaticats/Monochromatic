@@ -46,6 +46,9 @@ export global TrackLayout {
     // The last scroll request the pane on screen has applied. A pane that is created later (the folded layout builds its
     // list again when the picker closes) applies a request it has not seen, and otherwise restores `scroll-y`.
     in-out property <int> applied-tick: 0;
+    // First list-row position and built row count of the pane on screen, so the engine can look up the visible track
+    // rows of a page too wide for one read and stop there.
+    callback viewport-changed(int, int);
 }
 
 // Draws the rows of one folder's flat list. Rows are laid out with fixed heights so the pane can compute the
@@ -120,6 +123,13 @@ export component TrackListPane inherits Rectangle {
     changed built-count => {
         if (root.active) {
             TrackLayout.built-rows = root.built-count;
+            TrackLayout.viewport-changed(root.first-row, root.built-count);
+        }
+    }
+    // A scroll that crosses a row boundary changes the first row; report the new visible row window.
+    changed first-row => {
+        if (root.active) {
+            TrackLayout.viewport-changed(root.first-row, root.built-count);
         }
     }
 

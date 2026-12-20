@@ -92,6 +92,61 @@ impl Cache {
         self.read_size = bytes;
     }
 
+    /// What:
+    ///     `pub fn store_reads(&self) -> (u64, u64, u64)` reports the cumulative physical reads of the `ids/`
+    ///     and `measure/<identity>/` stores as `(read calls, bytes read, seeks)`.
+    /// Why:
+    ///     Tests and diagnostics count store reads to prove a page lookup costs one read instead of one per row;
+    ///     lock-store reads stay out so a time-lock open does not blur the page cost.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const storeReads = (cache: Cache): [number, number, number] => {
+    ///   let calls = 0, bytes = 0, seeks = 0;
+    ///   for (const store of [cache.ids, cache.measure]) {
+    ///     if (!store) continue;
+    ///     calls += store.stats.readCalls;
+    ///     bytes += store.stats.readBytes;
+    ///     seeks += store.stats.seeks;
+    ///   }
+    ///   return [calls, bytes, seeks];
+    /// };
+    /// ```
+    pub fn store_reads(&self) -> (u64, u64, u64) {
+        // What:     Start every counter at zero before the two stores are folded in.
+        // Why:      A cache opened before its secret is set has neither store, so its counters are zero.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let calls = 0, bytes = 0, seeks = 0;
+        // ```
+        let mut calls: u64 = 0;
+        let mut bytes: u64 = 0;
+        let mut seeks: u64 = 0;
+        // What:     `for store in [self.ids.as_ref(), self.measure.as_ref()].into_iter().flatten()` visits each
+        //           opened store once. `as_ref` borrows the `Option<Store>` as `Option<&Store>`; `flatten` skips the
+        //           `None` slots, and `into_iter` turns the array into a walkable sequence.
+        // Why:      Both record stores count toward the page read cost, and unopened stores have nothing to add.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const store of [ids, measure]) if (store) { calls += store.stats.readCalls; bytes += store.stats.readBytes; seeks += store.stats.seeks; }
+        // ```
+        for store in [self.ids.as_ref(), self.measure.as_ref()].into_iter().flatten() {
+            calls += store.stats.read_calls;
+            bytes += store.stats.read_bytes;
+            seeks += store.stats.seeks;
+        }
+        // What:     Return the three sums as a tuple.
+        // Why:      Callers subtract two readings to price one lookup.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return [calls, bytes, seeks];
+        // ```
+        return (calls, bytes, seeks);
+    }
+
     /// Install the unlocked secret and open `ids/` and `measure/<identity>/`.
     /// Retains up to `MAX_IDENTITY_DIRS` identity folders so a temporary downgrade preserves newer rows.
     pub(super) fn set_secret(

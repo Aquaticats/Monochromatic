@@ -343,6 +343,9 @@ impl Controller {
             Command::SetPageScope(indices) => {
                 self.queue.set_page_scope(indices);
             }
+            Command::SetVisibleTracks(indices) => {
+                self.lookup_visible_tracks(&indices);
+            }
             // What:     `Command::Restore { root, selected, position, volume, playback_mode }`.
             //           Reinstate a saved session, loading the selected track PAUSED at the saved
             //           position, with the walk and keystore running on worker threads.

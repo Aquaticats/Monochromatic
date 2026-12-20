@@ -46,11 +46,15 @@ mod handle;
 #[path = "peakcache_keystore.rs"]
 pub mod keystore;
 
+/// Page listing chunks and display-order page groups for the cache.
+#[path = "peakcache_pages.rs"]
+pub(crate) mod pages;
+
 /// Re-export the handle type at `crate::peakcache::CacheHandle`.
 pub(crate) use handle::CacheHandle;
 
 /// Convert a `SystemTime` into signed nanoseconds relative to the Unix epoch.
-fn system_time_ns(time: SystemTime) -> i128 {
+pub(crate) fn system_time_ns(time: SystemTime) -> i128 {
     match time.duration_since(UNIX_EPOCH) {
         Ok(duration) => return i128::from(duration.as_secs()) * 1_000_000_000 + i128::from(duration.subsec_nanos()),
         Err(error) => {
@@ -192,3 +196,8 @@ pub(crate) fn cleanup_legacy_plain_caches(config_dir: &Path) {
 #[cfg(test)]
 #[path = "peakcache_tests.rs"]
 mod tests;
+
+/// Page-at-a-time read-path tests for the desktop cache path.
+#[cfg(test)]
+#[path = "peakcache_page_tests.rs"]
+mod page_tests;

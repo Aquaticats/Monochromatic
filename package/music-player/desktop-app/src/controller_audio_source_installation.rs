@@ -244,6 +244,7 @@ impl Controller {
                 root: &root,
                 next_index: 0,
                 pause,
+                scan_started: false,
             };
             crate::scan_stream::scan_streaming(
                 &root,

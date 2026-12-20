@@ -709,6 +709,49 @@ fn the_unlock_button_has_a_48px_hit_area_and_shows_hover_pressed_and_keyboard_fo
     );
 }
 
+/// What:
+///     `a_cached_measure_without_an_exact_peak_counts_as_waiting` applies the `CachedMeasures` that a locked page lookup
+///     delivers for its visible rows and checks the notice decision treats those rows as waiting.
+/// Why:
+///     The page lookup now delivers visible-row measures through `CachedMeasures`;
+///     the row classification must read that update and count non-exact rows as waiting for the waiting notice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test("cached measures without exact peaks leave rows waiting", () => { ... });
+/// ```
+#[test]
+fn a_cached_measure_without_an_exact_peak_counts_as_waiting() {
+    let (app, _host) = fresh_window_at(443.0, 900.0);
+    crate::keystore_notices::set_test_clock(Duration::ZERO);
+    crate::keystore_notices::observe_event_at(
+        &app,
+        KeystoreNoticeEvent::FolderOpened,
+        Duration::ZERO,
+    );
+    crate::keystore_notices::observe_event_at(
+        &app,
+        KeystoreNoticeEvent::KeystoreAnswered(KeystoreAnswer::NeedsYou),
+        Duration::ZERO,
+    );
+    let path = std::path::PathBuf::from("/music/album/one.flac");
+    crate::ui_screen::apply_update(&app, &Update::Library(vec![path.clone()]));
+    crate::ui_screen::apply_update(&app, &Update::Queue(vec!["album/one.flac".to_string()]));
+    // What:     Apply the default measure a page lookup delivers when it has no decision for the row.
+    // Why:      The measure carries no exact peak, which must keep the row classified as waiting.
+    crate::ui_screen::apply_update(
+        &app,
+        &Update::CachedMeasures(vec![(path, TrackMeasure::default())]),
+    );
+    crate::keystore_notices::set_test_clock(Duration::ZERO);
+    crate::keystore_notices::refresh_at(&app, Duration::ZERO);
+    crate::keystore_notices::refresh_at(&app, Duration::from_secs(2));
+    assert!(
+        app.get_feedback_items().iter().any(|item| return item.id.as_str() == "keystore-waiting"),
+        "rows whose cached measure has no exact peak count as waiting for the notice"
+    );
+}
+
 #[test]
 fn the_window_clears_the_last_track_line_when_a_row_is_picked() {
     let (app, _host) = fresh_window_at(443.0, 900.0);
