@@ -43,7 +43,7 @@ Policy:
   which chose the option labelled `2: shorten at the first refusal`:
   the advisor shortens the evidence at a refusal for size and asks the same model again,
   and a second request repeating the first one unchanged is never sent
-  (`package/agent-harness-shared/advisor/src/evidence-size-retry.ts` shortens before every re-ask,
+  (`package/advisor/core/src/evidence-size-retry.ts` shortens before every re-ask,
   and ends when nothing shorter can be sent).
   The order is the project's,
   recorded in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,

@@ -1081,9 +1081,9 @@ Three roots reach that `debug`:
    Its leaves are `@monochromatic-dev/dsh-plugin-neuralwatt`
    (via `@deepseek-ai/dsh-llm-pi-ai`),
    the workspace packages that depend on `@earendil-works/pi-coding-agent`
-   (`agent-harness-shared-advisor`,
+   (`advisor-core`,
    `agent-harness-shared-truncate`,
-   `pi-plugin-advisor`,
+   `advisor-pi-plugin`,
    `pi-plugin-agent-settled-notification`,
    `pi-plugin-ask-user-question`,
    `pi-plugin-auto-mode`,
@@ -1102,7 +1102,7 @@ Three roots reach that `debug`:
    `search-fetch-core`,
    `search-fetch-pi-plugin`),
    and its direct workspace consumers
-   (`dsh-plugin-advisor`,
+   (`advisor-dsh-plugin`,
    `pi-shared-model-review`).
 - `micromark`,
    through `mdast-util-from-markdown` and the mdast,

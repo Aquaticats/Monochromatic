@@ -1,5 +1,13 @@
 # Pi 0.87 breaks auto-mode judge context and model-review provider requests
 
+> Moved 2026-12-20 by the advisor package move into `package/advisor`
+> (`doc/planning/claude-code-mcp-advisor.md`);
+> paths in this record are updated to their current location,
+> and historical package names below keep their original text:
+> `@monochromatic-dev/agent-harness-shared-advisor` is now `@monochromatic-dev/advisor-core`;
+> `@monochromatic-dev/pi-plugin-advisor` is now `@monochromatic-dev/advisor-pi-plugin`;
+> `@monochromatic-dev/dsh-plugin-advisor` is now `@monochromatic-dev/advisor-dsh-plugin`.
+
 Note 2026-12-16T23:25:58-05:00:
 `package/pi-plugin/current-time-context/src/pi-test-harness.ts` is now `package/pi-plugin/current-time-context/src/test-support.ts`,
 moved 2026-12-06 in `6b018d0697`.
@@ -15,7 +23,7 @@ these citations in this record name paths that no longer exist.
 `package/pi-plugin/auto-mode/src/visible-context.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
 `package/pi-shared/model-selection/src/types.ts` is now `package/agent-harness-shared/model-selection/src/types.ts`,
 moved 2026-10-20 in `b710410e81`.
-`package/pi-plugin/advisor/src/advisor-client.ts` is now `package/agent-harness-shared/advisor/src/advisor-client.ts`,
+`package/advisor/core/src/advisor-client.ts`
 moved 2026-10-20 in `093f32832a`.
 
 ## Symptom
@@ -118,7 +126,7 @@ See [`task-tsc-shared-chunk-silent-pass.md`](task-tsc-shared-chunk-silent-pass.m
   which captures real provider-module requests on a local server.
   `BudgetModelAuth.headers` in `package/pi-shared/model-selection/src/types.ts` accepts `null` values.
 - `590014391`:
-  `package/pi-plugin/advisor/src/advisor-client.ts` had the same defect through
+  `package/advisor/core/src/advisor-client.ts` had the same defect through
   `ctx.modelRegistry.getProvider(...).streamSimple`,
   which returns the raw provider and skips the normalization `ModelRegistry.streamSimple` applies.
   A local capture showed an empty Anthropic `system` field without the fix
@@ -127,8 +135,7 @@ See [`task-tsc-shared-chunk-silent-pass.md`](task-tsc-shared-chunk-silent-pass.m
 `package/pi-shared/model-selection/src/types.ts` moved on 2026-10-20 to
 `package/agent-harness-shared/model-selection/src/types.ts` in `b710410e81` (refactor(*):
 move model-selection to agent-harness-shared).
-`package/pi-plugin/advisor/src/advisor-client.ts` moved on 2026-10-20 to
-`package/agent-harness-shared/advisor/src/advisor-client.ts` in `093f32832a`
+`package/advisor/core/src/advisor-client.ts` moved there on 2026-10-20 in `093f32832a`
 (refactor(agent-harness-shared-advisor):
 move the advisor core files).
 
@@ -185,7 +192,7 @@ which the lazy default logger does not export.
 
 ### Symptom
 
-`mise run //package/pi-plugin/advisor:lint:types`,
+`mise run //package/advisor/pi-plugin:lint:types`,
 `mise run //package/pi-plugin/guardrail:lint:types`,
 and `mise run //package/pi-plugin/thinking-default:lint:types` each failed
 at the fake `ExtensionAPI` object in that package's `src/mise.verify-extension.ts`.
@@ -212,7 +219,7 @@ when its typed doubles landed (`78bbc27d5f`).
 Installed `@earendil-works/pi-coding-agent` `1.3.0` grew `ExtensionAPI` additively,
 and the installed declarations decide the member set
 (`pi-coding-agent/dist/core/extensions/types.d.ts`,
-reachable as `package/pi-plugin/advisor/node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/types.d.ts`):
+reachable as `package/advisor/pi-plugin/node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/types.d.ts`):
 
 ```ts
 // pi-coding-agent/dist/core/extensions/types.d.ts, version 1.3.0, selected declarations
@@ -247,7 +254,7 @@ structural typing forces all members to exist even when the handler under test n
 
 ### Recurrence check
 
-After any `@earendil-works/pi-coding-agent` bump run `mise run //package/pi-plugin/advisor:lint:types`,
+After any `@earendil-works/pi-coding-agent` bump run `mise run //package/advisor/pi-plugin:lint:types`,
 `mise run //package/pi-plugin/guardrail:lint:types`,
 `mise run //package/pi-plugin/thinking-default:lint:types`,
 and `mise run //package/search-fetch/pi-plugin:lint:types`.
@@ -294,7 +301,7 @@ at entry `CHANGELOG.md:338`:
 
 The installed 1.7.0 declares the member as required,
 and the copy this workspace links shows it at `dist/core/exec.d.ts:23-32`,
-under `package/pi-plugin/advisor/node_modules/@earendil-works/pi-coding-agent`:
+under `package/advisor/pi-plugin/node_modules/@earendil-works/pi-coding-agent`:
 
 ```ts
 // pi-coding-agent/dist/core/exec.d.ts, version 1.7.0
@@ -674,7 +681,7 @@ Both wait for their own fix.
 
 Four other packages still pass `PI_TELEMETRY: '0'` to a `pi` child:
 
-- `package/pi-plugin/advisor/src/verify-host.ts:273`,
+- `package/advisor/pi-plugin/src/verify-host.ts:273`,
 - `package/pi-plugin/bash-poke/src/busy-agent-delivery.unit.test.ts:408`,
 - `package/pi-plugin/model-retirement/src/verify-host.ts:272`,
 - `package/pi-plugin/qwen-token-plan-individual/src/verify-host.ts:101`.
