@@ -1,6 +1,6 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T12:29:00-05:00.
+State on 2026-12-20T12:36:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
@@ -18,6 +18,10 @@ read `summary.json` in its run folder and what it committed.
   resumed to run its wrong cases again on the current `pwsh`:
   the record ran 7.4.7,
   and the latest release is 7.7.1.
+  Check that the images it pulled or built are removed.
+- `pi-prototype-repaint-of-a-prompt-in-fish-2` is the author of the fish record,
+  resumed to run lines typed ahead against its signal-driven repaint,
+  with the recorded fish fault as its positive control.
   Check that the images it pulled or built are removed.
 
 ## The PowerShell on Linux prototype is in
