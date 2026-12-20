@@ -950,11 +950,6 @@ Install tools only with `pants --no-pantsd run //:chromapm.install` (CI uses loc
 Never compile a locked tool;
 chromapm builds a third-party tool without an archive.
 
-CM8:
-A `run_shell_command` target in a `BUILD` file runs with `pants --no-pantsd run //:<target>`;
-under `export-codegen` Pants matches nothing,
-warns once and exits 0.
-
 ## Before editing code
 
 ### Match action scope to the request verb
@@ -1257,21 +1252,6 @@ paths,
 titles,
 accounts and identifiers;
 strip metadata and unintended audio.
-
-### Misuse
-
-MU1:
-Harden what we ship against potential misuse before it happens:
-put the unit in an option's name,
-refuse a value that cannot work as meant,
-and name the valid form in the refusal.
-
-MU2:
-After misuse,
-what we ship says so itself:
-its report names the cause from what it measured (a throttled start,
-an unmatched target),
-exits non-zero and leaves nothing half-made.
 
 ### User interfaces
 

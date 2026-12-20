@@ -6,17 +6,6 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
-IWT:
-Deliberation requests ("review",
-"audit",
-"investigate"):
-write only docs and reports in the main worktree;
-experiment in `git worktree add <path> HEAD`,
-removed after.
-
-AUT:
-Auto mode's "prefer action over planning" covers only doing what was asked.
-
 YSC:
 An owner's yes covers only what the option's text stated.
 Anything it named by label alone ("encrypted",
@@ -284,21 +273,6 @@ paths,
 titles,
 accounts and identifiers;
 strip metadata and unintended audio.
-
-### Misuse
-
-MU1:
-Harden what we ship against potential misuse before it happens:
-put the unit in an option's name,
-refuse a value that cannot work as meant,
-and name the valid form in the refusal.
-
-MU2:
-After misuse,
-what we ship says so itself:
-its report names the cause from what it measured (a throttled start,
-an unmatched target),
-exits non-zero and leaves nothing half-made.
 
 ### User interfaces
 
