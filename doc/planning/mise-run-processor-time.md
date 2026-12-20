@@ -214,7 +214,7 @@ Three repository tasks ran under the new spelling:
   then reported zero warnings and zero errors with exit zero.
 - `lint:skills -- .agents/skills` accepted its argument and reported
   `11 SKILL.md files checked, 0 problems, 0 warnings` with exit zero.
-- `//package/pi-plugin/advisor:verify:host` declares its own
+- `//package/advisor/pi-plugin:verify:host` declares its own
   `PI_ADVISOR_VERIFY_HOST=1` environment and reported all nine host scenarios
   verified with exit zero.
 
@@ -436,5 +436,5 @@ with explicit roots or an upstream fix.
 - Repository task demonstrations passed for
   `//package/git-executable/core:lint:oxlint`,
   `lint:skills -- .agents/skills`,
-  and `//package/pi-plugin/advisor:verify:host`.
+  and `//package/advisor/pi-plugin:verify:host`.
 - No rule was changed and no task runner was replaced on this branch.

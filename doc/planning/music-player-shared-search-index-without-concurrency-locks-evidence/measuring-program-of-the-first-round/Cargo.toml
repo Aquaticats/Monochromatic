@@ -1,0 +1,18 @@
+[package]
+name = "shared-search-shapes-harness"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Standalone measurement harness; its target directory is outside keep/.
+[workspace]
+
+[dependencies]
+tracing = "=0.1.45"
+unicode-normalization = "=0.1.26"
+
+[profile.release]
+opt-level = 3
+lto = false
+codegen-units = 16
+debug = false

@@ -98,7 +98,7 @@ The plan is based on these inspected sources:
 - Pi package behavior:
   `node_modules/.pnpm/@earendil-works+pi-coding-agent@0.80.6/node_modules/@earendil-works/pi-coding-agent/docs/packages.md`.
 - Existing repository Pi package conventions under `package/pi-plugin/`.
-- Existing highest-expected-cost secondary-model selection in `package/pi-plugin/advisor/` and
+- Existing highest-expected-cost secondary-model selection in `package/advisor/pi-plugin/` and
   `package/pi-shared/model-selection/`.
 - Structured judge transport and fallback behavior in `package/pi-plugin/auto-mode/src/judge.ts`,
   `package/pi-plugin/auto-mode/src/judge-stream.ts`,

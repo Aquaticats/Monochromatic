@@ -26,6 +26,86 @@ impl Library {
         return self.cache().clusters(page);
     }
 
+    /// What:
+    ///     `pub fn set_read_size(&mut self, bytes: usize)` sets the single-read page prefetch cap on every
+    ///     retained generation.
+    /// Why:
+    ///     The desktop configures the documented 512 KiB page read once after opening the library;
+    ///     applying it to both generations keeps fall-through lookups under the same bound.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setReadSize(bytes: number): void { for (const cache of this.gens.map(([, c]) => c)) cache.setReadSize(bytes); }
+    /// ```
+    pub fn set_read_size(
+        &mut self,
+        bytes: usize,
+    ) {
+        // What:     `for (_number, cache) in &mut self.gens` visits each generation tuple and ignores its number.
+        // Why:      Both the current and the previous generation may serve a lookup, and each owns its own cap.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const [, cache] of this.gens) cache.setReadSize(bytes);
+        // ```
+        for (_number, cache) in &mut self.gens {
+            cache.set_read_size(bytes);
+        }
+    }
+
+    /// What:
+    ///     `pub fn store_reads(&self) -> (u64, u64, u64)` sums the cumulative record-store reads of every
+    ///     retained generation as `(read calls, bytes read, seeks)`.
+    /// Why:
+    ///     A lookup may fall through to the previous generation,
+    ///     so tests price the whole library rather than one store;
+    ///     a degraded library with no open store reports zero.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// storeReads(): [number, number, number] {
+    ///   let total = [0, 0, 0];
+    ///   for (const [, cache] of this.gens) {
+    ///     const part = cache.storeReads();
+    ///     total = [total[0] + part[0], total[1] + part[1], total[2] + part[2]];
+    ///   }
+    ///   return total;
+    /// }
+    /// ```
+    pub fn store_reads(&self) -> (u64, u64, u64) {
+        // What:     Accumulate the three counters over all generations, starting from zero.
+        // Why:      The caller only reads a delta, so addition keeps the handle's readings comparable.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let calls = 0, bytes = 0, seeks = 0;
+        // ```
+        let mut calls: u64 = 0;
+        let mut bytes: u64 = 0;
+        let mut seeks: u64 = 0;
+        // What:     `for (_, cache) in &self.gens` borrows each generation's cache and reads its store counters.
+        // Why:      Each generation holds its own `ids/` and `measure/` stores; their sum is the library's cost.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const [, cache] of this.gens) { const part = cache.storeReads(); calls += part[0]; bytes += part[1]; seeks += part[2]; }
+        // ```
+        for (_number, cache) in &self.gens {
+            let (part_calls, part_bytes, part_seeks) = cache.store_reads();
+            calls += part_calls;
+            bytes += part_bytes;
+            seeks += part_seeks;
+        }
+        // What:     Return the summed tuple as the function's answer.
+        // Why:      Tests subtract two calls to get one page lookup's cost.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return [calls, bytes, seeks];
+        // ```
+        return (calls, bytes, seeks);
+    }
+
     /// Preload the active working generation's `Stat` records into memory when they fit.
     pub fn preload(&mut self) -> io::Result<bool> {
         return self.cache_mut().preload();
@@ -38,14 +118,42 @@ impl Library {
         view: &[Listed],
         clusters: &[u64],
     ) -> io::Result<Vec<Option<Track>>> {
+        // What:     Delegate to `lookup_with_fit` and keep only the rows.
+        // Why:      Existing callers do not need the page-fit flag; the desktop sweep does.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.lookupWithFit(view, clusters)[0];
+        // ```
+        let (found, _whole_page): (Vec<Option<Track>>, bool) = self.lookup_with_fit(view, clusters)?;
+        return Ok(found);
+    }
+
+    /// What:
+    ///     `pub fn lookup_with_fit(&mut self, view: &[Listed], clusters: &[u64])` looks up a page in the working
+    ///     generation,
+    ///     falls through to the previous open generation,
+    ///     and reports whether the page came in whole.
+    /// Why:
+    ///     The desktop sweep uses the flag to stop after the on-screen rows of a page wider than one read.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lookupWithFit(view, clusters): [Track[], boolean] { ... }
+    /// ```
+    pub fn lookup_with_fit(
+        &mut self,
+        view: &[Listed],
+        clusters: &[u64],
+    ) -> io::Result<(Vec<Option<Track>>, bool)> {
         let w = self.working_index();
-        let mut found = self.gens[w].1.lookup(view, clusters)?;
+        let (mut found, whole_page): (Vec<Option<Track>>, bool) = self.gens[w].1.lookup_with_fit(view, clusters)?;
         if self.gens.len() < 2 {
-            return Ok(found);
+            return Ok((found, whole_page));
         }
         let other_idx = 1 - w;
         if !self.gens[other_idx].1.is_open() {
-            return Ok(found);
+            return Ok((found, whole_page));
         }
         // Want rows that are missing, unmeasured, or only probe estimates (an older gen may hold exact).
         let want: Vec<usize> = (0..view.len())
@@ -60,7 +168,7 @@ impl Library {
             })
             .collect();
         if want.is_empty() {
-            return Ok(found);
+            return Ok((found, whole_page));
         }
         let other_clusters = self.gens[other_idx].1.clusters(view);
         let other_found = self.gens[other_idx].1.lookup(view, &other_clusters)?;
@@ -103,7 +211,7 @@ impl Library {
             });
             self.copied += 1;
         }
-        return Ok(found);
+        return Ok((found, whole_page));
     }
 
     /// Convenience wrapper computing clusters for `view` and running [`Library::lookup`].

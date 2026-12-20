@@ -1,5 +1,15 @@
 # Round 082 of 098 documentation review with lost-while-it-stays classes
 
+> Moved 2026-12-20 by the advisor package move into `package/advisor`
+> (`doc/planning/claude-code-mcp-advisor.md`);
+> paths and names below this note are historical:
+> `package/agent-harness-shared/advisor` is now `package/advisor/core`;
+> `@monochromatic-dev/agent-harness-shared-advisor` is now `@monochromatic-dev/advisor-core`;
+> `package/pi-plugin/advisor` is now `package/advisor/pi-plugin`;
+> `@monochromatic-dev/pi-plugin-advisor` is now `@monochromatic-dev/advisor-pi-plugin`;
+> `package/dsh-plugin/advisor` is now `package/advisor/dsh-plugin`;
+> `@monochromatic-dev/dsh-plugin-advisor` is now `@monochromatic-dev/advisor-dsh-plugin`.
+
 This file records the review of the twenty open `documentation` issues of round 082 of 098 against today's `origin/main` tree,
 with a verdict,
 evidence,

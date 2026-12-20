@@ -385,6 +385,9 @@ class PlayerController(private val engine: AudioEngine) {
      */
     var onPersist: (() -> Unit)? = null
 
+    /** Called when the person picks a track by tapping, searching, or choosing Play. */
+    var onTrackPicked: (() -> Unit)? = null
+
     // What:     `var loadFailure: LoadFailureNotice? by mutableStateOf(null)` is observable state naming the last track
     //           the engine could not open, with a serial so the same failure twice still changes the value.
     // Why:      The file open happens after `load` returned, so the host learns of a failure from this state and shows
@@ -1042,6 +1045,7 @@ class PlayerController(private val engine: AudioEngine) {
         if (queue.playIndex(index) == null) {
             return
         }
+        onTrackPicked?.invoke()
         // What:     `playCurrent()` loads and plays the now-current track.
         // Why:      Start playback of the tapped track.
         //
@@ -1070,6 +1074,7 @@ class PlayerController(private val engine: AudioEngine) {
         if (queue.playIndex(index) == null) {
             return
         }
+        onTrackPicked?.invoke()
         engine.pause()
         loadTrack(index = index, play = false, origin = LoadOrigin.TAP)
         refresh(followCurrent = true)

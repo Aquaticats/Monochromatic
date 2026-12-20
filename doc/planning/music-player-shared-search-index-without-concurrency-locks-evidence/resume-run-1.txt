@@ -1,0 +1,157 @@
+Running as unit: run-p831949-i13440115.scope; invocation ID: fa0a7a03f6324a888fb1fc5da35614db
+INFO	names=1000000	parts=16
+PUSH_BATCH_65536_MS	9.735,6.004,9.152,9.224,6.756,6.361,9.745,18.808,5.177,5.674,4.533,3.955,5.876,6.419,6.770
+SUMMARY	push_batch_65536	count=15	min=3.955	median=6.419	max=18.808
+PUSH_BATCH_REMAINDER_MS	1.440
+SUMMARY	push_batch_remainder	count=1	min=1.440	median=1.440	max=1.440
+INFO	index_track_count=1000000	heap_bytes=161843413
+BASELINE_WHOLE_SEARCH_KA_MS	17.202,18.939,15.499,21.211,21.671
+SUMMARY	baseline_whole_search_ka	count=5	min=15.499	median=18.939	max=21.671
+COLD	whole_search_k_ms=39.315	rows=500
+WHOLE_SEARCH_K_WARM_MS	2.154,2.457,2.559,2.659,2.179
+SUMMARY	whole_search_k_warm	count=5	min=2.154	median=2.457	max=2.659
+INFO	eight_char_query=Beltekli
+WHOLE_SEARCH_KA_MS	15.223,20.266,25.857,28.440,49.485
+SUMMARY	whole_search_ka	count=5	min=15.223	median=25.857	max=49.485
+INFO	whole_search_ka_rows=500
+WHOLE_SEARCH_KAL_MS	72.791,23.155,62.194,32.593,24.878
+SUMMARY	whole_search_kal	count=5	min=23.155	median=32.593	max=72.791
+INFO	whole_search_kal_rows=500
+WHOLE_SEARCH_EIGHT_MS	38.147,18.416,25.262,50.709,23.329
+SUMMARY	whole_search_eight	count=5	min=18.416	median=25.262	max=50.709
+INFO	whole_search_eight_rows=382
+WHOLE_SEARCH_NO_MATCH_MS	0.184,0.055,0.030,0.029,0.030
+SUMMARY	whole_search_no_match	count=5	min=0.029	median=0.030	max=0.184
+INFO	whole_search_no_match_rows=0
+COLD	parts_search_k_ms=26.855	rows=500
+PARTS_SEARCH_K_WARM_MS	4.996,5.712,4.884,5.104,4.307
+SUMMARY	parts_search_k_warm	count=5	min=4.307	median=4.996	max=5.712
+PARTS_SEARCH_KA_MS	19.805,29.543,21.916,16.932,19.846
+SUMMARY	parts_search_ka	count=5	min=16.932	median=19.846	max=29.543
+INFO	parts_search_ka_rows=500
+PARTS_SEARCH_KAL_MS	45.301,36.646,90.136,22.339,22.058
+SUMMARY	parts_search_kal	count=5	min=22.058	median=36.646	max=90.136
+INFO	parts_search_kal_rows=500
+PARTS_SEARCH_EIGHT_MS	20.136,23.520,16.375,17.677,19.620
+SUMMARY	parts_search_eight	count=5	min=16.375	median=19.620	max=23.520
+INFO	parts_search_eight_rows=382
+PARTS_SEARCH_NO_MATCH_MS	0.631,0.594,0.749,0.471,0.461
+SUMMARY	parts_search_no_match	count=5	min=0.461	median=0.594	max=0.749
+INFO	parts_search_no_match_rows=0
+MERGE16_TIME_MS	1089.118,1380.533,860.003
+SUMMARY	merge16_time	count=3	min=860.003	median=1089.118	max=1380.533
+MERGE	label=merge16	parts_count=16	parts_heap_bytes=155243541	merged_heap_bytes=161843413	both_heap_bytes=317086954
+COLD	merged16_search_k_ms=19.513	rows=500
+MERGED16_SEARCH_K_WARM_MS	5.518,2.427,2.874,3.092,2.498
+SUMMARY	merged16_search_k_warm	count=5	min=2.427	median=2.874	max=5.518
+MERGED16_SEARCH_KA_MS	18.712,14.576,20.300,37.341,32.400
+SUMMARY	merged16_search_ka	count=5	min=14.576	median=20.300	max=37.341
+INFO	merged16_search_ka_rows=500
+MERGED16_SEARCH_KAL_MS	15.708,10.252,8.430,9.001,15.396
+SUMMARY	merged16_search_kal	count=5	min=8.430	median=10.252	max=15.708
+INFO	merged16_search_kal_rows=500
+MERGED16_SEARCH_EIGHT_MS	13.165,17.321,19.674,21.413,10.859
+SUMMARY	merged16_search_eight	count=5	min=10.859	median=17.321	max=21.413
+INFO	merged16_search_eight_rows=382
+MERGED16_SEARCH_NO_MATCH_MS	0.177,0.035,0.030,0.030,0.030
+SUMMARY	merged16_search_no_match	count=5	min=0.030	median=0.030	max=0.177
+INFO	merged16_search_no_match_rows=0
+COPY_APPEND_BATCH_MS	4.886,4.144,4.470,4.667,3.818,4.222,21.995,25.426,16.027,29.277,5.009,5.470,5.319,5.889,12.771,1.146
+COPY	whole_index_rebuild_append_total_ms=154.535	heap_bytes=161843413
+INFO	copy_index_track_count=1000000
+COLD	owner_remote_search_k_cold_ms=29.350	rows=500
+WARM_STEP_MS	22.976,19.572,17.832,15.430,26.747,34.105,20.849,13.154,13.421,27.666,16.967,16.529,15.857,15.960,5.585,4.915,5.188,5.618,5.329,7.531,4.366,4.666,4.544,4.938,19.897,11.119,9.208,11.156,13.485,10.071,11.350,10.293,11.260,10.647,9.318,8.549
+SUMMARY	warm_step	count=36	min=4.366	median=11.260	max=34.105
+COPY	push_after_copy_ms=7.316	copy_plus_push_ms=161.851
+COLD	parts_parallel_search_k_ms=25.725	rows=500
+PARTS_PARALLEL_SEARCH_K_WARM_MS	4.440,6.110,4.776,5.222,4.666
+SUMMARY	parts_parallel_search_k_warm	count=5	min=4.440	median=4.776	max=6.110
+PARTS_PARALLEL_SEARCH_KA_MS	13.389,22.128,15.278,28.963,14.303
+SUMMARY	parts_parallel_search_ka	count=5	min=13.389	median=15.278	max=28.963
+INFO	parts_parallel_search_ka_rows=500
+PARTS_PARALLEL_SEARCH_KAL_MS	32.584,16.145,30.859,10.291,49.999
+SUMMARY	parts_parallel_search_kal	count=5	min=10.291	median=30.859	max=49.999
+INFO	parts_parallel_search_kal_rows=500
+PARTS_PARALLEL_SEARCH_EIGHT_MS	37.511,14.218,57.064,32.690,17.295
+SUMMARY	parts_parallel_search_eight	count=5	min=14.218	median=32.690	max=57.064
+INFO	parts_parallel_search_eight_rows=382
+PARTS_PARALLEL_SEARCH_NO_MATCH_MS	0.634,0.348,0.360,0.381,0.386
+SUMMARY	parts_parallel_search_no_match	count=5	min=0.348	median=0.381	max=0.634
+INFO	parts_parallel_search_no_match_rows=0
+INFO	parts_parallel_count=16	parts_parallel_heap_bytes=155243541
+COLD	parts100_search_k_ms=57.719	rows=500
+PARTS100_SEARCH_K_WARM_MS	7.498,6.073,6.896,6.915,6.135
+SUMMARY	parts100_search_k_warm	count=5	min=6.073	median=6.896	max=7.498
+PARTS100_SEARCH_KA_MS	14.933,13.939,14.094,17.710,12.815
+SUMMARY	parts100_search_ka	count=5	min=12.815	median=14.094	max=17.710
+INFO	parts100_search_ka_rows=500
+PARTS100_SEARCH_KAL_MS	9.191,9.388,10.926,11.077,9.039
+SUMMARY	parts100_search_kal	count=5	min=9.039	median=9.388	max=11.077
+INFO	parts100_search_kal_rows=500
+PARTS100_SEARCH_EIGHT_MS	31.674,30.084,13.398,19.738,9.276
+SUMMARY	parts100_search_eight	count=5	min=9.276	median=19.738	max=31.674
+INFO	parts100_search_eight_rows=382
+PARTS100_SEARCH_NO_MATCH_MS	0.683,0.551,0.492,0.480,0.452
+SUMMARY	parts100_search_no_match	count=5	min=0.452	median=0.492	max=0.683
+INFO	parts100_search_no_match_rows=0
+INFO	parts100_count=100	parts100_heap_bytes=157094037
+MERGE100_TIME_MS	784.970,832.107,731.275
+SUMMARY	merge100_time	count=3	min=731.275	median=784.970	max=832.107
+MERGE	label=merge100	parts_count=100	parts_heap_bytes=157094037	merged_heap_bytes=161843413	both_heap_bytes=318937450
+COLD	merged100_search_k_ms=18.820	rows=500
+MERGED100_SEARCH_K_WARM_MS	4.343,2.680,6.381,4.343,4.901
+SUMMARY	merged100_search_k_warm	count=5	min=2.680	median=4.343	max=6.381
+MERGED100_SEARCH_KA_MS	23.231,16.193,10.841,10.304,16.243
+SUMMARY	merged100_search_ka	count=5	min=10.304	median=16.193	max=23.231
+INFO	merged100_search_ka_rows=500
+MERGED100_SEARCH_KAL_MS	12.694,10.742,11.904,11.836,26.567
+SUMMARY	merged100_search_kal	count=5	min=10.742	median=11.904	max=26.567
+INFO	merged100_search_kal_rows=500
+MERGED100_SEARCH_EIGHT_MS	9.975,9.842,10.136,27.140,32.442
+SUMMARY	merged100_search_eight	count=5	min=9.842	median=10.136	max=32.442
+INFO	merged100_search_eight_rows=382
+MERGED100_SEARCH_NO_MATCH_MS	0.174,0.022,0.020,0.019,0.019
+SUMMARY	merged100_search_no_match	count=5	min=0.019	median=0.020	max=0.174
+INFO	merged100_search_no_match_rows=0
+OWNER_DIRECT_K_MS	6.697,3.258,2.445,2.347,2.228
+SUMMARY	owner_direct_k	count=5	min=2.228	median=2.445	max=6.697
+OWNER_DIRECT_KA_MS	25.695,10.262,8.446,14.730,41.780
+SUMMARY	owner_direct_ka	count=5	min=8.446	median=14.730	max=41.780
+OWNER_DIRECT_KAL_MS	9.846,26.048,7.532,9.704,9.103
+SUMMARY	owner_direct_kal	count=5	min=7.532	median=9.704	max=26.048
+OWNER_DIRECT_EIGHT_MS	9.825,18.961,8.152,8.790,43.369
+SUMMARY	owner_direct_eight	count=5	min=8.152	median=9.825	max=43.369
+OWNER_DIRECT_NO_MATCH_MS	0.389,0.110,0.037,0.030,0.029
+SUMMARY	owner_direct_no_match	count=5	min=0.029	median=0.037	max=0.389
+OWNER_REMOTE_K_MS	5.184,7.401,5.535,10.200,10.187
+SUMMARY	owner_remote_k	count=5	min=5.184	median=7.401	max=10.200
+INFO	owner_remote_k_rows=500
+OWNER_REMOTE_KA_MS	10.468,23.663,21.291,12.904,16.273
+SUMMARY	owner_remote_ka	count=5	min=10.468	median=16.273	max=23.663
+INFO	owner_remote_ka_rows=500
+OWNER_REMOTE_KAL_MS	13.796,21.644,12.753,17.968,7.704
+SUMMARY	owner_remote_kal	count=5	min=7.704	median=13.796	max=21.644
+INFO	owner_remote_kal_rows=500
+OWNER_REMOTE_EIGHT_MS	12.506,8.405,7.727,9.528,11.069
+SUMMARY	owner_remote_eight	count=5	min=7.727	median=9.528	max=12.506
+INFO	owner_remote_eight_rows=382
+OWNER_REMOTE_NO_MATCH_MS	0.203,0.050,0.033,0.036,0.035
+SUMMARY	owner_remote_no_match	count=5	min=0.033	median=0.036	max=0.203
+INFO	owner_remote_no_match_rows=0
+TODAY_OVERLAP_READ_WAIT_MS	6.771,4.793,5.489,6.812,4.315
+SUMMARY	today_overlap_read_wait	count=5	min=4.315	median=5.489	max=6.812
+TODAY_OVERLAP_SEARCH_TOTAL_MS	19.734,16.652,17.601,36.700,19.005
+SUMMARY	today_overlap_search_total	count=5	min=16.652	median=19.005	max=36.700
+TODAY_OVERLAP_WRITE_HOLD_MS	6.722,4.784,5.444,6.990,4.127
+SUMMARY	today_overlap_write_hold	count=5	min=4.127	median=5.444	max=6.990
+TODAY_SCAN_READ_WAIT_MS	0.001,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,4.073,0.000,0.000,0.000,0.000,0.000,16.981,0.000,0.000,0.000,0.000,0.000,0.000,0.000,6.521,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,5.282,0.000,0.000,7.861,0.000,0.000,0.000,0.000,0.000,6.371,0.000,0.000,8.527,0.000,0.000,0.000,0.000,7.661,0.000,0.000,0.000,0.000,6.832,0.000,0.000,0.000,17.863,0.000,0.000,0.000,0.000,5.889,0.000,0.000,0.000,0.000,0.000,11.124,0.000,0.000,0.000,0.000,0.000,7.343,0.000,0.000,6.806,0.000,0.000,0.000,0.000,0.000,4.776,0.000,0.912
+SUMMARY	today_scan_read_wait	count=87	min=0.000	median=0.000	max=17.863
+TODAY_SCAN_SEARCH_TOTAL_MS	16.401,14.334,14.309,14.393,18.189,21.732,17.482,13.924,10.235,42.929,22.777,24.316,22.058,36.147,25.656,46.669,15.578,23.954,16.884,19.024,22.677,13.944,29.482,36.836,33.195,17.505,16.216,18.635,18.782,31.242,27.024,15.528,17.139,24.903,21.821,32.643,22.346,21.596,23.858,24.630,28.623,35.645,29.931,36.410,50.181,17.109,16.936,15.827,21.143,34.336,18.625,21.141,34.394,24.133,29.039,23.390,25.691,19.729,48.863,24.660,19.166,16.165,17.669,45.287,27.943,25.746,21.049,18.070,21.107,40.028,21.658,24.040,17.077,17.404,17.725,29.238,26.022,23.920,29.144,31.188,23.513,18.679,14.125,11.366,16.582,24.954,18.815
+SUMMARY	today_scan_search_total	count=87	min=10.235	median=22.058	max=50.181
+TODAY_SCAN_SEARCH_COMPUTE_MS	16.400,14.334,14.309,14.392,18.189,21.732,17.482,13.923,10.235,38.856,22.777,24.315,22.058,36.147,25.656,29.688,15.577,23.953,16.884,19.024,22.677,13.943,29.481,30.315,33.195,17.505,16.216,18.635,18.782,31.242,27.023,15.528,11.857,24.903,21.820,24.781,22.346,21.596,23.858,24.629,28.623,29.274,29.931,36.410,41.654,17.109,16.935,15.826,21.143,26.675,18.625,21.141,34.394,24.133,22.206,23.390,25.690,19.729,31.000,24.660,19.166,16.165,17.668,39.398,27.943,25.746,21.048,18.070,21.107,28.904,21.657,24.040,17.077,17.403,17.725,21.895,26.022,23.920,22.338,31.188,23.513,18.679,14.124,11.366,11.806,24.954,17.902
+SUMMARY	today_scan_search_compute	count=87	min=10.235	median=21.895	max=41.654
+TODAY_SCAN_WRITE_WAIT_MS	97.296,100.177,102.599,165.428,13.321,98.828,43.181,64.835,70.449,44.355,53.568,107.901,80.566,19.122,59.057,28.434
+SUMMARY	today_scan_write_wait	count=16	min=13.321	median=70.449	max=165.428
+TODAY_SCAN_WRITE_HOLD_MS	6.566,16.973,6.438,5.293,7.845,8.206,8.470,7.678,6.846,17.839,5.832,11.144,7.405,6.627,4.778,0.916
+SUMMARY	today_scan_write_hold	count=16	min=0.916	median=7.405	max=17.839
+INFO	today_scan_searches=87 total_wall_ms=18177.546

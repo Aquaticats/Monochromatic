@@ -46,7 +46,7 @@ impl ActorState {
         let mut listed: Vec<PrivacyCacheListed> = Vec::with_capacity(batch.len());
         let mut decisions: Vec<Decision> = Vec::with_capacity(batch.len());
         for item in batch {
-            if let Some(meta) = crate::peakcache::listed_from_path(&item.path) {
+            if let Some(meta) = self.fresh_listing_and_update(&item.path) {
                 paths_vec.push(item.path);
                 listed.push(meta);
                 decisions.push(item.decision);
@@ -55,27 +55,57 @@ impl ActorState {
         if paths_vec.is_empty() {
             return;
         }
-        let paths: Arc<[PathBuf]> = Arc::from(paths_vec);
-        if !self.ensure_unlocked(&paths, &listed) {
+        let unlock_paths: Arc<[PathBuf]> = Arc::from(paths_vec.clone());
+        if !self.ensure_unlocked(&unlock_paths, &listed) {
+            return;
+        }
+        // What:     Resolve each kept row's cluster from its page listing before borrowing the library for lookups.
+        // Why:      The stat record must be written under the same page cluster the next lookup derives.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const clusters: number[] = [];
+        // ```
+        let mut clusters: Vec<u64> = Vec::with_capacity(listed.len());
+        // What:     Keep the rows that have a cluster in parallel with their paths, listings and decisions.
+        // Why:      A path whose cluster cannot be derived is skipped without misaligning the kept vectors.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const keptPaths: string[] = []; const keptListed: PrivacyCacheListed[] = []; const keptDecisions: Decision[] = [];
+        // ```
+        let mut kept_paths: Vec<PathBuf> = Vec::with_capacity(listed.len());
+        let mut kept_listed: Vec<PrivacyCacheListed> = Vec::with_capacity(listed.len());
+        let mut kept_decisions: Vec<Decision> = Vec::with_capacity(listed.len());
+        for idx in 0..listed.len() {
+            let Some(cluster) = self.cluster_for_path(&paths_vec[idx], &listed[idx]) else {
+                continue;
+            };
+            clusters.push(cluster);
+            kept_paths.push(paths_vec[idx].clone());
+            kept_listed.push(listed[idx].clone());
+            kept_decisions.push(decisions[idx]);
+        }
+        if kept_paths.is_empty() {
             return;
         }
         let Some(lib) = self.library.as_mut() else {
             return;
         };
-        let Ok((found, clusters)) = lib.lookup_page(&listed) else {
+        let Ok(found) = lib.lookup(&kept_listed, &clusters) else {
             return;
         };
-        for idx in 0..paths.len() {
+        for idx in 0..kept_paths.len() {
             let cid = match found[idx] {
                 Some(track) => track.content,
                 None => {
-                    let Ok(reader) = FileReadAt::open(&paths[idx]) else {
+                    let Ok(reader) = FileReadAt::open(&kept_paths[idx]) else {
                         continue;
                     };
-                    let Ok((resolved_cid, _)) = content_id(&reader, ContentFormat::from_name(&listed[idx].name)) else {
+                    let Ok((resolved_cid, _)) = content_id(&reader, ContentFormat::from_name(&kept_listed[idx].name)) else {
                         continue;
                     };
-                    let _ = lib.resolve(&listed, &clusters, idx, resolved_cid);
+                    let _ = lib.resolve(&kept_listed, &clusters, idx, resolved_cid);
                     resolved_cid
                 }
             };
@@ -86,9 +116,9 @@ impl ActorState {
             };
             let existing_decision = match stored_decision {
                 Some(decision) => Some(decision),
-                None => match self.dirty.get(&paths[idx]) {
+                None => match self.dirty.get(&kept_paths[idx]) {
                     Some((size, mtime_ns, decision))
-                        if *size == listed[idx].size && *mtime_ns == listed[idx].mtime_ns =>
+                        if *size == kept_listed[idx].size && *mtime_ns == kept_listed[idx].mtime_ns =>
                     {
                         Some(*decision)
                     }
@@ -98,7 +128,7 @@ impl ActorState {
             let skip = match existing_decision {
                 Some(existing) => {
                     existing.kind != truepeak_core::DecisionKind::ProbeEstimate
-                        && decisions[idx].kind == truepeak_core::DecisionKind::ProbeEstimate
+                        && kept_decisions[idx].kind == truepeak_core::DecisionKind::ProbeEstimate
                 }
                 None => false,
             };
@@ -106,10 +136,10 @@ impl ActorState {
                 continue;
             }
             if let Ok(Some(next_ver)) = lib.cache_mut().next_measure_version(cid) {
-                lib.put_measurement(&listed, &clusters, idx, cid, decisions[idx], next_ver);
+                lib.put_measurement(&kept_listed, &clusters, idx, cid, kept_decisions[idx], next_ver);
                 self.dirty.insert(
-                    paths[idx].clone(),
-                    (listed[idx].size, listed[idx].mtime_ns, decisions[idx]),
+                    kept_paths[idx].clone(),
+                    (kept_listed[idx].size, kept_listed[idx].mtime_ns, kept_decisions[idx]),
                 );
             }
         }
@@ -135,7 +165,7 @@ impl ActorState {
         let mut valid_paths_vec: Vec<PathBuf> = Vec::with_capacity(paths.len());
         let mut listed: Vec<PrivacyCacheListed> = Vec::with_capacity(paths.len());
         for path in paths {
-            if let Some(meta) = crate::peakcache::listed_from_path(path) {
+            if let Some(meta) = self.fresh_listing_and_update(path) {
                 valid_paths_vec.push(path.clone());
                 listed.push(meta);
             }

@@ -237,7 +237,7 @@ Raw `provider_stream_event.data.response.service_tier` remains observable before
 Cost estimates do not establish billing or served tier.
 
 Repo provider precedents inspected are disposable fixtures:
-`package/pi-plugin/advisor/src/verify-host-fixture.ts:211` uses native registration;
+`package/advisor/pi-plugin/src/verify-host-fixture.ts:211` uses native registration;
 `package/pi-plugin/goal/src/pi-runtime-verifier-provider.ts:450` uses legacy registration.
 
 No live requests,

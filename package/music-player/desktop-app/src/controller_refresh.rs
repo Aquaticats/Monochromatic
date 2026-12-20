@@ -1052,6 +1052,14 @@ impl Controller {
                 generation = self.analysis_generation,
                 "refresh sweep started"
             );
+            // What:     Ask the cache actor to restat these watched paths before the sweep checks exactness or writes.
+            // Why:      A replaced file's fresh size and time must replace its old scan listing and old dirty decision.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.peaks.refreshListings(tracks);
+            // ```
+            self.peaks.refresh_listings(&tracks);
             // What:     `spawn_queue_measurement(SweepJob { ... });` starts the background sweep. `SweepJob { ... }` builds a record with
             //           every field named: a bare name (`tracks`, `listed`, `announce`) is shorthand for `name: name`; `current: selected`
             //           names a field and a different variable; `cache: self.peaks.clone()` copies the handle to the cache (a cheap copy of
@@ -1080,6 +1088,7 @@ impl Controller {
                 quiet: true,
                 listed,
                 announce,
+                pages: Vec::new(),
                 refresh_id: Some(current.id),
             });
         }

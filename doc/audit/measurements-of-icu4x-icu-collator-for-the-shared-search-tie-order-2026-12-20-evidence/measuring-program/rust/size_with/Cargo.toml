@@ -1,0 +1,11 @@
+[package]
+name = "search_tie_key_with"
+version = "0.0.0"
+edition = "2024"
+
+[lib]
+name = "search_tie_key_with"
+crate-type = ["cdylib"]
+
+[dependencies]
+icu_collator = "=2.4.1"
