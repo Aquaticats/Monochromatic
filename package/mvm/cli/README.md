@@ -62,7 +62,8 @@ and guest agent.
    Linux only.
 - **local-beam-gcloud**:
    the virtual provider that tries this machine first when the `LXO` threshold admits the work,
-   then Beam with a zero quota wait, then Google Cloud with the caller's quota wait.
+   then Beam with a zero quota wait,
+   then Google Cloud with the caller's quota wait.
    Runs on any platform;
    records which provider each machine went to in `~/.local/share/mvm/provider-records/<name>.json`
    (moved by `MVM_PROVIDER_RECORDS_DIR`),
@@ -85,7 +86,8 @@ Under `local-beam-gcloud` the provider record routes follow-up commands (`exec`,
 `pull`,
 `shell`,
 `list`,
-`destroy`, etc.) to the machine create landed on,
+`destroy`,
+etc.) to the machine create landed on,
 and callers still name `local-beam-gcloud` on every call.
 A concrete backend keeps no record,
 so pass the same `--backend` to follow-up commands that you used to create the VM on `libvirt`,
@@ -649,7 +651,8 @@ the provider sends one desktop notification through `notify-send`
 and writes the refusal line into the record,
 including that AWS joins the lineup when the three are all full
 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
-"AWS joins the lineup when local, Beam and Google Cloud are all full").
+"AWS joins the lineup when local,
+Beam and Google Cloud are all full").
 `list` prints the provider after each machine's state,
 `destroyAll` sweeps every provider and keeps going past one provider's failure,
 and `destroy` confirms every provider listing agrees before removing the record.
