@@ -924,6 +924,28 @@ A search reads the map of the snapshot it loaded and ranks nothing.
   so none depends on that.
 - The run found no better way to hold these answers without a lock.
 
+At the sizes the apps append with,
+from that candidate's second run:
+
+- An append costs several milliseconds more with the answers,
+  whatever its size:
+  4.5 to 6.1 ms for 128 names against 0.02 to 0.12 ms,
+  and 10 to 12 ms for 5,000 names against 0.3 ms.
+- So a load in appends of 128 names takes 118 ms against 2.5 ms for 4,100 names,
+  3.2 s against 0.06 s for 100,000,
+  and 44 s against 1.0 s for a million.
+  In appends of 5,000 names a million take 2.9 s against 0.4 s.
+  No search waits for any of it.
+- After a million names in appends of 128,
+  the first one-character search takes 1.3 ms with the answers and 15.6 ms without,
+  where the whole index took 8.4 ms cold;
+  a repeated one takes 0.9 ms against 15.3 ms.
+- Nearly 8,000 parts of 128 names hold 179.9 MB for a million names,
+  where parts of 5,000 names hold 140.7 MB and one part 132.7 MB;
+  the answers add 225 KB to each.
+  For 4,100 names,
+  32 parts hold 898 KB where one part holds 599 KB.
+
 ### The desktop's Search service on the parts
 
 The desktop app's Search service runs on `SearchIndexParts` on `main`.
@@ -948,11 +970,10 @@ appended by `core/LibraryFeed.kt`).
 Never merging would then hold about 200 parts for a million names on the desktop,
 and on Android nearly 8,000,
 or 32 for 4,100 names.
-No measurement here reaches such shapes.
-Two runs are measuring them:
-one with and without the answers on the snapshot,
-one for searches of two characters and more,
-which also builds a rule to compare,
+The candidate's second run measured one-character searches and writes at those sizes;
+its figures are under the heading on the answers.
+Another run is measuring searches of two characters and more over such shapes,
+and builds a rule to compare,
 a last part that grows until it holds a bound of names.
 
 ### What this leaves of the two rules
