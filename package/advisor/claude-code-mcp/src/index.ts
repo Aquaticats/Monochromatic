@@ -10,6 +10,29 @@
  */
 
 export {
+  AdvisorLedgerError,
+  appendAdvisorLedgerEntry,
+  readAdvisorLedger,
+} from './advisor-call-ledger.ts';
+export type {
+  AdvisorLedgerEntry,
+  AdvisorLedgerEntryInput,
+  AdvisorLedgerRead,
+  AppendAdvisorLedgerEntryOptions,
+} from './advisor-call-ledger.ts';
+export {
+  AdvisorSettingsError,
+  DEFAULT_ADVISOR_SETTINGS,
+  parseAdvisorSettings,
+  readAdvisorSettings,
+} from './advisor-settings.ts';
+export type { AdvisorSettings, } from './advisor-settings.ts';
+export {
+  advisorLedgerFilePath,
+  advisorSettingsFilePath,
+} from './advisor-user-paths.ts';
+export type { AdvisorUserPathOptions, } from './advisor-user-paths.ts';
+export {
   ADVISOR_REVIEWER_MARKER_VALUE,
   ADVISOR_REVIEWER_MARKER_VARIABLE,
   REVIEWER_DISABLE_ADVISOR_VALUE,

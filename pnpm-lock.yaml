@@ -621,6 +621,9 @@ importers:
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
+      '@monochromatic-dev/jsonc-edit-core-ts':
+        specifier: workspace:*
+        version: link:../../jsonc-edit/core-ts
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
@@ -630,6 +633,9 @@ importers:
       '@monochromatic-dev/type-guard-core':
         specifier: workspace:*
         version: link:../../type-guard/core
+      valibot:
+        specifier: 'catalog:'
+        version: 1.6.0(typescript@7.1.2)
     devDependencies:
       '@monochromatic-dev/async-time-core':
         specifier: workspace:*

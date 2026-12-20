@@ -187,6 +187,10 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/jsonc-edit-core-ts": {
+        "kind": "workspace",
+        "path": "package/jsonc-edit/core-ts"
+      },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"
@@ -210,6 +214,10 @@
       "typescript": {
         "kind": "store",
         "version": "7.1.2"
+      },
+      "valibot": {
+        "kind": "store",
+        "version": "1.6.0(typescript@7.1.2)"
       }
     },
     "package/advisor/core": {
