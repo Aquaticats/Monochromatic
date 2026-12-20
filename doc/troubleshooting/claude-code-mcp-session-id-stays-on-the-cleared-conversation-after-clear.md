@@ -146,12 +146,12 @@ The server sources print the environment id presence and the file facts without 
 - A call in a process's first conversation:
   the file named `<environment id>.jsonl` exists,
   holds the call's id,
-  and its records carry the environment id as `session_id`;
-  no `derived-from` record is present
+  and its records carry the environment id as `session_id`
   (`probe-eight-what-the-server-recorded.txt`,
   call 1;
   `probe-seven-what-the-server-recorded.txt`,
-  call 1).
+  call 1),
+  and probe eight's call 1 sample records no `derived-from` record.
 - After `/clear`,
   a newly written session file's records carry the environment's id as `session_id`
   and its `sessionId` equals its own file name
