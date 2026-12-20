@@ -148,29 +148,41 @@ with Starship 1.28.0 and runs interleaved.
 
 Run on 2026-12-20 with Starship 1.28.0,
 for the built-in tool versions the owner tied to "What Starship detects".
+Folders outside this repository are described and not named,
+because this repository is public.
 
-How it was run:
-a script walked the home folder five folders deep,
-skipping hidden folders and folders named `temp`,
-`tmp`,
-`node_modules`,
-`target`,
-`dist` and `build`,
-and kept each Git repository whose `origin` names the owner's GitHub account or that has no `origin`.
-For each tracked folder it applied the `detect_files`,
-`detect_extensions` and `detect_folders` lists of `starship print-config --default`,
-entries starting with `!` counted as exclusions,
-and for each module that matched it ran `starship module <name>` in one matching folder.
+How it was run,
+in two passes:
+
+- A script walked the home folder five folders deep,
+  skipping hidden folders and folders named `temp`,
+  `tmp`,
+  `node_modules`,
+  `target`,
+  `dist` and `build`,
+  and kept each Git repository whose `origin` names the owner's GitHub account or that has no `origin`.
+  For each tracked folder it applied the `detect_files`,
+  `detect_extensions` and `detect_folders` lists of `starship print-config --default`,
+  entries starting with `!` counted as exclusions,
+  and for each module that matched it ran `starship module <name>` in one matching folder.
+- A second pass ran `starship timings` in sample folders,
+  so a module with no detection list is seen too:
+  each repository's root,
+  each matching folder of the first pass,
+  and up to three folders for each kind of package manifest.
+  It also read the origin of every repository the first pass skipped,
+  and ran in one plain folder of the owner's that is no repository.
 
 What it found:
 
-- Three repositories are the owner's:
-  `~/Monochromatic`,
-  `~/Plain/Text/Conf/caddy` and `~/Plain/Text/Reference/Legal`.
-  Four more are clones of other people's and were skipped.
-- In the two under `~/Plain`,
-  no module with file detection matched.
-- In `~/Monochromatic`,
+- This repository is the owner's,
+  and so are two small repositories elsewhere under the home folder,
+  which have no `origin`.
+  Four more are clones whose `origin` is under another account,
+  and were left out.
+- In the two small repositories,
+  nothing beyond the segments shown everywhere printed text.
+- In this repository,
   these printed text in a matching folder,
   with the count of tracked folders that match:
   `bun` in 1 (the root,
@@ -186,6 +198,13 @@ What it found:
   `deno` in 1,
   and `terraform` in 1 (the workspace name `default`,
   with no version).
+- `package`,
+  which has no detection list,
+  printed a package's own version in sampled package folders (`is 📦 v0.2.0` in one).
+  The first pass could not see it.
+- In the owner's plain folder,
+  `typst` printed its version.
+- `cmake` printed its version only in one of the clones left out.
 - These matched and printed nothing:
   `docker_context`,
   and `cpp` and `mise`,
@@ -197,10 +216,23 @@ What it found:
   `time`,
   `shell` and `character`,
   and for `git_status` where there was something to report.
+- The owner's Starship configuration sets nothing for the modules that show only under a condition,
+  so Starship's defaults hold:
+  `jobs`,
+  `battery`,
+  `container`,
+  `netns`,
+  `username`,
+  `hostname` and `package` are on,
+  and `status`,
+  `os`,
+  `sudo` and `localip` are off.
+  This machine has no battery (`/sys/class/power_supply/` is empty).
 
 What it missed:
 folders deeper than five under the home folder,
 untracked folders below a repository's root,
+folders the second pass did not sample,
 modules that show from the environment and not from files (a Python virtual environment is one),
 and tools not installed on this machine,
 for which Starship prints less or nothing.
@@ -503,7 +535,11 @@ and the candidates named are unvetted:
   `c`,
   `java`,
   `gradle`,
-  `deno` and `terraform`.
+  `deno`,
+  `terraform` and `typst`,
+  and beside them `package`,
+  a package's own version.
+  `cmake` showed only in a clone of someone else's repository and is left to the declared kind.
   Starship does more for some of them than run one command:
   `terraform` printed a workspace name and `kotlin` a symbol alone.
 - In bash,
@@ -537,10 +573,20 @@ and the candidates named are unvetted:
   and `package/before-enter/cli/src/applying_rules_to_a_line/applying_one_rule.rs` walks `captures_iter`.
   The pattern itself was run with ripgrep,
   not with `before-enter`.
+- Which of the segments Starship shows only under a condition the first version shows:
+  background jobs,
+  the user and host,
+  a container or network namespace.
+  None was offered to the owner before 2026-12-20.
 - How it hooks into each shell beside `before-enter`,
   whose variables,
   bindings,
   `PROMPT_COMMAND` and `PS0` uses the precedent record lists.
+  One recorded fault bears on fish:
+  a repaint asked for in a key binding at Enter merged lines typed ahead into one command
+  (`doc/troubleshooting/fish-runs-lines-typed-ahead-as-one-command-after-a-repaint-in-a-key-binding.md`).
+  The fish prototype repaints from a signal and was not run with lines typed ahead;
+  its author is running that case.
 
 ## Next step
 
