@@ -9,10 +9,9 @@
 
 /// Imports the owned path type used by the restore methods.
 use std::path::PathBuf;
-/// Imports the channel ends carried by a running restore.
+/// Imports the channel end carried by a running restore.
 use std::sync::mpsc::{
     Receiver,
-    Sender,
     TryRecvError,
 };
 
@@ -41,8 +40,6 @@ pub(crate) struct RestoreRun {
     pub(crate) id: u64,
     /// Channel receiving the walk's and keystore's events.
     pub(crate) events: Receiver<RestoreEvent>,
-    /// Sender that hands the selected path to the waiting walk.
-    pub(crate) selection_tx: Option<Sender<Option<PathBuf>>>,
     /// Selected track path passed by the restore command if any.
     pub(crate) selected_plain: Option<PathBuf>,
     /// Saved position in seconds.
@@ -97,9 +94,16 @@ impl Controller {
             None
         };
         let (events_tx, events_rx) = std::sync::mpsc::channel::<RestoreEvent>();
-        let (selection_tx, selection_rx) = std::sync::mpsc::channel::<Option<PathBuf>>();
         let wake = std::thread::current();
-        spawn_restore_walk(id, root, selection_rx, events_tx.clone(), wake.clone());
+        self.peaks.begin_listing();
+        spawn_restore_walk(
+            id,
+            root,
+            selected.clone(),
+            self.peaks.clone(),
+            events_tx.clone(),
+            wake.clone(),
+        );
         spawn_keystore_open(
             id,
             self.peaks.clone(),
@@ -111,7 +115,6 @@ impl Controller {
         self.restore_run = Some(RestoreRun {
             id,
             events: events_rx,
-            selection_tx: Some(selection_tx),
             selected_plain: selected,
             position,
             early: false,
@@ -152,6 +155,10 @@ impl Controller {
                 opened,
                 selected,
             } => self.on_restore_keystore(id, opened, selected),
+            RestoreEvent::Lock {
+                id,
+                selected,
+            } => self.on_restore_keystore(id, true, selected),
             RestoreEvent::Page {
                 id,
                 tracks,
@@ -201,17 +208,9 @@ impl Controller {
             None => 0.0,
         };
         let early: bool = opened && resolved.is_some();
-        let selection: Option<PathBuf> = if early {
-            resolved.clone()
-        } else {
-            None
-        };
         if let Some(run) = self.restore_run.as_mut() {
             run.early = early;
             run.selected_for_restore = resolved.clone();
-            if let Some(tx) = run.selection_tx.take() {
-                let _ = tx.send(selection);
-            }
         }
         if early && let Some(path) = resolved {
             self.load_restored_early(id, path, position);

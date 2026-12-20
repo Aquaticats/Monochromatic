@@ -18,10 +18,10 @@ use std::time::{
     Instant,
 };
 
-/// Imports the natural name comparison shared with the folder scan.
-use crate::natural_order::natural_cmp;
-/// Imports the audio-file predicate shared with the folder scan.
-use crate::playback::is_audio_file;
+/// Imports the cache handle that receives each finished folder's listing and lock report.
+use crate::peakcache::CacheHandle;
+/// Imports the folder entry type shared with the live scan.
+use crate::scan_stream::FolderEntry;
 /// Imports the batch threshold and first-batch delay.
 use crate::scan_stream::{
     FIRST_BATCH_AFTER,
@@ -36,90 +36,178 @@ use super::{
     walk_started,
 };
 
+/// What:
+///     One folder waiting in the restore walk's explicit work stack.
+/// Why:
+///     A folder reports its time locks only after its children finish,
+///     so one work item either enters a folder or completes it post-order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FolderWork = { dir: string; complete: boolean };
+/// ```
+struct FolderWork {
+    /// Directory to enter or complete.
+    dir: PathBuf,
+    /// Whether this item reports the folder's locks instead of reading it.
+    complete: bool,
+}
+
 /// Entries of one folder sorted into walk order.
 pub(super) struct FolderListing {
     /// Audio files in this folder in natural name order.
     pub(super) files: Vec<PathBuf>,
+    /// Listing metadata for the files whose size and times could be read.
+    pub(super) entries: Vec<FolderEntry>,
     /// Subfolders in natural name order.
     pub(super) subdirs: Vec<PathBuf>,
 }
 
-/// Orders two `(name, path)` keys naturally and then by whole path.
-fn by_natural_name(
-    left: &(String, PathBuf),
-    right: &(String, PathBuf),
-) -> std::cmp::Ordering {
-    let by_name = natural_cmp(&left.0, &right.0);
-    if by_name != std::cmp::Ordering::Equal {
-        return by_name;
-    }
-    return left.1.cmp(&right.1);
-}
-
-/// Sorts sibling paths by natural file name and then whole path.
-fn sort_paths(paths: &mut Vec<PathBuf>) {
-    let mut keyed: Vec<(String, PathBuf)> = Vec::with_capacity(paths.len());
-    for path in std::mem::take(paths) {
-        let name: String = match path.file_name() {
-            Some(name) => name.to_string_lossy().into_owned(),
-            None => String::new(),
-        };
-        keyed.push((name, path));
-    }
-    keyed.sort_by(by_natural_name);
-    for (_name, path) in keyed {
-        paths.push(path);
-    }
-}
-
-/// Lists one folder into its audio files and subfolders in natural order.
+/// Lists one folder into its audio files,
+/// listing metadata and subfolders in natural order.
 pub(super) fn read_folder(dir: &Path) -> FolderListing {
-    let entries = match std::fs::read_dir(dir) {
-        Ok(entries) => entries,
-        Err(error) => {
-            tracing::warn!(dir = %dir.display(), error = %error, "cannot read dir");
-            return FolderListing {
-                files: Vec::new(),
-                subdirs: Vec::new(),
-            };
-        }
-    };
-    let mut files: Vec<PathBuf> = Vec::new();
-    let mut subdirs: Vec<PathBuf> = Vec::new();
-    for entry in entries.flatten() {
-        let file_type = match entry.file_type() {
-            Ok(file_type) => file_type,
-            Err(_) => continue,
+    let Some(scanned) = crate::folder_listing::read_folder_listing(dir) else {
+        return FolderListing {
+            files: Vec::new(),
+            entries: Vec::new(),
+            subdirs: Vec::new(),
         };
-        let path: PathBuf = entry.path();
-        if file_type.is_dir() {
-            subdirs.push(path);
-        } else if is_audio_file(&path)
-            && (file_type.is_file() || (file_type.is_symlink() && path.is_file()))
-        {
-            files.push(path);
-        }
-    }
-    sort_paths(&mut files);
-    sort_paths(&mut subdirs);
-    return FolderListing {
-        files,
-        subdirs,
     };
+    return FolderListing {
+        files: scanned.paths,
+        entries: scanned.entries,
+        subdirs: scanned.subdirs,
+    };
+}
+
+/// What:
+///     `pub(super) fn report_folder_listing(cache, root, folder, entries)` queues one folder's own rows to the
+///     cache actor's page catalog.
+/// Why:
+///     page clusters and the lock catalog need each folder's own files in walk order as soon as the folder is read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reportFolderListing(cache, root, folder, entries) {
+///   const chunks = pageListingChunksForFolder(root, folder, entries);
+///   if (chunks.length > 0) cache.addPageListing(chunks);
+/// }
+/// ```
+pub(super) fn report_folder_listing(
+    cache: &CacheHandle,
+    root: &Path,
+    folder: &Path,
+    entries: &[FolderEntry],
+) {
+    // What:     Convert this folder's entries into per-page chunks relative to the opened root.
+    // Why:      Loose root files use letter pages while subfolder files join their top folder page.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const chunks = pageListingChunksForFolder(root, folder, entries);
+    // ```
+    let chunks = crate::peakcache::pages::page_listing_chunks_for_folder(root, folder, entries);
+    // What:     Queue the chunks when the folder held audio rows.
+    // Why:      An empty folder has no page rows to add.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (chunks.length > 0) cache.addPageListing(chunks);
+    // ```
+    if !chunks.is_empty() {
+        cache.add_page_listing(chunks);
+    }
+}
+
+/// What:
+///     `pub(super) fn report_folder_subtree(cache, root, folder)` asks the cache service to try one finished
+///     folder's time locks.
+/// Why:
+///     the folder's subtree is complete when this is called,
+///     so its locks can open the store during listing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reportFolderSubtree(cache, root, folder) {
+///   cache.tryFolderLocks(relativeFolderParts(root, folder));
+/// }
+/// ```
+pub(super) fn report_folder_subtree(
+    cache: &CacheHandle,
+    root: &Path,
+    folder: &Path,
+) {
+    // What:     Name the folder by components relative to the opened root.
+    // Why:      The lock catalog never stores an absolute path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parts = relativeFolderParts(root, folder);
+    // ```
+    let parts: Vec<String> = crate::peakcache::pages::relative_folder_parts(root, folder);
+    // What:     Queue the folder for one time-lock attempt in the cache actor.
+    // Why:      The actor tries the folder's locks without reading audio bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // cache.tryFolderLocks(parts);
+    // ```
+    cache.try_folder_locks(parts);
 }
 
 /// Walks a subtree in walk order and appends every track to `out`.
+/// Each folder's page listing is reported when read and its locks after its descendants finish.
 pub(super) fn collect_tree(
     dir: &Path,
     out: &mut Vec<PathBuf>,
+    cache: &CacheHandle,
+    root: &Path,
 ) {
-    let mut stack: Vec<PathBuf> = vec![dir.to_path_buf()];
-    while let Some(current) = stack.pop() {
+    // What:     Start the work stack by entering the subtree root.
+    // Why:      Each enter reads one folder and later pushes one completion below its children.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stack: FolderWork[] = [{ dir, complete: false }];
+    // ```
+    let mut stack: Vec<FolderWork> = vec![FolderWork {
+        dir: dir.to_path_buf(),
+        complete: false,
+    }];
+    while let Some(work) = stack.pop() {
+        // What:     Complete a folder after all of its descendants were entered.
+        // Why:      Its time locks bind its whole subtree.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (work.complete) { reportFolderSubtree(cache, root, work.dir); continue; }
+        // ```
+        if work.complete {
+            report_folder_subtree(cache, root, &work.dir);
+            continue;
+        }
+        let current: PathBuf = work.dir;
         let listing: FolderListing = read_folder(&current);
+        report_folder_listing(cache, root, &current, &listing.entries);
         out.extend(listing.files);
+        // What:     Schedule completion below every child so children report before their parent.
+        // Why:      The parent's subtree locks must be tried only once all descendants are listed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // stack.push({ dir: current, complete: true });
+        // for (const subdir of listing.subdirs.slice().reverse()) stack.push({ dir: subdir, complete: false });
+        // ```
+        stack.push(FolderWork {
+            dir: current,
+            complete: true,
+        });
         let mut subdirs: Vec<PathBuf> = listing.subdirs;
         for subdir in subdirs.drain(..).rev() {
-            stack.push(subdir);
+            stack.push(FolderWork {
+                dir: subdir,
+                complete: false,
+            });
         }
     }
 }
@@ -129,7 +217,9 @@ pub(super) struct RestWalk {
     /// Restore attempt these events belong to.
     id: u64,
     /// Opened folder that batch names are relative to.
-    root: PathBuf,
+    pub(super) root: PathBuf,
+    /// Cache handle that receives folder listing and lock reports.
+    pub(super) cache: CacheHandle,
     /// Channel to the controller.
     events: Sender<RestoreEvent>,
     /// Thread handle to wake after every event.
@@ -150,12 +240,14 @@ impl RestWalk {
     pub(super) fn new(
         id: u64,
         root: PathBuf,
+        cache: CacheHandle,
         events: Sender<RestoreEvent>,
         wake: Thread,
     ) -> RestWalk {
         return RestWalk {
             id,
             root,
+            cache,
             events,
             wake,
             pause: walk_pause(),
@@ -227,19 +319,72 @@ impl RestWalk {
 }
 
 /// Walks one subtree in walk order and appends its tracks to `sink`.
+/// Each folder reports its own page listing when read and its time locks after its subtree finishes.
 pub(super) fn walk_subtree_batched(
     dir: &Path,
     sink: &mut RestWalk,
 ) -> bool {
-    let mut stack: Vec<PathBuf> = vec![dir.to_path_buf()];
-    while let Some(current) = stack.pop() {
+    // What:     Start the work stack by entering the subtree root.
+    // Why:      Each enter reads one folder and later pushes one completion below its children.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stack: FolderWork[] = [{ dir, complete: false }];
+    // ```
+    let mut stack: Vec<FolderWork> = vec![FolderWork {
+        dir: dir.to_path_buf(),
+        complete: false,
+    }];
+    while let Some(work) = stack.pop() {
+        // What:     Complete a folder after all of its descendants were entered.
+        // Why:      Its time locks bind its whole subtree, and the walk can open the cache before it ends.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (work.complete) { reportFolderSubtree(sink.cache, sink.root, work.dir); continue; }
+        // ```
+        if work.complete {
+            report_folder_subtree(&sink.cache, &sink.root, &work.dir);
+            continue;
+        }
+        let current: PathBuf = work.dir;
         let listing: FolderListing = read_folder(&current);
+        report_folder_listing(&sink.cache, &sink.root, &current, &listing.entries);
+        // What:     Report a leaf folder's subtree before pushing its tracks into the paced batch.
+        // Why:      The test pause after a batch must not delay the leaf's time-lock attempt.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (listing.subdirs.length === 0) reportFolderSubtree(sink.cache, sink.root, current);
+        // ```
+        if listing.subdirs.is_empty() {
+            report_folder_subtree(&sink.cache, &sink.root, &current);
+        }
         if !sink.push_folder(&listing.files) {
             return false;
         }
-        let mut subdirs: Vec<PathBuf> = listing.subdirs;
-        for subdir in subdirs.drain(..).rev() {
-            stack.push(subdir);
+        // What:     Schedule completion below every child so children report before their parent.
+        // Why:      The parent's subtree locks must be tried only once all descendants are listed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (listing.subdirs.length > 0) {
+        //   stack.push({ dir: current, complete: true });
+        //   for (const subdir of listing.subdirs.slice().reverse()) stack.push({ dir: subdir, complete: false });
+        // }
+        // ```
+        if !listing.subdirs.is_empty() {
+            stack.push(FolderWork {
+                dir: current,
+                complete: true,
+            });
+            let mut subdirs: Vec<PathBuf> = listing.subdirs;
+            for subdir in subdirs.drain(..).rev() {
+                stack.push(FolderWork {
+                    dir: subdir,
+                    complete: false,
+                });
+            }
         }
     }
     return true;

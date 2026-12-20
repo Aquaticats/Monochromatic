@@ -16,7 +16,10 @@ use crate::controller::Controller;
 use crate::engine::Engine;
 use crate::error::PlayerError;
 use crate::peakcache::CacheHandle;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::sync::mpsc;
 use std::time::{
     Duration,
@@ -270,6 +273,169 @@ fn without_a_keystore_the_restore_still_runs_after_the_full_walk() {
     assert!((controller.audible_secs() - 0.2).abs() < 0.05);
     drop(controller);
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Secret the seeded store uses,
+/// different from `CacheHandle::open_at`'s test keystore secret.
+const SEED_SECRET: [u8; 32] = [0x11_u8; 32];
+/// Tracks in the first album folder,
+/// enough for that subfolder to hold a time lock (`MIN_FILES` is 8).
+const LOCK_ALBUM_FILES: usize = 9;
+
+/// Builds the listing rows for `album_dir`'s audio files as direct children of the opened folder.
+fn locked_album_listing(album_dir: &Path) -> Vec<truepeak_core::PrivacyCacheListed> {
+    let folder_name: String = album_dir
+        .file_name()
+        .expect("the album folder has a name")
+        .to_string_lossy()
+        .into_owned();
+    let mut listed: Vec<truepeak_core::PrivacyCacheListed> = Vec::new();
+    for entry in std::fs::read_dir(album_dir).expect("the album folder is readable") {
+        let path: PathBuf = entry.expect("the album entry is readable").path();
+        let name: String = match path.file_name() {
+            Some(name) => name.to_string_lossy().into_owned(),
+            None => continue,
+        };
+        let meta = std::fs::metadata(&path).expect("the album track's metadata is readable");
+        let modified = meta.modified().expect("the album track has a modified time");
+        listed.push(truepeak_core::PrivacyCacheListed {
+            folder: vec![folder_name.clone()],
+            name,
+            size: meta.len(),
+            mtime_ns: crate::peakcache::system_time_ns(modified),
+            btime_ns: meta.created().ok().map(crate::peakcache::system_time_ns),
+        });
+    }
+    return listed;
+}
+
+/// Seeds an encrypted store whose only secret is held by `album_dir`'s time lock,
+/// and returns the hex sealed selection for `sealed_relative`.
+fn seed_cache_with_album_lock(
+    cache_path: &Path,
+    album_dir: &Path,
+    sealed_relative: &[u8],
+) -> String {
+    let mut library = truepeak_core::PrivacyCacheLibrary::open(
+        cache_path,
+        crate::peakcache::cache_identity(),
+        16 << 20,
+        4 << 20,
+    )
+    .expect("the seeded store opens");
+    let listed = locked_album_listing(album_dir);
+    let unlocked = library
+        .unlock(&listed, truepeak_core::KeystoreAnswer::Opened(SEED_SECRET), &mut |_| return None)
+        .expect("the seeded store unlocks with its keystore secret");
+    assert_eq!(unlocked.opened, truepeak_core::PrivacyCacheOpened::Keystore);
+    let fresh: Vec<bool> = vec![true; listed.len()];
+    let contents: Vec<Option<u128>> = vec![None; listed.len()];
+    library
+        .relock(&listed, &fresh, &contents)
+        .expect("the album time locks are written");
+    let sealed = library
+        .seal_session_selected(sealed_relative)
+        .expect("the selected relative path seals under the seeded secret");
+    return crate::peakcache::encode_hex(&sealed);
+}
+
+#[test]
+fn a_restore_without_a_keystore_loads_the_saved_track_when_a_listed_folders_lock_opens() {
+    crate::session::disposable_session_path();
+    let root: PathBuf = test_root("lock-early");
+    let album_dir: PathBuf = root.join("A Album");
+    std::fs::create_dir_all(&album_dir).expect("the lock album folder is created");
+    for number in 0..LOCK_ALBUM_FILES {
+        std::fs::copy(
+            "fixture/tone.flac",
+            album_dir.join(format!("track_{number:02}.flac")),
+        )
+        .expect("the lock album track is copied");
+    }
+    let rest_dir: PathBuf = root.join("B Rest");
+    std::fs::create_dir_all(&rest_dir).expect("the rest fixture folder is created");
+    let dummy: PathBuf = rest_dir.join("00000.mp3");
+    std::fs::write(&dummy, b"x").expect("the rest fixture file is written");
+    for number in 1..REST_FILES {
+        let path: PathBuf = rest_dir.join(format!("{number:05}.mp3"));
+        std::fs::hard_link(&dummy, &path).expect("the rest fixture hard link is created");
+    }
+    let page_dir: PathBuf = root.join("Z Album");
+    std::fs::create_dir_all(&page_dir).expect("the saved track's folder is created");
+    let saved_track: PathBuf = page_dir.join("track.flac");
+    std::fs::copy("fixture/tone.flac", &saved_track).expect("the saved track fixture is copied");
+    let cache_path: PathBuf = test_root("lock-early-cache");
+    let sealed_hex: String =
+        seed_cache_with_album_lock(&cache_path, &album_dir, b"Z Album/track.flac");
+    let session = crate::session::Session {
+        source_root: Some(root.clone()),
+        selected: None,
+        selected_sealed: Some(sealed_hex),
+        position_secs: 0.2,
+        volume: 0.7,
+        playback_mode: PlaybackMode::InOrder,
+        ..crate::session::Session::default()
+    };
+    session.save().expect("the test session is saved");
+
+    unsafe {
+        std::env::set_var(crate::scan_stream::SCAN_PAUSE_ENV, REST_PAUSE_MS.to_string());
+    }
+    let (updates_tx, updates_rx) = mpsc::channel::<Update>();
+    let engine = Engine::spawn_with_cache_and_audio(
+        move |update| {
+            let _ = updates_tx.send(update);
+        },
+        CacheHandle::open_at(cache_path.clone()),
+        move |_worker| {
+            return Err(PlayerError::Audio("no audio device in this test".to_string()));
+        },
+    );
+    let started: Instant = Instant::now();
+    engine.send(Command::Restore {
+        root: root.clone(),
+        selected: None,
+        position: 0.2,
+        volume: 0.7,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    let deadline: Instant = started + Duration::from_secs(10);
+    let mut paused: bool = false;
+    let mut ready_at: Option<Duration> = None;
+    while Instant::now() < deadline {
+        let remaining: Duration = deadline.saturating_duration_since(Instant::now());
+        let update: Update = match updates_rx.recv_timeout(remaining) {
+            Ok(update) => update,
+            Err(_) => break,
+        };
+        match update {
+            Update::Playing(false) => paused = true,
+            Update::Position(secs) if (secs - 0.2).abs() < 0.05 => {
+                ready_at = Some(started.elapsed());
+                break;
+            }
+            _ => {}
+        }
+    }
+    unsafe {
+        std::env::remove_var(crate::scan_stream::SCAN_PAUSE_ENV);
+    }
+    let ready: Duration = match ready_at {
+        Some(ready) => ready,
+        None => panic!("the saved track did not become ready before the deadline"),
+    };
+    println!(
+        "restore lock test: ready_ms={:.3}",
+        ready.as_secs_f64() * 1000.0
+    );
+    assert!(paused, "the restored track is paused");
+    assert!(
+        ready < Duration::from_millis(READY_LIMIT_MS),
+        "the saved track became ready after {ready:?}, while the rest walk holds for {REST_PAUSE_MS} ms"
+    );
+    drop(engine);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&cache_path);
 }
 
 /// Builds a tree with `rest_files` tracks beside the selected page's track.

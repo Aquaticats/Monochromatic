@@ -1040,3 +1040,100 @@ fn at_most_two_generations() {
     }
     assert_eq!(generation_names(root).len(), 2, "the oldest goes when a third would start");
 }
+
+/// A folder holding only one subfolder is skipped by listing lock attempts and by the full build.
+/// What:
+///     `pass_through_folder_matches_full_build_skips` compares the single-folder helper against
+///     `pass_through` over a tree with a chain,
+///     a folder with its own file,
+///     and a branching folder.
+/// Why:
+///     Listing must skip exactly the folders whose locks the rebuild does not write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const folder of groups) expect(passThroughFolder(folder, view)).toBe(passThrough.has(folder));
+/// ```
+#[test]
+fn pass_through_folder_matches_full_build_skips() {
+    let listed = |folder: &[&str], name: &str| Listed {
+        folder: folder.iter().map(|part| return (*part).to_string()).collect(),
+        name: name.to_string(),
+        size: 1,
+        mtime_ns: 1,
+        btime_ns: None,
+    };
+    let view = vec![
+        listed(&["Chain", "Album"], "one.flac"),
+        listed(&["Chain", "Album"], "two.flac"),
+        listed(&["Own", "Sub"], "three.flac"),
+        listed(&["Own"], "four.flac"),
+        listed(&["Branch", "Left"], "five.flac"),
+        listed(&["Branch", "Right"], "six.flac"),
+    ];
+    let all_groups = crate::cache_flow::groups(&view);
+    let skipped = crate::cache_flow::pass_through(&view, &all_groups);
+    for (folder, indices) in &all_groups {
+        let files: Vec<Listed> = indices.iter().map(|idx| return view[*idx].clone()).collect();
+        assert_eq!(
+            crate::cache_flow::pass_through_folder(folder, &files),
+            skipped.contains(folder),
+            "folder {folder:?} disagreed with pass_through"
+        );
+    }
+}
+
+/// Listing lock attempts open a folder's time lock and the fallback skips retrying time locks.
+/// What:
+///     `listing_locks_open_a_folder_and_after_listing_skips_time_locks` seeds a store,
+///     opens it through one folder's time lock,
+///     then reopens it through the after-listing fallback.
+/// Why:
+///     The fallback must not retry time locks,
+///     so it starts a new generation when no Opus lock opens.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(lib.tryFolderLocks(folder, files)).toBe(true);
+/// expect(lib.unlockAfterListing(view, Unreachable, empty).opened).toBe(New);
+/// ```
+#[test]
+fn listing_locks_open_a_folder_and_after_listing_skips_time_locks() {
+    let scratch = ScratchDir::new("listing-locks");
+    let root = scratch.path();
+    let (view, _files) = synthetic_library(1, 0, false);
+    let mut lib1 = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("lib1");
+    let opened = lib1
+        .unlock(&view, Answer::Unreachable, &mut |_| return None)
+        .expect("unlock lib1");
+    assert_eq!(opened.opened, Opened::New);
+    let fresh: Vec<bool> = vec![true; view.len()];
+    let contents: Vec<Option<u128>> = vec![None; view.len()];
+    lib1.relock(&view, &fresh, &contents).expect("relock");
+    drop(lib1);
+
+    let folder: Vec<String> = vec!["Album 0".to_string()];
+    let files: Vec<Listed> = view
+        .iter()
+        .filter(|file| return file.folder == folder)
+        .cloned()
+        .collect();
+    let mut lib2 = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("lib2");
+    assert!(
+        lib2.try_folder_locks(&folder, &files)
+            .expect("folder lock attempt"),
+        "the first album folder's time lock opened the store"
+    );
+    drop(lib2);
+
+    let mut lib3 = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("lib3");
+    let after_listing = lib3
+        .unlock_after_listing(&view, Answer::Unreachable, &mut |_| return None)
+        .expect("after-listing fallback");
+    assert_eq!(
+        after_listing.opened,
+        Opened::New,
+        "the after-listing fallback did not retry the time locks"
+    );
+    assert_eq!(lib3.generations(), 2, "a new generation sits beside the old store");
+}
