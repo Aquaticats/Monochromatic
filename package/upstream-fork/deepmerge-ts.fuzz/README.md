@@ -211,6 +211,13 @@ pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:surface.runtime 
 pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:surface.runtime -- --runtime deno
 ```
 
+The declared-type campaign,
+the recall type jobs and the TypeScript 7 packaging probes
+run the workspace `tsrs` compiler.
+The surface matrix and cost tasks
+and the TypeScript 6 `node10` packaging probe
+keep the pinned TypeScript releases they compare.
+
 Replay a campaign record on the host:
 
 ```bash
