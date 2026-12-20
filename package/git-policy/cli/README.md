@@ -11242,6 +11242,14 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   refuses,
   and leaves that write exactly where it is,
   so a concurrent `chromapm:update` of another tool is never recorded as this release.
+  `native:install` also repairs the machine-global lock row its release makes old:
+  when that lock exists and its `cargo:monochromatic-git-policy-cli` row names an older release,
+  it runs `chromapm update --global cargo:monochromatic-git-policy-cli`,
+  chromapm's own one-row command,
+  so a plain `git` command no longer warns that the machine-global lock names an older release.
+  A row equal to or newer than the installed release is left as it is,
+  and a machine with no machine-global lock is left untouched;
+  the nightly update still owns every other row of that lock.
   Every toolchain step is bounded by `--deadline-seconds`
   (1800 by default;
   no run of either step was timed,

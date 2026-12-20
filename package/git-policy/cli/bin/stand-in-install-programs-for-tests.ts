@@ -24,6 +24,10 @@ import {
 
 import { environmentAFixtureChildMayInherit } from './fixture-git-environment-for-tests.ts';
 import { fixtureGit } from './install-fixture-checkout-reads-for-tests.ts';
+import {
+  prepareTheFixtureMachineGlobalLock,
+  standInChromapmProgram,
+} from './stand-in-install-global-lock-for-tests.ts';
 import { writeStandInNodePrograms } from './stand-in-node-program-files-for-tests.ts';
 
 /**
@@ -215,6 +219,10 @@ export type InstallFixture = AsyncDisposable & {
    */
   readonly directory: string;
   /**
+   The fixture's machine-global lock path, inside the fixture's own config home.
+   */
+  readonly globalLockPath: string;
+  /**
    The environment an install runs with when it should use the stand-ins.
    */
   readonly environment: Readonly<Record<string, string>>;
@@ -247,7 +255,8 @@ export function lockRecordText({ version }: { readonly version: string; }): stri
    runs, `concurrentCommit` makes another process commit this release's lock first, `failStep` names the step whose
    stand-in fails, `timingLine` is one recorded timing line to write beside the common Git directory, `versionNoticeStream`
    selects the stream the wrapper version line is written on (the branch's `stderr` by default, or an older release's
-   `stdout`), and `withoutRootModes` makes the stand-in `git` answer no root modes, which is a build whose dispatch is gone
+   `stdout`), `withoutRootModes` makes the stand-in `git` answer no root modes, which is a build whose dispatch is gone,
+   and `globalLockVersion` writes a machine-global lock naming that release for the wrapper's row
 
  @returns the fixture; declare it with `await using`
 
@@ -270,6 +279,7 @@ export async function createInstallFixture({
     readonly timingLine?: string;
     readonly versionNoticeStream?: 'stdout' | 'stderr';
     readonly withoutRootModes?: boolean;
+    readonly globalLockVersion?: string;
   };
 }): Promise<InstallFixture> {
   await mkdir(
@@ -304,12 +314,24 @@ export async function createInstallFixture({
     repository,
     { recursive: true, },
   );
+  /**
+   The fixture's own home and config folders and its machine-global lock.
+   */
+  const machineGlobalLock = await prepareTheFixtureMachineGlobalLock({
+    directory,
+    folderMode: ownerOnlyMode,
+    ...(options.globalLockVersion === undefined ? {} : { globalLockVersion: options.globalLockVersion, }),
+  },);
   await writeStandInNodePrograms({
     folder: programs,
     programs: {
       pants: standInPants,
       git: standInGit,
       journalctl: standInJournalctl,
+      chromapm: standInChromapmProgram({
+        directoryVariable: installStandInDirectoryVariable,
+        versionVariable: installStandInVersionVariable,
+      },),
     },
   });
   await writeFile(
@@ -374,10 +396,25 @@ export async function createInstallFixture({
   return {
     repository,
     directory,
+    globalLockPath: machineGlobalLock.globalLockPath,
     environment: {
       ...environmentAFixtureChildMayInherit(),
       // The stand-ins, the running Node, and the system tools: never this repository's PATH, whose `git` is the wrapper.
       PATH: `${programs}:${dirname(process.execPath)}:/usr/bin:/bin`,
+      HOME: machineGlobalLock.home,
+      XDG_CACHE_HOME: join(
+        directory,
+        'cache',
+      ),
+      XDG_CONFIG_HOME: machineGlobalLock.configHome,
+      XDG_DATA_HOME: join(
+        directory,
+        'data',
+      ),
+      XDG_STATE_HOME: join(
+        directory,
+        'state',
+      ),
       GIT_CONFIG_NOSYSTEM: '1',
       GIT_CONFIG_GLOBAL: '/dev/null',
       // The identity a stand-in commit is made with, so a fixture never depends on this machine's Git configuration.
