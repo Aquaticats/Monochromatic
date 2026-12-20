@@ -765,6 +765,24 @@ regions,
 machine kinds) is not decided;
 it is designed and put to the owner when that refusal first comes.
 
+## Btrfs and ZFS run on Beam
+
+Asked how Beam was doing,
+the coordinating session listed missing btrfs support among Beam's limits,
+reading the title of `doc/troubleshooting/beam-kernel-without-btrfs-modules.md`,
+though the wrapper's btrfs tests already run on Beam on modules built for its kernel
+(`doc/planning/any-work-of-this-repository-runs-on-beam.md`,
+section "What cannot run there today").
+The owner then wrote,
+before 21:35:31:
+"Didn't I say to make it support btrfs and zfs anyway?",
+which the earlier "Everything should be able to run on Beam."
+already said.
+ZFS was the part not done:
+issue 7038 records a workaround verified by hand on one Beam machine and not yet in the real-ZFS guest recipe.
+Issue 7038 was started at once,
+as the first of the held issues.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
