@@ -24,6 +24,7 @@
 //! export * from './running_a_tool_version_entry';
 //! export * from './reading_git_status';
 //! export * from './running_a_prompt_worker';
+//! export * from './rendering_the_prompt';
 //! export * from './reading_the_command_line';
 //! ```
 
@@ -69,6 +70,9 @@ pub mod reading_git_status;
 
 /// Runs one prompt's worker process and starts it as a new process group's leader.
 pub mod running_a_prompt_worker;
+
+/// Draws one prompt's rows from known values, results and kept last values for `render`.
+pub mod rendering_the_prompt;
 
 /// Reads the command line of the program:
 /// describes it and turns the typed arguments into an exit code.

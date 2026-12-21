@@ -10,36 +10,41 @@
 //! function markRowCut(row: string, windowWidth: number): string;
 //! ```
 
-/// Import the width of single characters.
+/// Import the visible-column width of styled text.
 /// What:
-/// `unicode-width` is the library terminal programs in Rust use for this.
-/// It follows the tables of the Unicode standard:
-/// a letter takes one column,
-/// a Chinese character two,
-/// and an accent that sits on the letter before it none.
-/// `UnicodeWidthChar` adds that to single characters.
+/// `visible_width` counts screen columns while skipping ANSI SGR style bytes.
 /// Why:
-/// A cut must stop at a character boundary and never take half of a wide character.
+/// The renderer styles segments before layout, and style bytes take no columns.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import stringWidth from 'string-width';
+/// import { visibleWidth } from './visible_width_of_styled_text.ts';
 /// ```
-use unicode_width::UnicodeWidthChar;
+use crate::laying_out_the_lines::visible_width_of_styled_text::visible_width;
 
-/// Import the width of whole texts.
+/// Import the prefix cut that keeps style sequences whole.
 /// What:
-/// `UnicodeWidthStr` adds the same character widths to a whole text.
+/// `longest_prefix_that_fits` returns the longest start of styled text within a column budget.
 /// Why:
-/// A segment fits the window,
-/// or needs a cut,
-/// according to the width of its whole text.
+/// Cutting the end of an over-wide segment or row must not split a style sequence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import stringWidth from 'string-width';
+/// import { longestPrefixThatFits } from './visible_width_of_styled_text.ts';
 /// ```
-use unicode_width::UnicodeWidthStr;
+use crate::laying_out_the_lines::visible_width_of_styled_text::longest_prefix_that_fits;
+
+/// Import the suffix cut that keeps style sequences whole.
+/// What:
+/// `longest_suffix_that_fits` returns the longest end of styled text within a column budget.
+/// Why:
+/// Cutting the start of a branch segment keeps the end that tells branches apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { longestSuffixThatFits } from './visible_width_of_styled_text.ts';
+/// ```
+use crate::laying_out_the_lines::visible_width_of_styled_text::longest_suffix_that_fits;
 
 /// Import the two ends a cut setting can name.
 /// What:
@@ -100,7 +105,7 @@ pub fn cut_segment(
     // ```ts
     // if (stringWidth(text) <= windowWidth) return text;
     // ```
-    if text.width() <= window_width {
+    if visible_width(text) <= window_width {
         return text.to_string();
     }
     // What:
@@ -112,7 +117,7 @@ pub fn cut_segment(
     // ```ts
     // const markWidth = stringWidth(ELLIPSIS);
     // ```
-    let mark_width: usize = ELLIPSIS.width();
+    let mark_width: usize = visible_width(ELLIPSIS);
     // What:
     // `window_width < mark_width` compares two `usize` counts.
     // `String::new()` builds an empty owned `String`;
@@ -163,6 +168,20 @@ pub fn cut_segment(
             // return kept;
             // ```
             let mut kept: String = longest_prefix_that_fits(text, keep);
+            // What:
+            // `if text.contains('\x1b') && !kept.ends_with("\x1b[0m")` checks whether this cut
+            // stopped inside a styled run without its reset.
+            // Why:
+            // Resetting before the ellipsis keeps the mark and anything after it unstyled.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (text.includes('\x1b') && !kept.endsWith('\x1b[0m')) kept += '\x1b[0m';
+            // ```
+            if text.contains('\x1b') && !kept.ends_with("\x1b[0m") {
+                // `kept.push_str("\x1b[0m")` ends the still-open style before the mark.
+                kept.push_str("\x1b[0m");
+            }
             kept.push_str(ELLIPSIS);
             return kept;
         }
@@ -216,7 +235,7 @@ pub fn mark_row_cut(
     // ```ts
     // const markWidth = stringWidth(ELLIPSIS);
     // ```
-    let mark_width: usize = ELLIPSIS.width();
+    let mark_width: usize = visible_width(ELLIPSIS);
     // What:
     // `String::new()` builds the empty owned text a width-0 window can show.
     // Why:
@@ -238,7 +257,7 @@ pub fn mark_row_cut(
     // ```ts
     // if (stringWidth(row) + markWidth <= windowWidth) return row + ELLIPSIS;
     // ```
-    if row.width() + mark_width <= window_width {
+    if visible_width(row) + mark_width <= window_width {
         // What:
         // `String::new()` starts an owned text, and the two `push_str` calls append
         // the borrowed row and the borrowed mark to it.
@@ -267,244 +286,20 @@ pub fn mark_row_cut(
     // return marked;
     // ```
     let mut marked: String = longest_prefix_that_fits(row, window_width - mark_width);
+    // What:
+    // `if row.contains('\x1b') && !marked.ends_with("\x1b[0m")` checks whether cutting this row
+    // left a style run open before the mark.
+    // Why:
+    // Resetting before the ellipsis keeps the cut mark and later rows unstyled.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (row.includes('\x1b') && !marked.endsWith('\x1b[0m')) marked += '\x1b[0m';
+    // ```
+    if row.contains('\x1b') && !marked.ends_with("\x1b[0m") {
+        // `marked.push_str("\x1b[0m")` ends the still-open style before the mark.
+        marked.push_str("\x1b[0m");
+    }
     marked.push_str(ELLIPSIS);
     return marked;
-}
-
-/// What:
-/// Builds an owned text from the longest start of `text` whose columns fit `width`.
-/// Why:
-/// A cut removes the end of a text without ever putting a character past the window.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function longestPrefixThatFits(text: string, width: number): string {
-///   let kept = '';
-///   let used = 0;
-///   for (const character of text) {
-///     const columns = stringWidth(character);
-///     if (used + columns > width) break;
-///     kept += character;
-///     used += columns;
-///   }
-///   return kept;
-/// }
-/// ```
-fn longest_prefix_that_fits(
-    text: &str,
-    width: usize,
-) -> String {
-    // What:
-    // `String::new()` builds the growable owned text this function fills.
-    // Why:
-    // The kept characters are collected one at a time before returning an owned `String`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const kept: string = '';
-    // ```
-    let mut kept: String = String::new();
-    // What:
-    // `0` is the column count before any character is kept;
-    // `usize` is the unsigned count type `width` already uses.
-    // Why:
-    // Each character's width is added to it so the next one is checked against the budget.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let used: number = 0;
-    // ```
-    let mut used: usize = 0;
-    // What:
-    // `text.chars()` yields each Unicode scalar value of the borrowed text in order.
-    // Why:
-    // Iterating characters lets a wide character move the column count by its own width.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const character of text) { ... }
-    // ```
-    for character in text.chars() {
-        // What:
-        // `character.width()` returns `Option<usize>`;
-        // `.unwrap_or(0)` takes the width or falls back to `0` for a character with no width.
-        // Why:
-        // A combining accent takes no column and still belongs with the character before it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const columns: number = stringWidth(character) ?? 0;
-        // ```
-        let columns: usize = character.width().unwrap_or(0);
-        // What:
-        // `used + columns > width` asks whether this character would pass the budget.
-        // Why:
-        // Stopping before it keeps every kept character whole inside the window.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (used + columns > width) break;
-        // ```
-        if used + columns > width {
-            break;
-        }
-        // What:
-        // `kept.push(character)` appends one borrowed character to the owned text.
-        // Why:
-        // This character fits and becomes part of the result.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // kept += character;
-        // ```
-        kept.push(character);
-        // What:
-        // `used += columns` adds this character's columns to the running count.
-        // Why:
-        // The next character must be measured against what the earlier ones used.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // used += columns;
-        // ```
-        used += columns;
-    }
-    // What:
-    // `return kept;` hands the owned `String` back without a trailing semicolon
-    // because the clippy settings deny implicit returns;
-    // the written `return` makes the function's answer explicit.
-    // Why:
-    // The caller needs the owned text to append the ellipsis to.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return kept;
-    // ```
-    return kept;
-}
-
-/// What:
-/// Builds an owned text from the longest end of `text` whose columns fit `width`.
-/// Why:
-/// A segment cut at its start keeps the end that matters,
-/// without passing the window.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function longestSuffixThatFits(text: string, width: number): string {
-///   let kept: string[] = [];
-///   let used = 0;
-///   for (const character of [...text].reverse()) {
-///     const columns = stringWidth(character);
-///     if (used + columns > width) break;
-///     kept.push(character);
-///     used += columns;
-///   }
-///   kept.reverse();
-///   return kept.join('');
-/// }
-/// ```
-fn longest_suffix_that_fits(
-    text: &str,
-    width: usize,
-) -> String {
-    // What:
-    // `Vec<char>` is a growable owned list of single characters;
-    // its siblings are the borrowed slice `&[char]` and the fixed array `[char; N]`.
-    // `Vec::new()` starts it empty.
-    // Why:
-    // Reading from the end finds the characters first, and the list keeps them in reverse
-    // until it can be reversed back and joined into one owned `String`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const kept: string[] = [];
-    // ```
-    let mut kept: Vec<char> = Vec::new();
-    // What:
-    // `0` is the column count before any character is kept.
-    // Why:
-    // Each kept character adds its width to it before the next one is tested.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let used: number = 0;
-    // ```
-    let mut used: usize = 0;
-    // What:
-    // `text.chars()` yields the characters from the start, and `.rev()` walks them from the end.
-    // Why:
-    // The end of the segment is what `CutEnd::Start` keeps.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const character of [...text].reverse()) { ... }
-    // ```
-    for character in text.chars().rev() {
-        // What:
-        // `character.width()` gives `Option<usize>`, and `.unwrap_or(0)` substitutes `0` when absent.
-        // Why:
-        // Zero-width marks still belong to the characters beside them.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const columns: number = stringWidth(character) ?? 0;
-        // ```
-        let columns: usize = character.width().unwrap_or(0);
-        // What:
-        // `used + columns > width` tests whether this character would exceed the budget.
-        // Why:
-        // The cut must stop before the first character that does not fit.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (used + columns > width) break;
-        // ```
-        if used + columns > width {
-            break;
-        }
-        // What:
-        // `kept.push(character)` adds one character to the owned list.
-        // Why:
-        // It is part of the suffix that will be returned.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // kept.push(character);
-        // ```
-        kept.push(character);
-        // What:
-        // `used += columns` adds this character's columns to the running count.
-        // Why:
-        // The next character must fit the columns that remain.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // used += columns;
-        // ```
-        used += columns;
-    }
-    // What:
-    // `kept.reverse()` puts the characters back in their reading order.
-    // Why:
-    // They were collected from the end, so their order is backwards until reversed.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // kept.reverse();
-    // ```
-    kept.reverse();
-    // What:
-    // `kept.into_iter()` turns the owned list into an iterator of owned characters,
-    // and `.collect()` builds an owned `String` from that iterator.
-    // Why:
-    // The caller needs one owned text to place in front of the ellipsis.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const suffix: string = kept.join('');
-    // return suffix;
-    // ```
-    let suffix: String = kept.into_iter().collect();
-    return suffix;
 }
