@@ -169,21 +169,16 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   Close the issue after a whole guest run from `main` is green;
   issue 7038 waits for the same run.
 - **Interrupted ZFS adds (issue 7133).**
-  Codex resumed `wrapper-an-add-ended-before-its-exchange-is-finished-or-rolled-back-issue-7133` as run 3.
-  Run 2 passed the guest's 20 checkout tests.
-  Its recovery still used a binding read before taking the slot claim
-  and could replace a recorded clone identity with a different live one.
-  Run 3 rechecks the record and clone identities under the slot claim.
-  A guest overwrite kept `written` and `used` at 51712 bytes before and after the write,
-  even after sync.
-  The proposed shortcut using byte totals was discarded.
-  The branch instead walks the entire mounted tree at mount, after leave-outs and after restore.
-  Check the cost on ordinary adds and the controls for a completed add, changed identity,
-  copied Git directory and user writes before release.
-  If a caller stopped waiting for an add,
+  Pi corrected the claim and clone identity checks.
+  Codex verified the [guest and landing results][recovery-checks] and merged the fix at 2026-12-20T21:07:10-05:00.
+  The installed `0.6.1-alpha.123` predates this fix.
+  The merged code walks the mounted tree at mount, after leave-outs and after restore.
+  Measure ordinary adds against the installed release before promoting it.
+  A guest overwrite kept `written` and `used` at 51712 bytes even after sync.
+  Equal byte totals are unsafe as proof of an unchanged tree.
+  Until delivery,
+  if a caller stopped waiting for an add,
   check that the slot's `.git` is a file before working in it.
-  The driver now checks the branch in `git worktree list --porcelain` after an add
-  so that Git's `locked` annotation cannot hide it.
 - **Merges land while the daily update runs (issue 7116,
   at 2026-12-20T17:42:34-05:00)**:
   on `main` since 2026-12-20 about 16:58,
@@ -315,23 +310,13 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
 
 #### Running the driver's commands without Mise
 
-Step 12 deletes the `mise.toml` files that define the driver's Mise tasks,
-so from 15:12 on 2026-12-19 the coordinating session runs them directly:
-`PATH` is the launcher's declared entries
-(`package/environment/launcher/repository-declaration.json` without the old `toolchain-bin`)
-plus the 53 folders of `.cache/package-bin-dirs.json`,
-the system folders and `~/.local/bin` (where `beam` lives),
-written to `mise-free-path.txt` in the state folder;
-`pi` resolves only through those package folders.
 From `package/pi-shared/subagent-driver`,
-`env PATH="$(cat <state folder>/mise-free-path.txt)" node src/<command>.ts <arguments>`
-runs the landing (`land-a-finished-branch-onto-main-one-at-a-time.ts`),
-the watch,
-the send-back and the report printer
-(`print-the-whole-final-message-of-a-run.ts`,
-whose output matched the Mise route's at 15:10).
-The launcher replaces this once `launcher` is a command.
+use `../../../node_modules/.bin/launcher exec -- node src/<command>.ts <arguments>`.
+Codex verified the launcher's `node` and `pi` selection,
+delivered notes through it and landed the ZFS recovery branch.
+The old `mise-free-path.txt` expired with scratch.
 
+[recovery-checks]: https://github.com/Aquaticats/Monochromatic/issues/7133#issuecomment-7899422794
 [build-context]: ../troubleshooting/buildah-context-overlay-keeps-a-zfs-worktree-busy.md
 [handler]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
 [handler-steps]: ../runbook/zfs-checkout-migration-and-boot-setup.md#the-release-that-unmounts-at-the-slot
