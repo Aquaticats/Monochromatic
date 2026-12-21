@@ -5,7 +5,8 @@
 //!  A sweep's candidates are the branches its merge brought in,
 //!  and a worktree kept by an earlier sweep is never a candidate of a later merge:
 //!  without this record it would hold its snapshot for ever.
-//!  The owner's answer is "Record it, retry later (Recommended)":
+//!  The owner's answer is "Record it,
+//!  retry later (Recommended)":
 //!  each later sweep tries it again with the same checks,
 //!  and a worktree it keeps again is named again.
 //!  The record is scoped to one repository's common Git directory,
@@ -135,7 +136,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 ///     `path_bytes_of` borrows the bytes the kernel takes for a path,
 ///     its sibling `to_str` allowing only UTF-8 text.
 /// Why:
-///     The record name hashes the path's own bytes, so a path that is not text still names one record.
+///     The record name hashes the path's own bytes,
+/// so a path that is not text still names one record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -158,7 +160,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_recor
 /// What:
 ///     `Map` holds the fields of one JSON object and `Value` is one JSON value.
 /// Why:
-///     The record is one JSON line, and these are the types `serde_json` builds and reads it with.
+///     The record is one JSON line,
+/// and these are the types `serde_json` builds and reads it with.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
