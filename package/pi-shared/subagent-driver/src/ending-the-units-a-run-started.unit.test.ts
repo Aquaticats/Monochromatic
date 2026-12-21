@@ -94,7 +94,7 @@ await describe({
       name: endTheUnitsOfARun.name,
       children: [
         it({
-          name: 'ends one unit through its cgroup.kill, one through the manager fallback, and leaves the driver own unit and an inactive one alone',
+          name: 'ends both kinds of run unit and leaves the shared mvm service, driver and inactive unit alone',
           fn: async () => {
             await using folder = await makeFolder('ends-units',);
             /**
@@ -109,6 +109,7 @@ await describe({
                 JSON.stringify({ unit: 'probe-b.service', },),
                 JSON.stringify({ unit: 'probe-inactive.scope', },),
                 JSON.stringify({ unit: 'pi-own.service', },),
+                JSON.stringify({ unit: 'mvm-libvirt-session.service', },),
               ].join('\n',),
             );
             /**
@@ -153,10 +154,10 @@ await describe({
                     stderr: '',
                   };
                 }
-                if (unit === 'probe-b.service') {
+                if ((unit === 'probe-b.service') || (unit === 'mvm-libvirt-session.service')) {
                   return {
                     status: 0,
-                    stdout: 'Id=probe-b.service\nLoadState=loaded\nActiveState=active\nControlGroup=/test/probe-b.service\n',
+                    stdout: `Id=${unit}\nLoadState=loaded\nActiveState=active\nControlGroup=/test/${unit}\n`,
                     stderr: '',
                   };
                 }
@@ -202,6 +203,9 @@ await describe({
             },),).toBe(true,);
             expect(asked.some(function mentionsOwn(line,) {
               return line.includes('pi-own.service',);
+            },),).toBe(false,);
+            expect(asked.some(function mentionsSharedDaemon(line,) {
+              return line.includes('mvm-libvirt-session.service',);
             },),).toBe(false,);
           },
         },),

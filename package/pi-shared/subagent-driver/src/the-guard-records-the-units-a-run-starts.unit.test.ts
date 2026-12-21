@@ -158,6 +158,27 @@ await describe({
           },
         },),
         it({
+          name: 'leaves the shared libvirt daemon out of the list of units to end',
+          fn: async () => {
+            await using arms = await makeArms('shared-daemon',);
+            await writeFile(arms.manifest, '',);
+            const words = ['--user', '--unit=mvm-libvirt-session', ...REQUIRED_WORDS, 'virtqemud',];
+            let handed: readonly string[] = [];
+            const outcome = await outcomeOfACallToTheSystemManager({
+              program: 'systemd-run',
+              words,
+              environment: arms.environment,
+              invokedAs: '/run/systemd-run',
+              becomes: function note({ words: given, }) {
+                handed = given;
+              },
+            },);
+            expect(outcome,).toStrictEqual({ ran: join(arms.environment[REAL_SYSTEMD_RUN_VARIABLE] ?? '',), },);
+            expect(handed,).toContain('--unit=mvm-libvirt-session',);
+            expect(await readFile(arms.manifest, 'utf8',),).toBe('',);
+          },
+        },),
+        it({
           name: 'refuses the call rather than starting a unit it could not record',
           fn: async () => {
             await using arms = await makeArms('cannot-record',);
