@@ -37,6 +37,7 @@ fn record_of(root: &std::path::Path) -> RememberedKept {
         registration: root.join("registration"),
         identity: String::from("1:2 3:4"),
         branch: String::from("refs/heads/feature"),
+        destination: String::from("main"),
         tip: String::from("1111111111111111111111111111111111111111"),
         source_root: Some(root.join("main")),
     };

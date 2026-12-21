@@ -153,6 +153,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::{
     RememberedKept,
     forget_kept,
+    landing_still_stands,
     remember_kept,
     remembered_kept,
 };
@@ -332,6 +333,7 @@ fn sweep_selected(
     for candidate in candidates {
         tips.insert(candidate.reference.as_str(), candidate.tip.as_str());
     }
+    let sweep_destination: String = sweep.landed_branch.clone();
     let mut examined_this_sweep: HashSet<PathBuf> = HashSet::new();
     for one in &registered {
         // Nothing can land on a branch a worktree does not have, so a registration on a detached `HEAD` is no candidate.
@@ -381,6 +383,7 @@ fn sweep_selected(
             one,
             OutcomeOfOne {
                 branch: branch.as_str(),
+                destination: sweep_destination.as_str(),
                 tip,
                 source_root: place.current_root,
                 examined,
@@ -418,6 +421,8 @@ fn sweep_selected(
 struct OutcomeOfOne<'a> {
     /// The branch the worktree held.
     branch: &'a str,
+    /// Reuse the first landing's destination on later sweeps.
+    destination: &'a str,
     /// The commit the merge landed on that branch.
     tip: &'a str,
     /// The worktree the ignored files were compared with.
@@ -448,6 +453,7 @@ fn record_examined(
 ) {
     let OutcomeOfOne {
         branch,
+        destination,
         tip,
         source_root,
         examined,
@@ -489,7 +495,7 @@ fn record_examined(
             });
         }
         Examined::Refused(report) => {
-            remember_outcome(place, one, branch, tip, source_root);
+            remember_outcome(place, one, branch, destination, tip, source_root);
             sweep.refused.push(KeptWorktree {
                 worktree: one.worktree.clone(),
                 branch: branch.to_owned(),
@@ -497,7 +503,7 @@ fn record_examined(
             });
         }
         Examined::Handed(record) => {
-            remember_outcome(place, one, branch, tip, source_root);
+            remember_outcome(place, one, branch, destination, tip, source_root);
             sweep.handed_over.push(HandedOverWorktree {
                 worktree: one.worktree.clone(),
                 branch: branch.to_owned(),
@@ -506,7 +512,7 @@ fn record_examined(
             });
         }
         Examined::Kept(why) => {
-            remember_outcome(place, one, branch, tip, source_root);
+            remember_outcome(place, one, branch, destination, tip, source_root);
             sweep.kept.push(KeptWorktree {
                 worktree: one.worktree.clone(),
                 branch: branch.to_owned(),
@@ -539,6 +545,7 @@ fn remember_outcome(
     place: &LandedPlace<'_>,
     one: &RegisteredWorktree,
     branch: &str,
+    destination: &str,
     tip: &str,
     source_root: Option<&Path>,
 ) {
@@ -547,6 +554,7 @@ fn remember_outcome(
         registration: one.admin.clone(),
         identity: identity_standing_there(one.worktree.as_path(), one.admin.as_path()),
         branch: branch.to_owned(),
+        destination: destination.to_owned(),
         tip: tip.to_owned(),
         source_root: source_root.map(Path::to_path_buf),
     };
@@ -648,6 +656,16 @@ fn retry_remembered(
             });
             continue;
         }
+        if one.branch.is_none() {
+            sweep.kept.push(KeptWorktree {
+                worktree: one.worktree.clone(),
+                branch: remembered.branch.clone(),
+                why: String::from(
+                    "the worktree has no readable checked-out branch, so a later sweep will check it again",
+                ),
+            });
+            continue;
+        }
         if one.branch.as_deref() != Some(remembered.branch.as_str()) {
             let why: String = format!(
                 "the worktree {} holds another branch than {} which a sweep kept, so it was left as it is",
@@ -664,6 +682,17 @@ fn retry_remembered(
         }
         let current: Option<String> =
             tip_of_branch(place.context, place.common_dir, remembered.branch.as_str());
+        if current.is_none() {
+            sweep.kept.push(KeptWorktree {
+                worktree: one.worktree.clone(),
+                branch: remembered.branch.clone(),
+                why: format!(
+                    "Git could not read the tip of {}, so a later sweep will check it again",
+                    remembered.branch
+                ),
+            });
+            continue;
+        }
         if current.as_deref() != Some(remembered.tip.as_str()) {
             let why: String = format!(
                 "the branch {} moved after this merge landed it, so somebody began to work there again",
@@ -676,6 +705,32 @@ fn retry_remembered(
                 why,
             });
             continue;
+        }
+        match landing_still_stands(place.context, place.common_dir, remembered) {
+            Ok(true) => {}
+            Ok(false) => {
+                forget_kept(place.common_dir, remembered.worktree.as_path());
+                sweep.kept.push(KeptWorktree {
+                    worktree: one.worktree.clone(),
+                    branch: remembered.branch.clone(),
+                    why: format!(
+                        "{} no longer contains the recorded tip of {}, so the old removal was canceled",
+                        remembered.destination, remembered.branch
+                    ),
+                });
+                continue;
+            }
+            Err(reason) => {
+                sweep.kept.push(KeptWorktree {
+                    worktree: one.worktree.clone(),
+                    branch: remembered.branch.clone(),
+                    why: format!(
+                        "the merge into {} could not be verified ({reason}), so a later sweep will check again",
+                        remembered.destination
+                    ),
+                });
+                continue;
+            }
         }
         let mut past: Vec<String> = Vec::new();
         let examined: Examined = examine_and_remove(
@@ -692,6 +747,7 @@ fn retry_remembered(
             one,
             OutcomeOfOne {
                 branch: remembered.branch.as_str(),
+                destination: remembered.destination.as_str(),
                 tip: remembered.tip.as_str(),
                 source_root: remembered.source_root.as_deref(),
                 examined,

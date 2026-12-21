@@ -218,11 +218,39 @@ pub(crate) struct RememberedKept {
     pub(crate) identity: String,
     /// The branch the worktree had checked out when it was kept.
     pub(crate) branch: String,
+    /// The original receiving branch, independent of the one a later sweep lands into.
+    pub(crate) destination: String,
     /// The commit the branch held when the merge landed it.
     pub(crate) tip: String,
     /// The worktree the ignored files were compared with,
     /// or nothing for a repository whose merge ran in a bare directory.
     pub(crate) source_root: Option<PathBuf>,
+}
+
+/// What:
+///  A kept branch still has to belong to its original destination.
+/// Why:
+///  Rewinding that branch leaves the kept worktree clean and its own tip
+///  unchanged. Neither fact means the merge still stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const landed = (await branchesMergedInto(target)).some(row => row.reference === branch && row.tip === tip);
+/// ```
+pub(crate) fn landing_still_stands(
+    context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+    common_dir: &Path,
+    record: &RememberedKept,
+) -> Result<bool, String> {
+    let destination: String = format!("refs/heads/{}", record.destination);
+    let contained = super::worktree_landed_removal_landed_branches::branches_merged_into(
+        context,
+        common_dir,
+        destination.as_str(),
+    )?;
+    return Ok(contained.iter().any(|candidate| {
+        return candidate.reference == record.branch && candidate.tip == record.tip;
+    }));
 }
 
 /// What:
@@ -273,6 +301,10 @@ fn encode(record: &RememberedKept) -> String {
     fields.insert(
         String::from("identity"),
         Value::from(record.identity.as_str()),
+    );
+    fields.insert(
+        String::from("destination"),
+        Value::from(record.destination.as_str()),
     );
     fields.insert(String::from("branch"), Value::from(record.branch.as_str()));
     fields.insert(String::from("tip"), Value::from(record.tip.as_str()));
@@ -352,17 +384,19 @@ fn decode(
     }
     let registration: PathBuf = path_bytes::read_field(&value, "registration")?;
     let identity: String = text_field(&value, "identity")?;
+    let destination: String = text_field(&value, "destination")?;
     let branch: String = text_field(&value, "branch")?;
     let tip: String = text_field(&value, "tip")?;
-    if identity.is_empty() || branch.is_empty() || tip.is_empty() {
+    if identity.is_empty() || branch.is_empty() || destination.is_empty() || tip.is_empty() {
         return Err(String::from(
-            "the kept-worktree retry record has an empty identity, branch or tip",
+            "the kept-worktree retry record has an empty identity, branch, destination or tip",
         ));
     }
     return Ok(RememberedKept {
         worktree,
         registration,
         identity,
+        destination,
         branch,
         tip,
         source_root,
