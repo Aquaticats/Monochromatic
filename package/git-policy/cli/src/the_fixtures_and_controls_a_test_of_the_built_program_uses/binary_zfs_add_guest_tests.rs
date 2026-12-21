@@ -1580,8 +1580,17 @@ fn an_add_ended_before_its_exchange_is_settled_by_the_next_wrapper_command() {
                 "doctor names the repair at {step}: {report}"
             );
         }
-        let next: Output =
-            fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+        let next: Output = if step == "mount-intent" {
+            fixture.run_wrapper_at_without_handler(
+                fixture.root.as_path(),
+                &["status", "--porcelain"],
+            )
+        } else {
+            fixture.run_wrapper_at_with_handler(
+                fixture.root.as_path(),
+                &["status", "--porcelain"],
+            )
+        };
         let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
         assert!(
             next.status.success(),
