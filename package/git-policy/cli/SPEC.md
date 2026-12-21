@@ -6160,6 +6160,11 @@ a missing or different tree digest,
 and a person's edit in the mounted tree keep the tree,
 clone,
 snapshot and records.
+The digest walks every entry of the mounted tree,
+ignored files included,
+when the mount is verified,
+after the leave-outs and after the restore,
+so an ordinary add makes those three whole-tree walks.
 It says which ending happened in one line on standard error.
 A command started inside a slot finds its real repository by the slot's path,
 refuses when the slot still holds a copied administration after its record is missing or unreadable,

@@ -91,3 +91,22 @@ pub(super) fn record_mounted(
     record.phase = Phase::Mounted;
     return write_the_record(steps, record);
 }
+
+/// Digest the mounted tree,
+/// let a stop control end the add after the mount,
+/// and record the mounted phase.
+pub(super) fn finish_mount(
+    steps: &Steps<'_>,
+    record: &mut BindingRecord,
+) -> Result<(), StepRefusal> {
+    record_the_mounted_tree(
+        steps.home_path,
+        steps.route.slot.as_str(),
+        &record.nonce,
+        steps.route.destination.as_path(),
+    )
+    .map_err(StepRefusal::refused)?;
+    steps.stops.after("mount");
+    record.phase = Phase::Mounted;
+    return record_mounted(steps, record);
+}

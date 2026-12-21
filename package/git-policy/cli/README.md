@@ -988,6 +988,11 @@ run the real Git unchanged.
   and a person's edit in the mounted tree keep the tree,
   clone,
   snapshot and records.
+  The digest walks every entry of the mounted tree,
+  ignored files included,
+  when the mount is verified,
+  after the leave-outs and after the restore,
+  so an ordinary add makes those three whole-tree walks.
   One line on standard error says which ending happened.
   A command started inside such a slot is settled before Git runs there,
   and refuses when the slot still holds a copied administration after its record is missing or unreadable;
