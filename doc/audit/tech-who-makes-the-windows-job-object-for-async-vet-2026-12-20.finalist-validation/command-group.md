@@ -788,6 +788,15 @@ Suites and jobs left out:
   all were diagnosed as host session-daemon/socket issues,
   not candidate code,
   and the guest was made and later destroyed through `mvm`.
+- The first `mvm push` calls used a Windows guest path such as `C:\setup-tools.ps1`,
+  which `mvm` kept as a shared-folder file name with a colon;
+  subsequent pushes used `/setup-tools.ps1` and `/harness.tar.gz` and
+  reached `Z:\setup-tools.ps1` and `Z:\harness.tar.gz`.
+  One `mvm pull` of the guest log archive then failed with
+  `ENOENT: no such file or directory, open '.../shared/C:\validate\logs\all-logs.zip'`;
+  the archive was copied by a guest command into `Z:\all-logs.zip` and copied
+  from the host side of the shared folder into `keep/`,
+  so no guest log was lost.
 - The first harness build command failed because `C:\validate\harness\build-harness.ps1` had not been extracted from
   `harness.tar.gz` yet;
   output `keep/failures/build-harness-1-output.txt`.
