@@ -59,6 +59,7 @@ use std::time::Duration;
 /// What:
 /// `PwshHookScratch` makes disposable folders and a real pwsh pty session;
 /// `InteractivePwsh` drives that session;
+/// `pwsh_binary` finds the real PowerShell program;
 /// `before_enter_binary` finds the real before-enter program;
 /// the rest read process groups, results folders and wait with deadlines.
 /// Why:
@@ -76,6 +77,7 @@ use crate::pwsh_hook_fixtures::{
     before_enter_binary,
     group_is_alive,
     liveness_paths,
+    pwsh_binary,
     read_group_log,
     results_folders,
     wait_until,
@@ -231,11 +233,8 @@ fn count_calls(
 /// Several prompts in a row each start their own worker, end the one before and leave no worker after exit.
 #[test]
 fn several_prompts_in_a_row_each_start_and_end_their_worker() {
-    // `Some(scratch)` owns this test's disposable folders, or the test skips when pwsh is missing.
-    let Some(scratch): Option<PwshHookScratch> = PwshHookScratch::new("several-prompts") else {
-        println!("skipping several_prompts_in_a_row_each_start_and_end_their_worker: pwsh is not on PATH");
-        return;
-    };
+    // `scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
+    let scratch: PwshHookScratch = PwshHookScratch::new("several-prompts");
     // `pwsh` is the live interactive shell with the hook loaded from its profile.
     let mut pwsh: InteractivePwsh = start_pwsh_with_hook(&scratch);
     let mut groups = scratch.wait_for_worker_log(1, Duration::from_secs(10));
@@ -307,11 +306,8 @@ fn several_prompts_in_a_row_each_start_and_end_their_worker() {
 /// A command starts, its worker ends before the command finishes, and the next prompt starts a new one.
 #[test]
 fn a_command_ends_its_worker_when_it_starts() {
-    // `Some(scratch)` owns this test's disposable folders, or the test skips when pwsh is missing.
-    let Some(scratch): Option<PwshHookScratch> = PwshHookScratch::new("command-ends-worker") else {
-        println!("skipping a_command_ends_its_worker_when_it_starts: pwsh is not on PATH");
-        return;
-    };
+    // `scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
+    let scratch: PwshHookScratch = PwshHookScratch::new("command-ends-worker");
     let mut pwsh: InteractivePwsh = start_pwsh_with_hook(&scratch);
     let groups = scratch.wait_for_worker_log(1, Duration::from_secs(10));
     let first_group: i32 = groups[0].1;
@@ -357,11 +353,8 @@ fn a_command_ends_its_worker_when_it_starts() {
 /// An empty Enter ends the previous worker when the new prompt appears.
 #[test]
 fn an_empty_enter_ends_the_worker() {
-    // `Some(scratch)` owns this test's disposable folders, or the test skips when pwsh is missing.
-    let Some(scratch): Option<PwshHookScratch> = PwshHookScratch::new("empty-enter") else {
-        println!("skipping an_empty_enter_ends_the_worker: pwsh is not on PATH");
-        return;
-    };
+    // `scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
+    let scratch: PwshHookScratch = PwshHookScratch::new("empty-enter");
     let mut pwsh: InteractivePwsh = start_pwsh_with_hook(&scratch);
     let groups = scratch.wait_for_worker_log(1, Duration::from_secs(10));
     let first_group: i32 = groups[0].1;
@@ -385,11 +378,8 @@ fn an_empty_enter_ends_the_worker() {
 /// Ctrl+C at the prompt ends the previous worker when the new prompt appears.
 #[test]
 fn ctrl_c_at_the_prompt_ends_the_worker() {
-    // `Some(scratch)` owns this test's disposable folders, or the test skips when pwsh is missing.
-    let Some(scratch): Option<PwshHookScratch> = PwshHookScratch::new("ctrl-c") else {
-        println!("skipping ctrl_c_at_the_prompt_ends_the_worker: pwsh is not on PATH");
-        return;
-    };
+    // `scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
+    let scratch: PwshHookScratch = PwshHookScratch::new("ctrl-c");
     let mut pwsh: InteractivePwsh = start_pwsh_with_hook(&scratch);
     let groups = scratch.wait_for_worker_log(1, Duration::from_secs(10));
     let first_group: i32 = groups[0].1;
@@ -421,11 +411,8 @@ fn ctrl_c_at_the_prompt_ends_the_worker() {
 /// A command of several lines ends its worker at the first Enter, when the continuation appears.
 #[test]
 fn a_command_of_several_lines_ends_the_worker_when_continuation_appears() {
-    // `Some(scratch)` owns this test's disposable folders, or the test skips when pwsh is missing.
-    let Some(scratch): Option<PwshHookScratch> = PwshHookScratch::new("multi-line") else {
-        println!("skipping a_command_of_several_lines_ends_the_worker_when_continuation_appears: pwsh is not on PATH");
-        return;
-    };
+    // `scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
+    let scratch: PwshHookScratch = PwshHookScratch::new("multi-line");
     let mut pwsh: InteractivePwsh = start_pwsh_with_hook(&scratch);
     let groups = scratch.wait_for_worker_log(1, Duration::from_secs(10));
     let first_group: i32 = groups[0].1;
@@ -474,11 +461,8 @@ fn a_command_of_several_lines_ends_the_worker_when_continuation_appears() {
 /// A late result arrives after the prompt shows and the worker paints it with no key pressed.
 #[test]
 fn a_result_arriving_after_the_prompt_shows_is_painted_without_a_key() {
-    // `Some(scratch)` owns this test's disposable folders, or the test skips when pwsh is missing.
-    let Some(scratch): Option<PwshHookScratch> = PwshHookScratch::new("late-result") else {
-        println!("skipping a_result_arriving_after_the_prompt_shows_is_painted_without_a_key: pwsh is not on PATH");
-        return;
-    };
+    // `scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
+    let scratch: PwshHookScratch = PwshHookScratch::new("late-result");
     // The slow stand-in sleeps briefly, prints its result once and exits, so the worker paints and ends by itself.
     scratch.write_slow_tool_body(&format!("sleep 0.4\nprintf '%s' '{SLOW_RESULT_TEXT}'"));
     let mut pwsh: InteractivePwsh = start_pwsh_with_hook(&scratch);
@@ -519,11 +503,8 @@ fn a_result_arriving_after_the_prompt_shows_is_painted_without_a_key() {
 /// `$?`, `$LASTEXITCODE` and the command start time reach `render` and `start`, and the status survives.
 #[test]
 fn exit_status_reaches_render_and_start_and_survives() {
-    // `Some(mut scratch)` owns this test's disposable folders, or the test skips when pwsh is missing.
-    let Some(mut scratch): Option<PwshHookScratch> = PwshHookScratch::new("exit-status") else {
-        println!("skipping exit_status_reaches_render_and_start_and_survives: pwsh is not on PATH");
-        return;
-    };
+    // `mut scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
+    let mut scratch: PwshHookScratch = PwshHookScratch::new("exit-status");
     let call_log: PathBuf = scratch.root().join("calls.log");
     scratch.set_variable(
         "ASYNC_PROMPT_TEST_CALL_LOG",
@@ -605,11 +586,8 @@ fn exit_status_reaches_render_and_start_and_survives() {
 /// PowerShell jobs, `$?` and `$LASTEXITCODE` remain as they were and the job count reaches `start`.
 #[test]
 fn background_jobs_and_exit_status_survive() {
-    // `Some(mut scratch)` owns this test's disposable folders, or the test skips when pwsh is missing.
-    let Some(mut scratch): Option<PwshHookScratch> = PwshHookScratch::new("job-state") else {
-        println!("skipping background_jobs_and_exit_status_survive: pwsh is not on PATH");
-        return;
-    };
+    // `mut scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
+    let mut scratch: PwshHookScratch = PwshHookScratch::new("job-state");
     let call_log: PathBuf = scratch.root().join("calls.log");
     scratch.set_variable(
         "ASYNC_PROMPT_TEST_CALL_LOG",
@@ -673,11 +651,8 @@ fn background_jobs_and_exit_status_survive() {
 /// A missing `async-prompt` leaves a plain PowerShell prompt where typing still works.
 #[test]
 fn a_plain_prompt_is_left_when_async_prompt_is_missing() {
-    // `Some(scratch)` owns this test's disposable folders, or the test skips when pwsh is missing.
-    let Some(scratch): Option<PwshHookScratch> = PwshHookScratch::new("missing-program") else {
-        println!("skipping a_plain_prompt_is_left_when_async_prompt_is_missing: pwsh is not on PATH");
-        return;
-    };
+    // `scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
+    let scratch: PwshHookScratch = PwshHookScratch::new("missing-program");
     scratch.remove_async_prompt();
     let mut pwsh: InteractivePwsh = scratch.start_pwsh(120);
     pwsh.wait_for_bytes(
@@ -709,11 +684,8 @@ fn a_plain_prompt_is_left_when_async_prompt_is_missing() {
 /// A failing `start` leaves a plain PowerShell prompt where typing still works.
 #[test]
 fn a_plain_prompt_is_left_when_start_fails() {
-    // `Some(scratch)` owns this test's disposable folders, or the test skips when pwsh is missing.
-    let Some(scratch): Option<PwshHookScratch> = PwshHookScratch::new("start-fails") else {
-        println!("skipping a_plain_prompt_is_left_when_start_fails: pwsh is not on PATH");
-        return;
-    };
+    // `scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
+    let scratch: PwshHookScratch = PwshHookScratch::new("start-fails");
     let real_binary: String = format!("'{}'", async_prompt_binary_path());
     let body: String = format!(
         "if [ \"$1\" = start ]; then exit 1; fi\nexec {real_binary} \"$@\""
@@ -744,6 +716,8 @@ fn a_plain_prompt_is_left_when_start_fails() {
 /// With the real `before-enter` hook loaded too, in either order, both hooks work.
 #[test]
 fn both_hooks_work_in_either_loading_order() {
+    // `pwsh_binary()` fails here when pwsh is missing, before the optional before-enter check can skip.
+    let _pwsh_path: PathBuf = pwsh_binary();
     // `Some(before_binary)` is the installed before-enter program, or the test skips when absent.
     let Some(before_binary): Option<PathBuf> = before_enter_binary() else {
         println!("skipping both_hooks_work_in_either_loading_order: before-enter is not installed");
@@ -751,14 +725,11 @@ fn both_hooks_work_in_either_loading_order() {
     };
     let orders: [[&str; 2]; 2] = [["before", "async"], ["async", "before"]];
     for order in orders {
-        // `Some(scratch)` owns this order's disposable folders, or the test skips when pwsh is missing.
-        let Some(scratch): Option<PwshHookScratch> = PwshHookScratch::new(&format!(
+        // `scratch` owns this order's disposable folders and fails with install steps when pwsh is missing.
+        let scratch: PwshHookScratch = PwshHookScratch::new(&format!(
             "both-hooks-{}-{}",
             order[0], order[1]
-        )) else {
-            println!("skipping both_hooks_work_in_either_loading_order: pwsh is not on PATH");
-            return;
-        };
+        ));
         // `Some(before_hook)` is the real before-enter hook file, or the test skips when it has no PowerShell hook.
         let Some(before_hook): Option<PathBuf> =
             scratch.enable_before_enter(&before_binary, BEFORE_ENTER_RULES)

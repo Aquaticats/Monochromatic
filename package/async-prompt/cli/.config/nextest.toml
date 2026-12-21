@@ -1,0 +1,4 @@
+# The PowerShell hook tests print the `pwsh --version` line they started; nextest hides a passing test's output by default
+# (doc/troubleshooting/nextest-hides-a-passing-tests-output.md), so the test log would show only the test names.
+[profile.default]
+success-output = "final"

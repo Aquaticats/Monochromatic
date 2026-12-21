@@ -324,23 +324,28 @@ const SLOW_CONFIGURATION: &str = r#"{
 static NEXT_FOLDER_NUMBER: AtomicU64 = AtomicU64::new(0);
 
 /// What:
-/// Finds an installed `pwsh` program on `PATH`.
-/// `Option<PathBuf>` is the program path or nothing when PowerShell is not installed.
+/// Finds an installed `pwsh` program on `PATH` or fails with the repository install step.
+/// `PathBuf` owns the program path (sibling: `&Path`, borrowed).
 /// Why:
-/// The hook tests run the real shell when it is present and skip clearly when it is not.
+/// The hook tests run a real PowerShell, and a missing program must fail every test instead of passing without checking anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function pwshBinary(): string | undefined {
+/// function pwshBinary(): string {
 ///   for (const dir of process.env.PATH!.split(':')) {
 ///     if (existsSync(join(dir, 'pwsh'))) return join(dir, 'pwsh');
 ///   }
-///   return undefined;
+///   throw new Error('pwsh is not on PATH; install it with ...');
 /// }
 /// ```
-pub fn pwsh_binary() -> Option<PathBuf> {
+pub fn pwsh_binary() -> PathBuf {
     // `PATH` is the list of folders to search.
-    let path_value: OsString = std::env::var_os("PATH")?;
+    let Some(path_value): Option<OsString> = std::env::var_os("PATH") else {
+        // `panic!` fails the test with the install instruction when the search list is missing.
+        panic!(
+            "pwsh is not on PATH; install it with `pants --no-pantsd run //:chromapm.install` in the repository root and run the tests with `.cache/chromapm-bin` on PATH"
+        );
+    };
     for directory in std::env::split_paths(&path_value) {
         // `candidate` is this folder's `pwsh` path.
         let candidate: PathBuf = directory.join("pwsh");
@@ -348,11 +353,21 @@ pub fn pwsh_binary() -> Option<PathBuf> {
         if let Ok(metadata) = fs::metadata(&candidate) {
             // A regular file with an execute bit is the program we need.
             if metadata.is_file() && (metadata.permissions().mode() & 0o111) != 0 {
-                return Some(candidate);
+                // What: `return candidate;` hands back the owned path as the function's value.
+                // Why: the search returns the first executable `pwsh` it meets.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return candidate;
+                // ```
+                return candidate;
             }
         }
     }
-    return None;
+    // `panic!` fails the test with the install instruction instead of returning a pass without PowerShell.
+    panic!(
+        "pwsh is not on PATH; install it with `pants --no-pantsd run //:chromapm.install` in the repository root and run the tests with `.cache/chromapm-bin` on PATH"
+    );
 }
 
 /// What:
@@ -546,17 +561,17 @@ pub struct PwshHookScratch {
 
 impl PwshHookScratch {
     /// What:
-    /// Makes a fresh disposable fixture folder for one named test, or `None` when `pwsh` is missing.
+    /// Makes a fresh disposable fixture folder for one named test and fails when `pwsh` is missing.
     /// Why:
-    /// Every test gets its own folders and removes them when dropped.
+    /// Every test gets its own folders and removes them when dropped, and every test needs a real PowerShell.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function createScratch(name: string): PwshHookScratch | undefined
+    /// function createScratch(name: string): PwshHookScratch
     /// ```
-    pub fn new(name: &str) -> Option<PwshHookScratch> {
-        // `pwsh_binary()?` returns the installed shell, or `None` so the test skips.
-        let pwsh: PathBuf = pwsh_binary()?;
+    pub fn new(name: &str) -> PwshHookScratch {
+        // `pwsh_binary()` returns the installed shell or panics with the install step.
+        let pwsh: PathBuf = pwsh_binary();
         // `env!("CARGO_MANIFEST_DIR")` is this package's folder known at compile time.
         let scratch_root: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("target")
@@ -636,6 +651,62 @@ impl PwshHookScratch {
         new_path.push(":");
         new_path.push(old_path);
         environment.insert(OsString::from("PATH"), new_path);
+        // What: `.output()` starts `pwsh --version` and collects its status and streams.
+        // Why: a passing test log then shows which PowerShell actually started instead of only the test name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const versionOutput = spawnSync(pwsh, ['--version'], { env: fixtureEnvironment });
+        // ```
+        let version_output = Command::new(&pwsh)
+            .arg("--version")
+            // What: `.env_clear()` removes the inherited environment and `.envs(&environment)` gives the fixture's own.
+            // Why: the version probe runs with the same disposable HOME and PATH as the interactive shell.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // { env: fixtureEnvironment }
+            // ```
+            .env_clear()
+            .envs(&environment)
+            .output()
+            .unwrap_or_else(|error| {
+                panic!("could not start pwsh from {}: {error}", pwsh.display())
+            });
+        // What: `assert!` fails when the program found on `PATH` could not print its version.
+        // Why: finding a file named `pwsh` is not proof that it runs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(versionOutput.status).toBe(0);
+        // ```
+        assert!(
+            version_output.status.success(),
+            "pwsh --version failed: {}",
+            String::from_utf8_lossy(&version_output.stderr)
+        );
+        // What: `String::from_utf8_lossy` borrows the version bytes as text with invalid bytes replaced,
+        // `.trim()` strips the line end and `.to_owned()` copies the borrowed slice into an owned `String` (sibling: `&str`, borrowed).
+        // Why: the version line is printed before the run continues.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const versionText = versionOutput.stdout.toString().trim();
+        // ```
+        let version_text: String = String::from_utf8_lossy(&version_output.stdout)
+            .trim()
+            .to_owned();
+        // What: `println!` writes the message and its line end to the test's standard output.
+        // Why: nextest's `success-output` setting shows this line for a passing test as evidence PowerShell started.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // console.log(`PowerShell hook test using ${versionText} from ${pwsh}`);
+        // ```
+        println!(
+            "PowerShell hook test using {version_text} from {}",
+            pwsh.display()
+        );
         // The slow stand-in appends its process and group to the log named by this variable.
         let slow_log: PathBuf = root.join("slow.log");
         environment.insert(
@@ -683,7 +754,14 @@ impl PwshHookScratch {
         fs::create_dir_all(&config_folder).expect("make async-prompt config folder");
         fs::write(config_folder.join("prompt.jsonc"), SLOW_CONFIGURATION)
             .expect("write slow segment configuration");
-        return Some(PwshHookScratch {
+        // What: `PwshHookScratch { ... }` constructs the owned fixture record directly because `new` no longer returns an `Option`.
+        // Why: every field was created above, so the test owns the whole fixture until it drops.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { root, home, runtime, configHome, stateHome, bin, work, slowLog, hookFile, profileFile, environment, realBinary, pwsh };
+        // ```
+        return PwshHookScratch {
             root,
             home,
             runtime,
@@ -697,7 +775,7 @@ impl PwshHookScratch {
             environment,
             real_binary,
             pwsh,
-        });
+        };
     }
 
     /// What:
