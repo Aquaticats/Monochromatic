@@ -17,7 +17,7 @@ index 0a320e1e..6c0c0902 100644
 +    loader_function: Option<String>,
      root: &'a Root,
  }
- 
+
  // Defining filters modules to make template errors a bit better
  mod filters {}
 +
@@ -90,7 +90,7 @@ index 35dbda43..4d75126a 100644
 +        {%- endif %}
          Scaffolding.ffiBufferCheckSupport()
      }
- 
+
 diff --git a/uniffi-bindgen-kotlin-jni/src/config.rs b/uniffi-bindgen-kotlin-jni/src/config.rs
 index 6f0ce52e..902ed323 100644
 --- a/uniffi-bindgen-kotlin-jni/src/config.rs
@@ -143,7 +143,7 @@ index 077248c9..c7ae1126 100644
 @@ -65,6 +65,22 @@ impl Root {
          })
      }
- 
+
 +    pub fn loader_function(&self) -> Result<Option<String>> {
 +        let config_functions: IndexSet<_> = self
 +            .packages
