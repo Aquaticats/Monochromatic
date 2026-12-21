@@ -295,7 +295,7 @@ async function sandboxUnder({
 export async function createSandbox(
   scenario: Readonly<Record<string, unknown>>,
 ): Promise<Sandbox> {
-  return sandboxUnder({
+  return await sandboxUnder({
     parent: scratchRoot(),
     scenario,
   },);
@@ -322,10 +322,14 @@ export async function templateSession(home: string,): Promise<Sandbox> {
     parent: dirname(home,),
     scenario: {},
   },);
-  process.env.XDG_RUNTIME_DIR = tools.home;
-  process.env.PATH = [
+  /**
+   This process runs a template bake directly from the built library.
+   */
+  const { env, } = process;
+  env.XDG_RUNTIME_DIR = tools.home;
+  env.PATH = [
     tools.bin,
-    process.env.PATH,
+    env.PATH,
   ].join(delimiter,);
   return tools;
 }
