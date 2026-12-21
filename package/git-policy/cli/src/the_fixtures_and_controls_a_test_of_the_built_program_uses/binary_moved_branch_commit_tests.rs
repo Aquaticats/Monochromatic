@@ -952,7 +952,8 @@ fn an_automatic_bump_on_a_moved_branch_reaches_the_worktree() {
 
 /// What:
 ///  A commit whose automatic version bump races an earlier commit that itself changed the package manifest
-///  raises the version again over the merged tree and leaves HEAD, index and worktree equal.
+///  raises the version again over the merged tree and leaves HEAD,
+///  index and worktree equal.
 /// Why:
 ///  `SPEC.md`'s "Policy re-run after a retried landing" says the policies converge again over the merged tree.
 ///  The earlier commit raised the manifest to `0.0.163`,
