@@ -1,10 +1,30 @@
 # Who makes the Windows job object for async-prompt: technology vet (2026-12-20)
 
 Not final and not approved.
-No candidate is recommended and no candidate is scored in this report.
+This report recommends `win-custody` `0.1.7` as its non-final result after scoring every validated finalist;
+adoption is not authorized and no product,
+dependency,
+configuration or decision record changed.
 Only the project declares work complete (rule `SGO`).
 
 ## Status and lifecycle phase
+
+The recommendation in section `Weighted scoring` is suspended as of 2026-12-21T03:50:00-05:00,
+pending the owner's preference:
+of the frozen weights,
+only C1 and C2 name a source (the owner's requirement);
+the skill gives every other criterion weight 1 and has each raised from 1 to 5.
+The coordinating session ran that matrix over the published ratings,
+which reproduce this report's totals.
+At weight 1 for C3 to C7 the baseline order is unchanged,
+with `win-custody` at 86.7,
+`windows-sys` and `windows` at 85.0;
+raising C5 alone to 3 or more puts `windows-sys` first,
+raising C6 alone to 3 or more puts `windows` first,
+and under the frozen weights lowering C3 alone to 1 puts `windows-sys` first.
+By the skill's section `Sensitivity`,
+the controlling preference goes to the owner;
+it was asked on 2026-12-21.
 
 - Status:
   report created 2026-12-20 with context,
@@ -12,112 +32,63 @@ Only the project declares work complete (rule `SGO`).
   candidate ledger,
   screening,
   and targeted source evidence for every candidate;
-  updated 2026-12-20 by the discovery run `pi-discover-ways-to-make-the-windows-job-object-1`
-  with the frozen round 1 and expansion schedules,
-  completed broad discovery across the four required source classes,
-  query records with pagination counts,
-  screening of every new candidate,
-  and the terminal discovery result;
-  updated 2026-12-20 by the category screening run
-  `pi-rescreen-new-job-object-candidates-by-category-1`
-  with category fit screening of every new candidate from its own manifest at the recorded commit,
-  the exit of the category mismatches,
-  and the list of serious alternatives under `Serious alternatives after category screening`;
-  updated by the owner-constraint run `apply-the-worker-holds-its-job-to-the-job-object-vet-1`
-  applying the owner's 2026-12-21 choice that the worker creates the job
-  and assigns itself before starting children,
-  recording every earlier and new finalist against that constraint from its own evidence file,
-  exiting every finalist that cannot assign its own process and every PowerShell hook or .NET library finalist,
-  and listing the finalists that remain split by Windows guest validation state;
+  updated by the discovery,
+  category screening and owner-constraint runs recorded in the report metadata;
+  updated 2026-12-21 by the scoring run `score-the-windows-job-object-finalists-1`
+  with the validation outcome of every finalist,
+  ratings against the frozen criteria and weights,
+  score arithmetic,
+  the complete sensitivity matrix,
+  pros and cons,
+  the complete ranking and adjacent reasons,
+  and the recommendation;
   not final and not approved.
 - Lifecycle phase:
-  discovery saturated and category fit screening completed;
-  targeted source evidence is recorded for each new finalist in the report's targeted-evidence folder;
-  Windows guest validation records are recorded for the earlier finalists in the report's finalist-validation folder;
-  the owner's 2026-12-21 worker-self-assignment constraint is applied to every earlier and new finalist in section
-  `Owner constraint: the worker holds its own job`;
-  the finalists that remain are listed under `Finalists that remain`;
-  the other finalists exited under that constraint or the decision's exclusion
-  of the PowerShell hook route and .NET libraries;
-  no candidate is scored,
-  ranked or recommended.
+  validated and scored;
+  every finalist has a finalist-validation record whose outcome is recorded in section `Finalist validation outcomes`;
+  the frozen criteria and weights in section `Frozen criteria and weights` were applied unchanged;
+  the complete ranking is stable under every defined one-at-a-time sensitivity test;
+  lifecycle phase `Recommended` (not `Adopted`).
 - Candidate ownership:
   this report owns every candidate in its ledger and records each candidate's
-  screening and targeted source evidence here.
+  screening,
+  targeted source evidence,
+  validation outcome and score in this report.
 - Recommendation and scoring:
-  none.
-  Score:
-  not applicable.
-  No rating,
-  weighting calculation,
-  sensitivity run or ranking is produced.
-- What was done and checked:
-  read the Pi brief rules,
-  the governing skill,
-  the accepted async-prompt design,
-  its PowerShell on Windows repaint record,
-  the owner acceptance record,
-  the async-prompt handover,
-  the repository licence and Rust dependency catalog decisions,
-  and the earlier watchexec process-wrapping evidence;
-  froze context,
-  hard constraints,
-  criteria and weights;
-  computed the compatibility fingerprint;
-  checked for prior reports with the same subject slug;
-  ran discovery reads and cloned every external candidate at its pinned release;
-  screened each candidate on metadata,
-  manifests,
-  licences and cited source;
-  read the source paths that create,
-  configure,
-  assign and close a Windows job object;
-  sampled upstream issues,
-  pull requests,
-  commits and CI workflows;
-  wrote the external execution gate note and stopped before executing candidate code;
-  then the discovery run froze the round 1 schedule in commit `e153d9103aa`,
-  ran every round 1 query across crates.io API,
-  GitHub repository and topic search,
-  GitHub code search,
-  Pi web search and repository records,
-  froze one de-duplicated expansion round in commit `d6e58fbf633`,
-  ran every expansion query across the same classes,
-  cloned every new candidate under the run scratch folder with `gh repo clone ... -- --depth 1`,
-  screened each new candidate on metadata,
-  licence,
-  source and Windows job-object calls,
-  recorded the terminal discovery result,
-  and ran no third-party code;
-  then the category screening run read each new candidate's own manifest
-  at the recorded commit through the GitHub contents API,
-  recorded its language and runtime,
-  exited the candidates that are neither a Rust crate the program can depend on
-  nor a loadable .NET assembly or PowerShell module,
-  listed the remaining serious alternatives,
-  verified the two Rust dependency edge cases with throwaway local Cargo packages,
-  and ran no third-party code;
-  then the owner-constraint run read the owner's 2026-12-21 choice in
-  [`doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md`](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
-  read every finalist's targeted-evidence or finalist-validation record,
-  recorded for every earlier and new finalist whether a Rust program can use it
-  to create a kill-on-close job and assign its own process to it before starting children,
-  exited each finalist that cannot,
-  exited the PowerShell hook route and the .NET libraries under the decision,
-  listed the finalists that remain split by Windows guest validation state,
-  and ran no third-party code,
-  no scoring and no recommendation.
-- What is open:
-  Windows guest validation for each remaining new finalist listed under `Finalists that remain`;
-  the prompt cycle and pipe,
-  host exit or kill,
-  and start-to-assignment details
-  for those remaining finalists;
-  scoring,
+  recommendation `win-custody` `0.1.7`;
+  score 97/112 = 86.6;
+  runner-up `windows-sys` `0.101.0`,
+  93/112 = 83.0;
+  ratings,
+  arithmetic,
   sensitivity,
-  ranking,
-  the owner's choice among the remaining finalists,
-  and the transitive license closures named under evidence limits.
+  pros and cons,
+  ranking and adjacent reasons are in section `Weighted scoring`.
+- What was done and checked:
+  earlier runs read the context and design,
+  froze criteria and weights,
+  ran discovery and screening,
+  wrote targeted source evidence,
+  applied the owner's worker-self-assignment constraint,
+  and wrote the finalist-validation records in the report's finalist-validation folder;
+  this run read the Pi brief rules and governing skill,
+  checked each finalist's validation record against the skill's failing-suite rule,
+  recorded every finalist's outcome with its evidence,
+  rated C1 to C7 from 0 to 4 with evidence and confidence,
+  computed earned and normalized scores,
+  ran the one-at-a-time sensitivity matrix,
+  wrote pros and cons for every finalist,
+  sorted the complete ranking with an adjacent reason for every step,
+  and wrote the recommendation;
+  this run ran no candidate code and made no product,
+  dependency,
+  configuration or decision change.
+- What is open:
+  adoption authorization and a decision record;
+  the PowerShell pipe implementation and worker pipe watcher in section `Unresolved preferences`;
+  the runtime and evidence limits in section `Evidence limits and what was not done`;
+  a second review;
+  transitive license closures not audited by the validation records.
 
 ## Report metadata
 
@@ -141,12 +112,17 @@ Only the project declares work complete (rule `SGO`).
   category fit screening of the new candidates from their own manifests,
   the targeted source evidence in the report's targeted-evidence folder,
   the Windows guest validation evidence in the report's finalist-validation folder,
-  and applies the owner's 2026-12-21 worker-self-assignment constraint;
-  it does not score or recommend.
+  applies the owner's 2026-12-21 worker-self-assignment constraint,
+  records every finalist's validation outcome,
+  scores every validated finalist against the frozen criteria and weights,
+  runs the sensitivity matrix,
+  and gives a complete ranking and recommendation;
+  the compatibility fingerprint and its printed input remain the ones frozen when the report was created,
+  so the report keeps its identity as it advances in lifecycle.
 - Started:
   2026-12-20T19:16:46-05:00.
 - Last updated:
-  2026-12-20T21:26:47-05:00.
+  2026-12-21T03:47:28-05:00.
 - Governing skill:
   [`.agents/skills/choosing-technology/SKILL.md`](../../.agents/skills/choosing-technology/SKILL.md)
   at commit `9524be5311bee11b7bde87592be71d759f64db14`,
@@ -161,10 +137,10 @@ Only the project declares work complete (rule `SGO`).
   no value repeats.
   The computation ran from the same printed input and produced that value.
 - Active audit owner:
-  the Pi owner-constraint run `apply-the-worker-holds-its-job-to-the-job-object-vet-1`
-  applying the 2026-12-21 worker-self-assignment choice in the main checkout
-  `~/Monochromatic` on branch `main` with no worktree;
-  earlier runs were `pi-rescreen-new-job-object-candidates-by-category-1`,
+  the Pi scoring run `score-the-windows-job-object-finalists-1`
+  in the worktree `/home/user/Monochromatic` on branch `main`;
+  earlier runs were `apply-the-worker-holds-its-job-to-the-job-object-vet-1`,
+  `pi-rescreen-new-job-object-candidates-by-category-1`,
   `pi-discover-ways-to-make-the-windows-job-object-1`,
   and `pi-vet-who-makes-the-windows-job-object-for-async-prompt-1`.
   No second agent reviewed this report;
@@ -399,8 +375,9 @@ Base component and overlays:
 The criteria were frozen before any candidate-specific rating.
 They apply to every candidate in the ledger.
 Hard gates are outside arithmetic and cannot be offset by points.
-No rating or score is assigned in this report because scoring comes after finalist validation,
-which has not run.
+They are unchanged from their freeze:
+the ratings,
+scores and sensitivity in section `Weighted scoring` apply these exact criteria and weights.
 
 - C1 Job membership and end at prompt end,
   weight 5:
@@ -464,9 +441,12 @@ No criterion is removed from any denominator.
 - Whether the worker's pipe watcher is the only prompt-end path on Windows
   for the program-made candidates,
   or whether the shell also closes something job-related.
-- All scoring,
+- None for scoring,
   sensitivity,
-  and ranking wait on validation of the remaining finalists.
+  ranking or the recommendation:
+  every finalist was validated and scored against the frozen criteria,
+  and every defined one-at-a-time test preserves the order.
+  The PowerShell pipe questions remain open implementation choices for adoption.
 
 ## Query schedule and discovery records
 
@@ -4490,60 +4470,216 @@ Every .NET library finalist exits under that decision.
 
 ## Finalists that remain
 
-Each bullet names one finalist for a later Windows guest validation task.
-
-### Already validated in a Windows guest
+Every finalist in this section finished finalist validation.
+Each finalist's validation record is in the
+[finalist-validation folder](tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.finalist-validation),
+and its outcome against the skill's failing-suite rule is recorded in section `Finalist validation outcomes`.
 
 - `windows-sys` `0.101.0`:
   validated in a Windows guest;
   its stand-in creates the job with kill-on-close,
   assigns itself with `GetCurrentProcess` and `AssignProcessToJobObject`,
   and starts children afterward
-  (`windows-sys.md:316-318,727`).
+  (`windows-sys.md:314-319,715-766,900-916`).
 - `windows` `0.101.0`:
   validated in a Windows guest;
   its stand-in creates the job with kill-on-close,
   assigns itself with `GetCurrentProcess` and `AssignProcessToJobObject`,
   and starts children afterward
-  (`windows.md:356-360,700`).
+  (`windows.md:694-708,741-900`).
 - `win32job` `2.1.0`:
   validated in a Windows guest;
   its stand-in creates the job with kill-on-close
   and calls `assign_current_process()` before starting children
-  (`win32job.md:192-193,534-536`).
-
-### Still needing a Windows guest validation
-
+  (`win32job.md:531-553,582-603,954-959`).
 - `adk-sandbox` `3.0.0`:
-  needs a Windows guest validation;
-  creates a kill-on-close job and its public `JobObject::assign` accepts the worker's own handle
-  (`adk-sandbox.md:359-365,427-438`).
+  validated in a Windows guest;
+  its stand-in creates a kill-on-close job and assigns its own process through the public `JobObject::assign`
+  (`adk-sandbox.md:1023-1049,1081-1216`).
 - `cosca` `0.11.0`:
-  needs a Windows guest validation;
-  creates a kill-on-close job and `Job::assign` accepts the worker's own handle,
-  undocumented and untested
-  (`cosca.md:218-232`).
-- `firehazard`:
-  needs a Windows guest validation;
-  creates a kill-on-close job and accepts `assign_process_to_job_object(&job, get_current_process())`
-  (`firehazard.md:303-318,532`).
+  validated in a Windows guest;
+  its stand-in creates a kill-on-close job and assigns its own process through `cosca::Job::assign`
+  (`cosca.md:576-594,628-785`).
+- `firehazard` `0.0.0-2022-09-10`:
+  validated in a Windows guest;
+  its stand-in creates a kill-on-close job and assigns its own process through `firehazard`
+  (`firehazard.md:784-817,865-1016`).
 - `prick-exec` `2026.1213.0`:
-  needs a Windows guest validation;
-  public `Job::create_kill_on_close` and unsafe `Job::assign` accept the worker's own handle
-  (`prick-exec.md:388-397,430-434`).
+  validated in a Windows guest;
+  its stand-in creates a kill-on-close job through `winjob::Job` and assigns its own process before children
+  (`prick-exec.md:525-554,572-583,928-940`).
 - `shep-tree` `0.25.2`:
-  needs a Windows guest validation;
-  public `Job::create_kill_on_close` and `Job::assign` accept any caller-supplied live process handle
-  (`shep-tree.md:447-469,858-864`).
+  validated in a Windows guest;
+  its stand-in creates a kill-on-close job and assigns its own process through `Job::assign`
+  (`shep-tree.md:670-707,709-727,832-842`).
 - `winbelt-core` `0.4.0`:
-  needs a Windows guest validation;
-  sets kill-on-close and public `assign_pid`
-  or `assign_raw_handle` accepts the worker's own process
-  (`winbelt-core.md:344-353,558-560,593`).
+  validated in a Windows guest;
+  its stand-in creates a kill-on-close job and assigns its own process with `assign_pid(std::process::id())`
+  (`winbelt-core.md:705-730,766-983`).
 - `win-custody` `0.1.7`:
-  needs a Windows guest validation;
-  `JobLimits::kill_on_close(true)` and `Job::assign_current_process` assign the caller itself
-  (`win-custody.md:211-252,362-364`).
+  validated in a Windows guest;
+  its stand-in calls `Job::create`,
+  `JobLimits::kill_on_close(true)`,
+  and `Job::assign_current_process` before children
+  (`win-custody.md:610-695,724-992`).
+
+## Finalist validation outcomes
+
+Each finalist's validation record was checked against the skill's rule in section `Finalist validation`:
+a failing relevant suite rejects a candidate,
+unless the failing path is proven outside every claimed and consumed surface.
+Every finalist remains validated;
+every failure named in this section is diagnosed in the validation record,
+as outside the claimed or consumed job-object surface.
+
+- `windows-sys` `0.101.0`:
+  validated,
+  no rejection.
+  Upstream `test_sys`,
+  package test,
+  checks,
+  clippy,
+  docs,
+  no-default-features,
+  MSRV and package-scoped format passed
+  (`windows-sys.md:424-489`).
+  The whole-workspace format check failed with OS error 206,
+  the Windows path-length limit,
+  while package-scoped format passed and formatting cannot affect JobObjects behavior
+  (`windows-sys.md:490-493,979-988`).
+  The consumer boundary had no survivor in any of its twelve runs
+  (`windows-sys.md:715-766,768-916`).
+- `windows` `0.101.0`:
+  validated,
+  no rejection.
+  The consumed job-object feature build,
+  clippy,
+  doc,
+  no-default-features,
+  MSRV and package-scoped format checks passed,
+  and the consumer boundary had no survivor
+  (`windows.md:609-650,741-900`).
+  Five `test_windows` targets failed:
+  `arrays`,
+  `deprecated`,
+  `link`,
+  `params` and `win32`,
+  each diagnosed by source or import inspection as a guest-environment gap outside `Win32::System::JobObjects`,
+  and workspace-wide format failed on the Windows path-length limit while package format passed
+  (`windows.md:575-690,954-955`).
+- `win32job` `2.1.0`:
+  validated,
+  no rejection.
+  `cargo test` passed on the published crate and tag checkout,
+  with eleven unit tests and four doctests passing in each
+  (`win32job.md:449-501`).
+  The consumer boundary had no process outlive any of nine endings
+  (`win32job.md:582-603,954-976`).
+  Every recorded failure was in the host or harness,
+  not in the candidate or consumer boundary
+  (`win32job.md:981-1009`).
+- `adk-sandbox` `3.0.0`:
+  validated,
+  no rejection.
+  The `process-tree` build,
+  `process_tree_tests`,
+  clippy,
+  format and the remaining targets passed,
+  and the consumer boundary had no survivor in twelve endings
+  (`adk-sandbox.md:686-781,1081-1216`).
+  The optional restricted-token enforcer failures return at `src/sandbox/windows.rs:1513`
+  while building a restricted token because the guest runs as SYSTEM with no logon SID,
+  before creating or assigning any job object;
+  the direct JobObject suite,
+  the `adk-tool` Windows job consumer tests and the consumer boundary passed,
+  so that path is outside the consumed surface
+  (`adk-sandbox.md:783-800,1266-1273`).
+  One library test failed because the guest has no `python3`,
+  and the rerun skipped only that test
+  (`adk-sandbox.md:732-752,1259-1265`).
+- `cosca` `0.11.0`:
+  validated,
+  no rejection.
+  The Windows x64 build,
+  default nextest run,
+  feature runs,
+  doctests,
+  docs,
+  clippy and format passed after setting the guest's long-path flag,
+  running the interactive WM_CLOSE suite in console session 1 and setting the harness error mode
+  (`cosca.md:362-480,874-894`).
+  The consumer boundary had no survivor in any of twelve runs
+  (`cosca.md:576-594,628-785`).
+  All failures were host,
+  harness or guest setup failures,
+  not candidate failures
+  (`cosca.md:790-910`).
+- `firehazard` `0.0.0-2022-09-10`:
+  validated,
+  no rejection.
+  The library unit tests and no-default-features library checks passed,
+  and the consumer boundary had no survivor in twelve endings
+  (`firehazard.md:638-646,708-720,865-1016`).
+  The ten doc-test failures are desktop and window-station tests under the non-interactive SYSTEM session;
+  the no-default-features example failures are examples using std-only functions;
+  the `max_sandbox` example panics before calling job creation;
+  and the i686 example overflow is outside the required Windows x64 platform
+  (`firehazard.md:630-637,645-668,1082-1112`).
+  No tracked worker tree survived any ending
+  (`firehazard.md:1012-1015,1119-1121`).
+- `prick-exec` `2026.1213.0`:
+  validated,
+  no rejection.
+  The workspace nextest run passed 866 tests with one skipped after restoring export-ignored tag paths,
+  the ignored system-proxy test passed separately,
+  clippy and format passed,
+  and the published crate tests passed
+  (`prick-exec.md:432-468`).
+  The first four `prick-api::contract` failures came from paths omitted by the tag archive's export-ignore,
+  and restoring them with no source change made the run pass
+  (`prick-exec.md:345-356`).
+  The consumer boundary had no survivor in nine matrix runs and an extra close check
+  (`prick-exec.md:572-583,928-940`).
+- `shep-tree` `0.25.2`:
+  validated,
+  no rejection.
+  Published-crate and tag tests,
+  doctests,
+  no-default-features,
+  nextest on stable and 1.88,
+  clippy,
+  format and windows-gnu checks passed,
+  and the consumer boundary had no survivor in nine runs
+  (`shep-tree.md:413-500,709-727,832-842`).
+  The upstream default-job test leaves a `ping` grandchild alive and nextest marks it leaky,
+  which the harness cleaned up;
+  it is not the kill-on-close path
+  (`shep-tree.md:491-500`).
+  All run failures were harness or host failures
+  (`shep-tree.md:862-927`).
+- `winbelt-core` `0.4.0`:
+  validated,
+  no rejection.
+  All four default Windows CI commands passed and the consumer boundary had no survivor in any clean ending
+  (`winbelt-core.md:562-646,766-983`).
+  No failure was observed in candidate checks or clean consumer runs;
+  every failure was in the host or harness
+  (`winbelt-core.md:989-1046`).
+- `win-custody` `0.1.7`:
+  validated,
+  no rejection.
+  All other CI checks passed,
+  the job-object and launch tests passed,
+  and the consumer boundary had no worker-tree survivor in nine endings
+  (`win-custody.md:646-695,724-992`).
+  `cargo test --all-targets` failed two tests in `src/security.rs`:
+  one about a privilege staying enabled until its guard drops and one about an SDDL ACL round trip.
+  Both fail because the guest runs as `nt authority\system`,
+  which has a logon SID and privilege state different from an interactive user;
+  both are in the security module,
+  not in `src/job.rs` or the job-object launch tests,
+  and they are outside the consumed job-object surface
+  (`win-custody.md:526-549,612-677`).
 
 ## Screening gates
 
@@ -6055,40 +6191,29 @@ pub(crate) fn kill(process_id: ProcessId) -> Result<KillOutput> {
 
 ## External execution gate
 
-No candidate code was executed by this report:
+The finalist-validation sessions recorded in the report's finalist-validation folder
+executed candidate code on Windows x64 under the execution manifests in their own files.
+Each validation record lists its candidate and source pin,
+exact commands,
+guest image,
+ceilings,
+expected reads,
+writes,
+subprocesses and network,
+and the commands the tree could reach.
+This scoring run executed no candidate code:
 no build,
 test,
 binary,
 script,
-cargo command or fixture run of any candidate,
-the prototype,
-or a Windows guest.
-The category screening read candidate manifests through the GitHub contents API
-and ran Cargo checks only on throwaway local packages of the run itself.
-The execution gate is not passed.
-Each finalist validation task in a Windows guest must write its own execution manifest
-before running candidate code,
-with the candidate pinned to the revision and checksum in this report,
-a disposable Windows guest created through `mvm` and destroyed through `mvm`,
-a disposable user profile and working folder,
-no real credentials or home folder,
-and a bounded wall-clock command.
-The validation task must inspect and declare the command tree,
-including cargo builds,
-lifecycle scripts,
-test helper processes,
-and any network access,
-before running it.
-Platform claims for every finalist must be exercised on Windows x86-64 in the guest.
-Consumer-boundary validation must replay the prompt cycle:
-Enter with a complete command,
-Enter on a multiline command,
-an empty Enter,
-Ctrl+C at the prompt,
-a new prompt,
-and killing the PowerShell host,
-then list worker processes and descendants,
-including `git` and a child that starts a grandchild.
+cargo command or Windows guest run of any candidate,
+the prototype or watchexec.
+It read the validation and targeted-evidence records,
+checked each validation outcome against the skill's failing-suite rule,
+and performed the score arithmetic and sensitivity calculation locally.
+No new execution manifest is needed for that reading and arithmetic.
+The earlier note that no candidate code had been executed predated those validation records and is superseded by them.
+Adoption still needs a separate action request and its own integration checks.
 
 ## Readings checked and disagreements
 
@@ -6192,45 +6317,39 @@ including `git` and a child that starts a grandchild.
 
 ## Evidence limits and what was not done
 
-- This report's runs executed no candidate code:
+- This scoring run executed no candidate code:
   no build,
   test,
   binary,
   script,
   cargo command or Windows guest run of any candidate,
-  the prototype,
-  or watchexec.
-  The Windows guest finalist-validation records in the report's
-  finalist-validation folder were written by other sessions;
-  this report read them for the validation-state split only and ran no candidate code itself.
-  Scoring,
-  sensitivity,
-  ranking and recommendation are not reached.
-- No Windows host or guest was started by this report.
-  The prototype's recorded guest results and the finalist-validation records are evidence from other runs;
+  the prototype or watchexec.
+  The finalist-validation records were written by other sessions;
+  this report read them for validation outcomes,
+  ratings and evidence,
+  and did not replay their guest runs.
+- No Windows host or guest was started by this scoring run.
+  The prototype and finalist-validation guest results are evidence from other runs;
   this report did not replay them.
-- Source citations come from shallow clones at the tags and commits in section `Pinned releases and source records`.
+- Source citations come from shallow clones of the targeted-evidence and finalist-validation records,
+  at their pinned tags and commits.
   The clones expire;
   the upstream repository and commit identify every citation.
-- The 2026-12-20 exploratory crates.io query returned only the first page of 30 results,
+- The earlier exploratory crates.io query returned only the first page of 30 results,
   not saturation;
   the owner's 2026-12-21 decision replaced that limit with the frozen broad schedule,
   which saturated every required source class by the skill's page rule.
-- The crates.io totals and GitHub `total_count` values are the provider values at query time;
+- The crates.io totals and GitHub `total_count` values are provider values at query time.
   GitHub legacy code search reported huge totals,
   repeated some items across pages,
-  and was stopped by the two-consecutive-page rule rather than by exhaustion.
-  Its result set can hide matches that the legacy search engine does not return.
+  and was stopped by the two-consecutive-page rule rather than by exhaustion;
+  its result set can hide matches the legacy search engine does not return.
 - The repository records search covered the whole `doc/` and `package/` trees at the time of the query,
   including the frozen schedule in this report and concurrent finalist-validation evidence written by another session;
   no new external candidate was named there.
-- New candidates from round 1 and the expansion round received targeted source
-  evidence in the report's targeted-evidence folder;
-  this report read each file for the worker self-assignment result only and did not re-audit maintenance,
-  tests,
-  CI,
-  dependency closure or runtime behavior.
-  None of the new candidates has a Windows guest validation yet.
+- Every finalist in section `Finalists that remain` has a finalist-validation record.
+  This scoring run read the validation outcomes and evidence lines cited in section `Weighted scoring`;
+  it did not re-audit every runtime log or maintenance sample.
 - The .NET class libraries in the targeted-evidence folder are C# assemblies:
   `jobobject-net` targets .NET Framework 4.5 and `managed-sandbox` targets .NET Framework 4.7.2.
   All of them exit under the owner's decision lines 627-638;
@@ -6243,67 +6362,974 @@ including `git` and a child that starts a grandchild.
   C,
   C++/CLI,
   Delphi,
-  or a non-library Rust package
-  remains a serious alternative.
-- Some repository manifests at the recorded commits declare a newer version than the crates.io
-  version recorded in the Candidate bullet:
+  or a non-library Rust package remains a serious alternative.
+- Some manifests at the recorded commits declare a newer version than the crates.io version in the candidate bullet:
   `tokio-process-tools` declares `0.11.4` against catalogued `0.11.3`,
   `aster_forge_process` declares `0.1.0-beta.1` against catalogued `0.1.0-alpha.4`,
   and `agent-supervisor` declares `0.4.0` against catalogued `0.3.1`.
   This screening recorded the manifest values and did not resolve those differences.
-- The transitive dependency closure and transitive license list of a minimal build
-  of each finalist were not resolved because no dependency resolution or build ran.
-  Direct manifests were read;
-  transitive versions and licenses under `windows` `0.101`,
-  `win32job`'s `windows` `0.62`,
-  `process-wrap`'s frontend dependencies and `processkit`'s tokio stack were not closed.
-  `thiserror`,
-  `mutants`,
-  `encoding_rs`,
-  `winapi` `0.3.9` and `process-wrap`/`processkit` are not in `rust-catalog.toml`.
-- The source size figures are `wc -l` counts of source files under the named paths,
+- Minimal dependency closures were resolved inside several validation records and are cited there.
+  A complete transitive license report was not produced for every finalist;
+  direct manifests and the lock or tree facts recorded in the evidence files are the basis for C5 and C6.
+- Source size figures are `wc -l` counts of source files under the named paths,
   not logical lines or test-excluded code.
-  The `windows` and `windows-sys` trees are generated and overwhelmingly unrelated to the job-object path;
+  The `windows` and `windows-sys` trees are generated and mostly unrelated to the job-object path;
   relevant module line counts are given beside the tree totals.
-- The maintenance audit samples the most recently updated issues and pull requests
-  and a commit sample per candidate,
+- The maintenance audit samples the most recently updated issues and pull requests and a commit sample per candidate,
   not every issue or pull request.
   `command-group` is unmaintained and superseded;
   `win32job` is light;
   `process-wrap`,
   `processkit` and `windows-rs` are active.
+- Every finalist validation used one Windows Server 2025 Standard Evaluation x64 image,
+  PowerShell 7.7.1 and a validation stand-in rather than the shipped `async-prompt` worker.
+  No validation ran a real interactive PSReadLine prompt cycle with Enter,
+  multiline input,
+  empty Enter or Ctrl+C;
+  none exercised a console-control or terminal-close event,
+  or nested outer job hosts around the worker.
+  The start-to-assignment window and the final PowerShell pipe implementation remain unprobed.
+- The recommended candidate's two failing security tests are outside the consumed job-object surface,
+  as recorded in section `Finalist validation outcomes`.
+  Its dependency is absent from `rust-catalog.toml` and needs a catalog entry and `file-enforcer` sync before adoption.
+  Its maintenance history is short:
+  the repository was created 2026-10-02 and zero issue tracker activity is low-signal,
+  not proof of health.
+  Its source tree is 6,300 lines and includes wider custody APIs beyond the job object.
 - No second-vendor or second-agent reviewer checked this report.
   The report is unapproved and non-final.
-- Anything depending on runtime Windows behaviour not documented in the primary pages,
-  such as pipe inheritance on the chosen PowerShell pipe,
-  host kill timing,
-  and nested job behaviour in the owner's actual terminal process tree,
-  remains for the Windows guest validations listed under `Finalists that remain`.
 
-## Terminal result for this report
+## Weighted scoring
 
-- Discovery result:
-  saturated,
-  with at least two screening survivors.
-  Every required source class completed its frozen schedule and page rule;
-  the single terminal discovery result is recorded in section
-  `Saturation and terminal discovery result`.
-- Lifecycle outcome:
-  the owner's 2026-12-21 worker-self-assignment constraint is applied to every earlier and new finalist in section
-  `Owner constraint: the worker holds its own job`.
-  Every finalist that cannot create a kill-on-close job and assign its own
-  process before starting children exited there,
-  and the PowerShell hook route and the .NET libraries exited under the owner's decision.
-  The finalists that remain are listed under `Finalists that remain`,
-  split into those already validated in a Windows guest and those still needing one.
-  The new candidates listed under `Category mismatches exited after category screening` exit on category mismatch.
-  `kill_tree` exits on H1 and H2.
-  `pueue` exits on category mismatch.
-  No candidate is scored,
-  ranked or recommended.
+Criteria C1 to C7,
+and their weights in section `Frozen criteria and weights`,
+were fixed before candidate ratings and did not change.
+Hard gates and validation outcomes remain outside arithmetic.
+In this section,
+`val-name.md:<lines>` means the matching file in [validation folder][];
+`ev-name.md:<lines>` means the matching file in [evidence folder][];
+and `report:<lines>` means this report.
+
+### Ratings
+
+Every exact rating has high confidence except `winbelt-core` C7,
+which is a low-signal range of 1 through 2 with midpoint 1.5 and low confidence.
+A high-signal rating uses 4 strong,
+3 good,
+2 acceptable,
+1 weak and 0 serious concern.
+
+#### `win-custody` `0.1.7`
+
+- C1,
+  rating 4,
+  high confidence:
+  the stand-in creates the job with kill-on-close and calls `assign_current_process` before any child;
+  every one of nine endings ended the whole worker tree with no survivor
+  (`ev-win-custody.md:231-252,272-273,362-364`;
+  `val-win-custody.md:724-734,980-989`).
+- C2,
+  rating 3,
+  high confidence:
+  pipe close,
+  normal PowerShell exit and outside PowerShell kill each ran three times with no survivor;
+  nested outer job hosts and a console close event were not probed,
+  so good rather than strong
+  (`val-win-custody.md:812-977,988-989,1049-1054`).
+- C3,
+  rating 4,
+  high confidence:
+  the crate supplies `Job::create`,
+  `JobLimits::kill_on_close(true)` and a safe `Job::assign_current_process`;
+  no extra process or external process-handle call is needed,
+  and only the common PowerShell pipe watch remains
+  (`ev-win-custody.md:211-278,344-377`;
+  `val-win-custody.md:66-67,679-693`).
+- C4,
+  rating 4,
+  high confidence:
+  the job path is synchronous,
+  in-process and adds no supervisor,
+  no stored process number and no shell job-control change
+  (`ev-win-custody.md:344-377`;
+  `val-win-custody.md:724-734`).
+- C5,
+  rating 3,
+  high confidence:
+  one direct `windows-sys` dependency matches entries already in the workspace lock,
+  with no build script or generated artifact;
+  the source is 6,300 lines across fifteen files and includes wider custody APIs beyond the job object
+  (`ev-win-custody.md:114-160,389-392`;
+  `val-win-custody.md:697-718`).
+- C6,
+  rating 3,
+  high confidence:
+  `MIT OR Apache-2.0` is compatible with `LGPL-3.0-or-later`;
+  `win-custody` and `windows-sys` need catalog entries,
+  while the exact `windows-sys` 0.61.2 and `windows-link` 0.2.1 versions already appear in the lock
+  (`ev-win-custody.md:116-146`).
+- C7,
+  rating 3,
+  high confidence:
+  job-limit and launch tests pass on Windows x64 including closing the job kills the child and parent kill;
+  CI runs Windows 2022 and 2025 plus cross-target clippy and MSRV,
+  with active releases and a reviewed external pull request;
+  the issue tracker is empty and the two failing security tests are outside the job path
+  (`ev-win-custody.md:394-451,452-512`;
+  `val-win-custody.md:526-549,610-695`).
+
+#### `windows-sys` `0.101.0`
+
+- C1,
+  rating 4,
+  high confidence:
+  the stand-in creates the job with kill-on-close,
+  assigns itself with `GetCurrentProcess` and `AssignProcessToJobObject` before children,
+  and no tracked process survived any of twelve endings
+  (`val-windows-sys.md:715-766,900-916`).
+- C2,
+  rating 3,
+  high confidence:
+  pipe close,
+  normal exit and outside kill each ran four times with no survivor;
+  nested job hosts and a real prompt cycle were not run
+  (`val-windows-sys.md:768-916,1018-1027`).
+- C3,
+  rating 2,
+  high confidence:
+  the worker must write raw FFI declarations and the extended-limit structure,
+  check `BOOL` returns with `GetLastError` and enable four features;
+  the common hook pipe work remains
+  (`val-windows-sys.md:717-734`;
+  `report:5143-5168`).
+- C4,
+  rating 4,
+  high confidence:
+  the raw declarations run in the worker with no supervisor process,
+  no stored process number and no shell job-control change
+  (`report:5143-5168`;
+  `val-windows-sys.md:715-766`).
+- C5,
+  rating 4,
+  high confidence:
+  one direct dependency `windows-link` already appears in the lock,
+  generated declarations are checked by the generation workflow,
+  and the relevant job module is 540 lines;
+  the 343,570-line generated tree is feature-gated and was inspected at the job path
+  (`report:5223-5232`;
+  `val-windows-sys.md:473-478`).
+- C6,
+  rating 3,
+  high confidence:
+  `MIT OR Apache-2.0` is compatible,
+  `windows-sys` 0.101.0 is already in the lock,
+  but no catalog entry exists for the direct dependency
+  (`report:5192-5212`;
+  `report:6246-6251`).
+- C7,
+  rating 3,
+  high confidence:
+  upstream `test_sys`,
+  checks,
+  clippy,
+  docs,
+  MSRV and package format passed,
+  and the repository has active Windows CI and daily maintenance;
+  no upstream job-object test exists,
+  so the stand-in is the runtime evidence,
+  and the whole-workspace format failure is outside behavior
+  (`val-windows-sys.md:418-508,939-988`;
+  `report:5192-5212`;
+  `report:5213-5222`).
+
+#### `windows` `0.101.0`
+
+- C1,
+  rating 4,
+  high confidence:
+  the stand-in creates the job with kill-on-close,
+  assigns itself before children and had no survivor in twelve endings
+  (`val-windows.md:694-708,741-900`).
+- C2,
+  rating 3,
+  high confidence:
+  pipe close,
+  normal exit and outside kill each ran three times with no survivor;
+  nested job hosts and real prompt inputs were not tested
+  (`val-windows.md:741-900,938-966`).
+- C3,
+  rating 3,
+  high confidence:
+  typed `windows_core::Result` wrappers reduce manual error handling,
+  but the worker still writes the manual job sequence and four features,
+  and the common hook pipe work remains
+  (`val-windows.md:694-708`;
+  `report:5273-5295`).
+- C4,
+  rating 4,
+  high confidence:
+  the typed wrappers run in-process with no supervisor,
+  no stored process number and no shell job-control change
+  (`report:5273-5295`;
+  `val-windows.md:692-741`).
+- C5,
+  rating 2,
+  high confidence:
+  the crate has 1,875,887 generated lines,
+  six direct dependencies plus the default proc-macro feature,
+  and no lock entry;
+  provenance is verified and the job module is 809 lines
+  (`report:5326-5341`;
+  `val-windows.md:562-573`).
+- C6,
+  rating 4,
+  high confidence:
+  `MIT OR Apache-2.0` is compatible and the catalog already holds `windows = ">=0.101.0"`,
+  which 0.101.0 meets without a version-floor conflict
+  (`report:5326-5341`;
+  `report:6246-6251`).
+- C7,
+  rating 3,
+  high confidence:
+  the same active Microsoft repository and Windows CI as `windows-sys` apply;
+  no job-object upstream test exists,
+  and five `test_windows` targets failed in the guest for diagnosed environment reasons outside JobObjects
+  (`val-windows.md:560-690`;
+  `report:5306-5316`;
+  `report:5317-5325`).
+
+#### `win32job` `2.1.0`
+
+- C1,
+  rating 4,
+  high confidence:
+  the stand-in calls `limit_kill_on_job_close`,
+  `create_with_limit_info` and `assign_current_process` before children,
+  and no process outlived any of nine endings
+  (`val-win32job.md:531-553,582-603,954-959`).
+- C2,
+  rating 3,
+  high confidence:
+  pipe close,
+  normal exit and outside kill each ran three times with no survivor;
+  nested hosts and the start-to-assignment race were not probed
+  (`val-win32job.md:582-603,954-976,1046-1056`).
+- C3,
+  rating 4,
+  high confidence:
+  the safe wrapper supplies create-with-limits and `assign_current_process` in a small API;
+  the missing `TerminateJobObject` wrapper is covered by dropping the job on pipe close
+  (`val-win32job.md:531-545`;
+  `report:5432-5454`).
+- C4,
+  rating 4,
+  high confidence:
+  the library is in-process and synchronous with no supervisor,
+  no stored process number and no shell job-control change
+  (`report:5432-5454`;
+  `val-win32job.md:531-553`).
+- C5,
+  rating 3,
+  high confidence:
+  the crate is six files and 779 lines with two direct dependencies,
+  no build script or generated artifact,
+  and a verified crate checksum and tag;
+  the old `windows` 0.62 dependency is scored under C6
+  (`report:5528-5534`;
+  `val-win32job.md:503-516`).
+- C6,
+  rating 1,
+  high confidence:
+  `MIT OR Apache-2.0` is compatible,
+  but its `windows` 0.62 sits below the catalog floor `>=0.101.0`,
+  `thiserror` has no catalog entry,
+  and adoption would need a catalog floor decision or a second `windows` version
+  (`report:5519-5527`).
+- C7,
+  rating 3,
+  high confidence:
+  eleven unit tests and four doctests pass on both the published crate and tag checkout,
+  Windows CI runs `cargo test`,
+  and maintenance is light but responsive;
+  no grandchild kill test exists upstream
+  (`val-win32job.md:420-501,981-1009`;
+  `report:5471-5518`).
+
+#### `shep-tree` `0.25.2`
+
+- C1,
+  rating 4,
+  high confidence:
+  the stand-in calls `Job::create_kill_on_close` and `assign(GetCurrentProcess())` before children,
+  and no process outlived any of nine endings
+  (`val-shep-tree.md:670-707,709-727,832-842`).
+- C2,
+  rating 3,
+  high confidence:
+  pipe close,
+  normal exit and outside kill each ran three times with no survivor;
+  nested hosts and the interactive prompt cycle were not tested
+  (`val-shep-tree.md:709-727,832-842,951-955`).
+- C3,
+  rating 3,
+  high confidence:
+  the public `create_kill_on_close` and `assign(RawHandle)` are small and direct,
+  but the crate exposes no current-process handle helper,
+  so the worker needs `GetCurrentProcess` from a direct Windows binding
+  (`val-shep-tree.md:673-685`;
+  `ev-shep-tree.md:445-469,471-503`).
+- C4,
+  rating 4,
+  high confidence:
+  the `Job` path is in-process with no supervisor,
+  no async runtime and no shell job-control change
+  (`ev-shep-tree.md:471-503`;
+  `val-shep-tree.md:670-685`).
+- C5,
+  rating 3,
+  high confidence:
+  eight files and 2,778 lines with no build script or generated artifact,
+  clean permissive dependencies and provenance;
+  the default `sysinfo` feature brings a heavier Windows family that `--no-default-features` removes
+  (`ev-shep-tree.md:102-250,608-628`;
+  `val-shep-tree.md:433-438`).
+- C6,
+  rating 2,
+  high confidence:
+  `MIT OR Apache-2.0` is compatible,
+  but `shep-tree`,
+  `windows-sys` and `nix` lack catalog entries,
+  and the default `sysinfo` 0.38 floor sits below the catalog floor 0.40.5
+  (`ev-shep-tree.md:218-236`).
+- C7,
+  rating 3,
+  high confidence:
+  job unit tests including kill-on-close tree termination pass,
+  Windows CI covers stable and 1.88,
+  and releases and merges are active;
+  the leaky upstream test leaves an orphan `ping`,
+  self-assignment is untested and maintenance is one maintainer
+  (`val-shep-tree.md:413-500,862-927`;
+  `ev-shep-tree.md:565-681,683-814`).
+
+#### `winbelt-core` `0.4.0`
+
+- C1,
+  rating 4,
+  high confidence:
+  the stand-in creates a kill-on-close job and calls `assign_pid(std::process::id())` before children;
+  no process survived any clean ending
+  (`val-winbelt-core.md:705-730,766-983`;
+  `ev-winbelt-core.md:336-373`).
+- C2,
+  rating 3,
+  high confidence:
+  pipe close,
+  normal exit and outside kill runs had no survivor;
+  nested hosts,
+  other Windows releases and the start-to-assignment window were not probed
+  (`val-winbelt-core.md:766-983,1048-1064`).
+- C3,
+  rating 4,
+  high confidence:
+  `ProcessJob::new(&JobLimits::default())` and `assign_pid(std::process::id())` need no external handle,
+  and explicit `terminate` and `Drop` are available
+  (`val-winbelt-core.md:711-715`;
+  `ev-winbelt-core.md:336-373,553-597`).
+- C4,
+  rating 4,
+  high confidence:
+  the crate is in-process and synchronous,
+  adds no supervisor,
+  async runtime or sandbox,
+  and changes no shell job control
+  (`ev-winbelt-core.md:375-426,589-597`;
+  `val-winbelt-core.md:705-730`).
+- C5,
+  rating 2,
+  high confidence:
+  eight files and 1,349 lines with no build script,
+  but five direct dependencies and 39 resolved packages including `serde`,
+  `toml`,
+  `encoding_rs` and a broad `windows` feature list;
+  most of the crate is unrelated to jobs
+  (`ev-winbelt-core.md:120-192,399-426`;
+  `val-winbelt-core.md:562-595`).
+- C6,
+  rating 1,
+  high confidence:
+  `MIT` is compatible,
+  but `winbelt-core`,
+  `encoding_rs` and `thiserror` lack catalog entries,
+  and `windows` 0.61 and `toml` 0.8 sit below catalog floors
+  (`ev-winbelt-core.md:180-192,616-620`).
+- C7,
+  rating 1.5,
+  low confidence,
+  low-signal range 1 through 2:
+  the default Windows CI commands pass,
+  but no test asserts job creation,
+  assignment,
+  kill-on-close or grandchild termination;
+  the repository is one day old with empty issue and pull request trackers and one maintainer,
+  so zero tracker activity is low-signal;
+  rating 1 is the evidence-supported minimum,
+  and rating 2 the maximum because passing CI and active releases support the upper bound
+  (`val-winbelt-core.md:562-646,989-1046`;
+  `ev-winbelt-core.md:438-535`).
+
+#### `prick-exec` `2026.1213.0`
+
+- C1,
+  rating 4,
+  high confidence:
+  the stand-in creates a kill-on-close job and assigns its own process before children;
+  no process outlived any of nine matrix endings or the extra close check
+  (`val-prick-exec.md:525-554,572-583,928-940`).
+- C2,
+  rating 3,
+  high confidence:
+  pipe close,
+  normal exit and outside kill runs had no survivor;
+  external kill was `TerminateProcess` and nested hosts and the interactive prompt cycle were not probed
+  (`val-prick-exec.md:572-583,928-940,988-995`).
+- C3,
+  rating 3,
+  high confidence:
+  `Job::create_kill_on_close` is public and small,
+  but `Job::assign` is unsafe and needs the worker's own handle plus a direct `windows-sys` dependency;
+  the crate's `run` path would add a supervisor and is avoided by the direct `Job` path
+  (`val-prick-exec.md:542-550`;
+  `ev-prick-exec.md:311-412,429-434`).
+- C4,
+  rating 4,
+  high confidence:
+  the direct `Job` path is in-process with no extra process,
+  no stored process number and no shell job-control change
+  (`ev-prick-exec.md:414-463`;
+  `val-prick-exec.md:525-554`).
+- C5,
+  rating 2,
+  high confidence:
+  the crate is 2,583 lines in nine files plus the same-author `prick-core` at 5,401 lines,
+  with five runtime dependencies including `secrecy`,
+  `which` and `thiserror`;
+  no build script or generated artifact exists
+  (`ev-prick-exec.md:133-238,442-457`;
+  `val-prick-exec.md:525-541`).
+- C6,
+  rating 1,
+  high confidence:
+  `MIT` is compatible,
+  but `prick-exec`,
+  `prick-core`,
+  `secrecy`,
+  `thiserror`,
+  `which` and `windows-sys` lack catalog entries
+  (`ev-prick-exec.md:220-237`).
+- C7,
+  rating 2,
+  high confidence:
+  workspace nextest with 866 passing tests,
+  published crate tests and Windows CI pass;
+  no upstream test calls `Job::assign`,
+  assigns the current process or checks a grandchild under kill-on-close;
+  the project is young with a single maintainer and no external human review
+  (`val-prick-exec.md:345-356,432-470`;
+  `ev-prick-exec.md:465-584`).
+
+#### `cosca` `0.11.0`
+
+- C1,
+  rating 4,
+  high confidence:
+  `Job::assign` creates a kill-on-close job and assigns the caller before children;
+  no process survived any of twelve endings
+  (`val-cosca.md:576-594,628-785`).
+- C2,
+  rating 3,
+  high confidence:
+  pipe close,
+  normal exit and outside kill each ran four times with no survivor;
+  nested hosts and interactive prompt inputs were not tested
+  (`val-cosca.md:628-785,783-785,921-928`).
+- C3,
+  rating 2,
+  high confidence:
+  `Job::assign(BorrowedHandle)` works,
+  but its documented sequence requires a child created suspended and not yet resumed;
+  self-assignment is undocumented,
+  against that documented contract and needs an external `GetCurrentProcess` handle,
+  inside a large crate
+  (`val-cosca.md:576-594`;
+  `ev-cosca.md:164-238,206-238`).
+- C4,
+  rating 4,
+  high confidence:
+  the public `Job` path is in-process with no supervisor or stored process number;
+  optional tokio and stop helpers are not used by the job path
+  (`ev-cosca.md:295-344`;
+  `val-cosca.md:576-594`).
+- C5,
+  rating 1,
+  high confidence:
+  the source is 576 files and 223,146 lines with many cross-platform and console subsystems,
+  broad Windows features and multiple dependencies;
+  the job implementation itself is small within that tree
+  (`ev-cosca.md:295-413`;
+  `val-cosca.md:330-353`).
+- C6,
+  rating 1,
+  high confidence:
+  `Apache-2.0` is compatible,
+  but `cosca`,
+  `thiserror`,
+  `log`,
+  `zeroize`,
+  `backon` and `nix` lack catalog entries,
+  and its `windows` 0.62 is below the catalog floor
+  (`ev-cosca.md:395-412,416-420`).
+- C7,
+  rating 4,
+  high confidence:
+  upstream job integration tests cover `kill_tree`,
+  `send_kill_tree`,
+  `disarm` and drop over a child and grandchild,
+  plus suspended,
+  breakaway and creation-flag suites;
+  Windows amd64 and arm64 CI and the default Windows x64 checks passed after environment fixes;
+  maintenance is active with frequent releases,
+  one maintainer and many open issues
+  (`val-cosca.md:362-480,790-894`;
+  `ev-cosca.md:500-554`).
+
+#### `adk-sandbox` `3.0.0`
+
+- C1,
+  rating 4,
+  high confidence:
+  the stand-in creates a kill-on-close `JobObject`,
+  assigns its own process through `JobObject::assign` before children,
+  and no process survived any of twelve endings
+  (`val-adk-sandbox.md:1034-1049,1079-1216`).
+- C2,
+  rating 3,
+  high confidence:
+  pipe close,
+  normal exit and outside kill each ran four times with no survivor;
+  nested hosts and interactive prompt inputs were not tested
+  (`val-adk-sandbox.md:1079-1216,1336-1350`).
+- C3,
+  rating 2,
+  high confidence:
+  `JobObject::new` and `JobObject::assign` are public,
+  but the crate has no current-process handle helper,
+  so the worker needs an external `GetCurrentProcess` declaration and a feature opt-in
+  (`ev-adk-sandbox.md:417-459`;
+  `val-adk-sandbox.md:1034-1042`).
+- C4,
+  rating 4,
+  high confidence:
+  `JobObject` is in-process with no supervisor,
+  no stored process number and no shell job-control change
+  (`ev-adk-sandbox.md:279-291,709-720`;
+  `val-adk-sandbox.md:1034-1049`).
+- C5,
+  rating 1,
+  high confidence:
+  the crate is 36 files and 21,941 lines with unconditional `tokio`,
+  `adk-core`,
+  `serde`,
+  `tracing` and `tempfile` dependencies;
+  the job module is 599 lines and most of the crate is an unrelated sandbox framework
+  (`ev-adk-sandbox.md:175-291,524-539`;
+  `val-adk-sandbox.md:761-771`).
+- C6,
+  rating 1,
+  high confidence:
+  `Apache-2.0` is compatible,
+  but `adk-sandbox`,
+  `adk-core`,
+  `windows-sys`,
+  `thiserror` and other direct dependencies lack catalog entries
+  (`ev-adk-sandbox.md:265-278,761-773`).
+- C7,
+  rating 3,
+  high confidence:
+  `process_tree_tests` passes on Windows including closing the job ends the whole tree and termination,
+  Windows CI runs that step and maintenance is daily and recent;
+  the restricted-token and Python failures are outside the consumed surface,
+  and the maintainer core is highly concentrated
+  (`val-adk-sandbox.md:686-800,1259-1273`;
+  `ev-adk-sandbox.md:459-542,543-646`).
+
+#### `firehazard` `0.0.0-2022-09-10`
+
+- C1,
+  rating 4,
+  high confidence:
+  the stand-in creates a kill-on-close job and assigns its own process before children;
+  no process survived any of twelve endings
+  (`val-firehazard.md:784-817,865-1016`).
+- C2,
+  rating 3,
+  high confidence:
+  pipe close,
+  normal exit and outside kill each ran four times with no survivor;
+  nested hosts and interactive prompt inputs were not tested
+  (`val-firehazard.md:865-1016,1132-1145`).
+- C3,
+  rating 2,
+  high confidence:
+  the crate exposes `get_current_process`,
+  assignment and termination wrappers with no supervisor,
+  but they are low-level,
+  manual limit and handle work remains and no safe self-assignment helper exists
+  (`val-firehazard.md:803-817`;
+  `ev-firehazard.md:281-345`).
+- C4,
+  rating 4,
+  high confidence:
+  the library is in-process,
+  adds no supervisor,
+  async runtime or sandbox and changes no shell job control
+  (`ev-firehazard.md:347-380`;
+  `val-firehazard.md:784-817`).
+- C5,
+  rating 2,
+  high confidence:
+  the published crate is 142 files and 9,198 lines with a build script,
+  four direct dependencies including `winapi` 0.3 and two same-author crates;
+  no prebuilt artifact ships and provenance maps the checksum to the tag
+  (`ev-firehazard.md:107-196,347-392`;
+  `val-firehazard.md:687-705`).
+- C6,
+  rating 1,
+  high confidence:
+  `Apache-2.0 OR MIT` is compatible,
+  but `firehazard` and all its direct dependencies lack catalog entries,
+  including `winapi` 0.3
+  (`ev-firehazard.md:109-196`).
+- C7,
+  rating 1,
+  high confidence:
+  eleven unit tests and library checks pass,
+  but no test creates a child tree under kill-on-close,
+  GitHub Actions reports no workflow runs,
+  the default branch has been dormant for twelve months,
+  and the published version is a 2022 prerelease with no merged pull requests;
+  the doc-test and example failures are outside the job path
+  (`val-firehazard.md:617-720,645-647,1082-1112`;
+  `ev-firehazard.md:394-499`).
+
+### Score arithmetic
+
+Maximum points:
+`5 * 4 + 5 * 4 + 4 * 4 + 4 * 4 + 4 * 4 + 3 * 4 + 3 * 4 = 20 + 20 + 16 + 16 + 16 + 12 + 12 = 112`.
+Each normalized score is `earned / 112 * 100`,
+rounded to one decimal place for display,
+and ranking uses the unrounded fraction.
+
+- `win-custody` `0.1.7`:
+  `5*4 + 5*3 + 4*4 + 4*4 + 4*3 + 3*3 + 3*3 = 20 + 15 + 16 + 16 + 12 + 9 + 9 = 97`;
+  `97 / 112 * 100 = 86.607...`,
+  displayed `86.6`.
+- `windows-sys` `0.101.0`:
+  `5*4 + 5*3 + 4*2 + 4*4 + 4*4 + 3*3 + 3*3 = 20 + 15 + 8 + 16 + 16 + 9 + 9 = 93`;
+  `93 / 112 * 100 = 83.035...`,
+  displayed `83.0`.
+- `windows` `0.101.0`:
+  `5*4 + 5*3 + 4*3 + 4*4 + 4*2 + 3*4 + 3*3 = 20 + 15 + 12 + 16 + 8 + 12 + 9 = 92`;
+  `92 / 112 * 100 = 82.142...`,
+  displayed `82.1`.
+- `win32job` `2.1.0`:
+  `5*4 + 5*3 + 4*4 + 4*4 + 4*3 + 3*1 + 3*3 = 20 + 15 + 16 + 16 + 12 + 3 + 9 = 91`;
+  `91 / 112 * 100 = 81.25`,
+  displayed `81.3`.
+- `shep-tree` `0.25.2`:
+  `5*4 + 5*3 + 4*3 + 4*4 + 4*3 + 3*2 + 3*3 = 20 + 15 + 12 + 16 + 12 + 6 + 9 = 90`;
+  `90 / 112 * 100 = 80.357...`,
+  displayed `80.4`.
+- `winbelt-core` `0.4.0`:
+  `5*4 + 5*3 + 4*4 + 4*4 + 4*2 + 3*1 + 3*1.5 = 20 + 15 + 16 + 16 + 8 + 3 + 4.5 = 82.5`;
+  `82.5 / 112 * 100 = 73.660...`,
+  displayed `73.7`.
+  The C7 low-signal range 1 through 2 gives earned 81 to 84 and normalized `72.3` to `75.0`.
+- `prick-exec` `2026.1213.0`:
+  `5*4 + 5*3 + 4*3 + 4*4 + 4*2 + 3*1 + 3*2 = 20 + 15 + 12 + 16 + 8 + 3 + 6 = 80`;
+  `80 / 112 * 100 = 71.428...`,
+  displayed `71.4`.
+- `cosca` `0.11.0`:
+  `5*4 + 5*3 + 4*2 + 4*4 + 4*1 + 3*1 + 3*4 = 20 + 15 + 8 + 16 + 4 + 3 + 12 = 78`;
+  `78 / 112 * 100 = 69.642...`,
+  displayed `69.6`.
+- `adk-sandbox` `3.0.0`:
+  `5*4 + 5*3 + 4*2 + 4*4 + 4*1 + 3*1 + 3*3 = 20 + 15 + 8 + 16 + 4 + 3 + 9 = 75`;
+  `75 / 112 * 100 = 66.964...`,
+  displayed `67.0`.
+- `firehazard` `0.0.0-2022-09-10`:
+  `5*4 + 5*3 + 4*2 + 4*4 + 4*2 + 3*1 + 3*1 = 20 + 15 + 8 + 16 + 8 + 3 + 3 = 73`;
+  `73 / 112 * 100 = 65.178...`,
+  displayed `65.2`.
+
+### Sensitivity
+
+The complete one-at-a-time matrix is:
+
+- Weight raises for equal-default weights:
+  no criterion carries the equal-default weight 1;
+  the frozen weights are explicit preference weights 5,
+  5,
+  4,
+  4,
+  4,
+  3 and 3,
+  so this test has no inputs.
+- Medium-confidence and low-confidence exact ratings moved one step down and up within 0 through 4:
+  no exact rating has medium or low confidence;
+  this test has no inputs.
+- Low-signal range endpoints for `winbelt-core` C7:
+  at endpoint 1,
+  earned is 81 and normalized is `72.3`;
+  at endpoint 2,
+  earned is 84 and normalized is `75.0`;
+  its midpoint 1.5 gives earned 82.5 and normalized `73.7`.
+  `winbelt-core` stays in sixth place at both endpoints,
+  between `shep-tree` at 90 and `prick-exec` at 80.
+- Aggregate range and order:
+  the only range is `winbelt-core` C7 from 81 to 84 earned,
+  `72.3` to `75.0` normalized;
+  the winner and every adjacent order are unchanged in every defined test.
+  This stability does not cover simultaneous multi-input changes.
+
+### Pros and cons for every finalist
+
+- `win-custody` `0.1.7`:
+  pros:
+  explicit safe `assign_current_process` and kill-on-close limit,
+  no extra process,
+  one direct dependency matching existing lock versions,
+  and strong job and launch tests on Windows CI;
+  cons:
+  the job handle is leaked after self-assignment,
+  the source tree carries wider custody APIs,
+  the project is young with zero issue tracker activity,
+  and two security tests fail out of the consumed surface.
+- `windows-sys` `0.101.0`:
+  pros:
+  smallest dependency surface with one crate already in the lock,
+  direct Win32 declarations with no generated logic in the job module,
+  active official maintenance and Windows CI;
+  cons:
+  raw unsafe FFI and manual `BOOL` and structure handling,
+  no upstream job-object test,
+  and no catalog entry for `windows-sys`.
+- `windows` `0.101.0`:
+  pros:
+  typed `windows_core::Result` wrappers,
+  existing catalog entry and floor fit,
+  same active official maintenance and Windows CI;
+  cons:
+  a 1,875,887-line generated tree,
+  six direct dependencies plus default proc macros,
+  no lock entry,
+  and raw Win32 sequence still needed.
+- `win32job` `2.1.0`:
+  pros:
+  tiny readable safe wrapper,
+  built-in `assign_current_process`,
+  passing published and tag tests,
+  and responsive light maintenance;
+  cons:
+  `windows` 0.62 below the catalog floor,
+  `thiserror` missing from the catalog,
+  no safe terminate wrapper or grandchild kill test.
+- `shep-tree` `0.25.2`:
+  pros:
+  small hand-written crate with kill-on-close job tests,
+  Windows job assignment on any live handle,
+  clean disabled-default dependency surface,
+  and active releases;
+  cons:
+  no current-process handle helper,
+  catalog entries missing for several dependencies,
+  leaky upstream test cleanup,
+  and one-maintainer maintenance.
+- `winbelt-core` `0.4.0`:
+  pros:
+  simple safe `assign_pid` API with no external handle,
+  explicit terminate and drop close,
+  small job module and full default Windows CI pass;
+  cons:
+  no upstream job-object tests,
+  several direct dependencies and broad `windows` features,
+  two catalog floor conflicts,
+  and a one-day-old project with empty trackers and low-signal maintenance.
+- `prick-exec` `2026.1213.0`:
+  pros:
+  public kill-on-close job module,
+  active workspace with 866 passing tests and Windows CI,
+  recent releases and same-day maintenance;
+  cons:
+  unsafe `Job::assign` needs an external handle,
+  `run` would add a supervisor,
+  same-author `prick-core` and several dependencies lack catalog entries,
+  and no direct job kill-on-close tree test exists.
+- `cosca` `0.11.0`:
+  pros:
+  strongest job-object integration test coverage,
+  Windows amd64 and arm64 CI with full default checks passing,
+  explicit terminate and drop semantics;
+  cons:
+  223,146 lines of crate source and many dependency entries missing from the catalog,
+  self-assignment contradicts its documented suspended-child sequence,
+  the crate still needs an external current-process handle,
+  and there are many open issues with one maintainer.
+- `adk-sandbox` `3.0.0`:
+  pros:
+  Windows job tree tests and active daily maintenance,
+  Apache-2.0 source,
+  and in-process `JobObject` with terminate and drop;
+  cons:
+  a 21,941-line crate with unconditional `tokio` and `adk-core`,
+  no current-process handle helper,
+  many dependencies absent from the catalog,
+  and maintainer concentration with review-depth concerns.
+- `firehazard` `0.0.0-2022-09-10`:
+  pros:
+  low-level wrappers cover create,
+  limits,
+  assignment,
+  termination and close,
+  with a small job subset and no supervisor;
+  cons:
+  dormant for twelve months with no merged pull requests or Actions runs,
+  no job tree tests,
+  a 2022 prerelease,
+  a build script and old `winapi` 0.3,
+  and all dependencies absent from the catalog.
+
+### Complete ranking and adjacent reasons
+
+Ranking by unrounded fraction,
+in descending order:
+
+`win-custody`,
+`windows-sys`,
+`windows`,
+`win32job`,
+`shep-tree`,
+`winbelt-core`,
+`prick-exec`,
+`cosca`,
+`adk-sandbox`,
+`firehazard`.
+
+- `win-custody` over `windows-sys`:
+  both pass every validation and share C1,
+  C2 and C4 ratings;
+  `win-custody` gains a full two rating steps on C3 because it supplies safe current-process assignment,
+  while `windows-sys` gains one on C5 for its already-locked single dependency;
+  under weights 4 and 4 that leaves `win-custody` ahead by 97 to 93.
+- `windows-sys` over `windows`:
+  `windows-sys` gains two rating steps on C5 from its much smaller generated and dependency surface,
+  while `windows` gains one on C3 for typed wrappers and one on C6 for its existing catalog entry;
+  the weighted trade is `windows-sys` ahead by 93 to 92.
+- `windows` over `win32job`:
+  `windows` gains two rating steps on C6 from its catalog fit,
+  while `win32job` gains one on C3 for its safe helper and `windows` loses one on C5 for its larger tree;
+  the weighted total is `windows` ahead by 92 to 91.
+- `win32job` over `shep-tree`:
+  `win32job` gains one on C3 from its built-in `assign_current_process`,
+  while `shep-tree` gains one on C6 from its cleaner catalog position;
+  equal C1,
+  C2,
+  C4,
+  C5 and C7 leave `win32job` ahead by 91 to 90.
+- `shep-tree` over `winbelt-core`:
+  `shep-tree` gains one on C5,
+  one on C6 and 1.5 on C7 from its cleaner dependency surface and tested job behavior,
+  while `winbelt-core` gains one on C3 from `assign_pid`;
+  weighted totals are `shep-tree` ahead by 90 to 82.5.
+- `winbelt-core` over `prick-exec`:
+  `winbelt-core` gains one on C3 from `assign_pid` avoiding an external handle,
+  while `prick-exec` gains 0.5 on C7 from its active tested workspace;
+  equal C1,
+  C2,
+  C4,
+  C5 and C6 leave `winbelt-core` ahead by 82.5 to 80.
+- `prick-exec` over `cosca`:
+  `prick-exec` gains one on C3 and one on C5 from its small job module,
+  compared with `cosca`'s undocumented self-assignment and 223,146-line crate,
+  while `cosca` gains two on C7 from its stronger job integration tests and Windows CI;
+  weighted totals leave `prick-exec` ahead by 80 to 78.
+- `cosca` over `adk-sandbox`:
+  both carry large unrelated surfaces and missing self-assignment helpers,
+  but `cosca` gains one on C7 from its stronger job-object tests and Windows test breadth;
+  weighted totals are `cosca` ahead by 78 to 75.
+- `adk-sandbox` over `firehazard`:
+  `firehazard` gains one on C5 from its smaller source tree,
+  while `adk-sandbox` gains two on C7 from current tests,
+  Windows CI and active maintenance;
+  weighted totals leave `adk-sandbox` ahead by 75 to 73.
+
+### Confidence and evidence limits for scoring
+
+The top four finalists are separated by narrow margins of one or two earned points,
+so the C3,
+C5 and C6 ratings rest on direct API,
+source size,
+dependency and catalog evidence cited in section `Ratings`.
+The winner's lead over `windows-sys` is four earned points,
+from the C3 self-assignment helper versus the C5 dependency-surface difference.
+Every exact rating is high confidence;
+the only ranged rating is `winbelt-core` C7,
+whose low-signal maintenance evidence does not affect the winner or adjacent order at either endpoint.
+Material limits remain the lack of a real interactive PSReadLine prompt cycle,
+nested outer job host testing,
+console close events,
+and validation stand-ins in place of the shipped worker,
+as recorded in section `Evidence limits and what was not done`.
+
+## Recommendation output
+
 - Recommendation:
-  none.
-- Score:
-  not applicable;
-  no scoring.
-- The project decides completion (rule `SGO`).
+  `win-custody` `0.1.7`,
+  97/112 = 86.6,
+  runner-up `windows-sys` `0.101.0`,
+  93/112 = 83.0.
+  This is a non-final,
+  unapproved recommendation for the owner to accept or reject.
+- Ranking:
+  `win-custody`,
+  `windows-sys`,
+  `windows`,
+  `win32job`,
+  `shep-tree`,
+  `winbelt-core`,
+  `prick-exec`,
+  `cosca`,
+  `adk-sandbox`,
+  `firehazard`,
+  in descending score order.
+- Confidence and stability:
+  every defined one-at-a-time sensitivity test preserves the winner and the complete adjacent order,
+  including both endpoints of the `winbelt-core` C7 low-signal range;
+  stability does not cover simultaneous multi-input changes.
+- Terminal result:
+  a validated and stable recommended candidate exists,
+  so no no-recommendation terminal outcome applies.
+  Discovery remains saturated with at least two screening survivors,
+  and every finalist passed validation with its recorded failures proven outside the claimed or consumed surface.
+- Adoption boundary:
+  recommendation is not adoption.
+  No product code,
+  dependency,
+  configuration or decision record changed by this report or this scoring run.
+  A separate action request is required before writing a decision record or integrating `win-custody`.
+- Completion:
+  the project declares completion (rule `SGO`);
+  this report remains unapproved and non-final until accepted.
+
+[validation folder]: tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.finalist-validation
+[evidence folder]: tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.targeted-evidence

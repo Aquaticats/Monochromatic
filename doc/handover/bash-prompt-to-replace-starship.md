@@ -120,24 +120,41 @@ Each Pi unit has its run folder under `~/temp/agent/pi-runs/`.
   `winbelt-core` and `win-custody`.
   When it ends,
   put its ranking to the owner.
-- `pi-score-the-screen-reading-finalists-1` scores `vt100`,
-  `alacritty_terminal` and `wezterm-term` in
-  `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md`.
-  When it ends,
-  put its ranking to the owner.
-- The user unit `release-file-enforcer-no-op-write-fix` releases the `file-enforcer` core as `0.1.3-alpha.11`,
-  then the CLI as `0.1.4-alpha.11`,
-  then updates the CLI's lock;
-  its log is `~/temp/agent/starship-prompt-cost-in-monochromatic-2026-12-20/keep/release-file-enforcer.log`,
-  which also times the installed no-op write against a `file-enforcer --version` control before the release.
-  The fix is merged:
+- The screen-reading scoring went back once.
+  Its first pass recommended `vt100` after rejecting `alacritty_terminal` for resize differences
+  that it forgave in `vt100` as a scored limit,
+  and rejecting `wezterm-term` only because its Windows part never ran,
+  which was a failure of this machine's guests.
+  `pi-score-the-screen-reading-finalists-2` diagnoses both resize cases to one depth and applies one rule;
+  `pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-3` runs the Windows part on a private libvirt daemon.
+  When both end,
+  resume the scoring session to score `wezterm-term` and finish the ranking,
+  then put it to the owner.
+- The `file-enforcer` fix is merged:
   a no-op write answers from cached snapshots instead of scanning the repository again
   (`package/file-enforcer/core-rust/README.md`).
-  When the unit ends,
-  review the `chromapm.lock.json` diff,
-  commit it,
+  Its core release `0.1.3-alpha.11` is published:
+  the bump is on `main`,
+  and an alpha goes neither to crates.io nor to a GitHub release for a library crate
+  (`release.wait` printed `PUBLISHED monochromatic-file-enforcer-v0.1.3-alpha.11` on 2026-12-21).
+  The CLI release `0.1.4-alpha.11` and its lock update are held:
+  in the run that made the fix,
+  one full test run of the fixed code failed
+  `server_watch_tests::watch_keeps_waiting_for_an_open_write_while_a_watched_folder_is_renamed`
+  ("no file-written event within 10 seconds"),
+  in watch code the fix changed,
+  and nobody has shown it could fail before.
+  `pi-fix-file-enforcer-watch-renamed-folder-test-1` makes that failure deterministic and fixes its cause.
+  When it lands,
+  dispatch the CLI release,
+  run `node package/monorepo-task/core-exec/src/chromapm.ts update -- cargo:monochromatic-file-enforcer-cli`,
+  review and commit the lock,
   install,
-  and time the installed write the same way.
+  and time the installed no-op write in the main checkout against a `file-enforcer --version` control.
+  Before,
+  on 2026-12-21,
+  `0.1.4-alpha.10` took 2.207,
+  1.680 and 1.803 s against a 0.002 s control.
 
 Merged into `main`:
 every piece of the design's section "How it is built" up to the hooks on Linux:
