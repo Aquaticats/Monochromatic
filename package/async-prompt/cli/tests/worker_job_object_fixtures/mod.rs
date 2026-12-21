@@ -577,11 +577,11 @@ pub fn check_worker_ending(ending: WorkerEnding) {
             Ok(text) if text.split_whitespace().count() == 2 => {
                 // `text.clone()` copies the ready line for the test to parse after the wait.
                 ready_content = text.clone();
-                // `true` tells the wait to return.
-                true
+                // `return true` tells the wait to return.
+                return true;
             }
             // Anything else means the worker has not finished writing yet.
-            _ => false,
+            _ => return false,
         }
     });
     // What:
@@ -635,9 +635,9 @@ pub fn check_worker_ending(ending: WorkerEnding) {
                 // `worker.try_wait()` checks for an exit without blocking.
                 match worker.try_wait() {
                     // `Ok(Some(_))` means the process already ended.
-                    Ok(Some(_status)) => true,
+                    Ok(Some(_status)) => return true,
                     // `Ok(None)` and `Err(_)` mean it has not been reaped yet.
-                    _ => false,
+                    _ => return false,
                 }
             });
             // What:
@@ -767,6 +767,16 @@ fn run_worker_role() {
     );
     // `child_process.id()` reads the child's Windows process number.
     let child_pid: u32 = child_process.id();
+    // What:
+    // `std::mem::forget(child_process)` keeps the handle past this call without waiting.
+    // Why:
+    // Windows has no zombie processes, and the job object ends the child when this worker ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // Keep the child process handle open without waiting.
+    // ```
+    std::mem::forget(child_process);
     // `wait_until` waits for the child to write the grandchild's process number.
     wait_until("the child to write the grandchild's process number", || {
         // `fs::read_to_string(&grandchild_pid_file)` reads the number file when it exists.
@@ -774,9 +784,9 @@ fn run_worker_role() {
         // `match` accepts a non-empty file whose text parses as a process number.
         match content {
             // `Ok(text)` is present; `trim().parse::<u32>().is_ok()` checks it is a number.
-            Ok(text) => text.trim().parse::<u32>().is_ok(),
+            Ok(text) => return text.trim().parse::<u32>().is_ok(),
             // Any error means the child has not written it yet.
-            Err(_) => false,
+            Err(_) => return false,
         }
     });
     // `fs::read_to_string` reads the finished grandchild process number file.
@@ -840,6 +850,16 @@ fn run_child_role() {
     let grandchild_process: Child = spawn_helper("grandchild", &[]);
     // `grandchild_process.id()` reads the grandchild's process number.
     let grandchild_pid: u32 = grandchild_process.id();
+    // What:
+    // `std::mem::forget(grandchild_process)` keeps the handle past this call without waiting.
+    // Why:
+    // Windows has no zombie processes, and the job object ends the grandchild when the worker ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // Keep the grandchild process handle open without waiting.
+    // ```
+    std::mem::forget(grandchild_process);
     // `pid_file` is the marker path where the child writes that process number.
     let pid_file: PathBuf = grandchild_pid_file_from_environment();
     // What:
