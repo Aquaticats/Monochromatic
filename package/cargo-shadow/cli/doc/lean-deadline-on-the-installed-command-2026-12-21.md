@@ -1,0 +1,45 @@
+# Checking the cleanup deadline on the installed Cargo shadow
+
+## Units-only pass at 2026-12-21T00:00:14-05:00
+
+For [issue 6376][issue] Pi measured the installed `0.1.5-alpha.58` with
+`cargo-shadow lean run --dry-run --only units --deadline-minutes 1`.
+It took 134.247 seconds on 17 checkouts.
+Work to collect toolchain pins ran before the selected pass could observe its deadline.
+The units pass does not consume that information.
+
+Codex verified the change in `1e2ae795e0c`.
+The command skips those reads for mechanisms that do not use them.
+Where it needs pins it observes the deadline and keeps an incomplete inventory from authorizing a removal.
+An optimized build on ten checkouts ended in 60.117 seconds.
+Codex dispatched [the alpha release][release] and verified [the published Linux archives][publish].
+The toolchain update in `76123f30678` moved only the Cargo shadow entry and lock digest.
+
+After the frozen install the checkout's normal `cargo-shadow` reported `0.1.5-alpha.59`.
+The same command on five checkouts ended in 60.010 seconds.
+It reported stopping after 229 of 45,742 profile directories.
+These are wall times against the one-minute bound.
+The sets of checkouts differed,
+so the timings do not establish a speed ratio.
+The runs used disposable state and cache directories,
+removed nothing and did not restart the scheduled job.
+The [systemd comparison][scope] records the separate evidence for empty-scope recovery.
+
+## What the dry run records
+
+The installed release printed "the next run continues after it" on the progress line,
+then correctly reported "a dry run records no position" in the summary.
+Only the summary knows whether a run saves progress.
+Codex reproduced the contradiction with the stopped tree test and removed the promise from both progress lines.
+The commands in `d64866b17cf` and `7103ad6a8de` leave cleanup behavior unchanged.
+The focused nextest selection passed both tests and Clippy passed.
+An optimized build ran the same dry run in 60.011 seconds.
+Its progress line named the last directory and the summary said it saved no position.
+This wording change postdates `0.1.5-alpha.59`.
+An ordinary scheduled run under the new release remains separate evidence.
+This record cites no owner sign-off on issue 6376.
+
+[issue]: https://github.com/Aquaticats/Monochromatic/issues/6376
+[release]: https://github.com/Aquaticats/Monochromatic/actions/runs/50729842279
+[publish]: https://github.com/Aquaticats/Monochromatic/actions/runs/50730024191
+[scope]: ../../../../doc/troubleshooting/systemd-scope-adopting-an-exiting-pid-stays-running-empty.md
