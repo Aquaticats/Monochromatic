@@ -69,7 +69,7 @@ export type ReadyLineInput = {
    */
   readonly notes?: readonly string[];
   /**
-   Guest's family, which decides between a shell hint and ReactOS's exec hint.
+   Guest family that decides which shell or guest agent command is usable.
    */
   readonly osFamily?: OsFamily;
   /**
@@ -114,6 +114,12 @@ const DEFAULT_EXEC_COMMAND = 'uname -a';
  */
 const REACTOS_EXEC_COMMAND = 'ver';
 
+/**
+ PowerShell command that works on the Windows image before its rename takes
+ effect at the next boot. The default serial port has no login service.
+ */
+const WINDOWS_EXEC_COMMAND = 'Get-Date';
+
 //endregion Constants
 
 //region Building the line
@@ -124,7 +130,7 @@ const REACTOS_EXEC_COMMAND = 'ver';
 
  @param backend - backend the next command names
 
- @param osFamily - guest's family, which makes libvirt's ReactOS line use exec
+ @param osFamily - guest family that determines whether the serial port has a login
 
  @returns whether the next command is `exec`
  
@@ -143,7 +149,7 @@ function usesExec({
   readonly osFamily?: OsFamily;
 },): boolean {
   return EXEC_ONLY_BACKENDS.has(backend,)
-    || ((backend === 'libvirt') && (osFamily === 'reactos'));
+    || ((backend === 'libvirt') && ((osFamily === 'reactos') || (osFamily === 'windows')));
 }
 
 /**
@@ -237,7 +243,9 @@ function connectionHint(input: ReadyLineInput,): string {
     /**
      Command the exec hint demonstrates.
      */
-    const command = (osFamily === 'reactos') ? REACTOS_EXEC_COMMAND : DEFAULT_EXEC_COMMAND;
+    const command = (osFamily === 'windows')
+      ? WINDOWS_EXEC_COMMAND
+      : ((osFamily === 'reactos') ? REACTOS_EXEC_COMMAND : DEFAULT_EXEC_COMMAND);
     return `Run a command with: mvm --backend ${backend} exec ${name} -- ${command}`;
   }
   return `Connect with: mvm --backend ${backend} shell ${name}`;
