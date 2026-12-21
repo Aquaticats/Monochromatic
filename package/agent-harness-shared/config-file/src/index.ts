@@ -24,11 +24,11 @@ export type PiLocation = {
   /**
    Explicit home isolates even a process that is already running a custom profile.
    */
-  readonly home?: string | undefined;
+  readonly home?: string;
   /**
    Read the real process environment at call time unless the caller injected one.
    */
-  readonly env?: Readonly<NodeJS.ProcessEnv> | undefined;
+  readonly env?: Readonly<NodeJS.ProcessEnv>;
 };
 
 /**
@@ -40,6 +40,11 @@ export type PiLocation = {
  @param env - injected environment for an isolated reader
 
  @returns directory that owns settings.json and extensions
+
+ @example
+ ```ts
+ const directory = piAgentDirectory();
+ ```
  */
 export function piAgentDirectory({
   home,
@@ -82,9 +87,12 @@ export function piAgentDirectory({
 
  @param fileName - extension's fixed JSON filename
 
- @param location - profile selected by the caller
-
  @returns extension file inside the active agent directory
+
+ @example
+ ```ts
+ const file = piExtensionConfigPath({ fileName: 'pi-guardrail.json' });
+ ```
  */
 export function piExtensionConfigPath({
   fileName,
@@ -112,9 +120,12 @@ export function piExtensionConfigPath({
 
  @param extension - whether to use the extensions subfolder
 
- @param location - profile selected by the caller
-
  @returns paths for the global and project reads
+
+ @example
+ ```ts
+ const paths = piConfigPaths({ cwd: process.cwd(), fileName: 'settings.json', extension: false });
+ ```
  */
 export function piConfigPaths({
   cwd,
@@ -178,6 +189,11 @@ export type ConfigReadResult =
  @param path - selected configuration file
 
  @returns text for parsing
+
+ @example
+ ```ts
+ const text = await defaultReadConfigFile(path);
+ ```
  */
 export function defaultReadConfigFile(path: string,): Promise<string> {
   return readFile(
@@ -222,6 +238,11 @@ class ConfigSyntaxError extends Error {
  @returns unvalidated JSON for the caller's schema
 
  @throws ConfigSyntaxError when the file is malformed
+
+ @example
+ ```ts
+ const input = parseConfigJson({ configPath: 'settings.json', content: '{}' });
+ ```
  */
 export function parseConfigJson({
   configPath,
@@ -255,13 +276,18 @@ export function parseConfigJson({
  @throws ConfigSyntaxError when the file is malformed
  
  @throws Error when a present file cannot be read
+
+ @example
+ ```ts
+ const result = await readOptionalConfigJson({ configPath });
+ ```
  */
 export async function readOptionalConfigJson({
   configPath,
   readConfigFile = defaultReadConfigFile,
 }: {
   readonly configPath: string;
-  readonly readConfigFile?: ((path: string) => Promise<string>) | undefined;
+  readonly readConfigFile?: ((path: string) => Promise<string>);
 },): Promise<ConfigReadResult> {
   /**
    Use one tag for both the request and the missing-file decision.
@@ -332,6 +358,11 @@ class ScopedFileError extends Error {
  @returns unvalidated JSON or undefined for a missing file
 
  @throws ScopedFileError when a present file cannot be read or parsed
+
+ @example
+ ```ts
+ const settings = await readJsonFileOrAbsent({ path, label: 'project', errorPrefix: 'Pi', noun: 'settings' });
+ ```
  */
 export async function readJsonFileOrAbsent({
   path,

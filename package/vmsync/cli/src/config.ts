@@ -20,7 +20,10 @@ import {
 } from 'node:path';
 
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
-import { validateName, } from '@monochromatic-dev/mvm-guest-name/ts';
+import {
+  InvalidVmNameError,
+  validateName,
+} from '@monochromatic-dev/mvm-guest-name/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { parseVmsyncConfig, } from './config-validation.ts';
@@ -101,7 +104,7 @@ export function vmDir(name: string,): string {
     && (!relativePath.startsWith(`..${sep}`,))
     && (!isAbsolute(relativePath,));
   if (!insideRoot)
-    throw new Error(invalidVmNameMessage(name,),);
+    throw new InvalidVmNameError(name,);
   validateName(name,);
   return dir;
 }

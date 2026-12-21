@@ -51,7 +51,7 @@ function isValidVmName(name: string,): boolean {
 /**
  The existing diagnostic is part of both command interfaces.
  */
-class InvalidVmNameError extends Error {
+export class InvalidVmNameError extends Error {
   /**
    Identify invalid names separately from filesystem failures.
    */
