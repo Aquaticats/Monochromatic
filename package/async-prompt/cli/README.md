@@ -160,7 +160,18 @@ Its second line has `shell` and `character` in its `start` list.
 - `rewrite`:
   `replace` is a pattern and `with` is the text put in every match.
   `$1`,
-  `${name}` and `$$` expand as they do in `before-enter`.
+  `${1}`,
+  `${name}` and `${len:name}` expand as they do in `before-enter`,
+  and `$$` writes one literal `$`.
+  `${len:name}` writes,
+  as decimal digits,
+  how many characters (Unicode scalar values) the named group matched,
+  or `0` when it took no part;
+  a group number works there too,
+  as in `${len:1}`,
+  and the `len:` prefix inside braces is reserved.
+  A template naming a group the pattern does not hold is refused when the configuration is read,
+  with a notice.
   `value` names which value of a multi-value segment the rewrite applies to,
   so a `gcloud` rewrite names `account` or `region`;
   any other segment's rewrite names no value.
@@ -204,16 +215,23 @@ The shipped default masks the `gcloud` account with this rewrite:
 {
   "rewrite": {
     "value": "account",
-    "replace": "(?<first>^.)?(?<middle>.)(?<last>.$)?",
-    "with": "${first}*${last}",
+    "replace": "^(?<first>.)(?<middle>.+)(?<last>.)$",
+    "with": "${first}*(x${len:middle})${last}",
   },
 }
 ```
 
-It keeps the first and last character of the account and replaces every character between them with `*`,
-so the shown account has the same length.
-A one-character account becomes one star,
+For an account of three or more characters it keeps the first and last character
+and writes a star followed by the count of hidden characters in parentheses after `x`,
+so `b` with 20 hidden characters and `m` shows as `b*(x20)m`.
+The count is the number of Unicode scalar values the middle group matched,
+which is how the pattern's `.` counts characters,
+so a multi-byte character counts as one.
+An account of fewer than three characters does not match this pattern:
+a one-character account becomes one star,
 and a two-character account keeps its first character and stars the second.
+A rewrite whose pattern matches nothing in the account shows that same earlier mask
+rather than the address.
 
 Replace `segments.gcloud.rewrite` in your own file to change the mask,
 keeping `"value": "account"`.
@@ -369,17 +387,20 @@ The worker runs these slow segments in one process group and writes each result 
 
 - `git-status`:
   one `git --no-optional-locks status --porcelain=v2 --branch --show-stash` child in the working folder.
-  Its result holds the branch name or `(detached)` or `(unknown)`,
-  the upstream name,
-  `ahead N` and `behind N` when known,
-  and the nonzero counts:
-  `stash`,
-  `staged`,
-  `changed`,
-  `renamed`,
-  `deleted`,
-  `conflicted` and `untracked`,
-  separated by spaces.
+  It draws Starship 1.28.0's default marks,
+  one for each kind of change present,
+  in this order:
+  `=` conflicted,
+  `$` stashed,
+  `✘` deleted,
+  `»` renamed,
+  `!` modified,
+  `+` staged and `?` untracked,
+  then `⇡` ahead,
+  `⇣` behind or `⇕` diverged.
+  A type change draws no mark,
+  as in Starship,
+  and a clean tree level with its upstream draws nothing.
   Red bold in `[...]`.
   Git can start its submodule children and a configured file-system monitor's hook;
   they end with the worker.
@@ -557,9 +578,6 @@ the segment shows nothing until its fresh result arrives.
 - In PowerShell on Linux,
   with a wrapped typed line or a command of several lines the worker paints over the prompt row,
   and after a change of window size and at the bottom row the picture is wrong and stays so.
-- In bash and PowerShell,
-  the first prompt in a folder not seen before can have a row too few,
-  and the last reserved row is cut until the next prompt.
 - In PowerShell,
   a repaint after a change of window size is wrong.
 

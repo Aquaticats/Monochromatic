@@ -142,41 +142,51 @@ the release wiring,
 the Windows folders for configuration and state,
 the worker's job object on Windows
 (the crate builds for Windows; a guest test ended a child and a grandchild both ways),
-and the screen tests on `alacritty_terminal` for bash,
-fish,
-PowerShell on Linux
-and zsh,
-which found and fixed four defects:
-bash and PowerShell told the worker one reserved row too many,
-fish hid `start`'s notices,
-and the worker ended and dropped a fresh result while a `before-enter` question was open in zsh.
-The PowerShell hook now shows `start`'s notices too,
-and `release.wait` refuses a run that is not a release run.
-
-`0.1.0-alpha.4` is published and installed the way `before-enter` is:
-`cargo:monochromatic-async-prompt` in the machine-global `chromapm` plan,
-and `~/.local/bin/async-prompt --version` prints `async-prompt 0.1.0-alpha.4`;
-the hooks it prints for bash,
+screen tests on `alacritty_terminal` for bash,
 zsh,
-fish and PowerShell parse.
-It carries every fix the screen tests found,
-and the PowerShell hook shows `start`'s notices.
-No `0.1.0-alpha.1` was built:
-the push that wired the release changed no version,
-so the publish run released nothing.
-`0.1.0-alpha.2` was refused by the publish run's commit guard,
-because async-prompt changed on `main` between the version bump and the publish run's checkout
-(`package/crate-release/cli/README.md`, the paragraph on paths the release depends on);
-merges into async-prompt wait until a publish run has checked out its commit.
+fish and PowerShell on Linux that wait for the whole frame they assert,
+fixtures whose `PATH` holds no installed `async-prompt`,
+and the fixes those tests and the owner's first use found:
+bash and PowerShell reserved one row too many,
+fish and PowerShell hid `start`'s notices,
+zsh lost a result that arrived during a `before-enter` question,
+the first prompt in a folder cut its character row,
+and git status printed its raw counts instead of Starship's marks.
+The shell names read `ba`,
+`z`,
+`fi` and `pw`,
+and the clock and durations have no `at ` or `took `
+([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+section "What the prompt says for each shell, the clock and durations, and how the masked account reads").
+`release.wait` refuses a run that is not a release run.
+`before-enter` templates gained `${len:name}` (commit `1cca181e23f`).
+
+`0.1.0-alpha.4` is installed the way `before-enter` is
+(`cargo:monochromatic-async-prompt` in the machine-global `chromapm` plan),
+and the owner is trying it.
+`0.1.0-alpha.5`,
+with the first-prompt,
+git status and text fixes,
+releases and installs in the user unit `async-prompt-release-0-1-0-alpha-5`;
+`before-enter` `0.1.0-alpha.11` does the same in `before-enter-release-0-1-0-alpha-11`.
+A publish run refuses a commit whose crate changed after the version bump
+(`package/crate-release/cli/README.md`, the paragraph on paths the release depends on),
+so async-prompt merges wait until a publish run has checked out its commit.
+
+The masked account becomes `b*(xN)m` through a new template token `${len:name}`,
+in async-prompt and `before-enter` alike
+(owner answers, section "How the configuration writes the count in the masked account";
+research in `doc/planning/a-regex-replacement-that-writes-a-match-length-for-the-account-mask.md`).
+The async-prompt side is on branch `feat/async-prompt-cli-len-token-and-short-account-mask` (commit `71f83681c51`),
+merged automatically once the `0.1.0-alpha.5` publish run has checked out.
 
 Pi runs going,
 each a writer started 2026-12-21 with its run folder under `~/temp/agent/pi-runs/`:
 
-- `pi-async-prompt-worker-starts-and-ends-on-windows-1`:
-  the worker on Windows reports results on standard output and ends when its pipe closes.
-- `pi-async-prompt-tests-ignore-an-installed-async-prompt-1`:
-  the tests' `PATH` holds no `async-prompt` but the one a fixture links,
-  since the installed copy made the "program missing" tests fail on this machine.
+- `pi-async-prompt-worker-starts-and-ends-on-windows-2`:
+  merging `main` into the Windows worker
+  (on Windows `start` is the worker, writes `result` per fresh result, and ends when its standard input closes;
+  its guest tests passed before the merge).
 
 ## Incomplete Git worktree
 
@@ -202,11 +212,14 @@ Keep system services running.
 
 ## Next
 
-- The owner adds the `init` line to their own shell start file,
-  then checks it by hand in OdyTTY (piece 6).
-- When the `PATH` fix lands:
-  merge it.
-- When the Windows worker lands:
-  merge it,
-  then the PowerShell hook on Windows (piece 4) and its screen tests in a Windows guest.
+- When the mask merges:
+  release the next alpha with `b*(xN)m` and install it;
+  then the README's sentence that templates expand as in `before-enter` can name `${len:name}` for both.
+- When the Windows worker merges:
+  start `pi-async-prompt-powershell-hook-on-windows-1` (its brief is written)
+  for the PowerShell hook on Windows (piece 4) and its screen tests in a Windows guest.
   How the program reaches `PATH` on Windows is still undecided (the design's section "Not decided").
+- The owner checks the prompt by hand in OdyTTY (piece 6).
+- One full test run of the git-status branch failed once in fixture commit-service stops and passed on rerun;
+  if it recurs,
+  find its measured cause.

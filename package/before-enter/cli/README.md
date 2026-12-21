@@ -153,7 +153,9 @@ rule folder: ~/.config/monochromatic-dev/before-enter
 - `rewrite`:
   `replace` is a pattern,
   and `with` is the text to put there,
-  with `$1` or `${name}` for what a group caught and `$$` for a plain dollar sign.
+  with `$1` or `${name}` for what a group caught,
+  `${len:name}` for how many Unicode characters (scalar values) it caught (`0` when it took no part),
+  and `$$` for a plain dollar sign.
 - `env`:
   variables for this command only.
   `{ "NAME": "value" }` sets one and `{ "NAME": null }` takes one away.

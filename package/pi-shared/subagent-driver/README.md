@@ -1187,7 +1187,12 @@ including a hostile spelling for each property and a property that only stands a
 A run's environment names `<run folder>/system-manager-units.jsonl` and a unit prefix made from the run folder's name.
 For a `systemd-run --user` call whose words name no unit,
 the guard adds `--unit=<prefix>-<pid>-<hex>` in front of the call's words,
-and for every call it lets through it appends `{"unit":"<name>"}` to that manifest.
+and it appends `{"unit":"<name>"}` for each run unit it lets through.
+The [libvirt session service](../../mvm/cli/src/session-daemon-unit.ts) is shared across runs.
+The guard omits it from new cleanup manifests.
+The driver skips its full and short names in old manifests before asking for a control group.
+This preserves every client's running guests even when the first client exits.
+The guard still checks the properties of the command.
 The driver reads the manifest when the run ends,
 asks `systemctl --user show` for each unit's `ControlGroup`,
 and writes `1` to that control group's `cgroup.kill`,

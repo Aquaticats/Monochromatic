@@ -471,8 +471,8 @@ fn a_result_arriving_after_the_prompt_shows_is_painted_without_a_key() {
     let first_groups = scratch.wait_for_worker_log(1, Duration::from_secs(10));
     let first_group: i32 = first_groups[0].1;
     let mark: usize = pwsh.collected().len();
-    // The first prompt in a new folder reserves one row, so an empty Enter asks for
-    // the next prompt after its state records both configured rows.
+    // An empty Enter asks for a fresh prompt whose worker runs the slow segment again
+    // after the prompt has returned and the cursor waits on its character row.
     pwsh.send_line("");
     let groups = scratch.wait_for_worker_log(2, Duration::from_secs(10));
     let group: i32 = groups[1].1;
