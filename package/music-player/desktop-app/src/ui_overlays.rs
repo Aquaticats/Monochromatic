@@ -240,7 +240,7 @@ pub(crate) fn show_trash_notice(
 /// What:
 /// `show_notice` shows a plain message with no action.
 /// Why:
-/// a keyboard action such as File details reports its result as a message;
+/// a keyboard action such as Copy filename reports its result as a message;
 /// this is the same message kind as the trash notice,
 /// named for what it is used for.
 pub(crate) fn show_notice(
@@ -248,20 +248,6 @@ pub(crate) fn show_notice(
     text: &str,
 ) {
     add_message(FeedbackKind::Notice, text, Hold::Brief, None, None);
-    project(window);
-}
-
-/// What:
-/// `show_long_notice` shows a plain message with no action that stays long enough to read in full.
-/// Why:
-/// File details lists a file name,
-/// its size and its folder,
-/// which takes longer to read than a one-line confirmation.
-pub(crate) fn show_long_notice(
-    window: &AppWindow,
-    text: &str,
-) {
-    add_message(FeedbackKind::Notice, text, Hold::Long, None, None);
     project(window);
 }
 

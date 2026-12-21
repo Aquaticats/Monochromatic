@@ -1,4 +1,4 @@
-//! Reads one file's length from its container header,
+//! Reads one file's length, sample rate and channel count from its container header,
 //! without decoding any audio.
 //!
 //! What:
@@ -18,7 +18,7 @@ use std::path::Path;
 /// Imports the hint that tells the format probe the file extension.
 use symphonia::core::formats::probe::Hint;
 /// Imports the format options,
-/// the reader trait and the track type that read the container header.
+/// and the track type that read the container header.
 use symphonia::core::formats::{
     FormatOptions,
     TrackType,

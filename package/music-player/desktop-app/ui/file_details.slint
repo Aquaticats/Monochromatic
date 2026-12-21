@@ -91,7 +91,6 @@ export component FileDetailsDialog inherits Rectangle {
             height: max(0px, footer.y - self.y);
             content-width: self.width;
             content-height: content.preferred-height;
-            clip: true;
             content := VerticalLayout {
                 x: 24px;
                 width: body.width - 2 * self.x;
