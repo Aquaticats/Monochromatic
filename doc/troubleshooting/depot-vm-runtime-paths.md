@@ -277,6 +277,8 @@ Increasing the timeout is untested.
 There is no verified workaround for this separate prerequisite.
 The issue is [#1109](https://github.com/Aquaticats/Monochromatic/issues/1109).
 No Windows application fix or additional VM attempt is included in this diagnosis.
+The missing boot-start driver binding and the repair in the bake are recorded in
+[Windows Server 2025 and virtio-win 0.1.302](windows-server-2025-virtio-storage-driver-binding.md).
 
 ## Terminal source and coverage verification
 

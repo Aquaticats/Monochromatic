@@ -204,6 +204,8 @@ No row was added or dropped.
   the rows that offer no efforts,
   now name `thinking_budget`,
   the request field Pi caps reasoning tokens with.
+  The `auto` router rejects this field.
+  Models without their own facts or an older sibling omit the field even when a thinking level is set.
 
 A model this package serves with a sibling's facts follows its sibling:
 `deepseek-v4.1-flash-1214`,

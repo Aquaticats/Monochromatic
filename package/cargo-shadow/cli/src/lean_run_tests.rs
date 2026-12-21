@@ -1868,3 +1868,98 @@ fn a_cachedir_tag_that_is_a_symbolic_link_counts_as_no_tag() {
         report.lines
     );
 }
+
+/// A run that selects no mechanism consulting pins reads no pin file.
+/// The malformed lock is the positive control that a scan which runs names it as unread.
+#[test]
+fn a_run_whose_mechanisms_do_not_use_pins_reads_none_of_them() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let root = scratch();
+    let checkout: PathBuf = root.path().join("checkout");
+    fs::create_dir_all(&checkout).expect("checkout");
+    let lock: PathBuf = checkout.join(crate::constants::TOOLCHAIN_LOCK_NAME);
+    fs::write(&lock, "{").expect("malformed lock");
+    let settings: PathBuf = root.path().join("settings.toml");
+    let fallback: PathBuf = root.path().join("fallback.toml");
+    let deadline: Deadline = Deadline::after(Duration::from_secs(60));
+    for mechanism in [Mechanism::Records, Mechanism::Podman, Mechanism::Units] {
+        let (pins, blocked): (Pins, Vec<String>) = super::pins_for_run(
+            &[mechanism],
+            std::slice::from_ref(&checkout),
+            &settings,
+            None,
+            &fallback,
+            &deadline,
+        );
+        assert!(
+            pins.files_not_read.is_empty() && pins.unread_reason().is_none() && blocked.is_empty(),
+            "{mechanism:?} read pin files: {:?} {blocked:?}",
+            pins.files_not_read
+        );
+    }
+    for mechanism in [Mechanism::Toolchains, Mechanism::Trees] {
+        let (pins, _): (Pins, Vec<String>) = super::pins_for_run(
+            &[mechanism],
+            std::slice::from_ref(&checkout),
+            &settings,
+            None,
+            &fallback,
+            &deadline,
+        );
+        assert!(
+            pins.unread_reason().is_some(),
+            "{mechanism:?} did not read the malformed lock: {:?}",
+            pins.names
+        );
+    }
+}
+
+/// A pin scan whose deadline has passed stops before reading a pin file and marks its evidence incomplete.
+/// The same fixture with time left reads the malformed lock and names it.
+#[test]
+fn pins_and_blocked_folders_stops_at_a_deadline_and_keeps_every_pin_incomplete() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let root = scratch();
+    let checkout: PathBuf = root.path().join("checkout");
+    fs::create_dir_all(&checkout).expect("checkout");
+    let lock: PathBuf = checkout.join(crate::constants::TOOLCHAIN_LOCK_NAME);
+    fs::write(&lock, "{").expect("malformed lock");
+    let settings: PathBuf = root.path().join("settings.toml");
+    let fallback: PathBuf = root.path().join("fallback.toml");
+    let (stopped, _): (Pins, Vec<String>) =
+        crate::lean_rustup_toolchains::pins_and_blocked_folders(
+            std::slice::from_ref(&checkout),
+            &settings,
+            None,
+            &fallback,
+            Some(&Deadline::after(Duration::from_secs(0))),
+        );
+    let why: String = stopped
+        .unread_reason()
+        .expect("a scan cut by the deadline keeps every dated nightly");
+    assert!(why.contains("deadline passed"), "{why}");
+    assert!(
+        !stopped
+            .files_not_read
+            .iter()
+            .any(|line| return line.contains(&lock.display().to_string())),
+        "a scan past its deadline read a pin file: {:?}",
+        stopped.files_not_read
+    );
+    let (complete, _): (Pins, Vec<String>) =
+        crate::lean_rustup_toolchains::pins_and_blocked_folders(
+            &[checkout],
+            &settings,
+            None,
+            &fallback,
+            Some(&Deadline::after(Duration::from_secs(60))),
+        );
+    let read_why: String = complete
+        .unread_reason()
+        .expect("the malformed lock is read when time is left");
+    assert!(
+        read_why.contains(&lock.display().to_string()),
+        "{read_why}"
+    );
+    assert!(!read_why.contains("deadline passed"), "{read_why}");
+}

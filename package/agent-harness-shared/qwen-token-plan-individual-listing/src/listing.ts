@@ -312,6 +312,16 @@ function resolvedFromSiblings({
     return row.efforts !== undefined;
   })
     ?.efforts;
+  /**
+   The router `auto` rejects thinking_budget. Without a row or a sibling,
+   neither a reasoning effort nor a token budget is known to be accepted.
+   */
+  const withoutEfforts = siblings.length === 0
+    ? {
+      ...QWEN_TOKEN_PLAN_COMPAT_PINS_WITH_EFFORTS,
+      supportsReasoningEffort: false,
+    }
+    : QWEN_TOKEN_PLAN_COMPAT_PINS_WITHOUT_EFFORTS;
   return {
     id,
     name: id,
@@ -323,7 +333,7 @@ function resolvedFromSiblings({
     ...(efforts === undefined ? {} : { efforts, }),
     ...(imageInputLimits === undefined ? {} : { imageInputLimits, }),
     compat: efforts === undefined
-      ? QWEN_TOKEN_PLAN_COMPAT_PINS_WITHOUT_EFFORTS
+      ? withoutEfforts
       : QWEN_TOKEN_PLAN_COMPAT_PINS_WITH_EFFORTS,
   };
 }
