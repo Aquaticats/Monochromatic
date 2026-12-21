@@ -501,8 +501,7 @@ the segment shows nothing until its fresh result arrives.
   A notice names the file and rule and never the address.
   Notices are printed to standard error when `start` runs,
   not on every repaint.
-  The bash and zsh hooks leave those notices visible;
-  the fish and PowerShell hooks discard `start`'s standard error.
+  The bash, zsh, fish and PowerShell hooks leave those notices visible.
 - A wrong rewrite,
   unknown rewrite value,
   empty switch entry,

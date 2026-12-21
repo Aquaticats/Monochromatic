@@ -8,6 +8,8 @@
 # The Enter key handler ends the worker before the line is accepted and notes
 # the time the command starts for the duration.
 # The Ctrl+C key handler ends the worker when the line is cancelled.
+# `start`'s standard error is printed through the console's error stream so its
+# notices show plainly without entering `$Error`.
 # The shell's open end of the liveness pipe is kept in
 # `$global:__async_prompt_liveness_stream`; writing one byte and closing it ends
 # the worker and its process group.
@@ -270,11 +272,37 @@ function __async_prompt_start_worker(
   if ($null -ne $started_at -and "$started_at" -ne '') {
     $start_arguments += @('--command-started-at', [string]$started_at)
   }
-  # `sh` opens the FIFO read-only as descriptor 3 and becomes `async-prompt start`.
-  # The shell keeps its read-write descriptor open in `$stream` as the writer end.
-  $sh_script = 'exec 3<"$1"; shift; exec "$@"'
-  $start_output = @(& $sh.Source -c $sh_script sh $liveness_path $binary @start_arguments 2>$null)
+  $stderr_path = [System.IO.Path]::Combine(
+    $runtime,
+    "async-prompt-stderr-$PID-$($global:__async_prompt_counter)-$random"
+  )
+  # `sh` sends standard error to a file so PowerShell does not turn it into
+  # error records, opens the FIFO read-only as descriptor 3, then becomes
+  # `async-prompt start`.  The shell keeps its read-write descriptor open in
+  # `$stream` as the writer end.
+  $sh_script = 'exec 2>"$2"; liveness=$1; shift 2; exec 3<"$liveness"; exec "$@"'
+  $start_output = @(& $sh.Source -c $sh_script sh $liveness_path $stderr_path $binary @start_arguments)
   $start_code = $LASTEXITCODE
+  # Printing the file through the console's own error stream leaves `$Error`
+  # alone and shows it plainly, whereas PowerShell drops a native command's
+  # standard error written from inside the prompt function.
+  $stderr_text = ''
+  try {
+    if ([System.IO.File]::Exists($stderr_path)) {
+      $stderr_text = [System.IO.File]::ReadAllText($stderr_path)
+    }
+  } catch {
+  }
+  try {
+    [System.IO.File]::Delete($stderr_path)
+  } catch {
+  }
+  if ($stderr_text.Length -gt 0) {
+    try {
+      [Console]::Error.Write($stderr_text)
+    } catch {
+    }
+  }
   if ($start_code -ne 0) {
     try {
       $stream.Dispose()

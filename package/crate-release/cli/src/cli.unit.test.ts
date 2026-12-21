@@ -24,6 +24,7 @@ import {
   registryCrateNames,
 } from './crate-registry.ts';
 import {
+  recordedCargoPublishRunPassed,
   recordedReleaseRunFailed,
   recordedReleaseRunPassed,
 } from './fixture/recorded-run-answers.ts';
@@ -869,6 +870,28 @@ await describe({
             expect(child.stdout).toContain(
               'job release concluded failure at step "Install Node, pnpm and the workspace dependencies"',
             );
+            expect(await fixture.calls()).toHaveLength(1);
+          },
+        }),
+        it({
+          name: 'refuses a cargo-publish run before following anything and says where the release run comes from',
+          fn: async () => {
+            await using fixture = await createStubFixture();
+            await fixture.script({ key: 'gh.run-view', stdout: JSON.stringify(recordedCargoPublishRunPassed) });
+            const child = spawnSync('node', [
+              awaitBin,
+              '--root',
+              fixture.directory,
+              '--crate',
+              'forbidden-strings',
+              '50855231753',
+              '0.6.1',
+            ], { env: fixture.environment(), encoding: 'utf8' });
+            expect(child.stderr).toBe('');
+            expect(child.status).toBe(failureExitCode);
+            expect(child.stdout).toContain('workflow "cargo-publish"');
+            expect(child.stdout).toContain('release.wait takes the run the release command printed after RELEASE STARTED');
+            expect(child.stdout).toContain(`gh run list --workflow=${releaseWorkflow}`);
             expect(await fixture.calls()).toHaveLength(1);
           },
         }),

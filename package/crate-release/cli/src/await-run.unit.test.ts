@@ -10,6 +10,7 @@ import {
   failureExitCode,
   millisecondsPerSecond,
   releaseWorkflow,
+  releaseWorkflowName,
 } from './constants.ts';
 import {
   recordedCargoPublishRunPassed,
@@ -115,12 +116,17 @@ function publishPassedAnswer(): ProgramResult {
 }
 
 /**
- The recorded run that was still going when it was captured, as an answer.
+ Stand-in for a still-going run of the release workflow: the recorded still-going answer holds the jobs shape of the
+ capture (a run of another repository's `Test Linux` workflow), with the workflow name of the release workflow so it
+ stands for a release run. No claim about a real release run rests on it.
 
  @returns the finished call
  */
 function stillGoingAnswer(): ProgramResult {
-  return answer(JSON.stringify(recordedRunStillGoing));
+  return answer(JSON.stringify({
+    ...(recordedRunStillGoing as Record<string, unknown>),
+    workflowName: releaseWorkflowName,
+  }));
 }
 
 /**
@@ -286,7 +292,7 @@ await describe({
               'run',
               'view',
               '500',
-              '--json=createdAt,status,conclusion,jobs',
+              '--json=createdAt,status,conclusion,jobs,workflowName',
             ]);
             expect(result.calls[1]?.args).toContain('--event=workflow_dispatch');
           },
@@ -383,6 +389,30 @@ await describe({
             expect(result.calls.some(function readsPublish(call) {
               return (call.args[0] === 'run') && (call.args[1] === 'view') && (call.args[2] === '902');
             })).toBe(false);
+          },
+        }),
+        it({
+          name: 'refuses a run of another workflow before following it, names that workflow, and says where the release run comes from',
+          fn: async () => {
+            const result = await record({ answers: { releaseViews: [publishPassedAnswer()] } });
+            expect(result.status).toBe(failureExitCode);
+            expect(result.sleeps).toEqual([]);
+            expect(result.calls).toHaveLength(1);
+            expect(result.printed.join('\n')).toContain('workflow "cargo-publish"');
+            expect(result.printed.join('\n')).toContain(`not ${releaseWorkflow}`);
+            expect(result.printed.join('\n')).toContain('release.wait takes the run the release command printed after RELEASE STARTED');
+            expect(result.printed.join('\n')).toContain(`gh run list --workflow=${releaseWorkflow}`);
+            expect(result.printed).not.toContain(`${releaseWorkflow} run ${options.releaseRunId}`);
+          },
+        }),
+        it({
+          name: 'refuses a still-going run of another workflow without waiting or looking for a publish run',
+          fn: async () => {
+            const result = await record({ answers: { releaseViews: [answer(JSON.stringify(recordedRunStillGoing))] } });
+            expect(result.status).toBe(failureExitCode);
+            expect(result.sleeps).toEqual([]);
+            expect(result.calls).toHaveLength(1);
+            expect(result.printed.join('\n')).toContain('workflow "Test Linux"');
           },
         }),
         it({
@@ -532,6 +562,7 @@ await describe({
             const result = await record({
               answers: {
                 publish: answer(JSON.stringify({
+                  workflowName: 'cargo-publish',
                   createdAt: '2026-11-11T01:00:30Z',
                   status: 'completed',
                   conclusion: 'failure',

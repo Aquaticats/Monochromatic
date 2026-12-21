@@ -3,6 +3,7 @@ import {
   ghProgram,
   millisecondsPerSecond,
   releaseWorkflow,
+  releaseWorkflowName,
 } from './constants.ts';
 import type { AwaitOptions } from './await-options.ts';
 import {
@@ -28,6 +29,7 @@ import {
   checkPublishedRun,
   failureReason,
   followRunOutcome,
+  readRunOutcome,
   repositoryScope,
   type WaitRunner,
 } from './wait-run.ts';
@@ -197,10 +199,12 @@ async function findPublishRun({
 /**
  Wait for a release workflow run, then for the publish run it started, then check crates.io and the GitHub release.
 
- The release run is followed to its own end first, and the verdict is what the run says about itself, never the exit
- status of a watcher: `gh run watch --exit-status` exits 1 for its own failures too. When the run failed, the publish run
- is never looked for, because a failed release run starts none; the report names the failing job and step and the run
- whose log names it. When it succeeded, the publish run is the
+ Before following anything, the wait checks that the given run belongs to the release workflow: a run of another
+ workflow ends at once with a refusal naming that workflow, because following it would report the wrong run and could
+ take another workflow's run for the publish run. The release run is then followed to its own end, and the verdict is
+ what the run says about itself, never the exit status of a watcher: `gh run watch --exit-status` exits 1 for its own
+ failures too. When the run failed, the publish run is never looked for, because a failed release run starts none; the
+ report names the failing job and step and the run whose log names it. When it succeeded, the publish run is the
  earliest manually started run of the publish workflow that was created at or after the release run and was built from
  a commit whose crate manifest holds the version being released (see `selectPublishRun`), so a publish run that
  someone else dispatched in the same window on another commit cannot be taken for it.
@@ -231,6 +235,29 @@ export async function awaitRelease({
   readonly sleep: (milliseconds: number) => Promise<void>;
   readonly print: (line: string) => void;
 }): Promise<number> {
+  /**
+   First answer about the given run, read before anything is followed so a run of another workflow is refused at once.
+   */
+  const firstAnswer = await readRunOutcome({
+    options,
+    run,
+    runId: options.releaseRunId
+  });
+  if (firstAnswer.found) {
+    /**
+     Workflow the given run belongs to, as GitHub reports it.
+     */
+    const { workflowName } = firstAnswer.value;
+    if (workflowName !== releaseWorkflowName) {
+      print(
+        `REFUSED run ${options.releaseRunId} belongs to workflow ${JSON.stringify(workflowName)}, not ${releaseWorkflow}.`,
+      );
+      print(
+        `release.wait takes the run the release command printed after RELEASE STARTED; find it with: gh run list --workflow=${releaseWorkflow} --limit=1`,
+      );
+      return failureExitCode;
+    }
+  }
   print(`${releaseWorkflow} run ${options.releaseRunId}`);
   /**
    What the release run says about itself: its creation time, and how it ended once it has.
@@ -241,7 +268,8 @@ export async function awaitRelease({
     sleep,
     print,
     workflow: releaseWorkflow,
-    runId: options.releaseRunId
+    runId: options.releaseRunId,
+    alreadyRead: firstAnswer
   });
   if (!release.found) {
     print(`RELEASE RUN NOT FINISHED: ${release.reason}`);

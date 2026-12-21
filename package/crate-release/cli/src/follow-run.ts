@@ -113,6 +113,47 @@ function describeStillGoing({
 }
 
 /**
+ Read what one run says about itself from a single `gh run view` call.
+
+ @param options - the repository scope and the bounds of the wait
+
+ @param run - runs a program call and reports its status and output
+
+ @param runId - numeric identifier of the run
+
+ @returns what the run says about itself, or a miss that says why the call or its answer could not be read
+
+ @example
+ ```ts
+ await readRunOutcome({ options, run, runId: '77' });
+ ```
+ */
+export async function readRunOutcome({
+  options,
+  run,
+  runId,
+}: {
+  readonly options: FollowInput['options'];
+  readonly run: WaitRunner;
+  readonly runId: string;
+}): Promise<Lookup<RunOutcome>> {
+  /**
+   Answer of `gh run view`.
+   */
+  const view = await run({
+    program: ghProgram,
+    args: buildRunViewArguments({
+      runId,
+      ...repositoryScope(options)
+    }),
+    cwd: options.root,
+  });
+  return view.status === 0
+    ? parseRunOutcome(view.stdout)
+    : missingValue(failureReason(view));
+}
+
+/**
  Look at a run from one look on, sleeping between the looks, until the run says it ended.
 
  The answer of `gh run view` is the only verdict read here. A look that cannot be read costs one look, not the whole
@@ -121,6 +162,8 @@ function describeStillGoing({
  @param input - the run, the settings and the readers
 
  @param look - number of this look, from one
+
+ @param alreadyRead - answer already read for this look, so a caller that checked it does not ask again
 
  @returns what the run said about itself once it ended, or a miss that says why it never did
 
@@ -132,9 +175,11 @@ function describeStillGoing({
 async function followLook({
   input,
   look,
+  alreadyRead,
 }: {
   readonly input: FollowInput;
   readonly look: number;
+  readonly alreadyRead?: Lookup<RunOutcome>;
 }): Promise<Lookup<RunOutcome>> {
   /**
    Parts of the input this look uses.
@@ -148,22 +193,13 @@ async function followLook({
     runId
   } = input;
   /**
-   Answer of `gh run view`.
-   */
-  const view = await run({
-    program: ghProgram,
-    args: buildRunViewArguments({
-      runId,
-      ...repositoryScope(options)
-    }),
-    cwd: options.root,
-  });
-  /**
    What the run says about itself, or why this look read nothing.
    */
-  const lookup: Lookup<RunOutcome> = view.status === 0
-    ? parseRunOutcome(view.stdout)
-    : missingValue(failureReason(view));
+  const lookup: Lookup<RunOutcome> = alreadyRead ?? await readRunOutcome({
+    options,
+    run,
+    runId
+  });
   if (lookup.found && isRunCompleted(lookup.value))
     return lookup;
   /**
@@ -212,6 +248,8 @@ async function followLook({
 
  @param runId - numeric identifier of the run
 
+ @param alreadyRead - answer already read for the first look, when the caller checked it before following
+
  @returns what the run said when it ended, or a miss that says why it never did
 
  @example
@@ -226,6 +264,7 @@ export async function followRunOutcome({
   print,
   workflow,
   runId,
+  alreadyRead,
 }: {
   readonly options: FollowInput['options'];
   readonly run: WaitRunner;
@@ -233,6 +272,7 @@ export async function followRunOutcome({
   readonly print: (line: string) => void;
   readonly workflow: string;
   readonly runId: string;
+  readonly alreadyRead?: Lookup<RunOutcome>;
 }): Promise<Lookup<RunOutcome>> {
   return await followLook({
     input: {
@@ -243,6 +283,7 @@ export async function followRunOutcome({
       workflow,
       runId
     },
-    look: 1
+    look: 1,
+    ...(alreadyRead === undefined ? {} : { alreadyRead })
   });
 }
