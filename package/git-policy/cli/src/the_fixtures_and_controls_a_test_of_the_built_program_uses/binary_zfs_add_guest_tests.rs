@@ -2260,6 +2260,44 @@ fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
     fixture.clear_the_slot("whole");
 }
 
+/// Once the pointer has a place in the manifest, resuming the add only
+/// publishes the prepared index and exchanges the pointer. A missing
+/// rollback checkpoint cannot justify another restore over a person's edit.
+#[test]
+fn an_add_after_pointer_preparation_keeps_a_draft_without_a_rollback_digest() {
+    if !guest() {
+        return;
+    }
+    let fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name = "draft-after-pointer";
+    fixture.clear_the_slot(name);
+    let mut command = fixture.add_command(name, Some("trash-entry"));
+    let child = spawn_owned(&mut command).expect("the add starts");
+    fixture.mount_when_the_clone_appears(name, &child);
+    let stopped = output_of_the_started_child(child);
+    assert_eq!(stopped.status.signal(), Some(libc::SIGKILL));
+    let slot = fixture.slot(name);
+    assert!(slot.join(".git").is_dir());
+    let tracked = slot.join("plain.txt");
+    let original = std::fs::read(&tracked).expect("the filled file");
+    let draft = b"written after the pointer was prepared\n";
+    assert_ne!(original, draft);
+    std::fs::write(&tracked, draft).expect("a draft in the mounted slot");
+    std::fs::remove_file(fixture.home().join(format!("{name}.fill-tree")))
+        .expect("the rollback checkpoint is taken away");
+    let resumed = fixture.run_add(name);
+    assert!(
+        resumed.status.success(),
+        "the repeated add must finish the prepared exchange: {}",
+        String::from_utf8_lossy(&resumed.stderr)
+    );
+    assert!(slot.join(".git").is_file());
+    assert_eq!(std::fs::read(&tracked).expect("the draft"), draft);
+    std::fs::write(tracked, original).expect("the test restores its disposable file");
+    fixture.clear_the_slot(name);
+}
+
 #[test]
 fn a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes() {
     if !guest() {
