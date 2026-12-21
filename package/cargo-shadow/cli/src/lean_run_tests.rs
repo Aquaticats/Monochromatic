@@ -1070,7 +1070,7 @@ fn a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged() {
         !stopped
             .lines
             .iter()
-            .any(|line| line.contains("the next run continues")),
+            .any(|line| return line.contains("the next run continues")),
         "a dry run must not promise to resume from an unsaved position: {:?}",
         stopped.lines
     );
