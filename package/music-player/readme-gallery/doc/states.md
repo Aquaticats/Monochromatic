@@ -173,18 +173,17 @@ the mistake text is documented in the Settings section of the README and every f
 its value and the preview are in view `settings`.
 A capture would rest the image on where the caret happened to stop.
 
-### The messages a track row's actions show
+### The dialog and messages a track row opens
 
-`src/ui_overlays.rs` shows one card near the bottom of the track pane (D83) for three kinds of message,
-and `src/ui_menu.rs` decides the text:
+View `details` captures the scrollable File details dialog in `ui/file_details.slint`.
+The session closes it with `Escape` before the next shortcut.
+
+`src/ui_overlays.rs` shows feedback near the bottom of the track pane (D83).
+`src/ui_menu.rs` supplies the message text.
 
 - The Copy filename notice,
   "Copied <file> to the clipboard":
   view `copy`.
-- The File details notice,
-  "<file> · <size> · <folder>",
-  which stays longer because it is longer to read:
-  view `details`.
 - The Undo message after Move to trash,
   "Moved <file> to the trash",
   with its Undo action:
@@ -314,13 +313,13 @@ and `library` is the same screen on the main device.
   view `template-none` shows it over loose files.
 - The `licenses` view shows notices on the cover and beside the settings list on the inner display.
 
-### The messages Android shows
+### The dialog and messages Android shows
 
-`FeedbackOverlay.kt` and `core/TrackFileMessages.kt` draw the same three kinds of message as the desktop,
-each with a dismiss control whose description names its kind:
+View `details` captures `FileDetailsDialog.kt` after the Close button appears.
+The session taps Close before continuing to the next view.
 
-- The File details notice:
-  view `details`.
+`FeedbackOverlay.kt` and `core/TrackFileMessages.kt` handle the transient messages.
+
 - A successful Copy filename on Android shows no message at all (`PlayerHost.kt`,
   `attempt`,
   reports only a failure),
@@ -341,8 +340,7 @@ every one names a failure of the device or of the chosen provider (a route the g
 a provider that refused a delete,
 a missing file manager),
 and a planted fault would make the image a picture of the fault.
-The card's shape is in `copy` and `details`,
-which the same overlay draws.
+View `trash` shows the overlay with its Undo action.
 
 ### The system's own surfaces
 
