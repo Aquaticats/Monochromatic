@@ -1,10 +1,10 @@
 # vt100 as a terminal emulator library for reading a shell's screen in tests: technology vet (2026-12-20)
 
 Not final and not approved by the project.
-This report does not yet issue a final ranking or recommendation.
-It records equal-depth finalist outcomes for `vt100` and `alacritty_terminal`,
-provisional scores for both,
-and `wezterm-term` with `termwiz` as validation still running.
+This report issues no single recommendation because a weight preference decides the winner.
+All three finalists passed finalist validation and were scored.
+The report records the baseline ranking,
+conditional rankings and the controlling preference.
 Only the project declares work complete (rule `SGO`).
 
 ## Status and lifecycle phase
@@ -19,16 +19,19 @@ Only the project declares work complete (rule `SGO`).
   and finalist validation evidence for `vt100`;
   updated 2026-12-21 with equal-depth resize diagnosis for `alacritty_terminal`,
   validation outcome and provisional scoring for `alacritty_terminal`,
-  `wezterm-term` with `termwiz` recorded as validation still running,
-  and final ranking and recommendation left open;
+  and `wezterm-term` with `termwiz` recorded as validation still running;
+  updated again 2026-12-21 with `wezterm-term` with `termwiz` validation outcome,
+  scoring of all three finalists,
+  weight-source audit with weight 1 baseline,
+  full one-at-a-time weight matrix and confidence moves,
+  conditional rankings and the controlling preference;
   not final and not approved.
 - Lifecycle phase in this revision:
-  Finalist (skill phase 5) for `wezterm-term` with `termwiz`,
-  whose finalist validation is still running in Pi unit
-  `pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-3`.
-  `vt100` and `alacritty_terminal` passed finalist validation and are provisionally scored,
-  but scoring is not complete for every finalist,
-  and the final ranking and recommendation are open pending that validation.
+  Scored with sensitivity unresolved (skill phase 7):
+  all three finalists passed finalist validation and are scored;
+  the one-at-a-time matrix changes the winner on the C5 weight,
+  so the rank is conditional and recommendation is none,
+  as the skill's `Sensitivity unresolved` outcome requires.
   Adoption is not made;
   the adoption boundary leaves product code,
   dependencies,
@@ -37,11 +40,18 @@ Only the project declares work complete (rule `SGO`).
   this report owns the scoring and records the finalist validation outcomes for all three named finalists from the linked evidence files
   without editing those files.
 - Recommendation and scoring:
-  The recommendation is none yet;
-  final ranking open pending `wezterm-term` validation.
-  The provisional scores are `vt100` 94 / 124 = 75.8,
-  `alacritty_terminal` 95 / 124 = 76.6.
-  `wezterm-term` with `termwiz` is not scored yet.
+  The recommendation is none;
+  ranking is conditional on the controlling preference in section `Recommendation and terminal result`.
+  Baseline scores with weight 1 for every criterion are
+  `alacritty_terminal` 25 / 32 = 78.1,
+  `vt100` 24 / 32 = 75.0,
+  and `wezterm-term` with `termwiz` 20 / 32 = 62.5.
+  With C5 at weight 2 through 5 the order reverses to
+  `vt100`,
+  `alacritty_terminal`,
+  `wezterm-term`;
+  the historical combined weights give `alacritty_terminal` 76.6,
+  `vt100` 75.8 and `wezterm-term` 62.9.
 - What was done and checked:
   read the Pi brief rules,
   the governing skill,
@@ -88,13 +98,19 @@ Only the project declares work complete (rule `SGO`).
   ran the one-at-a-time sensitivity analysis over the two provisionally scored finalists;
   recorded `wezterm-term` with `termwiz` as validation still running instead of rejected;
   wrote pros and cons for every named finalist;
-  left final ranking and recommendation open until `wezterm-term` validation finishes.
+  left final ranking and recommendation open until `wezterm-term` validation finishes;
+  then recorded `wezterm-term` with `termwiz` as passing finalist validation
+  from its committed evidence after its Windows run finished;
+  scored all three against the frozen criteria;
+  audited every frozen weight for a reported source and found none,
+  so set the baseline weight to 1 for every criterion;
+  ran the complete one-at-a-time weight matrix from 1 through 5 for every criterion
+  over all three finalists;
+  ran the confidence moves for every medium-confidence rating;
+  named the controlling preference and left conditional rankings with recommendation none.
 - What is open:
-  `wezterm-term` with `termwiz` finalist validation,
-  its score,
-  the final ranking,
-  and the recommendation;
-  the one-at-a-time sensitivity reversal between the two scored finalists;
+  the controlling preference on the C5 weight,
+  and any exact ties from moving C7 confidence;
   adoption and any decision record,
   left to the owner under the skill's Adoption boundary;
   the owner preferences in section `Unresolved preferences`;
@@ -113,12 +129,16 @@ Only the project declares work complete (rule `SGO`).
   This report keeps the candidate ledger for the three named candidates.
   It records targeted source evidence and finalist validation for `vt100`,
   records the finalist validation outcomes for `alacritty_terminal` and `wezterm-term` from their linked evidence files,
-  provisionally scores the two validated finalists,
-  and leaves `wezterm-term`'s score and the final ranking and recommendation open.
+  scores all three validated finalists,
+  names each weight's source,
+  records the baseline,
+  matrix,
+  confidence moves and conditional rankings,
+  and names the controlling preference with recommendation none.
 - Started:
   2026-12-20T17:30:10-05:00.
 - Last updated:
-  2026-12-21T03:52:28-05:00.
+  2026-12-21T06:04:10-05:00.
 - Governing skill:
   [`.agents/skills/choosing-technology/SKILL.md`](../../.agents/skills/choosing-technology/SKILL.md)
   at commit `9524be5311bee11b7bde87592be71d759f64db14`,
@@ -136,14 +156,16 @@ Only the project declares work complete (rule `SGO`).
 - Active audit owner:
   the resumed Pi run `score-the-screen-reading-finalists-1`
   (session `01a297bb-9a91-7521-9eef-1bd7697d7cbd`)
-  owns the equal-depth resize diagnosis and provisional scoring amendment;
+  owns the equal-depth resize diagnosis and provisional scoring amendment,
+  and this completion pass with termwiz scoring and the weight matrix;
   the first scoring pass was by the same run;
   the finalist validation phase for `vt100` was written by
   `pi-validate-vt100-for-reading-a-shells-screen-in-tests-1`;
   the targeted source evidence phase was written by
   `pi-vet-vt100-for-reading-a-shells-screen-in-tests-1`;
   the Windows validation run for `wezterm-term` is the separate Pi unit
-  `pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-3`;
+  `pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-3`,
+  which finished its validation and committed its evidence at `82e169ef915`;
   all worked in the main checkout `~/Monochromatic` on branch `main` with no worktree.
   No second agent wrote or reviewed this report.
 - Prior compatible report:
@@ -160,7 +182,10 @@ Only the project declares work complete (rule `SGO`).
   start time `2026-12-21T03:51:10-05:00`,
   report path,
   and pre-edit SHA-256 `e051c3e0370e3542790395ef4a719528404d20741a0a7b276a30fca31d6f3d12`.
-  It wrote a sibling temporary file,
+  This completion write recorded the same session and path,
+  its process ID and start time in `owner.json`,
+  and its own pre-edit SHA-256.
+  Each write wrote a sibling temporary file,
   re-read the report hash,
   atomically renamed the temporary file into place,
   and released the lock after durable completion.
@@ -339,12 +364,29 @@ Hard constraints:
 The criteria were frozen before any candidate-specific rating.
 They apply to every candidate in the ledger.
 Hard gates are outside arithmetic and cannot be offset by points.
-These criteria and weights were frozen before candidate ratings and are used unchanged in section `Weighted scoring for validated finalists`.
+These criteria were frozen before candidate ratings and are used unchanged in section `Weighted scoring for validated finalists`.
+The frozen numeric weights from the first freeze were
+5,
+5,
+3,
+4,
+4,
+3,
+3 and 4.
+Auditing each weight under the skill's rule,
+no owner decision or stated requirement sets a priority for any criterion.
+The requirements below set hard-gate applicability or a required surface,
+not a 1 through 5 relative priority,
+so every criterion takes the skill's default weight 1 in the scoring baseline.
+The matrix in section `Sensitivity analysis` raises each criterion from 1 through 5,
+in addition to the confidence moves.
+The historical vector appears only as one combined reference point.
 
 - C1 Cursor save and restore,
   movement,
   erase and scroll,
-  weight 5:
+  frozen weight 5,
+  baseline weight 1:
   whether `ESC 7`,
   `ESC 8`,
   `CSI s`,
@@ -352,53 +394,90 @@ These criteria and weights were frozen before candidate ratings and are used unc
   relative and absolute moves,
   erase to end of line and screen,
   and bottom-row scrolling and scroll regions are read correctly.
+  Weight source:
+  none;
+  H3 names the required sequences as a hard constraint,
+  not a relative priority.
 - C2 Line wrap,
   pending wrap,
   width counting and resize,
-  weight 5:
+  frozen weight 5,
+  baseline weight 1:
   whether right-margin wrap and the pending-wrap state are modelled,
   whether wide and combining characters match `unicode-width`,
   and what a window-size change does to the screen.
+  Weight source:
+  none;
+  H3 states the requirement,
+  not a relative priority.
 - C3 Bracketed paste and shell queries,
-  weight 3:
+  frozen weight 3,
+  baseline weight 1:
   whether bracketed paste mode is tracked,
   whether shell queries are answered or ignored without breaking the screen,
   and whether unknown sequences leave the screen intact.
+  Weight source:
+  none;
+  H3 states the requirement,
+  not a relative priority.
 - C4 Test read API,
-  weight 4:
+  frozen weight 4,
+  baseline weight 1:
   how a test feeds bytes and reads each row's text,
   the cursor's row and column,
   and scrollback when kept.
+  Weight source:
+  none;
+  H4 states the requirement,
+  not a relative priority.
 - C5 License,
   dependency surface,
   native code and build provenance,
-  weight 4:
+  frozen weight 4,
+  baseline weight 1:
   licence compatibility with `LGPL-3.0-or-later`,
   direct and transitive dependencies,
   same-author packages,
   native code and build scripts,
   published source and artifact mapping.
+  Weight source:
+  none;
+  H5 and H6 state hard constraints,
+  not a relative priority.
 - C6 Upstream tests,
   CI and fuzzing,
-  weight 3:
+  frozen weight 3,
+  baseline weight 1:
   unit,
   integration,
   property and fuzz coverage,
   platform matrix,
   lint and documentation jobs,
   and whether tests rest on an independent oracle.
+  Weight source:
+  none;
+  the skill's open-source inspection gate does not set a priority.
 - C7 Maintenance responsiveness and release cadence,
-  weight 3:
+  frozen weight 3,
+  baseline weight 1:
   sampled issue and pull-request support,
   merge latency,
   release recency,
   whether changes reach releases,
   and maintainer concentration.
+  Weight source:
+  none;
+  no owner decision or stated requirement sets its priority.
 - C8 Windows x86-64 support,
-  weight 4:
+  frozen weight 4,
+  baseline weight 1:
   source portability and declared Windows coverage for the PowerShell tests.
+  Weight source:
+  none;
+  H1 and the multi-platform overlay state the requirement,
+  not a relative priority.
 
-Weights are 1 through 5 from the brief's requirements and the active overlays.
+The baseline weight is 1 for every criterion.
 No criterion is removed from any denominator.
 
 ## Unresolved preferences
@@ -419,6 +498,14 @@ No criterion is removed from any denominator.
 - Whether width-change reflow is needed when the tests resize a shell window;
   released `vt100` truncates or extends rows,
   and open pull request `#55` proposes reflow as a breaking change.
+- Whether the C5 weight should be 2 or more;
+  at weight 1 for every criterion `alacritty_terminal` ranks first,
+  and at C5 weight 2 through 5 `vt100` ranks first.
+  This is the controlling preference in section `Recommendation and terminal result`.
+- Whether the tests constrain input text to characters where `wezterm-term`'s width table matches `unicode-width`;
+  its rules diverge for U+17D8,
+  text-presentation emoji and some zero-width sequences,
+  as recorded in its evidence and scored under C2.
 
 ## Query schedule and discovery records
 
@@ -515,8 +602,8 @@ overlays and screening result.
   The source-level H3 failure does not bear on the use,
   as recorded in section `Hard-gate outcomes for vt100`.
   It passed finalist validation,
-  is provisionally scored at 94 of 124 or 75.8,
-  and final ranking and recommendation remain open pending `wezterm-term` validation.
+  scores 24 of 32 or 75.0 at baseline weight 1,
+  and ranks second at baseline or first when the C5 weight is 2 or more.
 
 ### termwiz
 
@@ -534,10 +621,12 @@ overlays and screening result.
 - Screening result and evidence:
   owned by the separate `termwiz` run at
   [`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md`](evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md).
-  Its finalist validation is still running in Pi unit
-  `pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-3`;
-  the candidate is not rejected and not yet scored,
-  and the final ranking remains open until that run's evidence is in.
+  Its finalist validation finished in Pi unit
+  `pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-3`,
+  whose Windows results are committed at `82e169ef915`;
+  it passed finalist validation with recorded limits,
+  scores 20 of 32 or 62.5 at baseline weight 1,
+  and ranks third in every defined one-at-a-time test.
 
 ### alacritty_terminal
 
@@ -559,8 +648,8 @@ overlays and screening result.
   its five `window-size-change` differences are documented reflow and pending-wrap behavior plus a harness capture gap,
   and live resize screen equality is not a surface the async-prompt tests consume;
   it passes finalist validation,
-  is provisionally scored at 95 of 124 or 76.6,
-  and final ranking and recommendation remain open pending `wezterm-term` validation.
+  scores 25 of 32 or 78.1 at baseline weight 1,
+  and ranks first at baseline or second when the C5 weight is 2 or more.
 
 ## Screening gates for vt100
 
@@ -2098,8 +2187,8 @@ Limits shown by source:
   [`doc/audit/which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md`](which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md).
   Finalist validation is recorded for `vt100`;
   it passed finalist validation,
-  is provisionally scored at 94 of 124 or 75.8 in section `Weighted scoring for validated finalists`,
-  and final ranking and recommendation remain open pending `wezterm-term` validation.
+  scores 24 of 32 or 75.0 at baseline weight 1 in section `Weighted scoring for validated finalists`,
+  and ranks second at baseline or first when the C5 weight is 2 or more.
 
 ## Finalist validation execution manifest for vt100
 
@@ -3190,8 +3279,8 @@ Only the project declares work complete (rule `SGO`).
 - Other candidates:
   `termwiz` and `alacritty_terminal` keep their evidence in the linked files,
   and this report records their outcomes from those files in section `Finalist validation outcomes for all finalists`.
-  `alacritty_terminal` is diagnosed and provisionally scored;
-  `wezterm-term` with `termwiz` is validation still running;
+  `alacritty_terminal` and `wezterm-term` with `termwiz` are diagnosed,
+  validated and scored;
   this report creates or edits neither linked file.
 
 ## Evidence limits and what was not done
@@ -3202,11 +3291,12 @@ Only the project declares work complete (rule `SGO`).
   Records are in section `Finalist validation for vt100`.
 - Finalist validation for `alacritty_terminal` ran in section `Finalist validation (2026-12-20)` of its linked evidence file;
   its five `window-size-change` differences are diagnosed in section `Alacritty_terminal resize diagnosis`.
-- Finalist validation for `wezterm-term` with `termwiz` is still running in Pi unit
-  `pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-3`;
-  the candidate is not rejected and not scored here.
-- Provisional scoring and the one-at-a-time sensitivity analysis ran for the two validated finalists;
-  final ranking and recommendation are open pending `wezterm-term` validation.
+- Finalist validation for `wezterm-term` with `termwiz` finished;
+  Linux and Windows suites and consumer boundaries ran,
+  and the Windows results were committed at `82e169ef915`.
+- Scoring and the one-at-a-time weight and confidence sensitivity analysis ran for all three validated finalists;
+  weight source audit found no numeric priority source,
+  so baseline weight 1 is used and each weight is raised through 5.
 - No benchmark,
   memory,
   profile or fuzz campaign was run;
@@ -3214,7 +3304,9 @@ Only the project declares work complete (rule `SGO`).
 - Source citations for `vt100` come from the shallow clone at tag `v0.18.1`,
   commit `fb0f54ec7222f4805f33cd3ca530229e0a0fe6ad`;
   source citations for `alacritty_terminal` come from the clone at tag `alacritty_terminal_v0.26.0`,
-  commit `94e7c8874e526b1e67b349d9ba30ddf81669119e`.
+  commit `94e7c8874e526b1e67b349d9ba30ddf81669119e`;
+  source citations for `wezterm-term` and `termwiz` come from commit
+  `e832d45d26b047f17f607a567294bc98e1cbcf2e`.
   The clone paths expire;
   the upstream URLs and commits identify all citations.
 - The `vt100` transitive dependency closure built from the locked crates was produced
@@ -3223,13 +3315,16 @@ Only the project declares work complete (rule `SGO`).
   as recorded in section `Finalist validation for vt100`.
 - The `alacritty_terminal` maintenance sample covers 10 issues,
   10 pull requests and 38 commits in the window,
-  and the `vt100` maintenance sample covers 7 issues,
-  10 pull requests and 45 commits;
-  neither inspects the full tracker history.
+  the `vt100` maintenance sample covers 7 issues,
+  10 pull requests and 45 commits,
+  and the `wezterm-term` maintenance sample covers 10 issues,
+  10 pull requests and 10 merged commits;
+  none inspects the full tracker history.
 - The open defects are taken from issue and pull request text and source checks;
   the exercised consumer cases are recorded in each validation section.
 - The `vt100` Windows build used Rust `x86_64-pc-windows-gnu` with WinLibs MinGW-w64,
-  and the `alacritty_terminal` Windows guest used the GNU target with w64devkit;
+  the `alacritty_terminal` Windows guest used the GNU target with w64devkit,
+  and the `wezterm-term` Windows guest used Rust GNU 1.100.1 and python-pyte;
   upstream Windows CI uses MSVC.
 - No second-vendor or second-agent reviewer checked this report.
   The report is unapproved and non-final.
@@ -3267,21 +3362,21 @@ while `What stays wrong` records post-resize faults as remaining in the design
 (`doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md:732-760`).
 
 Hard constraint H3 asks a library to read "a change of window size";
-both candidates implement resize and change their screen,
+all three finalists implement resize and change their screen,
 and neither hard constraint asks for reflow equality with `tmux`.
 The consumer-boundary `window-size-change` row and cursor equality against `tmux`
 is therefore a probe outside the surface the async-prompt tests consume.
-The rule applies the same way to both candidates:
+The rule applies the same way to all three finalists:
 differences against `tmux` after a resize are scored under C2 as a limit,
 not a finalist validation rejection.
 
 ### vt100 validation outcome: stands
 
 - Validation record:
-  section `Finalist validation for vt100` in this report
-  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2450-3151`).
+  section `Finalist validation for vt100`
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2539-3240`).
 - Outcome:
-  **passes finalist validation** and stands for provisional scoring.
+  **passes finalist validation** and stands for scoring.
 - Evidence:
   - Linux default and no-default nextest suites,
     doctests,
@@ -3291,25 +3386,25 @@ not a finalist validation rejection.
     MSRV,
     musl target and ignored full fixture tests passed,
     and the Windows x86-64 guest passed 161 default and 157 no-default nextest tests plus both doctest counts
-    (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2942-3151`).
+    (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:3031-3240`).
   - The only failing suite is `cargo deny --offline check`,
     whose advisories are only on dev-dependency `serde_json` and yanked `serde` crates;
     `cargo tree --locked --edges normal`,
     a consumer lock with only the six production crates,
     and source search prove that path outside the production and consumer surface
-    (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2563-2688`).
+    (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2652-2777`).
   - Omitted long QuickCheck,
     AFL fuzz,
     fixture regeneration,
     live-terminal comparison and profiling suites have recorded commands and reasons outside the consumed surface
-    (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2689-2805`).
+    (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2778-2894`).
   - The four-shell Linux consumer boundary and the Windows `pwsh` pseudo-console boundary passed with zero differing cursor positions;
     the Linux boundary had two differing rows in `window-resize`,
     both matching the documented no-reflow width truncation and extension,
     and the Windows boundary had zero differing rows
-    (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2806-2941`
+    (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2895-3030`
     and
-    `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2942-3151`).
+    `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:3031-3240`).
     Under section `Window resize surface in the async-prompt design`,
     those two rows are a scored C2 limit and not a finalist validation failure.
   - H3 fails at source level as written because `CSI s` and `CSI u` are absent;
@@ -3317,14 +3412,14 @@ not a finalist validation rejection.
     `CSI u`,
     `CSI a` or `CSI e`,
     so that gap is proven outside the consumed input stream
-    (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2032-2103`).
+    (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2121-2192`).
 
 ### alacritty_terminal validation outcome: stands
 
 - Validation record:
   `doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:3134-3585`.
 - Outcome:
-  **passes finalist validation** and stands for provisional scoring.
+  **passes finalist validation** and stands for scoring.
 - Evidence:
   - Linux upstream suites passed with 132 default unit tests,
     45 ref tests and 1 doc test;
@@ -3439,40 +3534,96 @@ not a finalist validation rejection.
   Both `alacritty_terminal` and `vt100` stand under the same rule;
   both post-resize differences are scored limits under C2.
 
-### wezterm-term with termwiz validation outcome: still running
+### wezterm-term with termwiz validation outcome: stands
 
 - Validation record:
   the linked file
-  [`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md`](evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md).
+  [`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md`](evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md),
+  with Windows results committed at `82e169ef915`.
 - Outcome:
-  **validation still running**;
-  not rejected and not scored.
+  **passes finalist validation** and stands for scoring,
+  with source-visible width limits scored under C2.
 - Evidence:
-  - Pi unit `pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-3`
-    was active at 2026-12-21T03:48:18-05:00,
-    running the Windows part on a private libvirt daemon after the earlier guest failures.
-  - The earlier validation record's Linux suites and 25 shell-case boundary passed;
-    its Windows attempt failed in guest agent and command execution with no candidate build,
-    test or ConPTY run,
-    which was a failure of this machine's guests rather than a candidate failure.
-  - Under the skill's rule a relevant suite that cannot be run fails a candidate,
-    but that result is not recorded as final while the validation run is running.
-    Its score,
-    final ranking and recommendation wait for that run's evidence.
+  - Linux suites passed:
+    `termwiz` 57 tests with all features,
+    `wezterm-term` 63 tests and `wezterm-escape-parser` 15 tests;
+    formatting and terminfo checks passed.
+    The workspace-wide nextest command exited 101 on the GUI `freetype` build script
+    because submodules were absent,
+    a path outside the candidate crates and consumed surface
+    (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3447-3545`).
+  - The Linux consumer boundary over bash,
+    zsh,
+    fish and pwsh cases had 25 shell-case pairs,
+    all matching cursor positions,
+    zero `TEXT-DIFF` and only trailing-blank padding differences
+    (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3546-3700`).
+  - The Windows x86-64 guest `wtval-win-20261221-1` built the Rust consumer on the GNU target in 56.69 s,
+    ran `wezterm-term` 63 tests,
+    `termwiz` 42 tests with all features and `wezterm-escape-parser` 15 tests,
+    plus 3 `termwiz` doctests;
+    the workspace-wide nextest failed on `openssl-sys` because Perl was absent,
+    which the upstream Windows workflow supplies through Strawberry Perl,
+    outside the candidate crates
+    (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3780-3920`).
+  - The Windows ConPTY boundary ran six cases
+    (`bottom-row`,
+    `clear-screen`,
+    `completion-listing`,
+    `typing`,
+    `window-resize`,
+    `wrapped-line`):
+    all six had `cursor_match=true`,
+    zero `TEXT-DIFF`,
+    and only `TRAILING-DIFF` blank padding;
+    the raw scan found none of `CSI s`,
+    `CSI u`,
+    `CSI a`,
+    `CSI e`,
+    `ESC 7` or `ESC 8`
+    (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3921-3984`).
+  - Source inspection shows `wezterm-term`'s width rules diverge from `unicode-width`
+    for U+17D8,
+    some text-presentation emoji and zero-width sequences,
+    using its own Unicode 16 table while the pinned `unicode-width` is 18;
+    the screening recorded this as a hard-constraint limit under H3,
+    it did not fail a validation suite or the ASCII consumer fixtures,
+    and it is scored as a C2 limit and named in section `Unresolved preferences`
+    (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:2091-2270`
+    and
+    `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3546-3984`).
+  - H6 limits for the dependency surface,
+    the git `finl_unicode` dependency and the pure-Rust `terminfo` build script
+    were recorded at screening with pass-with-limits;
+    they are scored under C5.
+    No failing relevant suite remains inside the candidate or consumed surface
+    (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:710-875`
+    and
+    `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:2585-2756`).
 
 ## Weighted scoring for validated finalists
 
-`vt100` and `alacritty_terminal` stand after finalist validation and receive provisional scores.
-`wezterm-term` with `termwiz` is still running finalist validation and is not scored.
-The criteria and weights are the frozen ones in section `Frozen criteria and weights`,
-unchanged.
+All three finalists stand after finalist validation and receive scores.
+The criteria are frozen in section `Frozen criteria and weights`;
+the scoring baseline uses weight 1 for every criterion because no owner decision or stated requirement sets a numeric priority for any weight.
+The historical weight vector
+5,
+5,
+3,
+4,
+4,
+3,
+3 and 4 is reported as one combined reference point under section `Sensitivity analysis`.
+Ratings use the skill's 0 through 4 scale and exact values,
+with no low-signal ranges.
 
 ### Ratings for vt100
 
 - C1 Cursor save and restore,
   movement,
   erase and scroll,
-  weight 5:
+  baseline weight 1,
+  frozen weight 5:
   rating 3 of 4,
   confidence high.
   Evidence:
@@ -3486,14 +3637,15 @@ unchanged.
   and `CSI a` and `CSI e` are absent.
   Gaps in the brief's sequence list are proven outside the captured shell input,
   which contains none of those four sequences
-  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:755-934`
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:844-1023`
   and
-  `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2806-2941`).
+  `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2895-3030`).
   The rating is good rather than strong because the named save and restore sequences are not all implemented.
 - C2 Line wrap,
   pending wrap,
   width counting and resize,
-  weight 5:
+  baseline weight 1,
+  frozen weight 5:
   rating 2 of 4,
   confidence high.
   Evidence:
@@ -3508,13 +3660,14 @@ unchanged.
   one `bash` row and one `pwsh` row,
   both matching the documented no-reflow width behavior,
   with zero differing cursors
-  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:935-1121`
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1024-1210`
   and
-  `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1122-1219`).
+  `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1211-1308`).
   The rating is acceptable because a window-size change differs from `tmux` reflow on an exercised row
   and the width-3 clamp and pending-wrap column equal to the screen width remain caller concerns.
 - C3 Bracketed paste and shell queries,
-  weight 3:
+  baseline weight 1,
+  frozen weight 3:
   rating 3 of 4,
   confidence high.
   Evidence:
@@ -3524,10 +3677,11 @@ unchanged.
   the crate has no response writer,
   so shell queries are ignored through callbacks and unknown sequences leave screen cells intact in the inspected dispatch;
   the Linux and Windows consumer boundaries fed real shell output and query bytes without screen breakage
-  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1220-1316`).
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1309-1405`).
   The rating is good rather than strong because queries are ignored rather than answered.
 - C4 Test read API,
-  weight 4:
+  baseline weight 1,
+  frozen weight 4:
   rating 4 of 4,
   confidence high.
   Evidence:
@@ -3544,11 +3698,12 @@ unchanged.
   `Parser::process`,
   `Parser::set_size`,
   `Screen::rows` and `Screen::cursor_position` on every capture
-  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1317-1420`).
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1406-1509`).
 - C5 License,
   dependency surface,
   native code and build provenance,
-  weight 4:
+  baseline weight 1,
+  frozen weight 4:
   rating 4 of 4,
   confidence high.
   Evidence:
@@ -3567,10 +3722,11 @@ unchanged.
   `cargo deny --offline check` reported bans,
   licenses and sources ok,
   with advisories only in the dev-dependency test-fixture graph outside the production and consumer surface
-  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1421-1555`).
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1510-1644`).
 - C6 Upstream tests,
   CI and fuzzing,
-  weight 3:
+  baseline weight 1,
+  frozen weight 3:
   rating 2 of 4,
   confidence high.
   Evidence:
@@ -3597,9 +3753,10 @@ unchanged.
   however fixture expectations are generated by the library itself rather than an independent terminal oracle,
   the fuzzer is not wired into CI,
   and no mutation harness exists
-  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1556-1709`).
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1645-1798`).
 - C7 Maintenance responsiveness and release cadence,
-  weight 3:
+  baseline weight 1,
+  frozen weight 3:
   rating 2 of 4,
   confidence medium.
   Evidence:
@@ -3616,9 +3773,10 @@ unchanged.
   Confidence is medium because the sample covers 7 issues,
   10 pull requests and 45 commits,
   not the full tracker history
-  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1779-1918`).
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1868-2007`).
 - C8 Windows x86-64 support,
-  weight 4:
+  baseline weight 1,
+  frozen weight 4:
   rating 4 of 4,
   confidence high.
   Evidence:
@@ -3626,16 +3784,18 @@ unchanged.
   the Windows x86-64 guest built `v0.18.1` on `x86_64-pc-windows-gnu`,
   passed 161 default and 157 no-default nextest tests plus both doctest counts,
   and ran the `pwsh` pseudo-console boundary with zero differing rows and zero differing cursors in six cases
-  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1919-1968`
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2008-2057`
   and
-  `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2942-3151`).
+  `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:3031-3240`).
+
 
 ### Ratings for alacritty_terminal
 
 - C1 Cursor save and restore,
   movement,
   erase and scroll,
-  weight 5:
+  baseline weight 1,
+  frozen weight 5:
   rating 3 of 4,
   confidence high.
   Evidence:
@@ -3654,7 +3814,8 @@ unchanged.
 - C2 Line wrap,
   pending wrap,
   width counting and resize,
-  weight 5:
+  baseline weight 1,
+  frozen weight 5:
   rating 2 of 4,
   confidence high.
   Evidence:
@@ -3672,7 +3833,8 @@ unchanged.
   and
   `doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:2350-2485`).
 - C3 Bracketed paste and shell queries,
-  weight 3:
+  baseline weight 1,
+  frozen weight 3:
   rating 4 of 4,
   confidence high.
   Evidence:
@@ -3689,7 +3851,8 @@ unchanged.
   The limit is that an unterminated synchronized update block buffers bytes in `Processor::advance`
   (`doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:1192-1370`).
 - C4 Test read API,
-  weight 4:
+  baseline weight 1,
+  frozen weight 4:
   rating 4 of 4,
   confidence high.
   Evidence:
@@ -3708,7 +3871,8 @@ unchanged.
 - C5 License,
   dependency surface,
   native code and build provenance,
-  weight 4:
+  baseline weight 1,
+  frozen weight 4:
   rating 2 of 4,
   confidence high.
   Evidence:
@@ -3730,7 +3894,8 @@ unchanged.
   `doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:2350-2485`).
 - C6 Upstream tests,
   CI and fuzzing,
-  weight 3:
+  baseline weight 1,
+  frozen weight 3:
   rating 3 of 4,
   confidence high.
   Evidence:
@@ -3759,7 +3924,8 @@ unchanged.
   miri or coverage suite exists
   (`doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:1828-2012`).
 - C7 Maintenance responsiveness and release cadence,
-  weight 3:
+  baseline weight 1,
+  frozen weight 3:
   rating 3 of 4,
   confidence medium.
   Evidence:
@@ -3775,7 +3941,8 @@ unchanged.
   not the full tracker history
   (`doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:2013-2226`).
 - C8 Windows x86-64 support,
-  weight 4:
+  baseline weight 1,
+  frozen weight 4:
   rating 4 of 4,
   confidence high.
   Evidence:
@@ -3790,101 +3957,499 @@ unchanged.
   and
   `doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:3472-3584`).
 
-### Score arithmetic for the provisionally scored finalists
+
+### Ratings for wezterm-term with termwiz
+
+- C1 Cursor save and restore,
+  movement,
+  erase and scroll,
+  baseline weight 1,
+  frozen weight 5:
+  rating 3 of 4,
+  confidence high.
+  Evidence:
+  `ESC 7`,
+  `ESC 8`,
+  `CSI s` and `CSI u` are implemented,
+  with `CSI s` context-sensitive under `DECLRMM`;
+  relative and absolute moves,
+  erase to end of line and screen,
+  scroll regions and bottom-row scrolling are implemented;
+  the Linux 25-pair consumer boundary and Windows six-case ConPTY boundary matched all cursors and visible rows.
+  No dedicated test covers cursor save and restore,
+  so the rating is good rather than strong
+  (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:1424-1989`
+  and
+  `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3546-3984`).
+- C2 Line wrap,
+  pending wrap,
+  width counting and resize,
+  baseline weight 1,
+  frozen weight 5:
+  rating 2 of 4,
+  confidence high.
+  Evidence:
+  right-margin wrap,
+  pending wrap and primary-grid reflow on resize are implemented;
+  the Linux boundary's resize case matched cursor and visible rows after the same resize handling.
+  However width counting uses its own table and rules that diverge from `unicode-width`
+  for U+17D8,
+  text-presentation emoji,
+  ZWJ ligatures and standalone zero-width characters,
+  and its Unicode 16 table differs from the pinned `unicode-width` 18;
+  these are source-visible H3 limits,
+  scored here as acceptable rather than good
+  (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:1784-2270`
+  and
+  `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3546-3984`).
+- C3 Bracketed paste and shell queries,
+  baseline weight 1,
+  frozen weight 3:
+  rating 3 of 4,
+  confidence high.
+  Evidence:
+  bracketed paste mode is tracked,
+  paste sends wrapped text with embedded markers removed,
+  and terminal queries including DA,
+  DSR,
+  DECRQM,
+  XTGETTCAP and colour queries are answered through a writer or ignored without grid writes;
+  unknown sequences are tolerated.
+  Responses run through a background writer thread with no public flush,
+  and no dedicated paste or query tests cover that path,
+  so the rating is good rather than strong
+  (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:2271-2415`).
+- C4 Test read API,
+  baseline weight 1,
+  frozen weight 4:
+  rating 3 of 4,
+  confidence high.
+  Evidence:
+  `Terminal::new` with a writer,
+  `advance_bytes`,
+  `screen()`,
+  `cursor_pos`,
+  `phys_row`,
+  `lines_in_phys_range` and `Line::as_str` feed bytes and read each row's text and cursor;
+  both consumer boundaries used that public API on every capture.
+  `visible_lines` is test-only,
+  `scrollback_rows` returns total lines rather than scrollback-only despite its name,
+  and the background writer has no public flush,
+  so the rating is good rather than strong
+  (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:1237-1421`
+  and
+  `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3546-3984`).
+- C5 License,
+  dependency surface,
+  native code and build provenance,
+  baseline weight 1,
+  frozen weight 4:
+  rating 1 of 4,
+  confidence high.
+  Evidence:
+  `MIT` is compatible with `LGPL-3.0-or-later`,
+  the direct `terminfo` crate uses `WTFPL` with a recorded notice check,
+  generated terminfo and Unicode artifacts map to source,
+  and no native C compiler is required on the direct path.
+  However the dependency surface is large and includes workspace path crates,
+  image and tmux features by default,
+  a git dependency on `finl_unicode` at a pinned commit,
+  the `terminfo` `0.9.0` build script,
+  the unpublished `wezterm-term` crate and a published `termwiz` mismatch;
+  the transitive license and build-script audit was incomplete,
+  giving a weak rating
+  (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:473-588`
+  and
+  `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:710-875`
+  and
+  `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:2585-2756`).
+- C6 Upstream tests,
+  CI and fuzzing,
+  baseline weight 1,
+  frozen weight 3:
+  rating 2 of 4,
+  confidence high.
+  Evidence:
+  `termwiz` and `wezterm-term` have unit tests and Linux and Windows suite runs passed,
+  with some independent screen assertions and terminal fixtures;
+  however dedicated tests for save and restore,
+  pending wrap,
+  paste and query answering are absent,
+  there is no fuzz,
+  property,
+  mutation,
+  miri or coverage suite,
+  and CI has no clippy job;
+  the workspace-wide suite failures were outside the candidate crates,
+  but test coverage of the claimed surface is acceptable rather than strong
+  (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:2418-2519`
+  and
+  `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3447-3984`).
+- C7 Maintenance responsiveness and release cadence,
+  baseline weight 1,
+  frozen weight 3:
+  rating 2 of 4,
+  confidence medium.
+  Evidence:
+  the repository is active in December 2026,
+  maintainers review and merge pull requests,
+  and sampled issues received maintainer replies and closures;
+  however more than 2000 issues remain open,
+  many recent issues have no reply,
+  the latest release predates the pinned HEAD by more than a year,
+  `termwiz` crates.io publishing lags the repository and `wezterm-term` is unpublished.
+  Confidence is medium because the sample covers 10 issues,
+  10 pull requests and 10 merged commits,
+  not the full tracker history
+  (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:2759-2894`).
+- C8 Windows x86-64 support,
+  baseline weight 1,
+  frozen weight 4:
+  rating 4 of 4,
+  confidence high.
+  Evidence:
+  `wezterm-term` has no platform-gated native build and upstream Windows CI targets `x86_64-pc-windows-msvc`;
+  the Windows x86-64 guest passed `wezterm-term` 63 tests,
+  `termwiz` 42 all-feature tests and `wezterm-escape-parser` 15 tests plus 3 doctests,
+  and the six-case ConPTY boundary matched all cursors with zero text differences;
+  the guest used the GNU target while upstream uses MSVC,
+  and the workspace-wide Perl gap was outside the candidate crates
+  (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:2897-2954`
+  and
+  `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3780-3984`).
+
+### Score arithmetic for baseline weight 1
 
 Low-signal rating ranges:
 none.
 All ratings are exact values in 0 through 4.
-Maximum for both is 124.
+Maximum for all three is 32 at baseline weight 1.
 
 ```text
-# .agents/skills/choosing-technology/SKILL.md
-# vt100
-earned = 5*3 + 5*2 + 3*3 + 4*4 + 4*4 + 3*2 + 3*2 + 4*4
-       = 15 + 10 + 9 + 16 + 16 + 6 + 6 + 16
-       = 94
-maximum = 5*4 + 5*4 + 3*4 + 4*4 + 4*4 + 3*4 + 3*4 + 4*4
-        = 20 + 20 + 12 + 16 + 16 + 12 + 12 + 16
-        = 124
-normalized = 94 / 124 * 100
-           = 75.80645161290323
-           = 75.8
+# doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md
+# vt100, baseline weight 1 for every criterion
+earned = 1*3 + 1*2 + 1*3 + 1*4 + 1*4 + 1*2 + 1*2 + 1*4
+       = 3 + 2 + 3 + 4 + 4 + 2 + 2 + 4
+       = 24
+maximum = 1*4 * 8
+        = 32
+normalized = 24 / 32 * 100
+           = 75.0
 ```
 
 ```text
-# .agents/skills/choosing-technology/SKILL.md
-# alacritty_terminal
-earned = 5*3 + 5*2 + 3*4 + 4*4 + 4*2 + 3*3 + 3*3 + 4*4
-       = 15 + 10 + 12 + 16 + 8 + 9 + 9 + 16
-       = 95
-maximum = 5*4 + 5*4 + 3*4 + 4*4 + 4*4 + 3*4 + 3*4 + 4*4
-        = 20 + 20 + 12 + 16 + 16 + 12 + 12 + 16
-        = 124
-normalized = 95 / 124 * 100
-           = 76.61290322580645
-           = 76.6
+# doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md
+# alacritty_terminal, baseline weight 1 for every criterion
+earned = 1*3 + 1*2 + 1*4 + 1*4 + 1*2 + 1*3 + 1*3 + 1*4
+       = 3 + 2 + 4 + 4 + 2 + 3 + 3 + 4
+       = 25
+maximum = 1*4 * 8
+        = 32
+normalized = 25 / 32 * 100
+           = 78.125
+           = 78.1
 ```
 
-`vt100` raw numerator 94,
-denominator 124,
-normalized score 75.8.
-`alacritty_terminal` raw numerator 95,
-denominator 124,
-normalized score 76.6.
+```text
+# doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md
+# wezterm-term with termwiz, baseline weight 1 for every criterion
+earned = 1*3 + 1*2 + 1*3 + 1*3 + 1*1 + 1*2 + 1*2 + 1*4
+       = 3 + 2 + 3 + 3 + 1 + 2 + 2 + 4
+       = 20
+maximum = 1*4 * 8
+        = 32
+normalized = 20 / 32 * 100
+           = 62.5
+```
+
+`vt100` raw numerator 24,
+denominator 32,
+normalized score 75.0.
+`alacritty_terminal` raw numerator 25,
+denominator 32,
+normalized score 78.1.
+`wezterm-term` raw numerator 20,
+denominator 32,
+normalized score 62.5.
 No soft criterion is removed from the denominator.
-`wezterm-term` with `termwiz` has no score yet.
 
-## Sensitivity analysis
-
-Every one-at-a-time sensitivity input defined by the skill was run over the two provisionally scored finalists.
-No criterion has the equal-default weight of 1,
-because the frozen weights from the brief are 5,
+For reference,
+the historical weight vector
+5,
 5,
 3,
 4,
 4,
 3,
-3 and 4;
-the equal-default weight test class therefore has no input to vary.
-No rating is low-signal,
-so there is no range midpoint or range endpoint to test.
+3 and 4 gives
+`vt100` 94 / 124 = 75.8,
+`alacritty_terminal` 95 / 124 = 76.6 and
+`wezterm-term` 78 / 124 = 62.9.
+The same finalist order appears there as at baseline weight 1.
 
-The medium-confidence exact ratings are:
-- `vt100` C7 at 2;
-  moving it down to 1 gives earned 91 and normalized 73.4,
-  moving it up to 3 gives earned 97 and normalized 78.2.
-- `alacritty_terminal` C7 at 3;
-  moving it down to 2 gives earned 92 and normalized 74.2,
-  moving it up to 4 gives earned 98 and normalized 79.0.
+## Sensitivity analysis
 
-Baseline provisional order:
-`alacritty_terminal` 95 > `vt100` 94.
+### Weight source audit and weight matrix
 
-Conditional outcomes:
+The frozen weights are
+5,
+5,
+3,
+4,
+4,
+3,
+3 and 4.
+Section `Frozen criteria and weights` names the source for each:
+the brief and overlay set hard gates or required surfaces,
+not a relative 1 through 5 priority,
+and no owner decision sets one.
+The skill therefore gives every criterion baseline weight 1,
+and each weight is raised one at a time from 1 through 5 over all three finalists.
+The full matrix below lists normalized scores at weights 1 through 5 for each criterion,
+with the order at each weight.
+
+- C1 weights 1 through 5:
+  `alacritty_terminal`:
+  78.1,
+  77.8,
+  77.5,
+  77.3,
+  77.1;
+  `vt100`:
+  75.0,
+  75.0,
+  75.0,
+  75.0,
+  75.0;
+  `wezterm-term`:
+  62.5,
+  63.9,
+  65.0,
+  65.9,
+  66.7.
+  Order at every weight:
+  `alacritty_terminal` > `vt100` > `wezterm-term`.
+- C2 weights 1 through 5:
+  `alacritty_terminal`:
+  78.1,
+  75.0,
+  72.5,
+  70.5,
+  68.8;
+  `vt100`:
+  75.0,
+  72.2,
+  70.0,
+  68.2,
+  66.7;
+  `wezterm-term`:
+  62.5,
+  61.1,
+  60.0,
+  59.1,
+  58.3.
+  Order at every weight:
+  `alacritty_terminal` > `vt100` > `wezterm-term`.
+- C3 weights 1 through 5:
+  `alacritty_terminal`:
+  78.1,
+  80.6,
+  82.5,
+  84.1,
+  85.4;
+  `vt100`:
+  75.0,
+  75.0,
+  75.0,
+  75.0,
+  75.0;
+  `wezterm-term`:
+  62.5,
+  63.9,
+  65.0,
+  65.9,
+  66.7.
+  Order at every weight:
+  `alacritty_terminal` > `vt100` > `wezterm-term`.
+- C4 weights 1 through 5:
+  `alacritty_terminal`:
+  78.1,
+  80.6,
+  82.5,
+  84.1,
+  85.4;
+  `vt100`:
+  75.0,
+  77.8,
+  80.0,
+  81.8,
+  83.3;
+  `wezterm-term`:
+  62.5,
+  63.9,
+  65.0,
+  65.9,
+  66.7.
+  Order at every weight:
+  `alacritty_terminal` > `vt100` > `wezterm-term`.
+- C5 weights 1 through 5:
+  `alacritty_terminal`:
+  78.1,
+  75.0,
+  72.5,
+  70.5,
+  68.8;
+  `vt100`:
+  75.0,
+  77.8,
+  80.0,
+  81.8,
+  83.3;
+  `wezterm-term`:
+  62.5,
+  58.3,
+  55.0,
+  52.3,
+  50.0.
+  Order at weight 1:
+  `alacritty_terminal` > `vt100` > `wezterm-term`.
+  Order at weights
+  2,
+  3,
+  4 and 5:
+  `vt100` > `alacritty_terminal` > `wezterm-term`.
+- C6 weights 1 through 5:
+  `alacritty_terminal`:
+  78.1,
+  77.8,
+  77.5,
+  77.3,
+  77.1;
+  `vt100`:
+  75.0,
+  72.2,
+  70.0,
+  68.2,
+  66.7;
+  `wezterm-term`:
+  62.5,
+  61.1,
+  60.0,
+  59.1,
+  58.3.
+  Order at every weight:
+  `alacritty_terminal` > `vt100` > `wezterm-term`.
+- C7 weights 1 through 5:
+  `alacritty_terminal`:
+  78.1,
+  77.8,
+  77.5,
+  77.3,
+  77.1;
+  `vt100`:
+  75.0,
+  72.2,
+  70.0,
+  68.2,
+  66.7;
+  `wezterm-term`:
+  62.5,
+  61.1,
+  60.0,
+  59.1,
+  58.3.
+  Order at every weight:
+  `alacritty_terminal` > `vt100` > `wezterm-term`.
+- C8 weights 1 through 5:
+  `alacritty_terminal`:
+  78.1,
+  80.6,
+  82.5,
+  84.1,
+  85.4;
+  `vt100`:
+  75.0,
+  77.8,
+  80.0,
+  81.8,
+  83.3;
+  `wezterm-term`:
+  62.5,
+  66.7,
+  70.0,
+  72.7,
+  75.0.
+  Order at every weight:
+  `alacritty_terminal` > `vt100` > `wezterm-term`.
+
+Only C5 changes the winner or adjacent order.
+At C5 weight 1 the order is baseline;
+at C5 weight 2 through 5 it reverses the top two.
+`wezterm-term` stays third at every weight.
+
+### Confidence moves
+
+The medium-confidence exact ratings are
+`vt100` C7 at 2,
+`alacritty_terminal` C7 at 3,
+and `wezterm-term` C7 at 2.
+No other exact rating is medium or low confidence,
+and no rating is low-signal.
+Moving each one step down and up within 0 through 4 gives:
+
 - `vt100` C7 down to 1:
-  `alacritty_terminal` 95 > `vt100` 91,
-  same order.
+  `vt100` 23 / 32 = 71.9;
+  order `alacritty_terminal` 78.1 > `vt100` 71.9 > `wezterm-term` 62.5.
 - `vt100` C7 up to 3:
-  `vt100` 97 > `alacritty_terminal` 95,
-  order reverses.
+  `vt100` 25 / 32 = 78.1,
+  an exact tie with `alacritty_terminal` 25 / 32 = 78.1;
+  `wezterm-term` stays 62.5.
 - `alacritty_terminal` C7 down to 2:
-  `vt100` 94 > `alacritty_terminal` 92,
-  order reverses.
+  `alacritty_terminal` 24 / 32 = 75.0,
+  an exact tie with `vt100` 24 / 32 = 75.0;
+  `wezterm-term` stays 62.5.
 - `alacritty_terminal` C7 up to 4:
-  `alacritty_terminal` 98 > `vt100` 94,
-  same order.
+  `alacritty_terminal` 26 / 32 = 81.2;
+  order `alacritty_terminal` 81.2 > `vt100` 75.0 > `wezterm-term` 62.5.
+- `wezterm-term` C7 down to 1:
+  `wezterm-term` 19 / 32 = 59.4;
+  order unchanged.
+- `wezterm-term` C7 up to 3:
+  `wezterm-term` 21 / 32 = 65.6;
+  order unchanged.
 
-Aggregate ranges for the provisionally scored finalists:
-`vt100` 91 to 97,
-normalized 73.4 to 78.2;
-`alacritty_terminal` 92 to 98,
-normalized 74.2 to 79.0.
-Stability does not cover simultaneous multi-input changes.
-Because two one-at-a-time tests reverse the provisional adjacent order,
-the baseline order is not ranked as final;
-the skill's unstable-sensitivity handling and the final ranking wait for `wezterm-term` validation evidence,
-when decisive evidence or the controlling preference can be gathered and the full matrix rerun.
-No recommendation is issued while the ranking is open.
+The confidence moves produce exact ties at the boundary when either top candidate's C7 equals 3 or 2,
+but no move reverses the top two.
+The exact ties remain unresolved preferences if those ratings move.
+
+### Aggregate ranges and controlling preference
+
+Across all defined one-at-a-time weight raises and confidence moves,
+the aggregate normalized ranges are:
+`vt100` 71.9 to 83.3,
+`alacritty_terminal` 68.8 to 85.4,
+`wezterm-term` 50.0 to 75.0.
+Baseline weights rank
+`alacritty_terminal` 78.1 >
+`vt100` 75.0 >
+`wezterm-term` 62.5.
+The only weight that changes the winner or adjacent order is C5:
+at weight 2 through 5,
+`vt100` ranks first and `alacritty_terminal` second.
+The confidence moves produce ties at the boundary but do not reverse the order.
+
+The controlling preference is the weight of C5,
+the licence,
+dependency surface and build provenance criterion:
+no owner decision or stated requirement sets it,
+and evidence cannot decide a value preference between a smaller pure-Rust dependency surface
+and `alacritty_terminal`'s query answering,
+test history and maintenance.
+At skill baseline weight 1 for all criteria `alacritty_terminal` ranks first;
+at C5 weight 2 or more `vt100` ranks first.
+The skill's `Sensitivity unresolved` outcome therefore applies:
+conditional rankings are recorded in section `Conditional rankings and terminal outcome`,
+and no recommendation is issued.
 
 ## Pros and cons for every finalist
 
@@ -4004,18 +4569,21 @@ Pros:
   `termwiz` with all features ran 57 tests,
   `wezterm-term` ran 63 tests and `wezterm-escape-parser` ran 15 tests;
   fmt and the terminfo check pass.
+- Linux and Windows x86-64 validation passed:
+  the Windows guest built and ran `wezterm-term` 63 tests,
+  `termwiz` 42 all-feature tests and `wezterm-escape-parser` 15 tests plus 3 doctests,
+  and the Windows ConPTY six-case boundary matched all cursors with zero text differences.
 - The Linux consumer boundary matched `tmux` cursor and row text on all 25 shell-case pairs,
-  with trailing blanks the only difference.
+  with trailing blanks the only difference;
+  the Windows ConPTY boundary did the same on six cases.
 - Repository is active in December 2026 with recent commits,
   merges and maintainer reviews by `bew`.
 
 Cons:
 
-- Finalist validation is still running for the Windows x86-64 build,
-  tests and `pwsh` ConPTY boundary in Pi unit
-  `pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-3`;
-  the earlier guest failure was a failure of this machine's guests and is not a candidate rejection.
-- Width rules are its own and diverge from `unicode-width` for source-visible cases such as U+17D8 and text-presentation emoji sequences under the default Unicode version 9.
+- Width rules are its own and diverge from `unicode-width` for source-visible cases such as U+17D8,
+  text-presentation emoji and some zero-width sequences,
+  with its own Unicode 16 table against the pinned `unicode-width` 18.
 - `wezterm-term` is unpublished on crates.io,
   and published `termwiz` `0.23.3` does not contain the screen model and does not match repository HEAD.
 - Large dependency surface:
@@ -4033,33 +4601,101 @@ Cons:
   latest GitHub release 2024-02-03 and newest crates.io `termwiz` 2025-03-20 against a December 2026 HEAD,
   with a large open issue backlog.
 
-## Provisional comparison and open final ranking
+## Conditional rankings and terminal outcome
 
-Provisionally scored finalists:
+The scored finalists are ranked conditionally because the C5 weight changes the winner.
+All ratings are exact,
+and no low-signal rating range exists.
+
+### Baseline ranking with weight 1 for every criterion
 
 1. `alacritty_terminal`,
-   earned 95 of 124,
-   normalized 76.6.
+   earned 25 of 32,
+   normalized 78.1.
 2. `vt100`,
-   earned 94 of 124,
-   normalized 75.8.
+   earned 24 of 32,
+   normalized 75.0.
+3. `wezterm-term` with `termwiz`,
+   earned 20 of 32,
+   normalized 62.5.
 
-Adjacent-order reason for the baseline arithmetic:
-`alacritty_terminal` leads `vt100` by 1 point because higher C3,
-C6 and C7 ratings add 9 points over `vt100`,
-while `vt100`'s C5 dependency and provenance advantage adds 8 points;
+Adjacent-order reasons at baseline weight 1:
+`alacritty_terminal` leads `vt100` by 1 point because its higher C3,
+C6 and C7 ratings add 3 points over `vt100`,
+while `vt100`'s higher C5 rating adds 2 points;
 C1,
 C2,
 C4 and C8 tie.
-That baseline order is not stable under the one-at-a-time sensitivity tests:
-as recorded in section `Sensitivity analysis`,
-moving `vt100` C7 up or `alacritty_terminal` C7 down reverses it.
+`vt100` leads `wezterm-term` by 5 points because it leads C1,
+C3,
+C4,
+C5,
+C6 and C7 while C2 and C8 tie.
+The top pair depends on the C5 weight:
+at C5 weight 2 the scores are `vt100` 77.8,
+`alacritty_terminal` 75.0 and `wezterm-term` 58.3;
+at C5 weight 5 they are `vt100` 83.3,
+`alacritty_terminal` 68.8 and `wezterm-term` 50.0.
+`wezterm-term` stays third in every defined one-at-a-time weight raise and confidence move.
 
-`wezterm-term` with `termwiz` is still in finalist validation and is unscored.
-Final ranking and recommendation are open until its validation evidence is in;
-conditional rankings for the two scored finalists are recorded in section `Sensitivity analysis`.
+### Ranking if C5 weight is 2 through 5
 
-## Confidence and evidence limits for the open evaluation
+1. `vt100`,
+   normalized 77.8 at C5 weight 2,
+   80.0 at weight 3,
+   81.8 at weight 4,
+   83.3 at weight 5.
+2. `alacritty_terminal`,
+   normalized 75.0 at weight 2,
+   72.5 at weight 3,
+   70.5 at weight 4,
+   68.8 at weight 5.
+3. `wezterm-term` with `termwiz`,
+   normalized 58.3 at weight 2,
+   55.0 at weight 3,
+   52.3 at weight 4,
+   50.0 at weight 5.
+
+Adjacent-order reason for the C5 weight 2 through 5 branch:
+`vt100` moves ahead because its C5 rating 4 against `alacritty_terminal`'s 2
+gains at least 4 weighted points while every other criterion keeps weight 1;
+`vt100` also keeps a C3,
+C6 and C7 deficit of 3 points and a tie on C1,
+C2,
+C4 and C8.
+`wezterm-term` remains third because its lower C3,
+C4,
+C5,
+C6 and C7 ratings overwhelm its ties on C1 and C2 and its C8 tie.
+
+### Confidence-move ties
+
+If `vt100` C7 moves from 2 to 3,
+`vt100` and `alacritty_terminal` tie at 25 of 32 and 78.1,
+with `wezterm-term` at 62.5.
+If `alacritty_terminal` C7 moves from 3 to 2,
+the same two tie at 24 of 32 and 75.0,
+with `wezterm-term` at 62.5.
+Those ties are exact and would need an owner tie-break preference if the medium-confidence rating is moved.
+No confidence move reverses the top two.
+
+### Other conditional reference
+
+With the historical combined weight vector
+5,
+5,
+3,
+4,
+4,
+3,
+3 and 4,
+the order is
+`alacritty_terminal` 95 of 124 = 76.6,
+`vt100` 94 of 124 = 75.8,
+`wezterm-term` 78 of 124 = 62.9.
+That vector is not the baseline because no source sets those weights.
+
+## Confidence and evidence limits for the scored evaluation
 
 - The resize diagnosis for `alacritty_terminal` rests on its pinned source at commit `94e7c8874e526b1e67b349d9ba30ddf81669119e`,
   its validation record and the saved raw segments from that run;
@@ -4071,18 +4707,22 @@ conditional rankings for the two scored finalists are recorded in section `Sensi
 - The linked `alacritty_terminal` record's closing sentence says the cursor differs on three of the five differing cases,
   while its printed cursor pairs differ in every one of the five;
   the diagnosis uses the printed rows and cursor pairs.
-- The linked `termwiz` file is being updated by its running finalist validation;
-  this report records that validation as still running and does not score or reject the candidate.
-- The `vt100` and `alacritty_terminal` C7 ratings have medium confidence because their maintenance samples cover 7 to 10 issues,
-  10 pull requests and 38 to 45 commits in the window,
+- The linked `termwiz` evidence file has a stale `Limits, open items and no recommendation` section before its appended validation;
+  this report uses the appended validation results and the committed Windows evidence at `82e169ef915`.
+  Its Linux and Windows consumer boundaries used ASCII fixtures,
+  so the source-visible width divergence for U+17D8,
+  emoji and zero-width sequences was not executed in those fixtures and is scored as a C2 limit.
+- The C7 ratings for all three finalists have medium confidence because their maintenance samples cover 7 to 10 issues,
+  10 pull requests and 10 to 45 commits in the window,
   not the full tracker history.
-  Those medium-confidence ratings are the only inputs that move under the sensitivity tests,
-  and they reverse the provisional adjacent order.
-- Both Windows guests used the GNU target with a MinGW linker,
+  Moving those ratings produces exact ties at the boundary but no reversal.
+- All three Windows guests used the GNU target with a MinGW linker,
   while upstream Windows CI uses MSVC.
-- The `vt100` two-row and `alacritty_terminal` five-case resize differences are outside the async-prompt tests' consumed resize surface;
-  whether the owner accepts either post-resize screen behavior remains open.
+- The `vt100` two-row,
+  `alacritty_terminal` five-case and `wezterm-term` resize behavior are outside the async-prompt tests' consumed resize surface;
+  whether the owner accepts any post-resize screen behavior remains open.
 - The `vt100` fixture oracle is self-generated,
+  the `wezterm-term` width table has source-visible `unicode-width` divergences,
   no fuzz campaign or benchmark ran during this evaluation,
   and no second-vendor or second-agent reviewer checked this report.
 - The report is unapproved and non-final,
@@ -4091,27 +4731,44 @@ conditional rankings for the two scored finalists are recorded in section `Sensi
 ## Recommendation and terminal result
 
 - Recommendation:
-  none yet;
-  final ranking and recommendation remain open until the `wezterm-term` with `termwiz` finalist validation unit
-  `pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-3` finishes and its evidence is recorded.
+  none.
 - Terminal outcome:
-  finalist validation still running for `wezterm-term` with `termwiz`;
-  `vt100` and `alacritty_terminal` passed finalist validation and have provisional scores,
-  with conditional rankings and an unstable one-at-a-time pair.
-  No final ranking and no recommendation are issued in this revision.
-- Provisional score:
-  `vt100` 94 of 124,
-  normalized 75.8,
-  sensitivity range 91 to 97 and 73.4 to 78.2;
-  `alacritty_terminal` 95 of 124,
-  normalized 76.6,
-  sensitivity range 92 to 98 and 74.2 to 79.0.
+  sensitivity unresolved under the skill's `Sensitivity unresolved` branch.
+  All three finalists passed validation and are scored,
+  baseline weight 1 gives `alacritty_terminal` 78.1 > `vt100` 75.0 > `wezterm-term` 62.5,
+  and raising the C5 weight to 2 through 5 gives `vt100` > `alacritty_terminal` > `wezterm-term`.
+  Conditional rankings are recorded in section `Conditional rankings and terminal outcome`;
+  no single recommendation is issued while the controlling preference is unanswered.
+- Controlling preference:
+  the weight to give C5,
+  licence,
+  dependency surface,
+  native code and build provenance,
+  relative to the other criteria.
+  With skill default weight 1 for all criteria `alacritty_terminal` ranks first;
+  if dependency and provenance cleanliness is weighted 2 or more `vt100` ranks first.
+  Evidence cannot set this relative priority;
+  it needs the owner's preference.
+  If the owner also moves a C7 rating to the boundary,
+  the exact tie outcomes in section `Conditional rankings and terminal outcome` need a tie-break.
+- Score and range:
+  baseline weight 1 scores are
+  `alacritty_terminal` 25 of 32 = 78.1,
+  `vt100` 24 of 32 = 75.0,
+  and `wezterm-term` 20 of 32 = 62.5;
+  aggregate one-at-a-time ranges are
+  `vt100` 71.9 to 83.3,
+  `alacritty_terminal` 68.8 to 85.4,
+  and `wezterm-term` 50.0 to 75.0.
 - Adoption:
   not adopted;
   separate owner authorization is required for product changes and a decision record.
 - Other candidate:
   `wezterm-term` with `termwiz` evidence is at
-  [`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md`](evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md);
-  its validation is still running and its score is open.
-
-The project decides completion (rule `SGO`).
+  [`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md`](evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md),
+  and `alacritty_terminal` evidence is at
+  [`doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md`](evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md).
+- Who checked:
+  the resumed scoring run wrote and checked this revision;
+  no second-vendor or second-agent reviewer checked it;
+  the project has not declared the work complete (rule `SGO`).
