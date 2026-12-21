@@ -29,6 +29,14 @@ use super::unfinished_add_finish::{
     fill_is_ready_to_exchange,
     finish_the_unfinished_add,
 };
+use super::unfinished_add_recovery_slots::{
+    Meeting,
+    canonical_or_itself,
+    meetings_for,
+    names_the_same_slot,
+    slot_inside,
+    the_slot_path,
+};
 use super::unfinished_add_rollback::roll_back_the_unfinished_add;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
@@ -88,153 +96,6 @@ impl RecoveryEnd {
     }
 }
 
-/// What:
-///  One repository's unfinished add that this command meets.
-/// Why:
-///  The scan names the common directory and the record together,
-///  so the finishing or rolling back step reads the record that matched the slot.
-struct Meeting<'a> {
-    common_dir: &'a Path,
-    slot: &'a str,
-    record: &'a BindingRecord,
-}
-
-/// One common directory as the filesystem names it,
-/// or the path unchanged when it cannot be resolved.
-fn canonical_or_itself(path: &Path) -> PathBuf {
-    return match std::fs::canonicalize(path) {
-        Ok(found) => found,
-        Err(_missing) => path.to_path_buf(),
-    };
-}
-
-/// The slot path inside one found pair of repository root and slot.
-fn the_slot_path(inside: &(PathBuf, PathBuf)) -> &Path {
-    return inside.1.as_path();
-}
-
-/// What:
-///  The slot path an ancestor of a command's start names,
-///  when the command stands inside a managed slot's folder.
-/// Why:
-///  A command started inside the copied administration would otherwise be read by
-///  the discovery as a main worktree whose common directory is the copy,
-///  and its real repository's records would never be seen.
-fn slot_inside(start: &Path) -> Option<(PathBuf, PathBuf)> {
-    for ancestor in start.ancestors() {
-        let Some(worktrees) = ancestor.parent() else {
-            continue;
-        };
-        if worktrees.file_name() != Some(std::ffi::OsStr::new("worktrees")) {
-            continue;
-        }
-        let Some(dot_claude) = worktrees.parent() else {
-            continue;
-        };
-        if dot_claude.file_name() != Some(std::ffi::OsStr::new(".claude")) {
-            continue;
-        }
-        let Some(root) = dot_claude.parent() else {
-            continue;
-        };
-        let common_dir: PathBuf = root.join(".git");
-        if common_dir.is_dir() {
-            return Some((root.to_path_buf(), ancestor.to_path_buf()));
-        }
-    }
-    return None;
-}
-
-/// The slot names a record home holds,
-/// in a stable order.
-fn slots_in(home: &Path) -> Result<Vec<String>, String> {
-    let listing: std::fs::ReadDir = match std::fs::read_dir(home) {
-        Ok(listing) => listing,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => {
-            return Err(format!(
-                "the wrapper's record folder {} cannot be listed ({error})",
-                home.display()
-            ));
-        }
-    };
-    let mut slots: Vec<String> = Vec::new();
-    for listed in listing {
-        let entry: std::fs::DirEntry = match listed {
-            Ok(found) => found,
-            Err(error) => {
-                return Err(format!(
-                    "the wrapper's record folder {} cannot be listed ({error})",
-                    home.display()
-                ));
-            }
-        };
-        let Some(name) = entry.file_name().to_str().map(String::from) else {
-            continue;
-        };
-        let Some(slot) = name.strip_suffix(
-            crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::BINDING_SUFFIX,
-        ) else {
-            continue;
-        };
-        if slot.is_empty() || binding_name(slot) != name {
-            continue;
-        }
-        slots.push(String::from(slot));
-    }
-    slots.sort();
-    return Ok(slots);
-}
-
-/// Whether one command's add names this record's slot.
-fn names_the_same_slot(
-    destination: &Path,
-    slot_path: &Path,
-) -> bool {
-    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lexical_path_resolution::the_lexical_path;
-    let left: PathBuf = the_lexical_path(destination);
-    let right: PathBuf = the_lexical_path(slot_path);
-    if left == right {
-        return true;
-    }
-    let left_canonical: Option<PathBuf> = std::fs::canonicalize(left.as_path()).ok();
-    let right_canonical: Option<PathBuf> = std::fs::canonicalize(right.as_path()).ok();
-    return left_canonical.is_some() && left_canonical == right_canonical;
-}
-
-/// What:
-///  Every record this command must settle,
-///  one repository's home at a time.
-/// Why:
-///  One scan serves every repository the command's start names,
-///  and a command inside a slot is moved to the real repository the slot belongs to.
-///  A record whose binding cannot be read is left for `doctor`,
-///  because nothing here can prove which object a damaged record names.
-fn meetings_for(common_dirs: &[PathBuf]) -> Result<Vec<(PathBuf, String, BindingRecord)>, String> {
-    let mut found: Vec<(PathBuf, String, BindingRecord)> = Vec::new();
-    for common in common_dirs {
-        let home_path: PathBuf = home_folder(common.as_path());
-        if !home_path.is_dir() {
-            continue;
-        }
-        for slot in slots_in(home_path.as_path())? {
-            let record: BindingRecord = match read_binding(home_path.as_path(), slot.as_str()) {
-                Ok(record) => record,
-                Err(RecordRefusalAtTheFile::Missing) => continue,
-                Err(_refusal) => continue,
-            };
-            if !matches!(
-                record.phase,
-                Phase::Snapshotted | Phase::Cloned | Phase::Mounted
-            ) {
-                continue;
-            }
-            found.push((common.clone(), slot, record));
-        }
-    }
-    return Ok(found);
-}
-
 /// Settle one meeting under its slot's claim.
 fn settle_one(
     meeting: &Meeting<'_>,
@@ -281,12 +142,37 @@ fn settle_one(
             return Ok(None);
         }
     };
-    let settled: Result<RecoveryEnd, String> = if fill_is_ready_to_exchange(meeting.record) {
+    let record: BindingRecord = match read_binding(home_path.as_path(), meeting.slot) {
+        Ok(record) => record,
+        Err(RecordRefusalAtTheFile::Missing) => {
+            let _released: Result<(), _> = claim.release();
+            return Ok(None);
+        }
+        Err(refusal) => {
+            let _released: Result<(), _> = claim.release();
+            if inside_this_slot {
+                return Err(format!(
+                    "the record of the slot `{}` cannot be read ({}) and its folder may hold the clone's copied Git administration, so this command did not run there",
+                    meeting.slot,
+                    refusal.message(&home_path.join(binding_name(meeting.slot)))
+                ));
+            }
+            return Ok(None);
+        }
+    };
+    if !matches!(
+        record.phase,
+        Phase::Snapshotted | Phase::Cloned | Phase::Mounted
+    ) {
+        let _released: Result<(), _> = claim.release();
+        return Ok(None);
+    }
+    let settled: Result<RecoveryEnd, String> = if fill_is_ready_to_exchange(&record) {
         match finish_the_unfinished_add(
             meeting.common_dir,
             home_path.as_path(),
             meeting.slot,
-            meeting.record,
+            &record,
             real_git,
             overlay,
         ) {
@@ -297,7 +183,7 @@ fn settle_one(
         match roll_back_the_unfinished_add(
             meeting.common_dir,
             home_path.as_path(),
-            meeting.record,
+            &record,
             &mut claim,
         ) {
             Ok(()) => Ok(RecoveryEnd::RolledBack),
@@ -384,6 +270,27 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             overlay,
         )? {
             lines.push(line);
+        }
+    }
+    if let Some(slot_path) = inside_slot {
+        let git_entry: PathBuf = slot_path.join(".git");
+        let unsafe_entry: bool = match std::fs::symlink_metadata(git_entry.as_path()) {
+            Ok(metadata) => !metadata.is_file(),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
+            Err(error) => {
+                return Err(format!(
+                    "the slot `{}` `.git` entry {} cannot be examined ({error}), so this command did not run there",
+                    slot_path.display(),
+                    git_entry.display()
+                ));
+            }
+        };
+        if unsafe_entry {
+            return Err(format!(
+                "the slot `{}` holds a copied Git administration at {} that this command could not settle from its record, so this command did not run there",
+                slot_path.display(),
+                git_entry.display()
+            ));
         }
     }
     return Ok(lines);

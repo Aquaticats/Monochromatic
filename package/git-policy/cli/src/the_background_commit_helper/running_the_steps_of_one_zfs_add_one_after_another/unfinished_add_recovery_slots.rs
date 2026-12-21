@@ -1,0 +1,179 @@
+//! What:
+//!  Finding the slots whose unfinished records a wrapper command meets,
+//!  whether the command starts inside one of their folders,
+//!  and naming one slot by two spellings.
+//! Why:
+//!  The recovery scan needs each slot and record before it takes a claim,
+//!  and a command started inside a copied slot resolves to its real repository
+//!  rather than to the copied administration.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const meetings = meetingsFor(commonDirs);
+//! const inside = slotInside(start);
+//! const same = namesTheSameSlot(a, b);
+//! ```
+
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::{
+    RecordRefusalAtTheFile,
+    read_binding,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    binding_name,
+    home_folder,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// What:
+///  One repository's unfinished add that a command meets.
+/// Why:
+///  The scan names the common directory and the record together,
+///  so the finishing or rolling back step reads the record that matched the slot.
+pub(super) struct Meeting<'a> {
+    pub(super) common_dir: &'a Path,
+    pub(super) slot: &'a str,
+    pub(super) record: &'a BindingRecord,
+}
+
+/// One common directory as the filesystem names it,
+/// or the path unchanged when it cannot be resolved.
+pub(super) fn canonical_or_itself(path: &Path) -> PathBuf {
+    return match std::fs::canonicalize(path) {
+        Ok(found) => found,
+        Err(_missing) => path.to_path_buf(),
+    };
+}
+
+/// The slot path inside one found pair of repository root and slot.
+pub(super) fn the_slot_path(inside: &(PathBuf, PathBuf)) -> &Path {
+    return inside.1.as_path();
+}
+
+/// What:
+///  The slot path an ancestor of a command's start names,
+///  when the command stands inside a managed slot's folder.
+/// Why:
+///  A command started inside the copied administration would otherwise be read by
+///  the discovery as a main worktree whose common directory is the copy,
+///  and its real repository's records would never be seen.
+pub(super) fn slot_inside(start: &Path) -> Option<(PathBuf, PathBuf)> {
+    for ancestor in start.ancestors() {
+        let Some(worktrees) = ancestor.parent() else {
+            continue;
+        };
+        if worktrees.file_name() != Some(std::ffi::OsStr::new("worktrees")) {
+            continue;
+        }
+        let Some(dot_claude) = worktrees.parent() else {
+            continue;
+        };
+        if dot_claude.file_name() != Some(std::ffi::OsStr::new(".claude")) {
+            continue;
+        }
+        let Some(root) = dot_claude.parent() else {
+            continue;
+        };
+        let common_dir: PathBuf = root.join(".git");
+        if common_dir.is_dir() {
+            return Some((root.to_path_buf(), ancestor.to_path_buf()));
+        }
+    }
+    return None;
+}
+
+/// The slot names a record home holds,
+/// in a stable order.
+fn slots_in(home: &Path) -> Result<Vec<String>, String> {
+    let listing: std::fs::ReadDir = match std::fs::read_dir(home) {
+        Ok(listing) => listing,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => {
+            return Err(format!(
+                "the wrapper's record folder {} cannot be listed ({error})",
+                home.display()
+            ));
+        }
+    };
+    let mut slots: Vec<String> = Vec::new();
+    for listed in listing {
+        let entry: std::fs::DirEntry = match listed {
+            Ok(found) => found,
+            Err(error) => {
+                return Err(format!(
+                    "the wrapper's record folder {} cannot be listed ({error})",
+                    home.display()
+                ));
+            }
+        };
+        let Some(name) = entry.file_name().to_str().map(String::from) else {
+            continue;
+        };
+        let Some(slot) = name.strip_suffix(
+            crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::BINDING_SUFFIX,
+        ) else {
+            continue;
+        };
+        if slot.is_empty() || binding_name(slot) != name {
+            continue;
+        }
+        slots.push(String::from(slot));
+    }
+    slots.sort();
+    return Ok(slots);
+}
+
+/// Whether one command's add names this record's slot.
+pub(super) fn names_the_same_slot(
+    destination: &Path,
+    slot_path: &Path,
+) -> bool {
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lexical_path_resolution::the_lexical_path;
+    let left: PathBuf = the_lexical_path(destination);
+    let right: PathBuf = the_lexical_path(slot_path);
+    if left == right {
+        return true;
+    }
+    let left_canonical: Option<PathBuf> = std::fs::canonicalize(left.as_path()).ok();
+    let right_canonical: Option<PathBuf> = std::fs::canonicalize(right.as_path()).ok();
+    return left_canonical.is_some() && left_canonical == right_canonical;
+}
+
+/// What:
+///  Every record this command must settle,
+///  one repository's home at a time.
+/// Why:
+///  One scan serves every repository the command's start names,
+///  and a command inside a slot is moved to the real repository the slot belongs to.
+///  A record whose binding cannot be read is left for `doctor`,
+///  because nothing here can prove which object a damaged record names.
+pub(super) fn meetings_for(
+    common_dirs: &[PathBuf]
+) -> Result<Vec<(PathBuf, String, BindingRecord)>, String> {
+    let mut found: Vec<(PathBuf, String, BindingRecord)> = Vec::new();
+    for common in common_dirs {
+        let home_path: PathBuf = home_folder(common.as_path());
+        if !home_path.is_dir() {
+            continue;
+        }
+        for slot in slots_in(home_path.as_path())? {
+            let record: BindingRecord = match read_binding(home_path.as_path(), slot.as_str()) {
+                Ok(record) => record,
+                Err(RecordRefusalAtTheFile::Missing) => continue,
+                Err(_refusal) => continue,
+            };
+            if !matches!(
+                record.phase,
+                Phase::Snapshotted | Phase::Cloned | Phase::Mounted
+            ) {
+                continue;
+            }
+            found.push((common.clone(), slot, record));
+        }
+    }
+    return Ok(found);
+}

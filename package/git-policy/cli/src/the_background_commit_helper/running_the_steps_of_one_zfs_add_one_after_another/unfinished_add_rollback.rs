@@ -18,13 +18,18 @@
 //! await rollBackTheUnfinishedAdd(common, homePath, record, claim);
 //! ```
 
+use super::add_proof_retry::remove_settle_marker;
 use super::add_proof_unmount::{
     AddedCloneUnmount,
     cancel_a_pending_mount,
     unmount_a_recorded_clone,
 };
-use super::add_proof_retry::remove_settle_marker;
 use super::clearing_the_registration_and_underlay_an_unfinished_add_leaves::clear_what_is_left;
+use super::unfinished_add_rollback_checks::{
+    keep_only_the_fills_tree,
+    record_the_live_clones_identity,
+    the_origin_snapshot_is_the_records,
+};
 use crate::converting_the_main_checkout::single_owner_claim::OwnerClaim;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of;
@@ -32,10 +37,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::clone_destruction_proof::CloneDestructionProof;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::open_or_create_home;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_removals::TheSubmodulesFolder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_settle::{
     RegistrationSettle,
@@ -57,43 +59,6 @@ use std::path::{
 /// which the steps here never read because no plan is removed.
 fn placeholder_guid() -> DatasetGuid {
     return DatasetGuid::parse("0").expect("zero is a canonical decimal GUID");
-}
-
-/// The phase a record needs once its clone's live identity is known,
-/// so the lock's proof can name a clone GUID the record carries.
-fn record_the_live_clones_identity(
-    common_dir: &Path,
-    home_path: &Path,
-    slot: &str,
-    record: &mut BindingRecord,
-    live: Option<(DatasetGuid, u64)>,
-) -> Result<(), String> {
-    let Some((guid, createtxg)) = live else {
-        return Ok(());
-    };
-    if record.clone_guid == Some(guid) {
-        return Ok(());
-    }
-    record.clone_guid = Some(guid);
-    record.clone_createtxg = Some(createtxg);
-    if record.phase == Phase::Snapshotted {
-        record.phase = Phase::Cloned;
-    }
-    let home: std::fs::File = match open_or_create_home(common_dir) {
-        Ok(home) => home,
-        Err(error) => {
-            return Err(format!(
-                "the wrapper's record folder {} cannot be opened ({error})",
-                home_path.display()
-            ));
-        }
-    };
-    return match write_binding(&home, slot, record) {
-        Ok(()) => Ok(()),
-        Err(error) => Err(format!(
-            "the add's record cannot be written with the clone's identity ({error})"
-        )),
-    };
 }
 
 /// What:
@@ -135,20 +100,37 @@ pub(super) fn roll_back_the_unfinished_add(
             }
             Err(reason) => return Err(reason),
         };
+    let live_origin: Option<String> = match live_clone {
+        Some(_present) => device.origin_of(record.clone_dataset.as_str())?,
+        None => None,
+    };
     record_the_live_clones_identity(
         common_dir,
         home_path,
         slot.as_str(),
         &mut record,
         live_clone,
+        live_origin.as_deref(),
     )?;
+    if live_clone.is_some() {
+        the_origin_snapshot_is_the_records(&device, &record)?;
+    }
     let recorded_pair: Option<(DatasetGuid, u64)> =
         match (record.clone_guid, record.clone_createtxg) {
             (Some(guid), Some(txg)) => Some((guid, txg)),
             _pair => None,
         };
     let mut destroy_attempt: u32 = 0;
+    let mut tree_proved: bool = false;
     let clone_guid_for_proof: Option<DatasetGuid> = loop {
+        let mounted_before_cancel: bool = {
+            let found = the_mount_at(slot_path.as_path(), record.clone_dataset.as_str())?;
+            found.is_some()
+        };
+        if mounted_before_cancel && !tree_proved {
+            keep_only_the_fills_tree(home_path, slot.as_str(), &record, slot_path.as_path())?;
+            tree_proved = true;
+        }
         if live_clone.is_some() {
             cancel_a_pending_mount(&device, record.clone_dataset.as_str())?;
         }
@@ -156,6 +138,10 @@ pub(super) fn roll_back_the_unfinished_add(
             let found = the_mount_at(slot_path.as_path(), record.clone_dataset.as_str())?;
             found.is_some()
         };
+        if mounted && !tree_proved {
+            keep_only_the_fills_tree(home_path, slot.as_str(), &record, slot_path.as_path())?;
+            tree_proved = true;
+        }
         if mounted {
             let (answer, _lines) =
                 match unmount_a_recorded_clone(common_dir, slot_path.as_path(), &record, &device) {

@@ -16,6 +16,9 @@
 //!   one field of the record's grammar and the refusal that names it.
 //! - `add_capture_record.rs`:
 //!   the record's bytes in order and its reading.
+//! - `add_fill_tree_store.rs`:
+//!   the digest of the mounted clone's tree while the fill writes it,
+//!   its publication and its reading.
 //! - `add_capture_store.rs`:
 //!   where the capture and the proof marker live,
 //!   and how they are published.
@@ -83,6 +86,9 @@ pub mod add_capture_record_bound;
 
 /// One field of the record's grammar and the refusal that names it.
 pub mod add_capture_record_fields;
+
+/// The fill tree's digest record and its reading.
+pub mod add_fill_tree_store;
 
 /// Where the capture and the proof's marker live.
 pub mod add_capture_store;

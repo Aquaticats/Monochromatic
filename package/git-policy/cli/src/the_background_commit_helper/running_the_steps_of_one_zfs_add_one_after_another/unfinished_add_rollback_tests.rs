@@ -1,0 +1,155 @@
+//! What:
+//!  Host controls of the rollback's identity check under the slot's claim:
+//!  a matching recorded clone is accepted,
+//!  a changed GUID,
+//!  creation transaction group or origin is kept with its records,
+//!  and a snapshotted record adopts a live clone only from its own origin.
+//! Why:
+//!  A name reused by another clone must survive a rollback,
+//!  and the checks need no pool to prove that the recorded identity is never replaced.
+
+use super::{
+    identity_checked_under_the_claim,
+    record_the_live_clones_identity,
+};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::{
+    common_directory_in,
+    publish_under,
+    record_naming,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::read_binding;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use std::path::PathBuf;
+
+/// One recorded clone identity fixture.
+fn the_record(
+    phase: Phase,
+    slot: &std::path::Path,
+    registration: &std::path::Path,
+) -> BindingRecord {
+    return record_naming(
+        phase,
+        slot,
+        registration,
+        Some(b"gitdir: fixture\n".to_vec()),
+    );
+}
+
+/// A matching live clone and its origin are accepted as the record's own.
+#[test]
+fn a_matching_identity_is_accepted() {
+    let root: PathBuf = fixture("rollback-identity-match");
+    let slot: PathBuf = root.join("slot");
+    let record: BindingRecord = the_record(
+        Phase::Cloned,
+        slot.as_path(),
+        root.join("registration").as_path(),
+    );
+    let live: Option<(DatasetGuid, u64)> =
+        Some((record.clone_guid.expect("the fixture GUID"), 121_294));
+    let checked =
+        identity_checked_under_the_claim(&record, live, Some(record.origin_snapshot.as_str()))
+            .expect("the matching clone is the record's own");
+    assert_eq!(checked, live);
+    remove(root.as_path());
+}
+
+/// A live clone whose GUID or creation transaction group differs from the record is kept.
+#[test]
+fn a_changed_guid_or_creation_group_is_kept() {
+    let root: PathBuf = fixture("rollback-identity-changed");
+    let slot: PathBuf = root.join("slot");
+    let record: BindingRecord = the_record(
+        Phase::Cloned,
+        slot.as_path(),
+        root.join("registration").as_path(),
+    );
+    let other: DatasetGuid = DatasetGuid::parse("777").expect("another canonical GUID");
+    let wrong_guid = identity_checked_under_the_claim(
+        &record,
+        Some((other, 121_294)),
+        Some(record.origin_snapshot.as_str()),
+    )
+    .expect_err("another GUID is not this clone");
+    assert!(wrong_guid.contains("GUID 777"), "{wrong_guid}");
+    assert!(wrong_guid.contains("its records stay"), "{wrong_guid}");
+    let wrong_txg = identity_checked_under_the_claim(
+        &record,
+        Some((record.clone_guid.expect("the fixture GUID"), 55)),
+        Some(record.origin_snapshot.as_str()),
+    )
+    .expect_err("another creation group is not this clone");
+    assert!(wrong_txg.contains("transaction group 55"), "{wrong_txg}");
+    let wrong_origin = identity_checked_under_the_claim(
+        &record,
+        Some((record.clone_guid.expect("the fixture GUID"), 121_294)),
+        Some("tank/other@git-worktree-clone-origin-11111111111111111111111111111111"),
+    )
+    .expect_err("another origin is not this snapshot");
+    assert!(wrong_origin.contains("made from"), "{wrong_origin}");
+    remove(root.as_path());
+}
+
+/// A snapshotted record with no identity adopts a live clone only from its own origin.
+#[test]
+fn a_snapshotted_record_adopts_only_its_own_origin() {
+    let root: PathBuf = fixture("rollback-identity-snapshotted");
+    let slot: PathBuf = root.join("slot");
+    let record: BindingRecord = the_record(
+        Phase::Snapshotted,
+        slot.as_path(),
+        root.join("registration").as_path(),
+    );
+    let live: Option<(DatasetGuid, u64)> = Some((
+        DatasetGuid::parse("888").expect("a canonical GUID"),
+        121_294,
+    ));
+    assert_eq!(
+        identity_checked_under_the_claim(&record, live, Some(record.origin_snapshot.as_str()))
+            .expect("the live clone comes from the recorded snapshot"),
+        live
+    );
+    let refused = identity_checked_under_the_claim(&record, live, Some("tank/other@snapshot"))
+        .expect_err("another origin's clone is kept");
+    assert!(refused.contains("made from"), "{refused}");
+    remove(root.as_path());
+}
+
+/// A changed live identity leaves the binding's recorded GUID unchanged on disk.
+#[test]
+fn a_changed_identity_leaves_the_record_unchanged() {
+    let root: PathBuf = fixture("rollback-identity-record");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let slot: PathBuf = root.join(".claude").join("worktrees").join("topic");
+    let registration: PathBuf = common.join("worktrees").join("topic");
+    let record: BindingRecord = the_record(Phase::Cloned, slot.as_path(), registration.as_path());
+    publish_under(common.as_path(), &record, "topic");
+    let other: DatasetGuid = DatasetGuid::parse("999").expect("a canonical GUID");
+    let mut candidate: BindingRecord = record.clone();
+    let refusal = record_the_live_clones_identity(
+        common.as_path(),
+        home_folder(common.as_path()).as_path(),
+        "topic",
+        &mut candidate,
+        Some((other, 121_294)),
+        Some(record.origin_snapshot.as_str()),
+    )
+    .expect_err("a changed GUID refuses");
+    assert!(refusal.contains("GUID 999"), "{refusal}");
+    assert_eq!(
+        candidate.clone_guid, record.clone_guid,
+        "the record in memory keeps its GUID"
+    );
+    let stored: BindingRecord = read_binding(home_folder(common.as_path()).as_path(), "topic")
+        .expect("the stored record reads");
+    assert_eq!(stored.clone_guid, record.clone_guid);
+    assert_eq!(stored.clone_createtxg, record.clone_createtxg);
+    remove(root.as_path());
+}
