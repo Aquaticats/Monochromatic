@@ -34,8 +34,8 @@
     "gcloud": {
       "rewrite": {
         "value": "account",
-        "replace": "(?<first>^.)?(?<middle>.)(?<last>.$)?",
-        "with": "${first}*${last}"
+        "replace": "^(?<first>.)(?<middle>.+)(?<last>.)$",
+        "with": "${first}*(x${len:middle})${last}"
       }
     },
     "git-branch": {

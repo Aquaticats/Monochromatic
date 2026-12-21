@@ -16,7 +16,20 @@
 //! // tests/running_a_prompt_worker.test.ts
 //! ```
 
+mod account_mask_fixtures;
 mod worker_fixtures;
+
+/// Import the shared shipped-account mask expectation.
+/// What:
+/// `expected_mask` builds the mask from an input's characters and ends.
+/// Why:
+/// The worker test asserts the exact masked text the shipped default produces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { expectedMask } from './account_mask_fixtures/mod.ts';
+/// ```
+use crate::account_mask_fixtures::expected_mask;
 
 /// Import the sorted results map.
 /// What:
@@ -501,23 +514,17 @@ fn the_account_reaches_the_results_folder_only_masked() {
         .expect("the gcloud result is present")
         .as_str();
     // What:
-    // The expected mask keeps the account's first and last characters and stars the middle,
+    // The expected mask keeps the account's first and last characters
+    // and writes the hidden count as `(xN)`,
     // matching the shipped default rewrite used by the configuration tests.
     // Why:
     // The test asserts the exact masked text and not only the absence of the raw address.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const chars = [...account];
-    // const masked = chars[0] + '*'.repeat(chars.length - 2) + chars[chars.length - 1];
+    // const masked = expectedMask(account);
     // ```
-    let characters: Vec<char> = account.chars().collect();
-    let masked_account: String = format!(
-        "{}{}{}",
-        characters[0],
-        "*".repeat(characters.len() - 2),
-        characters[characters.len() - 1]
-    );
+    let masked_account: String = expected_mask(account);
     let expected: String = format!("{masked_account} {region}");
     assert_eq!(gcloud_text, expected);
     assert!(
