@@ -800,3 +800,39 @@ and a segment holds one `rewrite`.
 Asked whether a mask that cannot run should shorten the same way,
 the owner answered "N/A";
 that case stays one star per character.
+
+## How the configuration writes the count in the masked account
+
+Research for the owner's question:
+`doc/planning/a-regex-replacement-that-writes-a-match-length-for-the-account-mask.md` (commit `5d7b58c651d`)
+found no regex engine whose replacement template writes a match length;
+only host code does it.
+Asked on 2026-12-21 how the configuration writes `b*(x20)m`,
+with "A length token (Recommended)",
+"A built-in mask setting" and "A list of rewrites" offered,
+the owner chose "A length token (Recommended)".
+The option's text:
+"The template gains ${len:name},
+the number of characters a named group matched.
+The shipped mask:
+replace ^(?<first>.)(?<middle>.+)(?<last>.)$ with ${first}*(x${len:middle})${last};
+an account under three characters keeps today's stars (an email always has three or more).
+Pros:
+one readable rewrite,
+any length,
+stays in the Rust regex engine,
+no language.
+Cons:
+a new construct in the template syntax,
+its parser and docs;
+the len:
+prefix is reserved."
+Asked whether `before-enter`'s templates get the same token,
+the owner chose "Both (Recommended)".
+The option's text:
+"The same ${len:name} token in before-enter's templates,
+built and tested there too.
+Pros:
+one template syntax across both programs.
+Cons:
+a change and a release in a second package."
