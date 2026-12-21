@@ -95,7 +95,7 @@ use toml_edit::DocumentMut;
 /// ```
 mod implicit_members;
 /// Imports the walk of the path dependencies one workspace's manifests name.
-use self::implicit_members::implicit_member_directories;
+use self::implicit_members::implicit_member_directories_checked;
 /// What:
 /// `mod member_paths;` declares the expansion of the member patterns.
 /// Why:
@@ -108,8 +108,11 @@ use self::implicit_members::implicit_member_directories;
 /// import * as memberPaths from './member_paths.ts'
 /// ```
 mod member_paths;
-/// Imports the expansion of the member patterns and the words a reading that passed the cap leaves.
-use self::member_paths::expand;
+/// Imports the expansion of the member patterns and the words a reading that passed the cap or deadline leaves.
+use self::member_paths::{
+    deadline_stopped,
+    expand,
+};
 /// What:
 /// `mod member_pattern;` declares the reader and matcher of one pattern component.
 /// Why:
@@ -184,8 +187,32 @@ pub(super) enum MemberAnswer {
 /// ```ts
 /// export const memberDirectories = (root: string): MemberAnswer => { const manifest = join(root, 'Cargo.toml'); let text: string; try { text = readSmallText(manifest, MANIFEST_BYTES); } catch (error) { return error.code === 'ENOENT' ? { absent: true } : { notRead: { file: manifest, why: String(error) } }; } ... }
 /// ```
+#[cfg(test)]
 pub(super) fn member_directories(root: &Path) -> MemberAnswer {
+    let mut pins: PinScan = PinScan::new();
+    return member_directories_checked(root, &mut pins);
+}
+
+/// What:
+/// `pub(super) fn member_directories_checked(root: &Path, pins: &mut PinScan) -> MemberAnswer` is the member answer with the pass deadline.
+/// Why:
+/// A manifest or pattern walk that passes the deadline stops and marks the pin evidence incomplete.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function memberDirectoriesChecked(root: string, pins: PinScan): MemberAnswer
+/// ```
+pub(super) fn member_directories_checked(
+    root: &Path,
+    pins: &mut PinScan,
+) -> MemberAnswer {
     let manifest: PathBuf = root.join("Cargo.toml");
+    if pins.out_of_time() {
+        return MemberAnswer::NotRead {
+            file: manifest,
+            why: deadline_stopped(),
+        };
+    }
     let text: String = match read_small_text(&manifest, MANIFEST_BYTES) {
         Ok(found) => found,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return MemberAnswer::Absent,
@@ -231,7 +258,7 @@ pub(super) fn member_directories(root: &Path) -> MemberAnswer {
     // const visited = { count: 0 };
     // ```
     let mut visited: usize = 0;
-    let named: Vec<PathBuf> = match expand(root, &patterns, &mut visited) {
+    let named: Vec<PathBuf> = match expand(root, &patterns, &mut visited, pins) {
         Ok(directories) => directories,
         Err(why) => {
             return MemberAnswer::NotRead {
@@ -248,15 +275,16 @@ pub(super) fn member_directories(root: &Path) -> MemberAnswer {
     // ```ts
     // const implicit = implicitMemberDirectories(root, named, visited); if ('stopped' in implicit) return { notRead: { file: manifest, why: implicit.stopped } }; return { directories: [...named, ...implicit].filter(dedupe).sort() };
     // ```
-    let implicit: Vec<PathBuf> = match implicit_member_directories(root, &named, &mut visited) {
-        Ok(directories) => directories,
-        Err(why) => {
-            return MemberAnswer::NotRead {
-                file: manifest,
-                why,
-            };
-        }
-    };
+    let implicit: Vec<PathBuf> =
+        match implicit_member_directories_checked(root, &named, &mut visited, pins) {
+            Ok(directories) => directories,
+            Err(why) => {
+                return MemberAnswer::NotRead {
+                    file: manifest,
+                    why,
+                };
+            }
+        };
     let mut directories: Vec<PathBuf> = named;
     directories.extend(implicit);
     directories.sort();
@@ -331,14 +359,25 @@ pub(crate) fn pins_in_member_directories(
     root: &Path,
     pins: &mut PinScan,
 ) {
-    match member_directories(root) {
+    if pins.out_of_time() {
+        return;
+    }
+    match member_directories_checked(root, pins) {
         MemberAnswer::Absent => {}
         MemberAnswer::NotRead {
             file,
             why,
-        } => pins.result.not_read(&file, &why),
+        } => {
+            if pins.out_of_time() {
+                return;
+            }
+            pins.result.not_read(&file, &why);
+        }
         MemberAnswer::Directories(directories) => {
             for directory in directories {
+                if pins.out_of_time() {
+                    return;
+                }
                 pins_in(&directory, pins);
             }
         }

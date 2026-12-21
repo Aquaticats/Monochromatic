@@ -13,7 +13,7 @@
 /// `HOOK_TEXT_FOR_PWSH` is the hook file's whole text,
 /// copied in while the program is built by `include_str!`.
 /// Why:
-/// `async-prompt init pwsh` prints this text until PowerShell's hook is built.
+/// `async-prompt init pwsh` prints this text for PowerShell's hook.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

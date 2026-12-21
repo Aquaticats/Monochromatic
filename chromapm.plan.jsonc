@@ -839,6 +839,19 @@
         "cargo-ndk-test"
       ]
     },
+    // PowerShell 7 on Linux and macOS runs the PowerShell hook tests (package/async-prompt/cli/tests/pwsh_hook.rs).
+    // The asset glob picks the normal Linux and macOS arm64 archives, not the fxdependent builds; Apple targets
+    // are arm64 only (AGENTS.md rule IMB).
+    "pwsh": {
+      "request": "github:PowerShell/PowerShell@latest",
+      "route": "archive",
+      "bins": [
+        "pwsh"
+      ],
+      "options": {
+        "asset": "powershell-*-*64.tar.gz"
+      }
+    },
     // Installed through `uv tool install slopo==<locked>`: the uvx adapter (and
     // this provider) honor `==` pins, unlike the pipx adapter.
     "pipx:slopo": {

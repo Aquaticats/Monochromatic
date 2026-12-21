@@ -1681,6 +1681,36 @@
       "options": {},
       "artifacts": {}
     },
+    "pwsh": {
+      "request": "github:PowerShell/PowerShell@latest",
+      "version": "7.7.1",
+      "route": "archive",
+      "bins": [
+        "pwsh"
+      ],
+      "env": {},
+      "options": {
+        "asset": "powershell-*-*64.tar.gz"
+      },
+      "artifacts": {
+        "linux-arm64": {
+          "url": "https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/powershell-7.7.1-linux-arm64.tar.gz",
+          "sha256": "e406d329edfec0a7c14b97acfce69c58365a4c709c8b682f1b4f71c0988d8ea1"
+        },
+        "linux-x64": {
+          "url": "https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/powershell-7.7.1-linux-x64.tar.gz",
+          "sha256": "a65a8c81e51dbc4d4f492c737b0a0c635444107748bfb470b04819932dde79eb"
+        },
+        "linux-x64-musl": {
+          "url": "https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/powershell-7.7.1-linux-musl-x64.tar.gz",
+          "sha256": "988e778e989dd1e78dee7e10915392cf1e29041cc11af848ed215064bd5d0126"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/powershell-7.7.1-osx-arm64.tar.gz",
+          "sha256": "3f52dfa9246041c054f5014f43662e0823c25ad4a0e61401c878ad15b7863e27"
+        }
+      }
+    },
     "pipx:slopo": {
       "request": "pipx:slopo@latest",
       "version": "0.9.1",
@@ -1693,5 +1723,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:15d22a1a684ac86b71b55805d3b644552a06f905394cd292ad41376b98dd0223"
+  "digest": "sha256:3dee3987c281d128141ecb35f6d1190cb4a6a8ab4ea79a34401a49aae6c115ca"
 }

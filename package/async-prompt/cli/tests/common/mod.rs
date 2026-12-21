@@ -7,6 +7,10 @@
 //! No test may write under `/tmp`,
 //! and every Git command runs with its own `HOME` and `XDG_RUNTIME_DIR`.
 
+/// Stop the service while the test repository still names it.
+#[path = "../finish_fixture_commit/mod.rs"]
+mod finish_fixture_commit;
+
 /// Import the sorted map.
 /// What:
 /// `BTreeMap` is a map that owns its keys and keeps them sorted.
@@ -204,21 +208,24 @@ impl ScratchFolder {
         working_folder: &Path,
         arguments: &[&str],
     ) -> Output {
-        // `Command::new("git")` finds the plain `git` on `PATH`.
-        let mut command: Command = Command::new("git");
-        command
-            .args(arguments)
-            .current_dir(working_folder)
-            .env("HOME", &self.home)
-            .env("XDG_RUNTIME_DIR", &self.xdg_runtime)
-            .env_remove("DBUS_SESSION_BUS_ADDRESS")
-            .env_remove("GIT_DIR")
-            .env_remove("GIT_WORK_TREE")
-            .env_remove("GIT_COMMON_DIR")
-            .env_remove("GIT_CEILING_DIRECTORIES")
-            .env_remove("GIT_DISCOVERY_ACROSS_FILESYSTEM");
-        // `.output()` waits for the command and collects its output.
-        let output: Output = command.output().expect("run plain git");
+        // Reuse this fixture's environment when asking a commit service to retire.
+        let output: Output = finish_fixture_commit::run(arguments, |words| {
+            // `Command::new("git")` finds the plain `git` on `PATH`.
+            let mut command: Command = Command::new("git");
+            command
+                .args(words)
+                .current_dir(working_folder)
+                .env("HOME", &self.home)
+                .env("XDG_RUNTIME_DIR", &self.xdg_runtime)
+                .env_remove("DBUS_SESSION_BUS_ADDRESS")
+                .env_remove("GIT_DIR")
+                .env_remove("GIT_WORK_TREE")
+                .env_remove("GIT_COMMON_DIR")
+                .env_remove("GIT_CEILING_DIRECTORIES")
+                .env_remove("GIT_DISCOVERY_ACROSS_FILESYSTEM");
+            // `.output()` waits for the command and collects its output.
+            return command.output().expect("run plain git");
+        });
         // A failed fixture command must fail the test with its words.
         assert!(
             output.status.success(),

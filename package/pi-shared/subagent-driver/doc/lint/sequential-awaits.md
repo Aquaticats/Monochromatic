@@ -147,6 +147,12 @@ and the tests use one per wait inside a polling loop.
   and each `--cidfile` is read before the next so a failed read names its own path.
   Both loops have at most a handful of steps,
   bounded by the command's own selectors or its files.
+- The ancestry walk of a podman hand-over (`src/the-run-unit-of-a-hand-over.ts`):
+  each process record names the parent whose record is read next,
+  so the next read waits on the last.
+  The walk finds the run's own unit above a scope the run started,
+  and it stops at a fixed number of ancestors and remembers every process number read,
+  so a damaged process table ends the walk instead of looping.
 
 - The passes of the rebuild on a move of `main`
   (`src/refreshing-the-built-files-while-main-moves.ts`):

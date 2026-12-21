@@ -2,7 +2,7 @@
 //! Holds the hook that PowerShell sources at startup.
 //! Why:
 //! Each shell keeps its hook in a folder of its own,
-//! so a later piece can fill PowerShell's hook without touching another shell's.
+//! so PowerShell's hook stays apart from every other shell's.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

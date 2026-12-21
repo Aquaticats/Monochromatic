@@ -2526,18 +2526,25 @@ A container is not in the run's unit either,
 and its `conmon` runs under the account manager's pause process,
 so stopping the service or its `RuntimeMaxSec` alone left the container running
 (issue 7052).
-The transient service carries `BindsTo=` and `After=` on the unit named to the hand-over,
-so ending that unit stops the service.
+The unit that owns a hand-over is the run's own `pi-*.service` unit,
+found through the process's ancestors when the command runs in a scope the run started,
+because that scope sits in the shared slice as a sibling of the run's unit
+(`src/the-run-unit-of-a-hand-over.ts`).
+The transient service carries `BindsTo=` and `After=` on that run unit,
+so ending the run stops the service.
 A `run` command's service also carries `ExecStop=` and `ExecStopPost=`,
 which run `podman rm --force --time=0 --ignore --filter label=pi-container-service=<service unit>`
 to remove the one container that hand-over labelled
 (`src/container-service-lifecycle.ts`).
+A `create` or `start` command's service carries the binding and no stop removal,
+so the container a `create` made or a `start --attach` left stopped stays for a later `podman cp`.
 The container gets podman's own `--timeout` of the service's bound (`CONTAINER_SERVICE_SECONDS`),
 so it ends within that bound even if the service's `RuntimeMaxSec` kills only the client
 (`podman-run(1)` and `podman-create(1)`).
 The launcher still removes what a run left,
-by the `pi-container-of=` label its containers carry,
-once the unit has ended (`src/containers-of-a-run-that-ended.ts`).
+by the `pi-container-of=` label its containers carry once the run's unit has ended,
+including a container created or left stopped in a scope the run started
+(`src/containers-of-a-run-that-ended.ts`).
 The service carries `KillMode=process`,
 because the manager's default killed the cleanup child,
 `conmon`,
@@ -2550,6 +2557,8 @@ Before it hands a command on,
 it asks the account's own `podman` for its `ps --all --format json` container list through the same manager route,
 and refuses the command when a container the command would reach does not carry this run's label
 `pi-container-of=<the run's unit>`:
+the run's own unit is found through the process's ancestors when the command runs in a scope the run started,
+so every scope of a run sees that run's containers and no other run's.
 
 - `podman system migrate`,
   `podman system reset`,
@@ -2592,10 +2601,17 @@ The guard's stand-in tests are `src/a-podman-command-that-reaches-containers-of-
 they use a stand-in `podman` that prints a container list and writes down what it was asked,
 with a stand-in `systemd-run`,
 so no real podman command and no manager is asked.
+They also write a fixture process tree in which a scope's parent shell is in the run's unit,
+and check that the guard, the create label and the start binding use that run's unit.
 `src/a-podman-hand-over-answers-version-with-no-search-path.unit.test.ts` starts the run's `bin/podman` link with no
 `PATH` and checks that it answers `--version` through the account's podman recorded beside the link,
 both inside a run's unit and outside one,
 and that a record naming the hand-over itself is refused.
+The owning-unit walk is controlled by `src/the-run-unit-of-a-hand-over.unit.test.ts`,
+which feeds fixture process records and checks the run unit above a scope, nested scopes, no run unit above,
+a loop and the bound.
+`src/containers-of-a-run-that-ended.unit.test.ts` hands the cleanup a stand-in run command,
+and checks the run unit label it asks podman for, what it removes and what it reports on each answer.
 The container lifetime control is `src/an-agent-container-ends-when-its-run-ends.unit.test.ts`:
 it starts its own named container through the hand-over,
 ends the unit named to the hand-over,

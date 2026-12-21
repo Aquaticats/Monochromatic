@@ -55,6 +55,12 @@ export {
   systemdCommandWordOf,
 } from './container-service-lifecycle.ts';
 export {
+  CONTAINER_CLEANUP_SECONDS,
+  removeTheContainersOfARun,
+  sayWhatTheEndLeavesAfterTheWait,
+} from './containers-of-a-run-that-ended.ts';
+export { runUnitOfAHandOver, } from './the-run-unit-of-a-hand-over.ts';
+export {
   type ListedContainer,
   containersOfPodmanList,
 } from './podman-lists-its-containers.ts';

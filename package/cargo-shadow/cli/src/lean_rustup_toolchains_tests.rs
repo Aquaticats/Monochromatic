@@ -2545,14 +2545,13 @@ fn pins_cut_by_the_deadline_keep_every_dated_nightly_and_retire_no_tree() {
     .expect("the lock");
     let settings: PathBuf = root.path().join("no-settings.toml");
     let fallback: PathBuf = no_fallback(root.path());
-    let (cut, _): (Pins, Vec<String>) =
-        crate::lean_rustup_toolchains::pins_and_blocked_folders(
-            std::slice::from_ref(&checkout),
-            &settings,
-            None,
-            &fallback,
-            Some(&Deadline::after(Duration::from_secs(0))),
-        );
+    let (cut, _): (Pins, Vec<String>) = crate::lean_rustup_toolchains::pins_and_blocked_folders(
+        std::slice::from_ref(&checkout),
+        &settings,
+        None,
+        &fallback,
+        Some(&Deadline::after(Duration::from_secs(0))),
+    );
     let why: String = cut
         .unread_reason()
         .expect("a deadline cut keeps every dated nightly");
@@ -2577,14 +2576,13 @@ fn pins_cut_by_the_deadline_keep_every_dated_nightly_and_retire_no_tree() {
     );
     assert!(asked.is_empty(), "{asked:?}");
     assert!(kept.exists(), "a deadline cut removed a nightly");
-    let (whole, _): (Pins, Vec<String>) =
-        crate::lean_rustup_toolchains::pins_and_blocked_folders(
-            &[checkout],
-            &settings,
-            None,
-            &fallback,
-            Some(&Deadline::after(Duration::from_secs(60))),
-        );
+    let (whole, _): (Pins, Vec<String>) = crate::lean_rustup_toolchains::pins_and_blocked_folders(
+        &[checkout],
+        &settings,
+        None,
+        &fallback,
+        Some(&Deadline::after(Duration::from_secs(60))),
+    );
     assert_eq!(whole.unread_reason(), None, "{:?}", whole.files_not_read);
     assert!(
         retirement_of(std::slice::from_ref(&keyed_tree), &whole)
@@ -2597,6 +2595,67 @@ fn pins_cut_by_the_deadline_keep_every_dated_nightly_and_retire_no_tree() {
         "{control_verdicts:?}"
     );
     assert_eq!(control_asked, vec![format!("{PINNED_BY_NOTHING}-{TRIPLE}")]);
+}
+
+/// A pin scan whose deadline passes after it read the checkout's lock stops before the later environment record.
+/// The same fixture with no cut reads both and names the environment record's nightly.
+#[test]
+fn a_pin_scan_cut_after_some_reads_does_not_read_the_later_pin_file() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let root = scratch();
+    let checkout: PathBuf = root.path().join("checkout");
+    fs::create_dir_all(checkout.join(".cache")).expect("cache");
+    let lock: PathBuf = checkout.join(TOOLCHAIN_LOCK_NAME);
+    fs::write(&lock, "{").expect("malformed lock");
+    let environment_file: PathBuf = checkout.join(".cache").join(TOOLCHAIN_ENVIRONMENT_NAME);
+    fs::write(
+        &environment_file,
+        format!(
+            "{{\"{}\":\"{FROM_ENVIRONMENT}\"}}",
+            crate::lean_rustup_toolchains::TOOLCHAIN_VARIABLE
+        ),
+    )
+    .expect("environment record");
+    let settings: PathBuf = root.path().join("no-settings.toml");
+    let fallback: PathBuf = no_fallback(root.path());
+    let (whole, _): (Pins, Vec<String>) = crate::lean_rustup_toolchains::pins_and_blocked_folders(
+        std::slice::from_ref(&checkout),
+        &settings,
+        None,
+        &fallback,
+        Some(&Deadline::after(Duration::from_secs(60))),
+    );
+    assert!(
+        whole.names.contains(FROM_ENVIRONMENT),
+        "the control reads the environment record: {:?}",
+        whole.files_not_read
+    );
+    // The first three checks pass: the checkout loop, `pins_in`, and the lock read. The fourth, before the environment record, cuts.
+    super::pins::arm_pin_scan_deadline_after_checks(3);
+    let (cut, _): (Pins, Vec<String>) = crate::lean_rustup_toolchains::pins_and_blocked_folders(
+        std::slice::from_ref(&checkout),
+        &settings,
+        None,
+        &fallback,
+        Some(&Deadline::after(Duration::from_secs(60))),
+    );
+    super::pins::disarm_pin_scan_deadline();
+    let why: String = cut
+        .unread_reason()
+        .expect("a scan cut midway keeps every dated nightly");
+    assert!(why.contains("deadline passed"), "{why}");
+    assert!(
+        cut.files_not_read
+            .iter()
+            .any(|line| return line.contains(&lock.display().to_string())),
+        "the lock read before the cut stays recorded: {:?}",
+        cut.files_not_read
+    );
+    assert!(
+        !cut.names.contains(FROM_ENVIRONMENT),
+        "the environment record after the cut was not read: {:?}",
+        cut.names
+    );
 }
 
 //endregion

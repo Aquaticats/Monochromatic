@@ -269,8 +269,9 @@ const runContained = (notRun) => {
         if (result.error || result.status !== 0) {
           // What: whether the contained test named itself as one this host cannot give its fixture.
           // Why: a container without strace or file modes must count it skipped for the reason, not as a failure (issue 7132).
-          const saidNotRun = [...text(result).matchAll(NOT_RUN_EVERYWHERE)].some((found) => { return found[1] === name; })
-          if (saidNotRun) {
+          const unavailable = [...text(result).matchAll(NOT_RUN_EVERYWHERE)].find((found) => { return found[1] === name; })
+          if (unavailable !== undefined) {
+            console.error(`cargo-shadow tests: container could not run ${name} because ${unavailable[2]}`)
             leftOut += 1
           } else {
             failed += 1

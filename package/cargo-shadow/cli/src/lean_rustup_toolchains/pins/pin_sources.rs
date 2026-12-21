@@ -209,6 +209,9 @@ pub(super) fn pins_in(
     checkout: &Path,
     pins: &mut PinScan,
 ) {
+    if pins.out_of_time() {
+        return;
+    }
     // What: a checkout whose whole folder is not confirmed gone is read before any of its pin files,
     // and the answer keeps every dated nightly.
     // Why: a checkout on a file system that is not mounted answers `NotFound` for its folder and for every pin file in it, so its lock
@@ -264,6 +267,9 @@ pub(super) fn pins_in(
     // ```ts
     // const environmentFile = join(checkout, '.cache', TOOLCHAIN_ENVIRONMENT_NAME);
     // ```
+    if pins.out_of_time() {
+        return;
+    }
     let environment_file: PathBuf = checkout.join(".cache").join(TOOLCHAIN_ENVIRONMENT_NAME);
     match pin_file_text(&environment_file, pins) {
         PinText::Absent => {}
@@ -335,6 +341,9 @@ pub(super) fn pins_in_workspaces_of(
     // ```ts
     // const seen: Set<string> = new Set();
     // ```
+    if pins.out_of_time() {
+        return;
+    }
     let mut seen: HashSet<PathBuf> = HashSet::new();
     // What: `absent_file_system_at(base)` asks whether the base itself, or a folder above it, is a mount point a register or a pass
     // names and no file system is mounted at now, and that is asked before the folder the ledgers live in.
@@ -401,8 +410,17 @@ pub(super) fn pins_in_workspaces_of(
     // for (const toolchain of foldersRead(join(base, KEYED_DIRECTORY), pins)) for (const shard of foldersRead(toolchain, pins)) for (const tree of foldersRead(shard, pins)) ...
     // ```
     for toolchain in folders_read(&base.join(KEYED_DIRECTORY), pins) {
+        if pins.out_of_time() {
+            return;
+        }
         for shard in folders_read(&toolchain, pins) {
+            if pins.out_of_time() {
+                return;
+            }
             for tree in folders_read(&shard, pins) {
+                if pins.out_of_time() {
+                    return;
+                }
                 // What: `read_ledger_answer(tree)` is the workspace root the folder was made for, that no record is there, or that
                 // one is there and could not be read.
                 // Why: the pin files are read where the build ran, which the record is the only evidence of, and a record nothing
@@ -450,7 +468,13 @@ pub(super) fn pins_in_workspaces_of(
                 // pinsIn(root, pins); pinsInMemberDirectories(root, pins); for (const above of ancestorsOf(root).slice(1)) pinsInDirectory(above, pins);
                 // ```
                 pins_in(&root, pins);
+                if pins.out_of_time() {
+                    return;
+                }
                 pins_in_member_directories(&root, pins);
+                if pins.out_of_time() {
+                    return;
+                }
                 pins_in_folders_above(&root, pins);
             }
         }
@@ -472,10 +496,16 @@ fn pins_in_directory(
     directory: &Path,
     pins: &mut PinScan,
 ) {
+    if pins.out_of_time() {
+        return;
+    }
     for (name, form) in [
         ("rust-toolchain", PinForm::Both),
         ("rust-toolchain.toml", PinForm::Toml),
     ] {
+        if pins.out_of_time() {
+            return;
+        }
         let path: PathBuf = directory.join(name);
         let text: String = match pin_file_text(&path, pins) {
             PinText::Absent => continue,
@@ -515,6 +545,9 @@ pub(super) fn pins_of_settings(
     pins: &mut PinScan,
     file: &Path,
 ) {
+    if pins.out_of_time() {
+        return;
+    }
     let Ok(document) = text.parse::<DocumentMut>() else {
         pins.result
             .not_read(file, "it is not the TOML rustup reads its settings as");
@@ -561,6 +594,9 @@ fn folders_read(
     directory: &Path,
     pins: &mut PinScan,
 ) -> Vec<PathBuf> {
+    if pins.out_of_time() {
+        return Vec::new();
+    }
     // What: `directories_read(directory)` answers the subfolders, or the folder and why it could not be listed.
     // Why: only that answer tells a folder that is gone from one this user may not read.
     //
@@ -568,7 +604,11 @@ fn folders_read(
     // ```ts
     // const read = directoriesRead(directory);
     // ```
-    return match directories_read(directory) {
+    let read = directories_read(directory);
+    if pins.out_of_time() {
+        return Vec::new();
+    }
+    return match read {
         Ok(found) => found,
         // What: the folder is named as a file whose contents the pass could not see, and the walk goes on with the folders it could
         // read.
