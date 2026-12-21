@@ -58,6 +58,27 @@ marked `Held`.
 The hold ended with the reboot of 2026-12-19T20:51:57-05:00,
 so an entry marked `Held` is open to work.
 
+## Linux archives for cargo-binstall at 2026-12-21T12:13:20-05:00
+
+Codex filed [issue 7147](https://github.com/Aquaticats/Monochromatic/issues/7147)
+after the December 21 update kept `cargo-binstall` at `1.30.0` in both scopes.
+The [release notes](https://github.com/cargo-bins/cargo-binstall/releases/tag/v1.31.0)
+say the plain GNU archive supports glibc 2.17 and the new variant needs 2.36.
+The upstream install script selects the plain archive.
+The [chooser](../../package/chromapm/cli/src/toolchain/update_github_assets.rs) refuses the tie.
+A single `*-gnu.tgz` pattern would lose the existing musl and Apple arm64 archives.
+
+Codex asked where to express the preference for the plain GNU file.
+No answer is recorded.
+In order of preference,
+
+- allow a list of patterns in both plans for this tool alone,
+  preserving other tools' selection rules at the cost of a new setting,
+- prefer an otherwise identical plain GNU archive for every tool unless explicitly overridden,
+  keeping updates moving but changing the default for other packages,
+- keep refusing the tie,
+  leaving the old version in both locks while the publisher offers both files.
+
 ## Shared Search on UniFFI's JNI backend: questions that wait for their step (written 2026-12-20T11:36:21-05:00)
 
 Nothing waits for these today.
