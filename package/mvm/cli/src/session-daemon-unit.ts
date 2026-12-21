@@ -11,7 +11,7 @@ export const SESSION_DAEMON_UNIT = 'mvm-libvirt-session';
 /**
  Identifies requests worth comparing to the full standard command.
  */
-export const SESSION_DAEMON_UNIT_OPTION = `--unit=${SESSION_DAEMON_UNIT}`;
+export const SESSION_DAEMON_UNIT_OPTION: string = `--unit=${SESSION_DAEMON_UNIT}`;
 
 /**
  Name of the daemon that tool becomes.
