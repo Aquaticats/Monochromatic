@@ -62,6 +62,28 @@ await describe({
       },
     },),
     it({
+      name: 'requires a complete reading and both corroborating answers at the threshold',
+      fn: async () => {
+        const atThreshold = {
+          ...evidence,
+          job_state: { choice: 'owed', probability: ACT_PROBABILITY, },
+          surrounding_report: { choice: 'remaining', probability: ACT_PROBABILITY, },
+          status_source: { choice: 'neither', probability: ACT_PROBABILITY, },
+        } as const;
+        expect(situationAction({ ...stop, verdict: { ...verdict, evidence: atThreshold, }, },).kind,).toBe('block',);
+        const { pending_duty, job_state, status_source, surrounding_report, } = evidence;
+        for (const retained of [
+          { job_state, status_source, surrounding_report, },
+          { pending_duty, status_source, surrounding_report, },
+          { pending_duty, job_state, surrounding_report, },
+          { pending_duty, job_state, status_source, },
+        ]) {
+          const partial = { ...verdict, evidence: retained, };
+          expect(situationAction({ ...stop, verdict: partial, },).kind,).toBe('release',);
+        }
+      },
+    },),
+    it({
       name: 'preserves user decisions, live peers and running jobs',
       fn: async () => {
         expect(situationAction({ ...stop, questionAlreadyAsked: true, },).kind,).toBe('release',);
