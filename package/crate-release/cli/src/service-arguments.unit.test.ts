@@ -219,13 +219,13 @@ await describe({
       name: buildRunViewArguments.name,
       children: [
         it({
-          name: 'reads the creation time, the status, the conclusion and every job of the run as JSON',
+          name: 'reads the workflow, creation time, status, conclusion and every job of the run as JSON',
           fn: async () => {
             expect(buildRunViewArguments({ runId: '123' })).toEqual([
               'run',
               'view',
               '123',
-              '--json=createdAt,status,conclusion,jobs',
+              '--json=createdAt,status,conclusion,jobs,workflowName',
             ]);
           },
         }),

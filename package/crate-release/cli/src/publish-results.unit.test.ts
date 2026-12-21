@@ -43,6 +43,7 @@ const expectedAssets: readonly string[] = ['c-0.4.10-x86_64-unknown-linux-gnu.ta
  The publish run of a complete publish, as its own answer describes it.
  */
 const passedRun: RunOutcome = {
+  workflowName: 'cargo-publish',
   createdAt: '2026-11-11T01:00:30Z',
   status: 'completed',
   conclusion: 'success',
@@ -58,6 +59,7 @@ const passedRun: RunOutcome = {
  The publish run of a publish that failed at the upload, as its own answer describes it.
  */
 const failedRun: RunOutcome = {
+  workflowName: 'cargo-publish',
   createdAt: '2026-11-11T01:00:30Z',
   status: 'completed',
   conclusion: 'failure',

@@ -137,5 +137,6 @@
       "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/42935168319/job/130245161104"
     }
   ],
-  "status": "completed"
+  "status": "completed",
+  "workflowName": "crate-release"
 }

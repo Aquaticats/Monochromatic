@@ -1,9 +1,14 @@
 /**
- Answers of `gh run view --json=createdAt,status,conclusion,jobs` recorded from real runs of this repository, so the
- tests that decide what a run's own answer means read the shapes GitHub really prints instead of a guess.
+ Answers of `gh run view --json=createdAt,status,conclusion,jobs,workflowName` recorded from real runs of this
+ repository, so the tests that decide what a run's own answer means read the shapes GitHub really prints instead of a
+ guess.
 
  Each file is the exact text `gh` printed, prettified; the run it came from is named beside it, with the date of the
- recording, so the fixture can be recorded again when the API's shape changes.
+ recording, so the fixture can be recorded again when the API's shape changes. The workflow name of each fixture was
+ captured on 2026-12-21, after the older runs were no longer readable through the API: `crate-release` from
+ `gh run list --workflow=crate-release.yml --json=workflowName`, `cargo-publish` from
+ `gh run view 50855231753 --json=workflowName`, and `Test Linux` from
+ `gh run view 42952699825 --repo nodejs/node --json=workflowName`.
 
  The two release runs are the pair that showed the defect this package now guards: `42934268993` really failed, at a
  frozen `pnpm install`, and `42935168319` completed with success while a `gh run watch --exit-status` that was following

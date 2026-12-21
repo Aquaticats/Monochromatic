@@ -1689,5 +1689,6 @@
       "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/42935721432/job/130248231910"
     }
   ],
-  "status": "completed"
+  "status": "completed",
+  "workflowName": "cargo-publish"
 }
