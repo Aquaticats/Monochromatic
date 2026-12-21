@@ -292,8 +292,10 @@ function createShadowWriter(logPath: string,): ShadowWriter {
     await withShadowLogLock({
       logPath,
       work: async function appendAndTrim() {
-        // A peer can only add to the set of hits we should skip. When none
-        // of these hits can be new, even an empty record still checks the trim.
+        /**
+         A peer can only add to the set of hits we should skip.
+         When none of these hits can be new, the trim still runs.
+         */
         const hasCandidate = record.hits.some(function unseenHit(hit,) {
           return !seen.has(hitKey({
             hit,
