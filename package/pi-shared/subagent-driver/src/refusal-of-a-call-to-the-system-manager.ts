@@ -14,11 +14,6 @@
  @module
  */
 
-import { isDeepStrictEqual, } from 'node:util';
-import {
-  DAEMON_NAME,
-  startArguments,
-} from '@monochromatic-dev/mvm-cli/ts/session-daemon-unit.ts';
 import {
   callAsWritten,
   isAProgramThatEndsTheMachine,
@@ -35,8 +30,7 @@ import {
   type SystemManagerProgram,
 } from './reading-the-words-of-a-call-to-the-system-manager.ts';
 import {
-  missingRequiredPropertiesIn,
-  refusedForAUnitWithoutProperties,
+  refusalForUnitLimits,
   unitNameWithItsType,
 } from './required-properties-of-a-unit-the-guard-starts.ts';
 
@@ -217,31 +211,15 @@ export function decisionOfACallToTheSystemManager({
   if (reading.scope === 'user') {
     if (program === 'systemd-run') {
       /**
-       The required properties this call does not set.
+       Why this launch cannot run under its proposed limits.
        */
-      const missing = missingRequiredPropertiesIn({ properties: reading.properties, },);
-      /**
-       A shared daemon can serve several clients after the first run exits.
-       Compare every argument with mvm's own command before omitting per-run
-       limits. The user manager and slice checks apply to this call too.
-       */
-      const standardDaemon = (sessionMemoryMax !== undefined)
-        && isDeepStrictEqual(
-          words,
-          startArguments({
-            daemon: [DAEMON_NAME,],
-            memoryMax: sessionMemoryMax,
-          },),
-        );
-      if ((missing.length > 0) && (!standardDaemon)) {
-        return {
-          refused: refusedForAUnitWithoutProperties({
-            program,
-            words,
-            missing,
-          },),
-        };
-      }
+      const refused = refusalForUnitLimits({
+        words,
+        properties: reading.properties,
+        sessionMemoryMax,
+      },);
+      if (refused !== undefined)
+        return { refused, };
     }
     /**
      Whether the call says where the manager puts its unit's own slice, which a `systemctl` call never does and a `systemd-run` does by
