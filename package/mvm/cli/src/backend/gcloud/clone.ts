@@ -46,6 +46,7 @@ import {
 } from './clone-parts.ts';
 import { findGcloudMachine, } from './find-machine.ts';
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
+import { readyLine, } from '../../ready-line.ts';
 import {
   resolveGcloudProject,
   runGcloud,
@@ -355,9 +356,14 @@ export async function gcloudClone({
       `cloning ${source} into ${destination} failed: no provisioning model could create ${fullDestination} in ${sourceMachine.zone}`,
     );
   }
-  rl.info(
-    `VM ${destination} is ready on Google Cloud as ${attempt.machineType} in ${sourceMachine.zone} (cloned from ${source}).`,
-  );
+  rl.info(readyLine({
+    backend: 'gcloud',
+    clonedFrom: source,
+    cloud: 'Google Cloud',
+    machineType: attempt.machineType,
+    name: destination,
+    zone: sourceMachine.zone,
+  },),);
 }
 
 //endregion Clone

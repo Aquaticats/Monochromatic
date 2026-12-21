@@ -28,11 +28,11 @@ import { nameTheGuest, } from './name-the-guest.ts';
 import type { NetworkMode, } from './network-mode.ts';
 import {
   DEFAULT_IMAGE,
-  type OsFamily,
   resolveImage,
 } from './registry.ts';
 import type { CreatedMachine, } from './backend/types.ts';
 import { qemuImg, } from './qemu-img.ts';
+import { readyLine, } from './ready-line.ts';
 import { checkGuestPlacement, } from './session-daemon-placement.ts';
 import {
   defaultScreenOf,
@@ -316,6 +316,7 @@ export async function create({
     osFamily: guest.osFamily,
   },);
   rl.info(readyLine({
+    backend: 'libvirt',
     name,
     osFamily: guest.osFamily,
   },),);
@@ -331,32 +332,11 @@ export async function create({
   };
 }
 
-/**
- The line a finished create prints: how to reach the guest. A ReactOS guest has
- no serial console to attach to, so it is reached with `mvm exec`.
-
- @param name - the machine's name
-
- @param osFamily - the guest's family
-
- @returns the line
-
- @example
- ```ts
- readyLine({ name: 'dev-01', osFamily: 'linux' }); // => 'VM dev-01 is ready. Connect with: mvm shell dev-01'
- ```
- */
-export function readyLine({
-  name,
-  osFamily,
-}: {
-  readonly name: string;
-  readonly osFamily: OsFamily;
-},): string {
-  return (osFamily === 'reactos')
-    ? `VM ${name} is ready. Run a command with: mvm --backend libvirt exec ${name} -- ver`
-    : `VM ${name} is ready. Connect with: mvm shell ${name}`;
-}
+export {
+  readyLine,
+  type ReadyBackendKind,
+  type ReadyLineInput,
+} from './ready-line.ts';
 
 /**
  Ends what a create that failed leaves on this host, and says which command ends

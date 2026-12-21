@@ -19,6 +19,7 @@ import {
   type NetworkMode,
   refuseNetworkNoneOnRentedMachine,
 } from '../../network-mode.ts';
+import { readyLine, } from '../../ready-line.ts';
 import {
   floorsInEffect,
   memoryGiBArgument,
@@ -238,9 +239,11 @@ export async function hetznerCreate(
    */
   const ip = ipv4OrThrow(created.server,);
   await waitForSsh({ ip, },);
-  rl.info(
-    `VM ${name} is ready at ${ip}. Connect with: mvm --backend hetzner shell ${name}`,
-  );
+  rl.info(readyLine({
+    backend: 'hetzner',
+    ip,
+    name,
+  },),);
   return { sizeLine, };
 }
 
@@ -468,9 +471,12 @@ export async function hetznerClone(
    */
   const ip = ipv4OrThrow(created.server,);
   await waitForSsh({ ip, },);
-  rl.info(
-    `VM ${destination} is ready at ${ip} (cloned from ${source}).`,
-  );
+  rl.info(readyLine({
+    backend: 'hetzner',
+    clonedFrom: source,
+    ip,
+    name: destination,
+  },),);
 }
 
 //endregion Clone

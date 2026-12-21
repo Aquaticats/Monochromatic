@@ -10,6 +10,8 @@
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { readyLine, } from '../../ready-line.ts';
+
 import { VM_PREFIX, } from '../../config.ts';
 import {
   type NetworkMode,
@@ -215,9 +217,13 @@ export async function ovhClone({
     rl,
     source: src,
   },);
-  rl.info(
-    `VM ${destination} is ready at ${target.ip} as ${target.user} (cloned from ${source}).`,
-  );
+  rl.info(readyLine({
+    backend: 'ovh',
+    clonedFrom: source,
+    ip: target.ip,
+    name: destination,
+    user: target.user,
+  },),);
 }
 
 //endregion Clone

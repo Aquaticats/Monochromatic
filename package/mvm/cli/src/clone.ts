@@ -17,7 +17,7 @@ import {
   validateName,
   VMS_DIR,
 } from './config.ts';
-import { readyLine, } from './create.ts';
+import { readyLine, } from './ready-line.ts';
 import { domainXml, } from './domain-xml.ts';
 import { guestAllocation, } from './guest-allocation.ts';
 import {
@@ -286,10 +286,12 @@ export async function clone(
     osFamily: guest.osFamily,
   },);
 
-  rl.info(`${readyLine({
+  rl.info(readyLine({
+    backend: 'libvirt',
+    clonedFrom: source,
     name: destination,
     osFamily: guest.osFamily,
-  },)} (cloned from ${source})`,);
+  },),);
   progress.ready = true;
 }
 
