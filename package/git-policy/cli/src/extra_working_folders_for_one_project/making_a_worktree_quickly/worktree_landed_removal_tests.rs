@@ -2559,7 +2559,7 @@ fn a_nested_worktree_added_after_the_registrations_were_read_keeps_the_worktree_
         registered.as_slice(),
         &LinuxOperations,
         &mut Vec::new(),
-        place.current_root,
+        None,
     );
     assert_eq!(
         std::fs::read(changed.as_path()).expect("the changed file is still there"),
@@ -2737,7 +2737,7 @@ fn a_nested_worktree_added_while_the_removal_proves_the_worktree_clean_keeps_the
         registered.as_slice(),
         &stand,
         &mut Vec::new(),
-        place.current_root,
+        None,
     );
     let came_to: String = match &examined {
         Examined::Removed => String::from("removed"),
@@ -2829,7 +2829,7 @@ fn a_push_failure_recorded_after_the_removal_snapshot_reaches_the_person() {
         registered.as_slice(),
         &LinuxOperations,
         &mut Vec::new(),
-        place.current_root,
+        None,
     );
     // The removal is Git's own read of every tracked file of the worktree, so the sweep records it and returns, and the
     //  service's call is where the worktree goes. The snapshot of the records it holds is taken before that record is
@@ -4596,6 +4596,8 @@ fn the_service_keeps_a_worktree_after_the_destination_lost_the_landing() {
         landed.main.as_path(),
         &["reset", "--soft", before.as_str()],
     );
+    // A sweep can retire the shared retry while the service still has its request.
+    super::forget_kept(&landed.common, &landed.worktree);
     let verdicts = let_the_service_finish(&queued, &landed);
     assert!(
         matches!(verdicts.as_slice(), [Verdict::Failed(_)]),

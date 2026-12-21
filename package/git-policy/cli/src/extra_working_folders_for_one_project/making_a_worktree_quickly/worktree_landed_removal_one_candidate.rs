@@ -237,10 +237,21 @@ pub(crate) fn examine_and_remove(
     registered: &[RegisteredWorktree],
     operations: &dyn RemoveOperations,
     past: &mut Vec<String>,
-    source_root: Option<&Path>,
+    landing: Option<&super::worktree_landed_kept_retry::RememberedKept>,
 ) -> Examined {
     let Some(creation) = creation_for_removal(place.common_dir, &one.admin, &one.worktree) else {
         return Examined::Unproven;
+    };
+    // Save the decision before the service can be woken. A service that
+    // finishes immediately may retire the record before the sweep returns.
+    let source_root = match landing {
+        Some(record) => {
+            if let Err(reason) = super::worktree_landed_kept_retry::remember_kept(place.common_dir, record) {
+                return Examined::Kept(reason);
+            }
+            record.source_root.as_deref()
+        }
+        None => place.current_root,
     };
     let inside: Vec<&RegisteredWorktree> = worktrees_inside(one.worktree.as_path(), registered);
     if !inside.is_empty() {
@@ -266,6 +277,13 @@ pub(crate) fn examine_and_remove(
         past,
     ) {
         return Examined::Kept(why);
+    }
+    // Keep the request's own proof with the registration. A later sweep
+    // can retire a retry without cancelling a removal already in flight.
+    if let Some(record) = landing
+        && let Err(reason) = super::worktree_landed_kept_retry::remember_kept(&one.admin, record)
+    {
+        return Examined::Kept(reason);
     }
     // What: queue clones directly, even when a filesystem optimization could remove a tree here.
     // Why: only the service's unforced ZFS path can check the live dataset and the clone's origin.

@@ -290,6 +290,21 @@ pub(crate) fn remove_the_worktree_of(
             "the queued removal belongs to a different worktree creation, so this registration stays",
         ));
     }
+    if let Err(reason) = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::check_queued_landing(
+        &context,
+        &item.git_dir,
+        &target,
+        &registration.admin,
+        &branch,
+    ) {
+        return keep_the_worktree(
+            item,
+            &target,
+            Some(&registration.admin),
+            &reason,
+            &kept.said,
+        );
+    }
     let source: Option<PathBuf> = compared_with_of(registration.admin.as_path());
     let look: SecondLook<'_> = SecondLook {
         context: &context,

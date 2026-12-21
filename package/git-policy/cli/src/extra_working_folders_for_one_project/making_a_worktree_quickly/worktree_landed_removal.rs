@@ -154,7 +154,6 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     RememberedKept,
     forget_kept,
     landing_still_stands,
-    remember_kept,
     remembered_kept,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::{
@@ -368,6 +367,15 @@ fn sweep_selected(
             });
             continue;
         }
+        let candidate = RememberedKept {
+            worktree: one.worktree.clone(),
+            registration: one.admin.clone(),
+            identity: identity_standing_there(one.worktree.as_path(), one.admin.as_path()),
+            branch: branch.clone(),
+            destination: sweep_destination.clone(),
+            tip: tip.to_owned(),
+            source_root: place.current_root.map(Path::to_path_buf),
+        };
         let mut past: Vec<String> = Vec::new();
         let examined: Examined = examine_and_remove(
             place,
@@ -376,16 +384,13 @@ fn sweep_selected(
             registered.as_slice(),
             &LinuxOperations,
             &mut past,
-            place.current_root,
+            Some(&candidate),
         );
         record_examined(
             place,
             one,
             OutcomeOfOne {
                 branch: branch.as_str(),
-                destination: sweep_destination.as_str(),
-                tip,
-                source_root: place.current_root,
                 examined,
                 past,
             },
@@ -407,26 +412,18 @@ fn sweep_selected(
 
 /// What:
 ///  What one examined worktree came to,
-///  with the branch,
-///  landed tip,
-///  source worktree and past programs its outcome needs.
+///  with the branch and past programs its outcome needs.
 /// Why:
 ///  The current candidate and a remembered one record the same facts,
 ///  and one value keeps the booking function within a readable parameter count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OutcomeOfOne = { branch: string; tip?: string; sourceRoot?: string; examined: Examined; past: string[] };
+/// type OutcomeOfOne = { branch: string; examined: Examined; past: string[] };
 /// ```
 struct OutcomeOfOne<'a> {
     /// The branch the worktree held.
     branch: &'a str,
-    /// Reuse the first landing's destination on later sweeps.
-    destination: &'a str,
-    /// The commit the merge landed on that branch.
-    tip: &'a str,
-    /// The worktree the ignored files were compared with.
-    source_root: Option<&'a Path>,
     /// What the examination came to.
     examined: Examined,
     /// The programs its process proof went past.
@@ -453,9 +450,6 @@ fn record_examined(
 ) {
     let OutcomeOfOne {
         branch,
-        destination,
-        tip,
-        source_root,
         examined,
         past,
     } = outcome;
@@ -495,7 +489,6 @@ fn record_examined(
             });
         }
         Examined::Refused(report) => {
-            remember_outcome(place, one, branch, destination, tip, source_root);
             sweep.refused.push(KeptWorktree {
                 worktree: one.worktree.clone(),
                 branch: branch.to_owned(),
@@ -503,7 +496,6 @@ fn record_examined(
             });
         }
         Examined::Handed(record) => {
-            remember_outcome(place, one, branch, destination, tip, source_root);
             sweep.handed_over.push(HandedOverWorktree {
                 worktree: one.worktree.clone(),
                 branch: branch.to_owned(),
@@ -512,7 +504,6 @@ fn record_examined(
             });
         }
         Examined::Kept(why) => {
-            remember_outcome(place, one, branch, destination, tip, source_root);
             sweep.kept.push(KeptWorktree {
                 worktree: one.worktree.clone(),
                 branch: branch.to_owned(),
@@ -527,46 +518,6 @@ fn record_examined(
             });
         }
         Examined::Held => sweep.held += 1,
-    }
-}
-
-/// What:
-///  Write the retry record of one kept worktree,
-///  or log why it could not be written.
-/// Why:
-///  The record is what a later sweep reads,
-///  and a write that fails costs only that retry and must not fail the merge whose sweep it was.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await rememberOutcome(place, registration, branch, tip, sourceRoot)
-/// ```
-fn remember_outcome(
-    place: &LandedPlace<'_>,
-    one: &RegisteredWorktree,
-    branch: &str,
-    destination: &str,
-    tip: &str,
-    source_root: Option<&Path>,
-) {
-    let record: RememberedKept = RememberedKept {
-        worktree: one.worktree.clone(),
-        registration: one.admin.clone(),
-        identity: identity_standing_there(one.worktree.as_path(), one.admin.as_path()),
-        branch: branch.to_owned(),
-        destination: destination.to_owned(),
-        tip: tip.to_owned(),
-        source_root: source_root.map(Path::to_path_buf),
-    };
-    if let Err(reason) = remember_kept(place.common_dir, &record) {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
-            "worktreeLandedRemoval",
-            format!(
-                "the retry record of the kept worktree {} was not written: {reason}",
-                one.worktree.display()
-            )
-            .as_str(),
-        );
     }
 }
 
@@ -740,16 +691,13 @@ fn retry_remembered(
             registered,
             &LinuxOperations,
             &mut past,
-            remembered.source_root.as_deref(),
+            Some(remembered),
         );
         record_examined(
             place,
             one,
             OutcomeOfOne {
                 branch: remembered.branch.as_str(),
-                destination: remembered.destination.as_str(),
-                tip: remembered.tip.as_str(),
-                source_root: remembered.source_root.as_deref(),
                 examined,
                 past,
             },

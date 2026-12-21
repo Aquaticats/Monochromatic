@@ -479,6 +479,62 @@ pub(crate) fn remember_kept(
 }
 
 /// What:
+///  Check the landing again after a removal has waited for the service.
+/// Why:
+///  The shared retry list can change while the request waits. The service
+///  reads the proof kept with this registration even after a later sweep
+///  retired the shared retry. Older and explicit requests have no landing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (queuedLanding) await requireUnchangedTipOnDestination(queuedLanding)
+/// ```
+/// # Errors
+///
+/// A broken record, a changed registration or a merge that no longer stands.
+pub(crate) fn check_queued_landing(
+    context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+    common_dir: &Path,
+    target: &Path,
+    registration: &Path,
+    branch: &str,
+) -> Result<(), String> {
+    let path = kept_retry_directory(registration).join(record_name(target));
+    let text = match read_plain_text(&path) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => {
+            return Err(format!(
+                "the queued landing at {} cannot be read ({error})",
+                path.display()
+            ));
+        }
+    };
+    let record = decode(&path, &text)?;
+    let standing = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(
+        target,
+        registration,
+    );
+    if record.worktree != target
+        || record.registration != registration
+        || record.identity != standing
+        || record.branch != branch
+    {
+        return Err(format!(
+            "the queued landing no longer matches the worktree, registration or branch at {}",
+            target.display()
+        ));
+    }
+    if !landing_still_stands(context, common_dir, &record)? {
+        return Err(format!(
+            "the branch {branch} no longer has the same tip merged into {}, so the worktree stays",
+            record.destination
+        ));
+    }
+    return Ok(());
+}
+
+/// What:
 ///  The records of the landed worktrees earlier sweeps kept,
 ///  in the order their file names sort.
 /// Why:
