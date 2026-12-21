@@ -173,15 +173,6 @@ export type PnprDroppedCommandAcceptance = {
  Object.keys(PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS);
  ```
  */
-export const PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS: Readonly<Record<string, PnprDroppedCommandAcceptance>> = {
-  // Issue 4793 and issue 6655: mvm's workspace shim must run the TypeScript source beside it.
-  '@monochromatic-dev/mvm-cli': {
-    commands: [
-      'mvm',
-      'mvm-scan-a-branch',
-    ],
-    reason: 'the manifest commands deliberately run the TypeScript source beside them for workspace shims (issue 6655), and a published mvm would need a built copy and a check of another kind; see package/mvm/cli/doc/what-the-mvm-command-runs.md',
-  },
-};
+export const PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS: Readonly<Record<string, PnprDroppedCommandAcceptance>> = {};
 
 //endregion Fixed facts of the generated pnpr server config

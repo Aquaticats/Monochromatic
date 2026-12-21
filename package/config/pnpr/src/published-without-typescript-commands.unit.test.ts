@@ -37,23 +37,25 @@ import {
  */
 const REPOSITORY_ROOT = resolve(import.meta.dirname, '../../../..',);
 
-/**
- The only recorded package published without its TypeScript-source commands.
- */
+/** Package that needs a source command in the checkout and a built one in the registry. */
 const MVM_PACKAGE_NAME = '@monochromatic-dev/mvm-cli';
 
-/**
- The commands the record accepts losing from `mvm-cli`.
- */
-const MVM_COMMANDS = [
-  'mvm',
-  'mvm-scan-a-branch',
+/** Disposable exception scoped to the test's sandbox. */
+const FIXTURE_NAME = '@scope/source-only';
+
+/** Both commands must be named by the record and the publisher's warning. */
+const FIXTURE_COMMANDS = [
+  'fixture',
+  'fixture-report',
 ] as const;
 
-/**
- Reason document the record points at.
- */
-const MVM_REASON_DOCUMENT = 'package/mvm/cli/doc/what-the-mvm-command-runs.md';
+/** Install a reviewed exception for one test without exempting a real package. */
+function recordFixture({ sinon, }: TestContext,): void {
+  sinon.define(PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS, FIXTURE_NAME, {
+    commands: FIXTURE_COMMANDS,
+    reason: 'Exercise publication with commands available only in a checkout.',
+  },);
+}
 
 /**
  Name of the reviewed record in generated-config-settings.ts.
@@ -200,13 +202,18 @@ await describe({
     //region Record entry
 
     it({
-      name: 'records mvm-cli with its two commands and a reason pointing to its doc',
+      name: 'ships mvm as a single built command and refuses to strip its checkout command',
       fn: async () => {
-        expect(Object.keys(PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS,),).toEqual([MVM_PACKAGE_NAME,],);
-        const entry = PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS[MVM_PACKAGE_NAME];
-        expect(entry?.commands,).toEqual([...MVM_COMMANDS,],);
-        expect(entry?.reason,).toContain(MVM_REASON_DOCUMENT,);
-        await readFile(join(REPOSITORY_ROOT, MVM_REASON_DOCUMENT,), 'utf8',);
+        const manifest: unknown = JSON.parse(
+          await readFile(join(REPOSITORY_ROOT, 'package/mvm/cli/package.json',), 'utf8',),
+        );
+        if (!isJsonRecord(manifest,))
+          throw new Error('Expected the mvm package manifest to be an object',);
+        expect(manifest.name,).toBe(MVM_PACKAGE_NAME,);
+        expect(manifest.bin,).toEqual({ mvm: 'src/cli.ts', },);
+        expect(caughtFromRewrite(manifest,),).toBeInstanceOf(PnprTypeScriptBinError,);
+        const prepared = prepareManifestForPnpr(packedManifestOf(manifest,),);
+        expect(prepared.bin,).toEqual({ mvm: 'dist/final/node/cli.published.mjs', },);
       },
     },),
 
@@ -217,21 +224,23 @@ await describe({
     it({
       name: 'publishes a recorded package without bin and prints every command it goes without',
       timeout: CONSOLE_WRITE_TIMEOUT_MS,
-      fn: async ({ sinon, }: TestContext,) => {
+      fn: async (context: TestContext,) => {
+        recordFixture(context,);
+        const { sinon, } = context;
         const written = Promise.withResolvers<void>();
         const lines: string[] = [];
         sinon.stub(console, 'warn',)
           .callsFake(function captureWarning(text: unknown,): void {
             const line = String(text,);
             lines.push(line,);
-            if (line.includes(`${MVM_COMMANDS[1]} (src/scan-a-branch.ts)`,))
+            if (line.includes(`${FIXTURE_COMMANDS[1]} (src/report.ts)`,))
               written.resolve();
           },);
         const prepared = prepareManifestForPnpr({
-          name: MVM_PACKAGE_NAME,
+          name: FIXTURE_NAME,
           bin: {
-            [MVM_COMMANDS[0]]: 'src/cli.ts',
-            [MVM_COMMANDS[1]]: 'src/scan-a-branch.ts',
+            [FIXTURE_COMMANDS[0]]: 'src/cli.ts',
+            [FIXTURE_COMMANDS[1]]: 'src/report.ts',
           },
         },);
         expect(Object.hasOwn(prepared, 'bin',),).toBe(false,);
@@ -242,26 +251,27 @@ await describe({
           },),
         ).toBe('settled',);
         const captured = lines.join('\n',);
-        expect(captured,).toContain(`${MVM_COMMANDS[0]} (src/cli.ts)`,);
-        expect(captured,).toContain(`${MVM_COMMANDS[1]} (src/scan-a-branch.ts)`,);
+        expect(captured,).toContain(`${FIXTURE_COMMANDS[0]} (src/cli.ts)`,);
+        expect(captured,).toContain(`${FIXTURE_COMMANDS[1]} (src/report.ts)`,);
         expect(captured,).toContain(RECORD_NAME,);
       },
     },),
     it({
       name: 'refuses a recorded package that drops a command the record does not name',
-      fn: async () => {
+      fn: async (context: TestContext,) => {
+        recordFixture(context,);
         const caught = caughtFromRewrite({
-          name: MVM_PACKAGE_NAME,
+          name: FIXTURE_NAME,
           bin: {
-            [MVM_COMMANDS[0]]: 'src/cli.ts',
-            [MVM_COMMANDS[1]]: 'src/scan-a-branch.ts',
-            'mvm-extra': 'src/extra.ts',
+            [FIXTURE_COMMANDS[0]]: 'src/cli.ts',
+            [FIXTURE_COMMANDS[1]]: 'src/report.ts',
+            'fixture-extra': 'src/extra.ts',
           },
         },);
         expect(caught,).toBeInstanceOf(PnprTypeScriptBinError,);
         const { message, } = caught as PnprTypeScriptBinError;
-        expect(message,).toContain(MVM_PACKAGE_NAME,);
-        expect(message,).toContain('mvm-extra (src/extra.ts)',);
+        expect(message,).toContain(FIXTURE_NAME,);
+        expect(message,).toContain('fixture-extra (src/extra.ts)',);
       },
     },),
     it({
@@ -317,8 +327,7 @@ await describe({
     },),
     it({
       name: 'publishes every configured package with no refusal, dropping only recorded commands',
-      timeout: CONSOLE_WRITE_TIMEOUT_MS,
-      fn: async ({ sinon, }: TestContext,) => {
+      fn: async () => {
         const { publishedNames, } = await renderPnprConfigForWorkspace({ rootDir: REPOSITORY_ROOT, },);
         const workspaceEntries = await readWorkspaceEntries({ rootDir: REPOSITORY_ROOT, },);
         const entriesByName = new Map(workspaceEntries.map(function toPair(entry,) {
@@ -327,12 +336,7 @@ await describe({
             entry,
           ] as const;
         },),);
-        const warning = Promise.withResolvers<void>();
-        sinon.stub(console, 'warn',)
-          .callsFake(function captureWarning(text: unknown,): void {
-            if (String(text,).includes(`${MVM_COMMANDS[0]} (src/cli.ts)`,))
-              warning.resolve();
-          },);
+        expect([...publishedNames,],).toContain(MVM_PACKAGE_NAME,);
         const refused: string[] = [];
         for (const name of publishedNames) {
           const entry = entriesByName.get(name,);
@@ -348,12 +352,6 @@ await describe({
           }
         }
         expect(refused,).toEqual([],);
-        expect(
-          await settleWithin({
-            promise: warning.promise,
-            ms: CONSOLE_WRITE_TIMEOUT_MS,
-          },),
-        ).toBe('settled',);
       },
     },),
 
