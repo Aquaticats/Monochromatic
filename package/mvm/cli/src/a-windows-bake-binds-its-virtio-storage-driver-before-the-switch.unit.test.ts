@@ -44,6 +44,14 @@ process.env.XDG_CACHE_HOME = join(
   'cache',
 );
 
+// Set HOME before the harness loads mvm and its process-wide paths.
+const { templateSession, } = await import('./fixture.cli-harness.ts');
+
+/**
+ The template definitions and boots must use the same private session as other bake tests.
+ */
+await using _session = await templateSession(home,);
+
 /**
  Stand-in `virsh` this package ships for its tests.
  */
