@@ -47,17 +47,17 @@ type Exchange = {
  */
 export function createMonitorReply(): MonitorReply {
   /**
-   True from the point at which user work might have started.
+   Approval becomes permanent as soon as work might have started.
+   Only a complete report adds a child status or a memory diagnostic.
    */
-  let started = false;
-  /**
-   Empty until the monitor supplies affirmative memory evidence.
-   */
-  let message = '';
-  /**
-   Set by the monitor when the requested command exited normally.
-   */
-  let result: { readonly code?: number; } = {};
+  const state: {
+    started: boolean;
+    message: string;
+    code?: number;
+  } = {
+    started: false,
+    message: '',
+  };
 
   /**
    Whether the launcher must preserve the result and never retry.
@@ -65,7 +65,7 @@ export function createMonitorReply(): MonitorReply {
    @returns whether the controller sent permission to start
    */
   function approved(): boolean {
-    return started;
+    return state.started;
   }
 
   /**
@@ -74,7 +74,7 @@ export function createMonitorReply(): MonitorReply {
    @returns diagnostic supported by observed counters
    */
   function diagnostic(): string {
-    return message;
+    return state.message;
   }
 
   /**
@@ -85,7 +85,7 @@ export function createMonitorReply(): MonitorReply {
    @returns status seen by the shell
    */
   function status(otherwise: number,): number {
-    return result.code ?? otherwise;
+    return state.code ?? otherwise;
   }
 
   /**
@@ -110,20 +110,20 @@ export function createMonitorReply(): MonitorReply {
       || (extra !== undefined)) return;
     if ((exit !== '-') && Number.isInteger(Number(exit,),)
       && (signal === '-'))
-      result = { code: Number(exit,), };
+      state.code = Number(exit,);
     if ((exit === '-') && (Number(signal,) > 0)) {
       /**
        Bash represents a signal as 128 plus its number.
        */
       const SIGNAL_EXIT_OFFSET = 128;
-      result = { code: SIGNAL_EXIT_OFFSET + Number(signal,), };
+      state.code = SIGNAL_EXIT_OFFSET + Number(signal,);
     }
     if ((Number(kills,) > 0) && (Number(oom,) > 0)) {
       /**
        Fixed limit that applied when the kernel reported the kill.
        */
       const { profile, } = launch.invocation;
-      message = `The Pi ${profile} scope recorded an out-of-memory kill with MemoryMax=${PROFILES[profile]
+      state.message = `The Pi ${profile} scope recorded an out-of-memory kill with MemoryMax=${PROFILES[profile]
         .maxGiB} GiB. Reduce the memory needed by the command. The counters cannot identify which process was killed.`;
     }
   }
@@ -172,10 +172,10 @@ export function createMonitorReply(): MonitorReply {
           .profile,
       },);
     signal.throwIfAborted();
-    if (started || socket.destroyed)
+    if (state.started || socket.destroyed)
       throw new ResourceSetupError(`The monitor connection for ${launch.unit} cannot start a command.`,);
     // No asynchronous operation may intervene between this decision and the write.
-    started = true;
+    state.started = true;
     socket.write(`start ${launch.nonce}\n`,);
     /**
      Missing evidence leaves the systemd exit status authoritative.
