@@ -600,7 +600,21 @@ impl SharedSearchIndex {
         generation: u64,
         paths: Vec<String>,
     ) -> bool {
-        return self.parts.replace_library(generation, &paths);
+        // What: Hold one owned snapshot until publication compares its identity again.
+        // Why: A delayed Android caller can enter JNI after a caller with a newer number.
+        //      Rolling back the index would leave no matching URI table in SearchService.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const read = this.parts.snapshot.load();
+        // if (generation <= read.generation) return false;
+        // return this.parts.replaceLibraryFromSnapshot(read, generation, paths);
+        // ```
+        let read = self.parts.snapshot.load_full();
+        if generation <= read.generation {
+            return false;
+        }
+        return self.parts.replace_library_from_snapshot(&read, generation, &paths);
     }
 
     /// What:

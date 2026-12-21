@@ -395,7 +395,7 @@ impl SearchIndexParts {
     /// Why:
     /// a search meanwhile sees the old library whole or the new one whole,
     /// never a mixture and never an empty one;
-    /// a delayed writer must also be refused if its number was issued before a newer library went live.
+    /// losing a race with another writer refuses the replacement and leaves the library as it was.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -408,20 +408,29 @@ impl SearchIndexParts {
     ) -> bool {
         // Read one snapshot before building so the publication compares with it.
         let read: Arc<IndexSnapshot> = Arc::clone(&*self.snapshot.load());
-        // What: Compare the proposed generation with the snapshot used in the final atomic swap.
-        // Why: Android keeps the newest URI table. Rolling back the index would leave no matching table.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (generation <= read.generation) return false;
-        // ```
-        if generation <= read.generation {
-            return false;
-        }
+        return self.replace_library_from_snapshot(&read, generation, paths);
+    }
+
+    /// What:
+    /// `read` borrows the original snapshot that the caller selected before building the replacement.
+    /// Why:
+    /// Kotlin can check its increasing library number against the exact snapshot the swap will compare.
+    /// Other callers use generation numbers as identifiers without imposing an order.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return this.publishSnapshot(read, prepareReplaceLibrary(generation, paths));
+    /// ```
+    pub(crate) fn replace_library_from_snapshot<S: AsRef<str>>(
+        &self,
+        read: &Arc<IndexSnapshot>,
+        generation: u64,
+        paths: &[S],
+    ) -> bool {
         // Build the new library beside the old one before touching the published pointer.
         let next: IndexSnapshot = prepare_replace_library(generation, paths);
         // Publish only if the pointer still names the snapshot read.
-        return self.publish_snapshot(&read, next);
+        return self.publish_snapshot(read, next);
     }
 
     /// What:
