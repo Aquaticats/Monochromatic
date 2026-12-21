@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- `start-batches-in-turn-and-say-which-rounds-did-not-start`: starts each batch list it is given, one after another, waiting until no
- worktree add is in flight and the rounds going leave room for the whole batch, then says which of its rounds did not start. See
- `README.md` for the options.
+ `start-batches-in-turn-and-say-which-rounds-did-not-start`: starts each batch list it is given, one after another, waiting for at
+ most `--wait-deadline-seconds` until no worktree add is in flight and the rounds going leave room for the whole batch, then says
+ which of its rounds did not start. A wait that reaches its deadline refuses to start the batch and ends `1`. See `README.md` for
+ the options.
 
  A round has started when its unit is active or it has one more run folder than it had before the start; a start that failed leaves
  `<name>-start-failure.log`, and one written after this start began counts as this start's. The batch's unit is started by this
@@ -72,7 +73,8 @@ export const MOST_ROUNDS_AT_ONCE = 64;
  How long the wait for room before a start may take, in seconds.
 
  The session's script waited with no bound but its unit's own deadline; a command that waits for ever never answers, so this one
- names its own. A day is the longest a batch's own unit may last, which is what bounds the wait the script relied on.
+ names its own. A day is the longest a batch's own unit may last, which is what bounds the wait the script relied on. A wait that
+ reaches it refuses to start the batch and ends the command with status 1, so a caller keeps the batch's file for the next pass.
  */
 export const WAIT_DEADLINE_SECONDS = 86_400;
 
@@ -350,6 +352,7 @@ for (const {
     batchFile,
     rounds,
     mostRoundsAtOnce,
+    waitDeadlineMilliseconds: waitDeadlineSeconds * MILLISECONDS_PER_SECOND,
     addsInFlight: async function addsInFlight() {
       /**
        What `ps` printed.
@@ -417,9 +420,10 @@ for (const {
     process.stdout
       .write(`${line}\n`,);
   }
-  // A batch whose unit is not up started nothing, and a caller reads that from this status: the pass that starts held batches keeps
-  // such a batch's file where it is and names it as not started, and it moves one whose unit stands. A batch whose rounds have not
-  // appeared yet is no such batch: its unit is up, and its retries live inside it.
+  // A batch whose unit is not up, or whose wait for room reached its deadline before any start, started nothing, and a caller reads
+  // that from this status: the pass that starts held batches keeps such a batch's file where it is and names it as not started,
+  // and it moves one whose unit stands. A batch whose rounds have not appeared yet is no such batch: its unit is up, and its
+  // retries live inside it.
   if (!ending.started) {
     process.exitCode = 1;
   }
