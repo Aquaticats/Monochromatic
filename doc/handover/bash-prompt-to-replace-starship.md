@@ -1,6 +1,6 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T18:04:00-05:00.
+State on 2026-12-20T19:13:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
@@ -105,61 +105,72 @@ not in OdyTTY.
 ## Runs still going
 
 Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
-A piece runs in a worktree under `.claude/worktrees/`;
-when one ends:
-read its report,
-merge `main` into its branch (`src/lib.rs` meets every other piece's module line),
-run its lint,
-clippy and tests,
-merge,
-and remove its worktree from the main checkout.
 
-- `pi-build-async-prompt-layout-2` in `async-prompt-cli-layout-of-the-lines`.
-- `pi-build-async-prompt-fast-1` in `async-prompt-cli-segments-known-at-once`.
-- `pi-build-async-prompt-gcloud-1` in `async-prompt-cli-google-cloud-account-and-region`.
-- The configuration piece is built and checked in `async-prompt-cli-config`;
-  its run regenerated `Cargo.lock` with `/usr/bin/cargo`,
-  around the repository's `cargo-shadow`,
-  which then refused `libc` 0.2.192 as younger than a day.
-  A job (`~/temp/agent/starship-prompt-cost-in-monochromatic-2026-12-20/merge-piece-config.sh`) waits until 2026-12-21T00:53:00Z,
-  checks the lock through the shadow against `main`,
-  and merges only if it passes.
 - `pi-validate-vt100-for-reading-a-shells-screen-in-tests-1`,
   `pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-1` and `pi-validate-alacritty-terminal-for-reading-a-shells-screen-in-tests-1` validate the three finalists for reading a shell's screen in tests,
   one each;
   no program the tests drive emits the sequences `vt100` lacks
   (`doc/audit/which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md`).
+  When all three end:
+  score them with frozen criteria and sensitivity as the `choosing-technology` skill says,
+  then put the ranking to the owner.
+- `pi-file-enforcer-no-op-write-answers-fast-1` in `.claude/worktrees/file-enforcer-a-no-op-write-answers-fast`
+  finds why `file-enforcer write --outputs local` waited 23.2 s on its server's socket with nothing to write,
+  and fixes it in `file-enforcer`.
+  That wait is what made the CPU watcher end the session-start hook;
+  the hook now claims its own deadline
+  (`package/claude-code-plugin/session-start-housekeeping/README.md`,
+  "The CPU watcher's claim"),
+  so the run only makes the hook's warning about stale local files rarer.
 
-Merged:
+Merged into `main`:
 the package,
-the state files and the text made safe for each shell.
+the state files,
+the text made safe for each shell
+(bash text reaches `PS1` through a variable),
+the configuration (`libc` locked at 0.2.191,
+the owner's choice over waiting),
+the segments known at once,
+the Google Cloud account and region
+(its test helpers live in `tests/google_cloud_fixtures/`,
+apart from the fast piece's `tests/common/`),
+and the layout.
+Step 2 of the build order is done.
 
 ## Worktrees the Git wrapper could not remove
 
 - `async-prompt-cli-the-package-and-its-version`:
   its branch is merged;
   system services' mount namespaces hold its clone mounted
-  (`systemd-userdbd`,
-  `systemd-udevd`,
-  `systemd-resolved`,
-  `systemd-timesyncd`).
+  (issue 7135).
+- `async-prompt-cli-segments-known-at-once`,
+  `async-prompt-cli-google-cloud-account-and-region` and `async-prompt-cli-layout-of-the-lines`:
+  their branches are merged;
+  the first was held by other mount namespaces,
+  the other two by processes with files open in them just after their builds.
+  A retry runs two minutes after 2026-12-20T19:12-05:00 and writes
+  `~/temp/agent/starship-prompt-cost-in-monochromatic-2026-12-20/keep/retry-remove-async-prompt-worktrees.txt`.
 - `async-prompt-cli-layout`:
-  the add failed twice because the clone's copied index could not be read (`TooLarge`),
+  the add failed twice because the clone's copied index could not be read (`TooLarge`,
+  issue 7134),
   and the slot holds a copy of the main checkout as it stood,
   including an older copy of another session's draft,
   so it is kept rather than removed with `--force`.
   Its branch `feat/async-prompt-cli-layout` has no commit of its own.
 
-
 ## Next
 
-- With the package merged,
-  start the pieces of step 2 of the design's section `How it is built`,
-  each in its own worktree.
-- With the three vets read,
-  put the choice of library to the owner.
-
-## Not started
-
-- No design of the program exists yet,
-  and nothing was run in OdyTTY.
+- Piece 3 of the design's section `How it is built`,
+  the worker,
+  on Linux,
+  split into one task per agent:
+  the `git status` call and its parser,
+  tool versions from entries and from code,
+  and the results folder first,
+  then the worker process that runs them,
+  then painting the reserved rows for bash and PowerShell on Linux.
+- Before piece 3 on Windows:
+  choose who makes the job object,
+  the PowerShell hook or the program through a Windows library.
+- When the three finalist validations end:
+  score them and put the choice of library to the owner.
