@@ -8,9 +8,9 @@ import {
   describe,
   expect,
   it,
-} from '@monochromatic-dev/test-harness-core';
+} from '@monochromatic-dev/test-harness-core/ts';
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { caughtValueText, } from '../dist/final/neutral/index.mjs';
 
 await describe({
   name: caughtValueText.name,
@@ -55,6 +55,12 @@ await describe({
         };
         expect(caughtValueText(thrownValue,),).toBe('provider details',);
         expect(conversionCount,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'propagates conversion failure for an object without a prototype',
+      fn: async () => {
+        expect(() => caughtValueText({ __proto__: null, },),).toThrow(TypeError,);
       },
     },),
     it({

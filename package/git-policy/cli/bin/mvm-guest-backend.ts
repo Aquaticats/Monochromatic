@@ -143,7 +143,10 @@ const SHARED_FOLDER = '/mnt/shared';
 /**
  What a guest of this package needs from a machine: a kernel of its own and its kernel modules, which only a virtual machine gives a package's kernel-facing tests.
  */
-const GUEST_VM_NEED_WORDS: readonly string[] = ['--needs-vm', 'kernel-modules',];
+const GUEST_VM_NEED_WORDS: readonly string[] = [
+  '--needs-vm',
+  'kernel-modules',
+];
 
 /**
  What runs a guest command as root on a backend reached over SSH as the image's own account.

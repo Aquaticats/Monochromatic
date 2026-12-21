@@ -104,7 +104,7 @@ and for tools that read tsconfig to locate declarations.
 `composite: true` is inherited from the base,
 but no package in this monorepo uses TypeScript project references and we have no plans to adopt them.
 `tsrs` reads source directly via the `./ts` entry in each package's `exports` map,
-which short-circuits the cold-rebuild cost references are meant to solve in classic-tsc workflows.
+which short-circuits the cold-rebuild cost references are meant to solve in classic TypeScript workflows.
 
 See [`.out-of-scope/typescript-project-references.md`](../../../.out-of-scope/typescript-project-references.md)
 for the full decision and trade-off analysis.

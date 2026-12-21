@@ -219,7 +219,10 @@ async function makeFixture(): Promise<Fixture> {
     body: [
       String.raw`printf '%s\n' "$*" >> "$STAND_IN_GIT_LOG"`,
       'if [ "$1" = "-C" ]; then shift 2; fi',
-      'if [ "$1" = "worktree" ] && [ "$2" = "list" ]; then cat "$STAND_IN_WORKTREES"; exit 0; fi',
+      'if [ "$1" = "worktree" ] && [ "$2" = "list" ]; then',
+      '  if [ "$3" = "--porcelain" ]; then cat "$STAND_IN_WORKTREES.porcelain"; else cat "$STAND_IN_WORKTREES"; fi',
+      '  exit 0',
+      'fi',
       'if [ "$1" = "for-each-ref" ]; then cat "$STAND_IN_REFS"; exit 0; fi',
       'if [ "$1" = "worktree" ] && [ "$2" = "add" ]; then',
       '  if [ -n "$STAND_IN_ADD_NOTICE_SECONDS" ]; then',
@@ -233,7 +236,10 @@ async function makeFixture(): Promise<Fixture> {
       '  fi',
       '  if [ -n "$STAND_IN_ADD_SILENT_SECONDS" ]; then sleep "$STAND_IN_ADD_SILENT_SECONDS"; fi',
       String.raw`  if [ -n "$STAND_IN_ADD_ENDED_MARKER" ]; then printf "ended\n" > "$STAND_IN_ADD_ENDED_MARKER"; fi`,
-      String.raw`  printf "%s abc1234 [%s]\n" "$3" "$4" >> "$STAND_IN_WORKTREES"`,
+      String.raw`  printf "%s abc1234 [%s] locked\n" "$3" "$4" >> "$STAND_IN_WORKTREES"`,
+      '  branch="$4"',
+      '  if [ -n "$STAND_IN_OTHER_BRANCH" ]; then branch="$STAND_IN_OTHER_BRANCH"; fi',
+      String.raw`  printf "worktree %s\nbranch refs/heads/%s\nlocked managed clone\n\n" "$3" "$branch" > "$STAND_IN_WORKTREES.porcelain"`,
       '  exit 0',
       'fi',
       'exit 1',
@@ -802,7 +808,7 @@ await describe({
       },
     },),
     it({
-      name: 'takes an explicit --branch when no record names the branch and makes its missing worktree through git',
+      name: 'starts the requested branch when Git lists its newly added worktree as locked',
       fn: async () => {
         await using fixture = await makeFixture();
         const name = 'round-without-record';
@@ -833,6 +839,34 @@ await describe({
         expect(gitCalls,).toContain(`worktree add ${fixture.checkout}/.claude/worktrees/pi-${name} ${branch}`,);
         const calls = await loggedLaunchCalls({ fixture, },);
         expect(calls[0],).toContain(`--branch=${branch}`,);
+      },
+    },),
+    it({
+      name: 'leaves the agent stopped when the new locked worktree names another branch',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await writeFile(fixture.worktrees, '',);
+        await writeRun({
+          fixture,
+          name: 'copy-route-1',
+          summary: {
+            endReason: 'idle',
+            turns: 40,
+            sessionStats: { sessionFile: '/sessions/other-branch.jsonl', },
+          },
+        },);
+        const ran = await runSendBack({
+          fixture,
+          words: [
+            '--name=copy-route',
+            '--run=2',
+            '--turn-cap-continue',
+          ],
+          environment: { STAND_IN_OTHER_BRANCH: 'feat/copy-route-other', },
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stderr,).toContain('on feat/copy-route',);
+        expect(await loggedLaunchCalls({ fixture, },),).toHaveLength(0,);
       },
     },),
     it({

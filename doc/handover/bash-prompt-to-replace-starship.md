@@ -1,6 +1,6 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T17:50:00-05:00.
+State on 2026-12-20T18:04:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
@@ -104,26 +104,35 @@ not in OdyTTY.
 
 ## Runs still going
 
-Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`,
-in a worktree under `.claude/worktrees/` on the branch of the same name with `feat/` before it.
-When one ends:
+Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
+A piece runs in a worktree under `.claude/worktrees/`;
+when one ends:
 read its report,
-merge `main` into its branch,
-run its lint and tests,
+merge `main` into its branch (`src/lib.rs` meets every other piece's module line),
+run its lint,
+clippy and tests,
 merge,
 and remove its worktree from the main checkout.
 
 - `pi-build-async-prompt-layout-2` in `async-prompt-cli-layout-of-the-lines`.
-- `pi-build-async-prompt-text-1` in `async-prompt-cli-text-made-safe-for-each-shell`.
-- `pi-build-async-prompt-config-1` in `async-prompt-cli-config`.
 - `pi-build-async-prompt-fast-1` in `async-prompt-cli-segments-known-at-once`.
 - `pi-build-async-prompt-gcloud-1` in `async-prompt-cli-google-cloud-account-and-region`.
-- `pi-build-async-prompt-state-1` in `async-prompt-cli-state-files`.
-- `pi-record-which-shells-emit-csi-s-and-csi-u-1` records whether the shells the tests drive emit `CSI s`,
-  `CSI u`,
-  `CSI a` or `CSI e`,
-  which decides whether `vt100`'s failed gate bears on the use;
-  the three screen-reading vets are in under `doc/audit/`.
+- The configuration piece is built and checked in `async-prompt-cli-config`;
+  its run regenerated `Cargo.lock` with `/usr/bin/cargo`,
+  around the repository's `cargo-shadow`,
+  which then refused `libc` 0.2.192 as younger than a day.
+  A job (`~/temp/agent/starship-prompt-cost-in-monochromatic-2026-12-20/merge-piece-config.sh`) waits until 2026-12-21T00:53:00Z,
+  checks the lock through the shadow against `main`,
+  and merges only if it passes.
+- `pi-validate-vt100-for-reading-a-shells-screen-in-tests-1`,
+  `pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-1` and `pi-validate-alacritty-terminal-for-reading-a-shells-screen-in-tests-1` validate the three finalists for reading a shell's screen in tests,
+  one each;
+  no program the tests drive emits the sequences `vt100` lacks
+  (`doc/audit/which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md`).
+
+Merged:
+the package,
+the state files and the text made safe for each shell.
 
 ## Worktrees the Git wrapper could not remove
 
