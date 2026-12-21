@@ -757,10 +757,17 @@ Three things about the state this unit runs in:
 `--never-answers`
 and `--keep`.
 
-Every start runs the driver from the checkout's working tree:
-the launcher asks the folder of this package's own source for the driver's entry,
-so the unit's command is `node <checkout>/package/pi-shared/subagent-driver/src/drive-pi-subagent.ts`,
-and a merge to a file under `src/` changes what every later start runs with nothing run in between (issue 6747).
+The launcher uses its own Node executable and looks beside itself for the driver
+(`src/unit-request-of-a-start.ts` and `src/sibling-command-entry.ts`).
+The Pants start targets run the TypeScript source,
+so a merge under `src/` can change the next start immediately (issue 6747).
+A built launcher uses the neighbouring `drive-pi-subagent.mjs` when the source entry is absent.
+Rebuild that launcher and driver together to pick up a source change.
+
+The Pants targets inherit `PATH` so the launcher can identify the account's Git wrapper.
+A separate Git lookup in an empty environment can select plain Git and cause the launcher to refuse the run.
+Check that the startup output identifies the policy wrapper and that the round reaches `idle`.
+
 Two merges met that on 2026-11-30:
 `e5082d47a9` changed a run's stand-ins under twenty-four running rounds,
 and `8a5b19f582` made the launcher write a note the driver's own check refuses,
