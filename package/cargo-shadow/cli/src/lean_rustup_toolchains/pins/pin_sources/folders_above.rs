@@ -80,6 +80,9 @@ pub(in crate::lean_rustup_toolchains) fn pins_in_ancestors_of(
     // for (const above of ancestorsOf(checkout).slice(1)) pinsInDirectory(above, pins);
     // ```
     for above in checkout.ancestors().skip(1) {
+        if pins.out_of_time() {
+            return;
+        }
         pins_in_directory(above, pins);
     }
 }
@@ -116,6 +119,9 @@ pub(in crate::lean_rustup_toolchains) fn pins_in_folders_above(
     pins: &mut PinScan,
 ) {
     for above in folders_above(root) {
+        if pins.out_of_time() {
+            return;
+        }
         pins_in(&above, pins);
     }
 }
