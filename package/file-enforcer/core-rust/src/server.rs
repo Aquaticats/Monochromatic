@@ -29,6 +29,17 @@ use crate::identity::{
 };
 /// Imports `RuleRegistry` from `crate::registry`.
 use crate::registry::RuleRegistry;
+/// Imports `WatchCache` from `crate::watch_cache`.
+/// What:
+///     `WatchCache` holds the file copies, directory listings and rule plans a watch reuses between rounds.
+/// Why:
+///     A client request shares it while a watch is attached so a no-op write probes stamps instead of replanning.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WatchCache } from './watchCache';
+/// ```
+use crate::watch_cache::WatchCache;
 /// Imports `handle_connection` from `crate::server_connection`.
 use crate::server_connection::handle_connection;
 /// Imports `Value` from `serde_json`.
@@ -118,6 +129,17 @@ pub struct Shared {
     pub worktree: Value,
     /// This build's identity.
     pub build: String,
+    /// What:
+    ///  The cache a watch connection keeps between rounds, when one is attached.
+    /// Why:
+    ///  Every run under the run lock shares it, so a client's no-op write validates the watch's cached facts
+    ///  instead of reading and planning the whole tree again.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// watchCache: Mutex<WatchCache | undefined>
+    /// ```
+    pub(crate) watch_cache: Mutex<Option<Arc<Mutex<WatchCache>>>>,
 }
 
 /// What:
@@ -223,6 +245,7 @@ pub fn serve(
         last_activity: Mutex::new(Instant::now()),
         worktree,
         build: build_identity(),
+        watch_cache: Mutex::new(None),
     });
     while !should_stop(&shared) {
         match listener.accept() {

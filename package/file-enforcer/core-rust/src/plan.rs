@@ -182,7 +182,7 @@ fn record_writer(
 /// reusing cached rule plans when a watch cache is given.
 /// Why:
 ///  A watch round after one change replans only the rules whose dependencies changed,
-/// while `check` and `write` pass no cache and read everything.
+/// while an uncached run plans every rule from its view's first snapshots.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

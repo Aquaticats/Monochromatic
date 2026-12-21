@@ -125,6 +125,28 @@ pub struct View {
     pub(crate) overlay_children: BTreeMap<String, BTreeMap<String, Option<EntryKind>>>,
     /// Whether `overlay_children` must be rebuilt before the next listing digest.
     pub(crate) overlay_children_dirty: bool,
+    /// What:
+    ///  The real file state each path answered the first time this run read it.
+    /// Why:
+    ///  Many rules read the same manifest or license text;
+    ///  reusing the first answer avoids repeating its open, stat and hash work.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// observedRealFiles: Map<string, RealState>
+    /// ```
+    pub(crate) observed_real_files: BTreeMap<String, RealState>,
+    /// What:
+    ///  The real entries and digest each directory answered the first time this run listed it.
+    /// Why:
+    ///  Every package manifest and bin-directory glob lists the same package directories;
+    ///  reusing the first listing avoids repeating readdir and lstat for each entry.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// listedRealDirectories: Map<string, [string, EntryKind][]>
+    /// ```
+    pub(crate) listed_real_directories: BTreeMap<String, (Vec<(String, EntryKind)>, String)>,
 }
 
 /// What:
@@ -170,6 +192,8 @@ impl View {
             checked_dirs: BTreeMap::new(),
             overlay_children: BTreeMap::new(),
             overlay_children_dirty: true,
+            observed_real_files: BTreeMap::new(),
+            listed_real_directories: BTreeMap::new(),
         };
     }
 

@@ -249,10 +249,33 @@ impl View {
         max_bytes: u64,
     ) -> Result<RealState, Diagnostic> {
         if self.cache.is_none() {
+            // What: A path this run already read answers from that snapshot.
+            // Why: Repeating the read would cost the same open and stat work without seeing a state the snapshot did not.
+            if let Some(state) = self.observed_real_files.get(rel) {
+                // What: Check the caller's size bound against the cached file state.
+                // Why: A later reader with a smaller bound must see the same refusal a fresh read would give.
+                if let RealState::File {
+                    content,
+                    ..
+                } = state
+                    && content.len() as u64 > max_bytes
+                {
+                    return Err(too_large(rel, content.len() as u64, max_bytes));
+                }
+                // What: Record the first observation if this is somehow the first record of the path.
+                // Why: Revalidation compares the first observed state even when the read came from the cache.
+                if !self.files.contains_key(rel) {
+                    self.files.insert(rel.to_string(), observed_of(state));
+                }
+                return Ok(state.clone());
+            }
             let state = read_real_at_most(&self.root, rel, max_bytes)?;
             if !self.files.contains_key(rel) {
                 self.files.insert(rel.to_string(), observed_of(&state));
             }
+            // What: Keep the first real state this run saw for the path.
+            // Why: Later reads of the same path in this run reuse the snapshot instead of touching the disk again.
+            self.observed_real_files.insert(rel.to_string(), state.clone());
             return Ok(state);
         }
         let probe = self.probe_cached(rel);

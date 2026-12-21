@@ -304,8 +304,9 @@ pub(crate) struct CachedRule {
 /// What:
 ///  The persistent state one watch connection keeps between rounds.
 /// Why:
-///  Only watch caches between rounds;
-/// `check` and `write` each build a fresh view and read everything.
+///  A watch caches copies and rule plans between rounds;
+///  a client request shares this cache only while a watch is attached,
+///  and an uncached run builds a fresh view that reads each path once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

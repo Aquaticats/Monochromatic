@@ -320,10 +320,10 @@ fn clock_jump_requests_rescan() {
 
 
 /// What:
-///  A plain plan (the `check` and `write` path) calls every rule every time.
+///  A plain plan without a watch cache calls every rule on every call.
 /// Why:
-///  Only watch reuses plans;
-/// `check` and `write` must still read everything as before.
+///  Plans are reused only through a watch cache;
+///  the per-run snapshot cache holds copies and listings, never rule plans.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

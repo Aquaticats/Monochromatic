@@ -1,8 +1,8 @@
 //! What:
 //!  Run one watch round's check or write with the persistent watch cache.
 //! Why:
-//!  Only watch reuses copies and rule plans between rounds;
-//! `check` and `write` still call `run_detailed` and read everything.
+//!  A watch reuses copies and rule plans between rounds;
+//!  a client request shares this cache only while its watch is attached.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -32,6 +32,8 @@ use crate::run::{
     emit_warnings,
     load_rules,
 };
+/// Imports `config_digest` from `crate::run`.
+use crate::run::config_digest;
 /// Imports `finish_check`,
 /// `finish_write` from `crate::run_finish`.
 use crate::run_finish::{
@@ -40,28 +42,8 @@ use crate::run_finish::{
 };
 /// Imports `RuleRegistry` from `crate::registry`.
 use crate::registry::RuleRegistry;
-/// Imports `sha256_hex` from `crate::real_fs`.
-use crate::real_fs::sha256_hex;
 /// Imports `WatchCache` from `crate::watch_cache`.
 use crate::watch_cache::WatchCache;
-
-/// What:
-///  The digest of the config file bytes,
-/// or `None` when the file cannot be read.
-/// Why:
-///  Rules are rebuilt when the config changes;
-/// unchanged config lets the cached rule plans stay.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function configDigest(path: string): string | undefined
-/// ```
-fn config_digest(path: &std::path::Path) -> Option<String> {
-    match std::fs::read(path) {
-        Ok(bytes) => return Some(sha256_hex(&bytes)),
-        Err(_) => return None,
-    }
-}
 
 /// What:
 ///  Run a request for a watch round using and updating the cache.

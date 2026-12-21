@@ -75,6 +75,18 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// Imports `Mutex` from `std::sync`.
+/// What:
+///     `Mutex` is a lock around a value (TS has no equivalent: threads share memory).
+/// Why:
+///     The watch's cache is shared with client requests while the watch is attached,
+/// so both sides lock it after the run lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mutex } from 'std/sync';
+/// ```
+use std::sync::Mutex;
 
 /// What:
 ///  The nearest ancestor of a path that exists,
@@ -244,10 +256,24 @@ fn run_locked(
     request: &RunRequest,
     sink: &mut dyn EventSink,
     paths: &mut WatchPaths,
-    cache: &mut WatchCache,
+    cache: &Mutex<WatchCache>,
 ) -> i32 {
     let _guard = shared.run_lock.lock();
-    return run_watch_detailed(request, &shared.registry, sink, paths, cache);
+    // What: Lock the shared watch cache only after the run lock.
+    // Why: Client requests take the same two locks in this order, so neither can deadlock the other.
+    // What: Recover a poisoned cache lock instead of failing the round.
+    // Why: The next full plan rebuilds every cached fact from disk, so a panic while locking loses only reuse.
+    let mut cache_guard = match cache.lock() {
+        Ok(guard) => guard,
+        Err(poisoned) => poisoned.into_inner(),
+    };
+    return run_watch_detailed(
+        request,
+        &shared.registry,
+        sink,
+        paths,
+        &mut cache_guard,
+    );
 }
 
 /// What:
@@ -305,7 +331,7 @@ pub(crate) fn cycle(
     paths: &mut WatchPaths,
     notifier: &mut WatchNotifier,
     last_written: &mut BTreeMap<String, Observed>,
-    cache: &mut WatchCache,
+    cache: &Mutex<WatchCache>,
 ) {
     notifier.finish();
     let mut collected = CollectingSink::default();

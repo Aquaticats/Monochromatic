@@ -52,6 +52,17 @@ use crate::plan::{
     plan_run,
     plan_run_with_cache,
 };
+/// Imports `sha256_hex` from `crate::real_fs`.
+/// What:
+///     `sha256_hex` is the crate's lowercase hexadecimal SHA-256 helper.
+/// Why:
+///     A cached run compares the config's digest so a changed config clears cached rule plans.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sha256Hex } from './realFs';
+/// ```
+use crate::real_fs::sha256_hex;
 /// Imports `WatchCache` from `crate::watch_cache`.
 use crate::watch_cache::WatchCache;
 /// Imports `RuleRegistry` from `crate::registry`.
@@ -252,34 +263,11 @@ pub(crate) fn emit_warnings(
 }
 
 /// What:
-///  Plan the run and compute its drift,
-/// replanning while a file the plan read changes under it.
-/// Why:
-///  Snapshot revalidation:
-/// a plan built on files that changed since is discarded and redone,
-/// so `write` never publishes from stale reads.
-/// The race with writers that do not use the server is documented,
-/// not denied.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function planAndDiff(root: string, rules: Rule[], revalidate: boolean, outputs: OutputScope): [PlanReport, Drift[]]
-/// ```
-fn plan_and_diff(
-    root: &Path,
-    rules: &[Box<dyn Rule>],
-    revalidate: bool,
-    outputs: OutputScope,
-) -> Result<(PlanReport, Vec<Drift>), Diagnostic> {
-    return plan_and_diff_with_cache(root, rules, revalidate, outputs, None);
-}
-
-/// What:
 ///  Plan and diff,
 /// handing the watch cache back and forth when one is supplied.
 /// Why:
-///  Watch reuses copies and rule plans between rounds;
-/// `check` and `write` pass no cache and read everything.
+///  A watch reuses copies and rule plans between rounds;
+///  a client request shares that cache only while a watch is attached.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -309,8 +297,8 @@ fn return_cache(
 /// What:
 ///  Plan and diff with an optional persistent watch cache.
 /// Why:
-///  Watch keeps copies and rule plans between rounds;
-/// `check` and `write` pass no cache and read everything.
+///  A watch keeps copies and rule plans between rounds;
+///  a client request shares that cache only while a watch is attached.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -402,8 +390,28 @@ pub fn run(
     registry: &RuleRegistry,
     sink: &mut dyn EventSink,
 ) -> i32 {
+    return run_with_cache(request, registry, sink, None);
+}
+
+/// What:
+///  Run one request,
+/// optionally reusing the copies and rule plans a watch keeps.
+/// Why:
+///  The server passes the watch's cache so a client request after a watch cycle validates stamps
+///  instead of reading and planning every rule again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runWithCache(request: RunRequest, registry: RuleRegistry, sink: EventSink, cache?: WatchCache): number
+/// ```
+pub(crate) fn run_with_cache(
+    request: &RunRequest,
+    registry: &RuleRegistry,
+    sink: &mut dyn EventSink,
+    cache: Option<&mut WatchCache>,
+) -> i32 {
     let mut paths = WatchPaths::default();
-    return run_detailed(request, registry, sink, &mut paths);
+    return run_detailed_with_cache(request, registry, sink, &mut paths, cache);
 }
 
 /// What:
@@ -452,9 +460,64 @@ pub fn run_detailed(
     sink: &mut dyn EventSink,
     paths: &mut WatchPaths,
 ) -> i32 {
+    return run_detailed_with_cache(request, registry, sink, paths, None);
+}
+
+/// What:
+///  The digest of the config file bytes,
+/// or `None` when the file cannot be read.
+/// Why:
+///  Cached rule plans hold the fields the config gave them,
+///  so a changed config must clear them before any run reuses the cache.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function configDigest(path: string): string | undefined
+/// ```
+pub(crate) fn config_digest(path: &Path) -> Option<String> {
+    match std::fs::read(path) {
+        Ok(bytes) => return Some(sha256_hex(&bytes)),
+        Err(_) => return None,
+    }
+}
+
+/// What:
+///  Run one request with an optional watch cache and report the paths it depended on.
+/// Why:
+///  The server's watch and client requests share one body,
+///  and a cached run must produce the same events and exit code as an uncached one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runDetailedWithCache(request, registry, sink, paths, cache?): number
+/// ```
+fn run_detailed_with_cache(
+    request: &RunRequest,
+    registry: &RuleRegistry,
+    sink: &mut dyn EventSink,
+    paths: &mut WatchPaths,
+    mut cache: Option<&mut WatchCache>,
+) -> i32 {
+    // What: Compare the config identities before reusing any cached rule plan.
+    // Why: A rule's planned fields come from the config, so a changed config must replan every rule.
+    if let Some(slot) = cache.as_deref_mut() {
+        let digest = config_digest(&request.config_path);
+        let same = slot.config_path.as_deref() == Some(request.config_path.as_path())
+            && slot.config_digest == digest;
+        if !same {
+            slot.clear_rules();
+        }
+        slot.config_path = Some(request.config_path.clone());
+        slot.config_digest = digest;
+    }
     let rules = match load_rules(request, registry, sink) {
         Ok(rules) => rules,
-        Err(code) => return code,
+        Err(code) => {
+            if let Some(slot) = cache.as_deref_mut() {
+                slot.clear_rules();
+            }
+            return code;
+        }
     };
     let is_write = request.mode == RunMode::Write;
     let outputs = if matches!(request.mode, RunMode::Explain { .. }) {
@@ -462,7 +525,7 @@ pub fn run_detailed(
     } else {
         request.outputs
     };
-    let (report, drifts) = match plan_and_diff(&request.root, &rules, is_write, outputs) {
+    let (report, drifts) = match plan_and_diff_with_cache(&request.root, &rules, is_write, outputs, cache) {
         Ok(pair) => pair,
         Err(error) => {
             emit_errors(sink, &[error]);

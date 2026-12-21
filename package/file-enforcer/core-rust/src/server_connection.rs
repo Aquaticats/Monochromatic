@@ -41,11 +41,11 @@ use crate::rpc_protocol::{
 };
 /// Imports `RunMode`,
 /// `RunRequest`,
-/// `run` from `crate::run`.
+/// `run_with_cache` from `crate::run`.
 use crate::run::{
     RunMode,
     RunRequest,
-    run,
+    run_with_cache,
 };
 /// Imports `Shared` from `crate::server`.
 use crate::server::Shared;
@@ -322,7 +322,41 @@ pub fn handle_connection(
                         };
                         let mut sink = RpcSink::new(sink_stream);
                         let guard = shared.run_lock.lock();
-                        let code = run(&run_request, &shared.registry, &mut sink);
+                        // What: Clone the watch's cache handle before taking its lock.
+                        // Why: Every run locks the run lock first and the cache second, so the order never reverses.
+                        let watch_cache = match shared.watch_cache.lock() {
+                            Ok(slot) => slot.clone(),
+                            Err(_) => None,
+                        };
+                        // What: A request with an attached watch reuses its cache; without one the run reads everything.
+                        // Why: The cache is shared only while a watch keeps it current, so a client request does not retain one alone.
+                        let code = match watch_cache {
+                            Some(cache) => match cache.lock() {
+                                Ok(mut cache_guard) => run_with_cache(
+                                    &run_request,
+                                    &shared.registry,
+                                    &mut sink,
+                                    Some(&mut cache_guard),
+                                ),
+                                // What: Recover a poisoned cache lock instead of refusing the request.
+                                // Why: The cache holds only reusable copies; the run rebuilds any fact it needs from disk.
+                                Err(poisoned) => {
+                                    let mut cache_guard = poisoned.into_inner();
+                                    run_with_cache(
+                                        &run_request,
+                                        &shared.registry,
+                                        &mut sink,
+                                        Some(&mut cache_guard),
+                                    )
+                                }
+                            },
+                            None => run_with_cache(
+                                &run_request,
+                                &shared.registry,
+                                &mut sink,
+                                None,
+                            ),
+                        };
                         drop(guard);
                         result_line(&id, exit_code_object(code))
                     }

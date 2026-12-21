@@ -58,13 +58,23 @@ impl View {
         rel: &str,
     ) -> Result<Vec<(String, EntryKind)>, Diagnostic> {
         let (real, digest, depstamp) = if self.cache.is_none() {
-            let real = list_real(&self.root, rel)?;
-            let mut input = String::new();
-            for (name, kind) in &real {
-                input.push_str(&format!("{name}\0{kind:?}\n"));
+            // What: A directory this run already listed answers from that snapshot.
+            // Why: Repeating the listing would cost one readdir and an lstat per entry for every rule that lists it again.
+            if let Some((entries, entry_digest)) = self.listed_real_directories.get(rel) {
+                (entries.clone(), entry_digest.clone(), DependencyStamp::Known(None))
+            } else {
+                let real = list_real(&self.root, rel)?;
+                let mut input = String::new();
+                for (name, kind) in &real {
+                    input.push_str(&format!("{name}\0{kind:?}\n"));
+                }
+                let digest = sha256_hex(input.as_bytes());
+                // What: Keep the first real listing and digest this run saw for the directory.
+                // Why: Later listings in this run reuse the snapshot instead of reading the directory again.
+                self.listed_real_directories
+                    .insert(rel.to_string(), (real.clone(), digest.clone()));
+                (real, digest, DependencyStamp::Known(None))
             }
-            let digest = sha256_hex(input.as_bytes());
-            (real, digest, DependencyStamp::Known(None))
         } else {
             let probe = self.probe_cached(rel);
             let cached = match &self.cache {

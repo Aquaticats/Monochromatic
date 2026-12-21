@@ -16,6 +16,8 @@ use crate::client::{
     connect,
 };
 use crate::config_decode::ConfigScope;
+use crate::config_types::RuleConfig;
+use crate::diagnostic::Diagnostic;
 use crate::event::{
     CollectingSink,
     Event,
@@ -23,6 +25,14 @@ use crate::event::{
 };
 use crate::json_build::object;
 use crate::launch::ServerLaunch;
+use crate::registry::RuleRegistry;
+use crate::rule::{
+    Change,
+    Rule,
+    RuleBuilder,
+    RulePlan,
+};
+use crate::view::View;
 use crate::rpc_protocol::{
     notification_line,
     result_line,
@@ -46,6 +56,11 @@ use std::os::unix::net::UnixListener;
 use std::path::{
     Path,
     PathBuf,
+};
+use std::sync::Arc;
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
 };
 use std::sync::mpsc::{
     Receiver,
@@ -866,6 +881,151 @@ fn watch_rereads_after_a_watched_folder_is_replaced() {
     watch.wait_for("file-written", 10);
     assert_eq!(read_text(dir.path(), "out.txt"), "replaced
 ");
+    stop(server);
+    assert_eq!(watch.finish(), 0);
+}
+
+/// What:
+///  A rule that writes fixed bytes and counts each time it plans.
+/// Why:
+///  Counting plans proves a client request reuses the watch's cached rule instead of planning it again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class CountingRule implements Rule { plans: { n: number }; plan(view) { this.plans.n++; ... } }
+/// ```
+struct CountingRule {
+    /// Number of times `plan` ran.
+    plans: Arc<AtomicUsize>,
+}
+
+/// What:
+///  The counting rule's behavior.
+/// Why:
+///  The control only observes the plan call count and the written file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class CountingRule { id(): string; kind(): string; plan(view: View): RulePlan }
+/// ```
+impl Rule for CountingRule {
+    /// The rule id.
+    fn id(&self) -> &str {
+        return "counted";
+    }
+
+    /// The kind the rule stands in for.
+    fn kind(&self) -> &str {
+        return "concat";
+    }
+
+    /// Count one plan and write `x` to `out.txt`.
+    fn plan(
+        &self,
+        _view: &mut View,
+    ) -> Result<RulePlan, Diagnostic> {
+        self.plans.fetch_add(1, Ordering::SeqCst);
+        return Ok(RulePlan {
+            changes: vec![Change::Write {
+                path: "out.txt".to_string(),
+                content: b"x".to_vec(),
+                mode: None,
+            }],
+            warnings: Vec::new(),
+            errors: Vec::new(),
+        });
+    }
+}
+
+/// What:
+///  The builder that hands the server a [`CountingRule`].
+/// Why:
+///  `TestServer::start_with_registry` builds rules through this builder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class CountingBuilder implements RuleBuilder { build(config): Rule }
+/// ```
+struct CountingBuilder {
+    /// The counter every built rule shares.
+    plans: Arc<AtomicUsize>,
+}
+
+/// What:
+///  Builder behavior.
+/// Why:
+///  The registry calls it once per concat rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class CountingBuilder { build(config: RuleConfig): Rule }
+/// ```
+impl RuleBuilder for CountingBuilder {
+    /// Build the rule around the shared counter.
+    fn build(
+        &self,
+        _config: &RuleConfig,
+    ) -> Result<Box<dyn Rule>, Diagnostic> {
+        return Ok(Box::new(CountingRule {
+            plans: Arc::clone(&self.plans),
+        }));
+    }
+}
+
+/// What:
+///  A client write after a watch cycle reuses the watch's cached rule plan.
+/// Why:
+///  Without sharing the watch cache the client request plans every rule again,
+///  which is what made a no-op session-start write wait for a full scan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('does not replan a rule for a client write while a watch is attached', () => { ... });
+/// ```
+#[test]
+fn a_client_write_reuses_the_cache_of_an_attached_watch() {
+    let runtime = short_runtime_dir();
+    let dir = scratch_dir();
+    let text = r#"{"rules": [{"kind": "concat", "id": "c", "output": "out.txt", "parts": ["x"]}]}"#;
+    write_files(
+        dir.path(),
+        &[("file-enforcer.config.jsonc", text)],
+    );
+    let plans = Arc::new(AtomicUsize::new(0));
+    let mut registry = RuleRegistry::with_defaults();
+    registry.register(
+        "concat",
+        Box::new(CountingBuilder {
+            plans: Arc::clone(&plans),
+        }),
+    );
+    let server = TestServer::start_with_registry(
+        dir.path(),
+        runtime.path(),
+        Duration::from_secs(60),
+        registry,
+    );
+    let config = dir.path().join("file-enforcer.config.jsonc");
+    let watch = WatchClient::start(&server.client(), &config);
+    watch.wait_for("watch-started", 10);
+    watch.wait_for("file-written", 10);
+    assert_eq!(
+        plans.load(Ordering::SeqCst),
+        1,
+        "the watch first cycle plans the rule once"
+    );
+    let mut connection = connect(&server.client()).expect("the client handshakes");
+    let mut sink = CollectingSink::default();
+    let params = object(&[
+        ("mode", Value::from("write")),
+        ("configPath", Value::from(config.display().to_string())),
+    ]);
+    assert_eq!(connection.request("run", params, &mut sink), 0);
+    assert_eq!(
+        plans.load(Ordering::SeqCst),
+        1,
+        "a client write while watch is attached reuses the cached rule plan"
+    );
     stop(server);
     assert_eq!(watch.finish(), 0);
 }

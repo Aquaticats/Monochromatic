@@ -776,7 +776,7 @@ mod conflict_markers;
 /// and the metadata checks that say a copy still holds.
 /// Why:
 ///  A round after one change should cost what that change needs,
-/// while `check` and `write` still read everything.
+///  and a client request shares the cache only while a watch is attached.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -787,8 +787,8 @@ mod watch_cache;
 /// What:
 ///  `watch_run` runs one watch round's check or write with the persistent cache.
 /// Why:
-///  Only watch reuses copies and plans between rounds,
-/// while `check` and `write` still read everything.
+///  A watch reuses copies and plans between rounds,
+///  and a client request shares the cache only while a watch is attached.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

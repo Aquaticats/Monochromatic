@@ -104,12 +104,50 @@ impl TestServer {
         return TestServer::start_scoped(root, runtime, idle, ConfigScope::Repository);
     }
 
+    /// Start a repository-scope server thread whose rules come from `registry`.
+    /// Why:
+    ///  A control that counts rule plans needs a server built from its own registry.
+    pub(crate) fn start_with_registry(
+        root: &Path,
+        runtime: &Path,
+        idle: Duration,
+        registry: RuleRegistry,
+    ) -> TestServer {
+        return TestServer::start_scoped_with_registry(
+            root,
+            runtime,
+            idle,
+            ConfigScope::Repository,
+            registry,
+        );
+    }
+
     /// Start a server thread for `root` in the given config scope (the per-user server uses `ConfigScope::User`).
     pub(crate) fn start_scoped(
         root: &Path,
         runtime: &Path,
         idle: Duration,
         scope: ConfigScope,
+    ) -> TestServer {
+        return TestServer::start_scoped_with_registry(
+            root,
+            runtime,
+            idle,
+            scope,
+            RuleRegistry::with_defaults(),
+        );
+    }
+
+    /// Start a server thread with an explicit config scope and rule registry.
+    /// Why:
+    ///  Both existing constructors share this one body,
+    ///  so a server with a custom registry is built the same way.
+    fn start_scoped_with_registry(
+        root: &Path,
+        runtime: &Path,
+        idle: Duration,
+        scope: ConfigScope,
+        registry: RuleRegistry,
     ) -> TestServer {
         let socket = runtime.join("test.sock");
         let options = ServerOptions {
@@ -119,7 +157,7 @@ impl TestServer {
             idle,
         };
         let handle = std::thread::spawn(move || {
-            let _ = serve(&options, RuleRegistry::with_defaults());
+            let _ = serve(&options, registry);
         });
         let deadline = Instant::now() + Duration::from_secs(5);
         while !socket.exists() && Instant::now() < deadline {

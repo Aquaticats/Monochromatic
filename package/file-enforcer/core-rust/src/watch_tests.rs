@@ -111,7 +111,7 @@ struct CycleHarness {
     /// The state each generated path was left in by the watch's last write.
     last_written: BTreeMap<String, Observed>,
     /// The copies and rule plans kept between cycles.
-    cache: WatchCache,
+    cache: Mutex<WatchCache>,
     /// The desktop notifier the cycle starts after a hand edit.
     notifier: WatchNotifier,
     /// The server side of a socket pair that receives emitted events.
@@ -155,6 +155,7 @@ impl CycleHarness {
             last_activity: Mutex::new(Instant::now()),
             worktree: Value::Null,
             build: String::new(),
+            watch_cache: Mutex::new(None),
         };
         let base = RunRequest {
             root: dir.path().to_path_buf(),
@@ -172,7 +173,7 @@ impl CycleHarness {
             base,
             paths: WatchPaths::default(),
             last_written: BTreeMap::new(),
-            cache: WatchCache::default(),
+            cache: Mutex::new(WatchCache::default()),
             notifier: WatchNotifier::default(),
             sink: RpcSink::new(sink_stream),
             peer,
@@ -192,7 +193,7 @@ impl CycleHarness {
             &mut self.paths,
             &mut self.notifier,
             &mut self.last_written,
-            &mut self.cache,
+            &self.cache,
         );
         return emitted_events(&mut self.peer);
     }

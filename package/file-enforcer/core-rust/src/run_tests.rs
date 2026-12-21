@@ -31,7 +31,9 @@ use crate::run::{
     RunMode,
     RunRequest,
     run,
+    run_with_cache,
 };
+use crate::watch_cache::WatchCache;
 use crate::test_support::{
     count_code,
     read_text,
@@ -390,5 +392,101 @@ fn a_file_that_changes_between_read_and_publish_makes_the_run_replan() {
         read_text(dir.path(), "copy.txt"),
         "second",
         "the published copy reflects the changed input"
+    );
+}
+
+/// What:
+///  A view answers a second listing and a second read of one path with the first snapshot it took.
+/// Why:
+///  Rules repeat the same directory listings and manifest reads, and reading them again costs one
+///  readdir and lstat per entry and one open per file for no new answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('reads each path once within a run', () => { ... });
+/// ```
+#[test]
+fn a_view_answers_repeated_reads_of_one_path_with_its_first_snapshot() {
+    let dir = scratch_dir();
+    write_files(
+        dir.path(),
+        &[("pkg/one.txt", "1\n"), ("input.txt", "first")],
+    );
+    let mut view = View::new(dir.path());
+    let first_listing = view.list("pkg").expect("the directory is listable");
+    let first_text = view
+        .read_text("input.txt")
+        .expect("the input is readable")
+        .expect("the input exists");
+    fs::write(dir.path().join("pkg/two.txt"), "2\n").expect("the entry is creatable");
+    fs::write(dir.path().join("input.txt"), "second").expect("the input is writable");
+    let second_listing = view.list("pkg").expect("the directory is listable");
+    let second_text = view
+        .read_text("input.txt")
+        .expect("the input is readable")
+        .expect("the input exists");
+    assert_eq!(
+        second_listing, first_listing,
+        "the run keeps the directory listing it first read"
+    );
+    assert_eq!(
+        second_text, first_text,
+        "the run keeps the file text it first read"
+    );
+}
+
+/// What:
+///  A cached run replans its rules when the config file changes.
+/// Why:
+///  A cached rule stores the fields the config gave it,
+///  so reusing it after the config changes would write the old output and miss the new one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('clears cached rules when the config changes', () => { ... });
+/// ```
+#[test]
+fn a_cached_run_replans_after_the_config_changes() {
+    let dir = scratch_dir();
+    write_files(dir.path(), &[("file-enforcer.config.jsonc", "{}")]);
+    let config_path = dir.path().join("file-enforcer.config.jsonc");
+    fs::write(
+        &config_path,
+        r#"{"rules": [{"kind": "concat", "id": "c", "output": "out-a.txt", "parts": ["x"]}]}"#,
+    )
+    .expect("the first config");
+    let request = RunRequest {
+        root: dir.path().to_path_buf(),
+        config_path: config_path.clone(),
+        scope: ConfigScope::Repository,
+        mode: RunMode::Write,
+        outputs: OutputScope::All,
+    };
+    let registry = RuleRegistry::with_defaults();
+    let mut cache = WatchCache::default();
+    let mut first_sink = CollectingSink::default();
+    assert_eq!(
+        run_with_cache(&request, &registry, &mut first_sink, Some(&mut cache)),
+        0,
+        "{:?}",
+        first_sink.events
+    );
+    assert_eq!(read_text(dir.path(), "out-a.txt"), "x");
+    fs::write(
+        &config_path,
+        r#"{"rules": [{"kind": "concat", "id": "c", "output": "out-b.txt", "parts": ["y"]}]}"#,
+    )
+    .expect("the changed config");
+    let mut second_sink = CollectingSink::default();
+    assert_eq!(
+        run_with_cache(&request, &registry, &mut second_sink, Some(&mut cache)),
+        0,
+        "{:?}",
+        second_sink.events
+    );
+    assert_eq!(
+        read_text(dir.path(), "out-b.txt"),
+        "y",
+        "the changed config's output is planned and written"
     );
 }

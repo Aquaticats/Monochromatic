@@ -517,7 +517,11 @@ not by a time window.
 ### A round after one change
 
 A watch connection keeps a cache between rounds;
-`check` and `write` alone build no cache and read everything as before.
+while a watch is attached, a client `check`, `write` or `explain` request shares that cache under the run lock,
+so a no-op write validates stamps instead of replanning every rule.
+With no watch attached, a request builds no cache between requests,
+but one view answers repeated reads and listings of the same path with the first snapshot it took,
+so each input is read and each directory listed once per run.
 The cache holds per-path copies of real files and directory listings,
 and the rule plans that used them.
 A kept copy still holds only while its metadata stamp matches the stamp recorded when it was read:
@@ -578,7 +582,8 @@ One `check` through that server still read 25,294,759 bytes of characters in 3,9
 used 0.81 to 1.00 s of CPU,
 held 18 to 20 MiB RSS,
 and answered in 0.9 to 2.0 s.
-`check` and `write` do not use the watch cache.
+That measurement predates cache sharing: a `check` or `write` with no watch attached now reads each directory and file once per run,
+and one with a watch attached validates the watch's cached stamps instead of reading the whole tree again.
 
 ## Tests
 

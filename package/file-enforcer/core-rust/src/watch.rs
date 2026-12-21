@@ -76,6 +76,22 @@ use std::path::{
 };
 /// Imports `Ordering` from `std::sync::atomic`.
 use std::sync::atomic::Ordering;
+/// Imports `Arc`,
+/// `Mutex` from `std::sync`.
+/// What:
+///     `Arc` is a shared reference-counted pointer (TS: an object several closures keep alive);
+///     `Mutex` is a lock around a value (TS has no equivalent: threads share memory).
+/// Why:
+///     The watch's cache lives in one shared handle that a client request clones to validate the same facts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Arc, Mutex } from 'std/sync';
+/// ```
+use std::sync::{
+    Arc,
+    Mutex,
+};
 /// Imports `RecvTimeoutError`,
 /// `channel` from `std::sync::mpsc`.
 use std::sync::mpsc::{
@@ -201,6 +217,74 @@ fn prune_missing_pending(
 }
 
 /// What:
+///  Registers one watch connection's cache in the server state and removes it when the watch ends.
+/// Why:
+///  Client requests share the cache only while a watch is attached;
+///  when the last watch leaves, the server keeps no cached copies for later requests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class WatchCacheSlot { constructor(shared: Shared, cache: Arc<Mutex<WatchCache>>); close(): void }
+/// ```
+struct WatchCacheSlot<'a> {
+    /// The shared server state whose slot names the cache.
+    shared: &'a Shared,
+}
+
+/// What:
+///  Building and dropping the registration.
+/// Why:
+///  The registration must happen before the first cycle and go on every return path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class WatchCacheSlot { static register(shared, cache): WatchCacheSlot }
+/// ```
+impl<'a> WatchCacheSlot<'a> {
+    /// What:
+    ///  Publish the cache handle to the server state.
+    /// Why:
+    ///  A client request clones it under the run lock and validates the same cached facts.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function register(shared: Shared, cache: Arc<Mutex<WatchCache>>): WatchCacheSlot
+    /// ```
+    fn register(
+        shared: &'a Shared,
+        cache: Arc<Mutex<WatchCache>>,
+    ) -> WatchCacheSlot<'a> {
+        // What: Put the cache handle in the shared slot when the slot can be locked.
+        // Why: A poisoned slot leaves clients on the ordinary full-scan path instead of failing.
+        if let Ok(mut slot) = shared.watch_cache.lock() {
+            *slot = Some(cache);
+        }
+        return WatchCacheSlot {
+            shared,
+        };
+    }
+}
+
+/// What:
+///  Dropping the registration.
+/// Why:
+///  The slot goes and the shared state releases its last handle when this watch returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class WatchCacheSlot { close(): void }
+/// ```
+impl Drop for WatchCacheSlot<'_> {
+    /// Clear the shared slot;
+    /// a poisoned slot is already unusable.
+    fn drop(&mut self) {
+        if let Ok(mut slot) = self.shared.watch_cache.lock() {
+            *slot = None;
+        }
+    }
+}
+
+/// What:
 ///  Serve one `watch` subscription until the client leaves or the server shuts down.
 /// Why:
 ///  The first cycle brings every file current;
@@ -246,7 +330,8 @@ pub fn watch_connection(
     let mut announced: BTreeSet<String> = BTreeSet::new();
     let mut notifier = WatchNotifier::default();
     let mut last_written: BTreeMap<String, Observed> = BTreeMap::new();
-    let mut cache = WatchCache::default();
+    let cache = Arc::new(Mutex::new(WatchCache::default()));
+    let _cache_slot = WatchCacheSlot::register(shared, Arc::clone(&cache));
     cycle(
         shared,
         &mut sink,
@@ -255,7 +340,7 @@ pub fn watch_connection(
         &mut paths,
         &mut notifier,
         &mut last_written,
-        &mut cache,
+        cache.as_ref(),
     );
     let config_relative = config_path
         .strip_prefix(&root)
@@ -274,7 +359,12 @@ pub fn watch_connection(
         let wall_delta = wall_now.saturating_sub(last_wall);
         let mono_delta = mono_now.duration_since(last_mono);
         if clock_lost(wall_delta, mono_delta) {
-            cache.clear_all();
+            // What: Lock the shared watch cache and drop its cached copies.
+            // Why: A sleep or clock step means events may have been missed.
+            match cache.lock() {
+                Ok(mut guard) => guard.clear_all(),
+                Err(poisoned) => poisoned.into_inner().clear_all(),
+            }
             forget_watches(&mut watcher, &mut current);
             changed.clear();
             announced.clear();
@@ -289,7 +379,7 @@ pub fn watch_connection(
                     &mut paths,
                     &mut notifier,
                     &mut last_written,
-                    &mut cache,
+                    cache.as_ref(),
                 );
             }
             last_wall = wall_now;
@@ -317,7 +407,7 @@ pub fn watch_connection(
                     &mut paths,
                     &mut notifier,
                     &mut last_written,
-                    &mut cache,
+                    cache.as_ref(),
                 );
             }
             continue;
@@ -345,7 +435,12 @@ pub fn watch_connection(
                         collect_changed(&root, next, &mut changed, &mut pending, &mut announced);
                 }
                 if rescan {
-                    cache.clear_all();
+                    // What: Lock the shared watch cache and drop its cached copies.
+                    // Why: A lost event or replaced watched folder makes every cached fact untrusted.
+                    match cache.lock() {
+                        Ok(mut guard) => guard.clear_all(),
+                        Err(poisoned) => poisoned.into_inner().clear_all(),
+                    }
                     forget_watches(&mut watcher, &mut current);
                     changed.clear();
                     if lost {
@@ -364,7 +459,7 @@ pub fn watch_connection(
                             &mut paths,
                             &mut notifier,
                             &mut last_written,
-                            &mut cache,
+                            cache.as_ref(),
                         );
                     }
                     last_wall = SystemTime::now()
@@ -394,7 +489,7 @@ pub fn watch_connection(
             &mut paths,
             &mut notifier,
             &mut last_written,
-            &mut cache,
+            cache.as_ref(),
         );
         changed.clear();
     }
