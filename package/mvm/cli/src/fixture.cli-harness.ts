@@ -17,7 +17,10 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { join, } from 'node:path';
+import {
+  delimiter,
+  join,
+} from 'node:path';
 import { pathToFileURL, } from 'node:url';
 
 import spawn, { SubprocessError, } from 'nano-spawn';
@@ -272,6 +275,30 @@ export async function createSandbox(
     },),
   ],);
   return sandbox;
+}
+
+/**
+ Give a template test running in this process the same listener and manager as a CLI test.
+ The test keeps its own home, disk and fake virsh state.
+
+ @returns disposable tools and listener for this test process
+
+ @example
+ ```ts
+ await using host = await templateSession();
+ ```
+ */
+export async function templateSession(): Promise<Sandbox> {
+  /**
+   Session tools isolated from the caller's actual user manager.
+   */
+  const tools = await createSandbox({},);
+  process.env.XDG_RUNTIME_DIR = tools.home;
+  process.env.PATH = [
+    tools.bin,
+    process.env.PATH,
+  ].join(delimiter,);
+  return tools;
 }
 
 /**

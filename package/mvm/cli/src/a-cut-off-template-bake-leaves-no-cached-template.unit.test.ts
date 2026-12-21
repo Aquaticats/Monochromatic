@@ -34,7 +34,14 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { templateSession, } from './fixture.cli-harness.ts';
+
 //region Disposable home and stand-in host tools
+
+/**
+ The private session socket and user unit used when the bake starts a guest.
+ */
+await using _session = await templateSession();
 
 /**
  Home directory for this test process; the package under test is loaded after it

@@ -30,14 +30,26 @@ export async function listenForFixtureGuest(home: string,): Promise<Server> {
   /**
    The fake daemon uses the same relative socket path as virtqemud.
    */
-  const folder = join(home, 'libvirt',);
-  await mkdir(folder, { recursive: true, },);
+  const folder = join(
+    home,
+    'libvirt',
+  );
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
   /**
    The harness owns the listening socket through the test's lifetime.
    */
   const server = createServer();
-  server.listen(join(folder, 'virtqemud-sock',),);
-  await once(server, 'listening',);
+  server.listen(join(
+    folder,
+    'virtqemud-sock',
+  ),);
+  await once(
+    server,
+    'listening',
+  );
   return server;
 }
 
