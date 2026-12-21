@@ -951,6 +951,116 @@ fn an_automatic_bump_on_a_moved_branch_reaches_the_worktree() {
 }
 
 /// What:
+///  A commit whose automatic version bump races an earlier commit that itself changed the package manifest
+///  raises the version again over the merged tree and leaves HEAD,
+///  index and worktree equal.
+/// Why:
+///  `SPEC.md`'s "Policy re-run after a retried landing" says the policies converge again over the merged tree.
+///  The earlier commit raised the manifest to `0.0.163`,
+///  so the retried commit must raise it again to `0.0.164`,
+///  and the worktree copy that commit left behind must follow the branch this commit lands (issue 7155).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = heldCommit(...); await waitHeld(held); write(manifestPath, bumped163);
+/// await throughService(['commit', '--message=winning', '--', manifestPath]); const ended = release(held);
+/// expect(headManifest).toBe(bumped164); expect(indexManifest).toBe(bumped164); expect(worktreeManifest).toBe(bumped164);
+/// ```
+#[test]
+fn a_winning_commit_that_changed_the_manifest_gets_the_retried_bump_in_head_index_and_worktree() {
+    let fixture: Fixture = fixture("auto-bump-winning-manifest");
+    let repo: PathBuf = changed_package_repository(&fixture);
+    let manifest_path: &str = "package/module/driver/package.json";
+    let winning: String =
+        "{\n  \"name\": \"@s/driver\",\n  \"version\": \"0.0.163\",\n  \"files\": [\"src\"]\n}\n"
+            .to_string();
+    let bumped: String =
+        "{\n  \"name\": \"@s/driver\",\n  \"version\": \"0.0.164\",\n  \"files\": [\"src\"]\n}\n"
+            .to_string();
+    let name: String = format!("abw-{}", std::process::id());
+    let mut service: Running = start(&fixture, name.as_str());
+    let markers: PathBuf = marker_directory(&fixture);
+    let mut held: Held = held_commit(
+        &fixture,
+        &repo,
+        name.as_str(),
+        markers.as_path(),
+        &Hold {
+            arguments: &[
+                "commit",
+                "--verbose",
+                "--message=bump",
+                "--",
+                "package/module/driver/src/index.ts",
+            ],
+            stdin: None,
+            environment: &[],
+        },
+    );
+    wait_held(&mut held);
+    write(&repo, manifest_path, winning.as_str());
+    let landed: std::process::Output = through_service(
+        &fixture,
+        &repo,
+        name.as_str(),
+        &["commit", "--message=winning", "--", manifest_path],
+    );
+    assert_eq!(
+        landed.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&landed.stderr)
+    );
+    let winning_commit: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    let ended: Ended = release(held);
+    assert_eq!(ended.code, Some(0), "{}", ended.stderr);
+    assert_eq!(
+        parents(&fixture, &repo),
+        vec![winning_commit],
+        "the retried commit sits on the branch as the winning commit left it"
+    );
+    assert_eq!(
+        git_text(
+            &fixture,
+            &repo,
+            &["show", "HEAD:package/module/driver/package.json"],
+        ),
+        bumped,
+        "the retried policy raised the merged manifest again in HEAD"
+    );
+    assert_eq!(
+        git_text(
+            &fixture,
+            &repo,
+            &["show", ":package/module/driver/package.json"],
+        ),
+        bumped,
+        "the real index holds the landed manifest"
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join(manifest_path)).expect("the worktree manifest"),
+        bumped,
+        "the worktree copy follows the branch the commit landed on: {}",
+        ended.stderr
+    );
+    assert_eq!(
+        git_text(&fixture, &repo, &["status", "--porcelain"]),
+        "",
+        "the worktree, index and HEAD agree after the retry"
+    );
+    assert!(
+        ended.stderr.contains("did not land"),
+        "the retry notice names the build that did not land: {}",
+        ended.stderr
+    );
+    let _killed = service.kill();
+    drop(service);
+    remove_settled(&fixture);
+}
+
+/// What:
 ///  A concurrent edit to the manifest while an automatic bump is rebuilt on a moved branch
 ///  is kept and reported,
 ///  and the commit still lands its own version.
