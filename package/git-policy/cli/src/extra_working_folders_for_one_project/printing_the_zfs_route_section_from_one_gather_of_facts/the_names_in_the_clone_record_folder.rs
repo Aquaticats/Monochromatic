@@ -6,6 +6,13 @@
 //! Enumerate the account's own records without opening symlinks or creating the folder.
 
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_name_refusal;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
+    CAPTURE_STAGING_SUFFIX,
+    CAPTURE_SUFFIX,
+    MARKER_SUFFIX,
+    SETTLE_SUFFIX,
+};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::FILL_TREE_SUFFIX;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     CLAIM_PREFIX_SEPARATOR,
     CLAIM_WORD,
@@ -38,7 +45,7 @@ pub(super) struct SlotNames {
     /// The per-clone checks run in slot order,
     /// once per name.
     pub(super) bindings: BTreeSet<String>,
-    /// A remaining inventory or a claim can be evidence of interrupted work.
+    /// A leftover record can be evidence of interrupted work.
     pub(super) other_records: BTreeSet<String>,
     /// Include each failure beside the successful reads.
     pub(super) notes: Vec<String>,
@@ -46,7 +53,7 @@ pub(super) struct SlotNames {
     pub(super) incomplete: bool,
     /// Claim files can include several generations of one slot.
     claims: usize,
-    /// Inventory files count even when the corresponding binding is missing.
+    /// Inventory and add records count even when the corresponding binding is missing.
     records: usize,
     /// Only the newest generation can still own a slot.
     newest: BTreeMap<String, u64>,
@@ -114,6 +121,23 @@ fn claimed_slot(name: &str) -> Option<(&str, u64)> {
     return Some((slot, generation));
 }
 
+/// These names describe one add.
+/// Only that slot needs investigation if its binding is missing.
+fn add_record_slot(name: &str) -> Option<&str> {
+    for suffix in [
+        CAPTURE_SUFFIX,
+        CAPTURE_STAGING_SUFFIX,
+        MARKER_SUFFIX,
+        SETTLE_SUFFIX,
+        FILL_TREE_SUFFIX,
+    ] {
+        if let Some(slot) = name.strip_suffix(suffix) {
+            return Some(slot);
+        }
+    }
+    return None;
+}
+
 /// Preserve unrecognized entries without ever treating their text as a path to read.
 fn read_name(
     slots: &mut SlotNames,
@@ -139,19 +163,23 @@ fn read_name(
     {
         return;
     }
-    let Some(record) = record_name_of(name) else {
+    let (slot, is_binding) = if let Some(record) = record_name_of(name) {
+        (record.slot, matches!(record.kind, RecordKind::Binding))
+    } else if let Some(owner) = add_record_slot(name) {
+        (String::from(owner), false)
+    } else {
         slots.unknown(format!("unrecognized entry {name:?} in {home:?}"));
         return;
     };
-    if let Some(why) = slot_name_refusal(&record.slot) {
+    if let Some(why) = slot_name_refusal(&slot) {
         slots.unknown(format!("refused entry {name:?} in {home:?} ({why})"));
         return;
     }
     slots.records += 1;
-    if matches!(record.kind, RecordKind::Binding) {
-        slots.bindings.insert(record.slot);
+    if is_binding {
+        slots.bindings.insert(slot);
     } else {
-        slots.other_records.insert(record.slot);
+        slots.other_records.insert(slot);
     }
 }
 
