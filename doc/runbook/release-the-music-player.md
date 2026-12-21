@@ -518,7 +518,7 @@ Codex checked the failed jobs in dry run 49954181870 and fixed the test inputs i
   The fixture also needs the parser and accepted licenses supplied in `f11f76a426e`.
 - Every Alpine and Windows test job reported `tasks with no env field: ["lint:types"]`.
   Each task in `package/music-player/desktop-app/task.ts` needs the Slint environment from `mise.toml`.
-  Include that field when adding a task.
+  New tasks now live in `package/music-player/desktop-app/BUILD`.
 
 The TypeScript check and all 19 selected license and task tests passed locally,
 including both failing cases.
@@ -639,53 +639,12 @@ To invalidate every entry at once,
 change `v1` in the `key` and `restore-keys` of the cache steps of the workflow.
 The log of each build job prints a notice titled `cache` with `exact_hit` and the matched key.
 
-## The mise version pin
+## Release tool versions
 
-Two steps of the workflow install mise with `jdx/mise-action`
-(the macOS step "Install node (runs the repository's bundle:macos task)" and the Android step
-"Set up mise (skip auto-install of all tools)").
-Both set `version: 2026.10.9`.
-The pin exists because,
-without it,
-`minimum_release_age` made every job list mise releases through the GitHub API with the workflow token,
-and one `403 Forbidden` from that call failed the job with no retry
-(run 38688512043,
-attempt 1,
-two jobs;
-the rerun passed).
-With `version` set the action skips the call and ignores `minimum_release_age`,
-so the workflow does not set it.
-The evidence and the source lines are in `doc/troubleshooting/mise-action-version-ahead-of-release.md`.
-
-Who owns it:
-the maintainer who owns `.github/workflows/music-player-release.yml` (today the project owner).
-No bot bumps action inputs in this repository,
-so nothing updates the pin unless a person does.
-An old pin keeps working as long as GitHub serves that release's assets;
-it is a maintenance item,
-not a deadline.
-
-When to update it:
-when a release run needs a newer mise (a `mise.toml` change that an older mise rejects),
-or at the latest when you next touch the workflow after a few months.
-(`mise.lock` named the tool pins here until 2026-10-26;
-the pin record moved to `chromapm.lock.json` with `doc/decision/chromapm-adoption.md`.)
-
-How to update it:
-
-1.  Pick a published stable release with
-    `gh release list --repo jdx/mise --exclude-drafts --exclude-pre-releases --limit 5`,
-    and pick one at least a day old (the repository's release-age rule for npm packages is one day).
-    Check its assets with `gh release view <tag> --repo jdx/mise --json assets --jq '.assets[].name'`:
-    `mise-<tag>-linux-x64.tar.zst`,
-     `mise-<tag>-macos-arm64.tar.zst` and `SHASUMS256.txt` must be listed.
-2.  Replace the version in both steps,
-     without the leading `v`.
-    Do not add `minimum_release_age` back:
-     the action ignores it while `version` is set.
-3.  Check the two setup steps on the next run that uses them.
-    In both setup steps' logs the line `Selected mise` must be absent,
-    and `mise --version` must print the new version.
+The [shared setup action](../../.github/actions/pants-setup/action.yml) reads `chromapm.lock.json`.
+Check the Node and pnpm versions in its setup log.
+On Linux and Apple silicon the action verifies the Pants archive and runs `pants --version`.
+Compare that output with `tools.pants.version` in the lock.
 
 ## The Android signing key
 
@@ -705,7 +664,8 @@ Where it lives:
   so the two password secrets hold the same value.
   Secrets cannot be read back from GitHub.
 - A backup outside GitHub,
-  encrypted with sops to the age identity at `~/.config/mise/age.txt`:
+  encrypted with sops to the signing backup identity,
+  originally stored at `~/.config/mise/age.txt`:
   `music-player-release.p12.sops.json` (the keystore) and `credentials.txt.sops.json` (its alias and password),
   in `~/.local/share/music-player-release-keys` on the maintainer's primary machine
   (directory mode 700,
@@ -713,8 +673,10 @@ Where it lives:
   made on 2026-10-14,
   encrypted on 2026-10-15 with the plaintext deleted).
   Restore the keystore with
-  `SOPS_AGE_KEY_FILE=~/.config/mise/age.txt sops --decrypt --input-type json --output-type binary <file>.sops.json`
+  `SOPS_AGE_KEY_FILE=~/.config/monochromatic-dev/age.txt sops --decrypt --input-type json --output-type binary FILE`
   and write the output to the file name without the `.sops.json` suffix.
+  Substitute the encrypted file path for `FILE`.
+  Use the original identity path if it has not been migrated.
   The backup is only as safe as that age identity:
   keep a copy of `age.txt` outside the machine,
   or the signing key is lost with the machine.

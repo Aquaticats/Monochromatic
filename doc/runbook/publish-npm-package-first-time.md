@@ -37,9 +37,9 @@ Prerequisites:
 
 - An npm account that owns the `@monochromatic-dev` scope,
    with two-factor authentication enabled and the authenticator app at hand.
-- A clone of `https://github.com/Aquaticats/Monochromatic` with `mise` installed and activated
-   and the toolchain provisioned (`pants --no-pantsd run //:chromapm.install`),
-   so `mise exec -- npm --version` prints `11.19.0` or newer (`npm trust` needs 11.15.0 or newer)
+- A [bootstrapped checkout](../../README.md#initial-setup).
+   From its root run `eval "$(./node_modules/.bin/launcher shell --shell bash)"` in Bash,
+   so `npm --version` prints `11.19.0` or newer (`npm trust` needs 11.15.0 or newer)
    and `pnpm --version` prints `11.21.0` or newer.
 - `gh` signed in to GitHub with access to the repository:
    `gh auth status` prints `Logged in to github.com`.
@@ -79,8 +79,8 @@ TODO
     do not switch its branch;
     check the branch out in a linked worktree instead
     (`git fetch origin changeset-release/main` then
-    `git worktree add "${HOME}/temp/agent/<package>-release" origin/changeset-release/main`,
-    `mise trust` inside it,
+    `git worktree add .claude/worktrees/<package>-release origin/changeset-release/main`,
+    follow [initial setup](../../README.md#initial-setup) inside it,
     and run steps 4 to 9 there;
     remove it with `git worktree remove` at the end).
     Done that way for `module-fs-path` on 2026-09-07.
@@ -100,7 +100,7 @@ TODO
     Expected:
     `ls package/logger/core/node_modules/@monochromatic-dev` lists `config-typescript`.
 6.  Build the package:
-    `mise run //package/logger/core:build`.
+    `pants --no-pantsd export-codegen //package/logger/core:build`.
     Expected:
     two lines ending in `Finished in` and `package/logger/core/dist/final/node/index.mjs` exists.
 7.  Remove any stale compiler cache left from before `tsBuildInfoFile` was redirected:
@@ -118,13 +118,14 @@ TODO
     `{"version":"0.1.0","exports":{".":{"types":"./dist/final/neutral/index.d.mts","node":"./dist/final/node/index.mjs","default":"./dist/final/neutral/index.mjs"}},"dependencies":{}}`
     with no `./ts` key and no `workspace:` string.
 10. Sign in to npm:
-    `mise exec -- npm login`.
+    `npm login`.
     Expected:
     a browser opens for the login,
     then the terminal prints `Logged in on https://registry.npmjs.org/.`;
-    `mise exec -- npm whoami` prints your npm user name.
+    `npm whoami` prints your npm user name.
 11. Publish the tarball without provenance (provenance needs a CI runner):
-    `mise exec -- npm publish "${HOME}/temp/agent/npm-publish/monochromatic-dev-module-logger-0.1.0.tgz" --access public --no-provenance`.
+    From the tarball directory,
+    run `npm publish monochromatic-dev-module-logger-0.1.0.tgz --access public --no-provenance`.
     Expected:
     a prompt `This operation requires a one-time password.`;
     type the six digits from the authenticator app and press **Enter**;
@@ -135,7 +136,13 @@ TODO
     the code is good for about 30 seconds,
     so run the command right after reading it.
 12. Register the release workflow as the trusted publisher:
-    `mise exec -- npm trust github @monochromatic-dev/logger-core --repo Aquaticats/Monochromatic --file npm-publish.yml --allow-publish`.
+
+    ```sh
+    # doc/runbook/publish-npm-package-first-time.md
+    npm trust github @monochromatic-dev/logger-core --repo Aquaticats/Monochromatic \
+      --file npm-publish.yml --allow-publish
+    ```
+
     Expected:
     a confirmation prompt,
     answer **y** (or pass `--yes`),
@@ -196,7 +203,7 @@ TODO
 
 - `npm view @monochromatic-dev/logger-core version` prints `0.1.0`.
 - `npm view @monochromatic-dev/logger-core dist.tarball` prints a `registry.npmjs.org` URL.
-- `mise exec -- npm trust list @monochromatic-dev/logger-core` lists one GitHub entry with
+- `npm trust list @monochromatic-dev/logger-core` lists one GitHub entry with
    `Aquaticats/Monochromatic` and the workflow registered in step 12.
 - `gh release view '@monochromatic-dev/logger-core@0.1.0' --json tagName --jq .tagName`
    prints `@monochromatic-dev/logger-core@0.1.0`.
@@ -207,7 +214,7 @@ TODO
    `node --input-type=module -e "import { logger } from '@monochromatic-dev/logger-core'; logger.info('hello from the registry'); await logger.flush();"`
    prints a line ending in `hello from the registry`.
 - The next version publishes from CI:
-   add a changeset (`mise run changeset:add`),
+   add a changeset (`pants --no-pantsd export-codegen //:changeset.add`),
    merge it so the push to `main` starts `npm-release.yml`,
    merge the version pull request it opens or updates,
    then start the release by hand:
@@ -240,7 +247,7 @@ TODO
     Expected:
     no output.
 4.  Optionally sign out of npm on this machine:
-    `mise exec -- npm logout`.
+    `npm logout`.
     Expected:
     no output,
-    and `mise exec -- npm whoami` prints `ENEEDAUTH`.
+    and `npm whoami` prints `ENEEDAUTH`.

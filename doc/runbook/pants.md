@@ -1,10 +1,8 @@
 # Pants
 
-Pants is the task runner this repository is moving to
-(`doc/decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md`).
-The package `package/monorepo-task/pants-build` generates its `BUILD` files from the `mise.toml` files on its own
-branch;
-this page covers the locked program and its settings.
+Pants runs the tasks defined in the committed `BUILD` files.
+Edit the target in its package or the root `BUILD` file.
+[The manifest writer](../../package/monorepo-task/pants-build/README.md) maintains `sandbox-deps.json` only.
 
 ## Where Pants is installed and described
 
@@ -137,5 +135,4 @@ and that `pants.toml` names a version matching the lock.
     `~/.cache/nce` and `~/.cache/pex` (the interpreter and PEX this asset extracted),
     and each checkout's `.pants.d`.
     Check `~/.cache/nce` and `~/.cache/pex` before removing them because other tools may use the same cache folders.
-    The `pants.toml` file and the generated `BUILD` files belong to the task-generator change;
-    remove them with that change's own instructions if the task migration is retired too.
+    Keep `pants.toml` and the committed `BUILD` files when clearing local state.

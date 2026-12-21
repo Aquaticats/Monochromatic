@@ -449,7 +449,7 @@ What a session on this workstation must do once the branch is merged into `main`
    and `systemctl --user --no-ask-password status hardware-error-watch-counters.service`,
    which reports the unit as not found or inactive.
 2.  Confirm the installed unit file is still the repository's copy:
-   `mise run //package/hardware-error/watch:check:installed-unit`.
+   `pants --no-pantsd export-codegen //package/hardware-error/watch:check.installed-unit`.
    The unit file itself did not change in this round.
 3.  Restart the installed watcher so it runs the merged source from the main checkout:
    `systemctl --user restart hardware-error-watch.service`.
@@ -467,7 +467,7 @@ What a session on this workstation must do once the branch is merged into `main`
    `lastCounters.btrfsErrorStats.fileSystems` has an entry with `lastNonZero` reading an empty string and no
    `unreadable` field (the workstation's `features` folder is passed over,
     not reported as failed).
-   `mise run //package/hardware-error/watch:since-boot` lists both sources among the sources read.
+   `pants --no-pantsd export-codegen //package/hardware-error/watch:since-boot` lists both sources.
    A first reading that is not clean,
     or any later change,
     is recorded in `matches.jsonl` and shown as hard evidence like the watcher's other findings.
@@ -516,7 +516,7 @@ and a buffer command that does not answer inside 10 s is ended and said once.
 What a session on this workstation must do once the branch is merged into `main`:
 
 1.  Confirm the installed unit file is still the repository's copy:
-    `mise run //package/hardware-error/watch:check:installed-unit`.
+    `pants --no-pantsd export-codegen //package/hardware-error/watch:check.installed-unit`.
     The unit file itself did not change in this round.
 2.  Restart the installed watcher so it runs the merged source from the main checkout:
     `systemctl --user restart hardware-error-watch.service`.

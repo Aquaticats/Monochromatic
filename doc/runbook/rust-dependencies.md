@@ -17,7 +17,7 @@ Design and rationale:
     `--optional`,
     or `--no-default-features` as needed).
 2.  From the repository root,
-    run `mise run sync:files`.
+    run `pants --no-pantsd export-codegen //:sync.files`.
     The sync adopts the literal version into `rust-catalog.toml` as a `>=` floor
      (or raises an existing floor to satisfy it) and rewrites the crate's entry to `workspace = true`,
      keeping its `features`,
@@ -60,7 +60,7 @@ smithay = "=0.7.0"
 smithay = "pinned"
 ```
 
-Then run `mise run sync:files`.
+Then run `pants --no-pantsd export-codegen //:sync.files`.
 
 ## Depend on another first-party crate
 
@@ -72,7 +72,7 @@ the counterpart of `workspace:*`.
 
 ## Remove a dependency
 
-Delete it from the crate's `Cargo.toml` and run `mise run sync:files`.
+Delete it from the crate's `Cargo.toml` and run `pants --no-pantsd export-codegen //:sync.files`.
 With `catalogPrune = true` (the repository's setting),
 the sync removes catalog entries no crate uses.
 
@@ -86,7 +86,7 @@ the sync removes catalog entries no crate uses.
      checks every newly locked version against the release age and the trust policy,
      and keeps the result only when all of them pass.
 3.  `pants --no-pantsd run //:catalog.tighten` raises each `>=` floor to the highest locked version.
-4.  `mise run sync:files` renders the new floors into the crates.
+4.  `pants --no-pantsd export-codegen //:sync.files` renders the new floors into the crates.
 5.  Build and test the crates whose lockfiles changed,
      then commit the lockfiles,
      `rust-catalog.toml`,
@@ -119,7 +119,7 @@ See [`package/cargo-shadow/cli/README.md`](../../package/cargo-shadow/cli/README
 
 ## Check before pushing
 
-`mise run check:files` (`file-enforcer check`) exits 1 and lists every generated file,
+`pants --no-pantsd export-codegen //:check.files` (`file-enforcer check`) exits 1 and lists every generated file,
 manifests included,
 that differs from what the sync would write.
 A file edited by hand in a generated section is overwritten by the next sync:

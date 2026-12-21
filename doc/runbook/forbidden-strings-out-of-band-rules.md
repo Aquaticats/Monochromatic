@@ -32,10 +32,9 @@ and only one of them is a checked-in rules file:
    politically charged strings).
 
 There is no rules file at the repository root anymore.
-`.config/mise/conf.d/20-env.toml` points `FORBIDDEN_STRINGS_RULES` at the two appendixes directly,
-by absolute path through `{{config_root}}`,
-with a trailing `?` on the gitignored one so a clone without it still scans;
-`cli-git.config.jsonc` lists the same two files in its `rulesFile` array.
+The [scanner](../../package/forbidden-strings/cli/README.md) finds both appendixes at the repository root
+when neither `--rules` nor `FORBIDDEN_STRINGS_RULES` overrides them.
+`monochromatic-git-policy-cli.config.jsonc` lists the same files and marks the local one optional.
 Nothing is generated from them.
 The design decision is recorded in `doc/decision/gitignore-negations.md`,
 and the de-rooting landed in commit `58995afff`.
@@ -150,7 +149,8 @@ The porter that performed the committed-file port,
 lives in the benchmark sidecar at `package/forbidden-strings/core.bench/src/bin/dialectport.rs`.
 Issue #390 removed it (and its `caseexpand` support module) after the cutover settled;
 both were recovered when the baseline adopted the tail rule-file format,
-and `dialectport` is now the standing stage two of `mise run //package/forbidden-strings/cli:generate:rules`
+and `dialectport` now runs in the second stage of
+`pants --no-pantsd export-codegen //package/forbidden-strings/cli:generate.rules`
 (stage one is the TS porter `bin/port-betterleaks.ts`,
 which emits the tail-format intermediate the dialect port rewrites).
 The per-rule semantics the port applies (quantifier bounding,

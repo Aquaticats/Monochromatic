@@ -5,7 +5,8 @@ Publishes `ghcr.io/aquaticats/monochromatic-playwright:<tag>` from `playwright.D
 and makes the new package public once.
 `<tag>` is the first 16 hex digits of the SHA-256 of `playwright.Dockerfile`:
 `sha256sum playwright.Dockerfile | cut --characters=1-16`.
-`mise run prepare:playwright` pulls that tag and builds the file locally only when the pull fails.
+`pants --no-pantsd export-codegen //:prepare.playwright` pulls that tag
+and builds the file locally only when the pull fails.
 
 ## What this proves
 
@@ -70,7 +71,7 @@ The step **Attest provenance** records a build provenance attestation for the pu
 with the same action and permissions as the files of `music-player-release.yml`.
 It is stored in GitHub's attestation store and not pushed to the registry.
 Consumers pull by tag,
-and nothing in `podman pull` or in `mise run prepare:playwright` checks the attestation;
+and nothing in `podman pull` or in `pants --no-pantsd export-codegen //:prepare.playwright` checks the attestation;
 `gh attestation verify oci://ghcr.io/aquaticats/monochromatic-playwright:<tag> --owner Aquaticats` does.
 That command and the attestation step have not run yet,
 because nothing has been pushed.
@@ -204,7 +205,7 @@ TODO
     (the `task-playwright-image` bin of `package/monorepo-task/core-exec`;
     before that the task builds locally),
     remove any local copy with `podman rmi monochromatic-playwright monochromatic-playwright:<tag>`
-    and run `mise run prepare:playwright`.
+    and run `pants --no-pantsd export-codegen //:prepare.playwright`.
     Expected:
     it prints `[prepare:playwright] pulled ghcr.io/aquaticats/monochromatic-playwright:` followed by the tag,
     and `podman image exists monochromatic-playwright` exits `0`.

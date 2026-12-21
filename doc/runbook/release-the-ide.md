@@ -68,7 +68,7 @@ and fails loudly on:
 1.  Pick the new version and edit the `version` line in `package/ide/app/Cargo.toml` by hand.
 2.  Refresh the lock file without touching any dependency,
     because the workflow fails when the build rewrites `Cargo.lock`:
-    run `mise run //package/ide/app:fetch` (it runs `cargo fetch` in the build container,
+    run `pants --no-pantsd export-codegen //package/ide/app:fetch` (it runs `cargo fetch` in the build container,
     which writes the new version into the `ide` entry of `Cargo.lock`),
     and check that `git diff` shows exactly one changed line in `package/ide/app/Cargo.lock`.
 3.  Commit both files and merge to `main`.
@@ -268,7 +268,7 @@ Failures that belong to this workflow:
   and the tree it prints names the path.
 - "Check the single executable" fails with a named check:
   the message names the embedded file or license text that is missing or differs.
-  `mise run //package/ide/app:runtime` and `notices` rebuild the inputs locally.
+  `pants --no-pantsd export-codegen //package/ide/app:runtime` and `notices` rebuild the inputs locally.
 
 The release job can fail after it started.
 Look at `gh release list --repo Aquaticats/Monochromatic`:
@@ -285,17 +285,12 @@ Look at `gh release list --repo Aquaticats/Monochromatic`:
   Release the next patch version instead,
   and state in that release's notes that the previous version is broken.
 
-## The mise version pin
+## Release tool versions
 
-The `build` job installs mise with `jdx/mise-action` in the step "Set up mise (skip auto-install of all tools)" and
-pins `version: 2026.10.9`.
-The reason,
-the owner,
-and the steps to update are in `doc/runbook/release-the-music-player.md`,
-section "The mise version pin".
-That section names the music player workflow's steps;
-update this step to the same version in the same change,
-and check `mise --version` in this workflow's dry run.
+The [shared setup action](../../.github/actions/pants-setup/action.yml) reads `chromapm.lock.json`.
+Check the Node and pnpm versions in its setup log.
+On Linux and Apple silicon the action verifies the Pants archive and runs `pants --version`.
+Compare that output with `tools.pants.version` in the lock.
 
 ## Caches
 
