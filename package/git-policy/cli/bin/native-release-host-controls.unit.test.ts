@@ -421,3 +421,4 @@ await describe({
     }),
   ],
 });
+            expect(text).toContain('pants --no-pantsd run //package/git-policy/cli:native.release --');
