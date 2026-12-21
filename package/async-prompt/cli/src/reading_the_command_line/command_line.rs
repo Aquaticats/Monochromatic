@@ -146,6 +146,18 @@ pub struct CommandLine {
 #[derive(Subcommand)]
 pub enum Command {
     /// What:
+    /// Prints the hook a shell sources at startup.
+    /// Why:
+    /// A person adds one line naming this command to the shell's start file,
+    /// and the printed text reaches that file through standard output.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// command('init', initArguments);
+    /// ```
+    #[command(about = "Print the shell hook for the shell's start file", long_about = None)]
+    Init(InitArguments),
+    /// What:
     /// Starts one prompt's worker and prints the results folder path.
     /// Why:
     /// A shell hook runs this before each prompt and reads the folder path from standard output.
@@ -271,6 +283,35 @@ pub struct PaintingOptions {
         help = "Number of background jobs the shell holds"
     )]
     pub background_jobs: usize,
+}
+
+/// What:
+/// The shell whose hook `async-prompt init` prints.
+/// `PromptShell` is this program's closed shell enum;
+/// its sibling `String` would let a mistyped shell name through.
+/// Why:
+/// Each shell has its own hook text,
+/// and the chosen enum value picks which one is printed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type InitArguments = { shell: PromptShell };
+/// ```
+#[derive(Args)]
+pub struct InitArguments {
+    /// What:
+    /// The shell to print the hook for: bash, zsh, fish or PowerShell.
+    /// Why:
+    /// `init bash` prints the hook bash sources,
+    /// and `init pwsh` (or `init powershell`) prints PowerShell's hook.
+    #[arg(
+        value_name = "shell",
+        value_parser = parse_prompt_shell,
+        hide_possible_values = true,
+        help = "Shell to print the hook for: bash, zsh, fish or pwsh",
+        long_help = None
+    )]
+    pub shell: PromptShell,
 }
 
 /// What:

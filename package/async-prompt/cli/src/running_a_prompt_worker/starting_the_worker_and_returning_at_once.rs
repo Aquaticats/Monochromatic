@@ -400,6 +400,18 @@ fn spawn_the_worker(
         return format!("cannot open the liveness descriptor {liveness_fd}: {error}");
     })?;
     // What:
+    // `remove_hook_liveness_path(liveness_fd)` removes the named pipe path the
+    // bash hook made for this prompt, when the descriptor names one.
+    // Why:
+    // The hook opens a named pipe without starting a background process, and
+    // removing its path here leaves no file in the runtime folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // removeHookLivenessPath(livenessFd);
+    // ```
+    remove_hook_liveness_path(liveness_fd);
+    // What:
     // `.as_raw_fd()` gives the new file's descriptor number as `i32`, the type the worker argument takes.
     // Why:
     // The worker is told which inherited descriptor is its liveness pipe.
@@ -603,6 +615,86 @@ fn spawn_the_worker(
     // return;
     // ```
     return Ok(());
+}
+
+/// What:
+/// Removes the bash hook's named liveness pipe path once `start` has opened it.
+/// `liveness_fd` is the inherited read-end descriptor number whose path is looked up.
+/// Why:
+/// The hook creates a named pipe without starting a background process so `$!`
+/// stays unchanged, and the path must not stay in the runtime folder after the
+/// worker holds the pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeHookLivenessPath(livenessFd: number): void {
+///   try {
+///     const target = fs.readlinkSync(`/proc/self/fd/${livenessFd}`);
+///     if (path.basename(target).startsWith('async-prompt-liveness-')) fs.unlinkSync(target);
+///   } catch {}
+/// }
+/// ```
+fn remove_hook_liveness_path(liveness_fd: i32) {
+    // What:
+    // `format!` builds the `/proc/self/fd` link path for the inherited descriptor number.
+    // Why:
+    // Reading that link names the named pipe path the hook created, when there is one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const linkPath = `/proc/self/fd/${livenessFd}`;
+    // ```
+    let link_path: String = format!("/proc/self/fd/{liveness_fd}");
+    // What:
+    // `std::fs::read_link` answers the link's target path or an error for an anonymous pipe.
+    // `let Ok(target) = ... else { return; }` leaves this function when no path is named.
+    // Why:
+    // Anonymous pipes have a `pipe:[...]` target and no file to remove.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let target;
+    // try { target = fs.readlinkSync(linkPath); } catch { return; }
+    // ```
+    let Ok(target) = std::fs::read_link(&link_path) else {
+        return;
+    };
+    // What:
+    // `.file_name()` gives the target's last path piece and `.and_then(...)` lends it as text;
+    // `let Some(name) = ... else { return; }` leaves when no text name exists.
+    // Why:
+    // Only a path whose file name starts with the hook's prefix is this hook's named pipe.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const name = path.basename(target);
+    // ```
+    let Some(name) = target.file_name().and_then(|name| return name.to_str()) else {
+        return;
+    };
+    // What:
+    // `starts_with` checks the hook's chosen file-name prefix.
+    // Why:
+    // An unrelated path passed by another caller must not be removed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!name.startsWith('async-prompt-liveness-')) return;
+    // ```
+    if !name.starts_with("async-prompt-liveness-") {
+        return;
+    }
+    // What:
+    // `std::fs::remove_file(&target)` deletes the named pipe path;
+    // `let _remove_result` ignores a failure because the open descriptor still works.
+    // Why:
+    // The shell already holds the pipe open, so a removal failure does not stop the worker.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { fs.unlinkSync(target); } catch {}
+    // ```
+    let _remove_result: Result<(), std::io::Error> = std::fs::remove_file(&target);
 }
 
 /// What:

@@ -2,7 +2,8 @@
 //! Runs one prompt's worker process:
 //! starts every slow segment at once,
 //! writes each result as it arrives,
-//! ends the whole process group when the shell's liveness pipe closes,
+//! ends the whole process group when the shell's liveness pipe closes or the
+//! hook writes a byte through it,
 //! and ends by itself when every segment has its result.
 //! Why:
 //! The design keeps slow prompt work out of the shell's hot path,
@@ -579,15 +580,18 @@ pub fn run_the_worker(
             let read_result: std::io::Result<usize> = liveness_file.read(&mut buf);
             match read_result {
                 // What:
-                // `Ok(0)` is the end of the pipe; `Ok(_)` means bytes arrived and the read goes on.
+                // `Ok(0)` is the end of the pipe; `Ok(_)` means bytes arrived.
                 // Why:
-                // Only end of file ends the worker's group; unexpected bytes are simply drained.
+                // End of file ends the worker's group, as the design says;
+                // one byte sent by the hook ends it too, because a command
+                // substitution in `PS0` or `PS2` runs in a subshell that cannot
+                // close the shell's own descriptor.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (read === 0) break;
+                // if (read >= 0) break;
                 // ```
-                Ok(0) => {
+                Ok(_bytes) => {
                     // What:
                     // `liveness_sender.send(WorkerEvent::PipeClosed)` hands the closure event to the main loop.
                     // `let _ = ...` discards a send failure because the main loop already ended.
@@ -600,9 +604,6 @@ pub fn run_the_worker(
                     // ```
                     let _send_result = liveness_sender.send(WorkerEvent::PipeClosed);
                     return;
-                }
-                Ok(_bytes) => {
-                    // The worker only waits for closure; any bytes read are ignored and reading continues.
                 }
                 // What:
                 // `Err(error) if error.kind() == std::io::ErrorKind::Interrupted` matches a signal-interrupted read.

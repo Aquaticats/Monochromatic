@@ -94,6 +94,18 @@ use crate::reading_the_command_line::command_line::PaintingOptions;
 /// ```
 use crate::running_a_prompt_worker::painting_the_reserved_rows::PaintingSettings;
 
+/// Import the hook-text chooser.
+/// What:
+/// `hook_text` returns the text `async-prompt init <shell>` prints for one shell.
+/// Why:
+/// The `init` command prints that text and nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hookText } from '../printing_the_hook_for_a_shell/hook_text_for_each_shell.ts';
+/// ```
+use crate::printing_the_hook_for_a_shell::hook_text_for_each_shell::hook_text;
+
 /// Import the start function.
 /// What:
 /// `start_the_worker` reads configuration, makes the results folder, starts the detached worker, and prints the folder path.
@@ -247,6 +259,26 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
     //     : runTheWorker(..., paintingSettings(commandLine.command.painting));
     // ```
     let result: Result<(), String> = match command_line.command {
+        Command::Init(init_arguments) => {
+            // What:
+            // `hook_text(init_arguments.shell)` picks the fixed hook text for the named shell,
+            // `write_all` writes its bytes and `flush` pushes them out before the program exits.
+            // Why:
+            // `init` prints the hook and nothing else,
+            // so a shell can run its output as it is.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const text = hookText(initArguments.shell);
+            // process.stdout.write(text);
+            // ```
+            let text: &str = hook_text(init_arguments.shell);
+            let mut stdout = std::io::stdout();
+            stdout
+                .write_all(text.as_bytes())
+                .and_then(|()| return stdout.flush())
+                .map_err(|error| return format!("cannot print the hook: {error}"))
+        }
         Command::Start(start_arguments) => {
             // What:
             // `painting_settings(&start_arguments.painting)` checks the painting options before starting anything.

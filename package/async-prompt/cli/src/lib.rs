@@ -25,6 +25,11 @@
 //! export * from './reading_git_status';
 //! export * from './rendering_the_prompt';
 //! export * from './running_a_prompt_worker';
+//! export * from './hook_for_bash';
+//! export * from './hook_for_zsh';
+//! export * from './hook_for_fish';
+//! export * from './hook_for_pwsh';
+//! export * from './printing_the_hook_for_a_shell';
 //! export * from './reading_the_command_line';
 //! ```
 
@@ -73,6 +78,21 @@ pub mod rendering_the_prompt;
 
 /// Runs one prompt's worker process and starts it as a new process group's leader.
 pub mod running_a_prompt_worker;
+
+/// Holds the hook text that bash sources at startup.
+pub mod hook_for_bash;
+
+/// Holds the hook text that zsh sources at startup.
+pub mod hook_for_zsh;
+
+/// Holds the hook text that fish sources at startup.
+pub mod hook_for_fish;
+
+/// Holds the hook text that PowerShell sources at startup.
+pub mod hook_for_pwsh;
+
+/// Picks the hook text `async-prompt init` prints for one shell.
+pub mod printing_the_hook_for_a_shell;
 
 /// Reads the command line of the program:
 /// describes it and turns the typed arguments into an exit code.

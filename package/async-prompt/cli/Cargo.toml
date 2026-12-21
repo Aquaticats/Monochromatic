@@ -7,7 +7,11 @@ edition = "2024"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/async-prompt/cli"
 include = [
   "src/**/*.rs",
-  # The shipped default configuration is built into the program.
+  # The shell hooks and the shipped default configuration are built into the program.
+  "src/**/*.bash",
+  "src/**/*.fish",
+  "src/**/*.ps1",
+  "src/**/*.zsh",
   "src/**/*.jsonc",
   # A `uses/` link only shows which folder uses which; cargo follows links,
   # so without this line the package would hold a copy of the folder behind each one.
