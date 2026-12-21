@@ -19,6 +19,7 @@
 //! export * from './reading_what_is_known_at_once';
 //! export * from './reading_the_google_cloud_account_and_region';
 //! export * from './laying_out_the_lines';
+//! export * from './reading_git_status';
 //! ```
 
 /// Names the program:
@@ -47,3 +48,6 @@ pub mod reading_the_google_cloud_account_and_region;
 
 /// Lays out each configured line's segments into rows that fit the window.
 pub mod laying_out_the_lines;
+
+/// Runs the one Git status child and parses its porcelain v2 answer.
+pub mod reading_git_status;
