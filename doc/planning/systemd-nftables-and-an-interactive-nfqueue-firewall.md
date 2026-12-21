@@ -64,9 +64,9 @@ use a flow decision with explicit expiry.
 Test UDP flow reuse,
 TCP retransmission and policy reload separately.
 Do not assign a packet mark until its interaction with IVPN and WireGuard is measured.
-The workstation's `nft --stateless --json list ruleset` showed other output chains at priorities
-`-150` and `0`,
-including the priorities used by OpenSnitch.
+On the workstation,
+`nft --stateless --json list ruleset` showed multiple output chains at priorities `-150` and `0`.
+OpenSnitch shares those priorities.
 Guest priorities are fixtures.
 
 ## Evidence from the guest
@@ -240,14 +240,12 @@ and otherwise keeps the last match.
 For example,
 an early precedence allow for Git on port 443 can beat a general Git reject.
 A plain early allow would lose.
-Compare a proposed engine against the checks in
-`package/wg/cli-quicker/src/opensnitch-rule-answer.unit.test.ts`
-and the daemon for any result that tool reports as unknown.
-Preserve the endpoint and toolchain updates in
-`package/wg/cli-quicker/src/opensnitch-operation.ts` and
-`package/wg/cli-quicker/src/opensnitch-toolchain-rules.ts`.
-They are an integration contract,
-not a complete packet policy engine.
+Compare the engine with [the rule tests][rule-tests].
+If the model cannot decide,
+check the daemon.
+Keep the [endpoint updates][endpoints] and [toolchain updates][toolchain].
+Both feed rules into OpenSnitch.
+Neither implements the full packet decision.
 
 The current configuration has `DefaultAction=allow`,
 `DefaultDuration=once`,
@@ -345,3 +343,7 @@ There is no owner acceptance for an implementation.
 [walk]: ../../package/wg/cli-quicker/README.md#rule-walk-and-conditions
 [attribution]: ../troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md
 [wireguard]: ../troubleshooting/opensnitch-1-8-wg-quicker-wireguard.md
+
+[rule-tests]: ../../package/wg/cli-quicker/src/opensnitch-rule-answer.unit.test.ts
+[endpoints]: ../../package/wg/cli-quicker/src/opensnitch-operation.ts
+[toolchain]: ../../package/wg/cli-quicker/src/opensnitch-toolchain-rules.ts
