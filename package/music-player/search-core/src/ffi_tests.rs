@@ -254,9 +254,9 @@ fn empty_index_reports_zero_tracks_and_empty_query_state() {
 
 #[test]
 fn picker_keys_preserve_input_positions_and_primary_ties() {
-    let names = ["aA", "a~", "É", "e", "aA"].map(String::from);
-    let expected = names.each_ref().map(|name| crate::folder_rail::collation_key(name));
-    let keys = folder_order_keys(Vec::from(names));
+    let names = ["aA", "a~", "É", "e", "aA"];
+    let expected = names.map(crate::folder_rail::collation_key);
+    let keys = folder_order_keys(Vec::from(names.map(String::from)));
     assert_eq!(keys, expected, "every position gets its own shared key");
     assert!(folder_order_keys(Vec::new()).is_empty(), "empty groups have no keys");
 }

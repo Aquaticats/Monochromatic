@@ -670,7 +670,7 @@ pub fn folder_order_keys(names: Vec<String>) -> Vec<String> {
     // ```ts
     // return names.map(name => collationKey(name));
     // ```
-    return names.iter().map(|name| crate::folder_rail::collation_key(name)).collect();
+    return names.iter().map(String::as_str).map(crate::folder_rail::collation_key).collect();
 }
 
 /// What:
