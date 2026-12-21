@@ -186,7 +186,9 @@ function readSeed(image: Buffer,) {
     },);
     remaining = remaining.subarray(record.length,);
   }
-  expect(remaining.equals(Buffer.alloc(remaining.length,),),).toBe(true,);
+  /** The end marker and every remaining byte are zero. */
+  const padding = Buffer.alloc(remaining.length,);
+  expect(remaining.equals(padding,),).toBe(true,);
   return files;
 }
 
@@ -198,7 +200,7 @@ function readSeed(image: Buffer,) {
 const FILES = [
   { name: 'user-data', data: Buffer.from('#cloud-config\nhostname: seed\n',), },
   { name: 'meta-data', data: Buffer.from('instance-id: example\n',), },
-  { name: 'network-config', data: Buffer.from('x'.repeat(SECTOR,) + 'y',), },
+  { name: 'network-config', data: Buffer.from(`${'x'.repeat(SECTOR,)}y`,), },
 ] as const;
 
 /** Each case owns a fresh image because corruption tests edit its bytes. */
@@ -278,7 +280,7 @@ await describe({
       fn: async () => {
         const image = seed();
         const record = firstFile(image,);
-        const version = RECORD.id + record.readUInt8(RECORD.idLength,) - SUFFIX.length;
+        const version = (RECORD.id + record.readUInt8(RECORD.idLength,)) - SUFFIX.length;
         record.write('X', version, 'ascii',);
         expect(() => checkSeed(image,)).toThrow('lacks version suffix',);
       },
