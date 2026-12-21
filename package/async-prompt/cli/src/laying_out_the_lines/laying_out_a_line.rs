@@ -44,6 +44,20 @@ use std::collections::{
 /// ```
 use crate::laying_out_the_lines::visible_width_of_styled_text::visible_width;
 
+/// Import the space normalizer.
+/// What:
+/// `text_with_spaces_collapsed_to_single` returns owned text with runs of ASCII spaces collapsed to one
+/// and spaces removed from both ends.
+/// Why:
+/// Each segment's Starship format already ends with its trailing space,
+/// so normalizing before layout keeps one space between segments and no space at a row's end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { textWithSpacesCollapsedToSingle } from './visible_width_of_styled_text.ts';
+/// ```
+use crate::laying_out_the_lines::visible_width_of_styled_text::text_with_spaces_collapsed_to_single;
+
 /// Import the segment cut function.
 /// What:
 /// `cut_segment` returns an owned text that fits the window,
@@ -352,7 +366,19 @@ fn resolve_side(
             continue;
         };
         // What:
-        // `visible_width(text)` counts screen columns while skipping style bytes.
+        // `text_with_spaces_collapsed_to_single(text)` returns an owned copy of the segment text
+        // with every run of spaces collapsed to one and spaces removed from both ends.
+        // Why:
+        // Starship formats already carry their trailing space and a symbol may carry two,
+        // so normalizing here keeps one space between segments and no stray space at a row's end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const normalized: string = textWithSpacesCollapsedToSingle(text);
+        // ```
+        let normalized: String = text_with_spaces_collapsed_to_single(text);
+        // What:
+        // `visible_width(&normalized)` counts screen columns while skipping style bytes.
         // `== 0` compares that count with zero.
         // Why:
         // An empty or zero-width text would take no columns but would still add a gap,
@@ -360,9 +386,9 @@ fn resolve_side(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (visibleWidth(text) === 0) continue;
+        // if (visibleWidth(normalized) === 0) continue;
         // ```
-        if visible_width(text) == 0 {
+        if visible_width(&normalized) == 0 {
             continue;
         }
         // What:
@@ -373,9 +399,9 @@ fn resolve_side(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const cutText: string = cutSegment(text, windowWidth, segment.cut);
+        // const cutText: string = cutSegment(normalized, windowWidth, segment.cut);
         // ```
-        let cut_text: String = cut_segment(text, window_width, segment.cut);
+        let cut_text: String = cut_segment(&normalized, window_width, segment.cut);
         // What:
         // `visible_width(&cut_text) == 0` asks whether the cut left nothing visible,
         // as at a window width of zero.
