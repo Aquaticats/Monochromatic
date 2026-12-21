@@ -10,6 +10,9 @@
 //!  its snapshot and the tree when they differ,
 //!  naming the slot and the objects kept.
 //!  Directory times are left out of the digest so a file added and then removed leaves the tree the add made.
+//!  The copied index contributes its staged data,
+//!  including a staged mode change.
+//!  Refreshing only its cached file times leaves this evidence unchanged.
 //! Gotcha:
 //!  The walk is descriptor-relative and follows no link,
 //!  so a name swapped for a link cannot redirect it.
@@ -83,6 +86,28 @@ fn add_entry(
     };
     hasher.update([tag]);
     if tag == DIRECTORY_TAG {
+        return Ok(());
+    }
+    if tag == REGULAR_TAG && path.as_slice() == b".git/index" {
+        // What: bind this entry to the staged state or, for an unknown format,
+        // to the exact bytes. The format byte keeps those cases distinct.
+        // Why: an index refresh changes timestamps and size, but dropping the
+        // index would discard evidence of a staged change with no other writes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const { normalized, digest } = readCopiedIndexAt(folder, name);
+        // ```
+        let proof = crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::copied_index_proof(
+            folder,
+            Path::new(name),
+        );
+        let (normalized, digest) = match proof {
+            Ok(checked) => checked,
+            Err(error) => return Err(format!("the copied index could not be checked ({error})")),
+        };
+        hasher.update([u8::from(normalized), u8::from(metadata.mode() & 0o100 != 0)]);
+        hasher.update(digest);
         return Ok(());
     }
     hasher.update(metadata.len().to_le_bytes());

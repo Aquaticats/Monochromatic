@@ -36,6 +36,78 @@ fn a_write_changes_the_tree_digest_and_adding_then_removing_a_file_restores_it()
 }
 
 #[test]
+fn a_copied_index_refresh_is_not_a_worktree_change_but_git_files_and_worktree_edits_are() {
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+    use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_bytes::HEADER;
+    use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
+
+    let root: PathBuf = fixture("proof-tree-index-refresh");
+    std::fs::create_dir_all(&root).expect("the cloned folder");
+    git(&root, &["init", "--quiet", "--object-format=sha1"]);
+    std::fs::write(root.join("plain.txt"), b"plain\n").expect("the worktree file");
+    git(&root, &["add", "--", "plain.txt"]);
+    let path = root.join(".git/index");
+    let bytes = std::fs::read(&path).expect("the index Git wrote");
+    // Prepare the index with a staged mode change before taking the baseline.
+    // Only the index changes during the comparison, even if Git wrote other files.
+    git(&root, &["update-index", "--chmod=+x", "--", "plain.txt"]);
+    let staged = std::fs::read(&path).expect("the index with an executable entry");
+    assert_ne!(staged, bytes);
+    std::fs::write(&path, &bytes).expect("restore the original entry");
+    let baseline: String = digest_of_the_tree(root.as_path()).expect("the tree digests");
+    // Preserve the staged object and change only the first entry's cached ctime.
+    let trailer = bytes.len() - sha1(&[]).len();
+    let mut refreshed = bytes[..trailer].to_vec();
+    refreshed[HEADER] ^= 1;
+    refreshed.extend_from_slice(&sha1(&refreshed));
+    std::fs::write(&path, &refreshed).expect("the refreshed index");
+    let after_index: String = digest_of_the_tree(root.as_path()).expect("the tree digests");
+    assert_eq!(
+        after_index, baseline,
+        "Git's statistic refresh of the copied index is not a worktree change"
+    );
+    // Git can stage an executable-bit change without creating objects or editing any file.
+    std::fs::write(&path, staged).expect("change only the staged mode");
+    assert_ne!(
+        digest_of_the_tree(&root).expect("the staged change"),
+        baseline,
+        "the only record of a staged mode change must survive"
+    );
+    std::fs::write(&path, b"not a valid index").expect("an unexpected replacement");
+    assert_ne!(
+        digest_of_the_tree(&root).expect("the unreadable index format"),
+        baseline,
+        "an unknown file cannot stand in for the index"
+    );
+    std::fs::write(&path, bytes).expect("put the original index back");
+    let topic_ref: PathBuf = root.join(".git").join("refs").join("heads").join("topic");
+    std::fs::write(
+        topic_ref.as_path(),
+        b"0123456789012345678901234567890123456789\n",
+    )
+    .expect("a ref in the copied administration");
+    let after_ref: String = digest_of_the_tree(root.as_path()).expect("the tree digests");
+    assert_ne!(
+        after_ref, baseline,
+        "a ref written in the copied administration still changes the tree digest"
+    );
+    std::fs::remove_file(topic_ref.as_path()).expect("the ref goes");
+    assert_eq!(
+        digest_of_the_tree(root.as_path()).expect("the restored tree digests"),
+        baseline,
+        "removing the ref restores the digest"
+    );
+    std::fs::write(root.join("plain.txt"), b"a person's changed worktree file\n")
+        .expect("the person's edit");
+    let after_worktree: String = digest_of_the_tree(root.as_path()).expect("the tree digests");
+    assert_ne!(
+        after_worktree, baseline,
+        "a person's edit in the worktree still changes the tree digest"
+    );
+    remove(root.as_path());
+}
+
+#[test]
 fn the_kept_tree_refusal_names_the_slot_the_clone_the_snapshot_and_both_ways_out() {
     let slot: &str = "topic";
     let line: String = the_tree_is_kept_line(
