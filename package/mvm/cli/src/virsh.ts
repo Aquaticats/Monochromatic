@@ -126,7 +126,8 @@ async function runVirsh({
   /**
    Pin a fresh listener inside the retry boundary so a new daemon must pass the same checks.
    */
-  await using listener = ((args[0] === 'define') || (args[0] === 'start') || (args[0] === 'create'))
+  await using listener = ((args[0] === 'define') || (args[0] === 'start')
+    || (args[0] === 'create'))
     ? await pinGuestListener()
     : undefined;
   /**

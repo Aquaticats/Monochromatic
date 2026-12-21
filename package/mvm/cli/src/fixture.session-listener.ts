@@ -23,9 +23,6 @@ import { join, } from 'node:path';
 
  @example
  ```ts
- /**
-  The harness owns the listening socket through the test's lifetime.
-  */
  await using server = await listenForFixtureGuest(sandbox.home,);
  ```
  */

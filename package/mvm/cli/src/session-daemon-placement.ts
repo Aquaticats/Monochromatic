@@ -61,7 +61,10 @@ class GuestPlacementError extends Error {
 
  @returns value or empty text for a missing field
  */
-function field({ name, text, }: {
+function field({
+  name,
+  text,
+}: {
   readonly name: string;
   readonly text: string;
 },): string {
@@ -72,15 +75,16 @@ function field({ name, text, }: {
   /**
    Matching property as reported by systemd.
    */
-  const line = text.split('\n',).find(function requested(row,) {
-    return row.startsWith(prefix,);
-  },);
+  const line = text.split('\n',)
+    .find(function requested(row,) {
+      return row.startsWith(prefix,);
+    },);
   return line?.slice(prefix.length,) ?? '';
 }
 
 /**
  Require one listener, one process and the filesystem inode of the pinned socket.
- The earlier number printed beside the path by ss is the kernel socket ID.
+ The number printed beside the path by ss is the kernel socket ID.
 
  @param path - session socket the caller pinned
 
@@ -90,7 +94,10 @@ function field({ name, text, }: {
 
  @throws GuestPlacementError when the listener cannot be identified
  */
-async function listenerPid({ path, inode, }: {
+async function listenerPid({
+  path,
+  inode,
+}: {
   readonly path: string;
   readonly inode: bigint;
 },): Promise<string> {
@@ -119,23 +126,62 @@ async function listenerPid({ path, inode, }: {
    One listener may hold several descriptors for the same socket.
    */
   const pids = new Set<string>();
-  for (const record of owner.split(',pid=',).slice(1,)) {
+  for (const record of owner.split(',pid=',)
+    .slice(1,)) {
     /**
      Process ID from the listener record.
      */
-    const pid = record.slice(0, record.indexOf(',fd=',),);
-    if (Number.isSafeInteger(Number(pid,),) && Number(pid,) > 0 && String(Number(pid,),) === pid)
+    const pid = record.slice(
+      0,
+      record.indexOf(',fd=',),
+    );
+    if (Number.isSafeInteger(Number(pid,),) && (Number(pid,) > 0)
+      && (String(Number(pid,),) === pid))
       pids.add(pid,);
   }
   /**
    Process ID from the listener record.
    */
-  const pid = Array.from(pids,).at(0,);
-  if (listing.includes('\n',) || !listing.startsWith('u_str ',) || !listing.includes(` ${path} `,)
-    || !owner.includes(` ino:${String(inode,)} `,) || pids.size !== 1 || pid === undefined) {
+  const pid = Array.from(pids,)
+    .at(0,);
+  if (listing.includes('\n',) || (!listing.startsWith('u_str ',))
+    || (!listing.includes(` ${path} `,))
+    || (!owner.includes(` ino:${String(inode,)} `,))
+    || (pids.size !== 1)
+    || (pid === undefined)) {
     throw new GuestPlacementError(`No unique listening process and inode could be verified for ${path}.`,);
   }
   return pid;
+}
+
+/**
+ Ask the user manager about the dedicated unit without starting it.
+
+ @param listener - what the kernel already established about the socket owner
+
+ @returns current service properties
+
+ @throws GuestPlacementError when the manager cannot confirm the unit
+ */
+async function unitProperties(listener: string,): Promise<string> {
+  try {
+    return await spawn({
+      command: 'systemctl',
+      args: [
+        '--user',
+        '--no-ask-password',
+        'show',
+        '--property=MainPID',
+        '--property=ControlGroup',
+        '--property=ActiveState',
+        unit,
+      ],
+      deadlineMs: PROBE_DEADLINE_MS,
+    },);
+  }
+  catch (error) {
+    throw new GuestPlacementError(`${listener}. Cannot check ${unit}. ${String(error,)}`,);
+  }
 }
 
 /**
@@ -148,20 +194,29 @@ async function listenerPid({ path, inode, }: {
 
  @throws GuestPlacementError when placement cannot be proved
  */
-async function provePlacement({ path, pinned, }: {
+async function provePlacement({
+  path,
+  pinned,
+}: {
   readonly path: string;
   readonly pinned: string;
 },): Promise<void> {
   /**
    Metadata of the private name that virsh will open.
    */
-  const socket = await lstat(pinned, { bigint: true, },);
+  const socket = await lstat(
+    pinned,
+    { bigint: true, },
+  );
   if (!socket.isSocket())
     throw new GuestPlacementError(`${path} is not a Unix socket.`,);
   /**
    Process ID from the listener record.
    */
-  const pid = await listenerPid({ path, inode: socket.ino, },);
+  const pid = await listenerPid({
+    path,
+    inode: socket.ino,
+  },);
   /**
    Identity used to explain a placement refusal.
    */
@@ -169,39 +224,43 @@ async function provePlacement({ path, pinned, }: {
   /**
    Kernel membership of the actual socket owner.
    */
-  const records = await readFile(`/proc/${pid}/cgroup`, 'utf8',);
+  const records = await readFile(
+    `/proc/${pid}/cgroup`,
+    'utf8',
+  );
   /**
    The unified hierarchy is the line whose controller list is empty.
    */
-  const group = records.split('\n',).find(function unified(line,) {
-    return line.startsWith('0::',);
-  },)?.slice('0::'.length,);
+  const group = records.split('\n',)
+    .find(function unified(line,) {
+      return line.startsWith('0::',);
+    },)
+    ?.slice('0::'.length,);
   /**
    The user manager's current view of the daemon.
    */
-  const text = await spawn({
-    command: 'systemctl',
-    args: [
-      '--user',
-      '--no-ask-password',
-      'show',
-      '--property=MainPID',
-      '--property=ControlGroup',
-      '--property=ActiveState',
-      unit,
-    ],
-    deadlineMs: PROBE_DEADLINE_MS,
-  },);
+  const text = await unitProperties(`${where} in ${group ?? 'an unknown cgroup'}`,);
   /**
    A unit with surviving guests may have no main process.
    */
-  const main = field({ name: 'MainPID', text, },);
+  const main = field({
+    name: 'MainPID',
+    text,
+  },);
   /**
    The unit's cgroup includes the user slice selected by the manager.
    */
-  const expected = field({ name: 'ControlGroup', text, },);
-  if (field({ name: 'ActiveState', text, },) !== 'active' || main !== pid
-    || !expected.startsWith('/',) || expected === '/' || group !== expected) {
+  const expected = field({
+    name: 'ControlGroup',
+    text,
+  },);
+  if ((field({
+    name: 'ActiveState',
+    text,
+  },) !== 'active') || (main !== pid)
+    || (!expected.startsWith('/',))
+    || (expected === '/')
+    || (group !== expected)) {
     throw new GuestPlacementError(
       `${where} in ${group ?? 'an unknown cgroup'}. ${unit} reports MainPID=${main} and ControlGroup=${expected}.`,
     );
@@ -229,33 +288,56 @@ export async function pinGuestListener(): Promise<AsyncDisposable & { readonly u
   /**
    Session directory shared by libvirt and its clients.
    */
-  const runtime = process.env.XDG_RUNTIME_DIR;
-  if (runtime === undefined || !isAbsolute(runtime,))
+  const runtime = process.env
+    .XDG_RUNTIME_DIR;
+  if ((runtime === undefined) || (!isAbsolute(runtime,)))
     throw new GuestPlacementError('XDG_RUNTIME_DIR does not name an absolute session directory.',);
   /**
    The public name as reported by virtqemud.
    */
-  const path = join(runtime, 'libvirt', 'virtqemud-sock',);
+  const path = join(
+    runtime,
+    'libvirt',
+    'virtqemud-sock',
+  );
   /**
    Private directory in the same runtime filesystem.
    */
-  const folder = await mkdtemp(join(runtime, 'mvm-',),);
+  const folder = await mkdtemp(join(
+    runtime,
+    'mvm-',
+  ),);
   /**
    Short socket name valid for this operation.
    */
-  const pinned = join(folder, 's',);
+  const pinned = join(
+    folder,
+    's',
+  );
   try {
-    await link(path, pinned,);
-    await provePlacement({ path, pinned, },);
+    await link(
+      path,
+      pinned,
+    );
+    await provePlacement({
+      path,
+      pinned,
+    },);
     return {
       uri: `qemu+unix:///session?socket=${encodeURIComponent(pinned,)}`,
       async [Symbol.asyncDispose](): Promise<void> {
-        await rm(folder, { recursive: true, },);
+        await rm(
+          folder,
+          { recursive: true, },
+        );
       },
     };
   }
   catch (error) {
-    await rm(folder, { recursive: true, },);
+    await rm(
+      folder,
+      { recursive: true, },
+    );
     if (error instanceof GuestPlacementError)
       throw error;
     /**

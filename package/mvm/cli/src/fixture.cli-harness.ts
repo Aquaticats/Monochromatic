@@ -143,9 +143,6 @@ export async function writeExecutable({
 
  @example
  ```ts
- /**
-  All state shared by this test's stand-in commands.
-  */
  await using sandbox = await createSandbox({ domains: [{ name: 'mvm-dev', state: 'running' }] });
  ```
  */
