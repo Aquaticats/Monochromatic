@@ -224,11 +224,12 @@ which keep the bench's `--proportional` ledger reproducible.
 ## Versioning
 
 The crate is unpublished (`publish = false` in `Cargo.toml`,
-absent from crates.io) and both apps and the bench take it by path,
-so the version number is bookkeeping and gates no build.
-It moved from 0.1.0 to 0.2.0 on 2026-10-18 to record the changes since the first version:
-the XXH3-64 track fingerprint,
-the cache schema 2,
+absent from crates.io).
+Both apps and the bench depend on it by path with an exact version.
+Version 0.3.0 records the shared keystore notice decision,
+`PrivacyCacheLibrary::accepts_secret` and the page lookup that reports whether it read a complete page.
+Version 0.2.0 introduced the XXH3-64 track fingerprint,
+cache schema 2,
 `DecisionCache::put_batch` and the per-track decision removal.
 While the crate stays below 1.0,
 a change that alters the public surface or the cache schema bumps the minor version,
