@@ -232,10 +232,6 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   what remains is the owner's question of 2026-12-07 in that file,
   whether the bound for a commit that corrects 20,000 files stands,
   which waits for the owner's review of the wrapper's split.
-- **Two tests of the driver package that failed once in a whole run (issue 7126,
-  at 2026-12-20T16:21:11-05:00)**:
-  both were mended on `main` at 12:32:48 though not met again;
-  the issue closes after the suite has run whole on `main` a few more times without either.
 - **Worktrees left after a landing.**
   After a landing check `git worktree list` for leftover `landing-checks-` worktrees.
   A busy clone can be held by a [Buildah overlay][build-context] with its mount outside the checkout.
@@ -552,7 +548,8 @@ and each stays in force until the owner changes it.
   and no gate,
   pass,
   review or mutation run holds a merge;
-  one whole container gate runs on `main` per batch of merges;
+  one whole container gate runs on `main` per batch of merges,
+  with the [alpha gate exception][alpha-checks] at the coordinating session's discretion;
   a design branch merges as a proposal and stays one until accepted;
   Sonnet passes run only at a release,
   over everything merged since the last one
@@ -593,6 +590,7 @@ and each stays in force until the owner changes it.
   ("How work is run side by side").
 
 [deployed-git]: ../runbook/zfs-checkout-migration-and-boot-setup.md#git-alpha106-after-the-reboot
+[alpha-checks]: ../decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md
 [judgment]: ../decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md
 [split-result]: the-split-of-the-git-wrapper-handed-to-another-model-for-three-days.md
 [compute]: ../decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md
