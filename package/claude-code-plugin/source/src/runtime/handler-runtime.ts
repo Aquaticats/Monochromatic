@@ -289,6 +289,7 @@ async function runHookPlugin<TInput, TOutput,>(
     name = 'hook',
     deadlineMs = DEFAULT_HOOK_DEADLINE_MS,
     deadlineAnswer,
+    waitsOutsideItsProcesses = false,
     parser,
     handler,
     writer,
@@ -306,6 +307,15 @@ async function runHookPlugin<TInput, TOutput,>(
       readonly hookName: string;
       readonly deadlineMs: number;
     },) => TOutput;
+    /**
+     Whether this entry, by design, can wait longer than two of the CPU
+     watcher's intervals on something outside its own processes (a daemon's
+     answer over a socket, a service manager, a lock another program holds).
+     Such an entry writes the claim a deciding entry writes, so the watcher
+     leaves the run alone until its own deadline instead of ending it while it
+     waits; an entry that neither decides nor names this writes no claim.
+     */
+    readonly waitsOutsideItsProcesses?: boolean;
     readonly parser: Parser<TInput>;
     readonly handler: HookHandler<TInput, TOutput>;
     readonly writer: Writer<TOutput>;
@@ -352,7 +362,7 @@ async function runHookPlugin<TInput, TOutput,>(
   const claim: HookRunClaimLifetime = startHookRunClaim({
     deadlineMs,
     env: process.env,
-    decides: deadlineAnswer !== undefined,
+    decides: (deadlineAnswer !== undefined) || waitsOutsideItsProcesses,
     writeClaim,
     removeClaim,
   },);
