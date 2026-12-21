@@ -1788,7 +1788,7 @@ fn a_changed_clone_identity_survives_a_recovery() {
     let after: BindingRecord = fixture.binding(name).expect("the changed binding stands");
     assert_eq!(
         after.clone_guid,
-        DatasetGuid::parse("1234567890123456789").expect("the changed GUID parses")
+        Some(DatasetGuid::parse("1234567890123456789").expect("the changed GUID parses"))
     );
     fixture.clear_the_slot(name);
 }
