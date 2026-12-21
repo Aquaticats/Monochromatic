@@ -5,6 +5,7 @@
  @module
  */
 
+import { VM_PREFIX, } from '../../config.ts';
 import type { BeamPriceListRead, } from '../price-lists/beam-price-list.ts';
 import type { SizeFloors, } from '../size-request.ts';
 import type { BeamTier, } from './config.ts';
@@ -14,6 +15,62 @@ import {
   describeBeamMachine,
   type BeamAllocation,
 } from './size.ts';
+
+/**
+ Translate the limit in a Beam refusal to the part a person supplies.
+ The provider counts the full name including the prefix and can change its limit.
+ Keep every other diagnostic as Beam gave it after masking.
+
+ @param reason - masked refusal from the attempted tier
+
+ @returns refusal with the usable length when Beam states its naming rule
+
+ @example
+ ```ts
+ beamCreateReason('Error: image not found');
+ ```
+ */
+export function beamCreateReason(reason: string,): string {
+  /**
+   The name rule begins in a provider message, after its error prefix.
+   */
+  const before = 'name must begin with a letter and contain at most ';
+  /**
+   The allowed character set follows the length in the same sentence.
+   */
+  const after = ' lowercase letters, digits or hyphens';
+  /**
+   Where this refusal names the rule, if it does.
+   */
+  const marker = reason.indexOf(before,);
+  if (marker < 0)
+    return reason;
+  /**
+   First character of the reported limit.
+   */
+  const start = marker + before.length;
+  /**
+   End of the limit, excluding the leading space of the allowed alphabet.
+   */
+  const end = reason.indexOf(after, start,);
+  if (end < 0)
+    return reason;
+  /**
+   Only accept a decimal count that survives a round trip unchanged.
+   */
+  const stated = reason.slice(start, end,);
+  /**
+   Limit on the full machine name, as stated for this request.
+   */
+  const limit = Number(stated,);
+  if ((!Number.isSafeInteger(limit,)) || (String(limit,) !== stated) || (limit <= VM_PREFIX.length))
+    return reason;
+  /**
+   Remaining space after adding the same prefix the create sent.
+   */
+  const available = limit - VM_PREFIX.length;
+  return `${reason} mvm adds the ${VM_PREFIX} prefix before asking Beam. Use at most ${String(available,)} characters for the name you give mvm, using lowercase letters, digits or hyphens with no leading or trailing hyphen`;
+}
 
 /**
  Builds the sentence naming the machine's size and every tier refusal.
