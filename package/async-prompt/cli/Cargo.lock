@@ -449,7 +449,7 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-async-prompt"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "alacritty_terminal",
  "clap",

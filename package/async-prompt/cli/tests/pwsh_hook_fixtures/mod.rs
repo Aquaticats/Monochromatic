@@ -296,14 +296,19 @@ pub const SLOW_RESULT_TEXT: &str = "LATE-RESULT";
 /// What:
 /// The slow segment configuration every fixture starts with.
 /// Why:
-/// A sleeping slow stand-in keeps each prompt's worker alive so tests can observe and end it.
+/// A sleeping slow stand-in keeps each prompt's worker alive so tests can observe and end it,
+/// and a separate shell row below the segment row is where PowerShell's line editor waits for typing,
+/// so the worker has a row above the prompt row to paint late results into.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const SLOW_CONFIGURATION = JSON.stringify({...});
 /// ```
 const SLOW_CONFIGURATION: &str = r#"{
-  "lines": [{"start": ["folder", "slow"], "end": []}],
+  "lines": [
+    {"start": ["folder", "slow"], "end": []},
+    {"start": ["shell", "character"], "end": []}
+  ],
   "segments": {
     "slow": {
       "when-folder-has": ["slow-marker"],
