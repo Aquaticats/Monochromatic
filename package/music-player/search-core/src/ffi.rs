@@ -583,7 +583,7 @@ impl SharedSearchIndex {
 
     /// What:
     /// `replace_library(generation, paths)` builds a fresh library beside the live one and publishes it in one swap,
-    /// returning false when another writer published first.
+    /// returning false if the generation did not advance or another writer published first.
     /// Why:
     /// a search meanwhile sees the old library whole or the new one whole,
     /// never an empty intermediate state;

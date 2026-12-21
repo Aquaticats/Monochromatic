@@ -395,7 +395,7 @@ impl SearchIndexParts {
     /// Why:
     /// a search meanwhile sees the old library whole or the new one whole,
     /// never a mixture and never an empty one;
-    /// losing a race with another writer refuses the replacement and leaves the library as it was.
+    /// a delayed writer must also be refused if its number was issued before a newer library went live.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -408,6 +408,16 @@ impl SearchIndexParts {
     ) -> bool {
         // Read one snapshot before building so the publication compares with it.
         let read: Arc<IndexSnapshot> = Arc::clone(&*self.snapshot.load());
+        // What: Compare the proposed generation with the snapshot used in the final atomic swap.
+        // Why: Android keeps the newest URI table. Rolling back the index would leave no matching table.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (generation <= read.generation) return false;
+        // ```
+        if generation <= read.generation {
+            return false;
+        }
         // Build the new library beside the old one before touching the published pointer.
         let next: IndexSnapshot = prepare_replace_library(generation, paths);
         // Publish only if the pointer still names the snapshot read.

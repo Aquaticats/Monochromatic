@@ -32,7 +32,8 @@ checks and measurements live in the round's report.
   `new(generation)` makes an empty library,
   `append(expected_generation, expected_tracks, PreparedBatch)` publishes one new part only when the library
   is still the expected generation and holds exactly the expected track count,
-  `replace_library(generation, paths)` builds a fresh library beside the old one and publishes it in one step,
+  `replace_library(generation, paths)` requires a newer generation,
+  builds a fresh library beside the old one and publishes it in one step,
   `replace_paths(expected_generation, paths)` publishes parts with new display paths and folder tables when
   the generation and count are unchanged and every title is kept,
   `clear(generation)` publishes an empty library under the generation given,
