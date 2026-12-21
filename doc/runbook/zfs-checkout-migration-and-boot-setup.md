@@ -1985,10 +1985,10 @@ and `--force --force` is unchanged.
 ## The release that unmounts at the slot
 
 The release whose removal unmounts a clone at its slot needs the checkout's mount shared.
-The commands on the workstation,
-in this order,
-are the owner's acts through the package's own tools;
-an agent asks before running any of them.
+The [standing authorization for Codex][handler-authorization] covers replacing the root handler
+after the account has installed the published release.
+For a routine handler update stop after step 2.
+Ask before changing boot units or mount settings.
 With about twenty worktrees mounted,
 none of these unmounts or removes a worktree.
 
@@ -2038,20 +2038,24 @@ and the ordinary removal works after that.
     running worktrees and their mounts are untouched.
     Omitted:
     the account keeps the previous release's program and none of this release's add or removal changes are in use.
-2.  Replace root's own copy with this release and keep the old copy beside it.
-    This runs `sudo` and changes no mount and no dataset:
+2.  Install the account's verified release under a temporary name in the handler's directory.
+    Compare before and after the rename.
+    Rely on ZFS snapshots for recovery and make no manual backup.
+    Run the block only after both version commands have identified the expected releases.
 
     ```bash
     # doc/runbook/zfs-checkout-migration-and-boot-setup.md
-    old=/usr/libexec/monochromatic-git-policy-cli/.provider-before-0.6.1-alpha.110
-    exchange=/usr/libexec/monochromatic-git-policy-cli/.exchange-0.6.1-alpha.110
-    sudo --non-interactive cp --preserve=mode,ownership "$handler" "$old"
-    sudo --non-interactive cmp "$handler" "$old"
-    sudo --non-interactive install --mode=0755 --owner=root --group=root "$bin" "$exchange"
-    sudo --non-interactive cmp "$bin" "$exchange"
-    sudo --non-interactive mv --force "$exchange" "$handler"
-    sudo --non-interactive cmp "$bin" "$handler"
-    "$handler" monochromatic-git-policy-cli zfs-root --version
+    (
+      set -eu
+      exchange="${handler%/*}/.exchange-${BASHPID}"
+      test ! -e "$exchange"
+      test ! -L "$exchange"
+      sudo --non-interactive install --mode=0755 --owner=root --group=root "$bin" "$exchange"
+      sudo --non-interactive cmp "$bin" "$exchange"
+      sudo --non-interactive mv --force "$exchange" "$handler"
+      sudo --non-interactive cmp "$bin" "$handler"
+      "$handler" monochromatic-git-policy-cli zfs-root --version
+    )
     ```
 
     The last line must name the release `"$bin" ... zfs-root --version` names.
@@ -2095,22 +2099,31 @@ and the ordinary removal works after that.
     but the clone mounts already beneath it stay private until they are remounted or the machine reboots,
     and old copies in running programs keep stopping their removals until the program restarts.
 
-Way back from the finished state,
-with the old copy saved by the replace above:
+### Restore the handler
+
+Use a readable pre-update ZFS snapshot of the root dataset.
+Check that the file at the handler path inside that snapshot answers the expected version.
+An hourly snapshot may already have expired.
+The toolchain may also retain the verified previous release in a version directory beside `current`.
+If necessary obtain that release through the package's release installer.
+For a handler-only restore set `bin` to the verified executable and repeat step 2.
+Stop after comparing the file and reading its version.
+
+### Reverse the original mount migration
+
+The boot and mount commands are only for a separately authorized reversal of the original cutover.
+Restore the pre-cutover handler first.
 
 ```bash
 # doc/runbook/zfs-checkout-migration-and-boot-setup.md
 handler=/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets
-old=/usr/libexec/monochromatic-git-policy-cli/.provider-before-0.6.1-alpha.110
-exchange=/usr/libexec/monochromatic-git-policy-cli/.exchange-restore-0.6.1-alpha.106
-sudo --non-interactive install --mode=0755 --owner=root --group=root "$old" "$exchange"
-sudo --non-interactive cmp "$old" "$exchange"
-sudo --non-interactive mv --force "$exchange" "$handler"
 "$handler" monochromatic-git-policy-cli zfs-root --version
 sudo --non-interactive "$handler" monochromatic-git-policy-cli zfs-root write-boot-units --checkout ~/Monochromatic --replace
 sudo --non-interactive systemctl daemon-reload
 sudo --non-interactive mount --make-rprivate ~/Monochromatic
 ```
+
+[handler-authorization]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
 
 In the guest rehearsal the way back restored the old five unit files byte for byte,
 made the checkout and its clones private,

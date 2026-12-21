@@ -22,8 +22,7 @@
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
     "electron": "catalog:",
-    "rolldown": "catalog:",
-    "typescript": "catalog:"
+    "rolldown": "catalog:"
   },
   "files": [
     "dist/app",

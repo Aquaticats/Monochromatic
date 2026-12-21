@@ -6,7 +6,7 @@
 //! Why:
 //! The record names each of these sources and where Starship read a different value.
 
-mod common;
+mod google_cloud_fixtures;
 
 /// Import the borrowed and owned path types.
 /// What:
@@ -140,7 +140,7 @@ const CHILD_REGION: &str = "child-region";
 /// ```
 fn environment_for(folder: &Path) -> GoogleCloudEnvironment {
     // What:
-    // `common::unix_environment()` starts empty and `use_configuration_folder` sets `CLOUDSDK_CONFIG`.
+    // `google_cloud_fixtures::unix_environment()` starts empty and `use_configuration_folder` sets `CLOUDSDK_CONFIG`.
     // Why:
     // The fixture folder replaces the real configuration folder.
     //
@@ -149,8 +149,8 @@ fn environment_for(folder: &Path) -> GoogleCloudEnvironment {
     // const environment = unixEnvironment();
     // environment.cloudsdkConfig = folder;
     // ```
-    let mut environment: GoogleCloudEnvironment = common::unix_environment();
-    common::use_configuration_folder(&mut environment, folder);
+    let mut environment: GoogleCloudEnvironment = google_cloud_fixtures::unix_environment();
+    google_cloud_fixtures::use_configuration_folder(&mut environment, folder);
     return environment;
 }
 
@@ -179,7 +179,7 @@ fn write_active_config(
     // writeFileSync(join(folder, 'active_config'), name);
     // ```
     let active_config_path: PathBuf = folder.join("active_config");
-    common::write_file(&active_config_path, name);
+    google_cloud_fixtures::write_file(&active_config_path, name);
 }
 
 /// What:
@@ -222,7 +222,7 @@ fn write_sdk_root(
     // ```ts
     // writeFileSync(join(root, '.install', 'placeholder'), '');
     // ```
-    common::write_file(&root.join(".install").join("placeholder"), "");
+    google_cloud_fixtures::write_file(&root.join(".install").join("placeholder"), "");
     // What:
     // The installation-wide `properties` file is written at the root.
     // Why:
@@ -232,7 +232,7 @@ fn write_sdk_root(
     // ```ts
     // writeFileSync(join(root, 'properties'), properties);
     // ```
-    common::write_file(&root.join("properties"), properties);
+    google_cloud_fixtures::write_file(&root.join("properties"), properties);
     // What:
     // A stand-in executable `gcloud` is placed in the root's `bin` folder.
     // Why:
@@ -242,7 +242,7 @@ fn write_sdk_root(
     // ```ts
     // writeStandInGcloudProgram(join(root, 'bin', 'gcloud'));
     // ```
-    common::write_stand_in_gcloud_program(&root.join("bin").join("gcloud"));
+    google_cloud_fixtures::write_stand_in_gcloud_program(&root.join("bin").join("gcloud"));
     return root;
 }
 
@@ -272,15 +272,15 @@ fn configuration_file_gives_the_account_and_region() {
     // ```ts
     // const folder = scratch('configuration_file_values');
     // ```
-    let folder = common::scratch("configuration_file_values");
-    common::write_configuration(
+    let folder = google_cloud_fixtures::scratch("configuration_file_values");
+    google_cloud_fixtures::write_configuration(
         folder.path(),
         "default",
-        &common::configuration_text("file@example.com", "file-region"),
+        &google_cloud_fixtures::configuration_text("file@example.com", "file-region"),
     );
     write_active_config(folder.path(), "default");
     let environment: GoogleCloudEnvironment = environment_for(folder.path());
-    let result: GoogleCloudAccountAndRegion = common::resolve(&environment);
+    let result: GoogleCloudAccountAndRegion = google_cloud_fixtures::resolve(&environment);
     assert_eq!(result.account.as_deref(), Some("file@example.com"));
     assert_eq!(result.region.as_deref(), Some("file-region"));
 }
@@ -313,16 +313,16 @@ fn account_environment_variable_wins_over_the_file() {
     // ```ts
     // const folder = scratch('account_environment_wins');
     // ```
-    let folder = common::scratch("account_environment_wins");
-    common::write_configuration(
+    let folder = google_cloud_fixtures::scratch("account_environment_wins");
+    google_cloud_fixtures::write_configuration(
         folder.path(),
         "default",
-        &common::configuration_text("file@example.com", "file-region"),
+        &google_cloud_fixtures::configuration_text("file@example.com", "file-region"),
     );
     write_active_config(folder.path(), "default");
     let mut environment: GoogleCloudEnvironment = environment_for(folder.path());
     environment.cloudsdk_core_account = Some(String::from("env@example.com"));
-    let result: GoogleCloudAccountAndRegion = common::resolve(&environment);
+    let result: GoogleCloudAccountAndRegion = google_cloud_fixtures::resolve(&environment);
     assert_eq!(result.account.as_deref(), Some("env@example.com"));
     assert_eq!(result.region.as_deref(), Some("file-region"));
 }
@@ -355,16 +355,16 @@ fn empty_account_environment_variable_hides_the_file_account() {
     // ```ts
     // const folder = scratch('empty_account_environment_hides');
     // ```
-    let folder = common::scratch("empty_account_environment_hides");
-    common::write_configuration(
+    let folder = google_cloud_fixtures::scratch("empty_account_environment_hides");
+    google_cloud_fixtures::write_configuration(
         folder.path(),
         "default",
-        &common::configuration_text("file@example.com", "file-region"),
+        &google_cloud_fixtures::configuration_text("file@example.com", "file-region"),
     );
     write_active_config(folder.path(), "default");
     let mut environment: GoogleCloudEnvironment = environment_for(folder.path());
     environment.cloudsdk_core_account = Some(String::new());
-    let result: GoogleCloudAccountAndRegion = common::resolve(&environment);
+    let result: GoogleCloudAccountAndRegion = google_cloud_fixtures::resolve(&environment);
     assert_eq!(result.account, None);
     assert_eq!(result.region.as_deref(), Some("file-region"));
 }
@@ -397,8 +397,8 @@ fn account_environment_variable_supplies_a_missing_file_account() {
     // ```ts
     // const folder = scratch('environment_account_without_file_account');
     // ```
-    let folder = common::scratch("environment_account_without_file_account");
-    common::write_configuration(
+    let folder = google_cloud_fixtures::scratch("environment_account_without_file_account");
+    google_cloud_fixtures::write_configuration(
         folder.path(),
         "default",
         "[compute]\nregion = file-region\n",
@@ -406,7 +406,7 @@ fn account_environment_variable_supplies_a_missing_file_account() {
     write_active_config(folder.path(), "default");
     let mut environment: GoogleCloudEnvironment = environment_for(folder.path());
     environment.cloudsdk_core_account = Some(String::from("env@example.com"));
-    let result: GoogleCloudAccountAndRegion = common::resolve(&environment);
+    let result: GoogleCloudAccountAndRegion = google_cloud_fixtures::resolve(&environment);
     assert_eq!(result.account.as_deref(), Some("env@example.com"));
     assert_eq!(result.region.as_deref(), Some("file-region"));
 }
@@ -442,20 +442,20 @@ fn region_environment_variable_overrides_or_hides_the_file_region() {
     // ```ts
     // const folder = scratch('region_environment_variable');
     // ```
-    let folder = common::scratch("region_environment_variable");
-    common::write_configuration(
+    let folder = google_cloud_fixtures::scratch("region_environment_variable");
+    google_cloud_fixtures::write_configuration(
         folder.path(),
         "default",
-        &common::configuration_text("file@example.com", "file-region"),
+        &google_cloud_fixtures::configuration_text("file@example.com", "file-region"),
     );
     write_active_config(folder.path(), "default");
     let mut overridden: GoogleCloudEnvironment = environment_for(folder.path());
     overridden.cloudsdk_compute_region = Some(String::from("env-region"));
-    let overridden_result: GoogleCloudAccountAndRegion = common::resolve(&overridden);
+    let overridden_result: GoogleCloudAccountAndRegion = google_cloud_fixtures::resolve(&overridden);
     assert_eq!(overridden_result.region.as_deref(), Some("env-region"));
     let mut hidden: GoogleCloudEnvironment = environment_for(folder.path());
     hidden.cloudsdk_compute_region = Some(String::new());
-    let hidden_result: GoogleCloudAccountAndRegion = common::resolve(&hidden);
+    let hidden_result: GoogleCloudAccountAndRegion = google_cloud_fixtures::resolve(&hidden);
     assert_eq!(hidden_result.region, None);
     assert_eq!(hidden_result.account.as_deref(), Some("file@example.com"));
 }
@@ -490,26 +490,26 @@ fn only_the_set_property_is_reported() {
     // const accountOnly = scratch('account_only_configuration');
     // const regionOnly = scratch('region_only_configuration');
     // ```
-    let account_folder = common::scratch("account_only_configuration");
-    common::write_configuration(
+    let account_folder = google_cloud_fixtures::scratch("account_only_configuration");
+    google_cloud_fixtures::write_configuration(
         account_folder.path(),
         "default",
         "[core]\naccount = only@example.com\n",
     );
     write_active_config(account_folder.path(), "default");
     let account_environment: GoogleCloudEnvironment = environment_for(account_folder.path());
-    let account_result: GoogleCloudAccountAndRegion = common::resolve(&account_environment);
+    let account_result: GoogleCloudAccountAndRegion = google_cloud_fixtures::resolve(&account_environment);
     assert_eq!(account_result.account.as_deref(), Some("only@example.com"));
     assert_eq!(account_result.region, None);
-    let region_folder = common::scratch("region_only_configuration");
-    common::write_configuration(
+    let region_folder = google_cloud_fixtures::scratch("region_only_configuration");
+    google_cloud_fixtures::write_configuration(
         region_folder.path(),
         "default",
         "[compute]\nregion = only-region\n",
     );
     write_active_config(region_folder.path(), "default");
     let region_environment: GoogleCloudEnvironment = environment_for(region_folder.path());
-    let region_result: GoogleCloudAccountAndRegion = common::resolve(&region_environment);
+    let region_result: GoogleCloudAccountAndRegion = google_cloud_fixtures::resolve(&region_environment);
     assert_eq!(region_result.account, None);
     assert_eq!(region_result.region.as_deref(), Some("only-region"));
 }
@@ -543,16 +543,16 @@ fn empty_active_value_hides_the_installation_value() {
     // ```ts
     // const folder = scratch('empty_active_hides_installation');
     // ```
-    let folder = common::scratch("empty_active_hides_installation");
+    let folder = google_cloud_fixtures::scratch("empty_active_hides_installation");
     let sdk_root: PathBuf = write_sdk_root(
         folder.path(),
         "[core]\naccount = installed@example.com\n[compute]\nregion = installed-region\n",
     );
     write_active_config(folder.path(), "default");
-    common::write_configuration(folder.path(), "default", "[core]\naccount =\n");
+    google_cloud_fixtures::write_configuration(folder.path(), "default", "[core]\naccount =\n");
     let mut environment: GoogleCloudEnvironment = environment_for(folder.path());
-    environment.search_path = Some(common::path_text(&sdk_root.join("bin")));
-    let result: GoogleCloudAccountAndRegion = common::resolve(&environment);
+    environment.search_path = Some(google_cloud_fixtures::path_text(&sdk_root.join("bin")));
+    let result: GoogleCloudAccountAndRegion = google_cloud_fixtures::resolve(&environment);
     assert_eq!(result.account, None);
     assert_eq!(result.region.as_deref(), Some("installed-region"));
 }
@@ -584,14 +584,14 @@ fn installation_properties_supply_values_the_configuration_lacks() {
     // ```ts
     // const folder = scratch('installation_properties_only');
     // ```
-    let folder = common::scratch("installation_properties_only");
+    let folder = google_cloud_fixtures::scratch("installation_properties_only");
     let sdk_root: PathBuf = write_sdk_root(
         folder.path(),
-        &common::configuration_text("installed@example.com", "installed-region"),
+        &google_cloud_fixtures::configuration_text("installed@example.com", "installed-region"),
     );
     let mut environment: GoogleCloudEnvironment = environment_for(folder.path());
-    environment.search_path = Some(common::path_text(&sdk_root.join("bin")));
-    let result: GoogleCloudAccountAndRegion = common::resolve(&environment);
+    environment.search_path = Some(google_cloud_fixtures::path_text(&sdk_root.join("bin")));
+    let result: GoogleCloudAccountAndRegion = google_cloud_fixtures::resolve(&environment);
     assert_eq!(result.account.as_deref(), Some("installed@example.com"));
     assert_eq!(result.region.as_deref(), Some("installed-region"));
 }
@@ -625,20 +625,20 @@ fn active_configuration_overrides_installation_properties_key_by_key() {
     // ```ts
     // const folder = scratch('active_overrides_installation');
     // ```
-    let folder = common::scratch("active_overrides_installation");
+    let folder = google_cloud_fixtures::scratch("active_overrides_installation");
     let sdk_root: PathBuf = write_sdk_root(
         folder.path(),
-        &common::configuration_text("installed@example.com", "installed-region"),
+        &google_cloud_fixtures::configuration_text("installed@example.com", "installed-region"),
     );
     write_active_config(folder.path(), "default");
-    common::write_configuration(
+    google_cloud_fixtures::write_configuration(
         folder.path(),
         "default",
         "[core]\naccount = active@example.com\n",
     );
     let mut environment: GoogleCloudEnvironment = environment_for(folder.path());
-    environment.search_path = Some(common::path_text(&sdk_root.join("bin")));
-    let result: GoogleCloudAccountAndRegion = common::resolve(&environment);
+    environment.search_path = Some(google_cloud_fixtures::path_text(&sdk_root.join("bin")));
+    let result: GoogleCloudAccountAndRegion = google_cloud_fixtures::resolve(&environment);
     assert_eq!(result.account.as_deref(), Some("active@example.com"));
     assert_eq!(result.region.as_deref(), Some("installed-region"));
 }
@@ -707,7 +707,7 @@ fn properties_parser_follows_plain_configparser_lines() {
 #[test]
 fn no_configuration_folder_shows_nothing() {
     // What:
-    // `common::unix_environment()` has no variables, so the folder resolver returns `None`.
+    // `google_cloud_fixtures::unix_environment()` has no variables, so the folder resolver returns `None`.
     // Why:
     // It covers the early return in the main resolver.
     //
@@ -715,8 +715,8 @@ fn no_configuration_folder_shows_nothing() {
     // ```ts
     // const environment = unixEnvironment();
     // ```
-    let environment: GoogleCloudEnvironment = common::unix_environment();
-    let result: GoogleCloudAccountAndRegion = common::resolve(&environment);
+    let environment: GoogleCloudEnvironment = google_cloud_fixtures::unix_environment();
+    let result: GoogleCloudAccountAndRegion = google_cloud_fixtures::resolve(&environment);
     assert_eq!(result.account, None);
     assert_eq!(result.region, None);
 }
@@ -793,11 +793,11 @@ fn process_environment_entry_point_reads_the_disposable_environment() {
     // ```ts
     // const folder = scratch('process_environment_entry_point');
     // ```
-    let folder = common::scratch("process_environment_entry_point");
-    common::write_configuration(
+    let folder = google_cloud_fixtures::scratch("process_environment_entry_point");
+    google_cloud_fixtures::write_configuration(
         folder.path(),
         "default",
-        &common::configuration_text(CHILD_ACCOUNT, CHILD_REGION),
+        &google_cloud_fixtures::configuration_text(CHILD_ACCOUNT, CHILD_REGION),
     );
     write_active_config(folder.path(), "default");
     // What:
@@ -821,10 +821,10 @@ fn process_environment_entry_point_reads_the_disposable_environment() {
     // writeConfiguration(folder.path(), 'default', configurationText('other@example.com', 'other-region'));
     // expect(runChildTest(folder.path()).status).not.toBe(0);
     // ```
-    common::write_configuration(
+    google_cloud_fixtures::write_configuration(
         folder.path(),
         "default",
-        &common::configuration_text("other@example.com", "other-region"),
+        &google_cloud_fixtures::configuration_text("other@example.com", "other-region"),
     );
     let mismatching_output: std::process::Output = run_child_test(folder.path());
     assert!(

@@ -85,11 +85,20 @@ the chain was reparented to the user's service manager and kept growing inside t
 The run's own attempts to stop it with `pkill` raced the chain
 (each killed child let its parent's script go on and start a new chain),
 until it wrote `1` to the scope's `cgroup.kill` at 16:42:29.
-The fixes on this side,
-a guard that refuses a scope without those properties and a deadline,
-and a driver that ends a run's scopes through `cgroup.kill`,
-are taken by the round `driver-guard-holds-every-scope-an-agent-starts-to-caps-and-a-deadline`
-in `package/pi-shared/subagent-driver`.
+The fixes on this side landed on `main` at 2026-12-20T17:43:37-05:00
+(commit `a142a82f49d`,
+round `driver-guard-holds-every-scope-an-agent-starts-to-caps-and-a-deadline`,
+`package/pi-shared/subagent-driver`):
+a Pi run's guard refuses a `systemd-run --user` scope or service that lacks `TasksMax`,
+`MemoryMax`,
+`CPUQuota` or `RuntimeMaxSec`,
+and names each missing property;
+the guard records every unit a run starts,
+and the driver ends each of them through `cgroup.kill` when the run ends.
+The package's README names the guard's limit:
+an absolute path to `/usr/bin/systemd-run`,
+or a direct bus client,
+still goes around it.
 
 A chain of that depth is also what any unprivileged account can start on purpose,
 so the rest of this section is about why OpenSnitch's daemon turns it into tens of gigabytes.
@@ -602,6 +611,8 @@ No other result names the daemon's memory against process depth.
     handled in 13 ms,
     25 ms and 28 ms,
     and the test passes.
+    The test also asserts on the ancestor copies,
+    which "Readiness check" item 1 records.
     `go test -count=1 ./procmon/... ./rule/...` without the new test passes before and after
     ([before](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/upstream-tests-before-the-change.txt),
     [after](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/upstream-tests-after-the-change.txt));
@@ -704,10 +715,24 @@ Items 3,
     the release has no `TreeInsertItem`,
     which commit `42600fc` added on 2025-12-30,
     so its trees stay three entries long and only `GetParent`'s copies grow.
-    The test's assertion on tree entries alone is therefore a false green on the release;
-    the prototype run is adding an assertion on the copies `GetParent` keeps.
+    The test's first assertion,
+    on tree entries alone,
+    was therefore a false green on the release.
+    The test now also counts the distinct ancestor copies the cache holds through `Parent`:
+    5,250,
+    20,500 and 81,000 at depth 100,
+    200 and 400 on both `master` and `v1.8.0` before the change,
+    so it fails on both
+    ([master](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/test-with-the-ancestor-copy-assertion-2026-12-20/followup-master-test-only.txt),
+    [v1.8.0](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/test-with-the-ancestor-copy-assertion-2026-12-20/followup-v1.8.0-test-only.txt)),
+    and 102,
+    202 and 402 after it,
+    so it passes on both
+    ([master](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/test-with-the-ancestor-copy-assertion-2026-12-20/followup-master-fixed.txt),
+    [v1.8.0](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/test-with-the-ancestor-copy-assertion-2026-12-20/followup-v1.8.0-fixed.txt)).
     The full patch does not apply to `v1.8.0` (its `TreeInsertItem` hunk);
     its `GetParent` and `BuildTree` hunks do,
+    saved as [`opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-for-v1.8.0.patch`](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-for-v1.8.0.patch),
     and make the release linear
     ([output](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/readiness-check-2026-12-20/release-v1.8.0-with-hunks-1-to-4-output.txt)).
 2.  **Prior art:**

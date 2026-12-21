@@ -203,6 +203,10 @@
         "kind": "workspace",
         "path": "package/logger/core"
       },
+      "@monochromatic-dev/mcp-stdio": {
+        "kind": "workspace",
+        "path": "package/mcp/stdio"
+      },
       "@monochromatic-dev/or-throw-core": {
         "kind": "workspace",
         "path": "package/or-throw/core"
@@ -218,10 +222,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       },
       "valibot": {
         "kind": "store",
@@ -288,10 +288,6 @@
       "typebox": {
         "kind": "store",
         "version": "1.4.9"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       },
       "valibot": {
         "kind": "store",
@@ -446,10 +442,6 @@
       "typebox": {
         "kind": "store",
         "version": "1.4.9"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/advisor/evidence-size": {
@@ -472,10 +464,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/advisor/pi-plugin": {
@@ -547,10 +535,6 @@
         "kind": "store",
         "version": "1.4.9"
       },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
-      },
       "valibot": {
         "kind": "store",
         "version": "1.6.0(typescript@7.1.2)"
@@ -572,10 +556,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/agent-harness-shared/current-time-context": {
@@ -594,10 +574,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/agent-harness-shared/model-selection": {
@@ -629,10 +605,6 @@
         "kind": "store",
         "version": "6.0.3"
       },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
-      },
       "valibot": {
         "kind": "store",
         "version": "1.6.0(typescript@7.1.2)"
@@ -658,10 +630,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/agent-harness-shared/qwen-token-plan-individual-listing": {
@@ -684,10 +652,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/agent-harness-shared/session-discovery": {
@@ -718,10 +682,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/agent-harness-shared/shell-command-analyzer": {
@@ -761,10 +721,6 @@
         "kind": "store",
         "version": "26.6.12"
       },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
-      },
       "unbash": {
         "kind": "store",
         "version": "6.0.6"
@@ -794,10 +750,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/agent-harness-shared/text-scan": {
@@ -816,10 +768,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/agent-harness-shared/truncate": {
@@ -842,10 +790,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/agent-harness-shared/usage-projection": {
@@ -864,10 +808,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/android-exempt-unused/cli": {
@@ -920,10 +860,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/async-iter/core": {
@@ -942,10 +878,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/async-time/core": {
@@ -968,10 +900,6 @@
       "nano-spawn": {
         "kind": "store",
         "version": "3.0.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/backup-path/cli": {
@@ -1027,13 +955,13 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/claude-code-plugin/bash-output-filter": {
@@ -1196,10 +1124,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/claude-code-plugin/source": {
@@ -1304,10 +1228,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/claude-code-plugin/stop-reminder": {
@@ -1408,10 +1328,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/config/lfs-r2-worker": {
@@ -1438,10 +1354,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/config/opensnitch-ebpf-module-rebuild": {
@@ -1506,10 +1418,6 @@
       "oxlint": {
         "kind": "store",
         "version": "1.98.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/config/pnpr": {
@@ -1598,10 +1506,6 @@
       "rolldown-plugin-dts": {
         "kind": "store",
         "version": "0.31.2(rolldown@1.5.1)(tsrs@7.1.0)(typescript@7.1.2)"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/config/tofu": {
@@ -1646,10 +1550,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/const/core": {
@@ -1668,10 +1568,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/container-limit/core": {
@@ -1788,10 +1684,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/css/core-edit.bench": {
@@ -1822,10 +1714,6 @@
       "postcss": {
         "kind": "store",
         "version": "8.5.35"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/css/core-edit.conformance": {
@@ -1848,10 +1736,6 @@
       "fast-check": {
         "kind": "store",
         "version": "5.0.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/css/core-edit.fuzz": {
@@ -1886,10 +1770,6 @@
       "postcss": {
         "kind": "store",
         "version": "8.5.35"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/dependency-catalog/cli-cube": {
@@ -2051,10 +1931,6 @@
         "kind": "store",
         "version": "26.6.12"
       },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
-      },
       "yaml": {
         "kind": "store",
         "version": "3.0.0-2"
@@ -2084,10 +1960,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/deps-update/cli": {
@@ -2132,10 +2004,6 @@
       "@playwright/test": {
         "kind": "store",
         "version": "1.66.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/done/app": {
@@ -2182,10 +2050,6 @@
       "h3": {
         "kind": "store",
         "version": "2.1.1"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/done/variant-postcss": {
@@ -2232,10 +2096,6 @@
       "h3": {
         "kind": "store",
         "version": "2.1.1"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/doodle-widget/app": {
@@ -2330,10 +2190,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/dsh-plugin/qwen-token-plan-individual": {
@@ -2380,10 +2236,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/electron-infra/app-counter": {
@@ -2422,10 +2274,6 @@
       "rolldown": {
         "kind": "store",
         "version": "1.5.1"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/electron-infra/core": {
@@ -2456,10 +2304,6 @@
       "electron": {
         "kind": "store",
         "version": "45.8.1"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/env-local-json/core": {
@@ -2506,10 +2350,6 @@
       "string-dedent": {
         "kind": "store",
         "version": "3.0.2"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/environment/launcher": {
@@ -2536,10 +2376,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/figma/kiwi": {
@@ -2570,10 +2406,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/figma/to-penpot": {
@@ -2654,10 +2486,6 @@
       "rolldown": {
         "kind": "store",
         "version": "1.5.1"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/firewall/ivpn-ipv6-rule-repair": {
@@ -2760,10 +2588,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/fs-path/core": {
@@ -2794,10 +2618,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/function-arity/core": {
@@ -2816,10 +2636,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/fuzz/coverage-gate": {
@@ -2838,10 +2654,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/fy/cli": {
@@ -2960,10 +2772,6 @@
       "nano-spawn": {
         "kind": "store",
         "version": "3.0.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/git-executable/core": {
@@ -2994,10 +2802,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/git-policy/cli": {
@@ -3076,10 +2880,6 @@
       "csstype": {
         "kind": "store",
         "version": "3.2.4"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/i18n-compose/core": {
@@ -3102,10 +2902,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/intellij-plugin/islands-black": {
@@ -3154,10 +2950,6 @@
       "type-fest": {
         "kind": "store",
         "version": "6.0.3"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/jsonc-edit/core-ts.bench": {
@@ -3184,10 +2976,6 @@
       "jsonc-parser": {
         "kind": "store",
         "version": "3.3.1"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/jsonc-edit/core-ts.conformance": {
@@ -3214,10 +3002,6 @@
       "type-fest": {
         "kind": "store",
         "version": "6.0.3"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/jsonc-edit/core-ts.fuzz": {
@@ -3244,10 +3028,6 @@
       "fast-check": {
         "kind": "store",
         "version": "5.0.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/kv-store/core": {
@@ -3278,10 +3058,6 @@
       "type-fest": {
         "kind": "store",
         "version": "6.0.3"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/kv-store/memoize": {
@@ -3304,10 +3080,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/kwin/key-helper": {
@@ -3436,10 +3208,6 @@
       "nano-spawn": {
         "kind": "store",
         "version": "3.0.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/llm/llm-type": {
@@ -3458,10 +3226,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/llm/token-count": {
@@ -3504,10 +3268,6 @@
       "nano-spawn": {
         "kind": "store",
         "version": "3.0.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/logger/core": {
@@ -3538,10 +3298,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/logger/core.fuzz": {
@@ -3584,10 +3340,6 @@
       "fast-check": {
         "kind": "store",
         "version": "5.0.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/mcp/mvm": {
@@ -3631,10 +3383,6 @@
         "kind": "store",
         "version": "3.0.0"
       },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
-      },
       "valibot": {
         "kind": "store",
         "version": "1.6.0(typescript@7.1.2)"
@@ -3676,10 +3424,6 @@
       "@valibot/to-json-schema": {
         "kind": "store",
         "version": "1.8.1(valibot@1.6.0(typescript@7.1.2))"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       },
       "valibot": {
         "kind": "store",
@@ -3760,10 +3504,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/music-player/desktop-e2e": {
@@ -3798,10 +3538,6 @@
       "nano-spawn": {
         "kind": "store",
         "version": "3.0.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/music-player/readme-gallery": {
@@ -3836,10 +3572,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/mutation-test/cli": {
@@ -4076,10 +3808,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/null-record/core": {
@@ -4098,10 +3826,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/numeric-format/core": {
@@ -4128,10 +3852,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/observable/core": {
@@ -4150,10 +3870,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/open-code-review-issue/cli": {
@@ -4222,10 +3938,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/ownership-marker/foreign-borrowed": {
@@ -5432,10 +5144,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/pi-shared/model-pool": {
@@ -5534,10 +5242,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/pipe/core": {
@@ -5560,10 +5264,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/plasma/systemtray-two-rows": {
@@ -5612,10 +5312,6 @@
       "remark-math": {
         "kind": "store",
         "version": "6.0.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/pnpm-override/shim-node-domexception": {
@@ -5630,10 +5326,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/pnpm-override/shim-proper-lockfile": {
@@ -5648,10 +5340,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/pnpm-override/shim-readable-stream": {
@@ -5666,20 +5354,12 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/pnpm-override/shim-ungap-structured-clone": {
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/pnpm-override/stub-silent": {
@@ -5694,10 +5374,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/pnpm-override/stub-throwing": {
@@ -5712,10 +5388,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/repository-link/check": {
@@ -5734,10 +5406,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/repository-move/cli": {
@@ -5760,10 +5428,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/rgffplay/cli": {
@@ -5853,10 +5517,6 @@
         "kind": "store",
         "version": "6.0.3"
       },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
-      },
       "valibot": {
         "kind": "store",
         "version": "1.6.0(typescript@7.1.2)"
@@ -5904,10 +5564,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/search-fetch/cli": {
@@ -5942,10 +5598,6 @@
       "nano-spawn": {
         "kind": "store",
         "version": "3.0.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       },
       "valibot": {
         "kind": "store",
@@ -6017,10 +5669,6 @@
         "kind": "store",
         "version": "1.4.9"
       },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
-      },
       "valibot": {
         "kind": "store",
         "version": "1.6.0(typescript@7.1.2)"
@@ -6062,10 +5710,6 @@
       "typebox": {
         "kind": "store",
         "version": "1.4.9"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       },
       "valibot": {
         "kind": "store",
@@ -6116,10 +5760,6 @@
       "typebox": {
         "kind": "store",
         "version": "1.4.9"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       },
       "valibot": {
         "kind": "store",
@@ -6281,10 +5921,6 @@
         "kind": "store",
         "version": "6.0.3"
       },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
-      },
       "valibot": {
         "kind": "store",
         "version": "1.6.0(typescript@7.1.2)"
@@ -6433,10 +6069,6 @@
         "kind": "workspace",
         "path": "package/async-time/core"
       },
-      "@monochromatic-dev/caught-value-core": {
-        "kind": "workspace",
-        "path": "package/caught-value/core"
-      },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
         "path": "package/config/rolldown"
@@ -6512,10 +6144,6 @@
       "sinon-chai": {
         "kind": "store",
         "version": "4.0.1(chai@6.3.0)(sinon@22.1.0)"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/test-harness/core-diagnostic": {
@@ -6546,10 +6174,6 @@
       "fast-check": {
         "kind": "store",
         "version": "5.0.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/test-harness/core-expect": {
@@ -6608,10 +6232,6 @@
       "sinon-chai": {
         "kind": "store",
         "version": "4.0.1(chai@6.3.0)(sinon@22.1.0)"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/test-harness/core-matrix": {
@@ -6650,10 +6270,6 @@
       "nano-spawn": {
         "kind": "store",
         "version": "3.0.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/test-harness/core-sandbox": {
@@ -6684,10 +6300,6 @@
       "sinon": {
         "kind": "store",
         "version": "22.1.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/throws/core": {
@@ -6710,10 +6322,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/toml-edit/core": {
@@ -6756,10 +6364,6 @@
       "toml-eslint-parser": {
         "kind": "store",
         "version": "1.0.3"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/toml-edit/core.conformance": {
@@ -6790,10 +6394,6 @@
       "toml-eslint-parser": {
         "kind": "store",
         "version": "1.0.3"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/toml-edit/core.fuzz": {
@@ -6832,10 +6432,6 @@
       "toml-eslint-parser": {
         "kind": "store",
         "version": "1.0.3"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/type-guard/core": {
@@ -6858,10 +6454,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/typeface/aquaticat": {
@@ -6954,10 +6546,6 @@
       "semver": {
         "kind": "store",
         "version": "7.8.6"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/upstream-fork/conf.fuzz": {
@@ -7017,10 +6605,6 @@
         "kind": "store",
         "version": "7.8.6"
       },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
-      },
       "uint8array-extras": {
         "kind": "store",
         "version": "1.6.0"
@@ -7050,10 +6634,6 @@
       "fast-check": {
         "kind": "store",
         "version": "5.0.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/upstream-fork/make-asynchronous": {
@@ -7072,10 +6652,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/upstream-fork/make-asynchronous.fuzz": {
@@ -7106,10 +6682,6 @@
       "make-asynchronous": {
         "kind": "store",
         "version": "2.1.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/upstream-fork/matcher": {
@@ -7128,10 +6700,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/upstream-fork/matcher.fuzz": {
@@ -7162,10 +6730,6 @@
       "matcher": {
         "kind": "store",
         "version": "7.0.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/upstream-fork/p-limit": {
@@ -7188,10 +6752,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/upstream-fork/p-limit.fuzz": {
@@ -7230,10 +6790,6 @@
       "p-limit": {
         "kind": "store",
         "version": "7.3.3"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/upstream-fork/p-map": {
@@ -7272,10 +6828,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/upstream-fork/p-map.fuzz": {
@@ -7322,10 +6874,6 @@
       "p-map": {
         "kind": "store",
         "version": "7.1.2"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/upstream-fork/p-memoize": {
@@ -7348,10 +6896,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/upstream-fork/p-memoize.fuzz": {
@@ -7386,10 +6930,6 @@
       "p-memoize": {
         "kind": "store",
         "version": "9.0.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/upstream-fork/pify": {
@@ -7408,10 +6948,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/upstream-fork/pify.fuzz": {
@@ -7446,10 +6982,6 @@
       "pify": {
         "kind": "store",
         "version": "6.1.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/upstream-fork/quick-lru": {
@@ -7468,10 +7000,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/upstream-fork/quick-lru.fuzz": {
@@ -7506,10 +7034,6 @@
       "quick-lru": {
         "kind": "store",
         "version": "8.0.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/vm-builder/cli": {
@@ -7748,10 +7272,6 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/wg/cli-quicker": {
@@ -7794,10 +7314,6 @@
       "string-dedent": {
         "kind": "store",
         "version": "3.0.2"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/wg/core-allowedips": {
@@ -7828,10 +7344,6 @@
       "cidr-tools": {
         "kind": "store",
         "version": "13.0.4"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/zip-writer/core": {
@@ -7858,10 +7370,6 @@
       "nano-spawn": {
         "kind": "store",
         "version": "3.0.0"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     }
   }

@@ -206,9 +206,11 @@ catalog:
   'type-fest': '>=6.0.3'
   'typebox': '>=1.4.9'
   'typesafe-i18n': '>=5.27.1'
-  # Exact stable pin: tsrs 7.1.0 ports TypeScript 7.1.2, and the IDE
-  # language server, mutation-test container and rolldown-plugin-dts peer
-  # still install typescript. Keep them aligned with that port.
+  # Root package.json alone installs this for the optional peer of
+  # rolldown-plugin-dts, whose declarations here use its Oxc generator. The
+  # mutation-test image and deepmerge-ts surface probes install their own
+  # pinned TypeScript releases outside the workspace, and the IDE and lint run
+  # tsrs. Keep this alignment with the tsrs port until the bundler drops the peer.
   'typescript': '7.1.2'
   # conf-fork.fuzz vendored upstream-conf oracle dependency; dev-only.
   'uint8array-extras': '>=1.6.0'
@@ -568,13 +570,6 @@ packages:
   # versions it uses come from the catalog above, which is the only place this repository writes a version, and so that
   # CI installs it with the one frozen install the publish then calls the publisher's CLI out of.
   - 'package/ssg/aquati.cat/fastly-serve'
-peerDependencyRules:
-  allowedVersions:
-    # rolldown-plugin-dts 0.28.8 declares `typescript: ~7.0.0`, but it only
-    # requires the version-only package root and type-imports the root; dts
-    # generation runs on the Oxc generator (doc/philosophy/tool-choices.md)
-    # and builds verified against 7.1.0-beta. Remove when upstream widens.
-    'rolldown-plugin-dts>typescript': '7'
 pmOnFail: ignore
 preferWorkspacePackages: true
 resolutionMode: highest

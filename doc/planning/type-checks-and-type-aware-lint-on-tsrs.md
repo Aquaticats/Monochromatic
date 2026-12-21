@@ -13,7 +13,7 @@ the owner's decision on the order of the move,
 the full-repository lint comparison,
 the plugin suites on `tsrs/sync` and `tsrs/ast`,
 and the `tsrs --api` check for #6268.
-Updated 2026-12-20 with the stable 7.1.0 comparison below.
+Updated 2026-12-20 with the stable 7.1.0 comparison and the final move below.
 
 ## The stable 7.1.0 comparison, 2026-12-20
 
@@ -841,11 +841,39 @@ What would change my mind:
 - Pants timings showing that a faster compiler does not reduce first-run or sandbox time enough to matter,
   or that keeping the `.tsbuildinfo` deletion removes the tsrs cache benefit.
 
+## The move landed, 2026-12-20T16:44:47-05:00
+
+Status:
+complete on this branch for issue 6965;
+the measurements and recommendations above record the earlier rounds.
+
+The remaining callers and names were swept:
+
+- Every workspace package manifest under `package/` dropped its `typescript` declaration,
+  as did the runtime dependencies of `package/config/oxlint` and `package/monorepo-task/pants-build`.
+- `package/monorepo-task/core-exec`'s `lint.parse` task now resolves `tsrs/sync` and calls its `API`,
+  so no repository task imports TypeScript's API.
+- `package/mvm/cli` no longer treats `tsc` as a workspace tool,
+  and `monochromatic.code-workspace` points VS Code at `node_modules/tsrs/tsdk`.
+- Root `README.md`,
+  `package/forbidden-strings/cli/README.md`,
+  `package/config/typescript/README.md`,
+  and the task comments name `tsrs` for current behaviour and keep `tsc` only in historical records.
+
+`typescript` stays only as the optional peer of `rolldown-plugin-dts`:
+root `package.json` declares it from the catalog at 7.1.2.
+Upstream `rolldown-plugin-dts` main at 0.31.3 on 2026-12-20 still declares the optional `typescript` peer
+(and adds a `tsrs` peer);
+the catalog entry and root dependency can go when upstream drops that peer.
+The real consumers kept are the pinned old release comparisons in `package/upstream-fork/deepmerge-ts.fuzz`
+(surface probes and the mutation-test container) and that root peer pin.
+
+`pnpm-lock.yaml` and `sandbox-deps.json` were regenerated;
+`package/monorepo-task/core-exec/src/typescript-compiler-callers.unit.test.ts` guards that a new caller
+appears only where one of those real consumers is listed.
+
 ## One line for each issue
 
 - Issue #6965:
-  open,
-  no comments;
-  no owner decision or hold on its subject was found in `doc/decision/`,
-  `doc/handover/questions-for-the-owner.md` or package READMEs,
-  so the issue was left as it is.
+  implemented on this branch with the sweep above;
+  the issue was not posted to or closed.

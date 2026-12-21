@@ -7,7 +7,7 @@
 //! `gcloud` loads `$SDK_ROOT/properties` before the active configuration file,
 //! and the record names that file as a source Starship did not read.
 
-mod common;
+mod google_cloud_fixtures;
 
 /// Import the owned path type and borrowed path type.
 /// What:
@@ -100,8 +100,8 @@ fn write_sdk_root(folder: &Path) -> PathBuf {
     // const root = join(folder, 'sdk');
     // ```
     let root: PathBuf = folder.join("sdk");
-    common::write_file(&root.join(".install").join("placeholder"), "");
-    common::write_stand_in_gcloud_program(&root.join("bin").join("gcloud"));
+    google_cloud_fixtures::write_file(&root.join(".install").join("placeholder"), "");
+    google_cloud_fixtures::write_stand_in_gcloud_program(&root.join("bin").join("gcloud"));
     return root;
 }
 
@@ -131,10 +131,10 @@ fn path_finds_the_installation_properties_through_gcloud() {
     // ```ts
     // const folder = scratch('installation_properties_from_path');
     // ```
-    let folder = common::scratch("installation_properties_from_path");
+    let folder = google_cloud_fixtures::scratch("installation_properties_from_path");
     let root: PathBuf = write_sdk_root(folder.path());
-    let mut environment: GoogleCloudEnvironment = common::unix_environment();
-    environment.search_path = Some(common::path_text(&root.join("bin")));
+    let mut environment: GoogleCloudEnvironment = google_cloud_fixtures::unix_environment();
+    environment.search_path = Some(google_cloud_fixtures::path_text(&root.join("bin")));
     let found: Option<PathBuf> = installation_properties_path(&environment);
     assert_eq!(found, Some(root.join("properties")));
 }
@@ -169,14 +169,14 @@ fn a_symlinked_gcloud_finds_its_sdk_root() {
     // ```ts
     // const folder = scratch('symlinked_gcloud_root');
     // ```
-    let folder = common::scratch("symlinked_gcloud_root");
+    let folder = google_cloud_fixtures::scratch("symlinked_gcloud_root");
     let root: PathBuf = write_sdk_root(folder.path());
     let link_folder: PathBuf = folder.path().join("links");
-    common::write_file(&link_folder.join("placeholder"), "");
+    google_cloud_fixtures::write_file(&link_folder.join("placeholder"), "");
     let link_path: PathBuf = link_folder.join("gcloud");
     symlink(root.join("bin").join("gcloud"), &link_path).expect("make gcloud symlink");
-    let mut environment: GoogleCloudEnvironment = common::unix_environment();
-    environment.search_path = Some(common::path_text(&link_folder));
+    let mut environment: GoogleCloudEnvironment = google_cloud_fixtures::unix_environment();
+    environment.search_path = Some(google_cloud_fixtures::path_text(&link_folder));
     let found: Option<PathBuf> = installation_properties_path(&environment);
     assert_eq!(found, Some(root.join("properties")));
 }
@@ -210,16 +210,16 @@ fn executable_without_a_marker_is_skipped_for_a_later_path_entry() {
     // ```ts
     // const folder = scratch('gcloud_without_marker_skipped');
     // ```
-    let folder = common::scratch("gcloud_without_marker_skipped");
+    let folder = google_cloud_fixtures::scratch("gcloud_without_marker_skipped");
     let wrapper_folder: PathBuf = folder.path().join("wrapper");
-    common::write_stand_in_gcloud_program(&wrapper_folder.join("gcloud"));
+    google_cloud_fixtures::write_stand_in_gcloud_program(&wrapper_folder.join("gcloud"));
     let root: PathBuf = write_sdk_root(folder.path());
     let search_path: String = format!(
         "{}:{}",
-        common::path_text(&wrapper_folder),
-        common::path_text(&root.join("bin"))
+        google_cloud_fixtures::path_text(&wrapper_folder),
+        google_cloud_fixtures::path_text(&root.join("bin"))
     );
-    let mut environment: GoogleCloudEnvironment = common::unix_environment();
+    let mut environment: GoogleCloudEnvironment = google_cloud_fixtures::unix_environment();
     environment.search_path = Some(search_path);
     let found: Option<PathBuf> = installation_properties_path(&environment);
     assert_eq!(found, Some(root.join("properties")));
@@ -260,22 +260,22 @@ fn non_programs_on_path_are_skipped() {
     // ```ts
     // const folder = scratch('non_programs_on_path');
     // ```
-    let folder = common::scratch("non_programs_on_path");
+    let folder = google_cloud_fixtures::scratch("non_programs_on_path");
     let not_executable_folder: PathBuf = folder.path().join("not-executable");
-    common::write_file(&not_executable_folder.join("gcloud"), "");
+    google_cloud_fixtures::write_file(&not_executable_folder.join("gcloud"), "");
     let directory_folder: PathBuf = folder.path().join("directory");
-    common::write_file(&directory_folder.join("gcloud").join("placeholder"), "");
+    google_cloud_fixtures::write_file(&directory_folder.join("gcloud").join("placeholder"), "");
     let empty_folder: PathBuf = folder.path().join("empty");
-    common::write_file(&empty_folder.join("placeholder-holder").join("file"), "");
+    google_cloud_fixtures::write_file(&empty_folder.join("placeholder-holder").join("file"), "");
     let root: PathBuf = write_sdk_root(folder.path());
     let search_path: String = format!(
         ":{}:{}:{}:{}",
-        common::path_text(&not_executable_folder),
-        common::path_text(&directory_folder),
-        common::path_text(&empty_folder),
-        common::path_text(&root.join("bin"))
+        google_cloud_fixtures::path_text(&not_executable_folder),
+        google_cloud_fixtures::path_text(&directory_folder),
+        google_cloud_fixtures::path_text(&empty_folder),
+        google_cloud_fixtures::path_text(&root.join("bin"))
     );
-    let mut environment: GoogleCloudEnvironment = common::unix_environment();
+    let mut environment: GoogleCloudEnvironment = google_cloud_fixtures::unix_environment();
     environment.search_path = Some(search_path);
     let found: Option<PathBuf> = installation_properties_path(&environment);
     assert_eq!(found, Some(root.join("properties")));
@@ -307,16 +307,16 @@ fn windows_path_splits_on_semicolons() {
     // ```ts
     // const folder = scratch('windows_path_separator');
     // ```
-    let folder = common::scratch("windows_path_separator");
+    let folder = google_cloud_fixtures::scratch("windows_path_separator");
     let root: PathBuf = write_sdk_root(folder.path());
     let empty_folder: PathBuf = folder.path().join("empty");
-    common::write_file(&empty_folder.join("placeholder-holder").join("file"), "");
+    google_cloud_fixtures::write_file(&empty_folder.join("placeholder-holder").join("file"), "");
     let search_path: String = format!(
         "{};{}",
-        common::path_text(&empty_folder),
-        common::path_text(&root.join("bin"))
+        google_cloud_fixtures::path_text(&empty_folder),
+        google_cloud_fixtures::path_text(&root.join("bin"))
     );
-    let mut environment: GoogleCloudEnvironment = common::windows_environment();
+    let mut environment: GoogleCloudEnvironment = google_cloud_fixtures::windows_environment();
     environment.operating_system = OperatingSystem::Windows;
     environment.search_path = Some(search_path);
     let found: Option<PathBuf> = installation_properties_path(&environment);
@@ -353,11 +353,11 @@ fn missing_path_or_gcloud_gives_no_installation_properties() {
     // const absent = unixEnvironment();
     // const folder = scratch('no_gcloud_on_path');
     // ```
-    let absent: GoogleCloudEnvironment = common::unix_environment();
+    let absent: GoogleCloudEnvironment = google_cloud_fixtures::unix_environment();
     assert_eq!(installation_properties_path(&absent), None);
-    let folder = common::scratch("no_gcloud_on_path");
-    let mut empty_path: GoogleCloudEnvironment = common::unix_environment();
-    empty_path.search_path = Some(common::path_text(folder.path()));
+    let folder = google_cloud_fixtures::scratch("no_gcloud_on_path");
+    let mut empty_path: GoogleCloudEnvironment = google_cloud_fixtures::unix_environment();
+    empty_path.search_path = Some(google_cloud_fixtures::path_text(folder.path()));
     assert_eq!(installation_properties_path(&empty_path), None);
 }
 
@@ -392,9 +392,9 @@ fn sdk_root_finder_handles_own_folder_and_missing_paths() {
     // ```ts
     // const folder = scratch('sdk_root_finder_edges');
     // ```
-    let folder = common::scratch("sdk_root_finder_edges");
-    common::write_file(&folder.path().join(".install").join("placeholder"), "");
-    common::write_stand_in_gcloud_program(&folder.path().join("gcloud"));
+    let folder = google_cloud_fixtures::scratch("sdk_root_finder_edges");
+    google_cloud_fixtures::write_file(&folder.path().join(".install").join("placeholder"), "");
+    google_cloud_fixtures::write_stand_in_gcloud_program(&folder.path().join("gcloud"));
     let direct_program: PathBuf = folder.path().join("gcloud");
     assert_eq!(
         sdk_root_of_gcloud_program(&direct_program),

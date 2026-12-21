@@ -13,8 +13,7 @@
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
     "fast-check": "catalog:",
-    "p-memoize": "catalog:",
-    "typescript": "catalog:"
+    "p-memoize": "catalog:"
   },
   "repository": {
     "type": "git",

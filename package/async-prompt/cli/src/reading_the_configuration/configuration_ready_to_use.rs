@@ -1,0 +1,490 @@
+//! What:
+//! The configuration once every pattern is compiled and every entry checked.
+//! Why:
+//! Drawing a prompt must not fail halfway,
+//! so everything that can be wrong in a file is settled before it becomes one of these.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! type LoadedConfiguration = { configuration: Configuration; notices: Notice[] };
+//! type Configuration = { lines: LineLayout[]; segments: BTreeMap<string, SegmentSettings>; accountMasking: AccountMasking };
+//! ```
+
+/// Import the sorted table.
+/// What:
+/// `BTreeMap` is the standard table of Rust that keeps its keys in sorted order.
+/// Its sibling `HashMap` finds a key faster but forgets the order.
+/// Why:
+/// The segment settings are looked up by name while the prompt is drawn.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import:
+/// const segments = new Map<string, SegmentSettings>();
+/// ```
+use std::collections::BTreeMap;
+
+/// Import the pattern matching.
+/// What:
+/// `regex` is the usual pattern library for Rust,
+/// kept by the Rust project itself.
+/// `Regex` is one compiled pattern.
+/// Why:
+/// A rewrite and an output pattern run on every prompt,
+/// so each is compiled once when the configuration is read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import:
+/// const pattern = new RegExp('^npm', 'u');
+/// ```
+use regex::Regex;
+
+/// What:
+/// Import the types of a configuration file.
+/// Why:
+/// The ready configuration keeps the same line and cut shapes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CutEnd, LineLayout } from './configuration_as_written.ts';
+/// ```
+use crate::reading_the_configuration::configuration_as_written::{
+    CutEnd,
+    LineLayout,
+};
+
+/// What:
+/// Import the notice type.
+/// Why:
+/// A loaded configuration hands its notices to whoever shows them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Notice } from './configuration_mistakes.ts';
+/// ```
+use crate::reading_the_configuration::configuration_mistakes::Notice;
+
+/// What:
+/// Import the resolved template pieces and their expansion.
+/// Why:
+/// A rewrite keeps its checked template so applying it cannot fail.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ResolvedTemplatePart, expandResolvedTemplate } from './filling_matched_text_into_a_rewrite.ts';
+/// ```
+use crate::reading_the_configuration::filling_matched_text_into_a_rewrite::{
+    ResolvedTemplatePart,
+    expand_resolved_template,
+};
+
+/// The name `gcloud`'s account value has in a rewrite's `value`.
+pub const GCLOUD_ACCOUNT_VALUE: &str = "account";
+
+/// The name `gcloud`'s region value has in a rewrite's `value`.
+pub const GCLOUD_REGION_VALUE: &str = "region";
+
+/// What:
+/// The configuration along with every notice raised while reading it.
+/// Why:
+/// The prompt reads the configuration,
+/// and the person sees the notices in the same answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LoadedConfiguration = { configuration: Configuration; notices: Notice[] };
+/// ```
+#[derive(Clone, Debug)]
+pub struct LoadedConfiguration {
+    /// What the prompt uses.
+    pub configuration: Configuration,
+    /// Everything wrong in the files,
+    /// in the order it was found.
+    pub notices: Vec<Notice>,
+}
+
+/// What:
+/// The whole configuration ready for the prompt.
+/// Why:
+/// Every pattern is compiled and every switch entry is split into its name and whether it turns the segment off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Configuration = {
+///   lines: LineLayout[];
+///   segments: BTreeMap<string, SegmentSettings>;
+///   account_masking: AccountMasking;
+/// };
+/// ```
+#[derive(Clone, Debug)]
+pub struct Configuration {
+    /// The lines of the prompt.
+    pub lines: Vec<LineLayout>,
+    /// Settings by segment name.
+    pub segments: BTreeMap<String, SegmentSettings>,
+    /// How the Google Cloud account becomes its shown text.
+    pub account_masking: AccountMasking,
+}
+
+/// What:
+/// A rewrite ready to run.
+/// `with_template` is the resolved template,
+/// so applying it cannot fail.
+/// Why:
+/// Replacing every match needs the compiled pattern and the text to put in each time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CompiledRewrite = { value?: string; replace: RegExp; replaceText: string; template: ResolvedTemplatePart[] };
+/// ```
+#[derive(Clone, Debug)]
+pub struct CompiledRewrite {
+    /// The value the rewrite applies to,
+    /// when the segment has more than one.
+    pub value: Option<String>,
+    /// The compiled pattern.
+    pub replace: Regex,
+    /// The pattern as it was written,
+    /// for messages and tests.
+    pub replace_text: String,
+    /// The template with every group name turned into its number.
+    pub template: Vec<ResolvedTemplatePart>,
+}
+
+/// What:
+/// Applies a compiled rewrite to one text.
+/// Why:
+/// Every match of `replace` is replaced and nothing else changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function applyRewrite(rewrite: CompiledRewrite, text: string): string
+/// ```
+impl CompiledRewrite {
+    /// What:
+    /// Replaces every match of the pattern with its expanded template.
+    /// Why:
+    /// The account mask relies on every match being replaced to keep the text's length.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// let result = '';
+    /// let copiedUntil = 0;
+    /// for (const match of text.matchAll(rewrite.replace)) {
+    ///   result += text.slice(copiedUntil, match.index);
+    ///   result += expandResolvedTemplate(rewrite.template, match);
+    ///   copiedUntil = match.index + match[0].length;
+    /// }
+    /// result += text.slice(copiedUntil);
+    /// return result;
+    /// ```
+    pub fn apply(
+        &self,
+        text: &str,
+    ) -> String {
+        // What:
+        // `String::new()` makes an empty growable text for the result.
+        // Its sibling `&str` cannot grow as pieces are appended.
+        // Why:
+        // Every unchanged piece and every replacement is put into it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let result = '';
+        // ```
+        let mut result: String = String::new();
+        let mut copied_until: usize = 0;
+        // What:
+        // `captures_iter` walks every match of the pattern in the text from left to right.
+        // Why:
+        // A rewrite replaces every match,
+        // not just the first.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const captures of text.matchAll(rewrite.replace)) { /* ... */ }
+        // ```
+        for captures in self.replace.captures_iter(text) {
+            // What:
+            // `captures.get(0)` is the whole matched text,
+            // and `expect` takes it out with a message if the pattern library gives none.
+            // Why:
+            // The regex library always makes group 0 the whole match,
+            // so a missing one cannot come from a person's file.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const whole = captures[0];
+            // ```
+            let whole: regex::Match<'_> =
+                captures.get(0).expect("group 0 is always the whole match");
+            result.push_str(&text[copied_until..whole.start()]);
+            result.push_str(&expand_resolved_template(&self.template, &captures));
+            copied_until = whole.end();
+        }
+        result.push_str(&text[copied_until..]);
+        return result;
+    }
+}
+
+/// What:
+/// A pattern that picks the kept text out of a command's output.
+/// Why:
+/// A declared segment stores its checked pattern beside its source text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OutputPattern = { text: string; pattern: RegExp };
+/// ```
+#[derive(Clone, Debug)]
+pub struct OutputPattern {
+    /// The pattern as it was written,
+    /// for messages and tests.
+    pub text: String,
+    /// The compiled pattern.
+    pub pattern: Regex,
+}
+
+/// What:
+/// Reads the value a command's output gives a segment.
+/// Why:
+/// A pattern with a capture keeps that group and one without keeps the whole match.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function outputValue(outputPattern: OutputPattern, output: string): string | undefined
+/// ```
+impl OutputPattern {
+    /// What:
+    /// Finds the pattern in the output and returns its first group or its whole match.
+    /// Why:
+    /// A command's output usually holds a version beside a program name,
+    /// and occasionally the whole output is the value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const captures = outputPattern.pattern.exec(output);
+    /// if (captures === null) return undefined;
+    /// return captures[1] ?? captures[0];
+    /// ```
+    pub fn value_in(
+        &self,
+        output: &str,
+    ) -> Option<String> {
+        // What:
+        // `captures` returns `Some` when the pattern matches and `None` otherwise,
+        // and the `?` ends the function with that `None`.
+        // Why:
+        // Output that does not match keeps no value.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const captures = self.pattern.exec(output);
+        // if (captures === null) return undefined;
+        // ```
+        let captures = self.pattern.captures(output)?;
+        // What:
+        // `expect` takes the whole match out,
+        // and `unwrap_or` falls back to it when there is no first capture group.
+        // Why:
+        // The whole match is always group 0,
+        // and a pattern without brackets keeps its whole match.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const whole = captures[0];
+        // const value = captures[1] ?? whole;
+        // ```
+        let whole: regex::Match<'_> = captures.get(0).expect("group 0 is always the whole match");
+        let value: regex::Match<'_> = captures.get(1).unwrap_or(whole);
+        // What:
+        // `.to_string()` allocates an owned `String` copied from the matched slice.
+        // Why:
+        // The caller keeps the value after the output text is dropped.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return value;
+        // ```
+        return Some(value.as_str().to_string());
+    }
+}
+
+/// What:
+/// One name that switches a segment on or off.
+/// Why:
+/// A name starting with `!` turns the segment off when it is present.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SwitchEntry = { name: string; turns_off: boolean };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SwitchEntry {
+    /// The file name, extension, folder name or variable name.
+    pub name: String,
+    /// True when the name's presence turns the segment off.
+    pub turns_off: bool,
+}
+
+/// What:
+/// Every kind of name that can switch one segment on or off.
+/// Why:
+/// A declared segment keeps its detection lists ready for the worker to test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SegmentSwitches = {
+///   files: SwitchEntry[];
+///   extensions: SwitchEntry[];
+///   folders: SwitchEntry[];
+///   environment: SwitchEntry[];
+/// };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct SegmentSwitches {
+    /// File names in the folder.
+    pub files: Vec<SwitchEntry>,
+    /// File extensions in the folder.
+    pub extensions: Vec<SwitchEntry>,
+    /// Direct child folder names.
+    pub folders: Vec<SwitchEntry>,
+    /// Environment variable names.
+    pub environment: Vec<SwitchEntry>,
+}
+
+/// What:
+/// Everything the prompt needs to know about one segment.
+/// Why:
+/// The configuration hands this to whichever part draws or runs the segment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SegmentSettings = {
+///   cut: CutEnd;
+///   rewrite?: CompiledRewrite;
+///   switches: SegmentSwitches;
+///   run?: string[];
+///   output_pattern?: OutputPattern;
+/// };
+/// ```
+#[derive(Clone, Debug)]
+pub struct SegmentSettings {
+    /// Which end of an over-wide segment is removed.
+    pub cut: CutEnd,
+    /// The rewrite applied to the segment's value,
+    /// when its pattern compiled.
+    pub rewrite: Option<CompiledRewrite>,
+    /// What switches a declared segment on or off.
+    pub switches: SegmentSwitches,
+    /// The program and arguments a declared segment runs.
+    pub run: Option<Vec<String>>,
+    /// The pattern kept from the command's output.
+    pub output_pattern: Option<OutputPattern>,
+}
+
+/// What:
+/// How the Google Cloud account becomes its shown text.
+/// Why:
+/// The account must never show unmasked unless the person explicitly said so,
+/// and a failure shows stars instead of the address.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AccountMasking = { kind: 'rewrite'; rewrite: CompiledRewrite }
+///   | { kind: 'fail-closed' }
+///   | { kind: 'unmasked' };
+/// ```
+#[derive(Clone, Debug)]
+pub enum AccountMasking {
+    /// Apply the compiled rewrite to the account.
+    Rewrite(
+        /// The rewrite that masks the account.
+        CompiledRewrite,
+    ),
+    /// Show one `*` for each character of the account.
+    FailClosed,
+    /// Show the account as it is,
+    /// because the person set `unmask-account` to true.
+    Unmasked,
+}
+
+/// What:
+/// One `*` for every character of the account.
+/// Why:
+/// Stars of the same length hide the address while keeping its length.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const starsToLength = (text: string): string => '*'.repeat([...text].length);
+/// ```
+fn stars_to_length(text: &str) -> String {
+    // What:
+    // `.chars().count()` counts whole characters, not bytes.
+    // Why:
+    // An address with an accented letter is one character there and two bytes in UTF-8.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const length = [...text].length;
+    // ```
+    let length: usize = text.chars().count();
+    return "*".repeat(length);
+}
+
+/// What:
+/// Turns the Google Cloud account into the text the prompt shows.
+/// Why:
+/// Every path through the configuration ends here,
+/// so no mistake can show the address unmasked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function maskAccount(configuration: Configuration, account: string): string
+/// ```
+impl Configuration {
+    /// What:
+    /// Applies the account masking this configuration settled on.
+    /// Why:
+    /// A failed rewrite shows stars of the account's length,
+    /// and only an explicit setting shows the account as it is.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// switch (configuration.account_masking.kind) {
+    ///   case 'rewrite': return rewrite.apply(account);
+    ///   case 'fail-closed': return starsToLength(account);
+    ///   case 'unmasked': return account;
+    /// }
+    /// ```
+    pub fn mask_account(
+        &self,
+        account: &str,
+    ) -> String {
+        // What:
+        // `match` picks one of the three masking states.
+        // Why:
+        // The state was settled while the configuration was read,
+        // so this method has no failure path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // switch (self.account_masking.kind) { /* ... */ }
+        // ```
+        match &self.account_masking {
+            AccountMasking::Rewrite(rewrite) => return rewrite.apply(account),
+            AccountMasking::FailClosed => return stars_to_length(account),
+            // What:
+            // `.to_string()` copies the borrowed account into an owned `String`.
+            // Why:
+            // The caller gets an owned text from the prompt's own buffer.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return account;
+            // ```
+            AccountMasking::Unmasked => return account.to_string(),
+        }
+    }
+}

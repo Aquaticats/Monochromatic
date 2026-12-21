@@ -219,7 +219,10 @@ async function makeFixture(): Promise<Fixture> {
     body: [
       String.raw`printf '%s\n' "$*" >> "$STAND_IN_GIT_LOG"`,
       'if [ "$1" = "-C" ]; then shift 2; fi',
-      'if [ "$1" = "worktree" ] && [ "$2" = "list" ]; then cat "$STAND_IN_WORKTREES"; exit 0; fi',
+      'if [ "$1" = "worktree" ] && [ "$2" = "list" ]; then',
+      '  if [ "$3" = "--porcelain" ]; then cat "$STAND_IN_WORKTREES.porcelain"; else cat "$STAND_IN_WORKTREES"; fi',
+      '  exit 0',
+      'fi',
       'if [ "$1" = "for-each-ref" ]; then cat "$STAND_IN_REFS"; exit 0; fi',
       'if [ "$1" = "worktree" ] && [ "$2" = "add" ]; then',
       '  if [ -n "$STAND_IN_ADD_NOTICE_SECONDS" ]; then',
@@ -233,7 +236,8 @@ async function makeFixture(): Promise<Fixture> {
       '  fi',
       '  if [ -n "$STAND_IN_ADD_SILENT_SECONDS" ]; then sleep "$STAND_IN_ADD_SILENT_SECONDS"; fi',
       String.raw`  if [ -n "$STAND_IN_ADD_ENDED_MARKER" ]; then printf "ended\n" > "$STAND_IN_ADD_ENDED_MARKER"; fi`,
-      String.raw`  printf "%s abc1234 [%s]\n" "$3" "$4" >> "$STAND_IN_WORKTREES"`,
+      String.raw`  printf "%s abc1234 [%s] locked\n" "$3" "$4" >> "$STAND_IN_WORKTREES"`,
+      String.raw`  printf "worktree %s\nbranch refs/heads/%s\nlocked managed clone\n\n" "$3" "$4" > "$STAND_IN_WORKTREES.porcelain"`,
       '  exit 0',
       'fi',
       'exit 1',
@@ -802,7 +806,7 @@ await describe({
       },
     },),
     it({
-      name: 'takes an explicit --branch when no record names the branch and makes its missing worktree through git',
+      name: 'starts the requested branch when Git lists its newly added worktree as locked',
       fn: async () => {
         await using fixture = await makeFixture();
         const name = 'round-without-record';

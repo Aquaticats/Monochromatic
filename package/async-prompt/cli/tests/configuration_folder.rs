@@ -7,7 +7,7 @@
 //! The record lists each folder source,
 //! and a wrong folder would read another configuration's account and region.
 
-mod common;
+mod google_cloud_fixtures;
 
 /// Import the borrowed and owned path types.
 /// What:
@@ -92,7 +92,7 @@ fn folder_text(environment: &GoogleCloudEnvironment) -> String {
 #[test]
 fn cloudsdk_config_names_the_folder() {
     // What:
-    // `common::unix_environment()` makes the snapshot; `.cloudsdk_config` and `.home` set its two fields.
+    // `google_cloud_fixtures::unix_environment()` makes the snapshot; `.cloudsdk_config` and `.home` set its two fields.
     // Why:
     // A nonempty `CLOUDSDK_CONFIG` must win over `$HOME/.config/gcloud`.
     //
@@ -102,7 +102,7 @@ fn cloudsdk_config_names_the_folder() {
     // environment.cloudsdkConfig = '/chosen/config';
     // environment.home = '/home/example';
     // ```
-    let mut environment: GoogleCloudEnvironment = common::unix_environment();
+    let mut environment: GoogleCloudEnvironment = google_cloud_fixtures::unix_environment();
     environment.cloudsdk_config = Some(String::from("/chosen/config"));
     environment.home = Some(String::from("/home/example"));
     assert_eq!(folder_text(&environment), "/chosen/config");
@@ -133,7 +133,7 @@ fn empty_cloudsdk_config_uses_the_home_folder() {
     // environment.cloudsdkConfig = '';
     // environment.home = '/home/example';
     // ```
-    let mut environment: GoogleCloudEnvironment = common::unix_environment();
+    let mut environment: GoogleCloudEnvironment = google_cloud_fixtures::unix_environment();
     environment.cloudsdk_config = Some(String::new());
     environment.home = Some(String::from("/home/example"));
     assert_eq!(folder_text(&environment), "/home/example/.config/gcloud");
@@ -163,7 +163,7 @@ fn the_home_folder_holds_the_default_configuration() {
     // const environment = unixEnvironment();
     // environment.home = '/home/example';
     // ```
-    let mut environment: GoogleCloudEnvironment = common::unix_environment();
+    let mut environment: GoogleCloudEnvironment = google_cloud_fixtures::unix_environment();
     environment.home = Some(String::from("/home/example"));
     // What:
     // `Path::new("/home/example").join(...)` builds the expected path with this platform's separator.
@@ -206,8 +206,8 @@ fn missing_or_empty_home_gives_no_folder() {
     // const absent = unixEnvironment();
     // const empty = { ...unixEnvironment(), home: '' };
     // ```
-    let absent: GoogleCloudEnvironment = common::unix_environment();
-    let mut empty_home: GoogleCloudEnvironment = common::unix_environment();
+    let absent: GoogleCloudEnvironment = google_cloud_fixtures::unix_environment();
+    let mut empty_home: GoogleCloudEnvironment = google_cloud_fixtures::unix_environment();
     empty_home.home = Some(String::new());
     // What:
     // `is_none()` is true when the optional folder came back absent.
@@ -239,7 +239,7 @@ fn missing_or_empty_home_gives_no_folder() {
 #[test]
 fn windows_appdata_holds_the_folder() {
     // What:
-    // `common::windows_environment()` sets the platform; `appdata` is set to a made-up folder.
+    // `google_cloud_fixtures::windows_environment()` sets the platform; `appdata` is set to a made-up folder.
     // Why:
     // A nonempty `APPDATA` takes precedence over `SystemDrive`.
     //
@@ -248,7 +248,7 @@ fn windows_appdata_holds_the_folder() {
     // const environment = windowsEnvironment();
     // environment.appdata = 'C:\\Users\\example\\AppData\\Roaming';
     // ```
-    let mut environment: GoogleCloudEnvironment = common::windows_environment();
+    let mut environment: GoogleCloudEnvironment = google_cloud_fixtures::windows_environment();
     environment.appdata = Some(String::from("C:\\Users\\example\\AppData\\Roaming"));
     assert_eq!(
         folder_text(&environment),
@@ -280,7 +280,7 @@ fn windows_appdata_with_trailing_separator_joins_cleanly() {
     // const environment = windowsEnvironment();
     // environment.appdata = 'D:\\Example\\';
     // ```
-    let mut environment: GoogleCloudEnvironment = common::windows_environment();
+    let mut environment: GoogleCloudEnvironment = google_cloud_fixtures::windows_environment();
     environment.appdata = Some(String::from("D:\\Example\\"));
     assert_eq!(folder_text(&environment), "D:\\Example\\gcloud");
 }
@@ -313,9 +313,9 @@ fn windows_system_drive_holds_the_folder() {
     // empty.appdata = '';
     // empty.systemDrive = 'D:';
     // ```
-    let mut absent_appdata: GoogleCloudEnvironment = common::windows_environment();
+    let mut absent_appdata: GoogleCloudEnvironment = google_cloud_fixtures::windows_environment();
     absent_appdata.system_drive = Some(String::from("D:"));
-    let mut empty_appdata: GoogleCloudEnvironment = common::windows_environment();
+    let mut empty_appdata: GoogleCloudEnvironment = google_cloud_fixtures::windows_environment();
     empty_appdata.appdata = Some(String::new());
     empty_appdata.system_drive = Some(String::from("D:"));
     assert_eq!(folder_text(&absent_appdata), "D:\\gcloud");
@@ -345,6 +345,6 @@ fn windows_missing_system_drive_defaults_to_c() {
     // ```ts
     // const environment = windowsEnvironment();
     // ```
-    let environment: GoogleCloudEnvironment = common::windows_environment();
+    let environment: GoogleCloudEnvironment = google_cloud_fixtures::windows_environment();
     assert_eq!(folder_text(&environment), "C:\\gcloud");
 }
