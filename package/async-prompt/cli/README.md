@@ -369,17 +369,20 @@ The worker runs these slow segments in one process group and writes each result 
 
 - `git-status`:
   one `git --no-optional-locks status --porcelain=v2 --branch --show-stash` child in the working folder.
-  Its result holds the branch name or `(detached)` or `(unknown)`,
-  the upstream name,
-  `ahead N` and `behind N` when known,
-  and the nonzero counts:
-  `stash`,
-  `staged`,
-  `changed`,
-  `renamed`,
-  `deleted`,
-  `conflicted` and `untracked`,
-  separated by spaces.
+  It draws Starship 1.28.0's default marks,
+  one for each kind of change present,
+  in this order:
+  `=` conflicted,
+  `$` stashed,
+  `✘` deleted,
+  `»` renamed,
+  `!` modified,
+  `+` staged and `?` untracked,
+  then `⇡` ahead,
+  `⇣` behind or `⇕` diverged.
+  A type change draws no mark,
+  as in Starship,
+  and a clean tree level with its upstream draws nothing.
   Red bold in `[...]`.
   Git can start its submodule children and a configured file-system monitor's hook;
   they end with the worker.
