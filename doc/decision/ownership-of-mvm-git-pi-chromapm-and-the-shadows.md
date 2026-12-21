@@ -25,6 +25,19 @@ The [handover][queue] records current work and the evidence needed to finish it.
 [guests]: owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md
 [queue]: ../handover/cli-git-rust-implementation.md
 
+## Starting the shared daemon at 2026-12-21T14:22:38-05:00
+
+For [issue 7156](https://github.com/Aquaticats/Monochromatic/issues/7156)
+the owner chose
+"A. Allow only mvm’s exact standard daemon command, arguments and memory ceiling.
+Keep the guard for every other job.
+This adds a shared-service exception to maintain. (Recommended)"
+
+Codex recorded the [cold start options](../planning/mvm-starting-a-shared-libvirt-daemon-under-the-pi-guard.md).
+The exception is for the standard `virtqemud` invocation with the limit `mvm` calculates for the host.
+A unit name alone does not qualify.
+The driver's slice and user manager checks still apply.
+
 ## Stopping verified test services recorded at 2026-12-20T23:27:24-05:00
 
 For the merged prompt worktrees in issue 7135 the owner chose
