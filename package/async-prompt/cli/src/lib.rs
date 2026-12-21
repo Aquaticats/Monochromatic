@@ -19,6 +19,7 @@
 //! export * from './reading_what_is_known_at_once';
 //! export * from './reading_the_google_cloud_account_and_region';
 //! export * from './laying_out_the_lines';
+//! export * from './running_a_tool_version_entry';
 //! ```
 
 /// Names the program:
@@ -47,3 +48,8 @@ pub mod reading_the_google_cloud_account_and_region;
 
 /// Lays out each configured line's segments into rows that fit the window.
 pub mod laying_out_the_lines;
+
+/// Decides whether a tool-version entry is switched on,
+/// starts its command,
+/// and gives its version text.
+pub mod running_a_tool_version_entry;
