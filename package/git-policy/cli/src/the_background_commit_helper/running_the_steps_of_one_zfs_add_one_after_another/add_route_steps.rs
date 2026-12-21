@@ -22,7 +22,7 @@
 use super::add_route_report::end_step_with;
 use super::add_route_steps_waiting::{
     finish_mount,
-    record_mounted,
+    resume_the_mount,
     wait_for_the_mount,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
@@ -252,7 +252,7 @@ pub fn step_mount(
     .map_err(StepRefusal::refused)?
     {
         let _verified: crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attached_mount_identity::MountIdentity = mount;
-        return record_mounted(steps, record);
+        return resume_the_mount(steps, record);
     }
     if record.phase == Phase::Mounted {
         return Err(StepRefusal::refused(format!(

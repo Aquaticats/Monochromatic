@@ -1924,14 +1924,21 @@ fn a_draft_between_fill_steps(
         let child = spawn_owned(&mut command).expect("the add starts");
         fixture.serve_the_real_handler_until_end(&child);
         let stopped = output_of_the_started_child(child);
-        assert_eq!(
-            stopped.status.signal(),
-            Some(libc::SIGKILL),
-            "the add must stop after {step}: {}",
-            String::from_utf8_lossy(&stopped.stderr)
-        );
+        let message = String::from_utf8_lossy(&stopped.stderr);
         if step == "index" {
+            assert_eq!(
+                stopped.status.signal(),
+                Some(libc::SIGKILL),
+                "the first add must stop at the private index: {message}"
+            );
             std::fs::write(&draft, contents).expect("a draft in the interrupted clone");
+        } else {
+            assert!(!stopped.status.success(), "the retry accepted the draft");
+            assert!(
+                message.contains("tree differs"),
+                "the retry must refuse before reaching restore: {message}"
+            );
+            assert_eq!(std::fs::read(&draft).expect("the retry kept the draft"), contents);
         }
     }
     let refused = fixture.run_wrapper_at_with_handler(&fixture.root, &["status", "--porcelain"]);

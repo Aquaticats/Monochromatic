@@ -34,6 +34,10 @@
 //!   the marker,
 //!   the index,
 //!   the exchange and the end.
+//! - `unfinished_add_finish.rs`:
+//!   finishing the exchange of an unfinished add whose restore already ran.
+//! - `unfinished_add_rollback_checks.rs`:
+//!   the identity and tree proofs a retry or rollback makes under the slot's claim.
 //! - `add_route_steps_waiting.rs`:
 //!   waiting for the clone's mount and recording the verified mount.
 //! - `add_route_steps.rs`:
@@ -73,13 +77,9 @@
 //! - `add_route_run.rs`:
 //!   the entry point,
 //!   the claim and the phase machine.
-//! - `unfinished_add_finish.rs`:
-//!   finishing the exchange of an unfinished add whose restore already ran.
 //! - `clearing_the_registration_and_underlay_an_unfinished_add_leaves.rs`:
 //!   removing the pointer and registration when the registration directory is gone,
 //!   and the empty underlay folder whose identity the record holds.
-//! - `unfinished_add_rollback_checks.rs`:
-//!   the identity and tree proofs the rollback makes under the slot's claim.
 //! - `unfinished_add_rollback.rs`:
 //!   rolling an unfinished add back:
 //!   unmount,
