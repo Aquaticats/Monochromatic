@@ -1888,20 +1888,36 @@ fn a_persons_edit_in_an_interrupted_mounted_slot_is_kept() {
     fixture.clear_the_slot(name);
 }
 
-/// An add can resume in the same mounted clone and publish another checkpoint
-/// before the exchange. A draft saved between those steps must not become
-/// part of the evidence a later rollback uses to destroy the clone.
+/// A repeated add must not adopt a new working file before an interrupted restore.
+#[test]
+fn a_draft_in_the_working_folder_survives_a_repeated_add() {
+    if !guest() {
+        return;
+    }
+    a_draft_between_fill_steps("recover-working-draft", "draft-before-restore");
+}
+
+/// The same protection covers a draft among the copied administrative files.
 #[test]
 fn a_draft_in_the_copied_git_folder_survives_another_fill_step() {
     if !guest() {
         return;
     }
+    a_draft_between_fill_steps("recover-intervening-draft", ".git/draft-before-restore");
+}
+
+/// An add can resume in the same mounted clone and publish another checkpoint
+/// before the exchange. A draft saved between those steps must not become
+/// part of the evidence a later rollback uses to destroy the clone.
+fn a_draft_between_fill_steps(
+    name: &str,
+    relative: &str,
+) {
     let fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
-    let name = "recover-intervening-draft";
     fixture.clear_the_slot(name);
     let slot = fixture.slot(name);
-    let draft = slot.join(".git").join("draft-before-restore");
+    let draft = slot.join(relative);
     let contents = b"work in progress\n";
     for step in ["index", "restore"] {
         let mut command = fixture.add_command(name, Some(step));
@@ -1915,7 +1931,7 @@ fn a_draft_in_the_copied_git_folder_survives_another_fill_step() {
             String::from_utf8_lossy(&stopped.stderr)
         );
         if step == "index" {
-            std::fs::write(&draft, contents).expect("a draft in the copied admin folder");
+            std::fs::write(&draft, contents).expect("a draft in the interrupted clone");
         }
     }
     let refused = fixture.run_wrapper_at_with_handler(&fixture.root, &["status", "--porcelain"]);
