@@ -271,18 +271,18 @@ async function writeSyntheticSops({
  @returns `true` while `/proc` still holds the process record
  */
 async function processIsAlive(pid: number,): Promise<boolean> {
-  return readFile(
-    `/proc/${String(pid,)}/stat`,
-    'utf8',
-  )
-    .then(
-      function recordExists() {
-        return true;
-      },
-      function recordMissing() {
-        return false;
-      },
+  try {
+    await readFile(
+      `/proc/${String(pid,)}/stat`,
+      'utf8',
     );
+    return true;
+  }
+  catch (error) {
+    if (Error.isError(error,))
+      return false;
+    throw error;
+  }
 }
 
 /**
@@ -293,18 +293,18 @@ async function processIsAlive(pid: number,): Promise<boolean> {
  @returns `true` when the file can be read
  */
 async function markerExists(path: string,): Promise<boolean> {
-  return readFile(
-    path,
-    'utf8',
-  )
-    .then(
-      function markerPresent() {
-        return true;
-      },
-      function markerAbsent() {
-        return false;
-      },
+  try {
+    await readFile(
+      path,
+      'utf8',
     );
+    return true;
+  }
+  catch (error) {
+    if (Error.isError(error,))
+      return false;
+    throw error;
+  }
 }
 
 /**
