@@ -1,15 +1,25 @@
 # Who makes the Windows job object for async-prompt: technology vet (2026-12-20)
 
 Not final and not approved.
-This report recommends `win-custody` `0.1.7` as its non-final result after scoring every validated finalist;
-adoption is not authorized and no product,
-dependency,
-configuration or decision record changed.
+This report scored `win-custody` `0.1.7` first as its non-final result after scoring every validated finalist;
+the owner chose `windows` `0.101.0` on 2026-12-21 against that suspended order
+(see section `Status and lifecycle phase`).
+The adoption record is [the adoption record][adoption record].
+No product,
+dependency or configuration changed.
 Only the project declares work complete (rule `SGO`).
 
 ## Status and lifecycle phase
 
-The recommendation in section `Weighted scoring` is suspended as of 2026-12-21T03:50:00-05:00,
+The owner chose `windows` `0.101.0` on 2026-12-21 against the suspended scored order.
+The scored order put `win-custody` `0.1.7` first at 97/112 = 86.6,
+with `windows-sys` `0.101.0` second at 93/112 = 83.0
+and `windows` `0.101.0` third at 92/112 = 82.1;
+the owner's choice, not the arithmetic, decided.
+The lifecycle phase is `Adopted`.
+The adoption record is [the adoption record][adoption record].
+
+The recommendation in section `Weighted scoring` was suspended as of 2026-12-21T03:50:00-05:00,
 pending the owner's preference:
 of the frozen weights,
 only C1 and C2 name a source (the owner's requirement);
@@ -24,7 +34,7 @@ raising C6 alone to 3 or more puts `windows` first,
 and under the frozen weights lowering C3 alone to 1 puts `windows-sys` first.
 By the skill's section `Sensitivity`,
 the controlling preference goes to the owner;
-it was asked on 2026-12-21.
+it was asked on 2026-12-21 and the owner answered on 2026-12-21 with "windows (Recommended)".
 
 - Status:
   report created 2026-12-20 with context,
@@ -42,23 +52,31 @@ it was asked on 2026-12-21.
   pros and cons,
   the complete ranking and adjacent reasons,
   and the recommendation;
+  updated 2026-12-21T12:03:00-05:00 by the adoption-record run
+  `adopt-windows-for-async-prompts-job-object-1`
+  with the owner's choice of `windows` on 2026-12-21 against the suspended scored order,
+  lifecycle phase `Adopted`,
+  and the adoption record;
   not final and not approved.
 - Lifecycle phase:
   validated and scored;
   every finalist has a finalist-validation record whose outcome is recorded in section `Finalist validation outcomes`;
   the frozen criteria and weights in section `Frozen criteria and weights` were applied unchanged;
   the complete ranking is stable under every defined one-at-a-time sensitivity test;
-  lifecycle phase `Recommended` (not `Adopted`).
+  the owner chose `windows` `0.101.0` on 2026-12-21 against the suspended scored order;
+  lifecycle phase `Adopted`,
+  with the adoption record at [the adoption record][adoption record].
 - Candidate ownership:
   this report owns every candidate in its ledger and records each candidate's
   screening,
   targeted source evidence,
   validation outcome and score in this report.
 - Recommendation and scoring:
-  recommendation `win-custody` `0.1.7`;
+  the report's non-final scored recommendation was `win-custody` `0.1.7`;
   score 97/112 = 86.6;
   runner-up `windows-sys` `0.101.0`,
   93/112 = 83.0;
+  the owner chose `windows` `0.101.0` on 2026-12-21 against that suspended order;
   ratings,
   arithmetic,
   sensitivity,
@@ -82,11 +100,19 @@ it was asked on 2026-12-21.
   and wrote the recommendation;
   this run ran no candidate code and made no product,
   dependency,
-  configuration or decision change.
+  configuration or decision change;
+  the adoption-record run `adopt-windows-for-async-prompts-job-object-1`
+  read the owner's 2026-12-21 answer,
+  wrote the adoption record,
+  and updated this status without changing the criteria,
+  weights,
+  ratings,
+  arithmetic or ranking.
 - What is open:
-  adoption authorization and a decision record;
-  the PowerShell pipe implementation and worker pipe watcher in section `Unresolved preferences`;
-  the runtime and evidence limits in section `Evidence limits and what was not done`;
+  the Windows worker implementation and the PowerShell pipe implementation and worker pipe watcher in section `Unresolved preferences`;
+  real interactive PSReadLine prompt validation,
+  nested outer job hosts,
+  console close events and the start-to-assignment window in section `Evidence limits and what was not done`;
   a second review;
   transitive license closures not audited by the validation records.
 
@@ -122,7 +148,7 @@ it was asked on 2026-12-21.
 - Started:
   2026-12-20T19:16:46-05:00.
 - Last updated:
-  2026-12-21T03:47:28-05:00.
+  2026-12-21T12:03:00-05:00.
 - Governing skill:
   [`.agents/skills/choosing-technology/SKILL.md`](../../.agents/skills/choosing-technology/SKILL.md)
   at commit `9524be5311bee11b7bde87592be71d759f64db14`,
@@ -142,7 +168,9 @@ it was asked on 2026-12-21.
   earlier runs were `apply-the-worker-holds-its-job-to-the-job-object-vet-1`,
   `pi-rescreen-new-job-object-candidates-by-category-1`,
   `pi-discover-ways-to-make-the-windows-job-object-1`,
-  and `pi-vet-who-makes-the-windows-job-object-for-async-prompt-1`.
+  and `pi-vet-who-makes-the-windows-job-object-for-async-prompt-1`;
+  updated 2026-12-21 by the adoption-record run
+  `adopt-windows-for-async-prompts-job-object-1` in the same checkout.
   No second agent reviewed this report;
   other sessions wrote the finalist-validation and targeted-evidence records.
 - Prior compatible report:
@@ -7333,3 +7361,4 @@ as recorded in section `Evidence limits and what was not done`.
 
 [validation folder]: tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.finalist-validation
 [evidence folder]: tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.targeted-evidence
+[adoption record]: ../../package/async-prompt/cli/doc/the-windows-crate-makes-the-job-object-the-worker-holds.md

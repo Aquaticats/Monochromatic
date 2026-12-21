@@ -1295,6 +1295,43 @@ fn the_chooser_prefers_the_commonest_archive_format_and_skips_baseline_and_debug
     assert_eq!(chosen(&names[..4], None)[2], "bun-linux-x64.zip");
 }
 
+/// The cargo-binstall v1.31.0 GNU pairs held both locks. Musl keeps its own archives.
+#[test]
+fn glibc_variant_of_cargo_binstall_keeps_every_linux_target_and_respects_hints() {
+    let arm = "cargo-binstall-aarch64-unknown-linux-gnu-glibc2.36.tgz";
+    let x64 = "cargo-binstall-x86_64-unknown-linux-gnu-glibc2.36.tgz";
+    let arm_plain = "cargo-binstall-aarch64-unknown-linux-gnu.tgz";
+    let x64_plain = "cargo-binstall-x86_64-unknown-linux-gnu.tgz";
+    let arm_musl = "cargo-binstall-aarch64-unknown-linux-musl.tgz";
+    let x64_musl = "cargo-binstall-x86_64-unknown-linux-musl.tgz";
+    let names = [arm_plain, arm, x64, x64_plain, arm_musl, x64_musl];
+    assert_eq!(chosen(&names, None), [arm, arm_musl, x64, x64_musl]);
+    assert_eq!(chosen(&names, Some("*-gnu.tgz")), [arm_plain, "-", x64_plain, "-"]);
+}
+
+/// The lock must still work on the oldest supported glibc, even on a newer resolver host.
+#[test]
+fn glibc_variant_uses_the_repository_floor_in_numeric_order() {
+    let plain = "tool-x86_64-unknown-linux-gnu.tar.gz";
+    let oldest = "tool-x86_64-unknown-linux-gnu-glibc2.9.tar.gz";
+    let limit = "tool-x86_64-unknown-linux-gnu-glibc2.39.tar.gz";
+    let newer = "tool-x86_64-unknown-linux-gnu-glibc2.40.tar.gz";
+    assert_eq!(chosen(&[newer, oldest, limit, plain], None), ["-", "-", limit, "-"]);
+    assert_eq!(chosen(&[newer, plain], None), ["-", "-", plain, "-"]);
+    assert_eq!(chosen(&[newer], Some("*glibc*")), ["-"; LINUX_PLATFORMS.len()]);
+}
+
+/// A glibc choice must never settle a tie between different programs.
+#[test]
+fn glibc_variant_does_not_choose_between_programs() {
+    let assets = assets_of(&[
+        "editor-x86_64-unknown-linux-gnu-glibc2.36.tgz",
+        "viewer-x86_64-unknown-linux-gnu.tgz",
+    ]);
+    let error = pick_asset(&assets, "linux-x64", None, "o/r", "v1").expect_err("a tie");
+    assert!(error.message().contains("equally good assets"));
+}
+
 #[test]
 fn two_equally_good_assets_fail_naming_both_and_a_hint_settles_it() {
     let names = [

@@ -107,6 +107,32 @@ instead of building something wrong.
 
 ## Exceptions
 
+### Repository glibc minimum decided at 2026-12-21T12:15:12-05:00
+
+For [issue 7147](https://github.com/Aquaticats/Monochromatic/issues/7147) the owner said
+"Minimal glibc support: 2.39, repo-wide.
+We are free to use cargo-binstall 2.36 ver then."
+
+The minimum supported glibc is 2.39 across the repository.
+A program that requires 2.36 works within that baseline.
+A program that requires 2.40 does not.
+Musl targets have their own runtime and remain separate.
+The Ubuntu 24.04 release images and runners already provide the baseline.
+The development host can have a newer glibc.
+
+The [cargo-binstall release][binstall] offers the plain GNU file and a variant requiring glibc 2.36.
+Both machine-wide and checkout updates kept `1.30.0` when `1.31.0` offered both.
+Codex applies the baseline to the [GitHub archive chooser][chooser] on both Linux architectures.
+For otherwise identical GNU files prefer the highest declared compatible requirement.
+Keep the plain GNU file as a fallback.
+The lock must work on a supported host even if the machine writing it runs a newer glibc.
+This needs no list of file patterns in the plans.
+The owner authorized the baseline.
+The selection rule is Codex's implementation choice.
+
+[binstall]: https://github.com/cargo-bins/cargo-binstall/releases/tag/v1.31.0
+[chooser]: ../../package/chromapm/cli/src/toolchain/update_github_assets.rs
+
 ### Shipped release binaries keep their glibc floor
 
 The build host's glibc sets the minimum glibc of every released Linux binary,

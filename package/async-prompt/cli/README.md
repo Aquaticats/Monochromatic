@@ -9,8 +9,9 @@ in place of Starship.
 The prompt appears at once with every segment whose value is known at once.
 A slow segment runs in one worker,
 and its fresh result replaces only its own segment when it arrives.
-PowerShell on Windows is not built yet:
-who makes its job object is still being chosen.
+PowerShell on Windows is not built yet;
+its worker will hold its own job object,
+made with the `windows` crate.
 
 The design is
 [async-prompt: a shell prompt whose segments arrive on their own](../../../doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md),
@@ -51,7 +52,13 @@ The second row holds `shell` and `character`.
 
 ## Install
 
-Put `async-prompt` in a folder on your `PATH`.
+Take the archive for your computer from the
+[GitHub releases](https://github.com/Aquaticats/Monochromatic/releases?q=monochromatic-async-prompt)
+and put `async-prompt` into a folder on your `PATH`.
+There are archives for Linux on x86-64 and ARM;
+those with `musl` in the name run on any distribution.
+It is not on crates.io yet.
+
 Add the line for your shell to its start file yourself.
 The bash,
 zsh and fish hooks do nothing in a non-interactive shell,
@@ -90,7 +97,7 @@ Invoke-Expression (async-prompt init pwsh | Out-String)
 
 `async-prompt init powershell` prints the same hook as `init pwsh`.
 PowerShell on Windows currently gets a hook that only returns a plain prompt,
-because who makes the job object there is not chosen yet.
+because the Windows worker is not built yet.
 
 ## Configuration
 
@@ -564,5 +571,4 @@ Written by Pi on 2026-12-20T23:31:08-05:00.
 Built,
 linted and tested on Linux by Pi;
 no reviewer from another vendor has read it.
-The PowerShell on Windows hook is not built yet,
-and who makes its job object is still open.
+The PowerShell on Windows hook is not built yet.

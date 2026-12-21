@@ -585,6 +585,82 @@ No review reply was posted.
 [udl-source]: https://github.com/mozilla/uniffi-rs/blob/39baae76c21fc47603f890d702072254592f7dd8/uniffi_bindgen/src/loader.rs#L315-L323
 [udl-early]: https://github.com/Aquaticat/uniffi-rs/blob/5e58bb004d0b8bf822142bc5d42d85568d8e268d/uniffi-bindgen-kotlin-jni/src/bindings/mod.rs#L59-L68
 
+### Maintainer review and JVM checks on 2026-12-21T11:48:15-05:00
+
+The owner asked,
+"Maintainer responded to uniffi. Do what we need."
+[The review][loader-review] asked for [JNI-specific documentation][manual-request]
+and [questioned the value of the template tests][test-question].
+Codex pushed [the revision][loader-revision] to the existing pull request.
+It adds [the Kotlin manual example][loader-manual] and [an unreleased entry][loader-changelog].
+It removes the [template tests][template-removal] that constructed internal nodes and matched indentation,
+as well as [the tests of parsing an optional field][config-removal].
+The generator itself is unchanged from the interface file fix.
+The standalone program exercises the loader outside UniFFI's test suite.
+The pull request no longer adds an automated regression test to that suite.
+
+Codex adapted the [Linux reproduction][linux-repro] with Kotlin 2.5.0,
+OpenJDK 27.0.1.1 and Rust 1.99.0.
+The 0.33.0 control returned `hello from Rust` by name.
+With the private copy it printed `System.load succeeded`,
+then failed with `UnsatisfiedLinkError: no greeting_native in java.library.path: target/empty`.
+
+For the revised generator,
+build the fork with `cargo build --locked --package uniffi-bindgen-kotlin-jni`.
+From the reproduction root,
+use that executable for `bindings src:greeting_native target/pr-default`.
+Append `loader_function = "demo.loadPrivateCopy"` to the existing `[bindings.kotlin]` in `api/uniffi.toml`.
+Repeat generation into `target/pr-crate`.
+Compile each output with [the same Kotlin driver][loader-driver] and run the corresponding JVM command.
+Codex used the Kotlin compiler from the Gradle cache and supplied the standard library on the classpath.
+The native library and its private copy passed `cmp`.
+The default output matched the release bindings byte for byte.
+The only difference with the custom loader was the call in `uniffi/Uniffi.kt`.
+Both returned `hello from Rust`.
+The private run printed `System.load succeeded` twice,
+once for the application and once for the generated initializer.
+
+With the interface file fixture,
+`bindings src/greeting.udl custom` emitted `demo.loadPrivateCopy()` with the manual's example alone.
+Adding a library name gave identical output.
+The name alone emitted `System.loadLibrary("greeting")` and omitting both settings failed with `Unknown cdylib name`.
+The example belongs in a crate's `uniffi.toml`.
+Passing that file as `--config` produced the generator's warning about an old-style override and ignored the setting.
+Using `[defaults.bindings.kotlin]` in [a global configuration][global-config] reproduced the custom output.
+
+Pi added a second exported crate to a disposable copy of the reproduction.
+Codex checked the generated files and diagnostics.
+Either crate could specify the loader alone.
+Matching names generated one shared call,
+and distinct names failed with `Conflicting loader functions`.
+These checks cover generation for both crates together.
+The JVM run used the original single API crate.
+The [workspace configuration suggestion][workspace-note] was a side note.
+This revision introduces no new configuration format.
+
+Codex checked the rendered manual and changelog,
+`cargo fmt --all --check` and
+`cargo clippy --locked --package uniffi-bindgen-kotlin-jni --all-targets -- -D warnings`.
+The music player still pins the first fork commit.
+The owner chose "A. Post the reply (Recommended)." and "A. Request another review (Recommended)."
+Codex posted [the approved reply][loader-reply] on 2026-12-21T11:53:13-05:00
+and verified the published text and links on GitHub.
+The owner authorized requesting another review after CI passes if the reviewer has not already reviewed this revision.
+
+[loader-review]: https://github.com/mozilla/uniffi-rs/pull/3130#pullrequestreview-6443528445
+[manual-request]: https://github.com/mozilla/uniffi-rs/pull/3130#discussion_r5003906309
+[test-question]: https://github.com/mozilla/uniffi-rs/pull/3130#discussion_r5003885606
+[workspace-note]: https://github.com/mozilla/uniffi-rs/pull/3130#discussion_r5003844772
+[loader-revision]: https://github.com/Aquaticat/uniffi-rs/commit/03a54977cc38edf46f846d2f679588fb4e79d24a
+[loader-manual]: https://github.com/Aquaticat/uniffi-rs/blob/03a54977cc38edf46f846d2f679588fb4e79d24a/docs/manual/src/kotlin/configuration.md#custom-library-loader
+[loader-changelog]: https://github.com/Aquaticat/uniffi-rs/blob/03a54977cc38edf46f846d2f679588fb4e79d24a/CHANGELOG.md#unreleaseduniffiversion-backend-crates-unreleasedbackendversion---releasedate
+[template-removal]: https://github.com/Aquaticat/uniffi-rs/commit/03a54977cc38edf46f846d2f679588fb4e79d24a#diff-feaa108298425563b5cecbc5593ace53fa1a044f8fd8a80e7fe1484319d2c6de
+[config-removal]: https://github.com/Aquaticat/uniffi-rs/commit/03a54977cc38edf46f846d2f679588fb4e79d24a#diff-a54dec1766274b3f7f1fce2bac2fa2ab70503b82f36106de186344e7f521dce5
+[linux-repro]: https://github.com/Aquaticat/uniffi-jni-private-library-reproduction/blob/57b6208044ddf414ceefb8346876490c461f99d5/README.md#reproduce-on-linux
+[loader-driver]: https://github.com/Aquaticat/uniffi-jni-private-library-reproduction/blob/57b6208044ddf414ceefb8346876490c461f99d5/Main.kt#L6-L16
+[global-config]: https://github.com/mozilla/uniffi-rs/blob/39baae76c21fc47603f890d702072254592f7dd8/docs/manual/src/configuration.md#global-configuration
+[loader-reply]: https://github.com/mozilla/uniffi-rs/pull/3130#discussion_r5004801186
+
 ### Approved pull request text
 
 ~~~md
