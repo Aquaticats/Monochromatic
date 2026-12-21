@@ -4040,6 +4040,7 @@ fn sweep_with_registrations(
 fn a_kept_landed_worktree_is_retried_by_a_later_sweep_after_its_blocker_goes() {
     let landed: Landed =
         a_repository_with_a_worktree_and_ignore_rules("landed-kept-retry", ".env\n");
+    merge_for_retry(&landed);
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
     let secret: PathBuf = landed.worktree.join(".env");
@@ -4094,6 +4095,7 @@ fn a_kept_landed_worktree_is_retried_by_a_later_sweep_after_its_blocker_goes() {
 fn a_worktree_kept_by_the_service_after_a_hand_over_is_retried_by_a_later_sweep() {
     let landed: Landed =
         a_repository_with_a_worktree_and_ignore_rules("landed-kept-retry-service", ".env\n");
+    merge_for_retry(&landed);
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
@@ -4151,6 +4153,7 @@ fn a_worktree_kept_by_the_service_after_a_hand_over_is_retried_by_a_later_sweep(
 fn a_kept_worktree_kept_again_is_named_again() {
     let landed: Landed =
         a_repository_with_a_worktree_and_ignore_rules("landed-kept-retry-named-again", ".env\n");
+    merge_for_retry(&landed);
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
     let secret: PathBuf = landed.worktree.join(".env");
@@ -4249,6 +4252,7 @@ fn a_kept_worktree_kept_again_is_named_again() {
 fn a_new_worktree_at_a_kept_path_is_not_taken_by_the_older_retry_record() {
     let landed: Landed =
         a_repository_with_a_worktree_and_ignore_rules("landed-kept-retry-new-identity", ".env\n");
+    merge_for_retry(&landed);
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
     let secret: PathBuf = landed.worktree.join(".env");
@@ -4280,6 +4284,7 @@ fn a_new_worktree_at_a_kept_path_is_not_taken_by_the_older_retry_record() {
         landed.main.as_path(),
         &["worktree", "add", linked.as_str(), "feature"],
     );
+    merge_for_retry(&landed);
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of the new worktree this program made");
     let later_tip: String = head_of(landed.main.as_path());
@@ -4328,6 +4333,7 @@ fn a_kept_worktree_whose_registration_changed_identity_is_left_alone() {
         "landed-kept-retry-changed-identity",
         ".env\n",
     );
+    merge_for_retry(&landed);
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
     let secret: PathBuf = landed.worktree.join(".env");
@@ -4393,6 +4399,7 @@ fn a_kept_worktree_whose_registration_changed_identity_is_left_alone() {
 fn a_kept_worktree_added_after_the_retrying_merge_stays_for_a_later_sweep() {
     let landed: Landed =
         a_repository_with_a_worktree_and_ignore_rules("landed-kept-retry-late-add", ".env\n");
+    merge_for_retry(&landed);
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
     let draft: PathBuf = landed.worktree.join(".env");
@@ -4436,6 +4443,7 @@ fn a_kept_worktree_added_after_the_retrying_merge_stays_for_a_later_sweep() {
 #[test]
 fn a_kept_worktree_that_was_locked_then_used_again_stays() {
     let landed: Landed = a_repository_with_a_worktree("landed-kept-retry-new-work");
+    merge_for_retry(&landed);
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
     let lock: PathBuf = admin_of(landed.worktree.as_path()).join("locked");
@@ -4466,5 +4474,104 @@ fn a_kept_worktree_that_was_locked_then_used_again_stays() {
     let later: LandedSweep = sweep_with_recorded_candidates(&landed, &other, table.as_path());
     assert!(later.kept.is_empty() && later.handed_over.is_empty() && later.removed.is_empty());
     assert_eq!(head_of(landed.worktree.as_path()), next);
+    remove(landed.root.as_path());
+}
+
+/// What:
+///  Record the actual merge that justifies a future removal.
+/// Why:
+///  A fixture cannot demonstrate that the original destination still contains
+///  the candidate just by listing that candidate in the service request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// git(fixture.main, ['merge', '--ff-only', 'feature']);
+/// ```
+fn merge_for_retry(landed: &Landed) {
+    git(
+        landed.main.as_path(),
+        &["merge", "--quiet", "--ff-only", "feature"],
+    );
+}
+
+/// What:
+///  A kept worktree stays when the original destination loses the merge.
+/// Why:
+///  The source branch, checkout and recorded tip can all look unchanged
+///  after somebody undoes the merge on the other branch.
+#[test]
+fn a_kept_worktree_is_not_removed_after_the_landing_was_undone() {
+    let landed: Landed =
+        a_repository_with_a_worktree_and_ignore_rules("kept-after-undone-landing", ".env\n");
+    let before: String = head_of(landed.main.as_path());
+    merge_for_retry(&landed);
+    let tip: String = head_of(landed.worktree.as_path());
+    assert_ne!(tip, before);
+    assert_eq!(head_of(landed.main.as_path()), tip);
+    record(landed.common.as_path(), landed.worktree.as_path()).expect("the add record");
+    let draft: PathBuf = landed.worktree.join(".env");
+    std::fs::write(&draft, b"new files keep a landed worktree\n").expect("an ignored file");
+    let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    let first: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/feature", tip.as_str())],
+        table.as_path(),
+    );
+    assert_eq!(first.kept.len(), 1);
+    std::fs::remove_file(&draft).expect("the user saved the draft elsewhere");
+    git(
+        landed.main.as_path(),
+        &["reset", "--soft", before.as_str()],
+    );
+    let later: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/other", before.as_str())],
+        table.as_path(),
+    );
+    assert!(
+        later.removed.is_empty() && later.handed_over.is_empty(),
+        "the destination no longer includes the commit: {later:?}"
+    );
+    assert_eq!(later.kept.len(), 1);
+    assert!(later.kept[0].why.contains("main"), "{later:?}");
+    assert_eq!(head_of(landed.worktree.as_path()), tip);
+    remove(landed.root.as_path());
+}
+
+/// A transient detachment must not permanently cancel a retry.
+#[test]
+fn a_kept_worktree_is_reconsidered_after_a_temporary_detachment() {
+    let landed: Landed =
+        a_repository_with_a_worktree_and_ignore_rules("kept-after-detach", ".env\n");
+    merge_for_retry(&landed);
+    record(landed.common.as_path(), landed.worktree.as_path()).expect("the add record");
+    let draft: PathBuf = landed.worktree.join(".env");
+    std::fs::write(&draft, b"not yet done\n").expect("an ignored file");
+    let tip: String = head_of(landed.worktree.as_path());
+    let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    let first: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/feature", tip.as_str())],
+        table.as_path(),
+    );
+    assert_eq!(first.kept.len(), 1);
+    std::fs::remove_file(&draft).expect("the ignored file no longer blocks removal");
+    git(landed.worktree.as_path(), &["switch", "--quiet", "--detach"]);
+    let sweep_again = || {
+        return sweep_with_recorded_candidates(
+            &landed,
+            &[("refs/heads/other", tip.as_str())],
+            table.as_path(),
+        );
+    };
+    let detached: LandedSweep = sweep_again();
+    assert!(detached.handed_over.is_empty() && detached.removed.is_empty());
+    assert_eq!(detached.kept.len(), 1);
+    git(landed.worktree.as_path(), &["switch", "--quiet", "feature"]);
+    let back: LandedSweep = sweep_again();
+    assert!(
+        !back.removed.is_empty() || !back.handed_over.is_empty(),
+        "the restored branch must still get a retry: {back:?}"
+    );
     remove(landed.root.as_path());
 }
