@@ -14,8 +14,10 @@ use super::{
     record_the_live_clones_identity,
 };
 use super::super::add_proof_tree::{
+    copied_git_before_fill,
     digest_of_the_tree,
-    record_the_mounted_tree,
+    record_fill_change,
+    record_first_mount,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::publish_fill_tree;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
@@ -46,9 +48,11 @@ fn the_fill_must_not_adopt_an_edit_in_the_copied_git_folder() {
     std::fs::create_dir_all(&admin).expect("copied administration");
     std::fs::create_dir_all(&registration).expect("registration");
     let record = the_record(Phase::Mounted, &slot, &registration);
-    let checkpoint = || return record_the_mounted_tree(&home, "topic", &record.nonce, &slot);
+    record_first_mount(&home, "topic", &record.nonce, &slot).expect("the verified mount");
+    let original = copied_git_before_fill(&home, "topic", &record.nonce, &slot)
+        .expect("the evidence at the start of the fill");
+    let checkpoint = || return record_fill_change(&home, "topic", &record.nonce, &slot, &original);
     let check = || return keep_only_the_fills_tree(&home, "topic", &record, &slot);
-    checkpoint().expect("the verified mount");
     check().expect("the untouched mounted clone can be rolled back");
     std::fs::write(slot.join("restored"), b"by the fill").expect("a restored file");
     checkpoint().expect("the changed working files");
@@ -83,7 +87,7 @@ fn a_fill_never_replaces_lost_or_damaged_evidence_with_a_new_draft() {
     let record = the_record(Phase::Mounted, &slot, &registration);
     let draft = admin.join("COMMIT_EDITMSG");
     std::fs::write(&draft, b"the person's draft").expect("a draft between checkpoints");
-    let checkpoint = || return record_the_mounted_tree(&home, "topic", &record.nonce, &slot);
+    let checkpoint = || return copied_git_before_fill(&home, "topic", &record.nonce, &slot);
     let check = || return keep_only_the_fills_tree(&home, "topic", &record, &slot);
     checkpoint().expect_err("an absent record cannot establish the first Git digest");
     check().expect_err("missing evidence must keep the tree");
@@ -120,8 +124,15 @@ fn a_legacy_fill_digest_still_checks_both_the_checkout_and_its_copied_git_files(
     publish_fill_tree(&home, "topic", &record.nonce, &digest).expect("a legacy record");
     let check = || return keep_only_the_fills_tree(&home, "topic", &record, &slot);
     check().expect("untouched legacy tree");
+    let inherited = copied_git_before_fill(&home, "topic", &record.nonce, &slot)
+        .expect("an unchanged legacy tree can continue");
     std::fs::write(admin.join("draft"), b"new").expect("a draft");
     check().expect_err("a new draft must survive");
+    copied_git_before_fill(&home, "topic", &record.nonce, &slot)
+        .expect_err("the legacy proof must not adopt a new draft");
+    record_fill_change(&home, "topic", &record.nonce, &slot, &inherited)
+        .expect("the fill retains the original administrative digest");
+    check().expect_err("the draft still prevents rollback after the upgrade");
     std::fs::remove_file(admin.join("draft")).expect("remove the fixture draft");
     std::fs::write(slot.join("note"), b"work").expect("a working file");
     check().expect_err("a new working file must survive");

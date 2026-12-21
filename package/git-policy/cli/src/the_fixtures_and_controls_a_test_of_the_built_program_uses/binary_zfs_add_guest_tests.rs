@@ -3590,7 +3590,7 @@ fn a_person_write_into_a_half_filled_worktree_is_kept_and_named() {
         "a next add meeting a person's tree must keep it and refuse: {refused_said}"
     );
     assert!(
-        refused_said.contains("holds a tree the refused add did not put there"),
+        refused_said.contains("cannot prove that the worktree"),
         "the refusal names the kept tree: {refused_said}"
     );
     assert!(

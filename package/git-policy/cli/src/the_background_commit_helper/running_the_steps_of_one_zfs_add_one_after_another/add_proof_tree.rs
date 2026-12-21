@@ -287,41 +287,84 @@ pub(super) fn digest_for_rollback(
 }
 
 /// What:
-///  Digest the mounted clone's tree and publish it as this add's fill tree record.
+///  Save both parts immediately after mounting this attempt's new clone.
 /// Why:
-///  The fill changes the tree in steps,
-///  and each step publishes the tree it left
-///  so a killed fill can be rolled back only while the tree still matches.
-///
-/// # Errors
-/// The tree cannot be read,
-/// or its record cannot be written.
-pub(crate) fn record_the_mounted_tree(
+///  Only the first mount can establish the copied Git directory's identity.
+///  The working tree will change during the fill, while the Git copy must not.
+pub(super) fn record_first_mount(
     home: &Path,
     slot: &str,
     nonce: &RequestNonce,
     clone_root: &Path,
 ) -> Result<(), String> {
-    // The private index and registration are outside this clone. The fill
-    // never writes the copied administration. Replacing its evidence after
-    // a fill step could silently adopt a draft a person wrote in the meantime.
-    let previous = read_fill_tree(home, slot, nonce)?;
-    let retained_digests = match previous.as_deref() {
-        Some(text) => text.strip_prefix(SPLIT_TREE),
-        None => None,
+    let digest: String = read_both_parts(clone_root)?;
+    return publish_fill_tree(home, slot, nonce, digest.as_str());
+}
+
+/// The fill stores each SHA-256 as two lowercase hex digits per byte.
+fn is_fill_digest(digits: &str) -> bool {
+    let length: usize = sha2::Sha256::output_size() * 2;
+    return digits.len() == length
+        && digits.bytes().all(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::is_lowercase_hexadecimal);
+}
+
+/// What:
+///  Take the Git evidence from the mount, never from a partially changed clone.
+/// Why:
+///  A damaged record, a missing file or another add's nonce cannot prove that a
+///  draft under the copied administration belongs to the original checkout.
+///  A legacy record covers the entire tree. Before the first change, compare
+///  that entire tree with the old record before using a separate Git digest.
+pub(super) fn copied_git_before_fill(
+    home: &Path,
+    slot: &str,
+    nonce: &RequestNonce,
+    clone_root: &Path,
+) -> Result<String, String> {
+    let Some(saved) = read_fill_tree(home, slot, nonce)? else {
+        return Err(format!(
+            "the fill tree record for {slot} is missing or belongs to another add, so the clone is kept"
+        ));
     };
-    let digest = match retained_digests {
-        Some(pair) => {
-            let Some((administration, _)) = pair.split_once(':') else {
-                return Err(format!(
-                    "the fill tree record for {slot} lacks a working tree digest"
-                ));
-            };
-            let files = walk_tree(clone_root, CopiedGit::Retain)?;
-            format!("{SPLIT_TREE}{administration}:{files}")
+    if let Some(pair) = saved.strip_prefix(SPLIT_TREE) {
+        if let Some((git, files)) = pair.split_once(':')
+            && is_fill_digest(git)
+            && is_fill_digest(files)
+        {
+            return Ok(String::from(git));
         }
-        None => read_both_parts(clone_root)?,
-    };
+        return Err(format!(
+            "the fill tree record for {slot} has an invalid copied Git or working tree digest, so the clone is kept"
+        ));
+    }
+    if !is_fill_digest(saved.as_str()) {
+        return Err(format!(
+            "the fill tree record for {slot} is not a complete tree digest, so the clone is kept"
+        ));
+    }
+    // Read the new evidence before the full comparison. A draft already
+    // present at this point has to pass the old check too.
+    let mut git = sha2::Sha256::new();
+    let _working_files = walk_tree(clone_root, CopiedGit::Separate(&mut git))?;
+    if digest_of_the_tree(clone_root)? != saved {
+        return Err(format!(
+            "the tree at {slot} no longer matches its original fill record, so the clone is kept"
+        ));
+    }
+    return Ok(hexadecimal(sha256_digest(git)));
+}
+
+/// Publish the step's working files with the original administrative digest.
+/// A later write under the copied Git directory must still prevent rollback.
+pub(super) fn record_fill_change(
+    home: &Path,
+    slot: &str,
+    nonce: &RequestNonce,
+    clone_root: &Path,
+    administration: &str,
+) -> Result<(), String> {
+    let files = walk_tree(clone_root, CopiedGit::Retain)?;
+    let digest: String = format!("{SPLIT_TREE}{administration}:{files}");
     return publish_fill_tree(home, slot, nonce, digest.as_str());
 }
 
@@ -336,7 +379,7 @@ fn hexadecimal(digest: [u8; 32]) -> String {
 }
 
 /// What:
-///  The refusal that keeps a worktree tree holding what the add did not put there.
+///  Explain why the add cannot safely discard this tree.
 /// Why:
 ///  A later resume must not destroy a person's work in a half-filled worktree,
 ///  so it names the slot,
@@ -355,7 +398,7 @@ pub(crate) fn the_tree_is_kept_line(
     why: &str,
 ) -> String {
     return format!(
-        "the worktree at `{slot}` ({}) holds a tree the refused add did not put there ({why}), so the tree, the clone `{clone_dataset}` and its snapshot `{origin_snapshot}` are kept. The digest records each file's length, mode, modification time and change time, so a file rewritten in place stays different even when its old bytes are written back. Ways forward: move out any new file you added and run the add again at `{slot}` to continue this settle, or save the work you wrote elsewhere and remove the worktree with `git worktree remove --force -- {slot}`",
+        "the add cannot prove that the worktree at `{slot}` ({}) is unchanged ({why}). An interrupted fill can leave a difference even without an edit. The tree, clone `{clone_dataset}` and snapshot `{origin_snapshot}` are kept. The checks include file length, mode, modification time and change time. Save your work elsewhere first. If you can undo the difference, run the add again at `{slot}`. If you no longer need this copy, request removal with `git worktree remove --force -- {slot}`",
         slot_path.display()
     );
 }

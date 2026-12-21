@@ -9,7 +9,9 @@
 //!  and the check of the result,
 //!  in the order the design writes them.
 //! Why:
-//!  The order is the designs' and nothing under a real name is published before the finished tree is proven
+//!  The clone already occupies the destination during the fill.
+//!  Until the pointer exchange its Git directory is a copy and must not receive Git commands.
+//!  The verified restore precedes the exchange
 //!  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 //!  "The restore":
 //!  steps 2 to 8).
@@ -51,7 +53,10 @@ use super::add_fill_restore::{
     restore_the_clone,
     the_restore_still_runs,
 };
-use super::add_proof_tree::record_the_mounted_tree;
+use super::add_proof_tree::{
+    copied_git_before_fill,
+    record_fill_change,
+};
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_frozen_proof::prove_the_clone;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_index::{
     index_for_the_fill,
@@ -179,12 +184,30 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
             input.nonce.as_str();
         }
     }
-    let manifest: Option<TrashManifest> = match already_exchanged {
-        true => the_existing_trash(input.clone_root)?,
-        false => {
+    // Read the original Git evidence once, before changing the working tree.
+    // After the exchange there is no copied Git directory at this path.
+    let original_git: Option<String> = if already_exchanged {
+        None
+    } else {
+        Some(copied_git_before_fill(
+            input.home,
+            input.slot,
+            input.nonce,
+            input.clone_root,
+        )?)
+    };
+    let manifest: Option<TrashManifest> = match original_git.as_deref() {
+        None => the_existing_trash(input.clone_root)?,
+        Some(administration) => {
             let left_out: Option<TrashManifest> =
                 end_step_with(begin_step("zfsLeaveOuts"), leave_out_the_clone(input))?;
-            record_the_mounted_tree(input.home, input.slot, input.nonce, input.clone_root)?;
+            record_fill_change(
+                input.home,
+                input.slot,
+                input.nonce,
+                input.clone_root,
+                administration,
+            )?;
             input.stops.after("leave-outs");
             left_out
         }
@@ -239,9 +262,17 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
         write_the_private_index(&admin, bytes.as_slice())?;
         input.stops.after("index");
     }
-    if the_restore_still_runs(input.admin_path, input.clone_root, already_exchanged) {
+    if let Some(administration) = original_git.as_deref()
+        && the_restore_still_runs(input.admin_path, input.clone_root, already_exchanged)
+    {
         restore_the_clone(input)?;
-        record_the_mounted_tree(input.home, input.slot, input.nonce, input.clone_root)?;
+        record_fill_change(
+            input.home,
+            input.slot,
+            input.nonce,
+            input.clone_root,
+            administration,
+        )?;
         input.stops.after("restore");
     }
     let prepared: PreparedExchange = end_step_with(
