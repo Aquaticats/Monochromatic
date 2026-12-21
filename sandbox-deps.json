@@ -245,6 +245,10 @@
         "kind": "workspace",
         "path": "package/advisor/reviewer-prompt"
       },
+      "@monochromatic-dev/agent-harness-shared-config-file": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/config-file"
+      },
       "@monochromatic-dev/agent-harness-shared-model-selection": {
         "kind": "workspace",
         "path": "package/agent-harness-shared/model-selection"
@@ -574,6 +578,32 @@
         "version": "26.6.12"
       }
     },
+    "package/agent-harness-shared/config-file": {
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/type-guard-core": {
+        "kind": "workspace",
+        "path": "package/type-guard/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/agent-harness-shared/current-time-context": {
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -593,6 +623,10 @@
       }
     },
     "package/agent-harness-shared/model-selection": {
+      "@monochromatic-dev/agent-harness-shared-config-file": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/config-file"
+      },
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
         "path": "package/caught-value/core"
@@ -3767,6 +3801,10 @@
         "kind": "workspace",
         "path": "package/logger/core"
       },
+      "@monochromatic-dev/mvm-guest-name": {
+        "kind": "workspace",
+        "path": "package/mvm/guest-name"
+      },
       "@monochromatic-dev/named-error-core": {
         "kind": "workspace",
         "path": "package/named-error/core"
@@ -3806,6 +3844,28 @@
       "type-fest": {
         "kind": "store",
         "version": "6.0.3"
+      }
+    },
+    "package/mvm/guest-name": {
+      "@monochromatic-dev/agent-harness-shared-text-scan": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/text-scan"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
       }
     },
     "package/named-error/core": {
@@ -4349,6 +4409,10 @@
         "kind": "store",
         "version": "1.10.0"
       },
+      "@monochromatic-dev/agent-harness-shared-config-file": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/config-file"
+      },
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
         "path": "package/caught-value/core"
@@ -4440,6 +4504,10 @@
       "@earendil-works/pi-tui": {
         "kind": "store",
         "version": "1.10.0"
+      },
+      "@monochromatic-dev/agent-harness-shared-config-file": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/config-file"
       },
       "@monochromatic-dev/async-time-core": {
         "kind": "workspace",
@@ -4632,6 +4700,10 @@
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
         "version": "1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+      },
+      "@monochromatic-dev/agent-harness-shared-config-file": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/config-file"
       },
       "@monochromatic-dev/agent-harness-shared-shell-command-analyzer": {
         "kind": "workspace",
@@ -5625,6 +5697,10 @@
       }
     },
     "package/search-fetch/core": {
+      "@monochromatic-dev/agent-harness-shared-config-file": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/config-file"
+      },
       "@monochromatic-dev/agent-harness-shared-truncate": {
         "kind": "workspace",
         "path": "package/agent-harness-shared/truncate"
@@ -7122,6 +7198,10 @@
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"
+      },
+      "@monochromatic-dev/mvm-guest-name": {
+        "kind": "workspace",
+        "path": "package/mvm/guest-name"
       },
       "@monochromatic-dev/or-throw-core": {
         "kind": "workspace",

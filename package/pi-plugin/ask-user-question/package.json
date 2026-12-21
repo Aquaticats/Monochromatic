@@ -35,6 +35,7 @@
     "src"
   ],
   "dependencies": {
+    "@monochromatic-dev/agent-harness-shared-config-file": "workspace:*",
     "@monochromatic-dev/terminal-exec-cli": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",

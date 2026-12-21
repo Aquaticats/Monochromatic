@@ -23,6 +23,7 @@
   ],
   "sideEffects": false,
   "dependencies": {
+    "@monochromatic-dev/agent-harness-shared-config-file": "workspace:*",
     "@monochromatic-dev/advisor-evidence-size": "workspace:*",
     "@monochromatic-dev/advisor-reviewer-prompt": "workspace:*",
     "@monochromatic-dev/agent-harness-shared-model-selection": "workspace:*",
