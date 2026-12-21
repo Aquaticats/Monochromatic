@@ -6,7 +6,8 @@
 //! the prompt row and typed text stay intact meanwhile,
 //! no row changes after a command starts,
 //! hostile text in a segment value shows as visible names and never acts,
-//! and a failed Google Cloud account rewrite shows stars of the same length.
+//! and a failed Google Cloud account rewrite shows stars of the same length
+//! with its notice naming the configuration file and segment.
 //! Why:
 //! The accepted design names these promises for the screen tests,
 //! and only real shell bytes read through an `alacritty_terminal` terminal show them.
@@ -709,7 +710,8 @@ fn clear_screen_redraw_shows_results_so_far() {
     let _output: Vec<u8> = session.finish();
 }
 
-/// A failed Google Cloud account rewrite shows stars of the account's length, never the address.
+/// A failed Google Cloud account rewrite shows stars of the account's length and a plain notice,
+/// never the address or a PowerShell error record.
 #[test]
 fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
     // `scratch` owns this test's disposable home, folders and environment.
@@ -775,6 +777,46 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
         after_result.rows[gcloud_row].contains(region),
         "the region must sit beside the stars: {:?}",
         after_result.rows[gcloud_row]
+    );
+    assert!(
+        shown.contains("prompt.jsonc") && shown.contains("gcloud"),
+        "a notice must name the configuration file and the segment:\n{shown}"
+    );
+    // What:     `String::from_utf8_lossy(session.collected())` decodes the terminal bytes
+    //           into text, replacing any invalid UTF-8 with the replacement character.
+    //           Its return type is `Cow<str>` (siblings: `String`, owned; `&str`, borrowed),
+    //           which borrows the bytes when they are valid UTF-8 or owns a new `String`
+    //           when replacement was needed.
+    // Why:      A notice printed as a PowerShell error record carries the red bold
+    //           escape `ESC [ 31 ; 1 m`, while a plain console error write has none.
+    // Gotcha:   `session.collected()` lends the byte list only for this call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const collectedText = new TextDecoder('utf-8').decode(session.collected());
+    // ```
+    let collected_text = String::from_utf8_lossy(session.collected());
+    assert!(
+        !collected_text.contains("\u{1b}[31;1m"),
+        "the notice must not print as a PowerShell error record:\n{collected_text}"
+    );
+    // Running a command after the notice shows whether PowerShell added it to `$Error`.
+    session.send_line("Write-Output ('ERROR_COUNT_' + [string]$Error.Count)");
+    // `error_count_screen` waits for the command's output row, not its typed command row.
+    let error_count_screen: ScreenSnapshot = session.wait_for_screen(
+        "error count after the notice",
+        WAIT_LIMIT,
+        |screen| {
+            return screen
+                .rows
+                .iter()
+                .any(|row| return row.trim().starts_with("ERROR_COUNT_"));
+        },
+    );
+    assert!(
+        error_count_screen.text().contains("ERROR_COUNT_0"),
+        "the notice must not add entries to $Error; screen:\n{}",
+        error_count_screen.text()
     );
     assert!(
         after_result.rows[prompt_row].contains("psh")
