@@ -140,12 +140,16 @@ Step 2 of the build order is done.
 ## Worktrees the Git wrapper could not remove
 
 - `async-prompt-cli-the-package-and-its-version`,
-  `async-prompt-cli-tool-versions-from-entries` and `async-prompt-cli-reading-git-status`:
+  `async-prompt-cli-tool-versions-from-entries`,
+  `async-prompt-cli-reading-git-status`,
+  `async-prompt-cli-tool-versions-of-c-gradle-terraform-and-package` and `async-prompt-cli-tool-versions-of-rust-python-and-java`:
   their branches are merged;
   system services' mount namespaces hold their clones mounted
   (issue 7135;
-  `systemd-userdbd` held the last two through 15 tries a minute apart on 2026-12-21,
+  `systemd-userdbd` held the last four through 15 tries a minute apart on 2026-12-21,
   as the issue's comment records).
+  Every async-prompt worktree made since about 2026-12-21T00:40Z has stayed held,
+  so expect the same of the next until the issue is fixed.
 - `async-prompt-cli-layout`:
   the add failed twice because the clone's copied index could not be read (`TooLarge`,
   issue 7134),
