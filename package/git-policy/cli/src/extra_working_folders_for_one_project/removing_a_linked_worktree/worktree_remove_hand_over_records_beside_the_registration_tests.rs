@@ -174,3 +174,36 @@ fn the_identity_of_the_two_directories_is_recorded_with_the_comparison() {
         "the identity names the registration and the worktree root the record is about"
     );
 }
+
+/// A transient stat failure cannot make two missing identities equal.
+/// A request without a worktree must leave no identity for a later retry.
+#[test]
+fn a_missing_directory_never_becomes_the_identity_of_a_removal() {
+    let places = one_registration_and_two_checkouts("missing-removal-identity");
+    std::fs::remove_dir(&places.worktree).expect("the disposable empty target goes");
+    record_what_the_service_compares(&places.registration, &places.worktree, None)
+        .expect_err("a missing target must not be recorded");
+    assert!(identity_recorded(&places.registration).is_none());
+}
+
+/// A registration can be replaced with another folder on a reused inode.
+/// The birth stamp belongs to the registration even for a snapshot target.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_removal_record_keeps_the_birth_of_the_registration_when_available() {
+    let places = one_registration_and_two_checkouts("registration-birth-in-removal");
+    let registration = places.registration.as_path();
+    record_what_the_service_compares(registration, &places.worktree, None)
+        .expect("the removal identity is recorded");
+    let facts = std::fs::metadata(registration).expect("the registration");
+    if let Ok(birth) = facts.created() {
+        let elapsed = birth.duration_since(std::time::UNIX_EPOCH).expect("creation since epoch");
+        let suffix = format!(":{}:{}", elapsed.as_secs(), elapsed.subsec_nanos());
+        let identity = identity_recorded(registration).expect("the saved identity");
+        let first = identity.split_once(' ').expect("both identities").0;
+        assert!(
+            first.ends_with(suffix.as_str()),
+            "the registration identity {first} should end in its own birth stamp {suffix}"
+        );
+    }
+}
