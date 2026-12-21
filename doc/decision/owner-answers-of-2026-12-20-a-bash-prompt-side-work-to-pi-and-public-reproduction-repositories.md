@@ -587,3 +587,33 @@ same record format.
 Cons:
 a cheap model may miss a candidate a human would spot."
 The run is `pi-discover-ways-to-make-the-windows-job-object-1`.
+
+## How the segments look, and how an old value is marked
+
+Asked on 2026-12-21 how the segments should look,
+with "Your Starship look (Recommended)",
+"Colour,
+no symbols" and "Plain text" offered,
+the owner wrote:
+"https://starship.rs/presets/no-nerd-font ,
+because it's the future default of starship."
+At Starship 1.28.0 and on its default branch on 2026-12-21 the preset's file,
+`docs/public/presets/toml/no-nerd-font.toml`,
+is the same 328 bytes:
+it changes the symbols of `azure`,
+`battery`,
+`erlang`,
+`nodejs` and `pulumi`,
+and every other module keeps Starship 1.28.0's default style,
+symbol and format.
+
+Asked how a slow segment's last value looks while its fresh value is still coming,
+the owner chose "Dimmed (Recommended)".
+The option's text:
+"The old value in its own colour,
+made faint (the terminal's dim attribute).
+Pros:
+same width,
+so nothing moves when the fresh value replaces it.
+Cons:
+on a terminal that ignores dim it looks like a fresh value."
