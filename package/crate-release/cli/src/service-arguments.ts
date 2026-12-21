@@ -152,8 +152,8 @@ export function buildGraphqlInputArguments(requestFile: string): readonly string
 }
 
 /**
- Arguments of `gh run view` that read when a run was created, how it stands and what each of its jobs concluded, as
- JSON.
+ Arguments of `gh run view` that read which workflow a run belongs to, when it was created, how it stands and what each
+ of its jobs concluded, as JSON.
 
 The answer of this call is the only verdict a wait accepts about a run: `gh run watch --exit-status` exits 1 both for a
 run that concluded otherwise than success and for a failure of the watcher itself, so its status cannot be read as the
@@ -188,7 +188,7 @@ export function buildRunViewArguments({
     'run',
     'view',
     runId,
-    '--json=createdAt,status,conclusion,jobs',
+    '--json=createdAt,status,conclusion,jobs,workflowName',
     ...repoArguments(repo),
   ];
 }

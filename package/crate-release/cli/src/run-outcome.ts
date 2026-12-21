@@ -51,13 +51,15 @@ export type RunJob = {
 };
 
 /**
- What a run itself says about itself: its creation time, how far it got and what each of its jobs concluded.
+ What a run itself says about itself: the workflow it belongs to, its creation time, how far it got and what each of its
+ jobs concluded.
 
  This is the only verdict the release helpers accept. `gh run watch --exit-status` exits 1 both for a run that concluded
  otherwise than success and for a failure of the watcher itself, such as an API call that errored while the run was
  still going, so its status says nothing about the run.
  */
 export type RunOutcome = {
+  readonly workflowName: string;
   readonly createdAt: string;
   readonly status: string;
   readonly conclusion: string;
@@ -143,13 +145,13 @@ function parseJobs(jobs: unknown): readonly RunJob[] {
 /**
  Read what a run says about itself from the answer of `gh run view`.
 
- @param body - JSON text printed by `gh run view --json createdAt,status,conclusion,jobs`
+ @param body - JSON text printed by `gh run view --json createdAt,status,conclusion,jobs,workflowName`
 
  @returns the outcome, or a miss that says what the answer lacks
 
  @example
  ```ts
- parseRunOutcome('{"createdAt":"2026-11-11T00:55:54Z","status":"completed","conclusion":"success","jobs":[]}');
+ parseRunOutcome('{"workflowName":"crate-release","createdAt":"2026-11-11T00:55:54Z","status":"completed","conclusion":"success","jobs":[]}');
  ```
  */
 export function parseRunOutcome(body: string): Lookup<RunOutcome> {
@@ -171,13 +173,17 @@ export function parseRunOutcome(body: string): Lookup<RunOutcome> {
    How the run stands, as its own answer reports it.
    */
   const {
+    workflowName,
     status,
     conclusion,
     jobs
   } = answer.value;
+  if (((typeof workflowName) !== 'string') || (workflowName === ''))
+    return missingValue('The run answer holds no workflowName.');
   if ((typeof status) !== 'string')
     return missingValue('The run answer holds no status.');
   return foundValue({
+    workflowName,
     createdAt: createdAt.value,
     status,
     conclusion: conclusionOf(conclusion),

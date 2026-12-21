@@ -705,8 +705,12 @@ node bin/await-release.ts --crate <name> [options] <run URL or id> <version>
 
 The command
 
-1.  follows the release run to its own end,
-    reading the answer of `gh run view --json=createdAt,status,conclusion,jobs`,
+1.  checks that the given run belongs to `crate-release.yml` before following anything,
+    reading the workflow name with `gh run view --json=createdAt,status,conclusion,jobs,workflowName`:
+    a run of another workflow ends at once with `REFUSED`, the workflow it belongs to,
+    and a line saying `release.wait` takes the run the release command printed after `RELEASE STARTED`,
+    found with `gh run list --workflow=crate-release.yml --limit=1`;
+    then follows the release run to its own end,
     and never the exit status of a watcher:
     `gh run watch --exit-status` exits 1 both for a run that failed and for a failure of the watcher itself,
     which reported a release that passed as failed once

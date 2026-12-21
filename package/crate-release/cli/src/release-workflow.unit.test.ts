@@ -26,6 +26,7 @@ import {
   releaseHosts,
   releaseWorkflow,
   releaseWorkflowInputs,
+  releaseWorkflowName,
 } from './constants.ts';
 import {
   loadCrateRegistry,
@@ -749,6 +750,12 @@ await describe({
     describe({
       name: 'the release workflow file',
       children: [
+        it({
+          name: 'declares the workflow name the await command checks for',
+          fn: async () => {
+            expect(releaseLines[0]).toBe(`name: ${releaseWorkflowName}`);
+          },
+        }),
         it({
           name: 'is started by hand only: workflow_dispatch and no other trigger',
           fn: async () => {

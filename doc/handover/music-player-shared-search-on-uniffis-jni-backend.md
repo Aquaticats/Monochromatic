@@ -65,11 +65,10 @@ The desktop's restore notice handles both answer orders and its cache actor dele
 
 - The owner's visual check of wide-page scrolling and keystore notices is still open.
   The Pixel run verified native page replies and the notice decisions using simulated events.
-- [UniFFI pull request 3130](https://github.com/mozilla/uniffi-rs/pull/3130) is open.
-  `bendk` approved the revision and asked for a single commit before merging.
-  The pull request now has that commit and GitHub kept the approval.
-  The app uses Rust sources and still pins the original loader change.
-  Keep the fork pin until a release contains the loader setting.
+- UniFFI [merged the loader setting](https://github.com/mozilla/uniffi-rs/pull/3130#event-40151262931).
+  Keep the fork pin until a published release contains it.
+  Then move `uniffi`,
+  `uniffi-bindgen-kotlin-jni` and `uniffi-bindgen-kotlin-jni-runtime` together in `rust-catalog.toml`.
   [The loader record][loader] has the reproduction and verification.
 - The cache treats a first launch with no sealed secret as a lost key before it asks the keystore.
   A running launch only asks again on opening a folder after retries end.
