@@ -5,7 +5,8 @@
  directory on the host exposed inside the guest at `/mnt/shared` (Linux) or
  `Z:\` (Windows via WinFSP + virtiofs driver). Push and pull copy files
  to/from this shared directory on the host; the guest sees changes
- immediately through the virtiofs mount.
+ immediately through the virtiofs mount. An explicit Windows path on a
+ different drive goes to the guest agent even when the share exists.
 
  A VM created on a host without `virtiofsd` has no shared directory. Push and
  pull then read and write the guest's own files through the QEMU guest agent,
@@ -23,6 +24,7 @@ import {
 import {
   basename,
   join,
+  win32,
 } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -185,6 +187,70 @@ function isAbsoluteGuestPath({
     && ((separator === '\\') || (separator === '/'));
 }
 
+/**
+ Decide whether a drive-qualified name on a VM with a share belongs to another drive.
+ The host's POSIX basename would treat backslashes as part of a file name.
+
+ @param guestPath - File requested by the caller
+
+ @param osFamily - Guest path conventions
+
+ @returns whether the agent must open the exact path in the guest
+
+ @throws Error for a drive-relative path or an unsupported location on the shared drive
+
+ @example
+ ```ts
+ onAnotherDrive({ guestPath: 'C:\\setup.ps1', osFamily: 'windows' }); // true
+ ```
+ */
+function onAnotherDrive({
+  guestPath,
+  osFamily,
+}: {
+  readonly guestPath: string;
+  readonly osFamily: OsFamily;
+},): boolean {
+  if (!usesDriveLetters(osFamily,) || !isAsciiLetter(guestPath.charAt(0,),) || guestPath.charAt(1,) !== ':')
+    return false;
+  /**
+   Windows drive letters are case insensitive.
+   */
+  const shared = guestPath.charAt(0,).toUpperCase() === WINDOWS_GUEST_MOUNT_POINT.charAt(0,);
+  if (isAbsoluteGuestPath({ guestPath, osFamily, },)) {
+    if (!shared)
+      return true;
+    /**
+     A shared file must be directly inside the mounted folder.
+     */
+    const file = win32.basename(guestPath,);
+    if (file !== '' && file !== '.' && file !== '..' && guestPath.slice(WINDOWS_GUEST_MOUNT_POINT.length,) === file)
+      return false;
+  }
+  throw new Error(
+    `Cannot transfer "${guestPath}". Give a file name inside ${WINDOWS_GUEST_MOUNT_POINT} such as `
+    + `${WINDOWS_GUEST_MOUNT_POINT}setup.ps1 or an absolute path on another guest drive such as C:\\Temp\\setup.ps1.`,
+  );
+}
+
+/**
+ Extract a name using the guest's path separators even on a Linux host.
+
+ @param guestPath - Requested name inside the share
+
+ @param osFamily - Guest path conventions
+
+ @returns name of the file on the host
+
+ @example
+ ```ts
+ sharedFilename({ guestPath: 'Z:\\report.zip', osFamily: 'windows' }); // 'report.zip'
+ ```
+ */
+function sharedFilename({ guestPath, osFamily, }: { readonly guestPath: string; readonly osFamily: OsFamily; },): string {
+  return usesDriveLetters(osFamily,) ? win32.basename(guestPath,) : basename(guestPath,);
+}
+
 //endregion Guest paths without a shared directory
 
 //region Push (host -> guest)
@@ -270,7 +336,7 @@ export async function pushFile(
    */
   const meta = await readVmMeta(vmDir,);
 
-  if (meta.fileTransfer === 'guest-agent') {
+  if (meta.fileTransfer === 'guest-agent' || onAnotherDrive({ guestPath, osFamily: meta.osFamily, },)) {
     if (!isAbsoluteGuestPath({
       guestPath,
       osFamily: meta.osFamily,
@@ -305,7 +371,7 @@ export async function pushFile(
   /**
    Filename to use inside the shared directory.
    */
-  const filename = basename(guestPath,);
+  const filename = sharedFilename({ guestPath, osFamily: meta.osFamily, },);
 
   /**
    Full path on the host inside the shared directory.
@@ -398,7 +464,7 @@ export async function pullFile(
    */
   const meta = await readVmMeta(vmDir,);
 
-  if (meta.fileTransfer === 'guest-agent') {
+  if (meta.fileTransfer === 'guest-agent' || onAnotherDrive({ guestPath, osFamily: meta.osFamily, },)) {
     if (!isAbsoluteGuestPath({
       guestPath,
       osFamily: meta.osFamily,
@@ -426,7 +492,7 @@ export async function pullFile(
   /**
    Filename to read from the shared directory.
    */
-  const filename = basename(guestPath,);
+  const filename = sharedFilename({ guestPath, osFamily: meta.osFamily, },);
 
   /**
    Full path on the host.
