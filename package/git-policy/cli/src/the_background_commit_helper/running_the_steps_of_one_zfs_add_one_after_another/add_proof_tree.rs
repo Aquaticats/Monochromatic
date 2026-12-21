@@ -306,11 +306,11 @@ pub(crate) fn record_the_mounted_tree(
     // never writes the copied administration. Replacing its evidence after
     // a fill step could silently adopt a draft a person wrote in the meantime.
     let previous = read_fill_tree(home, slot, nonce)?;
-    let pair = match previous.as_deref() {
+    let retained_digests = match previous.as_deref() {
         Some(text) => text.strip_prefix(SPLIT_TREE),
         None => None,
     };
-    let digest = match pair {
+    let digest = match retained_digests {
         Some(pair) => {
             let Some((administration, _)) = pair.split_once(':') else {
                 return Err(format!(
