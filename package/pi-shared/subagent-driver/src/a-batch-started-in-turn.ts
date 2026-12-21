@@ -459,7 +459,13 @@ export async function startOneBatchInTurn({
     rounds: rounds.length,
   },);
   if (room < 0) {
+    /**
+     Smallest cap that admits the whole batch on an idle machine.
+     */
     const size = String(rounds.length,);
+    /**
+     Setting to change when the batch must stay together.
+     */
     const cap = String(mostRoundsAtOnce,);
     return {
       lines: [
