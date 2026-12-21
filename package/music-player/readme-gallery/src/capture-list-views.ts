@@ -35,7 +35,7 @@ export const VIEW_DESCRIPTIONS: Readonly<Record<ViewName, string>> = {
   player: 'the player with a track playing and its seek position moved',
   paused: 'the deck paused, with the playing track still selected and its Play control showing',
   folders: 'the folder picker of the narrow window, open over the track list',
-  details: 'the File details notice over the track list, naming the file, its size and its folder',
+  details: 'the File details dialog with the filename, folder, size, duration, sample rate, channels and true peak',
   copy: 'the Copy filename notice over the track list, naming the file it put on the clipboard',
   trash: 'the Undo message after the playing track\'s file was moved to the trash, with its row gone',
   'mode-repeat': 'the mode control with Repeat selected',
@@ -64,7 +64,7 @@ export const ANDROID_VIEW_DESCRIPTIONS: Readonly<Record<AndroidViewName, string>
   empty: 'the first-run pane of a device whose music permission is refused',
   player: 'the playing library and its deck, with the seek position moved',
   paused: 'the deck paused, its centre control reading Play, with the playing track still selected',
-  details: 'the File details notice over the library, naming the file, its size and its folder',
+  details: 'the File details dialog with the filename, folder, size, duration, sample rate, channels and true peak',
   trash: 'the Undo message after the playing track\'s file was moved to the platform\'s trash',
   'mode-shuffle-folder':
     'the mode control with the Shuffle segment that carries the folder\'s name selected',

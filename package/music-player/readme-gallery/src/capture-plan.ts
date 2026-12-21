@@ -300,7 +300,7 @@ export const MODE_SHUFFLE_ALL = 3;
 export const FEEDBACK_SHOWN_MARKER = 'feedback message shown in the window';
 
 /**
- The line the app writes when File details has built its notice. Producer:
+ The line the app writes when the File details dialog opens. Producer:
  `package/music-player/desktop-app/src/ui_menu.rs`, the `tracing::info!` call in `show_details` whose message is this
  string.
  */
