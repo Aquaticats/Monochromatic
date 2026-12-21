@@ -13,6 +13,7 @@
  @module
  */
 
+import { createHash, } from 'node:crypto';
 import {
   chmod,
   mkdir,
@@ -29,6 +30,7 @@ import {
   describe,
   expect,
   it,
+  type TestContext,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import type { FixedImageSpec, } from '../dist/final/node/index.mjs';
@@ -116,9 +118,14 @@ const [OLDEST_BAKE, OLDER_BAKE, MIDDLE_BAKE,] = [
 //region Fixtures
 
 /**
+ Bytes of the test's local base image. Its checksum belongs to these bytes alone.
+ */
+const BASE_IMAGE = 'base image bytes\n';
+
+/**
  Throws when the Ubuntu registry entry is not a fixed Linux image.
 
- @returns the Ubuntu spec
+ @returns Ubuntu settings with a local test source and checksum
 
  @example
  ```ts
@@ -132,7 +139,16 @@ function ubuntuSpec(): FixedImageSpec {
   const spec = IMAGES.ubuntu;
   if ((spec === undefined) || (spec.osFamily === 'reactos'))
     throw new Error('the registry holds no fixed ubuntu entry any more',);
-  return spec;
+  return {
+    ...spec,
+    url: 'https://images.invalid/test-ubuntu.img',
+    integrity: {
+      algorithm: 'sha256',
+      hex: createHash('sha256',)
+        .update(BASE_IMAGE,)
+        .digest('hex',),
+    },
+  };
 }
 
 /**
@@ -164,11 +180,14 @@ async function contentOf(path: string,): Promise<string> {
 /**
  The images folder emptied and holding one base image for a bake.
 
- @param spec - the image whose base image is written
+ @param ctx - keep this bake offline even if the cache lookup regresses
 
  @returns nothing; the images folder holds only that base image
  */
-async function seedBaseImage(spec: FixedImageSpec,): Promise<void> {
+async function seedBaseImage(ctx: TestContext,): Promise<void> {
+  ctx.sinon
+    .stub(globalThis, 'fetch',)
+    .rejects(new Error('a template fixture must never request a real image',),);
   await rm(
     IMAGES_DIR,
     {
@@ -183,9 +202,9 @@ async function seedBaseImage(spec: FixedImageSpec,): Promise<void> {
   await writeFile(
     join(
       IMAGES_DIR,
-      spec.fileName,
+      ubuntu.fileName,
     ),
-    'base image bytes\n',
+    BASE_IMAGE,
   );
 }
 
@@ -337,8 +356,7 @@ await describe({
         it({
           name: 'is the newest dated template, above an older dated one and an undated one',
           fn: async ctx => {
-            ctx.sinon.stub(globalThis, 'fetch',).rejects(new Error('a template fixture must never request a real image',),);
-            await seedBaseImage(ubuntu,);
+            await seedBaseImage(ctx,);
             await Promise.all([
               writeFile(join(IMAGES_DIR, ubuntu.templateFileName,), 'undated template',),
               writeFile(join(IMAGES_DIR, OLDEST_NAME,), 'oldest dated template',),
@@ -356,8 +374,7 @@ await describe({
         it({
           name: 'is the undated template when it is the only one, and the bake after it removes it',
           fn: async ctx => {
-            ctx.sinon.stub(globalThis, 'fetch',).rejects(new Error('a template fixture must never request a real image',),);
-            await seedBaseImage(ubuntu,);
+            await seedBaseImage(ctx,);
             /**
              Path of the undated template an earlier mvm baked.
              */
@@ -386,8 +403,7 @@ await describe({
         it({
           name: 'is never a file a person named like one, which a bake also leaves alone',
           fn: async ctx => {
-            ctx.sinon.stub(globalThis, 'fetch',).rejects(new Error('a template fixture must never request a real image',),);
-            await seedBaseImage(ubuntu,);
+            await seedBaseImage(ctx,);
             /**
              A file in the images folder whose name only begins like a dated template.
              */
@@ -422,8 +438,7 @@ await describe({
         it({
           name: 'keeps an old template while a guest disk names it, and removes it once none does',
           fn: async ctx => {
-            ctx.sinon.stub(globalThis, 'fetch',).rejects(new Error('a template fixture must never request a real image',),);
-            await seedBaseImage(ubuntu,);
+            await seedBaseImage(ctx,);
             /**
              Path of the old template the guest disk names.
              */
@@ -485,8 +500,7 @@ await describe({
         it({
           name: 'keeps every old template when a disk under the machines folder cannot be read',
           fn: async ctx => {
-            ctx.sinon.stub(globalThis, 'fetch',).rejects(new Error('a template fixture must never request a real image',),);
-            await seedBaseImage(ubuntu,);
+            await seedBaseImage(ctx,);
             /**
              Path of the old dated template.
              */
