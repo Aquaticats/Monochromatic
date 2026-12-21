@@ -70,7 +70,7 @@ const refusalOpening = 'REFUSED the wrapper release: the btrfs controls on this 
  that skips the gate.
  */
 const refusalRemedies: readonly string[] = [
-  'A host with no btrfs filesystem has nowhere to run these controls: format a spare partition or loop device with mkfs.btrfs, mount it, and name a directory on that mount when you run the release, as in CLI_GIT_TEST_ROOT=/mnt/the-mounted-btrfs pants --no-pantsd export-codegen //package/git-policy/cli:native.release -- <from> <to> <note>, then run the same command again.',
+  'These controls need a writable directory on a mounted Btrfs filesystem. Set CLI_GIT_TEST_ROOT to that directory on a host with Btrfs and retry with CLI_GIT_TEST_ROOT=/mnt/the-mounted-btrfs pants --no-pantsd run //package/git-policy/cli:native.release -- <from> <to> <note>.',
   'A --dry-run of the release skips these controls and starts the workflow\'s dry run instead, which proves nothing about them.',
 ];
 
