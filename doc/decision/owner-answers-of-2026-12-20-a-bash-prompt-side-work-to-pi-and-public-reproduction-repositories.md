@@ -879,6 +879,9 @@ the owner wrote "The branch glyph displays fine." and,
 in the question's own words field,
 "Keep Starship's,
 and trim to one space by default."
+Asked to confirm the setting that "by default" implied,
+the owner wrote:
+"No setting available."
 So Starship's symbols stay,
-and by default every run of spaces in the drawn prompt becomes one space,
-with a setting that keeps Starship's spacing exactly.
+and every run of spaces in the drawn prompt becomes one space,
+with no setting to keep Starship's spacing.
