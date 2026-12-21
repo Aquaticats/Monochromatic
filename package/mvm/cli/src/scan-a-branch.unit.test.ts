@@ -45,7 +45,7 @@ const PACKAGE_FOLDER = dirname(new URL(import.meta.url,).pathname,);
  */
 const COMMAND_PATH = join(
   PACKAGE_FOLDER,
-  'scan-a-branch.ts',
+  'cli.ts',
 );
 
 /**
@@ -57,7 +57,7 @@ const START_MILLISECONDS = 120_000;
 /**
  The first line the command prints when it is asked how it is used.
  */
-const USAGE_FIRST_LINE = 'mvm-scan-a-branch: scan what a branch adds for traces a branch may not publish';
+const USAGE_FIRST_LINE = 'mvm scan-a-branch';
 
 /**
  One invented address, joined from its own numbers so this file holds no address a
@@ -152,6 +152,7 @@ async function startScan({
       process.execPath,
       [
         COMMAND_PATH,
+        'scan-a-branch',
         ...args,
       ],
       {
@@ -267,7 +268,7 @@ async function makeRepository({
    */
   const root = await mkdtemp(join(
     scratchRoot(),
-    'mvm-scan-a-branch-control-',
+    'mvm-branch-check-control-',
   ),);
   await gitIn({
     args: ['init', '--quiet',],
@@ -461,7 +462,7 @@ async function writeListing({
    */
   const folder = await mkdtemp(join(
     dirname(repository.root,),
-    'mvm-scan-a-branch-listing-',
+    'mvm-branch-check-listing-',
   ),);
   /**
    The file's path, in that folder, so the file itself is not read as one of the
@@ -516,7 +517,7 @@ async function makeEmptyFolder(): Promise<EmptyFolder & AsyncDisposable> {
    */
   const path = await mkdtemp(join(
     scratchRoot(),
-    'mvm-scan-a-branch-no-repository-',
+    'mvm-branch-check-no-repository-',
   ),);
   return {
     path,

@@ -38,3 +38,20 @@ unmerged work and the copied draft in issue 7134 stayed outside the permission.
 Codex [verified the holders and retried normal removal][holders].
 
 [holders]: ../../package/git-policy/cli/doc/why-git-test-services-held-merged-zfs-worktrees-2026-12-20.md
+
+## One private registry command recorded at 2026-12-21T11:45:37-05:00
+
+For issue 6660 the owner first chose
+"A. Ship both built commands in the private registry package and test them without source files.
+This adds two release entry points to maintain. (Recommended)"
+
+Asked about the scan,
+the owner then chose
+"A. Replace `mvm-scan-a-branch` with `mvm scan-a-branch` everywhere.
+This leaves one command to install.
+Outside scripts using the old name would need updating. (Recommended)"
+
+Ship both operations through the single `mvm` executable in the private registry.
+Checkout commands continue to use the TypeScript source.
+The scan keeps its flags and statuses.
+There is no standalone alias.
