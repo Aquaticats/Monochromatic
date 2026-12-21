@@ -291,6 +291,9 @@ export async function smokeTestAlpineRuntimeBinary(): Promise<void> {
   );
   checkDesktopNoticeCrates({
     text: licenses,
-    additionalCrates: ['cpal', 'alsa',],
+    additionalCrates: [
+      'cpal',
+      'alsa',
+    ],
   },);
 }

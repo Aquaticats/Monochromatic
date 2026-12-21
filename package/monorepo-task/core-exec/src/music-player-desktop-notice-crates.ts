@@ -61,6 +61,11 @@ function noticesNameCrate(
  @returns Names for the smoke test log
 
  @throws {@link StepExitError} When a crate has no versioned entry
+
+ @example
+ ```ts
+ const names = checkDesktopNoticeCrates({ text: licenses, additionalCrates: ['windows'] });
+ ```
  */
 export function checkDesktopNoticeCrates(
   {
@@ -83,7 +88,10 @@ export function checkDesktopNoticeCrates(
     ...additionalCrates,
   ];
   for (const crate of crates) {
-    if (!noticesNameCrate({ text, crate, },)) {
+    if (!noticesNameCrate({
+      text,
+      crate,
+    },)) {
       say(`::error::The license notices printed by --licenses do not name the crate ${crate}.`,);
       throw new StepExitError(1,);
     }
