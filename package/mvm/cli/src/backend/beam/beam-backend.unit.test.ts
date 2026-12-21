@@ -748,6 +748,33 @@ await describe({
       },
     },),
     it({
+      name: 'explains how much of the Beam name limit remains after the prefix',
+      fn: async () => {
+        // Beam's answer to the ZFS guest create on December 21. A different limit tests a provider change.
+        const observed = 24;
+        const prefix = 'mvm-';
+        await Promise.all([observed, observed + prefix.length,].map(async function refused(limit,) {
+          await using sandbox = await createSandbox({},);
+          const refusal = `Error: name must begin with a letter and contain at most ${String(limit,)} lowercase letters, digits or hyphens.`;
+          const state = await prepareBeamWorld({
+            machines: {},
+            scenario: { tierFailures: { spot: refusal, }, },
+            sandbox,
+          },);
+          const result = await runBeamCli({
+            args: ['create', 'a'.repeat(limit,),],
+            env: beamEnv({ state, }),
+            sandbox,
+          },);
+          expect(result.exitCode,).not.toBe(0,);
+          expect(result.stderr,).toContain(refusal,);
+          expect(result.stderr,).toContain(`mvm adds the ${prefix} prefix`,);
+          expect(result.stderr,).toContain(`at most ${String(limit - prefix.length,)} characters`,);
+          expect(newCalls({ calls: await beamCalls({ state, },), },),).toHaveLength(1,);
+        },),);
+      },
+    },),
+    it({
       name: 'names an account, network or wrong-image refusal on spot or shared and asks for no dearer tier',
       fn: async () => {
         /**
