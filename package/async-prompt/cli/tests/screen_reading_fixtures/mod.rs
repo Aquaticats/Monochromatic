@@ -486,8 +486,8 @@ const WAITING_COMMAND: &str = include_str!("command_that_waits_for_release.sh");
 static NEXT_FOLDER_NUMBER: AtomicU64 = AtomicU64::new(0);
 
 /// What:
-/// `ShellOnScreen` names the shell the screen tests run: bash now,
-/// with zsh, fish and PowerShell added later.
+/// `ShellOnScreen` names the shell the screen tests run: bash and PowerShell now,
+/// with zsh and fish added later.
 /// `enum` is a closed set of values (siblings: a string name, which accepts any word,
 /// or a trait object, which accepts any shell implementation).
 /// Why:
@@ -495,64 +495,90 @@ static NEXT_FOLDER_NUMBER: AtomicU64 = AtomicU64::new(0);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ShellOnScreen = 'bash';
+/// type ShellOnScreen = 'bash' | 'pwsh';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ShellOnScreen {
     /// The bash shell.
     Bash,
+    /// PowerShell on Linux.
+    Pwsh,
 }
 
 impl ShellOnScreen {
     /// What:
-    /// Gives the shell's name as `async-prompt init` and the prompt render command spell it.
+    /// Gives the shell's name as `async-prompt init` spells it.
     /// `&'static str` is borrowed text in the program's data (sibling: `String`, owned).
     /// Why:
-    /// The fixture asks the built program for this shell's hook and configures the same name.
+    /// The fixture asks the built program for this shell's hook under the same name.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function name(self: ShellOnScreen): string { return 'bash'; }
+    /// function name(self: ShellOnScreen): string { return self; }
     /// ```
     pub fn name(self) -> &'static str {
         // `match` maps the enum variant to its fixed command-line word.
         return match self {
             ShellOnScreen::Bash => "bash",
+            ShellOnScreen::Pwsh => "pwsh",
         };
     }
 
     /// What:
-    /// Gives the shell program's name to start.
-    /// `&'static str` is borrowed fixed text.
+    /// Gives the file extension for the generated hook file.
+    /// `&'static str` is borrowed fixed text (sibling: `String`, owned).
     /// Why:
-    /// Each shell has a different executable.
+    /// PowerShell dot-sources only a `.ps1` file, while a `.pwsh` file is handed to the OS file association instead.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function program(self: ShellOnScreen): string { return 'bash'; }
+    /// function hookFileExtension(self: ShellOnScreen): string { return self === 'bash' ? 'bash' : 'ps1'; }
     /// ```
-    fn program(self) -> &'static str {
-        // `match` picks the program word for each shell variant.
+    fn hook_file_extension(self) -> &'static str {
+        // `match` picks the file extension each shell's dot-source accepts.
         return match self {
             ShellOnScreen::Bash => "bash",
+            ShellOnScreen::Pwsh => "ps1",
         };
     }
 
     /// What:
-    /// Gives the arguments that start the shell interactive without reading user startup files.
+    /// Gives the program to start for this shell.
+    /// `PathBuf` owns the program path (sibling: `&Path`, borrowed) because PowerShell's
+    /// path may come from the checkout's toolchain folder instead of `PATH`.
+    /// Why:
+    /// Each shell has a different executable, and the fixture must find `pwsh` where the
+    /// repository's toolchain installs it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function program(self: ShellOnScreen): string { return self === 'bash' ? 'bash' : findPwsh(); }
+    /// ```
+    fn program(self) -> PathBuf {
+        // `match` picks the program for each shell variant.
+        return match self {
+            ShellOnScreen::Bash => PathBuf::from("bash"),
+            ShellOnScreen::Pwsh => find_pwsh(),
+        };
+    }
+
+    /// What:
+    /// Gives the arguments that start the shell interactive.
     /// `&'static [&'static str]` is a borrowed fixed list of borrowed fixed text
     /// (siblings: `Vec<&str>`, owned and growable; `[&str; N]`, fixed length).
     /// Why:
-    /// Only a real interactive shell with no user configuration runs the hook the same way for every test.
+    /// Bash must skip user startup files while PowerShell loads the fixture profile that
+    /// sources the generated hook.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function arguments(self: ShellOnScreen): string[] { return ['--norc', '--noprofile', '-i']; }
+    /// function arguments(self: ShellOnScreen): string[] { return self === 'bash' ? ['--norc', '--noprofile', '-i'] : ['-NoLogo']; }
     /// ```
     fn arguments(self) -> &'static [&'static str] {
         // `match` picks the startup arguments for each shell variant.
         return match self {
             ShellOnScreen::Bash => &["--norc", "--noprofile", "-i"],
+            ShellOnScreen::Pwsh => &["-NoLogo"],
         };
     }
 
@@ -560,7 +586,7 @@ impl ShellOnScreen {
     /// Builds the command line that loads the generated hook file into this shell.
     /// `hook_file` is borrowed; `String` is the owned command line the test types.
     /// Why:
-    /// Each shell sources its hook differently.
+    /// A shell started without the hook's profile still needs its own source syntax.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -574,6 +600,8 @@ impl ShellOnScreen {
         return match self {
             // Bash sources a file with `.` and receives the quoted path as one word.
             ShellOnScreen::Bash => format!(". {}", quote_path(hook_file)),
+            // PowerShell sources a file with `.` and doubles any single quote in the path.
+            ShellOnScreen::Pwsh => format!(". {}", quote_pwsh_path(hook_file)),
         };
     }
 }
@@ -582,7 +610,7 @@ impl ShellOnScreen {
 /// Wraps one path in single quotes for a shell command line.
 /// `Path` is borrowed; `String` is the owned quoted text (sibling: `&str`, borrowed).
 /// Why:
-/// The hook path must reach the shell as one argument.
+/// The hook path must reach bash as one argument.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -591,6 +619,62 @@ impl ShellOnScreen {
 pub fn quote_path(path: &Path) -> String {
     // `format!` puts single quotes around the borrowed path's displayed text.
     return format!("'{}'", path.display());
+}
+
+/// What:
+/// Wraps one path in single quotes for a PowerShell command line.
+/// `Path` is borrowed; `String` is the owned quoted text.
+/// Why:
+/// PowerShell single-quoted strings escape an embedded single quote by doubling it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function quotePwshPath(path: string): string { return `'${path.replaceAll("'", "''")}'`; }
+/// ```
+pub fn quote_pwsh_path(path: &Path) -> String {
+    // `.replace('\'', "''")` doubles each quote in the displayed path before wrapping it.
+    return format!("'{}'", path.display().to_string().replace('\'', "''"));
+}
+
+/// What:
+/// Finds an installed `pwsh` program: on `PATH` first,
+/// then in this checkout's `.cache/chromapm-bin` folder,
+/// or fails with the install step.
+/// `PathBuf` owns the program path (sibling: `&Path`, borrowed).
+/// Why:
+/// PowerShell screen tests run a real PowerShell and must fail rather than pass when none is installed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function findPwsh(): string {
+///   for (const folder of [...pathFolders, checkoutFolder]) {
+///     if (isExecutable(join(folder, 'pwsh'))) return join(folder, 'pwsh');
+///   }
+///   throw new Error('pwsh is not installed');
+/// }
+/// ```
+fn find_pwsh() -> PathBuf {
+    // `folders` lists where to look: every `PATH` folder, then the checkout's toolchain folder.
+    let mut folders: Vec<PathBuf> = Vec::new();
+    if let Some(path_value) = std::env::var_os("PATH") {
+        folders.extend(std::env::split_paths(&path_value));
+    }
+    // `CARGO_MANIFEST_DIR` is `package/async-prompt/cli`; three folders up is the checkout root.
+    if let Some(checkout_root) = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3) {
+        folders.push(checkout_root.join(".cache").join("chromapm-bin"));
+    }
+    for directory in folders {
+        // `candidate` is this folder's `pwsh` path.
+        let candidate: PathBuf = directory.join("pwsh");
+        if let Ok(metadata) = fs::metadata(&candidate) {
+            if metadata.is_file() && (metadata.permissions().mode() & 0o111) != 0 {
+                return candidate;
+            }
+        }
+    }
+    panic!(
+        "pwsh is not installed: it is on neither PATH nor this checkout's .cache/chromapm-bin; install it with `pants --no-pantsd run //:chromapm.install` in the repository root"
+    );
 }
 
 /// What:
@@ -961,7 +1045,7 @@ impl ScreenReadingScratch {
         // `format!` names one hook file per shell inside this fixture.
         let hook_path: PathBuf = self
             .root
-            .join(format!("async-prompt-hook.{}", shell.name()));
+            .join(format!("async-prompt-hook.{}", shell.hook_file_extension()));
         // Starting the built program directly gets the hook text without a shell in between.
         let output: Output = Command::new(&self.real_binary)
             .args(["init", shell.name()])
@@ -1120,11 +1204,25 @@ impl ScreenReadingScratch {
             .expect("duplicate pty slave for controlling terminal")
             .into();
         let controlling_number: i32 = controlling_slave.as_raw_fd();
-        // `Command::new(shell.program())` describes starting the chosen shell.
-        let mut command: Command = Command::new(shell.program());
+        // `Command::new(&program)` describes starting the chosen shell.
+        let program: PathBuf = shell.program();
+        let mut command: Command = Command::new(&program);
         command.args(shell.arguments());
         command.env_clear();
         command.envs(&self.environment);
+        if shell == ShellOnScreen::Pwsh {
+            // PowerShell loads this profile before its first prompt, so the hook starts there.
+            let hook_file: PathBuf = self.hook_file(shell);
+            let profile_folder: PathBuf = self.config_home.join("powershell");
+            fs::create_dir_all(&profile_folder).expect("make PowerShell profile folder");
+            let profile_file: PathBuf = profile_folder.join("Microsoft.PowerShell_profile.ps1");
+            fs::write(
+                &profile_file,
+                format!(". {}\n", quote_pwsh_path(&hook_file)),
+            )
+            .expect("write PowerShell profile sourcing the hook");
+            command.env("TERM", "xterm-256color");
+        }
         command.current_dir(&self.work);
         command.stdin(Stdio::from(slave_in));
         command.stdout(Stdio::from(slave_out));

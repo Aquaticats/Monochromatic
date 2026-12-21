@@ -347,11 +347,13 @@ function prompt {
         return (__async_prompt_plain_prompt)
       }
       $rendered = ($rendered_lines | ForEach-Object { [string]$_ }) -join "`n"
+      # The worker paints the rows the prompt reserved above the row where
+      # PSReadLine waits for typing, which is one row for every newline
+      # `render` printed.
       $reserved = 0
       if ($rendered.Length -gt 0) {
-        $reserved = $rendered.Split([char]"`n").Length
+        $reserved = [Math]::Max(0, $rendered.Split([char]"`n").Length - 1)
       }
-      $extra_rows = [Math]::Max(0, $reserved - 1)
       $global:__async_prompt_render_width = $width
       $global:__async_prompt_render_status = $status
       $global:__async_prompt_render_started_at = $started_at
@@ -361,7 +363,7 @@ function prompt {
         __async_prompt_set_extra_rows 0
         return (__async_prompt_plain_prompt)
       }
-      __async_prompt_set_extra_rows $extra_rows
+      __async_prompt_set_extra_rows $reserved
       return $rendered
     }
     if ($global:__async_prompt_used_plain) {
@@ -401,9 +403,9 @@ function prompt {
     $rendered = ($rendered_lines | ForEach-Object { [string]$_ }) -join "`n"
     $reserved = 0
     if ($rendered.Length -gt 0) {
-      $reserved = $rendered.Split([char]"`n").Length
+      $reserved = [Math]::Max(0, $rendered.Split([char]"`n").Length - 1)
     }
-    __async_prompt_set_extra_rows ([Math]::Max(0, $reserved - 1))
+    __async_prompt_set_extra_rows $reserved
     return $rendered
   } finally {
     if ($null -eq $saved_exit_code) {
