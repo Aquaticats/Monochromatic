@@ -25,6 +25,7 @@
 /// ```ts
 /// import { readdirSync, statSync } from 'node:fs';
 /// ```
+#[cfg(unix)]
 use std::fs;
 
 /// Import the Unix file metadata methods.
@@ -39,6 +40,7 @@ use std::fs;
 /// const s = statSync(path);
 /// // Node exposes `dev` and `ino` on Stats directly.
 /// ```
+#[cfg(unix)]
 use std::os::unix::fs::MetadataExt;
 
 /// Import the machine view.
@@ -54,9 +56,11 @@ use std::os::unix::fs::MetadataExt;
 use crate::reading_what_is_known_at_once::the_machine_the_prompt_runs_on::MachineThePromptRunsOn;
 
 /// The current process's network namespace file.
+#[cfg(unix)]
 const NETWORK_NAMESPACE_FILE: &str = "proc/self/ns/net";
 
 /// The directory whose entries name network namespaces.
+#[cfg(unix)]
 const NETWORK_NAMESPACE_DIRECTORY: &str = "var/run/netns";
 
 /// What:
@@ -78,6 +82,7 @@ const NETWORK_NAMESPACE_DIRECTORY: &str = "var/run/netns";
 ///   return found?.trim() || undefined;
 /// }
 /// ```
+#[cfg(unix)]
 pub fn read_network_namespace_name(machine: &MachineThePromptRunsOn) -> Option<String> {
     // What:
     // `fs::metadata` follows the `/proc/self/ns/net` symlink and gives the namespace inode.
@@ -226,4 +231,21 @@ pub fn read_network_namespace_name(machine: &MachineThePromptRunsOn) -> Option<S
         // ```
         None => None,
     };
+}
+
+/// What:
+/// Finds the name of the current process's network namespace on a non-Unix system.
+/// Why:
+/// Linux network namespaces have no Windows equivalent, so the marker is absent there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readNetworkNamespaceName(machine: MachineThePromptRunsOn): string | undefined {
+///   return undefined;
+/// }
+/// ```
+#[cfg(not(unix))]
+pub fn read_network_namespace_name(_machine: &MachineThePromptRunsOn) -> Option<String> {
+    // `None` means no network namespace marker is shown.
+    return None;
 }

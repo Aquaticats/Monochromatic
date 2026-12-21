@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Checks the results folder of one prompt:
 //! its private folder per prompt under the runtime folder,

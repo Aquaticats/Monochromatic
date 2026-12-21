@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Tests the child runner the tool-version readers use:
 //! it finds a program on the snapshot's `PATH`,

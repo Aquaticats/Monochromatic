@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Runs the real prompt worker over the seven code-backed tool-version segments:
 //! `rust`, `python`, `c`, `java`, `gradle`, `terraform` and `package`.

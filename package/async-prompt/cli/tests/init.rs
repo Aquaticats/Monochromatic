@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Checks the `async-prompt init` command:
 //! the hooks of bash, zsh, fish and PowerShell are valid shell code,

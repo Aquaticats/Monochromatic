@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Tests every package manifest getter Starship 1.28.0's package module reads,
 //! the shared package version cleanup,

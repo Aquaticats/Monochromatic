@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Checks the state files that keep what each folder needed between prompts:
 //! their one file per folder,

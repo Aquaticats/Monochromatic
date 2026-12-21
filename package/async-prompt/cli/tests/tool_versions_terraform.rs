@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Tests the Terraform workspace and version readers.
 //! Why:

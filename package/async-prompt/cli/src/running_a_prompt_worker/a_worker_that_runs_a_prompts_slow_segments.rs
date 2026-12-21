@@ -41,10 +41,9 @@ use std::fs::File;
 /// ```ts
 /// import { readSync, writeSync } from 'node:fs';
 /// ```
-use std::io::{
-    Read,
-    Write,
-};
+#[cfg(unix)]
+use std::io::Read;
+use std::io::Write;
 
 /// Import the raw-descriptor conversion trait.
 /// What:
@@ -56,6 +55,7 @@ use std::io::{
 /// ```ts
 /// // Built in: Node passes numbers and `readSync(fd)` takes them directly.
 /// ```
+#[cfg(unix)]
 use std::os::fd::FromRawFd;
 
 /// Import the borrowed and owned path types.
@@ -70,10 +70,9 @@ use std::os::fd::FromRawFd;
 /// import { join } from 'node:path';
 /// // A path is a plain string in TS.
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+#[cfg(unix)]
+use std::path::Path;
+use std::path::PathBuf;
 
 /// Import the message channel and its ends.
 /// What:
@@ -124,6 +123,7 @@ use std::thread;
 /// process.kill(0, 'SIGKILL');
 /// process.kill(fishPid, 'SIGUSR1');
 /// ```
+#[cfg(unix)]
 use rustix::process::{
     Pid,
     PidfdFlags,
@@ -147,6 +147,7 @@ use rustix::process::{
 /// ```ts
 /// // No Node equivalent; an event loop watches descriptors in the same role.
 /// ```
+#[cfg(unix)]
 use rustix::event::{
     PollFd,
     PollFlags,
@@ -164,6 +165,7 @@ use rustix::event::{
 /// ```ts
 /// // Node sets CLOEXEC on descriptors it opens itself.
 /// ```
+#[cfg(unix)]
 use rustix::io::FdFlags;
 
 /// Import the call that changes a descriptor's close-on-exec flag.
@@ -176,7 +178,22 @@ use rustix::io::FdFlags;
 /// ```ts
 /// // No direct Node call; Node tracks descriptors internally.
 /// ```
+#[cfg(unix)]
 use rustix::io::fcntl_setfd;
+
+/// Import the Windows job object guard.
+/// What:
+/// `hold_this_worker_and_its_descendants_in_a_job_object` creates the job object,
+/// assigns this worker to it and holds its handle until dropped.
+/// Why:
+/// On Windows that job object is what ends the worker's children and grandchildren on exit or kill.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { holdThisWorkerAndItsDescendantsInAJobObject } from './keeping_this_worker_in_a_job_object.ts';
+/// ```
+#[cfg(windows)]
+use crate::running_a_prompt_worker::keeping_this_worker_in_a_job_object::hold_this_worker_and_its_descendants_in_a_job_object;
 
 /// Import the prompt's results folder owner.
 /// What:
@@ -504,6 +521,7 @@ enum WorkerEvent {
         text: Option<String>,
     },
     /// The shell's end of the liveness pipe closed.
+    #[cfg(unix)]
     PipeClosed,
 }
 
@@ -534,6 +552,31 @@ pub fn run_the_worker(
     painting: Option<PaintingSettings>,
 ) -> Result<(), String> {
     // What:
+    // On Windows `_worker_job_object` is the held job object created and assigned to this worker
+    // before any child or thread starts; on other systems it is absent.
+    // Why:
+    // Closing its last handle ends every process in the job, so holding it for the worker's whole life
+    // covers both an ordinary exit and a killed worker.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const workerJobObject = process.platform === 'win32' ? holdThisWorkerAndItsDescendantsInAJobObject() : undefined;
+    // ```
+    #[cfg(windows)]
+    let _worker_job_object = hold_this_worker_and_its_descendants_in_a_job_object()?;
+    // What:
+    // On a non-Unix system the three Unix pipe descriptors are unused because the PowerShell hook
+    // will supply its own worker ending route in a later piece.
+    // Why:
+    // Compiling on Windows must not warn about the command line fields Unix reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // void livenessFd; void resultPipeFd; void shellPid;
+    // ```
+    #[cfg(not(unix))]
+    let _ = (liveness_fd, result_pipe_fd, shell_pid);
+    // What:
     // `liveness_path_to_remove` takes ownership of the fish named-pipe path for the worker's whole life.
     // Why:
     // Every return, including an early error, removes the path through its drop step.
@@ -545,6 +588,18 @@ pub fn run_the_worker(
     let mut liveness_path_to_remove: LivenessPathToRemove = LivenessPathToRemove {
         path: liveness_path,
     };
+    // What:
+    // On Unix the tuple holds the liveness file, the optional fish shell process and its probe file;
+    // on Windows none of them exists, because the shell-ending route is a later piece.
+    // Why:
+    // Only the Unix liveness code uses raw descriptors and signals.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [livenessFile, shellProcess, livenessProbeFile] = process.platform === 'win32' ? [] : openUnixLiveness(...);
+    // ```
+    #[cfg(unix)]
+    let (mut liveness_file, shell_process, liveness_probe_file) = {
     // What:
     // The `if` checks that the descriptor number names an entry this process holds before taking ownership of it.
     // Why:
@@ -571,7 +626,7 @@ pub fn run_the_worker(
     // ```ts
     // const livenessFile = new FileDescriptor(livenessFd);
     // ```
-    let mut liveness_file: File = unsafe { File::from_raw_fd(liveness_fd) };
+    let liveness_file: File = unsafe { File::from_raw_fd(liveness_fd) };
     // What:
     // `fcntl_setfd(&liveness_file, FdFlags::CLOEXEC)` sets the descriptor's close-on-exec flag.
     // `&liveness_file` lends the file to the call without taking it out.
@@ -619,8 +674,10 @@ pub fn run_the_worker(
         // `None` means no shell is signalled and no probe handle is made.
         None => None,
     };
+    (liveness_file, shell_process, liveness_probe_file)
+    };
     // What:
-    // `match result_pipe_fd` takes the optional result notification descriptor,
+    // On Unix `match result_pipe_fd` takes the optional result notification descriptor,
     // checks it is open, wraps it as a `File`, and marks it close-on-exec;
     // `None` keeps no result pipe.
     // Why:
@@ -630,6 +687,7 @@ pub fn run_the_worker(
     // ```ts
     // let resultPipeFile: File | undefined = resultPipeFd === undefined ? undefined : fileFromFd(resultPipeFd, /* cloexec */ true);
     // ```
+    #[cfg(unix)]
     let mut result_pipe_file: Option<File> = match result_pipe_fd {
         // `Some(fd)` names the inherited result pipe descriptor.
         Some(fd) => {
@@ -667,6 +725,17 @@ pub fn run_the_worker(
         // `None` means this shell learns of results another way.
         None => None,
     };
+    // What:
+    // On a non-Unix system no result pipe descriptor is opened, so the optional file is absent.
+    // Why:
+    // Windows has no `/proc/self/fd` descriptor to wrap; a later piece gives PowerShell its own route.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const resultPipeFile = undefined;
+    // ```
+    #[cfg(not(unix))]
+    let mut result_pipe_file: Option<File> = None;
     // What:
     // `ResultsFolder::from_existing_path(results_folder_path)` wraps the path `start` created
     // in an owner that removes the folder when dropped; `mut` lets `remove` mark it removed.
@@ -751,7 +820,9 @@ pub fn run_the_worker(
     // ```ts
     // spawnThread(() => { ...liveness read... });
     // ```
+    #[cfg(unix)]
     let liveness_sender: Sender<WorkerEvent> = sender.clone();
+    #[cfg(unix)]
     thread::spawn(move || {
         // What:
         // `buf` is a small byte array the read may fill; `[u8; 64]` is a fixed array
@@ -851,6 +922,7 @@ pub fn run_the_worker(
     //   spawnThread(() => { waitForReadable(pidfd); sender.send({ kind: 'pipe-closed' }); });
     // }
     // ```
+    #[cfg(unix)]
     if let Some(pid) = shell_process {
         // `pidfd_open(pid, PidfdFlags::empty())` asks the kernel for a descriptor naming that process.
         if let Ok(pidfd) = pidfd_open(pid, PidfdFlags::empty()) {
@@ -1331,6 +1403,7 @@ pub fn run_the_worker(
         // switch (event.kind) { ... }
         // ```
         match event {
+            #[cfg(unix)]
             WorkerEvent::PipeClosed => {
                 // What:
                 // `results_folder.remove()` removes the prompt's results folder before the process is killed.
@@ -1356,6 +1429,7 @@ pub fn run_the_worker(
                 // ```ts
                 // process.kill(0, 'SIGKILL');
                 // ```
+                #[cfg(unix)]
                 let _kill_result = kill_current_process_group(Signal::KILL);
                 // What:
                 // `Err(String::from(...))` returns a failure if the kill call somehow returned.
@@ -1439,6 +1513,7 @@ pub fn run_the_worker(
                         //   kill(shellProcess, 'SIGUSR1');
                         // }
                         // ```
+                        #[cfg(unix)]
                         if let Some(pid) = shell_process {
                             // What:
                             // `pipe_has_pending_end` says whether the liveness pipe already holds a stop byte or closed.

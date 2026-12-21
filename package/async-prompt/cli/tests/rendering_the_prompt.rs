@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Checks `async-prompt render`:
 //! rows fit many window widths and stay whole segments,

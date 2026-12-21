@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Tests Starship's container and network-namespace marker readers.
 //! Why:

@@ -41,22 +41,6 @@ use std::env;
 /// ```
 use std::fs;
 
-/// Import the bytes of a file name.
-/// What:
-/// `OsStrExt` is a trait that shows a name from the operating system as the bytes it consists of.
-/// It is under `os::unix` because file names are bytes only there;
-/// on Windows they are 16-bit numbers.
-/// Why:
-/// Files apply in the order of their names,
-/// and comparing bytes gives the same order everywhere.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readdirSync } from 'node:fs';
-/// const names = readdirSync(directory, { encoding: 'buffer' });
-/// ```
-use std::os::unix::ffi::OsStrExt;
-
 /// Import the text that the operating system hands over.
 /// What:
 /// `OsString` holds an environment value exactly as the operating system gives it,
@@ -312,7 +296,9 @@ pub fn list_configuration_files(directory: &Path) -> Result<Vec<PathBuf>, String
                 directory.display()
             );
         })?;
-        let name_bytes: Vec<u8> = entry.file_name().as_bytes().to_vec();
+        // `as_encoded_bytes` lends each file name's platform encoding bytes without copying them;
+        // `.to_vec()` copies them into the list's owned `Vec<u8>`.
+        let name_bytes: Vec<u8> = entry.file_name().as_encoded_bytes().to_vec();
         // Files that start with a dot are hidden,
         // and some editors keep such a copy while a file is open.
         if name_bytes.first() == Some(&b'.') || !name_bytes.ends_with(b".jsonc") {

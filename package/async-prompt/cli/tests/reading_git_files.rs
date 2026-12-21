@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Tests the Git-folder,
 //! branch,

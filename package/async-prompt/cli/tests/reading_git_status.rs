@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Tests the Git status child call and the porcelain v2 parser against throwaway repositories.
 //! Why:

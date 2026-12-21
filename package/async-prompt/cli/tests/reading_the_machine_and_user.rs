@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Tests the machine view,
 //! the user and the host known-at-once readers.
