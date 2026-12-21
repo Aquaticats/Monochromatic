@@ -120,6 +120,32 @@ fn add_entry(
     return Ok(());
 }
 
+/// A directory queued by name must still be the one seen through its parent.
+/// A replacement must never stand in for the tree the add meant to check.
+fn check_queued_directory(
+    folder: &std::fs::File,
+    expected: (u64, u64),
+    root: &Path,
+    relative: &Path,
+) -> Result<(), String> {
+    let opened = match folder.metadata() {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            return Err(format!(
+                "cannot inspect {} ({error})",
+                root.join(relative).display()
+            ));
+        }
+    };
+    if (opened.dev(), opened.ino()) != expected {
+        return Err(format!(
+            "the folder {} changed while the tree was being checked",
+            root.join(relative).display()
+        ));
+    }
+    return Ok(());
+}
+
 /// What:
 ///  The SHA-256 digest of every path and file fact in one mounted tree.
 /// Why:
@@ -148,30 +174,29 @@ pub(crate) fn digest_of_the_tree(root_path: &Path) -> Result<String, String> {
     let mut hasher: sha2::Sha256 = sha2::Sha256::new();
     // The digest visits the sorted entries of each folder before descending into
     // the last sibling first. Keep that order without holding every sibling open.
-    let mut chain = DirectoryChain::new(&root).map_err(|error| {
-        return format!("cannot inspect the tree at {} ({error})", root_path.display());
-    })?;
+    let mut chain = match DirectoryChain::new(&root) {
+        Ok(chain) => chain,
+        Err(error) => {
+            return Err(format!(
+                "cannot inspect the tree at {} ({error})",
+                root_path.display()
+            ));
+        }
+    };
     let mut pending = vec![(PathBuf::new(), None)];
     while let Some((mut relative, expected)) = pending.pop() {
         let components: Vec<OsString> = relative.iter().map(OsString::from).collect();
-        let folder = chain.directory(&components).map_err(|error| {
-            return format!(
-                "the folder {} of the tree cannot be opened without a link ({error})",
-                root_path.join(&relative).display()
-            );
-        })?;
-        // A later open must still find the directory seen from its parent.
-        // A replacement must never stand in for the tree we meant to check.
-        if let Some(identity) = expected {
-            let opened = folder.metadata().map_err(|error| {
-                return format!("cannot inspect {} ({error})", root_path.join(&relative).display());
-            })?;
-            if (opened.dev(), opened.ino()) != identity {
+        let folder = match chain.directory(&components) {
+            Ok(held) => held,
+            Err(error) => {
                 return Err(format!(
-                    "the folder {} changed while the tree was being checked",
+                    "the folder {} of the tree cannot be opened without a link ({error})",
                     root_path.join(&relative).display()
                 ));
             }
+        };
+        if let Some(identity) = expected {
+            check_queued_directory(folder, identity, root_path, &relative)?;
         }
         let mut names: Vec<OsString> = match entry_names(folder) {
             Ok(names) => names,

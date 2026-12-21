@@ -13,6 +13,56 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::PathBuf;
 
+/// The directories in a queued sibling list have not yet been opened.
+/// If a new folder takes an old one's name, refuse to describe its contents.
+#[test]
+fn a_queued_directory_cannot_be_replaced_at_the_same_name() {
+    use std::os::unix::fs::MetadataExt as _;
+    let root = fixture("proof-changed-directory");
+    let relative = std::path::Path::new("child");
+    let child = root.join(relative);
+    std::fs::create_dir_all(&child).expect("the original folder");
+    let seen = std::fs::metadata(&child).expect("the original identity");
+    let expected = (seen.dev(), seen.ino());
+    let held = std::fs::File::open(&child).expect("the original opens");
+    super::check_queued_directory(&held, expected, &root, relative).expect("same folder");
+    std::fs::rename(&child, root.join("moved")).expect("keep the original live");
+    std::fs::create_dir(&child).expect("a new folder at its name");
+    let other = std::fs::File::open(&child).expect("the replacement opens");
+    let refusal = super::check_queued_directory(&other, expected, &root, relative)
+        .expect_err("a replacement must stop the scan");
+    assert!(refusal.contains(&child.display().to_string()), "{refusal}");
+    remove(&root);
+}
+
+/// A stored proof from the eager walk lists sorted names in the parent first,
+/// then opens the last sibling first. Use independent paths for its input so
+/// a missing separator or retained suffix in the reusable buffer is visible.
+#[test]
+fn the_digest_keeps_the_order_and_paths_of_existing_rollback_records() {
+    use sha2::Digest as _;
+    let root = fixture("proof-entry-order");
+    for child in ["longer", "z"] {
+        let folder = root.join(child);
+        std::fs::create_dir_all(&folder).expect("a sibling");
+        std::fs::write(folder.join("note"), child).expect("the sibling's file");
+    }
+    let mut expected = sha2::Sha256::new();
+    for entry in ["longer", "z", "z/note", "longer/note"] {
+        let path = std::path::Path::new(entry);
+        let parent = root.join(path.parent().expect("the parent"));
+        let folder = std::fs::File::open(parent).expect("the parent opens");
+        let name = path.file_name().expect("a name").to_os_string();
+        let metadata = std::fs::symlink_metadata(root.join(path)).expect("the entry");
+        super::add_entry(&mut expected, path, &folder, &name, &metadata).expect("the entry reads");
+    }
+    assert_eq!(
+        digest_of_the_tree(&root).expect("the queued walk"),
+        super::hexadecimal(super::sha256_digest(expected))
+    );
+    remove(&root);
+}
+
 /// A checkout can have more sibling folders than the process can hold open.
 /// Lower the limit only in this control's child and compare the entire proof
 /// with the one the same fixture produced before the limit changed.
