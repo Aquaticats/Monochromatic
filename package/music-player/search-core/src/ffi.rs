@@ -8,6 +8,7 @@
 //! search,
 //! generation,
 //! track count and memory estimate to Kotlin.
+//! The picker asks for root-order sort keys in batches through `folder_order_keys`.
 //! `SearchAnswer` and `SearchRow` carry the page states and rows across the boundary,
 //! and highlights cross as UTF-16 offsets,
 //! the unit Kotlin strings and Compose `TextRange` use.
@@ -582,7 +583,7 @@ impl SharedSearchIndex {
 
     /// What:
     /// `replace_library(generation, paths)` builds a fresh library beside the live one and publishes it in one swap,
-    /// returning false when another writer published first.
+    /// returning false if the generation did not advance or another writer published first.
     /// Why:
     /// a search meanwhile sees the old library whole or the new one whole,
     /// never an empty intermediate state;
@@ -599,7 +600,21 @@ impl SharedSearchIndex {
         generation: u64,
         paths: Vec<String>,
     ) -> bool {
-        return self.parts.replace_library(generation, &paths);
+        // What: Hold one owned snapshot until publication compares its identity again.
+        // Why: A delayed Android caller can enter JNI after a caller with a newer number.
+        //      Rolling back the index would leave no matching URI table in SearchService.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const read = this.parts.snapshot.load();
+        // if (generation <= read.generation) return false;
+        // return this.parts.replaceLibraryFromSnapshot(read, generation, paths);
+        // ```
+        let read = self.parts.snapshot.load_full();
+        if generation <= read.generation {
+            return false;
+        }
+        return self.parts.replace_library_from_snapshot(&read, generation, &paths);
     }
 
     /// What:
@@ -647,6 +662,29 @@ impl SharedSearchIndex {
 #[uniffi::export]
 pub fn search_terms(query: String) -> Vec<String> {
     return crate::search_matcher::search_terms(&query);
+}
+
+/// What:
+/// `folder_order_keys` receives an owned list of names from Kotlin and returns one key per name in input order.
+/// Why:
+/// Android can sort a group with one JNI call and keep its own tie rules for labels and folder names.
+/// Each key character encodes one byte,
+/// so comparing these strings by UTF-16 unit gives the same order as comparing the bytes in Rust.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function folderOrderKeys(names: string[]): string[] { return names.map(collationKey); }
+/// ```
+#[uniffi::export]
+pub fn folder_order_keys(names: Vec<String>) -> Vec<String> {
+    // What: Map borrowed names through the same key function that ranks Search results.
+    // Why: Collecting the keys preserves duplicates and positions without copying the original names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return names.map(name => collationKey(name));
+    // ```
+    return names.iter().map(String::as_str).map(crate::folder_rail::collation_key).collect();
 }
 
 /// What:

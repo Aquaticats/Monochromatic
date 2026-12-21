@@ -19,6 +19,7 @@
 //! export * from './reading_what_is_known_at_once';
 //! export * from './reading_the_google_cloud_account_and_region';
 //! export * from './laying_out_the_lines';
+//! export * from './keeping_results_for_a_prompt';
 //! export * from './running_a_tool_version_entry';
 //! ```
 
@@ -48,6 +49,9 @@ pub mod reading_the_google_cloud_account_and_region;
 
 /// Lays out each configured line's segments into rows that fit the window.
 pub mod laying_out_the_lines;
+
+/// Keeps one prompt's results in a private folder under the runtime folder until the owner ends.
+pub mod keeping_results_for_a_prompt;
 
 /// Decides whether a tool-version entry is switched on,
 /// starts its command,

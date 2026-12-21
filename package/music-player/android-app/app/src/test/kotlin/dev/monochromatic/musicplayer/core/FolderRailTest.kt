@@ -41,7 +41,23 @@ class FolderRailTest {
     /** Returns the only section a rail built from these names produces. */
     private fun singleSection(names: List<String>): RailSection = railFor(names).single()
 
-    // What:     `@Test fun latinOnlyGivesOneSectionWithAtoZCellsInOrder()` checks a Latin-only library.
+    // What:     Use the Cyrillic letters Yo and Ye with equal primary weights.
+    // Why:      Applying the folder index tie breaker here would lose the rail's first-seen order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(labels(["Ё", "Е"])).toEqual(["Ё", "Е"]);
+    // ```
+    /** Equal root keys preserve input order in either direction. */
+    @Test
+    fun primaryTiesKeepTheFirstSeenCellFirst() {
+        /** Accent differences do not separate the keys at primary strength. */
+        val names = listOf("Ё", "Е")
+        assertEquals(names, singleSection(names).cells.map { cell -> cell.label })
+        assertEquals(names.reversed(), singleSection(names.reversed()).cells.map { cell -> cell.label })
+    }
+
+    // What:     `@Test fun latinOnlyGivesOneSectionWithAtoZCellsInOrder()`` checks a Latin-only library.
     // Why:      The JS model shows a single Latin section with one cell per letter, sorted A to Z.
     //
     // In TS you'd write (pseudocode):
