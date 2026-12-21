@@ -28,6 +28,7 @@
 /// const cwd = process.cwd();
 /// const exe = process.execPath;
 /// ```
+#[cfg(unix)]
 use std::env;
 
 /// Import the file type, its option builder and the folder lister.
@@ -43,6 +44,7 @@ use std::env;
 /// ```ts
 /// import { openSync, readdirSync } from 'node:fs';
 /// ```
+#[cfg(unix)]
 use std::fs::{
     File,
     OpenOptions,
@@ -74,6 +76,7 @@ use std::io::Write;
 /// ```ts
 /// // Built in: Node descriptors are plain numbers.
 /// ```
+#[cfg(unix)]
 use std::os::fd::{
     AsRawFd,
     BorrowedFd,
@@ -90,6 +93,7 @@ use std::os::fd::{
 /// ```ts
 /// import { spawn } from 'node:child_process';
 /// ```
+#[cfg(unix)]
 use std::os::unix::process::CommandExt;
 
 /// Import the borrowed and owned path types.
@@ -120,6 +124,7 @@ use std::path::{
 /// ```ts
 /// import { spawn } from 'node:child_process';
 /// ```
+#[cfg(unix)]
 use std::process::{
     Command,
     Stdio,
@@ -135,6 +140,7 @@ use std::process::{
 /// ```ts
 /// // Node sets CLOEXEC on descriptors it opens itself.
 /// ```
+#[cfg(unix)]
 use rustix::io::FdFlags;
 
 /// Import the rustix descriptor-flag setter.
@@ -147,6 +153,7 @@ use rustix::io::FdFlags;
 /// ```ts
 /// // No direct Node call; Node tracks descriptors internally.
 /// ```
+#[cfg(unix)]
 use rustix::io::fcntl_setfd;
 
 /// Import the rustix process-group call.
@@ -161,6 +168,7 @@ use rustix::io::fcntl_setfd;
 /// ```ts
 /// // Node has no process-group creation call; a native addon or shell would do it.
 /// ```
+#[cfg(unix)]
 use rustix::process::setpgid;
 
 /// Import the results folder creation and removal functions.
@@ -246,11 +254,24 @@ pub fn start_the_worker(
     // if (livenessFd !== undefined) removeHookPipePath(livenessFd, 'async-prompt-liveness-');
     // if (resultPipeFd !== undefined) removeHookPipePath(resultPipeFd, 'async-prompt-results-');
     // ```
-    if let Some(fd) = liveness_fd {
-        remove_hook_pipe_path(fd, "async-prompt-liveness-");
-    }
-    if let Some(result_fd) = result_pipe_fd {
-        remove_hook_pipe_path(result_fd, "async-prompt-results-");
+    // What:
+    // On Unix the two hooks' named-pipe paths are removed once `start` holds their descriptors;
+    // on Windows no `/proc/self/fd` link names them.
+    // Why:
+    // Removing the link target keeps the runtime folder clean on Unix.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.platform !== 'win32') { removeHookPipePath(...); }
+    // ```
+    #[cfg(unix)]
+    {
+        if let Some(fd) = liveness_fd {
+            remove_hook_pipe_path(fd, "async-prompt-liveness-");
+        }
+        if let Some(result_fd) = result_pipe_fd {
+            remove_hook_pipe_path(result_fd, "async-prompt-results-");
+        }
     }
     // What:
     // `load_configuration()?` reads the configuration folder and returns any folder-listing failure early.
@@ -422,6 +443,7 @@ pub fn start_the_worker(
 /// ```ts
 /// function spawnTheWorker(resultsFolder: string, livenessFd: number | undefined, livenessPath: string | undefined, resultPipeFd: number | undefined, shellPid: number | undefined, painting: PaintingSettings | undefined): void
 /// ```
+#[cfg(unix)]
 fn spawn_the_worker(
     results_folder: &Path,
     liveness_fd: Option<i32>,
@@ -765,6 +787,32 @@ fn spawn_the_worker(
 }
 
 /// What:
+/// Refuses to start a worker on a non-Unix system until its shell-ending route is built.
+/// Why:
+/// Windows uses a job object instead of a process group, and the PowerShell hook that learns when the shell moved on is a later piece.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function spawnTheWorker(...): void {
+///   throw new Error('starting a prompt worker on Windows is not built yet');
+/// }
+/// ```
+#[cfg(not(unix))]
+fn spawn_the_worker(
+    _results_folder: &Path,
+    _liveness_fd: Option<i32>,
+    _liveness_path: Option<&Path>,
+    _result_pipe_fd: Option<i32>,
+    _shell_pid: Option<i32>,
+    _painting: Option<&PaintingSettings>,
+) -> Result<(), String> {
+    // `Err(String::from(...))` reports the missing Windows start route to `start`.
+    return Err(String::from(
+        "starting a prompt worker on Windows is not built yet",
+    ));
+}
+
+/// What:
 /// Removes one hook-created named pipe path once `start` has opened it.
 /// `pipe_fd` is the inherited descriptor number whose link target is looked up;
 /// `name_prefix` is the file-name prefix the hook gave that pipe.
@@ -782,6 +830,7 @@ fn spawn_the_worker(
 ///   } catch {}
 /// }
 /// ```
+#[cfg(unix)]
 fn remove_hook_pipe_path(
     pipe_fd: i32,
     name_prefix: &str,
@@ -866,6 +915,7 @@ fn remove_hook_pipe_path(
 ///   return file;
 /// }
 /// ```
+#[cfg(unix)]
 fn open_result_pipe(result_pipe_fd: Option<i32>) -> Result<Option<File>, String> {
     // What:
     // `let Some(fd) = result_pipe_fd else { ... }` takes the descriptor number or returns `Ok(None)`.
@@ -918,6 +968,7 @@ fn open_result_pipe(result_pipe_fd: Option<i32>) -> Result<Option<File>, String>
 ///   }
 /// }
 /// ```
+#[cfg(unix)]
 fn mark_other_descriptors_close_on_exec(
     keep_fd: i32,
     keep_result_fd: Option<i32>,

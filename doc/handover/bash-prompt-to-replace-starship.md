@@ -138,25 +138,47 @@ The design record says the same.
 
 Landed on 2026-12-21:
 the adoption records of `alacritty_terminal` and `windows` (`package/async-prompt/cli/doc/`),
-the release wiring (`monochromatic-async-prompt` in `package/crate-release/cli/releasable-crates.json`),
-the bash screen tests on `alacritty_terminal`,
-which found and fixed a bash hook that told the worker one reserved row too many,
-and the Windows folders for configuration and state.
-Pushing the release wiring started the publish run of `0.1.0-alpha.1`
-(<https://github.com/Aquaticats/Monochromatic/actions/runs/50855231753>),
-whose wait runs as the user unit `async-prompt-release-wait-0-1-0-alpha-1`;
-that version still has the bash off-by-one.
+the release wiring,
+the Windows folders for configuration and state,
+the worker's job object on Windows
+(the crate builds for Windows; a guest test ended a child and a grandchild both ways),
+and the screen tests on `alacritty_terminal` for bash,
+fish and PowerShell on Linux,
+which found and fixed three hook defects:
+bash and PowerShell told the worker one reserved row too many,
+and fish hid `start`'s notices.
+
+`0.1.0-alpha.3` is published (<https://github.com/Aquaticats/Monochromatic/actions/runs/50861031315>)
+and installed the way `before-enter` is:
+`cargo:monochromatic-async-prompt` in the machine-global `chromapm` plan,
+`~/.local/bin/async-prompt --version` prints `async-prompt 0.1.0-alpha.3`,
+and the hooks `init` prints for bash,
+zsh and fish parse.
+It carries the bash and fish fixes,
+not the PowerShell one.
+No `0.1.0-alpha.1` was built:
+the push that wired the release changed no version,
+so the publish run released nothing.
+`0.1.0-alpha.2` was refused by the publish run's commit guard,
+because async-prompt changed on `main` between the version bump and the publish run's checkout
+(`package/crate-release/cli/README.md`, the paragraph on paths the release depends on);
+merges into async-prompt wait until a publish run has checked out its commit.
 
 Pi runs going,
 each a writer started 2026-12-21 with its run folder under `~/temp/agent/pi-runs/`:
 
-- `pi-async-prompt-worker-holds-its-own-job-object-on-windows-1`:
-  branch `feat/async-prompt-cli-windows-job-object`.
-- `pi-async-prompt-screen-tests-in-zsh-1`,
-  `pi-async-prompt-screen-tests-in-fish-1`
-  and `pi-async-prompt-screen-tests-in-pwsh-on-linux-1`:
-  branches `test/async-prompt-cli-screen-tests-in-<shell>`;
-  the PowerShell one first checks whether its hook has the same reserved-row off-by-one as bash had.
+- `pi-async-prompt-screen-tests-in-zsh-2`:
+  its zsh screen tests found and fixed a worker that ended,
+  and dropped a fresh result,
+  while a `before-enter` question was open;
+  after the merge with `main` one zsh test passes alone and fails in the full suite,
+  and the run is finding why.
+- `pi-async-prompt-worker-starts-and-ends-on-windows-1`:
+  the worker on Windows reports results on standard output and ends when its pipe closes.
+- `pi-async-prompt-powershell-hook-shows-starts-notices-1`:
+  the PowerShell hook shows `start`'s notices as bash does.
+- `pi-release-wait-refuses-a-run-of-another-workflow-1`:
+  `release.wait` refuses a run that is not a release run.
 
 ## Incomplete Git worktree
 
@@ -176,18 +198,11 @@ Keep system services running.
 
 ## Next
 
-- When `0.1.0-alpha.1` is published:
-  release `0.1.0-alpha.2` with the bash fix,
-  add `cargo:monochromatic-async-prompt` to the machine-global `chromapm` plan,
-  shaped like `cargo:monochromatic-before-enter`,
-  install it,
-  and run `async-prompt --version` from `~/.local/bin`.
-  The owner adds the `init` line to their own shell start file,
+- The owner adds the `init` line to their own shell start file,
   then checks it by hand in OdyTTY (piece 6).
-- When each shell's screen tests land:
-  merge them,
-  resolving the shared `ShellOnScreen` arms by hand.
-- When the job object lands:
+- When the zsh fix and the PowerShell notices land:
+  merge them and release the next alpha.
+- When the Windows worker lands:
   merge it,
   then the PowerShell hook on Windows (piece 4) and its screen tests in a Windows guest.
   How the program reaches `PATH` on Windows is still undecided (the design's section "Not decided").

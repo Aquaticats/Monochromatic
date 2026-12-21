@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Runs real bash with the prompt variable route and checks hostile text comes out literally.
 //! Why:

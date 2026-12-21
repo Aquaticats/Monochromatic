@@ -581,7 +581,21 @@ pub fn render_from_files(
     // ```ts
     // const userIsRoot = process.geteuid() === 0;
     // ```
+    // What:
+    // On Unix `rustix::process::geteuid().is_root()` asks whether this process's effective user is root;
+    // on Windows no Unix effective user exists, so it is never root.
+    // Why:
+    // Starship's username default colours root red bold and other users yellow bold,
+    // and Windows has no such root account.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const userIsRoot = process.platform !== 'win32' && process.geteuid() === 0;
+    // ```
+    #[cfg(unix)]
     let user_is_root: bool = rustix::process::geteuid().is_root();
+    #[cfg(not(unix))]
+    let user_is_root: bool = false;
     // What:
     // `match reserved_rows_choice` picks the row limit the caller asked for.
     // Why:

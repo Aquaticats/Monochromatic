@@ -59,22 +59,6 @@ use std::ffi::OsStr;
 /// ```
 use std::fs;
 
-/// Import the bytes of an operating system text.
-/// What:
-/// `OsStrExt` is a trait that shows a name from the operating system as the bytes it consists of.
-/// It is under `os::unix` because file names are bytes only there;
-/// on Windows they are 16-bit numbers.
-/// Why:
-/// The file name is made from a hash of the canonical path's bytes,
-/// which gives the same name on every run.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import:
-/// const bytes: Buffer = Buffer.from(canonicalPath, 'utf8');
-/// ```
-use std::os::unix::ffi::OsStrExt;
-
 /// Import the path that is only lent.
 /// What:
 /// `Path` is a file path that belongs to someone else.
@@ -501,7 +485,7 @@ pub fn state_file_for(
     let canonical: PathBuf = fs::canonicalize(folder).ok()?;
     // What:
     // `.as_os_str()` lends the path as operating system text,
-    // `.as_bytes()` lends its bytes,
+    // `.as_encoded_bytes()` lends its bytes on every platform,
     // and `stable_hash` turns them into one number.
     // Why:
     // A path can hold bytes that are not valid text,
@@ -511,7 +495,7 @@ pub fn state_file_for(
     // ```ts
     // const hash = stableHash(Buffer.from(canonical));
     // ```
-    let hash: u64 = stable_hash(canonical.as_os_str().as_bytes());
+    let hash: u64 = stable_hash(canonical.as_os_str().as_encoded_bytes());
     // What:
     // `format!` writes the hash in lowercase hexadecimal digits into a `String`,
     // and appends the state file's suffix.

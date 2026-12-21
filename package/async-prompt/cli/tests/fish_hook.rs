@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Checks the fish hook `async-prompt init fish` prints in a real interactive fish on a pseudo-terminal:
 //! each prompt starts and ends its own worker, a command, an empty Enter and Ctrl+C end it,

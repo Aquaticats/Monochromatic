@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Checks how a tool-version entry is switched on,
 //! how its command is started and ended,

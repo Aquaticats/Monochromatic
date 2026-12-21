@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-async-prompt"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.3"
 authors = ["Aquaticat"]
 categories = ["command-line-utilities"]
 edition = "2024"
@@ -88,9 +88,6 @@ rust-ini = { workspace = true }
 # asks whether the user is root (src/rendering_the_prompt/rendering_the_prompt_from_the_command_line.rs),
 # and makes the prompt worker a process-group leader
 # (src/running_a_prompt_worker/starting_the_worker_and_returning_at_once.rs).
-# `pty`, `termios` and `event` are used by the render tests to drive real `bash --norc --noprofile` on a pseudo-terminal.
-rustix = { workspace = true, features = ["fs", "process", "system", "pty", "termios", "event"] }
-
 # Matches rewrite patterns and output patterns (src/reading_the_configuration/).
 regex = { workspace = true }
 
@@ -103,6 +100,17 @@ unicode-width = { workspace = true }
 # Formats the clock in local time and reads the current moment for the clock and duration segments
 # (src/rendering_the_prompt/starships_look_of_each_segment.rs and rendering_the_prompt_from_the_command_line.rs).
 jiff = { workspace = true, default-features = false, features = ["std", "tz-system"] }
+
+# Unix calls the standard library does not expose (src/running_a_prompt_worker/,
+# src/reading_the_tool_versions_of_rust_python_and_java/reading_a_small_file.rs,
+# src/rendering_the_prompt/ and the render tests' pseudo-terminal).
+[target.'cfg(unix)'.dependencies]
+# `pty`, `termios` and `event` are used by the render tests to drive real `bash --norc --noprofile` on a pseudo-terminal.
+rustix = { workspace = true, features = ["fs", "process", "system", "pty", "termios", "event"] }
+
+# Windows calls the standard library does not expose: the worker's job object and ending a child it started.
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 [dev-dependencies]
 # Disposable directories for configuration fixtures.
@@ -143,6 +151,7 @@ tempfile = ">=3.27.0"
 toml = ">=1.2.3"
 unicode-width = ">=0.2.3"
 versions = ">=8.0.1"
+windows = ">=0.101.0"
 yaml-rust2 = ">=0.13.2"
 
 # cargo-binstall's default release paths probe <version>/ and v<version>/, not this repository's per-crate

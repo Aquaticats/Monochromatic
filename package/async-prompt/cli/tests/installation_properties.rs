@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Checks how the installation-wide `properties` file is found:
 //! through an executable `gcloud` on `PATH`,

@@ -78,6 +78,7 @@ use std::io::ErrorKind;
 /// ```ts
 /// import { chmodSync } from 'node:fs';
 /// ```
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 
 /// Import the path that is only lent.
@@ -238,6 +239,43 @@ const NEXT_TEMPORARY_FILE_NUMBER_STEP: u64 = 1;
 static NEXT_TEMPORARY_FILE_NUMBER: AtomicU64 = AtomicU64::new(FIRST_TEMPORARY_FILE_NUMBER);
 
 /// What:
+/// Sets one result folder's or file's permission bits on Unix and leaves them unchanged on Windows.
+/// Why:
+/// Unix requires `0700` folders and `0600` files despite a person's umask,
+/// while Windows uses access lists instead of these bits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setPrivatePermissions(path: string, mode: number): void { if (process.platform !== 'win32') chmodSync(path, mode); }
+/// ```
+#[cfg(unix)]
+fn set_private_permissions(
+    path: &Path,
+    mode: u32,
+) -> Result<(), std::io::Error> {
+    // `Permissions::from_mode(mode)` builds the exact permission bits to apply.
+    return fs::set_permissions(path, fs::Permissions::from_mode(mode));
+}
+
+/// What:
+/// Leaves a Windows result folder's or file's permissions unchanged.
+/// Why:
+/// The write already succeeded, and access lists are not Unix permission bits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setPrivatePermissions(path: string, mode: number): void {}
+/// ```
+#[cfg(not(unix))]
+fn set_private_permissions(
+    _path: &Path,
+    _mode: u32,
+) -> Result<(), std::io::Error> {
+    // `Ok(())` reports success without changing any access list.
+    return Ok(());
+}
+
+/// What:
 /// Names a new temporary file beside the result files in one folder,
 /// different for every call in this process.
 /// Why:
@@ -384,8 +422,7 @@ fn ensure_private_directory(folder: &Path) -> Result<(), String> {
     // ```ts
     // chmodSync(folder, NESTED_FOLDER_MODE);
     // ```
-    fs::set_permissions(folder, fs::Permissions::from_mode(NESTED_FOLDER_MODE)).map_err(
-        |error| {
+    set_private_permissions(folder, NESTED_FOLDER_MODE).map_err(|error| {
             return format!(
                 "cannot keep the results folder {} private: {error}",
                 folder.display()
@@ -525,9 +562,7 @@ pub fn write_result(
     // ```ts
     // chmodSync(temporaryPath, RESULT_FILE_MODE);
     // ```
-    if let Err(error) =
-        fs::set_permissions(&temporary_path, fs::Permissions::from_mode(RESULT_FILE_MODE))
-    {
+    if let Err(error) = set_private_permissions(&temporary_path, RESULT_FILE_MODE) {
         let _ = fs::remove_file(&temporary_path);
         return Err(format!(
             "cannot keep the result file {} private: {error}",

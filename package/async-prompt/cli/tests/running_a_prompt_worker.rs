@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Checks `async-prompt start` and the worker it leaves behind on Linux:
 //! results arriving while slower segments still run,

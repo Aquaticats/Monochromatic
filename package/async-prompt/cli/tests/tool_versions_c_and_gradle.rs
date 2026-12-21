@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Tests the folder scan,
 //! the bounded file read,
