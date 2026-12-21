@@ -237,7 +237,9 @@ async function makeFixture(): Promise<Fixture> {
       '  if [ -n "$STAND_IN_ADD_SILENT_SECONDS" ]; then sleep "$STAND_IN_ADD_SILENT_SECONDS"; fi',
       String.raw`  if [ -n "$STAND_IN_ADD_ENDED_MARKER" ]; then printf "ended\n" > "$STAND_IN_ADD_ENDED_MARKER"; fi`,
       String.raw`  printf "%s abc1234 [%s] locked\n" "$3" "$4" >> "$STAND_IN_WORKTREES"`,
-      String.raw`  printf "worktree %s\nbranch refs/heads/%s\nlocked managed clone\n\n" "$3" "$4" > "$STAND_IN_WORKTREES.porcelain"`,
+      '  branch="$4"',
+      '  if [ -n "$STAND_IN_OTHER_BRANCH" ]; then branch="$STAND_IN_OTHER_BRANCH"; fi',
+      String.raw`  printf "worktree %s\nbranch refs/heads/%s\nlocked managed clone\n\n" "$3" "$branch" > "$STAND_IN_WORKTREES.porcelain"`,
       '  exit 0',
       'fi',
       'exit 1',
@@ -837,6 +839,34 @@ await describe({
         expect(gitCalls,).toContain(`worktree add ${fixture.checkout}/.claude/worktrees/pi-${name} ${branch}`,);
         const calls = await loggedLaunchCalls({ fixture, },);
         expect(calls[0],).toContain(`--branch=${branch}`,);
+      },
+    },),
+    it({
+      name: 'leaves the agent stopped when the new locked worktree names another branch',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await writeFile(fixture.worktrees, '',);
+        await writeRun({
+          fixture,
+          name: 'copy-route-1',
+          summary: {
+            endReason: 'idle',
+            turns: 40,
+            sessionStats: { sessionFile: '/sessions/other-branch.jsonl', },
+          },
+        },);
+        const ran = await runSendBack({
+          fixture,
+          words: [
+            '--name=copy-route',
+            '--run=2',
+            '--turn-cap-continue',
+          ],
+          environment: { STAND_IN_OTHER_BRANCH: 'feat/copy-route-other', },
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stderr,).toContain('on feat/copy-route',);
+        expect(await loggedLaunchCalls({ fixture, },),).toHaveLength(0,);
       },
     },),
     it({
