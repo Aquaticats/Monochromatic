@@ -59,7 +59,10 @@ fn the_fill_must_not_adopt_an_edit_in_the_copied_git_folder() {
     checkpoint().expect("the next fill step");
     let reason = check().expect_err("the fill never wrote this draft");
     assert!(reason.contains("tree differs"), "{reason}");
-    assert_eq!(std::fs::read(&draft).expect("the draft stays"), b"save this draft");
+    assert_eq!(
+        std::fs::read(&draft).expect("the draft stays"),
+        b"save this draft"
+    );
     std::fs::remove_file(&draft).expect("remove the fixture draft");
     check().expect("removing the added file restores the original proof");
     std::fs::write(slot.join("untracked"), b"kept").expect("a later ordinary file");

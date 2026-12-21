@@ -71,8 +71,10 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_reque
     SweepState,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
+    CloneFolderField,
     CloneFolderIdentity,
     SLOT_IDENTITY_STORE_PATH,
+    StoreRefusal,
     publish_parent_identity_under_root_control,
     replace_parent_identity_under_root_control,
 };
@@ -332,9 +334,15 @@ impl Fixture {
     ///  which a boot empties,
     ///  and a half after a cut must publish this boot's own identifier before any add reads it.
     fn adopt_the_guest(&self) {
+        // The guest driver mounts an empty dataset after recreating the pool.
+        // Even a checkout with only a worktrees folder must keep its old identity.
+        let fresh_checkout: bool = std::fs::read_dir(&self.root)
+            .expect("the guest checkout must already be mounted")
+            .next()
+            .is_none();
         self.make_the_repository();
         self.make_the_worktrees_folder();
-        self.publish_the_worktrees_parent_record();
+        self.publish_the_worktrees_parent_record(fresh_checkout);
         self.publish_the_readiness();
         self.make_the_wrapper_link();
     }
@@ -346,15 +354,30 @@ impl Fixture {
     ///  unless the store holds the parent identity the boot gate writes;
     ///  the guest fixture is the boot setup's stand-in,
     ///  so it writes the same record with the product's own writer.
-    fn publish_the_worktrees_parent_record(&self) {
+    fn publish_the_worktrees_parent_record(
+        &self,
+        fresh_checkout: bool,
+    ) {
         let store: &Path = Path::new(SLOT_IDENTITY_STORE_PATH);
         let container: &Path = store.parent().expect("the store has a containing folder");
         std::fs::create_dir_all(container).expect("the store's container folder");
         std::fs::set_permissions(container, std::fs::Permissions::from_mode(0o755))
             .expect("the store container's mode");
         let identity: CloneFolderIdentity = self.worktrees_parent_identity();
-        publish_parent_identity_under_root_control(store, &identity, &identity)
-            .expect("the parent identity publishes");
+        match publish_parent_identity_under_root_control(store, &identity, &identity) {
+            Ok(()) => {}
+            Err(StoreRefusal::ParentAlreadyRecorded {
+                fields,
+                ..
+            }) if fresh_checkout && fields.as_slice() == [CloneFolderField::Device] => {
+                // The disposable guest's root disk keeps the record across a pool
+                // replacement. The checkout's newly assigned device can differ.
+                // Use the explicit root handover and retain all slot records.
+                self.adopt_the_changed_worktrees_parent();
+                println!("adopted the new device for the fresh guest checkout");
+            }
+            Err(error) => panic!("the parent identity did not publish: {error:?}"),
+        }
     }
 
     /// Record an explicit fixture handover through the root adoption operation.
@@ -1895,10 +1918,12 @@ fn a_draft_in_the_copied_git_folder_survives_another_fill_step() {
             std::fs::write(&draft, contents).expect("a draft in the copied admin folder");
         }
     }
-    let refused =
-        fixture.run_wrapper_at_with_handler(&fixture.root, &["status", "--porcelain"]);
+    let refused = fixture.run_wrapper_at_with_handler(&fixture.root, &["status", "--porcelain"]);
     let said = String::from_utf8_lossy(&refused.stderr);
-    assert!(!refused.status.success(), "the draft must stop rollback: {said}");
+    assert!(
+        !refused.status.success(),
+        "the draft must stop rollback: {said}"
+    );
     assert!(said.contains("tree differs"), "{said}");
     assert!(fixture.mounted_at(&slot));
     assert_eq!(std::fs::read(&draft).expect("the draft is kept"), contents);
@@ -1906,7 +1931,10 @@ fn a_draft_in_the_copied_git_folder_survives_another_fill_step() {
     let next = fixture.run_wrapper_at_with_handler(&fixture.root, &["status", "--porcelain"]);
     let after = String::from_utf8_lossy(&next.stderr);
     assert!(next.status.success(), "{after}");
-    assert!(after.contains(&format!("rolled back the unfinished ZFS add at `{name}`")), "{after}");
+    assert!(
+        after.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
+        "{after}"
+    );
     fixture.clear_the_slot(name);
 }
 

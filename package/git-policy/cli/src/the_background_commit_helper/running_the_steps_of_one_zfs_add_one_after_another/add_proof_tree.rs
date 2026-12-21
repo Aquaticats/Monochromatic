@@ -182,7 +182,10 @@ enum CopiedGit<'a> {
 
 /// Walk the same paths in the same order for either record format.
 /// A retained subtree never needs opening during a working file update.
-fn walk_tree(root_path: &Path, mut copied: CopiedGit<'_>) -> Result<String, String> {
+fn walk_tree(
+    root_path: &Path,
+    mut copied: CopiedGit<'_>,
+) -> Result<String, String> {
     let root: std::fs::File = match open_root(root_path) {
         Ok(root) => root,
         Err(error) => {
@@ -273,7 +276,10 @@ fn read_both_parts(root: &Path) -> Result<String, String> {
 
 /// Compare the entire live tree using the layout chosen by the original add.
 /// Old and malformed records never opt out of reading the copied Git folder.
-pub(super) fn digest_for_rollback(root: &Path, recorded: &str) -> Result<String, String> {
+pub(super) fn digest_for_rollback(
+    root: &Path,
+    recorded: &str,
+) -> Result<String, String> {
     if recorded.starts_with(SPLIT_TREE) {
         return read_both_parts(root);
     }
@@ -300,10 +306,15 @@ pub(crate) fn record_the_mounted_tree(
     // never writes the copied administration. Replacing its evidence after
     // a fill step could silently adopt a draft a person wrote in the meantime.
     let previous = read_fill_tree(home, slot, nonce)?;
-    let digest = match previous.as_deref().and_then(|text| return text.strip_prefix(SPLIT_TREE)) {
+    let digest = match previous
+        .as_deref()
+        .and_then(|text| return text.strip_prefix(SPLIT_TREE))
+    {
         Some(pair) => {
             let Some((administration, _)) = pair.split_once(':') else {
-                return Err(format!("the fill tree record for {slot} lacks a working tree digest"));
+                return Err(format!(
+                    "the fill tree record for {slot} lacks a working tree digest"
+                ));
             };
             let files = walk_tree(clone_root, CopiedGit::Retain)?;
             format!("{SPLIT_TREE}{administration}:{files}")
