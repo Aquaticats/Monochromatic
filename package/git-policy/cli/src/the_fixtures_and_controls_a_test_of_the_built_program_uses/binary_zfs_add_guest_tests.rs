@@ -1862,7 +1862,8 @@ fn a_persons_edit_in_an_interrupted_mounted_slot_is_kept() {
         fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
     let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
     assert!(!refused.status.success(), "the edited tree refuses: {said}");
-    assert!(said.contains("holds a tree"), "{said}");
+    assert!(said.contains("cannot prove that the worktree"), "{said}");
+    assert!(said.contains("tree differs"), "{said}");
     assert!(said.contains("are kept"), "{said}");
     assert_eq!(
         std::fs::read(note.as_path()).expect("the person's file stands"),
@@ -2011,7 +2012,8 @@ fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
         !refused.status.success(),
         "the overwritten tree refuses: {said}"
     );
-    assert!(said.contains("holds a tree"), "{said}");
+    assert!(said.contains("cannot prove that the worktree"), "{said}");
+    assert!(said.contains("tree differs"), "{said}");
     assert!(said.contains("are kept"), "{said}");
     assert!(
         said.contains("modification time and change time"),
@@ -2035,7 +2037,7 @@ fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
         !still_refused.status.success(),
         "writing the old bytes back does not clear the digest: {still_said}"
     );
-    assert!(still_said.contains("holds a tree"), "{still_said}");
+    assert!(still_said.contains("tree differs"), "{still_said}");
     let saved: PathBuf = fixture.home_folder().join("saved-overwrite.txt");
     std::fs::write(saved.as_path(), replacement.as_slice()).expect("the work is saved elsewhere");
     let mut removal: Command = fixture.remove_command(name);
