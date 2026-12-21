@@ -13,6 +13,45 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::PathBuf;
 
+/// A checkout can have more sibling folders than the process can hold open.
+/// Lower the limit only in this control's child and compare the entire proof
+/// with the one the same fixture produced before the limit changed.
+#[test]
+fn a_wide_tree_needs_descriptors_for_its_depth_and_not_its_width() {
+    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::{
+        child_directory,
+        leave_free,
+        open_descriptors,
+        restore_limit,
+        set_soft_limit,
+        started_this_test_in_a_child,
+    };
+    let Some(root) = child_directory() else {
+        started_this_test_in_a_child(
+            module_path!(),
+            "a_wide_tree_needs_descriptors_for_its_depth_and_not_its_width",
+            Some(fixture("proof-wide").as_path()),
+        );
+        return;
+    };
+    // Root, child, grandchild, directory listing and a spare handle for reading an entry.
+    const ROOM: usize = 5;
+    for sibling in 0..=ROOM {
+        let folder = root.join(sibling.to_string()).join("nested");
+        std::fs::create_dir_all(&folder).expect("a sibling with a nested directory");
+        std::fs::write(folder.join("note"), b"kept").expect("a file in the nested directory");
+    }
+    let expected = digest_of_the_tree(&root).expect("the entire checkout with ample room");
+    let limit = u64::try_from(open_descriptors() + ROOM).expect("a descriptor limit");
+    let before = set_soft_limit(limit);
+    let filled = leave_free(ROOM);
+    let limited = digest_of_the_tree(&root);
+    drop(filled);
+    restore_limit(before);
+    assert_eq!(limited.expect("the same proof under a small limit"), expected);
+    remove(&root);
+}
+
 #[test]
 fn a_write_changes_the_tree_digest_and_adding_then_removing_a_file_restores_it() {
     let root: PathBuf = fixture("proof-tree-digest");
