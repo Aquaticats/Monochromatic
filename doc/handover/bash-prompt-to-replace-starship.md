@@ -193,6 +193,12 @@ Keep system services running.
   including an older copy of another session's draft,
   so it is kept rather than removed with `--force`.
   Its branch `feat/async-prompt-cli-layout` has no commit of its own.
+- `async-prompt-screen-tests-in-zsh-1`:
+  merged;
+  a Git commit service its tests started holds it
+  (it exits three hours after its last client,
+  `package/git-policy/cli/README.md`),
+  and the session's removal runs once that process has ended.
 
 ## Next
 
