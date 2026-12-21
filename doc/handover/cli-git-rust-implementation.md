@@ -40,57 +40,60 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### Coordination at 2026-12-20T22:38:54-05:00
+### Coordination at 2026-12-20T23:37:37-05:00
 
-Read `summary.json` in each run folder under `~/temp/agent/pi-runs` and check its user unit before resuming it.
-The old blanket pause no longer applies to the [assigned areas][ownership].
+The [assignment][ownership] includes relevant older issues.
+The Pi investigations from this pass have ended.
+The [worktree cleanup record][holders] distinguishes open service files from propagated mounts.
+Issue 7136 and issue 6785 closed after separate production runs exercised the fixes.
 
-#### Check the affected commands
+#### Check delivery and ordinary use
 
-- **Recover an add whose index changed.**
-  Pi is checking issue 7134 on `fix/git-policy-recover-a-changed-index-7134`.
+- **Keep edits during recovery.**
+  Issue 7134 landed in `90c2be26eca`.
+  A recognized copied index can refresh its cached file statistics without losing proof of staged content.
+  Codex reproduced a staged mode change that skipping the index would lose.
+  It survives with this fix.
+  The combined removal and recovery selection passed 44 tests.
   Keep the original `async-prompt-cli-layout` clone and its copy of another session's draft intact.
   Its `.git` is a directory.
   Do not run Git inside it.
-- **Find what holds the prompt worktrees.**
-  On issue 7135,
-  Codex reproduced a refused removal of `async-prompt-cli-reading-git-status`.
-  The report included open test service logs alongside system mount copies.
-  Check the service holders separately from the mount propagation.
-  Other sessions' services need explicit permission before a stop.
-- **Verify Windows boot and transfers.**
-  Codex merged the previously held VirtIO driver binding change for issue 1109 and the transfer fix for issue 7137.
+  Older records can still refuse recovery.
+- **Check worktree removal after delivery.**
+  Issue 7135 landed in `9737ec261d3`.
+  The prompt fixture now ends its own commit services.
+  Verify the new holder report through a published wrapper.
+  No system service needs to be stopped on the evidence of a mount copy.
+- **Check Windows guest use.**
+  Codex merged the VirtIO driver binding change for issue 1109 and the transfer fix for issue 7137.
   The CLI and MCP suites passed.
-  A real Windows guest with a share passed drive and share transfers.
-  The live transfer used a cached template and did not bake another one.
-  Check ordinary use before closure.
-- **Verify guest placement.**
-  Issue 7136 has a passing [disposable comparison][listener].
-  A separate Windows validation session created a guest in `mvm-libvirt-session.service`.
-  Check the actual startup path and the user outcome before closure.
+  A real Windows guest passed drive and share transfers using a cached template.
+  Check the next ordinary bake and transfers before closure.
 - **Check Beam cleanup.**
-  Pi verified the existing fix for issue 7045 with the Beam stand-ins,
+  Pi verified issue 7045 with the Beam stand-ins,
   including refusal, unreadable creation result and timeout.
   Confirm a real failure's cleanup in ordinary use.
-- **Check Pi container lifetimes.**
-  Issue 7052 has a remaining question about a container created and then started with `--attach`.
-  Pi is checking the owning unit and final cleanup.
-  Keep a stopped container available for `podman cp` while its run needs it.
-  After a driver change run its [start check][pi-start] for issue 6747.
-- **Check Pi model requests.**
-  For issue 6966 the live `deepseek-v4.1-flash-1214` and `qwen4-max` requests answered.
-  Codex reproduced the `auto` router rejecting `thinking_budget`,
-  removed that field when there is no matching row or older sibling and got `ok` from the same request.
-- **Check the Cargo cleanup deadline.**
+- **Check Pi containers and launches.**
+  On issue 7052 `e02cfd2d7a8` binds the container to the run that owns the inner scope.
+  Codex passed the live Podman lifetime test.
+  Check a normal create, attach, copy and cleanup through the run.
+  For issue 6747 the [post-merge start][pi-start] passed with the account's Git wrapper after `dffaa94f2f7`.
+  Keep using that check after driver changes.
+  The live `auto` refusal and reply for issue 6966 are [recorded with the Qwen decision][router].
+- **Check the Cargo cleanup deadline after publication.**
   On issue 6376 Pi measured 134.247 seconds for a 60 second units-only dry run of `0.1.5-alpha.58`.
-  No deletion ran.
-  Check the preparation work and preserve the rule that incomplete pin evidence never allows removal.
+  After `1e2ae795e0c` Codex measured 60.117 seconds from an optimized build.
+  The checkout counts differed and neither run deleted files.
+  The [manager comparison][scopes] accounts for the container's unavailable controls.
+  Verify the scheduled job on the next release.
 - **Verify the chromapm process table.**
   Codex ran the three named issue 7030 prune tests through `test.filter` on the current checkout.
   All passed.
   Check ordinary package test usage of the isolated process table.
 
-[listener]: https://github.com/Aquaticats/Monochromatic/issues/7136#issuecomment-7899517163
+[holders]: ../../package/git-policy/cli/doc/why-git-test-services-held-merged-zfs-worktrees-2026-12-20.md
+[router]: ../decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md#live-router-refusal-at-2026-12-20t223239-0500
+[scopes]: ../troubleshooting/systemd-scope-adopting-an-exiting-pid-stays-running-empty.md
 [pi-start]: ../../package/pi-shared/subagent-driver/README.md#check-a-start-after-a-merge-to-the-drivers-source
 
 #### Open work and what clears it
@@ -541,10 +544,7 @@ and each stays in force until the owner changes it.
 - Authorization to dispatch an alpha still follows [the release timing rule](../../AGENTS.md#when-to-release).
   The [dispatch decision][judgment] permits alpha releases without a new request.
   Ask before other releases.
-- This session covers the Git wrapper,
-  `chromapm`,
-  Cargo,
-  pnpm and search.
+- The [assigned areas][ownership] include `mvm`, the Git wrapper, Pi, `chromapm` and the shadows.
 - Every run is kept moving:
   when one ends,
   its result is read,
