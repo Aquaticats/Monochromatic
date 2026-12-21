@@ -74,11 +74,20 @@ pub(super) fn fill_is_ready_to_exchange(record: &BindingRecord) -> bool {
     if !git_entry.is_file() && !git_entry.is_dir() {
         return false;
     }
-    let prepared: bool = match the_trash(slot_path.as_path()) {
+    return exchange_was_prepared(slot_path.as_path(), admin_path.as_path());
+}
+
+/// A saved pointer entry or public index means the working files are finished.
+/// Both ordinary recovery and another add must avoid repeating the restore.
+pub(super) fn exchange_was_prepared(
+    slot_path: &Path,
+    admin_path: &Path,
+) -> bool {
+    let prepared: bool = match the_trash(slot_path) {
         Ok(Some(manifest)) => manifest.copied_git.is_some(),
         _prepared_nothing => false,
     };
-    return prepared || the_publication_ran(admin_path.as_path());
+    return prepared || the_publication_ran(admin_path);
 }
 
 /// Write the binding's filled phase,

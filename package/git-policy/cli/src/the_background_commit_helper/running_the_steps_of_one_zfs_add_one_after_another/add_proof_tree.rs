@@ -297,6 +297,16 @@ pub(super) fn record_first_mount(
     nonce: &RequestNonce,
     clone_root: &Path,
 ) -> Result<(), String> {
+    // A kill before the mount phase is durable can leave this attempt's
+    // first checkpoint behind. A second reply cannot establish a new baseline.
+    if let Some(saved) = read_fill_tree(home, slot, nonce)? {
+        if digest_for_rollback(clone_root, &saved)? != saved {
+            return Err(format!(
+                "the clone at {slot} differs from this add's first mount record, so the clone and record are kept"
+            ));
+        }
+        return Ok(());
+    }
     let digest: String = read_both_parts(clone_root)?;
     return publish_fill_tree(home, slot, nonce, digest.as_str());
 }

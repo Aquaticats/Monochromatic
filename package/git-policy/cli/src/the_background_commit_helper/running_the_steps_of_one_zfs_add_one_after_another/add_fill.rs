@@ -151,42 +151,46 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
         Ok(found) => found.is_file(),
         Err(_) => false,
     };
-    if !already_exchanged {
-        if marker_is_ours(input.home, input.slot, input.nonce)? {
-            // The proof passed before the first write; the tree has been written
-            // since, so proving it again would refuse the add's own work.
-        } else {
-            end_step_with(
-                begin_step("zfsProof"),
-                match prove_the_clone(input.capture, input.clone_root) {
-                    Ok(()) => Ok(()),
-                    Err(message) => Err(FillRefusal {
-                        message,
-                        proof: true,
-                    }),
-                },
-            )?;
-            input.stops.after("proof");
-            let home: std::fs::File = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(input.home) {
-                Ok(home) => home,
-                Err(error) => {
-                    return Err(FillRefusal::from(format!(
-                        "the record home {} cannot be opened ({error})",
-                        input.home.display()
-                    )));
-                }
-            };
-            if let Err(error) = publish_marker(&home, input.slot, input.nonce) {
+    // A repeated add whose restore and pointer preparation already ran must
+    // only finish the exchange. The preparation itself changed the old digest.
+    let proved = !already_exchanged && marker_is_ours(input.home, input.slot, input.nonce)?;
+    let only_exchange = already_exchanged
+        || (proved
+            && super::unfinished_add_finish::exchange_was_prepared(
+                input.clone_root,
+                input.admin_path,
+            ));
+    if !already_exchanged && !proved {
+        end_step_with(
+            begin_step("zfsProof"),
+            match prove_the_clone(input.capture, input.clone_root) {
+                Ok(()) => Ok(()),
+                Err(message) => Err(FillRefusal {
+                    message,
+                    proof: true,
+                }),
+            },
+        )?;
+        input.stops.after("proof");
+        let home: std::fs::File = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(input.home) {
+            Ok(home) => home,
+            Err(error) => {
                 return Err(FillRefusal::from(format!(
-                    "the proof's marker cannot be published ({error})"
+                    "the record home {} cannot be opened ({error})",
+                    input.home.display()
                 )));
             }
-            input.nonce.as_str();
+        };
+        if let Err(error) = publish_marker(&home, input.slot, input.nonce) {
+            return Err(FillRefusal::from(format!(
+                "the proof's marker cannot be published ({error})"
+            )));
         }
+        input.nonce.as_str();
     }
     // Read the original Git evidence once, before changing the working tree.
     // After the exchange there is no copied Git directory at this path.
-    let original_git: Option<String> = if already_exchanged {
+    let original_git: Option<String> = if only_exchange {
         None
     } else {
         Some(copied_git_before_fill(
@@ -212,7 +216,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
             left_out
         }
     };
-    if !published_stands(input.admin_path) && !pending_stands(input.admin_path) {
+    if !only_exchange && !published_stands(input.admin_path) && !pending_stands(input.admin_path) {
         // The seed is the clone's copied index, which D1 just proved equal to the
         // capture: a fresh read of the source's index could hold a later write.
         let copied_index: std::path::PathBuf = input.clone_root.join(".git").join("index");
