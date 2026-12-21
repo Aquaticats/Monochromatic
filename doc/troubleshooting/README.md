@@ -328,6 +328,8 @@ and what those links point at decides which code answers a call:
 
 ### Desktop terminal selection
 
+- [Contour starts the old shell after a profile edit](contour-daemon-profile-reload.md)
+  explains how to reload a separate profile without ending active sessions.
 - [GLib opens Konsole for `Terminal=true` despite the Plasma default](glib-terminal-true-ignores-kde-default.md)
   traces the tray's search path,
   the Bazzite to CachyOS migration and a safe test of the selected terminal.

@@ -1,0 +1,150 @@
+diff --git a/src/contour/cli/ConfigReloadPoller.cpp b/src/contour/cli/ConfigReloadPoller.cpp
+index 7ba9b32a5..1f5975c2f 100644
+--- a/src/contour/cli/ConfigReloadPoller.cpp
++++ b/src/contour/cli/ConfigReloadPoller.cpp
+@@ -9,16 +9,29 @@
+ namespace contour::cli
+ {
+
+-namespace
++std::optional<ConfigReloadPoller::FileTimes> ConfigReloadPoller::fileTimes() const
+ {
+-    /// @return @p configFile's last-write time, or nullopt when it cannot be read.
+-    [[nodiscard]] std::optional<std::filesystem::file_time_type> lastWriteTimeOf(
+-        core::platform::FileSystem const& fileSystem, std::filesystem::path const& configFile)
++    auto const mainTime = _fileSystem.lastWriteTime(_configFile);
++    if (!mainTime)
++        return std::nullopt;
++    auto times = FileTimes { { _configFile, *mainTime } };
++    auto const profiles = _configFile.parent_path() / "profiles";
++    if (!_fileSystem.isDirectory(profiles))
++        return times;
++    auto const entries = _fileSystem.listDirectory(profiles);
++    if (!entries)
++        return std::nullopt;
++    for (auto const& entry: *entries)
+     {
+-        auto const time = fileSystem.lastWriteTime(configFile);
+-        return time ? std::optional { *time } : std::nullopt;
++        if (!entry.isRegularFile || entry.path.extension() != ".yml")
++            continue;
++        auto const time = _fileSystem.lastWriteTime(entry.path);
++        if (!time)
++            return std::nullopt;
++        times.emplace(entry.path, *time);
+     }
+-} // namespace
++    return times;
++}
+
+ ConfigReloadPoller::ConfigReloadPoller(core::platform::FileSystem const& fileSystem,
+                                        std::filesystem::path configFile,
+@@ -26,17 +39,17 @@ ConfigReloadPoller::ConfigReloadPoller(core::platform::FileSystem const& fileSys
+     _fileSystem { fileSystem },
+     _configFile { std::move(configFile) },
+     _load { std::move(load) },
+-    _lastSeen { lastWriteTimeOf(_fileSystem, _configFile) }
++    _lastSeen { fileTimes() }
+ {
+ }
+
+ std::pair<ReloadOutcome, std::shared_ptr<vthost::ProfileCatalog const>> ConfigReloadPoller::poll()
+ {
+     // A file that vanished mid-save is not a change to load; its reappearance is.
+-    auto const seen = lastWriteTimeOf(_fileSystem, _configFile);
++    auto seen = fileTimes();
+     if (!seen || seen == _lastSeen)
+         return { ReloadOutcome::Unchanged, nullptr };
+-    _lastSeen = seen;
++    _lastSeen = std::move(seen);
+     auto loaded = _load();
+     if (!loaded)
+     {
+diff --git a/src/contour/cli/ConfigReloadPoller.hpp b/src/contour/cli/ConfigReloadPoller.hpp
+index b92661857..516d0bb9c 100644
+--- a/src/contour/cli/ConfigReloadPoller.hpp
++++ b/src/contour/cli/ConfigReloadPoller.hpp
+@@ -10,6 +10,7 @@
+ #include <expected>
+ #include <filesystem>
+ #include <functional>
++#include <map>
+ #include <memory>
+ #include <optional>
+ #include <string>
+@@ -28,15 +29,14 @@ enum class ReloadOutcome : uint8_t
+     Failed = 2,    ///< It changed and did not load; the old catalog stays, until the file changes again.
+ };
+
+-/// Polls a configuration file's last-write time and reloads the profile catalog when it moves.
++/// Reloads the catalog when the configuration file or one of its profile files changes.
+ class ConfigReloadPoller
+ {
+   public:
+     /// Loads the configuration into a fresh catalog, or says why it could not.
+     using Loader = std::function<std::expected<std::shared_ptr<vthost::ProfileCatalog const>, std::string>()>;
+
+-    /// Reads the file's last-write time once, so the configuration the daemon started from is not loaded a
+-    /// second time.
++    /// Records the initial file times so the configuration is not loaded twice.
+     /// @param fileSystem Where the file's time is read (not owned; outlives this).
+     /// @param configFile The configuration file.
+     /// @param load What loads it into a catalog.
+@@ -52,8 +52,9 @@ class ConfigReloadPoller
+     core::platform::FileSystem const& _fileSystem;
+     std::filesystem::path _configFile;
+     Loader _load;
+-    /// The last-write time last seen; nullopt while the file could not be read, as when it is absent.
+-    std::optional<std::filesystem::file_time_type> _lastSeen;
++    using FileTimes = std::map<std::filesystem::path, std::filesystem::file_time_type>;
++    [[nodiscard]] std::optional<FileTimes> fileTimes() const;
++    std::optional<FileTimes> _lastSeen;
+ };
+
+ } // namespace contour::cli
+diff --git a/src/contour/cli/ConfigReloadPoller_test.cpp b/src/contour/cli/ConfigReloadPoller_test.cpp
+index 78b0c1a36..371e73aba 100644
+--- a/src/contour/cli/ConfigReloadPoller_test.cpp
++++ b/src/contour/cli/ConfigReloadPoller_test.cpp
+@@ -90,3 +90,41 @@ TEST_CASE("a configuration that fails to load keeps the old catalog until the ne
+     CHECK(poller.poll().first == ReloadOutcome::Failed); // the next change is tried again
+     CHECK(loads == 2);
+ }
++
++TEST_CASE("profile file changes reload the catalog while contour.yml stays put", "[cli][reload]")
++{
++    struct ProfileTimes final: vthost::testing::ForwardingFileSystem
++    {
++        std::filesystem::file_time_type profileTime {};
++
++        [[nodiscard]] std::expected<std::filesystem::file_time_type, std::string> lastWriteTime(
++            std::filesystem::path const& path) const override
++        {
++            return path.filename() == "main copy.yml" ? profileTime : std::filesystem::file_time_type {};
++        }
++    };
++
++    auto files = ProfileTimes {};
++    auto const config = std::filesystem::path { "/config/contour.yml" };
++    auto const profiles = config.parent_path() / "profiles";
++    auto const profile = profiles / "main copy.yml";
++    files.files.addFile(config, "default_profile: main copy");
++    files.files.addFile(profile, "shell: /bin/fish");
++    auto poller = ConfigReloadPoller { files, config, [] {
++                                          return std::expected<std::shared_ptr<vthost::ProfileCatalog const>,
++                                                               std::string> { someCatalog() };
++                                      } };
++
++    CHECK(poller.poll().first == ReloadOutcome::Unchanged);
++    files.files.addFile(profiles / "unrelated.txt", "");
++    CHECK(poller.poll().first == ReloadOutcome::Unchanged);
++    files.files.addFile(profile, "shell: /bin/bash");
++    files.profileTime += 1s;
++    CHECK(poller.poll().first == ReloadOutcome::Reloaded);
++    CHECK(poller.poll().first == ReloadOutcome::Unchanged);
++    auto const other = profiles / "other.yml";
++    files.files.addFile(other, "shell: /bin/fish");
++    CHECK(poller.poll().first == ReloadOutcome::Reloaded);
++    REQUIRE(files.remove(other).value());
++    CHECK(poller.poll().first == ReloadOutcome::Reloaded);
++}
