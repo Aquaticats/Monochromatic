@@ -40,9 +40,8 @@ The second row holds `shell` and `character`.
   whatever the other segments are doing.
 - When a line is too narrow,
   whole segments flow onto more rows,
-  and the `end` group sits at the right edge of the last row.
-- One segment wider than the window is cut,
-  with `…` at the end its `cut` setting names.
+  a segment wider than the window wraps across rows at its edge,
+  and the `end` group sits at the right edge of the last row or on a row of its own.
 - When a command starts,
   or a new prompt appears without one,
   the work the earlier prompt started ends,
@@ -141,11 +140,11 @@ Its second line has `shell` and `character` in its `start` list.
   For each line,
   `start` segments go from the left in order with a one-column gap,
   and a segment that does not fit starts a new row.
+  A segment wider than the window wraps across rows at its edge without splitting a character.
   `end` segments sit at the right edge of the last row,
   or on a row of their own at its right edge when they do not fit.
 - `segments.<name>`:
   `rewrite`,
-  `cut`,
   `when-folder-has`,
   `when-folder-has-extension`,
   `when-folder-has-folder`,
@@ -175,11 +174,8 @@ Its second line has `shell` and `character` in its `start` list.
   Patterns are those of the Rust `regex` library,
   which has no look-around and no backreferences.
 - `cut`:
-  `"end"` the default,
-  or `"start"`.
-  It names the end removed when a segment is wider than the window.
-  The shipped default sets `"start"` on `git-branch`,
-  so the readable end of a branch name stays.
+  removed, because segments wrap instead of being cut.
+  A configuration that still names it gets a notice and is otherwise read.
 - `when-folder-has`,
   `when-folder-has-extension`,
   `when-folder-has-folder` and `when-env`:
@@ -199,6 +195,8 @@ On Windows an absolute `XDG_STATE_HOME` wins over `%LOCALAPPDATA%`,
 as on Linux.
 It holds the rows each window width needed and the last shown value of each slow segment,
 after that value's rewrites.
+In bash and PowerShell on Linux a late result that needs more rows than were reserved inserts them above the prompt row
+and records the larger count for the next prompt in that folder.
 A file that cannot be read is treated as missing.
 A prompt's fresh results live in a private folder under `$XDG_RUNTIME_DIR`
 until its worker ends.
@@ -547,8 +545,6 @@ the segment shows nothing until its fresh result arrives.
 
 ## What stays wrong
 
-- In every shell,
-  one segment wider than the window is cut.
 - In zsh,
   the first line is not drawn again while a command of several lines is being typed,
   nor while `before-enter`'s check or question is up;
@@ -556,9 +552,10 @@ the segment shows nothing until its fresh result arrives.
   or not at all if the command starts first.
 - In fish,
   a result that arrives while `before-enter`'s check or question is up is shown when it returns.
-- In fish,
-  after a change of window size,
-  a line wider than the window is cut from the left until the next prompt.
+- In bash and PowerShell on Linux,
+  when a late result inserts rows above the prompt row,
+  the shell does not know its prompt moved,
+  so until the next prompt its own redraws (a wrapped typed line, a completion listing, clear screen) can land that many rows off.
 - In bash,
   after clear screen and after a completion listing,
   the rows painted late are missing or off the prompt until another result arrives;
@@ -572,12 +569,11 @@ the segment shows nothing until its fresh result arrives.
   the worker ends when `PS2` is shown.
 - In bash,
   after a change of window size,
-  and with the prompt on the bottom row,
-  a late result can be laid out for the old width or scroll the screen;
+  a late result can be laid out for the old width;
   the worker does not follow the window's size between results.
 - In PowerShell on Linux,
   with a wrapped typed line or a command of several lines the worker paints over the prompt row,
-  and after a change of window size and at the bottom row the picture is wrong and stays so.
+  and after a change of window size the picture is wrong and stays so.
 - In PowerShell,
   a repaint after a change of window size is wrong.
 
