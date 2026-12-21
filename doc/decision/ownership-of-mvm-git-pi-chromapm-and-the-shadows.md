@@ -55,3 +55,30 @@ Ship both operations through the single `mvm` executable in the private registry
 Checkout commands continue to use the TypeScript source.
 The scan keeps its flags and statuses.
 There is no standalone alias.
+
+## Delivery checked at 2026-12-21T12:05:10-05:00
+
+Codex implemented the [registry and checkout split][commands] and updated the Pi brief and its tests.
+The initial tests failed against the old command.
+The full `mvm` unit suite passed with the new command.
+After the parser cleanup in `185da13501d`,
+Codex rechecked the affected command, scan, checkout and repository launcher tests,
+TypeScript and Oxlint.
+The publisher suite and the Pi driver startup and brief checks passed.
+Running the build and checks together once mixed different generated files in a Pants input.
+The separate invocations completed.
+
+Codex installed `@monochromatic-dev/mvm-cli@0.0.158` from the [private release][release] outside the checkout.
+The install had no `src` folder.
+Both help commands and the status controls passed.
+The installed program scanned the changes in `06f775dd16f`, `8498e8472ab`, `2461c52f050`,
+`5020ddde9b0`, `302ad584599` and `185da13501d` without findings.
+The listing was empty so those scans did not verify live provider labels.
+Codex removed the obsolete generated shim after matching its target to the retired script
+and closed [issue 6660][use].
+The command choice stands as quoted.
+This check cites no owner sign-off on the implementation.
+
+[commands]: ../../package/mvm/cli/doc/what-the-mvm-command-runs.md
+[release]: https://github.com/Aquaticats/Monochromatic/actions/runs/50852900349
+[use]: https://github.com/Aquaticats/Monochromatic/issues/6660#issuecomment-7920107832

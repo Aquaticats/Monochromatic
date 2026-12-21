@@ -96,3 +96,24 @@ The 35 selected route tests,
 Clippy and the repository linter passed.
 The fix in `43771db6eb2` and the folder link in `a92d0ca1bd7` postdate the installed release.
 This record cites no owner sign-off on the reporting change.
+
+## Installed doctor at 2026-12-21T11:57:44-05:00
+
+Codex verified the checksum and workflow attestation of the [published Linux archive][release126]
+against the source commit reported by `native.release.wait`.
+The toolchain commit `3348cb9e645` changed the Git version, Linux archive URLs and digests, and the lock digest.
+The account command and root-owned handler both reported `0.6.1-alpha.126` and matched byte for byte.
+The replacement kept no manual backup under the standing authorization.
+
+Codex used the installed doctor on the working store for the retained clone in issue 7134.
+It reported 1,400 claims and 49 records.
+The store contained 14 capture and four settle files.
+None appeared as unrecognized.
+Doctor identified 11 records without a binding,
+passed the handler check and reported the retained slot's copied Git directory.
+The slot still had its managed lock and no destruction plan.
+Codex kept the draft intact and closed [issue 7139][checked126].
+This check cites no separate owner review.
+
+[release126]: https://github.com/Aquaticats/Monochromatic/actions/runs/50849838786
+[checked126]: https://github.com/Aquaticats/Monochromatic/issues/7139#issuecomment-7920108834

@@ -65,11 +65,6 @@ Codex closed issue 7030.
   Its `.git` is a directory.
   Do not run Git inside it.
   Older records can still refuse recovery.
-- **Check doctor record names on delivery.**
-  The [issue 7139 comparison][repairs] distinguishes partial add records from unfamiliar files.
-  The correction in `43771db6eb2` follows `0.6.1-alpha.125`.
-  It changes reporting alone.
-  Check the published command and ordinary use before closure.
 - **Check Windows guest use.**
   Codex merged the VirtIO driver binding change for issue 1109 and the transfer fix for issue 7137.
   The CLI and MCP suites passed.
@@ -82,15 +77,11 @@ Codex closed issue 7030.
 - **Check Pi use after the router change.**
   The live `auto` refusal and reply for issue 6966 are [recorded with the Qwen decision][router].
   Keep using the [post-merge start][pi-start] after driver changes.
-- **Check the scheduled Cargo cleanup.**
-  The scheduled job started `0.1.5-alpha.59` without intervention.
-  The [installed dry run][cargo-pass] under `0.1.5-alpha.60` ended in 60.009 seconds.
-  Check the scheduled pass's own ending before relying on it for issue 6376.
-- **Keep registry commands separate from checkout launchers.**
-  Issue 6660 has an owner question about the private registry's explicit exception for
-  `mvm` and `mvm-scan-a-branch`.
-  Checkout commands continue to use the TypeScript source.
+- **Keep the separate sign-off hold on issue 6376.**
+  Codex checked the [scheduled passes][cargo-pass] on the installed release.
 
+[first-night]: https://github.com/Aquaticats/Monochromatic/issues/7117#issuecomment-7920149555
+[global-node]: ../decision/chromapm-adoption.md#machine-wide-node-selection-verified-at-2026-12-21t120445-0500
 [repairs]: ../../package/git-policy/cli/doc/checks-of-the-installed-merge-and-worktree-repairs-2026-12-21.md
 [holders]: ../../package/git-policy/cli/doc/why-git-test-services-held-merged-zfs-worktrees-2026-12-20.md
 [router]: ../decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md#live-router-refusal-at-2026-12-20t223239-0500
@@ -124,19 +115,6 @@ Codex closed issue 7030.
   The driver's `list-rented-machines-by-prefix-against-running-rounds` names a prefix that stands
   while no running round names it;
   run it at the end of any round that rents.
-- **Pants' store after the damage of 2026-12-20**
-  ([the record](../troubleshooting/pants-2-33-opens-its-lmdb-store-twice-in-a-process-and-concurrent-runs-corrupt-a-shard.md)):
-  the repository runs Pants 2.34.0,
-  and the unit that held shared locks was stopped at 09:31:12 on 2026-12-20,
-  with the store walked whole right after.
-  What is shown is the mechanism,
-  one open of a lock file for a run;
-  a heavy load without that unit is not.
-  The daily update of 2026-12-21 00:49 is the first:
-  before trusting an issue it files,
-  walk the store with the record's walker and count the `MDB_` lines in its journal.
-  If damage returns,
-  the record keeps the unit's script.
 - **Google Cloud after round 6's live run:**
   no instance,
   disk,
@@ -152,15 +130,12 @@ Codex closed issue 7030.
   on `main` since 2026-12-20 12:14:01,
   as the decision record of 2026-12-19 has it in its section "The daily update checks only what it moved,
   and the design is to be built".
-  The unit runs the source file,
-  so the run of 2026-12-21 at 00:14 uses it.
-  That first run is one full pass over every check,
-  because no list of failed packages exists yet and the pass writes it;
-  the run after it is the first that shows a normal night's length.
-  Read both from the journal,
-  tell the owner each length,
-  comment on the issue,
-  and close it after a normal night ran as designed.
+  The December 21 service ran from 01:59:39 to 02:14:20.
+  The [first full pass][first-night] took 14 minutes 41.393 seconds.
+  Of 280 checks selected once, 274 passed.
+  Issues 7140 through 7145 track the six package failures.
+  The journal contained no `MDB_` lines and the read-only store walk found all 48 shards whole.
+  Check the next scheduled pass with an existing failure list before closing issue 7117.
   A clean night sends no notification,
   as before;
   a report on every night is not built
@@ -168,9 +143,6 @@ Codex closed issue 7030.
   in the decision record's section "A clean night of the daily update stays silent").
   Not decided:
   what a move of the TypeScript compiler or of a linter selects.
-  That run is also the first whole run under the mended CPU cap,
-  and the first under a heavy load without the Pants store's lock holder:
-  walk the store and count `MDB_` lines before trusting its issues.
 - **The daily update's failed steps and Pants' goal guard (issues 7118 and 7119,
   at 2026-12-20T16:21:11-05:00)**:
   on `main` since 2026-12-20 16:09:18:
@@ -178,6 +150,7 @@ Codex closed issue 7030.
   a package patched at an exact version is held before pnpm runs;
   a guard test fails on a Pants goal and target pair that cannot run.
   Issue 7118 closes after a night shows a failed step as an issue with a failing status.
+  The December 21 run had no failed step and the logger check passed in 2.8 seconds.
   Issue 7119's cause is open;
   the next failure keeps its error text.
 - **IDE inspections.** No tool row provides `rust-analyzer` when an agent runs the IDE's Rust inspections.
@@ -276,18 +249,17 @@ Codex closed issue 7030.
   (the released binary passed in a throwaway CachyOS container),
   and the checkout's `node`,
   `npm` and `npx` links are gone.
-  The daily update's global install at 01:29:56 removes the global links of distribution tools;
-  the units that named them now name the programs.
+  The [global install][global-node] now reports all tools in sync.
   Branch `fix/chromapm-keeps-a-link-a-systemd-unit-names` holds a withdrawn,
   unchecked commit (`60dad7fe0f3`,
   made with `--no-verify`,
   which rule `CLG` forbids),
   never to be merged.
-  Its worktree is removed after `0.6.1-alpha.120` (see "The Git wrapper").
+  The worktree is gone.
 - **The Git wrapper.**
-  Codex installed [published `0.6.1-alpha.125`][cheaper-proof] through `native.install`.
+  Codex installed [published `0.6.1-alpha.126`][repairs] through `native.install`.
   Both locks and the root handler moved.
-  A detached ZFS worktree add under a 1,024-descriptor limit and normal removal passed.
+  A detached add under a 1,024-descriptor limit and normal removal passed on [the preceding release][cheaper-proof].
   The [standing handler authorization][handler] covers future replacements without a manual backup.
   Use [the release procedure][handler-steps] for the temporary file and comparisons.
   The [guest controls][interrupted-adds] and the installed open-file refusal and retry passed.
