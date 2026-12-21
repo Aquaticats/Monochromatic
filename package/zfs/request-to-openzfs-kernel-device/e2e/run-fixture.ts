@@ -750,13 +750,20 @@ function step3Environment(options: Options): string {
 }
 
 /**
- The guest's own OpenZFS module, loaded and checked, as shell lines a step runs before it touches a pool.
- Why every such step does this: a boot of the guest loads nothing, and the first `zpool` or `zfs` command loads the
- distribution's own module through modprobe, which answers 2.2.2 and which the wrapper's compatibility gate refuses,
- because only the module this recipe built carries the type information at `/sys/kernel/btf/zfs`.
- The decision is the recipe's one step, so it is read, replaced and refused in the same words here as in `prepare`.
+ Check the module selected by `prepare` before a worktree test touches its pool.
+ A template installs the module as a package and has no files from a guest build under `extra/`.
+ On a guest that builds its own module, a plain `modprobe` could load the distribution's version.
+
+ @param options - use the same image choice that determined how the guest was prepared
+
+ @returns shell lines checking the expected module before the first pool command
  */
-const STEP10_LOAD_THE_MODULE = loadTheBuiltModuleStep({ label: 'step 10', });
+function worktreeAddModuleStep(options: Options,): readonly string[] {
+  const label = 'step 10';
+  if (options.image !== undefined)
+    return loadTheTemplateModuleStep({ label, release: OPENZFS_RELEASE, },);
+  return loadTheBuiltModuleStep({ label, },);
+}
 
 /** The OpenZFS userspace's library and program paths, as shell assignments. */
 const STEP3_OPENZFS = `LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib PATH=/root/.cargo/bin:${OPENZFS_PREFIX}/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
@@ -1630,7 +1637,7 @@ function step10Pool(options: Options): void {
     'set -eu',
     `export ${STEP10_OPENZFS}`,
     ...removeGuestPool(addPool,),
-    ...STEP10_LOAD_THE_MODULE,
+    ...worktreeAddModuleStep(options,),
     `mkdir --parents ${STEP10_FIXTURE_ROOT}`,
     `chmod 0755 ${STEP10_FIXTURE_ROOT}`,
     `truncate --size 1G ${STEP10_FIXTURE_ROOT}/pool.img`,
@@ -1713,7 +1720,7 @@ function runAddTests({
 async function step10Arms(options: Options): Promise<void> {
   guest({
     options,
-    script: STEP10_LOAD_THE_MODULE.join('\n',),
+    script: worktreeAddModuleStep(options,).join('\n',),
     log: 'step10-module.log',
     timeout: RECORD_TIMEOUT_MS,
   },);
