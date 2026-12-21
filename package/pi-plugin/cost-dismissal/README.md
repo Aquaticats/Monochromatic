@@ -114,6 +114,9 @@ and stands down leaving the log exactly as that writer left it.
 
 ## What the writer reads back
 
+Only a hit that the current writer has not already seen needs a replay.
+An empty event or one containing only known hits still checks the trim under the same lock.
+
 Each process keeps one seen set,
 and reads the shared log's tail into it under the log's lock before each append:
 the last 512 KiB.
