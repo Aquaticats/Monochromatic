@@ -7,8 +7,8 @@
 //!  and a person may add another worktree at the same path meanwhile
 //!  (the README's advice is to remove one by hand and add it again),
 //!  so the record cannot name its worktree by path alone.
-//!  The device and the inode of the registration and of the worktree root are the kernel's answer to "which directory is this",
-//!  and they are the answer this program's own writes never move.
+//!  Check the filesystem, inode and creation time of both directories.
+//!  Writes inside them leave these fields alone.
 //!  The second record names the worktree a landed sweep compared this one's ignored files with,
 //!  which no command of the merge is there to name any more once the sweep has returned.
 //!  Both live inside the registration,
@@ -126,57 +126,77 @@ pub fn removal_named_by(
 }
 
 /// What:
-///  The two directories whose identity says which worktree a record was written for:
-///  the registration beside it,
-///  and the worktree root.
+///  Use the filesystem identity of a mounted ZFS dataset and the device on other filesystems.
 /// Why:
-///  A path names whatever stands there when the service runs,
-///  so the record has to name the worktree itself.
-///  The device and the inode are the kernel's own answer to "which directory is this",
-///  and they are the answer this program's own writes never move:
-///  this program writes inside a registration's own Git directory and inside a worktree while a record waits,
-///  which moves a change time and a modification time but never an inode.
-///  A registration that a person removed and a worktree added again at the same path are two directories,
-///  with two inodes,
-///  however the filesystem may have numbered them before.
+///  The anonymous device number of a ZFS mount changes across reboots.
+///  The filesystem identifier survives, as measured in
+///  `doc/decision/the-filesystem-identity-of-a-zfs-dataset-survives-a-reboot.md`.
+///  A reused inode still needs the registration's birth time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const identity = (target, registration) => `${dev}:${ino(registration)} ${dev}:${ino(target)}`;
+/// const folder = identityOf(openDirectoryWithoutLinks(path))
 /// ```
-/// What:
-///  The device and inode of one path,
-///  or `nothing` when it cannot be read.
-/// Why:
-///  `identity_standing_there` names this answer rather than a closure this crate cannot keep.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function identityOf(path): string { try { const s = statSync(path); return `${s.dev}:${s.ino}`; } catch { return 'nothing'; } }
-/// ```
-fn identity_of(path: &Path) -> String {
+#[cfg(target_os = "linux")]
+fn identity_of(path: &Path) -> Result<String, String> {
+    use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
+    use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::{
+        FilesystemKind,
+        classify_magic,
+    };
+    use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_identity::StagedFolderIdentity;
+    let folder = open_root(path).map_err(|error| {
+        return format!("the directory {} cannot be opened ({error})", path.display());
+    })?;
+    let facts = StagedFolderIdentity::of(&folder).map_err(|error| {
+        return format!("the identity of {} cannot be read ({error:?})", path.display());
+    })?;
+    let mount = rustix::fs::fstatfs(&folder).map_err(|error| {
+        return format!("the filesystem of {} cannot be read ({error})", path.display());
+    })?;
+    let filesystem = if classify_magic(mount.f_type as u64) == FilesystemKind::Zfs {
+        let Some(dataset) = facts.filesystem_id else {
+            return Err(format!("the ZFS dataset of {} has no readable identity", path.display()));
+        };
+        format!("zfs-fsid_{dataset}")
+    } else {
+        facts.device.to_string()
+    };
+    let Some((seconds, nanos)) = facts.birth else {
+        return Err(format!("the creation time of {} cannot be read, so its identity cannot be proven", path.display()));
+    };
+    return Ok(format!("{filesystem}:{}:{seconds}:{nanos}", facts.inode));
+}
+
+/// A system without Linux mount descriptors uses the directory's own
+/// device and inode. A missing directory is never a matching identity.
+#[cfg(not(target_os = "linux"))]
+fn identity_of(path: &Path) -> Result<String, String> {
     use std::os::unix::fs::MetadataExt as _;
-    return match std::fs::metadata(path) {
-        Ok(found) => format!("{}:{}", found.dev(), found.ino()),
-        Err(_unreadable) => String::from("nothing"),
+    return match std::fs::symlink_metadata(path) {
+        Ok(found) if found.is_dir() => Ok(format!("{}:{}", found.dev(), found.ino())),
+        Ok(_) => Err(format!("{} is not a directory", path.display())),
+        Err(error) => Err(format!("{} cannot be identified ({error})", path.display())),
     };
 }
 
 /// What:
-///  The device and inode of the target and registration folders,
-///  spaced.
+///  The two directory identities of the registration and the worktree root.
 /// Why:
-///  A record compares the pair before it destroys anything.
+///  A removal must check both again after waiting for the service.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const identity = (target, registration) => `${identityOf(registration)} ${identityOf(target)}`;
+/// const identity = identityOf(registration) + ' ' + identityOf(target)
 /// ```
+/// # Errors
+///
+/// The reason either directory cannot be identified.
 pub(crate) fn identity_standing_there(
     target: &Path,
     registration: &Path,
-) -> String {
-    return format!("{} {}", identity_of(registration), identity_of(target));
+) -> Result<String, String> {
+    return Ok(format!("{} {}", identity_of(registration)?, identity_of(target)?));
 }
 
 /// What:
@@ -208,7 +228,7 @@ pub(crate) fn record_what_the_service_compares(
     write_beside_the_registration(
         registration,
         IDENTITY_RECORD_NAME,
-        format!("{}\n", identity_standing_there(target, registration)).as_bytes(),
+        format!("{}\n", identity_standing_there(target, registration)?).as_bytes(),
     )?;
     if let Some(source) = compared_with {
         write_beside_the_registration(
@@ -388,7 +408,10 @@ pub(crate) fn why_this_is_another_worktree(
     registration: &Path,
 ) -> Option<String> {
     if let Some(recorded) = identity_recorded(registration) {
-        let standing: String = identity_standing_there(target, registration);
+        let standing = match identity_standing_there(target, registration) {
+            Ok(standing) => standing,
+            Err(reason) => return Some(reason),
+        };
         if standing != recorded {
             return Some(format!(
                 "the worktree the record was written for is gone, and another one stands at {} now; it was left exactly as it is",

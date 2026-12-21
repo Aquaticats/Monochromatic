@@ -2390,7 +2390,7 @@ fn a_removal_a_kill_cut_short_is_finished_by_the_next_attempt() {
     crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_begun_record::record_begun(
         linked.common.as_path(),
         item.id().as_str(),
-        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(linked.worktree.as_path(), admin.as_path()).as_str(),
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(linked.worktree.as_path(), admin.as_path()).expect("the removal identity").as_str(),
     );
     std::fs::remove_file(linked.worktree.join("tracked.txt").as_path())
         .expect("a tracked file Git's own removal deleted before the kill");
@@ -2427,7 +2427,7 @@ fn a_half_deleted_worktree_holding_a_persons_file_is_kept_and_said() {
     crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_begun_record::record_begun(
         linked.common.as_path(),
         item.id().as_str(),
-        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(linked.worktree.as_path(), admin.as_path()).as_str(),
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(linked.worktree.as_path(), admin.as_path()).expect("the removal identity").as_str(),
     );
     std::fs::remove_file(linked.worktree.join("tracked.txt").as_path())
         .expect("a tracked file Git's own removal deleted before the kill");

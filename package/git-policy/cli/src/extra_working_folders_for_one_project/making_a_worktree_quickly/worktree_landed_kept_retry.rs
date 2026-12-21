@@ -213,7 +213,7 @@ pub(crate) struct RememberedKept {
     pub(crate) worktree: PathBuf,
     /// The administrative directory beside it.
     pub(crate) registration: PathBuf,
-    /// The device and inode of the registration and of the worktree root,
+    /// The filesystem, inode and available birth time of each directory,
     /// as `identity_standing_there` wrote them.
     pub(crate) identity: String,
     /// The branch the worktree had checked out when it was kept.
@@ -514,7 +514,7 @@ pub(crate) fn check_queued_landing(
     let standing = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(
         target,
         registration,
-    );
+    )?;
     if record.worktree != target
         || record.registration != registration
         || record.identity != standing

@@ -170,7 +170,7 @@ fn the_identity_of_the_two_directories_is_recorded_with_the_comparison() {
         Some(identity_standing_there(
             where_the_records_stand.worktree.as_path(),
             where_the_records_stand.registration.as_path()
-        )),
+        ).expect("both directories are present")),
         "the identity names the registration and the worktree root the record is about"
     );
 }

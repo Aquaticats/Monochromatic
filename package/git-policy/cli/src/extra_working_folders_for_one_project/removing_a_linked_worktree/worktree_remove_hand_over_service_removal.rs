@@ -241,10 +241,8 @@ pub(crate) fn remove_the_worktree_of(
         why_this_is_another_worktree(item, target.as_path(), registration.admin.as_path())
     {
         debug(TAG, format!("{why}").as_str());
-        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::forget_kept(
-            item.git_dir.as_path(),
-            target.as_path(),
-        );
+        // A read failure can be temporary. Only a sweep that can prove
+        // the registration changed may retire its retry.
         return Verdict::Skipped(why);
     }
     let branch: String = match crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::branch_of_registration(

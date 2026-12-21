@@ -367,10 +367,21 @@ fn sweep_selected(
             });
             continue;
         }
+        let identity = match identity_standing_there(&one.worktree, &one.admin) {
+            Ok(identity) => identity,
+            Err(why) => {
+                sweep.kept.push(KeptWorktree {
+                    worktree: one.worktree.clone(),
+                    branch,
+                    why,
+                });
+                continue;
+            }
+        };
         let candidate = RememberedKept {
             worktree: one.worktree.clone(),
             registration: one.admin.clone(),
-            identity: identity_standing_there(one.worktree.as_path(), one.admin.as_path()),
+            identity,
             branch: branch.clone(),
             destination: sweep_destination.clone(),
             tip: tip.to_owned(),
@@ -591,10 +602,20 @@ fn retry_remembered(
             });
             continue;
         }
-        let standing: String = identity_standing_there(one.worktree.as_path(), one.admin.as_path());
+        let standing = match identity_standing_there(&one.worktree, &one.admin) {
+            Ok(standing) => standing,
+            Err(why) => {
+                sweep.kept.push(KeptWorktree {
+                    worktree: one.worktree.clone(),
+                    branch: remembered.branch.clone(),
+                    why,
+                });
+                continue;
+            }
+        };
         if standing != remembered.identity {
             let why: String = format!(
-                "the worktree {} changed its device and inode identity since a sweep kept it (was {}, now {}), so it is not the worktree the record was written for and it was left exactly as it is",
+                "the worktree {} changed its directory identity since a sweep kept it (was {}, now {}), so it is not the worktree the record was written for and it was left exactly as it is",
                 one.worktree.display(),
                 remembered.identity,
                 standing

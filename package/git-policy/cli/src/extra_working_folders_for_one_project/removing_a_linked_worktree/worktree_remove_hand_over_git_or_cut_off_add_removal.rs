@@ -103,7 +103,12 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
         branch,
         kept_said,
     } = work;
-    let identity: String = identity_standing_there(target, registration.admin.as_path());
+    let identity = match identity_standing_there(target, registration.admin.as_path()) {
+        Ok(identity) => identity,
+        Err(reason) => {
+            return keep_the_worktree(item, target, Some(&registration.admin), &reason, kept_said);
+        }
+    };
     let begun: Option<String> = begun_identity(item.git_dir.as_path(), item.id().as_str());
     record_begun(
         item.git_dir.as_path(),
