@@ -462,6 +462,10 @@ export async function startOneBatchInTurn({
    When the wait for room gives up.
    */
   const waitDeadline = now() + waitDeadlineMilliseconds;
+  /**
+   Reuse the count that admitted the batch. A second read could take us past the deadline.
+   */
+  const lines: string[] = [];
   /* oxlint-disable eslint/no-await-in-loop -- the wait is the point: a worktree add in flight or a full machine is waited for,
      not asked about twice at once. See doc/lint/sequential-awaits.md. */
   for (;;) {
@@ -473,13 +477,6 @@ export async function startOneBatchInTurn({
      How many rounds are going at this look.
      */
     const going = await roundsGoing();
-    if (mayStartNow({
-      adds,
-      roundsGoing: going,
-      room,
-    },)) {
-      break;
-    }
     /**
      How much of the wait deadline is left.
      */
@@ -499,20 +496,24 @@ export async function startOneBatchInTurn({
         failed: [],
       };
     }
+    if (mayStartNow({
+      adds,
+      roundsGoing: going,
+      room,
+    },)) {
+      lines.push(startingLineOf({
+        batch,
+        rounds: rounds.length,
+        roundsGoing: going,
+      },),);
+      break;
+    }
     await wait(Math.min(
       periodMilliseconds,
       left,
     ),);
   }
   /* oxlint-enable eslint/no-await-in-loop */
-  /**
-   The lines this batch's start prints, in the order they happened.
-   */
-  const lines: string[] = [startingLineOf({
-    batch,
-    rounds: rounds.length,
-    roundsGoing: await roundsGoing(),
-  },),];
   /**
    The status the command that starts the batch's unit ended with.
    */
