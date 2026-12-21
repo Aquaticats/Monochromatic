@@ -278,9 +278,8 @@ export type FixedImageSpec = LinuxImageSpec | WindowsImageSpec;
 //region Virtio-win shared resource
 
 /**
- Stable download URL for the latest virtio-win ISO from the Fedora project.
- Contains VirtIO storage/network drivers and the QEMU guest agent installer
- for Windows guests. Redirects to the latest versioned filename on download.
+ Versioned Fedora archive containing Windows storage and network drivers and the guest agent.
+ The exact release matches {@link VIRTIO_WIN_DIGEST} and the serial drivers used by ReactOS.
  */
 export const VIRTIO_WIN_URL =
   'https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.302-1/virtio-win-0.1.302.iso';
