@@ -262,6 +262,17 @@ await describe({
           },
         },),
         it({
+          name: 'dismisses the file details dialog before continuing to the next view',
+          fn: async () => {
+            const steps = twoPaneSteps();
+            const shot = steps.findIndex(function isDetails(step,) {
+              return step.does === 'shot' && step.view === 'details';
+            },);
+            expect(shot,).toBeGreaterThanOrEqual(0,);
+            expect(steps[shot + 1],).toEqual({ does: 'tap', key: 'escape', },);
+          },
+        },),
+        it({
           name: 'shows the two-pane library, expanded text controls and a wrapped heading',
           fn: async () => {
             const shots = twoPaneSteps()

@@ -31,7 +31,7 @@ import {
   mainDeviceSteps,
   playerAndSearchSteps,
 } from './steps-views.ts';
-import { ANDROID_VIEWS, PLAY_TRACK_QUERY, } from './steps.ts';
+import { ANDROID_VIEWS, PLAY_TRACK_QUERY, text, } from './steps.ts';
 
 /**
  The setups the table shoots, which is every setup the gallery declares.
@@ -339,6 +339,17 @@ await describe({
             expect(emptySteps().some(function isAllow(step,): boolean {
               return (step.does === 'waitFor') && (step.label.value === 'Allow access');
             },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'dismisses the file details dialog before continuing to the next view',
+          fn: async () => {
+            const steps = mainDeviceSteps();
+            const shot = steps.findIndex(function isDetails(step,) {
+              return step.does === 'shot' && step.view === 'details';
+            },);
+            expect(shot,).toBeGreaterThanOrEqual(0,);
+            expect(steps[shot + 1],).toEqual({ does: 'tap', label: text('Close',), },);
           },
         },),
         it({
