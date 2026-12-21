@@ -26,6 +26,7 @@ import {
   VIRSH_COMMAND_ENV,
 } from './libvirt-tools.ts';
 import { libvirtEnv, } from './session-daemon-fallback.ts';
+import { pinGuestListener, } from './session-daemon-placement.ts';
 import { ensureSessionDaemon, } from './session-daemon.ts';
 import {
   CommandFailedError,
@@ -122,13 +123,17 @@ async function runVirsh({
    Executable and the arguments that precede virsh's own.
    */
   const [command, ...leading] = tool.argv;
+  // Keep the check inside the retry boundary. A new daemon may answer on the next attempt.
+  await using listener = ((args[0] === 'define') || (args[0] === 'start') || (args[0] === 'create'))
+    ? await pinGuestListener()
+    : undefined;
   /**
    What was actually run, which a message quoting the answer names.
    */
   const invoked = [
     ...leading,
     '--connect',
-    LIBVIRT_URI,
+    listener?.uri ?? LIBVIRT_URI,
     ...args,
   ];
   try {
@@ -139,7 +144,10 @@ async function runVirsh({
       args: invoked,
       command,
       deadlineMs,
-      env: libvirtEnv(),
+      env: listener === undefined ? libvirtEnv() : {
+        LC_ALL: 'C',
+        LIBVIRT_AUTOSTART: '0',
+      },
       notFoundRemedy: toolNotFoundRemedy({
         command: tool,
         tool: 'virsh',
