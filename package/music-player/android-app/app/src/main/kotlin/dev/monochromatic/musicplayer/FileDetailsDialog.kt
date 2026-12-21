@@ -247,7 +247,7 @@ import kotlinx.coroutines.withContext
  * ```
  */
 @Composable
-internal fun fileDetailsDialog(track: Track, measure: TrackMeasure?, onDismiss: () -> Unit) {
+internal fun FileDetailsDialog(track: Track, measure: TrackMeasure?, onDismiss: () -> Unit) {
     /** Context holding the existing library grant. */
     val context = LocalContext.current
     /** File facts for this row only, initially pending even if a different row just finished loading. */

@@ -1911,7 +1911,7 @@ fun playerHost(
                         }
                         // Key the live measure by the inspected URI even after playback advances.
                         detailsTrack?.let { track ->
-                            fileDetailsDialog(
+                            FileDetailsDialog(
                                 track = track,
                                 measure = state.measures[track.uri],
                                 onDismiss = { detailsTrack = null },

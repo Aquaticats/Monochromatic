@@ -47,6 +47,14 @@ import android.media.MediaFormat
 // ```
 import dev.monochromatic.musicplayer.core.TrackFileInfo
 import android.net.Uri
+// What: toUri comes from androidx.core.net.
+// Why: Convert library URI strings using the same Android extension as the track measurement reader.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { toUri } from "androidx/core/net";
+// ```
+import androidx.core.net.toUri
 import android.provider.DocumentsContract
 import android.util.Log
 import dev.monochromatic.musicplayer.core.PlaybackMode
@@ -171,7 +179,7 @@ internal fun showInFileManager(context: Context, track: Track) {
         trackActionFailure(TrackActionFailure.FILE_MANAGER_NO_FOLDER)
     }
     /** URI of the track document under its granted tree. */
-    val documentUri: Uri = Uri.parse(track.uri)
+    val documentUri: Uri = track.uri.toUri()
     /** Tree URI of the grant that lists the track, built from the document's tree identifier. */
     val treeUri: Uri = try {
         DocumentsContract.buildTreeDocumentUri(TRASH_SAF_AUTHORITY, DocumentsContract.getTreeDocumentId(documentUri))
@@ -254,7 +262,7 @@ internal fun trackFileSizeBytes(context: Context, track: Track): Long? {
     }
     try {
         context.contentResolver.query(
-            Uri.parse(track.uri),
+            track.uri.toUri(),
             arrayOf(android.provider.OpenableColumns.SIZE),
             null,
             null,
@@ -290,7 +298,7 @@ internal fun readTrackFileInfo(context: Context, track: Track): TrackFileInfo {
         if (track.uri.startsWith("/")) {
             extractor.setDataSource(track.uri)
         } else {
-            extractor.setDataSource(context, Uri.parse(track.uri), null)
+            extractor.setDataSource(context, track.uri.toUri(), null)
         }
         // A container can also carry a video stream. Only audio fields belong here.
         for (index in 0 until extractor.trackCount) {
