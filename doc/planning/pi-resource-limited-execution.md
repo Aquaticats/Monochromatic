@@ -14,6 +14,40 @@ Authored 2026-08-29.
 Tracking issue:
 [#470](https://github.com/Aquaticat/Monochromatic/issues/470).
 
+## The shell entry on 2026-12-21T17:24:25-05:00
+
+Codex checked the confirmed design against the installed Pi and a report by Pi.
+The [assignment](../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md)
+includes the older issue.
+The scope of the installation now needs a decision about one additional link.
+
+Pi 1.10.0 prepends its own bin directory for commands it launches.
+A terminal starting Pi does something different.
+Fish puts `~/.local/bin` on the path and the [generated path](../../file-enforcer.config.jsonc)
+appends checkout commands.
+Both possible links were absent.
+In a disposable home,
+`fish --no-config` with that path order and only `~/.pi/agent/bin/pi`
+found the checkout's `package/agent-harness-shared/truncate/node_modules/.bin/pi`.
+Adding a link in `~/.local/bin` to the agent bin entry selected the local link.
+The fixture used a harmless executable in place of the launcher.
+This checked command lookup alone.
+
+Codex ranks a second owned link first.
+It covers the normal terminal entry and the in-session path without editing shell startup.
+It takes precedence over the checkout's shims and must be included in the rollback.
+Keeping only the confirmed link leaves ordinary terminal launches outside the session limits.
+Using the full launcher path still opts in.
+Changing shell startup would give each shell its own configuration to maintain.
+The [hand-started plugin refresh](a-pi-session-started-by-hand-loads-the-merged-plugins.md)
+continues to own refresh.
+The [driver](../../package/pi-shared/subagent-driver/README.md)
+continues to size its own runs separately.
+
+The package will use Pants targets and the current package naming convention.
+The historical commands in this plan describe the tooling at the time of the decision.
+No acceptance of the additional link is recorded here.
+
 ## Goal
 
 Run Pi and every subprocess it starts under fixed Linux resource controls.
