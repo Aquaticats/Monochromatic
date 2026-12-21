@@ -249,6 +249,34 @@ await describe({
           },
         },),
         it({
+          name: 'binds a start --attach service to the owning unit without a stop removal, so a copy from the stopped container still works after the attached start exits',
+          fn: async () => {
+            /**
+             What the attached start becomes.
+             */
+            const handOver = handOverOf(requestOf({ words: ['start', '--attach', 'own-created',], },),);
+            /**
+             The cleanup command a run service would carry, which a start service must not carry.
+             */
+            const cleanup = containerCleanupCommandLineOf({
+              podman: ACCOUNT_PODMAN,
+              unitName: SERVICE_UNIT,
+            },);
+            expect(handOver.words,).toContain(`--property=BindsTo=${OWN_UNIT}`,);
+            expect(handOver.words,).toContain(`--property=After=${OWN_UNIT}`,);
+            expect(handOver.words,).not.toContain(`--property=ExecStop=${cleanup}`,);
+            expect(handOver.words,).not.toContain(`--property=ExecStopPost=${cleanup}`,);
+            expect(podmanWordsOf({ words: handOver.words, },),).toStrictEqual([
+              ACCOUNT_PODMAN,
+              'start',
+              '--attach',
+              'own-created',
+            ],);
+            expect(handOver.waits,).toBe(true,);
+            expect(handOver.containerName,).toBe('',);
+          },
+        },),
+        it({
           name: 'does not treat a non-run command that carries -d as a detached container',
           fn: async () => {
             /**
