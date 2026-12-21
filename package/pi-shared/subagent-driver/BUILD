@@ -441,13 +441,15 @@ adhoc_tool(
 
 # task //package/pi-shared/subagent-driver:check-a-start-after-a-merge-to-the-drivers-source
 # Workspace: runs host programs or toolchains from the workspace
+# Use the caller's Git wrapper through PATH. Fingerprinting //:git with no PATH
+# skips the wrapper and puts a plain Git shim before it, so the launcher refuses.
 adhoc_tool(
     name="check-a-start-after-a-merge-to-the-drivers-source",
     runnable="//:node",
     args=["src/check-a-start-after-a-merge-to-the-drivers-source.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    runnable_dependencies=["//:bash", "//:gh", "//:git", "//:pi", "//:ps", "//:sh", "//:systemctl", "//:systemd-run", "//:unshare"],
+    runnable_dependencies=["//:bash", "//:gh", "//:pi", "//:ps", "//:sh", "//:systemctl", "//:systemd-run", "//:unshare"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
