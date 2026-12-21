@@ -31,7 +31,9 @@ pub(super) fn compatible<'a>(
     platform: &str,
 ) -> Option<Variant<'a>> {
     let Some((stem, version)) = name.rsplit_once("-glibc").filter(|(_, version)| {
-        !is_macos(platform) && !is_musl(platform) && version.starts_with(|c: char| c.is_ascii_digit())
+        return !is_macos(platform)
+            && !is_musl(platform)
+            && version.starts_with(|c: char| return c.is_ascii_digit());
     }) else {
         return Some(Variant {
             archive: Cow::Borrowed(name),
@@ -41,7 +43,7 @@ pub(super) fn compatible<'a>(
     let (major, tail) = version.split_once('.')?;
     let (minor, extension) = tail.split_once('.').unwrap_or((tail, ""));
     let requirement: Version = (major.parse().ok()?, minor.parse().ok()?);
-    if requirement > SUPPORTED_GLIBC || extension.starts_with(|c: char| c.is_ascii_digit()) {
+    if requirement > SUPPORTED_GLIBC || extension.starts_with(|c: char| return c.is_ascii_digit()) {
         return None;
     }
     let archive = if extension.is_empty() {
@@ -62,15 +64,15 @@ pub(super) fn prefer_compatible<T>(choices: &mut Vec<(Variant<'_>, T)>) {
     };
     if choices
         .iter()
-        .any(|(variant, _)| variant.archive != first.archive)
+        .any(|(variant, _)| return variant.archive != first.archive)
     {
         return;
     }
     if let Some(highest) = choices
         .iter()
-        .filter_map(|(variant, _)| variant.requirement)
+        .filter_map(|(variant, _)| return variant.requirement)
         .max()
     {
-        choices.retain(|(variant, _)| variant.requirement == Some(highest));
+        choices.retain(|(variant, _)| return variant.requirement == Some(highest));
     }
 }

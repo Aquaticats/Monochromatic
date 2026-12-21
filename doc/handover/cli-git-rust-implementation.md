@@ -55,10 +55,6 @@ Codex closed issue 7030.
 
 #### Check delivery and ordinary use
 
-- **Verify the new cargo-binstall archives.**
-  The [repository glibc minimum](../decision/container-base-distro.md#repository-glibc-minimum-decided-at-2026-12-21t121512-0500)
-  allows the glibc 2.36 variant for issue 7147.
-  Check the installed chooser in both scopes and keep the existing targets.
 - **Keep edits during recovery.**
   Issue 7134 landed in `90c2be26eca`.
   A recognized copied index can refresh its cached file statistics without losing proof of staged content.
@@ -85,6 +81,7 @@ Codex closed issue 7030.
   Codex checked the [scheduled passes][cargo-pass] on the installed release.
 
 [first-night]: https://github.com/Aquaticats/Monochromatic/issues/7117#issuecomment-7920149555
+[gnu-archives]: ../../package/chromapm/cli/doc/choosing-linux-archives-for-the-supported-glibc-2026-12-21.md
 [global-node]: ../decision/chromapm-adoption.md#machine-wide-node-selection-verified-at-2026-12-21t120445-0500
 [repairs]: ../../package/git-policy/cli/doc/checks-of-the-installed-merge-and-worktree-repairs-2026-12-21.md
 [holders]: ../../package/git-policy/cli/doc/why-git-test-services-held-merged-zfs-worktrees-2026-12-20.md
@@ -242,8 +239,11 @@ Codex closed issue 7030.
   A brief-writing command that lives in the repository is the lasting home:
   `package/pi-shared/subagent-driver` has `write-a-prompt-and-its-batch-entry-from-a-frame`.
 - **chromapm:**
-  `0.3.0-alpha.11` is released,
-  locked (`708e1bda43e`) and installed:
+  The [installed chooser][gnu-archives] uses the repository's glibc 2.39 baseline.
+  Both scopes resolved `cargo-binstall 1.31.0` with `chromapm 0.3.0-alpha.12`.
+  The shell's independent Cargo installation remains unchanged.
+  Issue 7147 is closed.
+  Since `0.3.0-alpha.11` (`708e1bda43e`),
   only the chromapm cache folders are read or written,
   the checkout's old `.cache/toolchain-*` entries are deleted,
   and issue 7025 is closed.

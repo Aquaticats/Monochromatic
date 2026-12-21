@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Checks how the active `gcloud` configuration is chosen:
 //! `CLOUDSDK_ACTIVE_CONFIG_NAME`,

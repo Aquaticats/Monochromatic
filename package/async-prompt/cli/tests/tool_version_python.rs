@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Tests what the Python version reader returns against Starship 1.28.0's rules:
 //! the `python`, `python3` and `python2` fallback order,

@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Tests what the Rust version reader returns against Starship 1.28.0's rules:
 //! a direct compiler's verbose report,

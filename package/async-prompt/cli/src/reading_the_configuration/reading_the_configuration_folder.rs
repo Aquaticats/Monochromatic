@@ -41,37 +41,21 @@ use std::env;
 /// ```
 use std::fs;
 
-/// Import the bytes of a file name.
+/// Import the operating system's borrowed text.
 /// What:
-/// `OsStrExt` is a trait that shows a name from the operating system as the bytes it consists of.
-/// It is under `os::unix` because file names are bytes only there;
-/// on Windows they are 16-bit numbers.
-/// Why:
-/// Files apply in the order of their names,
-/// and comparing bytes gives the same order everywhere.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readdirSync } from 'node:fs';
-/// const names = readdirSync(directory, { encoding: 'buffer' });
-/// ```
-use std::os::unix::ffi::OsStrExt;
-
-/// Import the text that the operating system hands over.
-/// What:
-/// `OsString` holds an environment value exactly as the operating system gives it,
-/// which may not be valid UTF-8.
-/// Its sibling `String` is always valid text,
-/// so turning one into the other can fail.
+/// `OsStr` is a borrowed text slice in the operating system's own encoding,
+/// which need not be valid UTF-8.
+/// Its sibling `OsString` owns its bytes and can be kept;
+/// its sibling `str` is always valid UTF-8 and would refuse some folder names.
 /// Why:
 /// The folder comes from environment variables,
-/// and `config_directory_from` takes them in this form so tests can pass them without touching the environment.
+/// and `config_directory_from` borrows them so tests can pass them without touching the environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in, so there is nothing to import: environment values are strings in TS.
 /// ```
-use std::ffi::OsString;
+use std::ffi::OsStr;
 
 /// Import the path that is only lent.
 /// What:
@@ -195,35 +179,174 @@ use crate::reading_the_configuration::shipped_default::{
 };
 
 /// What:
-/// Works out the configuration folder from the two environment values.
+/// Import the operating system choice and the chooser for this process.
 /// Why:
-/// Tests pass values directly without changing the process environment,
-/// and the real reader only fetches the two values.
+/// The configuration folder follows a Unix rule or a Windows rule,
+/// and the real reader asks which system this binary runs on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function configDirectoryFrom(xdg: string | undefined, home: string | undefined): string
+/// import { OperatingSystem, operatingSystemOfThisProcess } from '../knowing_the_operating_system/operating_system.ts';
+/// ```
+use crate::knowing_the_operating_system::operating_system::{
+    OperatingSystem,
+    operating_system_of_this_process,
+};
+
+/// What:
+/// Import the path check and folder joiner for each operating system.
+/// Why:
+/// On Windows an XDG variable counts only when absolute,
+/// and the folder path is spelled with backslashes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { folderUnder, pathIsAbsoluteOn } from '../knowing_the_operating_system/paths_on_the_operating_system.ts';
+/// ```
+use crate::knowing_the_operating_system::paths_on_the_operating_system::{
+    folder_under,
+    path_is_absolute_on,
+};
+
+/// What:
+/// The folder every program of this repository keeps its files under.
+/// Why:
+/// Both the Unix and Windows rules add this one folder name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CONFIGURATION_FOLDER_OWNER = 'monochromatic-dev';
+/// ```
+const CONFIGURATION_FOLDER_OWNER: &str = "monochromatic-dev";
+
+/// What:
+/// The folder this program's configuration files live in.
+/// Why:
+/// Both the Unix and Windows rules end with this one folder name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CONFIGURATION_FOLDER_NAME = 'async-prompt';
+/// ```
+const CONFIGURATION_FOLDER_NAME: &str = "async-prompt";
+
+/// What:
+/// Works out the configuration folder from the operating system and the environment values.
+/// Why:
+/// Tests pass values directly without changing the process environment,
+/// and the real reader only fetches the values for its own system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function configDirectoryFrom(
+///   operatingSystem: OperatingSystem,
+///   xdgConfigHome: string | undefined,
+///   home: string | undefined,
+///   appdata: string | undefined,
+/// ): string
 /// ```
 pub fn config_directory_from(
-    xdg_config_home: Option<OsString>,
-    home: Option<OsString>,
+    operating_system: OperatingSystem,
+    xdg_config_home: Option<&OsStr>,
+    home: Option<&OsStr>,
+    appdata: Option<&OsStr>,
 ) -> Result<PathBuf, String> {
     // What:
-    // `if let Some(xdg) && !xdg.is_empty()` runs only for a set and non-empty variable.
+    // `if operating_system == OperatingSystem::Windows` picks the Windows folder rule.
     // Why:
-    // The standard for these folders says that an empty variable counts as not set.
+    // Windows reads `APPDATA` and only an absolute XDG variable,
+    // while Unix keeps its existing rule.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (xdg !== undefined && xdg !== '') { /* ... */ }
+    // if (operatingSystem === 'windows') { /* ... */ }
+    // ```
+    if operating_system == OperatingSystem::Windows {
+        // What:
+        // `if let Some(xdg) = xdg_config_home && !xdg.is_empty() && path_is_absolute_on(operating_system, xdg)`
+        // runs only for a set, non-empty and absolute XDG variable;
+        // `&&` joins the conditions and skips the rest after a false one.
+        // Why:
+        // The owner chose Windows folders by default,
+        // with a set absolute XDG variable winning there as on Linux.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (xdgConfigHome !== undefined && xdgConfigHome !== '' && pathIsAbsoluteOn('windows', xdgConfigHome)) { /* ... */ }
+        // ```
+        if let Some(xdg) = xdg_config_home
+            && !xdg.is_empty()
+            && path_is_absolute_on(operating_system, xdg)
+        {
+            // What:
+            // `folder_under(...)` builds the folder path with Windows backslashes,
+            // `&[CONFIGURATION_FOLDER_OWNER, CONFIGURATION_FOLDER_NAME]` borrows the two folder names as a list,
+            // and `Ok(...)` wraps the path as the success case of `Result`.
+            // Why:
+            // A set absolute XDG folder is the only folder to read.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return ok(folderUnder('windows', xdgConfigHome, [CONFIGURATION_FOLDER_OWNER, CONFIGURATION_FOLDER_NAME]));
+            // ```
+            return Ok(folder_under(
+                operating_system,
+                xdg,
+                &[CONFIGURATION_FOLDER_OWNER, CONFIGURATION_FOLDER_NAME],
+            ));
+        }
+        // What:
+        // `if let Some(appdata_folder) = appdata && !appdata_folder.is_empty()` runs only for a set and non-empty `APPDATA`.
+        // Why:
+        // Windows keeps a person's roaming option files under `%APPDATA%`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (appdata !== undefined && appdata !== '') { /* ... */ }
+        // ```
+        if let Some(appdata_folder) = appdata
+            && !appdata_folder.is_empty()
+        {
+            // `folder_under(...)` builds `<APPDATA>\monochromatic-dev\async-prompt`.
+            return Ok(folder_under(
+                operating_system,
+                appdata_folder,
+                &[CONFIGURATION_FOLDER_OWNER, CONFIGURATION_FOLDER_NAME],
+            ));
+        }
+        // What:
+        // `return Err(String::from("..."))` builds the failure case of `Result` with an owned message.
+        // `String` owns its text; its sibling `&str` would borrow a literal that must be returned owned.
+        // Why:
+        // With no usable variable there is no folder to read,
+        // so the hook leaves its plain prompt.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error('APPDATA is not set and XDG_CONFIG_HOME is not set to an absolute path');
+        // ```
+        return Err(String::from(
+            "APPDATA is not set and XDG_CONFIG_HOME is not set to an absolute path",
+        ));
+    }
+    // What:
+    // `if let Some(xdg) = xdg_config_home && !xdg.is_empty()` runs only for a set and non-empty variable.
+    // Why:
+    // Unix keeps its existing rule: any non-empty XDG variable wins, even a relative one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (xdgConfigHome !== undefined && xdgConfigHome !== '') { /* ... */ }
     // ```
     if let Some(xdg) = xdg_config_home
         && !xdg.is_empty()
     {
-        // `join` adds one folder at a time and puts the slash in.
-        return Ok(PathBuf::from(xdg)
-            .join("monochromatic-dev")
-            .join("async-prompt"));
+        // `folder_under(...)` adds the two folder names to the given base.
+        return Ok(folder_under(
+            operating_system,
+            xdg,
+            &[CONFIGURATION_FOLDER_OWNER, CONFIGURATION_FOLDER_NAME],
+        ));
     }
     // What:
     // `let ... else` takes the home value out or returns the missing-variable error.
@@ -240,16 +363,22 @@ pub fn config_directory_from(
             "HOME is not set and XDG_CONFIG_HOME is not set",
         ));
     };
-    return Ok(PathBuf::from(home_folder)
-        .join(".config")
-        .join("monochromatic-dev")
-        .join("async-prompt"));
+    // `folder_under(...)` builds `<HOME>/.config/monochromatic-dev/async-prompt`.
+    return Ok(folder_under(
+        operating_system,
+        home_folder,
+        &[
+            ".config",
+            CONFIGURATION_FOLDER_OWNER,
+            CONFIGURATION_FOLDER_NAME,
+        ],
+    ));
 }
 
 /// What:
 /// The configuration folder path for the current user.
 /// Why:
-/// Config files come only from the person's own config folder.
+/// Config files come only from the person's own folder for the system they run on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -257,15 +386,27 @@ pub fn config_directory_from(
 /// ```
 pub fn config_directory() -> Result<PathBuf, String> {
     // What:
-    // `env::var_os` reads one variable as an `Option<OsString>`.
+    // `env::var_os` reads one variable as an `Option<OsString>`,
+    // `.as_deref()` borrows the text out of that `Option` as `Option<&OsStr>`,
+    // and `operating_system_of_this_process()` names the system this binary runs on.
     // Why:
-    // The folder depends on `XDG_CONFIG_HOME` and `HOME`.
+    // The folder depends on the system plus `XDG_CONFIG_HOME`, `HOME` and `APPDATA`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return configDirectoryFrom(process.env.XDG_CONFIG_HOME, process.env.HOME);
+    // return configDirectoryFrom(
+    //   operatingSystemOfThisProcess(),
+    //   process.env.XDG_CONFIG_HOME,
+    //   process.env.HOME,
+    //   process.env.APPDATA,
+    // );
     // ```
-    return config_directory_from(env::var_os("XDG_CONFIG_HOME"), env::var_os("HOME"));
+    return config_directory_from(
+        operating_system_of_this_process(),
+        env::var_os("XDG_CONFIG_HOME").as_deref(),
+        env::var_os("HOME").as_deref(),
+        env::var_os("APPDATA").as_deref(),
+    );
 }
 
 /// What:
@@ -312,7 +453,9 @@ pub fn list_configuration_files(directory: &Path) -> Result<Vec<PathBuf>, String
                 directory.display()
             );
         })?;
-        let name_bytes: Vec<u8> = entry.file_name().as_bytes().to_vec();
+        // `as_encoded_bytes` lends each file name's platform encoding bytes without copying them;
+        // `.to_vec()` copies them into the list's owned `Vec<u8>`.
+        let name_bytes: Vec<u8> = entry.file_name().as_encoded_bytes().to_vec();
         // Files that start with a dot are hidden,
         // and some editors keep such a copy while a file is open.
         if name_bytes.first() == Some(&b'.') || !name_bytes.ends_with(b".jsonc") {

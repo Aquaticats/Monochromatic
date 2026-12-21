@@ -38,6 +38,7 @@ use std::fs;
 /// ```ts
 /// // Node's statSync gives `dev` on Stats directly.
 /// ```
+#[cfg(unix)]
 use std::os::unix::fs::MetadataExt;
 
 /// Import the path types and the path component enum.
@@ -326,8 +327,25 @@ fn device_id_of(path: &Path) -> Option<u64> {
     // if (metadata === undefined) return undefined;
     // ```
     let metadata: fs::Metadata = fs::metadata(path).ok()?;
-    // `.dev()` reads the file-system device number.
+    // What:
+    // On Unix `.dev()` reads the file-system device number;
+    // on Windows every readable folder counts as one device so the scan keeps going.
+    // Why:
+    // Starship's ancestor scan stops at a new device number on Unix,
+    // while Windows has no Unix device number on `Metadata`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const device = process.platform === 'win32' ? 0 : metadata.dev;
+    // ```
+    #[cfg(unix)]
     let device: u64 = metadata.dev();
+    #[cfg(not(unix))]
+    let device: u64 = {
+        // `metadata` already proved the path exists; Windows treats every folder as one device.
+        let _present = metadata;
+        0
+    };
     // `Some(device)` wraps the number as the answer.
     return Some(device);
 }

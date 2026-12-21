@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Checks the configuration-folder rule of `gcloud`:
 //! `CLOUDSDK_CONFIG`,

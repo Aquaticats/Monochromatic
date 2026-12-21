@@ -63,7 +63,27 @@ use std::ffi::OsString;
 /// // Node has no descriptor value type in its standard library;
 /// // a child is named by its ChildProcess object instead.
 /// ```
+#[cfg(unix)]
 use std::os::fd::OwnedFd;
+
+/// Import the Windows process handle type and conversions.
+/// What:
+/// `OwnedHandle` is a Windows kernel handle that closes itself when dropped;
+/// `AsRawHandle` and `FromRawHandle` lend and take its raw handle value.
+/// Why:
+/// A process handle names the child so ending it cannot reach a reused process number,
+/// and owning it closes the handle when the child is forgotten.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node names a child by its ChildProcess object.
+/// ```
+#[cfg(windows)]
+use std::os::windows::io::{
+    AsRawHandle,
+    FromRawHandle,
+    OwnedHandle,
+};
 
 /// Import the Unix permission bits.
 /// What:
@@ -75,6 +95,7 @@ use std::os::fd::OwnedFd;
 /// ```ts
 /// // Node checks executable permission itself through fs.accessSync(path, fs.constants.X_OK).
 /// ```
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 
 /// Import the Unix exit-status signal reader.
@@ -88,6 +109,7 @@ use std::os::unix::fs::PermissionsExt;
 /// ```ts
 /// // Node reports `signal` on the close event beside the exit code.
 /// ```
+#[cfg(unix)]
 use std::os::unix::process::ExitStatusExt;
 
 /// Import the borrowed and owned path types.
@@ -169,6 +191,7 @@ use std::sync::Mutex;
 /// import { kill } from 'node:process';
 /// // Node names a child by its ChildProcess object rather than a process descriptor.
 /// ```
+#[cfg(unix)]
 use rustix::process::{
     Pid,
     PidfdFlags,
@@ -176,6 +199,27 @@ use rustix::process::{
     kill_process,
     pidfd_open,
     pidfd_send_signal,
+};
+
+/// Import the Windows process calls.
+/// What:
+/// `OpenProcess` opens a handle to a running process,
+/// `TerminateProcess` ends it through that handle,
+/// and `PROCESS_TERMINATE` requests only the right to end it.
+/// Why:
+/// `end_all` must end each child the runner started on Windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node calls process.kill(pid); a native handle would call TerminateProcess.
+/// ```
+#[cfg(windows)]
+use windows::Win32::Foundation::HANDLE;
+#[cfg(windows)]
+use windows::Win32::System::Threading::{
+    OpenProcess,
+    PROCESS_TERMINATE,
+    TerminateProcess,
 };
 
 /// Import the machine view.
@@ -196,6 +240,7 @@ const PATH_VARIABLE_NAME: &str = "PATH";
 
 /// The permission bits that let someone execute a file.
 /// It is the union of owner, group and other execute bits.
+#[cfg(unix)]
 const EXECUTE_BITS: u32 = 0o111;
 
 /// The integer zero used to start the unique child counter.
@@ -347,11 +392,28 @@ impl CommandRun {
 /// ```ts
 /// type ActiveChild = { pid: number; pidfd: number | undefined };
 /// ```
+#[cfg(unix)]
 struct ActiveChild {
     /// The process number the operating system gave the child at its start.
     pid: Pid,
     /// The process descriptor opened for that child, when opening it succeeded.
     pidfd: Option<OwnedFd>,
+}
+
+/// What:
+/// One running child whose caller may end it on Windows.
+/// Why:
+/// The process handle stays open from the child's start until it finishes,
+/// so `end_all` can terminate exactly the process this runner started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ActiveChild = { processHandle: Handle };
+/// ```
+#[cfg(windows)]
+struct ActiveChild {
+    /// The handle opened for the child with the right to terminate it.
+    process_handle: OwnedHandle,
 }
 
 /// What:
@@ -576,6 +638,17 @@ impl ToolCommands {
         // ```ts
         // const pid = child.pid;
         // ```
+        // What:
+        // On Unix `child.id()` is converted to a `Pid`;
+        // on Windows the child's process handle is opened instead.
+        // Why:
+        // The two platforms name a running child differently for `end_all`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pid = i32TryFrom(child.id);
+        // ```
+        #[cfg(unix)]
         let process_number: Option<Pid> = i32::try_from(child.id()).ok().and_then(Pid::from_raw);
         // What:
         // `pidfd_open` opens a descriptor naming that process,
@@ -587,6 +660,7 @@ impl ToolCommands {
         // ```ts
         // const pidfd = pid === undefined ? undefined : tryPidfdOpen(pid);
         // ```
+        #[cfg(unix)]
         let process_descriptor: Option<OwnedFd> =
             process_number.and_then(|pid| return pidfd_open(pid, PidfdFlags::empty()).ok());
         // What:
@@ -612,6 +686,17 @@ impl ToolCommands {
         //   active.set(childNumber, { pid, pidfd: processDescriptor });
         // }
         // ```
+        // What:
+        // On Unix `if let Some(pid)` records the running child and its optional descriptor;
+        // on Windows `OpenProcess` opens a terminate right for the child and records that handle.
+        // Why:
+        // `end_all` can then find and end this child on either platform.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (pid !== undefined) active.set(childNumber, { pid, pidfd: processDescriptor });
+        // ```
+        #[cfg(unix)]
         if let Some(pid) = process_number {
             active_children.insert(
                 child_number,
@@ -620,6 +705,40 @@ impl ToolCommands {
                     pidfd: process_descriptor,
                 },
             );
+        }
+        #[cfg(windows)]
+        {
+            // What:
+            // `OpenProcess(PROCESS_TERMINATE, false, child.id())` asks for a handle that may terminate the child.
+            // Why:
+            // The `Child` value moves into the wait below, so its own handle cannot be used by `end_all`.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const processHandle = tryOpenProcess(child.id());
+            // ```
+            let opened_process = unsafe { OpenProcess(PROCESS_TERMINATE, false, child.id()) };
+            // `match` wraps a successful handle as an owned handle and skips a failed open.
+            if let Ok(process_handle) = opened_process {
+                // What:
+                // `OwnedHandle::from_raw_handle` takes ownership of the raw Windows handle.
+                // The `unsafe` is required because ownership moves to the value that will close it.
+                // Why:
+                // Dropping the record closes the handle without leaving it to leak.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const owned = new OwnedHandle(processHandle);
+                // ```
+                let owned_process: OwnedHandle =
+                    unsafe { OwnedHandle::from_raw_handle(process_handle.0) };
+                active_children.insert(
+                    child_number,
+                    ActiveChild {
+                        process_handle: owned_process,
+                    },
+                );
+            }
         }
         // What:
         // `drop(active_children)` releases the lock before waiting,
@@ -694,7 +813,21 @@ impl ToolCommands {
         // ```ts
         // if (output.signal !== null) return { kind: 'no-result' };
         // ```
-        if output.status.signal().is_some() {
+        // What:
+        // On Unix `.signal()` reports a signal that ended the child;
+        // on Windows there is no Unix signal to read from the status.
+        // Why:
+        // A child ended by a signal on Unix is an ended child and gives no result.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (process.platform !== 'win32' && output.signal !== null) return { kind: 'no-result' };
+        // ```
+        #[cfg(unix)]
+        let ended_by_signal: bool = output.status.signal().is_some();
+        #[cfg(not(unix))]
+        let ended_by_signal: bool = false;
+        if ended_by_signal {
             return CommandRun::NoResult;
         }
         // What:
@@ -792,6 +925,7 @@ impl ToolCommands {
 ///   } catch {}
 /// }
 /// ```
+#[cfg(unix)]
 fn kill_child(active_child: &ActiveChild) {
     // What:
     // `if let Some(pidfd)` tests for the opened descriptor and borrows it.
@@ -829,6 +963,35 @@ fn kill_child(active_child: &ActiveChild) {
     // try { process.kill(child.pid, 'SIGKILL'); } catch {}
     // ```
     let _ = kill_process(active_child.pid, Signal::KILL);
+}
+
+/// What:
+/// Ends one active child on Windows through its open process handle.
+/// Why:
+/// Terminating through the handle reaches exactly the process this runner started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function killChild(child: ActiveChild): void {
+///   try { terminateProcess(child.processHandle, 1); } catch {}
+/// }
+/// ```
+#[cfg(windows)]
+fn kill_child(active_child: &ActiveChild) {
+    // What:
+    // `HANDLE(...)` wraps the owned handle's raw pointer value for the Win32 call verify.
+    // Why:
+    // `TerminateProcess` takes that raw handle and an exit code.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rawHandle = child.processHandle.raw;
+    // ```
+    let raw_handle: HANDLE =
+        HANDLE(active_child.process_handle.as_raw_handle() as *mut core::ffi::c_void);
+    // `let _ = ...` discards whether the process had already ended.
+    let _terminated: windows::core::Result<()> =
+        unsafe { TerminateProcess(raw_handle, 1) };
 }
 
 /// What:
@@ -978,6 +1141,7 @@ pub(crate) fn find_program_on_path(
 ///   }
 /// }
 /// ```
+#[cfg(unix)]
 fn is_executable_file(path: &Path) -> bool {
     // What:
     // `fs::metadata` follows symbolic links and returns `Result<Metadata, io::Error>`;
@@ -1011,4 +1175,32 @@ fn is_executable_file(path: &Path) -> bool {
     // ```
     let mode: u32 = metadata.permissions().mode();
     return mode & EXECUTE_BITS != 0;
+}
+
+/// What:
+/// Says whether a path is a regular file on Windows.
+/// Why:
+/// Windows has no Unix execute bits, so a regular file named on `PATH` counts as a program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isExecutableFile(path: string): boolean {
+///   try { return statSync(path).isFile(); } catch { return false; }
+/// }
+/// ```
+#[cfg(not(unix))]
+fn is_executable_file(path: &Path) -> bool {
+    // What:
+    // `std::fs::metadata(path)` follows links and returns metadata or an error;
+    // `.map(...)` answers whether it is a regular file, and `.unwrap_or(false)` treats an error as no file.
+    // Why:
+    // A missing folder entry or directory is not a program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return statSync(path).isFile(); } catch { return false; }
+    // ```
+    return std::fs::metadata(path)
+        .map(|metadata| return metadata.is_file())
+        .unwrap_or(false);
 }

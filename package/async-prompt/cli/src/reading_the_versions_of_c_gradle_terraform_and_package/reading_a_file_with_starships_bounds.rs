@@ -25,10 +25,9 @@
 /// ```ts
 /// import { openSync, readSync, statSync } from 'node:fs';
 /// ```
-use std::fs::{
-    self,
-    OpenOptions,
-};
+#[cfg(unix)]
+use std::fs;
+use std::fs::OpenOptions;
 
 /// Import the input/output error type and kind.
 /// What:

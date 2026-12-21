@@ -498,8 +498,8 @@ const WAITING_COMMAND: &str = include_str!("command_that_waits_for_release.sh");
 static NEXT_FOLDER_NUMBER: AtomicU64 = AtomicU64::new(0);
 
 /// What:
-/// `ShellOnScreen` names the shell the screen tests run: bash or zsh,
-/// with fish and PowerShell added later.
+/// `ShellOnScreen` names the shell the screen tests run: bash, zsh or fish,
+/// with PowerShell added later.
 /// `enum` is a closed set of values (siblings: a string name, which accepts any word,
 /// or a trait object, which accepts any shell implementation).
 /// Why:
@@ -507,7 +507,7 @@ static NEXT_FOLDER_NUMBER: AtomicU64 = AtomicU64::new(0);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ShellOnScreen = 'bash' | 'zsh';
+/// type ShellOnScreen = 'bash' | 'zsh' | 'fish';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ShellOnScreen {
@@ -515,6 +515,8 @@ pub enum ShellOnScreen {
     Bash,
     /// The zsh shell.
     Zsh,
+    /// The fish shell.
+    Fish,
 }
 
 impl ShellOnScreen {
@@ -533,6 +535,7 @@ impl ShellOnScreen {
         return match self {
             ShellOnScreen::Bash => "bash",
             ShellOnScreen::Zsh => "zsh",
+            ShellOnScreen::Fish => "fish",
         };
     }
 
@@ -551,6 +554,7 @@ impl ShellOnScreen {
         return match self {
             ShellOnScreen::Bash => "bash",
             ShellOnScreen::Zsh => "zsh",
+            ShellOnScreen::Fish => "fish",
         };
     }
 
@@ -571,6 +575,7 @@ impl ShellOnScreen {
             ShellOnScreen::Bash => &["--norc", "--noprofile", "-i"],
             // `-d` skips global start files and `-i` starts an interactive zsh.
             ShellOnScreen::Zsh => &["-d", "-i"],
+            ShellOnScreen::Fish => &["--interactive"],
         };
     }
 
@@ -594,6 +599,8 @@ impl ShellOnScreen {
             ShellOnScreen::Bash => format!(". {}", quote_path(hook_file)),
             // Zsh sources a file with `.` and receives the quoted path as one word too.
             ShellOnScreen::Zsh => format!(". {}", quote_path(hook_file)),
+            // Fish sources a file with `source` and receives the quoted path as one word.
+            ShellOnScreen::Fish => format!("source {}", quote_path(hook_file)),
         };
     }
 }
@@ -794,6 +801,16 @@ impl ScreenReadingScratch {
             format!("PROMPT='{INITIAL_PROMPT}'\nunsetopt PROMPT_SUBST BANG_HIST\nHISTSIZE=0\nSAVEHIST=0\n"),
         )
         .expect("write fixture zshrc");
+        // The fixture fish config gives fish the plain initial prompt and no greeting or autosuggestions.
+        let fish_config_folder: PathBuf = config_home.join("fish");
+        fs::create_dir_all(&fish_config_folder).expect("make screen reading fish config folder");
+        fs::write(
+            fish_config_folder.join("config.fish"),
+            format!(
+                "set -g fish_greeting ''\nset -g fish_autosuggestion_enabled 0\nset -g fish_history ''\nfunction fish_prompt\n    printf '{INITIAL_PROMPT}'\nend\n"
+            ),
+        )
+        .expect("write screen reading fish config");
         // The child environment starts from this process's variables.
         let mut environment: BTreeMap<OsString, OsString> = std::env::vars_os().collect();
         // Every Git variable is removed so an inherited one cannot point at another repository.
@@ -812,6 +829,14 @@ impl ScreenReadingScratch {
         // Inherited zsh startup and prompt variables must not change zsh's first prompt.
         for zsh_variable in ["ZDOTDIR", "PROMPT", "PROMPT2", "RPROMPT"] {
             environment.remove(&OsString::from(zsh_variable));
+        }
+        // Inherited fish variables must not change fish's greeting, prompt or history.
+        for fish_variable in [
+            "fish_greeting",
+            "fish_history",
+            "fish_prompt_pwd_dir_length",
+        ] {
+            environment.remove(&OsString::from(fish_variable));
         }
         // Inherited Google Cloud variables must not change the account screen tests read.
         for cloud_variable in [
@@ -1243,6 +1268,11 @@ impl ScreenReadingScratch {
         command.args(shell.arguments());
         command.env_clear();
         command.envs(&self.environment);
+        // Fish keeps its data under a disposable folder inside the fixture home.
+        if shell == ShellOnScreen::Fish {
+            let fish_data_home: PathBuf = self.home.join("data");
+            command.env("XDG_DATA_HOME", fish_data_home);
+        }
         command.current_dir(&self.work);
         command.stdin(Stdio::from(slave_in));
         command.stdout(Stdio::from(slave_out));

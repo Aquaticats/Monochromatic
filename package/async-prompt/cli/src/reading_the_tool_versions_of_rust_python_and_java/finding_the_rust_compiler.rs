@@ -42,6 +42,7 @@ use std::fs;
 /// ```ts
 /// // Node's statSync gives `dev` and `ino` on Stats directly.
 /// ```
+#[cfg(unix)]
 use std::os::unix::fs::MetadataExt;
 
 /// Import the borrowed and owned path types.
@@ -213,10 +214,58 @@ fn file_identity(path: &Path) -> Option<FileIdentity> {
     // ```ts
     // return { device: metadata.dev, inode: metadata.ino };
     // ```
+    // What:
+    // On Unix `.dev()` and `.ino()` give the device and inode;
+    // on Windows the canonical path's hash stands in for that pair.
+    // Why:
+    // Both platforms need an identity that matches for a hard link or symbolic link,
+    // and the standard Windows metadata calls for the pair are still unstable.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pair = process.platform === 'win32'
+    //   ? { device: 0, inode: hashPath(realpathSync(path)) }
+    //   : { device: metadata.dev, inode: metadata.ino };
+    // ```
+    #[cfg(unix)]
     return Some(FileIdentity {
         device: metadata.dev(),
         inode: metadata.ino(),
     });
+    #[cfg(windows)]
+    {
+        // `metadata` confirmed the path exists; the canonical path gives the identity next.
+        let _existing = metadata;
+        // What:
+        // `fs::canonicalize(path)` resolves every symbolic link to one real path.
+        // Why:
+        // Two links to one file reach the same canonical path and therefore the same hash.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const realPath = realpathSync(path);
+        // ```
+        let canonical_path: PathBuf = fs::canonicalize(path).ok()?;
+        // What:
+        // `DefaultHasher::new()` builds a hasher for the canonical path.
+        // Why:
+        // The identity struct holds two numbers, and a hash gives one number for a path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const hasher = new Hasher();
+        // ```
+        let mut path_hasher = std::collections::hash_map::DefaultHasher::new();
+        // `Hash::hash` mixes the canonical path into the hasher.
+        std::hash::Hash::hash(&canonical_path, &mut path_hasher);
+        // `Hasher::finish` reads the finished 64-bit hash.
+        let path_hash: u64 = std::hash::Hasher::finish(&path_hasher);
+        // `Some(FileIdentity { ... })` wraps the identity as the present answer.
+        return Some(FileIdentity {
+            device: 0,
+            inode: path_hash,
+        });
+    }
 }
 
 /// What:

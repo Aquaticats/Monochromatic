@@ -39,53 +39,19 @@
 use std::env;
 
 /// What:
-/// Which operating system's rules to follow.
-/// `Unix` covers Linux and macOS;
-/// its sibling `Windows` gets different configuration folders and a different `PATH` separator.
-/// `Clone`,
-/// `Copy`,
-/// `Debug`,
-/// `Default`,
-/// `Eq` and `PartialEq` are traits the compiler derives:
-/// copying is a plain bit copy,
-/// printing helps a failed test say what it expected,
-/// the default value is `Unix`,
-/// and equality lets tests compare two environments.
+/// Import the operating system choice and the chooser for this process.
 /// Why:
-/// The folder rule differs between the two systems,
-/// and a test on Linux has to exercise the Windows rule as a value.
+/// The record stores which platform's folder and `PATH` rules apply,
+/// and `from_this_process` asks which platform this binary runs on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OperatingSystem = 'unix' | 'windows';
+/// import { OperatingSystem, operatingSystemOfThisProcess } from '../knowing_the_operating_system/operating_system.ts';
 /// ```
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub enum OperatingSystem {
-    /// What:
-    /// A Unix-like operating system,
-    /// where the folder is under the home directory.
-    /// Why:
-    /// This is the rule this machine's tests run under.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// 'unix';
-    /// ```
-    #[default]
-    Unix,
-    /// What:
-    /// Windows,
-    /// where the folder comes from `APPDATA` or `SystemDrive`.
-    /// Why:
-    /// The record names this folder rule,
-    /// so the resolver carries it even though this machine is not Windows.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// 'windows';
-    /// ```
-    Windows,
-}
+use crate::knowing_the_operating_system::operating_system::{
+    OperatingSystem,
+    operating_system_of_this_process,
+};
 
 /// What:
 /// Every variable and platform fact the Google Cloud reading needs,
@@ -256,20 +222,16 @@ pub struct GoogleCloudEnvironment {
 /// ```
 pub fn from_this_process() -> GoogleCloudEnvironment {
     // What:
-    // `cfg!(windows)` is a compile-time check turned into a `bool`.
-    // The `if` picks the `OperatingSystem` variant matching the platform this binary was built for.
+    // `operating_system_of_this_process()` asks the shared helper which platform this binary was built for.
     // Why:
-    // The Windows folder and `PATH` rules are only used there.
+    // The Windows folder and `PATH` rules are only used on Windows,
+    // and the same choice serves every folder reader in the package.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const operatingSystem: OperatingSystem = process.platform === 'win32' ? 'windows' : 'unix';
     // ```
-    let operating_system: OperatingSystem = if cfg!(windows) {
-        OperatingSystem::Windows
-    } else {
-        OperatingSystem::Unix
-    };
+    let operating_system: OperatingSystem = operating_system_of_this_process();
     // What:
     // `env::var("...")` returns a `Result<String, VarError>`:
     // `Ok` with the variable's text when it is set and valid text,

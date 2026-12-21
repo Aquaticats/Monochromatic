@@ -25,6 +25,7 @@
 /// import { release } from 'node:os';
 /// // Node's `os.machine()` and `process.platform` stand in for uname.
 /// ```
+#[cfg(unix)]
 use rustix::system::uname;
 
 /// What:
@@ -36,6 +37,7 @@ use rustix::system::uname;
 /// ```ts
 /// function architectureTriplePart(machine: string): string | undefined;
 /// ```
+#[cfg(unix)]
 fn architecture_part(machine_name: &[u8]) -> Option<&'static str> {
     // What:
     // `match` compares the borrowed byte slice with the known machine names.
@@ -126,6 +128,7 @@ fn architecture_part(machine_name: &[u8]) -> Option<&'static str> {
 /// ```ts
 /// function operatingSystemPart(sysname: string): string | undefined;
 /// ```
+#[cfg(unix)]
 fn operating_system_part(system_name: &[u8]) -> Option<&'static str> {
     // `match` maps the exact `uname` sysname bytes to a short operating-system name.
     return match system_name {
@@ -157,6 +160,7 @@ fn operating_system_part(system_name: &[u8]) -> Option<&'static str> {
 /// ```ts
 /// function endianness(): 'little' | 'big' | undefined;
 /// ```
+#[cfg(unix)]
 fn endianness() -> Option<&'static str> {
     // The `cfg!` checks are compile-time constants turned into booleans.
     if cfg!(target_endian = "little") {
@@ -184,6 +188,7 @@ fn endianness() -> Option<&'static str> {
 ///   return tripleFor(arch, os, endianness());
 /// }
 /// ```
+#[cfg(unix)]
 pub(crate) fn guess_host_triple() -> Option<&'static str> {
     // What:
     // `uname()` returns the operating system's name and machine words.
@@ -319,4 +324,39 @@ pub(crate) fn guess_host_triple() -> Option<&'static str> {
         // ```
         _ => None,
     };
+}
+
+/// What:
+/// Guesses this machine's Rust host triple on a non-Unix system from the compile target.
+/// Why:
+/// Windows has no `uname`, and the prompt only runs on the Windows x86-64 targets it was built for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function guessHostTriple(): string | undefined {
+///   if (process.arch === 'x64' && process.platform === 'win32') return 'x86_64-pc-windows-...';
+///   return undefined;
+/// }
+/// ```
+#[cfg(not(unix))]
+pub(crate) fn guess_host_triple() -> Option<&'static str> {
+    // What:
+    // `cfg!` reads the compile-time target the two triples differ by.
+    // Why:
+    // The rustup toolchain folder name uses the libc environment of this build.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const env = isMsvc ? 'msvc' : 'gnu';
+    // ```
+    if cfg!(all(target_arch = "x86_64", target_env = "msvc")) {
+        // `Some` wraps the MSVC triple as the present answer.
+        return Some("x86_64-pc-windows-msvc");
+    }
+    if cfg!(all(target_arch = "x86_64", target_env = "gnu")) {
+        // `Some` wraps the GNU triple as the present answer.
+        return Some("x86_64-pc-windows-gnu");
+    }
+    // `None` means no triple is known for another target.
+    return None;
 }

@@ -50,6 +50,7 @@ use std::ffi::OsString;
 /// const path = Buffer.from(bytes).toString('utf8');
 /// // Node has no separate byte path type.
 /// ```
+#[cfg(unix)]
 use std::os::unix::ffi::OsStringExt;
 
 /// Import the path that is only lent.
@@ -206,7 +207,34 @@ pub fn git_folder_from_gitfile(gitfile: &Path) -> Option<PathBuf> {
     // ```ts
     // const target = trimmed;
     // ```
+    // What:
+    // On Unix `OsString::from_vec` keeps the raw bytes of the `gitdir:` line,
+    // while on Windows the same bytes are decoded as UTF-8 text into an `OsString`.
+    // Why:
+    // The Unix path must keep bytes that are not UTF-8, and Windows paths are Unicode text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const targetText = decodedText;
+    // ```
+    #[cfg(unix)]
     let target_text: OsString = OsString::from_vec(trimmed.to_vec());
+    #[cfg(not(unix))]
+    let target_text: OsString = {
+        // What:
+        // `String::from_utf8_lossy` turns the bytes into text, replacing invalid sequences with `\u{FFFD}`,
+        // and `.into_owned()` takes the owned `String` out of the borrowed `Cow`.
+        // Why:
+        // A Windows `OsString` is built from Unicode text rather than raw bytes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const decoded = Buffer.from(trimmed).toString('utf8');
+        // ```
+        let decoded_text: String = String::from_utf8_lossy(trimmed).into_owned();
+        // `OsString::from` wraps the owned text as a Windows path string.
+        OsString::from(decoded_text)
+    };
     // `PathBuf::from` turns the owned text into an owned path.
     let target_path: PathBuf = PathBuf::from(target_text);
     // What:

@@ -101,7 +101,10 @@ because the Windows worker is not built yet.
 
 ## Configuration
 
-Configuration files are `.jsonc` files directly in `${XDG_CONFIG_HOME:-~/.config}/monochromatic-dev/async-prompt/`.
+Configuration files are `.jsonc` files directly in `${XDG_CONFIG_HOME:-~/.config}/monochromatic-dev/async-prompt/` on Linux,
+and in `%APPDATA%\monochromatic-dev\async-prompt` on Windows.
+On Windows an absolute `XDG_CONFIG_HOME` wins over `%APPDATA%`,
+as on Linux.
 Hidden files and folders are skipped,
 and files apply in byte order of their names.
 Each file is merged onto the shipped default,
@@ -181,8 +184,11 @@ Its second line has `shell` and `character` in its `start` list.
   or whole match when it has none,
   is kept from the command's output as the version text.
 
-The state file for a folder lives under `${XDG_STATE_HOME:-~/.local/state}/monochromatic-dev/async-prompt/`,
+The state file for a folder lives under `${XDG_STATE_HOME:-~/.local/state}/monochromatic-dev/async-prompt/` on Linux,
+and under `%LOCALAPPDATA%\monochromatic-dev\async-prompt` on Windows,
 readable by its owner alone.
+On Windows an absolute `XDG_STATE_HOME` wins over `%LOCALAPPDATA%`,
+as on Linux.
 It holds the rows each window width needed and the last shown value of each slow segment,
 after that value's rewrites.
 A file that cannot be read is treated as missing.

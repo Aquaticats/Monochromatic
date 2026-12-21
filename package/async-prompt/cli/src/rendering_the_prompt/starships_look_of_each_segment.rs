@@ -440,7 +440,29 @@ fn directory_segment(
     // ```ts
     // if (!canWrite(workingFolder)) painted += paint('🔒', styleFromStarship('red'), false);
     // ```
-    if rustix::fs::access(working_folder, rustix::fs::Access::WRITE_OK).is_err() {
+    // What:
+    // On Unix `access(..., WRITE_OK)` asks whether the account may write the folder;
+    // on Windows the folder's read-only attribute answers whether it may be written.
+    // Why:
+    // The lock marker follows whether the folder is writable.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const writable = process.platform === 'win32'
+    //   ? !statSync(workingFolder).readonly
+    //   : accessSync(workingFolder, constants.W_OK) === undefined;
+    // ```
+    #[cfg(unix)]
+    let folder_is_writable: bool =
+        rustix::fs::access(working_folder, rustix::fs::Access::WRITE_OK).is_ok();
+    #[cfg(not(unix))]
+    let folder_is_writable: bool = match std::fs::metadata(working_folder) {
+        // `Ok(metadata)` holds the folder metadata, whose read-only flag clears write permission.
+        Ok(metadata) => !metadata.permissions().readonly(),
+        // `Err(_)` treats an unreadable folder as not writable.
+        Err(_) => false,
+    };
+    if !folder_is_writable {
         // `paint("🔒", style_from_starship("red"), false)` builds the red lock text.
         painted.push_str(&paint("🔒", style_from_starship("red"), false));
     }

@@ -49,6 +49,7 @@ use std::fs;
 /// ```ts
 /// import { chmodSync } from 'node:fs';
 /// ```
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 
 /// Import the path that is only lent.
@@ -158,6 +159,43 @@ const STATE_FOLDER_MODE: u32 = 0o700;
 /// const STATE_FILE_MODE = 0o600;
 /// ```
 const STATE_FILE_MODE: u32 = 0o600;
+
+/// What:
+/// Sets one state folder's or file's permission bits on Unix and leaves them unchanged on Windows.
+/// Why:
+/// Unix requires `0700` folders and `0600` files despite a person's umask,
+/// while Windows uses access lists instead of these bits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setPrivatePermissions(path: string, mode: number): void { if (process.platform !== 'win32') chmodSync(path, mode); }
+/// ```
+#[cfg(unix)]
+fn set_private_permissions(
+    path: &Path,
+    mode: u32,
+) -> Result<(), std::io::Error> {
+    // `Permissions::from_mode(mode)` builds the exact permission bits to apply.
+    return fs::set_permissions(path, fs::Permissions::from_mode(mode));
+}
+
+/// What:
+/// Leaves a Windows state folder's or file's permissions unchanged.
+/// Why:
+/// The write already succeeded, and access lists are not Unix permission bits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setPrivatePermissions(path: string, mode: number): void {}
+/// ```
+#[cfg(not(unix))]
+fn set_private_permissions(
+    _path: &Path,
+    _mode: u32,
+) -> Result<(), std::io::Error> {
+    // `Ok(())` reports success without changing any access list.
+    return Ok(());
+}
 
 /// What:
 /// The first field of a line that holds a row count for a width.
@@ -827,11 +865,7 @@ pub fn write_kept_state(
     // ```ts
     // chmodSync(state_directory, STATE_FOLDER_MODE);
     // ```
-    fs::set_permissions(
-        state_directory,
-        fs::Permissions::from_mode(STATE_FOLDER_MODE),
-    )
-    .map_err(|error| {
+    set_private_permissions(state_directory, STATE_FOLDER_MODE).map_err(|error| {
         return format!(
             "cannot keep the state folder {} private: {error}",
             state_directory.display()
@@ -859,8 +893,7 @@ pub fn write_kept_state(
         );
     })?;
     // `fs::set_permissions` gives the temporary file exactly `0600` before it replaces the old file.
-    fs::set_permissions(&temporary_path, fs::Permissions::from_mode(STATE_FILE_MODE)).map_err(
-        |error| {
+    set_private_permissions(&temporary_path, STATE_FILE_MODE).map_err(|error| {
             return format!(
                 "cannot keep the state file {} private: {error}",
                 temporary_path.display()

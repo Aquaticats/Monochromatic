@@ -23,6 +23,9 @@
 //!   writes one result into the prompt's folder and records it in the folder's state file.
 //! - `painting_the_reserved_rows.rs`:
 //!   paints the rows bash or PowerShell on Linux reserved from the rows `render` would draw now.
+//! - `keeping_this_worker_in_a_job_object.rs`:
+//!   creates the Windows job object that ends every process when its last handle closes,
+//!   assigns the worker to it before any child starts, and holds its handle.
 //! - `a_worker_that_runs_a_prompts_slow_segments.rs`:
 //!   starts every slow segment at once, writes each result as it arrives,
 //!   ends the group on pipe closure and ends when every result is in.
@@ -52,6 +55,10 @@ pub mod writing_a_result_and_its_last_value;
 
 /// Paints the prompt's reserved rows for bash or PowerShell on Linux.
 pub mod painting_the_reserved_rows;
+
+/// Holds the Windows job object that ends every process in it when its last handle closes.
+#[cfg(windows)]
+pub mod keeping_this_worker_in_a_job_object;
 
 /// Runs the worker's slow segments at once and ends its group or itself as the design says.
 pub mod a_worker_that_runs_a_prompts_slow_segments;
