@@ -5243,6 +5243,10 @@
         "kind": "workspace",
         "path": "package/logger/core"
       },
+      "@monochromatic-dev/mvm-cli": {
+        "kind": "workspace",
+        "path": "package/mvm/cli"
+      },
       "@monochromatic-dev/ownership-marker-foreign-borrowed": {
         "kind": "workspace",
         "path": "package/ownership-marker/foreign-borrowed"

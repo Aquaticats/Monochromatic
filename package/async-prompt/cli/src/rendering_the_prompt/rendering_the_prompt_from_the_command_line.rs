@@ -188,12 +188,12 @@ use crate::rendering_the_prompt::what_render_is_given_and_gives::{
 };
 
 /// What:
-/// The number of rows a shell reserves when the state file has no count for this width.
+/// The fewest rows a shell that reserves rows takes when the state file has no count for this width.
 /// `usize` is the row-count type the layout and state map use (siblings: `u32`, `u64`).
 /// Why:
-/// The owner accepted that "the first prompt in a new folder can be a row short,
-/// and what does not fit is cut until the next prompt";
-/// one row is the one line every shell prompt has, so a longer first layout is cut to it and recorded.
+/// A shell always has its prompt row,
+/// and the render raises this remembered count to the rows the current layout needs,
+/// so a first prompt in a new folder or a new shell never cuts a row known at once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -388,12 +388,13 @@ pub fn parse_unix_seconds_to_milliseconds(text: &str) -> Result<i64, String> {
 }
 
 /// What:
-/// Chooses the reserved row count a shell gets from the folder's kept state.
+/// Reads the row count remembered in the folder's state for this shell and width.
 /// `shell` is copied; `kept` is borrowed; `window_width` is the copied column count.
-/// `Option<usize>` is a reserved row count or `None` for a shell whose prompt may grow freely.
+/// `Option<usize>` is the remembered count or `None` for a shell whose prompt may grow freely.
 /// Why:
-/// Bash and PowerShell reserve rows the last prompt in the same folder at the same width needed;
-/// zsh and fish move their input line when the prompt grows, so they are not cut.
+/// Bash and PowerShell start from the rows the last prompt in the same folder at the same width needed,
+/// and the render raises that count to the rows the current layout needs;
+/// zsh and fish move their input line when the prompt grows, so they are never cut.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -597,30 +598,17 @@ pub fn render_from_files(
     #[cfg(not(unix))]
     let user_is_root: bool = false;
     // What:
-    // `match reserved_rows_choice` picks the row limit the caller asked for.
+    // The struct literal builds the complete `PromptRenderInput` from all gathered values,
+    // starting with no row limit so its needed row count can be read before choosing the limit.
     // Why:
-    // The render command reads the folder's stored count while the worker uses the prompt's fixed reservation.
+    // The pure render takes one record with every input,
+    // and the remembered row count is raised to whatever this layout needs before it is stored back.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const reservedRows = choice.kind === 'fixed' ? choice.rows : reservedRowsFor(shell, kept, width);
+    // const input: PromptRenderInput = { ..., reservedRows: undefined };
     // ```
-    let reserved_rows: Option<usize> = match reserved_rows_choice {
-        // `FromFolderState` lets the shell and stored row count choose the limit.
-        ReservedRowsForRender::FromFolderState => reserved_rows_for(shell, &kept, window_width),
-        // `Fixed(count)` uses exactly the count the current prompt reserved.
-        ReservedRowsForRender::Fixed(count) => Some(count),
-    };
-    // What:
-    // The struct literal builds the complete `PromptRenderInput` from all gathered values.
-    // Why:
-    // The pure render takes one record with every input.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const input: PromptRenderInput = { ... };
-    // ```
-    let render_input: PromptRenderInput = PromptRenderInput {
+    let mut render_input: PromptRenderInput = PromptRenderInput {
         shell,
         window_width,
         exit_status,
@@ -634,8 +622,70 @@ pub fn render_from_files(
         known_at_once,
         results,
         last_values: kept.last_values.clone(),
-        reserved_rows,
+        // `None` lets this first layout report every row the current prompt needs.
+        reserved_rows: None,
     };
+    // What:
+    // `match reserved_rows_choice` picks the row limit the caller asked for.
+    // Why:
+    // The render command starts from the folder's remembered count raised to the rows drawn now,
+    // while the worker uses exactly the count the shell reserved when the prompt appeared.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reservedRows = choice.kind === 'fixed'
+    //   ? choice.rows
+    //   : reservedRowsFor(shell, kept, width) === undefined
+    //     ? undefined
+    //     : Math.max(remembered, renderThePrompt(input).neededRows);
+    // ```
+    let reserved_rows: Option<usize> = match reserved_rows_choice {
+        // `FromFolderState` starts from the count remembered for this shell, folder and width.
+        ReservedRowsForRender::FromFolderState => match reserved_rows_for(shell, &kept, window_width) {
+            // `Some(remembered_rows)` is the count read from state or the one-row floor.
+            Some(remembered_rows) => {
+                // What:
+                // `render_the_prompt(&render_input)` runs once with no row limit to read `needed_rows`.
+                // `needed_rows` copies that row count from the answer.
+                // Why:
+                // A first prompt or a new shell must reserve enough rows for every segment known now,
+                // so none of those rows is cut with `…`.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const rowsNeeded = renderThePrompt(input).neededRows;
+                // ```
+                let rows_needed: usize = render_the_prompt(&render_input).needed_rows;
+                // What:
+                // `remembered_rows.max(rows_needed)` picks the larger of the remembered count and the rows drawn now.
+                // Why:
+                // Remembered rows still let slow results keep the room earlier prompts needed,
+                // while the current rows are never cut when nothing was remembered yet.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const reserved = Math.max(rememberedRows, rowsNeeded);
+                // ```
+                let reserved: usize = remembered_rows.max(rows_needed);
+                // `Some(reserved)` wraps the raised count as this render's limit.
+                Some(reserved)
+            }
+            // `None` means zsh or fish, whose prompt may grow freely and needs no limit.
+            None => None,
+        },
+        // `Fixed(count)` uses exactly the count the current prompt reserved.
+        ReservedRowsForRender::Fixed(count) => Some(count),
+    };
+    // What:
+    // `render_input.reserved_rows = reserved_rows;` stores the chosen limit in the render request.
+    // Why:
+    // The pure render then draws its rows cut to that count when it is present.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // input.reservedRows = reservedRows;
+    // ```
+    render_input.reserved_rows = reserved_rows;
     // What:
     // `render_the_prompt(&render_input)` produces the encoded rows and the needed row count.
     // Why:

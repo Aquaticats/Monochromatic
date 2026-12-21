@@ -4,9 +4,8 @@
 //! The results folder holds one text for each segment,
 //! after every rewrite has run,
 //! so no raw Google Cloud account is ever written there.
-//! The design leaves symbols and the text between a segment's values undecided,
-//! so the Git status text and the separator between the Google Cloud account and region
-//! are plain choices named here until the layout and segment text piece settles them.
+//! The `git-status` result text uses Starship 1.28.0's default status marks and order,
+//! and the Google Cloud result joins its account and region with one space.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -17,20 +16,15 @@
 
 /// Import the parsed Git status values.
 /// What:
-/// `GitStatus` and `GitBranchHead` are the records
-/// the porcelain v2 parser returns.
+/// `GitStatus` is the record the porcelain v2 parser returns.
 /// Why:
-/// The `git-status` result text shows these values,
-/// and the design leaves colours and symbols out until later.
+/// The `git-status` result text maps its counts and upstream relation to Starship's default symbols.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { GitStatus, GitBranchHead } from '../reading_git_status/git_status_of_a_folder.ts';
+/// import type { GitStatus } from '../reading_git_status/git_status_of_a_folder.ts';
 /// ```
-use crate::reading_git_status::git_status_of_a_folder::{
-    GitBranchHead,
-    GitStatus,
-};
+use crate::reading_git_status::git_status_of_a_folder::GitStatus;
 
 /// Import the prepared configuration's types.
 /// What:
@@ -78,207 +72,357 @@ use crate::reading_the_google_cloud_account_and_region::account_and_region::Goog
 use crate::making_text_safe_for_a_shell_and_a_terminal::visible_text_for_a_terminal::visible;
 
 /// What:
-/// Adds one count to the list of result pieces when the count is not zero.
-/// What in detail:
-/// `pieces` is borrowed for change because the caller keeps the list,
-/// `label` is the borrowed field name,
-/// and `count` is the copied whole number the parser gave; `usize` is used for counts
-/// (its siblings `u32` and `u64` would need conversions from the parser's `usize`).
+/// Starship 1.28.0's default `git_status.conflicted` mark `=`,
+/// from `src/configs/git_status.rs:50` at tag `v1.28.0`.
 /// Why:
-/// A clean repository leaves no count word in the result,
-/// while a changed repository lists every count that is not zero.
+/// The result text uses this mark when the parser counted an unmerged entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function addCount(pieces: string[], label: string, count: number): void {
-///   if (count !== 0) pieces.push(`${label} ${count}`);
-/// }
+/// const CONFLICTED_MARK = '=';
 /// ```
-fn add_count(
-    pieces: &mut Vec<String>,
-    label: &str,
-    count: usize,
-) {
-    // What:
-    // `count != 0` tests whether this field has anything to report.
-    // Why:
-    // A zero count takes no room in the segment text.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (count !== 0) {
-    // ```
-    if count != 0 {
-        // What:
-        // `format!("{label} {count}")` builds one owned text piece with the field name and number.
-        // Why:
-        // The joined result needs an owned piece per reported field.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // pieces.push(`${label} ${count}`);
-        // ```
-        pieces.push(format!("{label} {count}"));
-    }
-}
+const STARSHIP_CONFLICTED_MARK: &str = "=";
 
 /// What:
-/// Builds the plain result text for one completed `git status` answer.
+/// The mark Starship 1.28.0's default `git_status.stashed` value draws,
+/// from `src/configs/git_status.rs:45` at tag `v1.28.0` where `"\\$"` escapes the dollar for the formatter.
 /// Why:
-/// The result folder needs one text to store for `git-status`,
-/// and the design leaves colours and symbols undecided,
-/// so this is a plain space-separated list with the branch first.
+/// The result text uses this mark when the parser read at least one stash entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STASHED_MARK = '$';
+/// ```
+const STARSHIP_STASHED_MARK: &str = "$";
+
+/// What:
+/// Starship 1.28.0's default `git_status.deleted` mark `✘`,
+/// from `src/configs/git_status.rs:51` at tag `v1.28.0`.
+/// Why:
+/// The result text uses this mark when the parser counted a deleted side.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DELETED_MARK = '✘';
+/// ```
+const STARSHIP_DELETED_MARK: &str = "✘";
+
+/// What:
+/// Starship 1.28.0's default `git_status.renamed` mark `»`,
+/// from `src/configs/git_status.rs:52` at tag `v1.28.0`.
+/// Why:
+/// The result text uses this mark when the parser counted a rename or copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RENAMED_MARK = '»';
+/// ```
+const STARSHIP_RENAMED_MARK: &str = "»";
+
+/// What:
+/// Starship 1.28.0's default `git_status.modified` mark `!`,
+/// from `src/configs/git_status.rs:53` at tag `v1.28.0`.
+/// Why:
+/// The result text uses this mark when the parser counted a modified working-tree entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MODIFIED_MARK = '!';
+/// ```
+const STARSHIP_MODIFIED_MARK: &str = "!";
+
+/// What:
+/// Starship 1.28.0's default `git_status.staged` mark `+`,
+/// from `src/configs/git_status.rs:54` at tag `v1.28.0`.
+/// Why:
+/// The result text uses this mark when the parser counted a staged index entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STAGED_MARK = '+';
+/// ```
+const STARSHIP_STAGED_MARK: &str = "+";
+
+/// What:
+/// Starship 1.28.0's default `git_status.untracked` mark `?`,
+/// from `src/configs/git_status.rs:55` at tag `v1.28.0`.
+/// Why:
+/// The result text uses this mark when the parser counted an untracked entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const UNTRACKED_MARK = '?';
+/// ```
+const STARSHIP_UNTRACKED_MARK: &str = "?";
+
+/// What:
+/// Starship 1.28.0's default `git_status.ahead` mark `⇡`,
+/// from `src/configs/git_status.rs:46` at tag `v1.28.0`.
+/// Why:
+/// The result text uses this mark when the branch is ahead of its upstream only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const AHEAD_MARK = '⇡';
+/// ```
+const STARSHIP_AHEAD_MARK: &str = "⇡";
+
+/// What:
+/// Starship 1.28.0's default `git_status.behind` mark `⇣`,
+/// from `src/configs/git_status.rs:47` at tag `v1.28.0`.
+/// Why:
+/// The result text uses this mark when the branch is behind its upstream only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BEHIND_MARK = '⇣';
+/// ```
+const STARSHIP_BEHIND_MARK: &str = "⇣";
+
+/// What:
+/// Starship 1.28.0's default `git_status.diverged` mark `⇕`,
+/// from `src/configs/git_status.rs:49` at tag `v1.28.0`.
+/// Why:
+/// The result text uses this mark when the branch has commits both ahead of and behind its upstream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DIVERGED_MARK = '⇕';
+/// ```
+const STARSHIP_DIVERGED_MARK: &str = "⇕";
+
+/// What:
+/// Builds the result text for one completed `git status` answer in Starship 1.28.0's default look.
+/// Why:
+/// The result folder stores the marks inside Starship's brackets,
+/// using its default `git_status` symbols in its `ALL_STATUS_FORMAT` order
+/// (`src/modules/git_status.rs:14-15` at tag `v1.28.0`),
+/// so the owner's prompt reads as Starship draws it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function gitStatusText(status: GitStatus): string {
-///   const pieces: string[] = [];
-///   switch (status.branch.head.kind) {
-///     case 'on-branch': pieces.push(visible(status.branch.head.name)); break;
-///     case 'detached': pieces.push('(detached)'); break;
-///     case 'unknown': pieces.push('(unknown)'); break;
+///   let text = '';
+///   if (status.conflicted !== 0) text += '=';
+///   if (status.stashCount !== 0) text += '$';
+///   if (status.deleted !== 0) text += '✘';
+///   if (status.renamed !== 0) text += '»';
+///   if (status.modified !== 0) text += '!';
+///   // Starship's default typechanged symbol is empty.
+///   if (status.staged !== 0) text += '+';
+///   if (status.untracked !== 0) text += '?';
+///   const counts = status.branch.upstream?.aheadBehind;
+///   if (counts !== undefined) {
+///     if (counts.ahead > 0 && counts.behind > 0) text += '⇕';
+///     else if (counts.ahead > 0) text += '⇡';
+///     else if (counts.behind > 0) text += '⇣';
 ///   }
-///   if (status.branch.upstream) {
-///     pieces.push(visible(status.branch.upstream.name));
-///     if (status.branch.upstream.aheadBehind) {
-///       pieces.push(`ahead ${status.branch.upstream.aheadBehind.ahead}`);
-///       pieces.push(`behind ${status.branch.upstream.aheadBehind.behind}`);
-///     }
-///   }
-///   addCount(pieces, 'stash', status.stashCount);
-///   addCount(pieces, 'staged', status.staged);
-///   addCount(pieces, 'changed', status.changed);
-///   addCount(pieces, 'renamed', status.renamed);
-///   addCount(pieces, 'deleted', status.deleted);
-///   addCount(pieces, 'conflicted', status.conflicted);
-///   addCount(pieces, 'untracked', status.untracked);
-///   return pieces.join(' ');
+///   return text;
 /// }
 /// ```
 pub fn git_status_text(status: &GitStatus) -> String {
     // What:
-    // `Vec::new()` makes an empty growable list of result pieces.
-    // Its sibling `&[String]` could not grow and `[String; N]` cannot hold a count known at run time.
+    // `String::new()` makes an empty growable text buffer that this function owns.
+    // Its sibling `&str` cannot grow, while `Vec<String>` would need a final join.
     // Why:
-    // Every field present in the answer becomes one piece before the final join.
+    // Starship appends every nonzero status mark and the upstream mark into one short text.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const pieces: string[] = [];
+    // let text = '';
     // ```
-    let mut pieces: Vec<String> = Vec::new();
+    let mut text: String = String::new();
     // What:
-    // `match` on the borrowed branch head reads which of its three variants this repository has.
+    // `status.conflicted != 0` tests whether the parser counted an unmerged entry.
     // Why:
-    // A branch name, a detached head and an unknown head each become their own text.
+    // Starship's `ALL_STATUS_FORMAT` starts with `$conflicted`, drawn as `=`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // switch (status.branch.head.kind) { ... }
+    // if (status.conflicted !== 0) text += '=';
     // ```
-    match &status.branch.head {
+    if status.conflicted != 0 {
         // What:
-        // `GitBranchHead::OnBranch(name)` borrows the branch name while `visible(name)` returns an owned safe copy.
+        // `text.push_str(STARSHIP_CONFLICTED_MARK)` appends the borrowed literal mark to the owned text.
         // Why:
-        // A branch name is text nobody vetted, so it is made visible before it reaches the result folder.
+        // The mark joins the result text in Starship's status order.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // pieces.push(visible(status.branch.head.name));
+        // text += '=';
         // ```
-        GitBranchHead::OnBranch(name) => pieces.push(visible(name)),
-        // What:
-        // `GitBranchHead::Detached` is the variant Git prints as the literal word `(detached)`.
-        // `String::from` copies that literal into an owned text piece.
-        // Why:
-        // The result keeps Git's own word for a detached head.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // pieces.push('(detached)');
-        // ```
-        GitBranchHead::Detached => pieces.push(String::from("(detached)")),
-        // What:
-        // `GitBranchHead::Unknown` is the variant Git prints as `(unknown)`.
-        // `String::from` copies that literal into an owned text piece.
-        // Why:
-        // The result keeps Git's own word when Git could not name the branch.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // pieces.push('(unknown)');
-        // ```
-        GitBranchHead::Unknown => pieces.push(String::from("(unknown)")),
+        text.push_str(STARSHIP_CONFLICTED_MARK);
     }
     // What:
-    // `if let Some(upstream) = &status.branch.upstream` borrows the optional upstream record.
+    // `status.stash_count != 0` tests whether the repository holds at least one stash entry.
     // Why:
-    // Only a branch that tracks another branch has an upstream name and counts.
+    // Starship draws `$` next after `$conflicted` when stashes exist.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (status.branch.upstream !== undefined) { ... }
+    // if (status.stashCount !== 0) text += '$';
+    // ```
+    if status.stash_count != 0 {
+        // `push_str` appends the stashed mark to the result text.
+        text.push_str(STARSHIP_STASHED_MARK);
+    }
+    // What:
+    // `status.deleted != 0` tests whether the parser counted any deleted side.
+    // Why:
+    // Starship draws `✘` next after `$stashed` when files are deleted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (status.deleted !== 0) text += '✘';
+    // ```
+    if status.deleted != 0 {
+        // `push_str` appends the deleted mark to the result text.
+        text.push_str(STARSHIP_DELETED_MARK);
+    }
+    // What:
+    // `status.renamed != 0` tests whether the parser counted a rename or copy.
+    // Why:
+    // Starship draws `»` next after `$deleted` when entries were renamed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (status.renamed !== 0) text += '»';
+    // ```
+    if status.renamed != 0 {
+        // `push_str` appends the renamed mark to the result text.
+        text.push_str(STARSHIP_RENAMED_MARK);
+    }
+    // What:
+    // `status.modified != 0` tests whether the parser counted a modified working-tree entry.
+    // Why:
+    // Starship draws `!` next after `$renamed` when the working tree holds modifications.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (status.modified !== 0) text += '!';
+    // ```
+    if status.modified != 0 {
+        // `push_str` appends the modified mark to the result text.
+        text.push_str(STARSHIP_MODIFIED_MARK);
+    }
+    // What:
+    // The parser's `type_changed` count has no mark here because Starship 1.28.0's default
+    // `git_status.typechanged` value is empty (`src/configs/git_status.rs:56` at tag `v1.28.0`).
+    // Why:
+    // A working-tree type change alone draws nothing in Starship's default look.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // typechanged is '' by default, so it appends nothing.
+    // ```
+    // What:
+    // `status.staged != 0` tests whether the parser counted a staged index entry.
+    // Why:
+    // Starship draws `+` next after `$typechanged` when the index holds additions, modifications or type changes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (status.staged !== 0) text += '+';
+    // ```
+    if status.staged != 0 {
+        // `push_str` appends the staged mark to the result text.
+        text.push_str(STARSHIP_STAGED_MARK);
+    }
+    // What:
+    // `status.untracked != 0` tests whether the parser counted an untracked entry.
+    // Why:
+    // Starship draws `?` last among the file-status marks when untracked files exist.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (status.untracked !== 0) text += '?';
+    // ```
+    if status.untracked != 0 {
+        // `push_str` appends the untracked mark to the result text.
+        text.push_str(STARSHIP_UNTRACKED_MARK);
+    }
+    // What:
+    // `if let Some(upstream) = &status.branch.upstream` borrows the optional upstream record;
+    // `if let Some(ahead_behind) = &upstream.ahead_behind` then borrows its optional counts.
+    // Why:
+    // Starship draws an ahead, behind or diverged mark only when both counts were computed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (status.branch.upstream?.aheadBehind !== undefined) { ... }
     // ```
     if let Some(upstream) = &status.branch.upstream {
-        // `.push(visible(&upstream.name))` appends the visible upstream name.
-        // `&upstream.name` lends the name to `visible` without moving it out of the record.
-        pieces.push(visible(&upstream.name));
         // What:
-        // `if let Some(ahead_behind) = &upstream.ahead_behind` borrows the optional counts record.
+        // `if let Some(ahead_behind) = &upstream.ahead_behind` borrows the optional count pair.
         // Why:
-        // Git omits the ahead and behind counts when it could not compute them.
+        // Git omits the counts when it could not compute them, and then Starship draws no branch mark.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (upstream.aheadBehind !== undefined) {
+        // if (upstream.aheadBehind !== undefined) { ... }
         // ```
         if let Some(ahead_behind) = &upstream.ahead_behind {
             // What:
-            // The next two lines borrow both counts and format each as a word with its number.
+            // `ahead_behind.ahead > 0 && ahead_behind.behind > 0` tests whether both sides hold commits.
             // Why:
-            // The result shows how far the branch is from its upstream without symbols.
+            // Starship's first branch case draws the diverged mark for that state.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // pieces.push(`ahead ${ahead_behind.ahead}`);
-            // pieces.push(`behind ${ahead_behind.behind}`);
+            // if (counts.ahead > 0 && counts.behind > 0) text += '⇕';
             // ```
-            pieces.push(format!("ahead {}", ahead_behind.ahead));
-            pieces.push(format!("behind {}", ahead_behind.behind));
+            if ahead_behind.ahead > 0 && ahead_behind.behind > 0 {
+                // `push_str` appends the diverged mark to the result text.
+                text.push_str(STARSHIP_DIVERGED_MARK);
+            }
+            // What:
+            // `else if ahead_behind.ahead > 0` takes the ahead-only case because the both-positive branch failed.
+            // Why:
+            // Here behind is zero, so Starship draws `⇡` for a branch ahead of its upstream only.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // else if (counts.ahead > 0) text += '⇡';
+            // ```
+            else if ahead_behind.ahead > 0 {
+                // `push_str` appends the ahead mark to the result text.
+                text.push_str(STARSHIP_AHEAD_MARK);
+            }
+            // What:
+            // `else if ahead_behind.behind > 0` takes the behind-only case when ahead is zero.
+            // Why:
+            // Starship draws `⇣` for a branch behind its upstream only.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // else if (counts.behind > 0) text += '⇣';
+            // ```
+            else if ahead_behind.behind > 0 {
+                // `push_str` appends the behind mark to the result text.
+                text.push_str(STARSHIP_BEHIND_MARK);
+            }
+            // What:
+            // When both counts are zero, Starship's default `up_to_date` value is empty,
+            // so this level branch adds no mark.
+            // Why:
+            // A clean tree level with its upstream draws no segment at all.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // // up_to_date is '' by default.
+            // ```
         }
     }
     // What:
-    // Each `add_count` call hands the list and one field name and value.
+    // `return text;` hands the owned result text back to the caller.
     // Why:
-    // Every nonzero count becomes one piece, while zero counts take no room.
+    // The caller stores or rewrites this one result text for `git-status`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // addCount(pieces, 'stash', status.stashCount);
-    // addCount(pieces, 'staged', status.staged);
-    // addCount(pieces, 'changed', status.changed);
-    // addCount(pieces, 'renamed', status.renamed);
-    // addCount(pieces, 'deleted', status.deleted);
-    // addCount(pieces, 'conflicted', status.conflicted);
-    // addCount(pieces, 'untracked', status.untracked);
+    // return text;
     // ```
-    add_count(&mut pieces, "stash", status.stash_count);
-    add_count(&mut pieces, "staged", status.staged);
-    add_count(&mut pieces, "changed", status.changed);
-    add_count(&mut pieces, "renamed", status.renamed);
-    add_count(&mut pieces, "deleted", status.deleted);
-    add_count(&mut pieces, "conflicted", status.conflicted);
-    add_count(&mut pieces, "untracked", status.untracked);
-    // What:
-    // `pieces.join(" ")` borrows each piece and returns one owned text with single spaces between.
-    // Why:
-    // The result folder stores one text for the segment.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return pieces.join(' ');
-    // ```
-    return pieces.join(" ");
+    return text;
 }
 
 /// What:

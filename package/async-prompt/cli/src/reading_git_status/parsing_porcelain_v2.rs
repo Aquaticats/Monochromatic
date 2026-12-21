@@ -486,19 +486,22 @@ fn parse_ahead_and_behind(
 }
 
 /// What:
-/// Counts one ordinary or renamed entry line into the tally.
+/// Counts one ordinary or renamed entry line into the tally the way Starship 1.28.0 does.
 /// Why:
-/// Both line types share the same XY columns and deletion rules;
-/// only the renamed line adds to the rename counter.
+/// Both line types share the same XY columns;
+/// only the renamed line adds to the rename counter,
+/// and each side's status maps to Starship's staged, modified, deleted or type-changed count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function countChanged(line: string, tally: Tally, renamedLine: boolean): void {
 ///   const [x, y] = statusColumns(line);
-///   if (isIndexCounted(x)) tally.staged += 1;
-///   if (isWorktreeCounted(y)) tally.changed += 1;
+///   if (x === 'A' || x === 'M' || x === 'T') tally.staged += 1;
+///   if (y === 'A' || y === 'M') tally.modified += 1;
 ///   if (renamedLine) tally.renamed += 1;
-///   if (x === 'D' || y === 'D') tally.deleted += 1;
+///   if (x === 'D') tally.deleted += 1;
+///   if (y === 'D') tally.deleted += 1;
+///   if (y === 'T') tally.typeChanged += 1;
 /// }
 /// ```
 fn count_changed_entry(
@@ -509,22 +512,77 @@ fn count_changed_entry(
 ) -> Result<(), GitStatusPorcelainMistake> {
     // `?` propagates a malformed entry line as this function's mistake.
     let (index_status, worktree_status) = status_columns(line, line_number)?;
-    // Any index-side status other than unchanged counts as staged.
-    if index_status != UNMODIFIED_STATUS {
+    // What:
+    // `index_status == ADDED_STATUS || index_status == MODIFIED_STATUS || index_status == TYPE_CHANGED_STATUS`
+    // tests whether the index side holds one of the three statuses Starship counts as staged.
+    // Why:
+    // Starship's `staged` excludes index deletions, renames and copies,
+    // which draw their own deleted or renamed symbol instead of `+`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (x === 'A' || x === 'M' || x === 'T') status.staged += 1;
+    // ```
+    if index_status == ADDED_STATUS
+        || index_status == MODIFIED_STATUS
+        || index_status == TYPE_CHANGED_STATUS
+    {
         // `+=` updates the count on the status record built for this output.
         status.staged += 1;
     }
-    // Any working-tree-side status other than unchanged counts as changed.
-    if worktree_status != UNMODIFIED_STATUS {
-        status.changed += 1;
+    // What:
+    // `worktree_status == ADDED_STATUS || worktree_status == MODIFIED_STATUS` tests whether the working tree holds a change Starship counts as modified.
+    // Why:
+    // Starship's `modified` excludes working-tree deletions and type changes,
+    // which take their own deleted or type-changed counts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (y === 'A' || y === 'M') status.modified += 1;
+    // ```
+    if worktree_status == ADDED_STATUS || worktree_status == MODIFIED_STATUS {
+        status.modified += 1;
     }
     // A line type 2 record is a rename or a copy.
     if is_renamed_or_copied {
         status.renamed += 1;
     }
-    // A deletion on either side counts once for this entry.
-    if index_status == DELETED_STATUS || worktree_status == DELETED_STATUS {
+    // What:
+    // `index_status == DELETED_STATUS` tests whether the index side of this entry is deleted.
+    // Why:
+    // Starship counts an index-side deletion toward its deleted count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (x === 'D') status.deleted += 1;
+    // ```
+    if index_status == DELETED_STATUS {
         status.deleted += 1;
+    }
+    // What:
+    // `worktree_status == DELETED_STATUS` tests whether the working-tree side of this entry is deleted.
+    // Why:
+    // Starship counts a working-tree deletion toward its deleted count as a separate entry.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (y === 'D') status.deleted += 1;
+    // ```
+    if worktree_status == DELETED_STATUS {
+        status.deleted += 1;
+    }
+    // What:
+    // `worktree_status == TYPE_CHANGED_STATUS` tests whether the working tree changed this entry's type.
+    // Why:
+    // Starship's `typechanged` count takes working-tree type changes only,
+    // and its default typechanged symbol is empty.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (y === 'T') status.typeChanged += 1;
+    // ```
+    if worktree_status == TYPE_CHANGED_STATUS {
+        status.type_changed += 1;
     }
     // What:
     // `Ok(())` is the success value of a function that changes the status through a parameter.
@@ -568,7 +626,7 @@ fn upstream_from_parts(parts: (String, Option<GitAheadAndBehind>)) -> GitUpstrea
 /// function parseGitStatusPorcelainV2(text: string): GitStatus {
 ///   for (const [index, line] of text.split('\n').entries()) { ... }
 ///   if (!head) throw new Error('missing branch.head');
-///   return { branch, stashCount, staged, changed, renamed, deleted, conflicted, untracked };
+///   return { branch, stashCount, staged, modified, renamed, deleted, conflicted, untracked, typeChanged };
 /// }
 /// ```
 pub fn parse_git_status_porcelain_v2(
@@ -608,11 +666,12 @@ pub fn parse_git_status_porcelain_v2(
         },
         stash_count: 0,
         staged: 0,
-        changed: 0,
+        modified: 0,
         renamed: 0,
         deleted: 0,
         conflicted: 0,
         untracked: 0,
+        type_changed: 0,
     };
     // `lines()` walks each line without the trailing newline and numbers from one.
     for (zero_based_line, line) in porcelain_v2.lines().enumerate() {
@@ -703,7 +762,7 @@ pub fn parse_git_status_porcelain_v2(
         // Each line type updates its own count or checks its own shape.
         match line_type {
             ORDINARY_CHANGED_LINE_START => {
-                // An ordinary changed line counts staged, changed and deleted entries.
+                // An ordinary line counts the index and working-tree sides of one entry.
                 match count_changed_entry(line, line_number, false, &mut status) {
                     Ok(()) => {}
                     Err(error) => return Err(error),

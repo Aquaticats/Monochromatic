@@ -415,9 +415,12 @@ where branch names differ.
 Width is counted with the `unicode-width` crate.
 
 In bash and PowerShell the reserved rows are fixed when the prompt appears.
+The shell reserves the larger of the count remembered for the folder at that width and the rows the prompt needs as it is drawn,
+so the first prompt in a folder with nothing remembered and the first prompt of a new shell keep every row known at once,
+the character row included.
 Proposal:
 the worker never paints more rows than were reserved.
-When a layout needs more,
+When a late result makes the layout need more,
 the last reserved row is cut with `…`,
 the segments latest in the configuration's order going first,
 and the state file records the larger count for the next prompt in that folder.
@@ -706,8 +709,10 @@ it saves the cursor,
 moves up to the reserved row,
 paints,
 and restores.
-How many rows are reserved is what the last prompt in the same folder at the same window width needed,
-as the owner chose.
+How many rows are reserved is the larger of what the last prompt in the same folder at the same window width needed
+and what the prompt needs as it is drawn,
+so a first prompt in a folder or a new shell keeps every row known at once,
+the character row included.
 Proposal:
 `PS1` holds the rows as they can be drawn at once,
 encoded as section `Text that reaches the shell and the terminal` gives,
@@ -788,9 +793,6 @@ with a worker that ends when a command starts:
 - In PowerShell on Linux,
   with a wrapped typed line or a command of several lines the writer paints over the prompt row,
   and after a change of window size and at the bottom row the picture is wrong and stays so.
-- In bash and PowerShell,
-  the first prompt in a folder not seen before can have a row too few,
-  and the last reserved row is cut until the next prompt.
 - In PowerShell,
   a repaint after a change of window size is wrong.
 
