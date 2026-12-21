@@ -162,7 +162,11 @@ pub fn step_clone(
             )));
         }
     }
-    record.phase = Phase::Cloned;
+    // Rechecking the clone's identity cannot undo its mount. The next step
+    // verifies the live mount before it accepts the recorded fill or exchange.
+    if record.phase != Phase::Mounted {
+        record.phase = Phase::Cloned;
+    }
     write_the_record(steps, record)?;
     steps.stops.after("clone-inventory");
     return Ok(());

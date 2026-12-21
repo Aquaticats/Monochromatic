@@ -1919,19 +1919,26 @@ fn a_draft_between_fill_steps(
     let slot = fixture.slot(name);
     let draft = slot.join(relative);
     let contents = b"work in progress\n";
-    for step in ["index", "restore"] {
+    for step in ["index", "origin-inventory", "clone-inventory", "restore"] {
         let mut command = fixture.add_command(name, Some(step));
         let child = spawn_owned(&mut command).expect("the add starts");
         fixture.serve_the_real_handler_until_end(&child);
         let stopped = output_of_the_started_child(child);
         let message = String::from_utf8_lossy(&stopped.stderr);
-        if step == "index" {
+        assert_eq!(
+            fixture.binding(name).expect("the mount record survives").phase,
+            Phase::Mounted,
+            "the retry lost the mounted phase during {step}"
+        );
+        if step != "restore" {
             assert_eq!(
                 stopped.status.signal(),
                 Some(libc::SIGKILL),
-                "the first add must stop at the private index: {message}"
+                "the add must stop at {step}: {message}"
             );
-            std::fs::write(&draft, contents).expect("a draft in the interrupted clone");
+            if step == "index" {
+                std::fs::write(&draft, contents).expect("a draft in the interrupted clone");
+            }
         } else {
             assert!(!stopped.status.success(), "the retry accepted the draft");
             assert!(
