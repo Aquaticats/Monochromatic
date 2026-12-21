@@ -177,7 +177,9 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   The optimized build took 2.03 to 6.02 times as long as the adjacent installed controls.
   After compilation ended the ratios were 4.26 and 4.46.
   These times cover the whole add.
-  Reduce the cost on uninterrupted adds while preserving the overwrite checks before promoting the change.
+  [Issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138) tracks the cost.
+  The [recovery choice][early-stop] is with the owner.
+  Keep the overwrite checks and the installed release while that choice is open.
   A guest overwrite kept `written` and `used` at 51712 bytes even after sync.
   Equal byte totals are unsafe as proof of an unchanged tree.
   Until delivery,
@@ -322,6 +324,7 @@ The old `mise-free-path.txt` expired with scratch.
 
 [recovery-checks]: https://github.com/Aquaticats/Monochromatic/issues/7133#issuecomment-7899422794
 [recovery-timing]: https://github.com/Aquaticats/Monochromatic/issues/7133#issuecomment-7899639124
+[early-stop]: ../planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md
 [build-context]: ../troubleshooting/buildah-context-overlay-keeps-a-zfs-worktree-busy.md
 [handler]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
 [handler-steps]: ../runbook/zfs-checkout-migration-and-boot-setup.md#the-release-that-unmounts-at-the-slot
