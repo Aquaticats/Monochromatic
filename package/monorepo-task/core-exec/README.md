@@ -1266,7 +1266,8 @@ The wrapper removes only cycle warnings whose every loop passes through a develo
 ## Shared Oxlint configuration startup
 
 `src/ensure-oxlint-config.ts` runs at the start of a package's `lint:oxlint` and `format:oxlint` task.
-It keeps the cheap warm path first: a checkout whose built shared configuration and sidecar plugins are newer than
+It keeps the cheap warm path first:
+a checkout whose built shared configuration and sidecar plugins are newer than
 their sources returns without taking any lock.
 When a build is needed,
 the helper spawns a lock holder under `flock` on `.cache/oxlint-config-build.lock` in the same checkout,
