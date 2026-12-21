@@ -1,11 +1,11 @@
 ---
 name: pi-as-subagent
 description: >-
-  Side work goes to a Pi run the turn it appears: work beside the owner's question that another agent
-  can do alone (a record, a prototype, a build, a vetting step), while the main session stays on the question.
+  On starting or resuming work, send independent side tasks to Pi that turn when they benefit
+  from parallel work. Keep decisions, integration and edits cheaper to check directly in the main session.
   Use also before starting any subagent, fork or Pi run, arranging a review or audit, or calling a review
-  independent: writing, investigation, routing and brief-writing go to Pi over RPC; a Claude subagent stays for a Sonnet gate, a writer Pi's pools cannot take, or work only this
-  session's context can do.
+  independent. Use Pi over RPC for delegated writing, investigation, routing and brief-writing.
+  Reserve Claude subagents for a Sonnet gate, a writer Pi's pools cannot take or work only this session's context can do.
 ---
 
 # Pi as a subagent
@@ -103,10 +103,10 @@ Each candidate of a vet is its own task and its own agent,
 even when the candidates share one report.
 
 SWK:
-Work beside the owner's question that another agent can do alone (a record,
-a prototype,
-a vetting step) goes to a Pi run the turn it appears;
-the main session stays on the question.
+On starting or resuming work,
+send independent side tasks to Pi that turn when they benefit from parallel work.
+Keep decisions,
+integration and edits cheaper to check directly in the main session.
 
 1FA:
 A different task goes to a fresh agent,

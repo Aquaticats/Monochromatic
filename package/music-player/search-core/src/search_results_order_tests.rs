@@ -107,6 +107,14 @@ fn collator_orders_equal_length_names() {
 }
 
 // What:     `#[test]` marks the next function as a test case.
+// Why:      Both titles start with `a` and have equal tier and length; the root collation puts `a~` before `aA` while the old ASCII shortcut put `aA` first.
+#[test]
+fn ascii_punctuation_after_a_letter_uses_the_root_collator() {
+    let state: SearchState = search("a", &["aA.flac", "a~.flac"]);
+    assert_eq!(names_of(items_of(&state)), vec!["a~", "aA"]);
+}
+
+// What:     `#[test]` marks the next function as a test case.
 // Why:      Equal titles are distinguished by the display path, so their order is fixed by the path (D77).
 #[test]
 fn equal_names_order_by_display_path() {

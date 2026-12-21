@@ -143,13 +143,6 @@ Step 2 of the build order is done.
   its branch is merged;
   system services' mount namespaces hold its clone mounted
   (issue 7135).
-- `async-prompt-cli-segments-known-at-once`,
-  `async-prompt-cli-google-cloud-account-and-region` and `async-prompt-cli-layout-of-the-lines`:
-  their branches are merged;
-  the first was held by other mount namespaces,
-  the other two by processes with files open in them just after their builds.
-  A retry runs two minutes after 2026-12-20T19:12-05:00 and writes
-  `~/temp/agent/starship-prompt-cost-in-monochromatic-2026-12-20/keep/retry-remove-async-prompt-worktrees.txt`.
 - `async-prompt-cli-layout`:
   the add failed twice because the clone's copied index could not be read (`TooLarge`,
   issue 7134),
@@ -172,5 +165,9 @@ Step 2 of the build order is done.
 - Before piece 3 on Windows:
   choose who makes the job object,
   the PowerShell hook or the program through a Windows library.
+  `pi-vet-who-makes-the-windows-job-object-for-async-prompt-1` vets the candidates through targeted evidence;
+  finalist validation in a Windows guest follows,
+  one task per finalist,
+  then the owner's choice.
 - When the three finalist validations end:
   score them and put the choice of library to the owner.

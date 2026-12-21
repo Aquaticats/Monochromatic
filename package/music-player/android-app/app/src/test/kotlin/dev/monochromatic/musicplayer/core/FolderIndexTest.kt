@@ -52,7 +52,25 @@ class FolderIndexTest {
     private fun trackItem(tracks: List<Track>, index: Int): FolderListItem.TrackItem =
         FolderListItem.TrackItem(FolderTrackRow(tracks[index], index))
 
-    // What:     `@Test fun groupsAndSortsTopLevelFolders()` checks the folder order.
+    // What:     Check punctuation order in both the folder list and the subfolder headers.
+    // Why:      The JVM's default ordering can differ from Search even for ASCII.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(folderNames).toEqual(["a~", "aA"]);
+    // ```
+    /** Keeps both playback levels in the same ICU4X order as tied Search results. */
+    @Test
+    fun punctuationSortsBeforeLettersAtBothFolderLevels() {
+        /** The same pair appears at both levels in reverse order. */
+        val entries = folderIndex(listOf(track("aA/aA/song"), track("a~/song"), track("aA/a~/song")))
+        /** The tracks stay under their own header as the subfolders change order. */
+        val headers = entries.last().items.filterIsInstance<FolderListItem.SubfolderHeader>()
+        assertEquals(listOf("a~", "aA"), entries.map { entry -> entry.name })
+        assertEquals(listOf("a~", "aA"), headers.map { header -> header.name })
+    }
+
+    // What:     `@Test fun groupsAndSortsTopLevelFolders()`` checks the folder order.
     // Why:      The picker lists top-level folders by name, so the entries must be sorted that way.
     //
     // In TS you'd write (pseudocode):
