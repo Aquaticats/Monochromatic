@@ -5,53 +5,34 @@
 Make `git` resolve to the Git policy wrapper in every repository on a machine you control,
 so commits outside this checkout get the policy checks and auto-push.
 The reasoning and the evidence are in `doc/planning/cli-git-global-install.md` (issue 1796).
-Inside this checkout `pants --no-pantsd run //:chromapm.install` installs the wrapper and links `git` into
-`.cache/monochromatic-git-policy-cli-bin`,
-and the committed `.config/mise/conf.d/20-env.toml` puts the tool exposure directory
-(`.cache/chromapm-bin`) first on `PATH`.
-The steps that follow configure the user's global mise;
-the toolchain migration accepted in `doc/decision/chromapm-adoption.md` on 2026-10-26
-removes tool management from the repository's `mise.toml`
-but leaves this user-global setup unchanged.
+The [account toolchain](../../package/chromapm/cli/README.md#project-and-account-configuration)
+owns the launcher at `~/.local/bin/git`.
+The checkout also has its own link under `.cache/monochromatic-git-policy-cli-bin`.
 
 ## Before you start
 
-- The machine runs Linux,
-  because only Linux archives of the wrapper are released.
-- `mise` is installed and `~/.local/bin` comes before `/usr/bin` on your login `PATH`.
-  Check with `env -i HOME="$HOME" bash -lic 'echo "$PATH"'`.
-- `cargo-binstall` is available to mise (the user's global config lists it as a tool),
-  otherwise mise falls back to compiling the crate,
-  which takes far longer.
-- No file named `git` exists yet in `~/.local/bin`;
-  the install replaces it.
+Use a [bootstrapped checkout](../../README.md#initial-setup).
+Check that `~/.local/bin` precedes the system Git directory on your login `PATH`.
+Keep any unrelated Git executable there intact.
+These steps assume the Linux account plan already includes the wrapper.
 
 ## Steps
 
-1.  Add the entry to the `[tools]` table of `~/.config/mise/config.toml`.
-    Copy the single `"cargo:monochromatic-git-policy-cli" = { ... }` line from the fenced block in
-    `doc/planning/cli-git-global-install.md`,
-    section `Proposal`.
-    Keep `version = "latest"`:
-    the wrapper is our own package and is never pinned.
-2.  Install only this tool,
-    from the home directory,
-    so the global entry applies:
-
-    ```shell
-    # run from a terminal, outside any repository
-    cd ~ && mise install cargo:monochromatic-git-policy-cli
-    ```
-
-    A bare `mise install` would install every missing global tool.
-    If the install reports a timeout while checking a download,
-    run the same command again.
-3.  Check the result in a clean login shell:
-
-    ```shell
-    # expected: the first line names ~/.local/bin/git, the second /usr/bin/git
-    env -i HOME="$HOME" bash -lic 'cd ~; type -a git'
-    ```
+1.  Check the account plan in `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/chromapm.plan.jsonc`.
+    Its `tools` entry for `cargo:monochromatic-git-policy-cli` uses the archive request,
+    binary and tag prefix in [the repository plan](../../chromapm.plan.jsonc).
+    Check that `options.postinstall.when` is `always`.
+    Under `options.postinstall.link`,
+    keep `sourceBin` as `monochromatic-git-policy-cli` and `linkName` as `git`.
+    Omit the checkout-specific `linkDir` so the global installation uses `~/.local/bin`.
+2.  From the checkout root,
+    run `pants --no-pantsd run //:chromapm.update.global -- cargo:monochromatic-git-policy-cli`.
+    This updates the wrapper in the account lock and installs it.
+    To restore all tools from an existing account lock,
+    use `pants --no-pantsd run //:chromapm.install.global`.
+3.  Open a login shell outside the checkout.
+    Check that `type -a git` lists `~/.local/bin/git` before the system Git.
+    Use `readlink ~/.local/bin/git` to verify the target is the account launcher.
 
 ## Verify that auto-push works
 
@@ -62,5 +43,7 @@ A pathspec-less commit and `git add .` are rejected by the wrapper's policies on
 
 ## Roll back
 
-Remove the entry from `~/.config/mise/config.toml` and delete `~/.local/bin/git`.
+Restore the previous account plan and lock.
+Remove `~/.local/bin/git` only if it is still the wrapper link created by this installation.
+Restore any prior link and check `type -a git` again.
 The repository's own per-worktree link is separate and stays in place.

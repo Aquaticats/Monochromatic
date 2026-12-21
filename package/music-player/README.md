@@ -5,13 +5,13 @@ Music Player uses your folder names and filenames as the library.
 It needs no tags,
 server or import step.
 
-[Download Music Player 0.1.20][release] for Windows,
+[Download Music Player 0.1.21][release] for Windows,
 macOS,
 Linux or Android.
 The app is under active development and the downloads are pre-releases.
 See [which file to install](#install) or [build from source](#build-from-source).
 
-[release]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.20
+[release]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.21
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://monochromatic-lfs.aquaticat.workers.dev/65b7f142a27c095ad8be27484e06872c58d251481151b73dafe3828c8e489756/package/music-player/asset/readme/desktop-library-two-pane-dark.avif">
@@ -683,9 +683,12 @@ Shuffle all:
 
 ![Shuffle all selected in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/cb062c5e54c3130b202abddd8436e3a2c9257f613a6ca50399dcaf8bcebed9f2/package/music-player/asset/readme/desktop-mode-shuffle-all-two-pane-dark.avif)
 
-Desktop restores the saved track paused at its saved position before the rest of the folder is walked,
-once the app can open its encrypted peak cache.
-Its page lists first and the remaining tracks fill in during the walk.
+Desktop can reopen the saved track before the folder scan finishes.
+It stays paused at the saved position.
+This early restore needs the encrypted cache and a selection saved with its key.
+The track's page appears first and the remaining tracks fill in during the scan.
+On the first upgrade from an older session,
+the player can still read the previous selection after the scan.
 An ordinary Android launch restores the saved folder,
 track and position after the library scan finishes.
 
@@ -875,17 +878,15 @@ The same page provides [checksums](#verify-a-download) and license notices.
    `music-player-<version>-android-third-party-licenses.txt`
   (see [Third-party licenses](#third-party-licenses)).
 
-### What has been tested
+### Platform testing
 
-The published Linux x64 and Android arm64 downloads were installed and checked on a Wayland desktop with PipeWire
-and a Pixel 6 with text at 150%.
-The [release record](../../doc/runbook/release-the-music-player.md) covers the installed apps and build checks.
+The [release record](../../doc/runbook/release-the-music-player.md) lists the devices and checks for each version.
 Windows and Alpine builds run automated tests.
 Alpine also gets a window and sound check in containers.
 The macOS disk image passes a disk image verification step.
 Interactive playback on Windows,
 macOS,
-Linux arm64 and physical Alpine machines remains unverified for this release.
+Linux arm64 and physical Alpine machines is outside these automated checks.
 
 ### Windows
 
@@ -1009,8 +1010,6 @@ which binds its exact bytes to the workflow run that built it:
 # Fails if the file was changed after the workflow built it.
 gh attestation verify <file> --repo Aquaticats/Monochromatic
 
-# Releases up to 0.1.4 were attested under the earlier owner name, so verify those with --owner Aquaticat.
-
 # Compare against the checksum file attached to the release.
 sha256sum --check --ignore-missing SHA256SUMS
 ```
@@ -1021,7 +1020,7 @@ and [`doc/decision/music-player-releases.md`](../../doc/decision/music-player-re
 
 ## Build from source
 
-[Mise](https://mise.jdx.dev/) owns the supported build,
+[Pants](../../doc/runbook/pants.md) runs the supported build,
 test,
 lint,
 install,
@@ -1049,7 +1048,6 @@ in sync for notifications and the adaptive foreground.
 pants --no-pantsd export-codegen //package/music-player/desktop-app:build
 
 # Run against a folder, which becomes the source root.
-# Pants takes no runtime words, so mise forwards the folder.
 pants --no-pantsd run //package/music-player/desktop-app:run -- path/to/music-folder
 
 # Run desktop unit and UI-binding tests.
@@ -1237,7 +1235,7 @@ and platform integration still have platform-specific implementations.
 ## Contributing
 
 Start with the child README for the component you are changing,
-then run its narrow test and lint tasks through Mise.
+then run its test and lint targets through Pants.
 The package boundaries are deliberate:
 
 - Change desktop UI,

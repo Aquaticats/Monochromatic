@@ -714,9 +714,9 @@ so 0.1.2 must be on crates.io before any of them publishes a new version.
     in the order under `Publish order`:
 
     ```bash
-    mise run //package/xml-edit/core-rust:publish:dry-run
-    mise run //package/dependency-catalog/core-native:publish:dry-run
-    mise run //package/browserslist/core-rust:publish:dry-run
+    pants --no-pantsd export-codegen //package/xml-edit/core-rust:publish.dry-run
+    pants --no-pantsd export-codegen //package/dependency-catalog/core-native:publish.dry-run
+    pants --no-pantsd export-codegen //package/browserslist/core-rust:publish.dry-run
     ```
 
     Expected outcome for each:
@@ -726,7 +726,7 @@ so 0.1.2 must be on crates.io before any of them publishes a new version.
     and no `403`.
     The `ignoring test` and `ignoring example` warnings are expected:
     the tests and the example read repository files that no `.crate` holds.
-4.  Publish the three independent crates with `mise run //package/<path>:publish`
+4.  Publish the three independent crates with `pants --no-pantsd export-codegen //package/<path>:publish`
     for `xml-edit/core-rust`,
     `dependency-catalog/core-native` and `browserslist/core-rust`.
     Cargo waits until each crate is available.
@@ -734,10 +734,10 @@ so 0.1.2 must be on crates.io before any of them publishes a new version.
     then `monochromatic-file-enforcer-cli`:
 
     ```bash
-    mise run //package/file-enforcer/core-rust:publish:dry-run
-    mise run //package/file-enforcer/core-rust:publish
-    mise run //package/file-enforcer/cli:publish:dry-run
-    mise run //package/file-enforcer/cli:publish
+    pants --no-pantsd export-codegen //package/file-enforcer/core-rust:publish.dry-run
+    pants --no-pantsd export-codegen //package/file-enforcer/core-rust:publish
+    pants --no-pantsd export-codegen //package/file-enforcer/cli:publish.dry-run
+    pants --no-pantsd export-codegen //package/file-enforcer/cli:publish
     ```
 
     These dry runs resolve the pinned crates from crates.io,
@@ -794,7 +794,7 @@ so 0.1.2 must be on crates.io before any of them publishes a new version.
 Measured on 2026-10-31 with the nightly `cargo 1.101.0-nightly (3960fa69b 2026-10-12)`,
 from a clean worktree at the commit that holds the package metadata changes:
 
-- `cargo publish --dry-run` through the package's mise task,
+- `cargo publish --dry-run` through the package's Pants target,
   with verification by compile,
   passed for `monochromatic-xml-edit` (`Packaged 27 files, 199.3KiB (52.5KiB compressed)`),
   `monochromatic-dependency-catalog` (`Packaged 43 files, 278.0KiB (70.4KiB compressed)`)

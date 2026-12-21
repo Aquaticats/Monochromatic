@@ -129,11 +129,11 @@ the update-host list is enforced by `wg-quicker`'s route watcher
   `package/monorepo-task/core-exec/src/chromapm.ts` or its built entry,
   which every root `chromapm:*` task runs and which downloads the locked archive when no installed copy is new enough.
   The launcher entry is a proposal open to the owner's veto:
-  under `mise` the matched task already carries it,
-  and only a direct run outside `mise` needs the entry.
+  under Pants the matched target already carries it,
+  and only a direct run outside Pants needs the entry.
   The offline tasks `chromapm:list`,
   `chromapm:list:global` and `chromapm:lock:check` stay off the list.
-  A process matches by the file name of its resolved executable (`mise`,
+  A process matches by the file name of its resolved executable (`pants`,
   `chromapm`,
   `node`) together with its command-line words.
   The first command-line word alone never matches.

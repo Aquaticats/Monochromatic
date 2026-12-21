@@ -8492,9 +8492,6 @@ After the task ends another line names the files it built and how long it took.
 The same line and rebuild happen when a later git command tries a parked merge again and only built files are left in conflict;
 that command starts the build without the person asking for it then,
 and the line says which files are being built and why.
-The task runs with its own mise state folder beside the build folder,
-removed with it,
-so no trusted-config entry for the build folder is written into the person's list.
 A task that fails,
 runs past a bound,
 writes a file outside its pattern,
@@ -12085,10 +12082,8 @@ pants --no-pantsd run //package/git-policy/cli:test.git-image -- --memory 4g
 - `native:test:container` also takes `--test-filter <name>` after the `--`,
   which is not a bound:
   the `native:test:container` bullet under "Development" describes what it narrows and what it leaves running.
-- `native:mutation` runs the gate and then the mutation step,
-  and mise passes the options to the mutation step only,
-  so the gate runs at the defaults.
-  Run `native:test:container` with its own options first when both need changing.
+- `pants --no-pantsd export-codegen //package/git-policy/cli:native.mutation`
+  runs the gate and then the mutation step with their default options.
 - `test:e2e:concurrent:native` takes `--memory` and `--cpus` as task flags and applies them to the run.
   The image build it depends on uses the defaults,
   and `test:e2e:concurrent:native:image` and `test:e2e:concurrent:image` take the same options after the `--`.

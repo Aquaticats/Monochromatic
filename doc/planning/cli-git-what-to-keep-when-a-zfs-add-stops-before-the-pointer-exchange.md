@@ -50,6 +50,84 @@ Every successful add pays for automatic cleanup today,
 while manual intervention is confined to an interrupted mounted add whose exchange is unprepared.
 Verify the selected behavior at each interruption point on a real guest and repeat the interleaved timings.
 
+## Searching for a cheaper proof at 2026-12-20T21:53:18-05:00
+
+The owner chose to keep automatic rollback and the scans while the search continues.
+This measurement cites no acceptance of a replacement.
+
+### What the filesystem can tell us
+
+Pi investigated OpenZFS `zfs-2.4.5`.
+Codex checked the relevant source passages against the host's grants and the existing guest control.
+
+- A dataset's byte totals can stay equal after an in-place write.
+  The guest in [issue 7133][overwrite] showed this even after syncing the pool.
+- Dataset write counters measure write calls and bytes.
+  OpenZFS creates the statistics at mount and destroys them on teardown
+  (`module/os/linux/zfs/zfs_vfsops.c:741,845` and `module/zfs/dataset_kstats.c:187-235`).
+  They cannot attest to the same tree across a remount or establish that a rename never happened.
+- `dsl_dataset_modified_since_snap` compares internal dataset state with a snapshot
+  (`module/zfs/dsl_dataset.c:2940-2966`).
+  The clone's origin predates the wrapper's own edits.
+  There is no delegated snapshot on the clone after each phase.
+  `ZFS_IOC_DIFF` also checks a permission the account lacks
+  (`module/zfs/zfs_ioctl.c:1174-1184,7846-7849`).
+
+### Reading metadata through the open directory
+
+Codex made a detached experimental build with `native.build.release`.
+The [tree walk][walk] normally reads each name through a path under `/proc/self/fd`.
+The trial used `rustix::fs::statat` relative to the same open directory with `SYMLINK_NOFOLLOW`.
+It kept all scans and the existing field widths and order.
+The local checkout held 920,265 entries,
+642,461 of them under `.git`,
+counting hard links separately on the checkout filesystem and excluding worktrees.
+These counts describe the checkout at measurement time.
+
+All 14 selected Rust tests passed through `native.test.host` and nextest.
+The trial's control compared the old record with a direct lookup of a directory,
+nested file, executable, dangling link and named pipe.
+An edit changed the result.
+This check did not run the interruption suite in a ZFS guest.
+
+The real ZFS adds alternated the existing recovery build, the trial, then the existing build.
+The same installed root handler served them.
+Every add returned a mounted clone with a pointer to the registration and the requested revision.
+Wall times and the wrapper's mount and fill timings in seconds were as follows.
+
+- Existing at `3659e075e3d` took 54.246 overall, 26.653 mounting and 19.419 filling.
+- Direct at the same revision took 134.585 overall, 35.049 mounting and 79.210 filling.
+- Existing at `0df7a33db53` took 293.790 overall, 86.601 mounting and 115.971 filling across attempts.
+
+The direct run took 2.48 times the first control and 0.46 times the last.
+The last control retried after a concurrent edit to `doc/handover/bash-prompt-to-replace-starship.md`.
+Compilation overlapped the measurements.
+The mount and fill steps include work besides the walks.
+These runs establish no end-to-end saving from the direct lookup.
+
+### The same files in both arms at 2026-12-20T21:55:59-05:00
+
+Codex compared the original and direct walkers in the same unoptimized Rust test binary.
+The fixture was the copied Git administration set aside by a disposable ZFS add.
+`du` counted 642,479 entries with hard links counted separately.
+The first attempt passed a path containing parent components and the folder check rejected it.
+The test resolved the fixture path before starting the timer and kept the check.
+
+Each nextest run alternated original, direct, original, direct, original.
+The test required every result within a run to match the first digest.
+Both runs passed.
+
+- The first run took 17.846, 4.274, 4.363, 3.469 and 4.342 seconds respectively.
+  The direct walker took 0.24 to 0.98 times its adjacent controls.
+- Reusing that binary on the same tree took 7.084, 18.706, 17.124, 8.035 and 6.833 seconds respectively.
+  The direct walker took 0.47 to 2.64 times its adjacent controls.
+
+The measurements do not support adopting that lookup for speed.
+Codex kept the existing scans and removed the temporary worktrees.
+Neither the lookup nor a dataset counter replaced any part of the proof.
+This comparison covers one saved directory tree and says nothing about the speed of the remaining checkout.
+
+[walk]: ../../package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_tree.rs
 [measure]: https://github.com/Aquaticats/Monochromatic/issues/7133#issuecomment-7899639124
 [rules]: ../../package/git-policy/cli/README.md#what-it-does
 [overwrite]: https://github.com/Aquaticats/Monochromatic/issues/7133#issuecomment-7899422794

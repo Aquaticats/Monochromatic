@@ -164,7 +164,7 @@ Both `wg-allowedips` and `wg-quicker` import the shared TypeScript source static
 
 ## Development
 
-Run package checks through mise:
+Run the package checks through Pants from the checkout root.
 
 ```console
 pants --no-pantsd export-codegen //package/wg/cli-allowedips:lint

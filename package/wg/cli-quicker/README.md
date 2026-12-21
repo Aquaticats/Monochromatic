@@ -1424,7 +1424,7 @@ and a test fails if one appears in either wg package.
    including their short forms,
    and `node` running the TypeScript `chromapm` launcher (`package/monorepo-task/core-exec/src/chromapm.ts` or its built entry),
    which downloads the locked `chromapm` archive when no installed copy is new enough.
-   A process is recognized by the file name of its resolved executable (`mise`,
+   A process is recognized by the file name of its resolved executable (`pants`,
    `chromapm`,
    `node`) together with its command-line words.
    The resolved program and the relevant arguments must agree.
@@ -1951,7 +1951,7 @@ a kill of the watcher's whole cgroup no longer takes the sentinel with it.
 
 ## Development
 
-Run package checks through mise:
+Run the package checks through Pants from the checkout root.
 
 ```console
 pants --no-pantsd export-codegen //package/wg/cli-quicker:buildAndTest

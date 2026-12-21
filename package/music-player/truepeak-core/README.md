@@ -321,13 +321,6 @@ which keep the bench's `--proportional` ledger reproducible.
 The crate is unpublished (`publish = false` in `Cargo.toml`,
 absent from crates.io).
 Both apps and the bench depend on it by path with an exact version.
-Version 0.3.0 records the shared keystore notice decision,
-`PrivacyCacheLibrary::accepts_secret` and the page lookup that reports whether it read a complete page.
-Version 0.2.0 recorded the XXH3-64 track fingerprint,
-cache schema 2,
-the old `DecisionCache::put_batch` and per-track decision removal.
-`DecisionCache` and its Turso store belong to the retired cache described in
-[the analysis cache commits](../../../doc/decision/music-player-analysis-cache-commits.md).
 While the crate stays below 1.0,
 a change that alters the public surface or the cache schema bumps the minor version,
 and the four `Cargo.lock` files (this crate,

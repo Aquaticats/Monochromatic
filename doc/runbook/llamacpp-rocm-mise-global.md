@@ -1,4 +1,15 @@
-# Installing llamacpp-rocm globally with mise
+# Installing llama.cpp with ROCm for the current account
+
+The account plan now selects the ROCm archive as `github:lemonade-sdk/llamacpp-rocm`.
+See [the GPU and CPU builds](../../package/chromapm/cli/README.md#a-second-llamacpp-under-another-bin-name).
+With that entry in the account lock,
+run `pants --no-pantsd run //:chromapm.install.global` at the checkout root to install the account toolchain.
+Check that `command -v llama-server` resolves to the account installation.
+
+## Historical Mise procedure
+
+This procedure records how the GPU archive and its shared libraries were selected before the move to `chromapm`.
+The commands use the retired installer.
 
 This runbook installs the lemonade-sdk `llamacpp-rocm` prebuild,
 a llama.

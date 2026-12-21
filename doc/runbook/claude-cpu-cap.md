@@ -279,7 +279,7 @@ After a merge that changes the watcher,
 install the built copy and restart the unit once:
 
 ```bash
-mise run //package/claude-cpu-cap/daemon:install
+pants --no-pantsd export-codegen //package/claude-cpu-cap/daemon:install
 systemctl --user restart claude-cpu-watch.service
 ```
 The install task checks that the new copy starts before switching `current`;

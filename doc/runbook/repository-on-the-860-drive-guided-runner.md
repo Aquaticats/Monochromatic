@@ -76,12 +76,12 @@ TODO
 3.  The runner runs from the repository's TypeScript source,
     which imports only node's own modules,
     so nothing needs building and nothing outside the repository is needed.
-    Run it with the absolute path of the node that `mise` resolves,
+    Run it with the absolute path of `node` on your login `PATH`,
     because the runner passes that same path to every root step:
 
     ```bash
     # Run from a folder outside the repository.
-    NODE="$(readlink -f "$(command -v node)")"
+    NODE="$(readlink --canonicalize-existing "$(command -v node)")"
     "$NODE" ~/Monochromatic/package/repository-move/cli/src/run-repository-move.ts status
     ```
 
@@ -379,7 +379,7 @@ Stages marked window run inside the window and are refused once its maximum has 
 11. `c20c-refresh-checkouts`:
     a plain `git status` in every registered checkout,
     which takes the index lock and rewrites the index,
-    then `mise exec -- pnpm install --offline --frozen-lockfile` in every checkout whose `node_modules` holds a link
+    then `pnpm install --offline --frozen-lockfile` in every checkout whose `node_modules` holds a link
     that points nowhere.
     The move gives every file a new inode,
     so an index keeps the stat data of the files as they were before the move:
@@ -416,8 +416,6 @@ Stages marked window run inside the window and are refused once its maximum has 
     outside the window):
     the checks after the cut-over of the plan's items W12 to W15.
     `c23-link-check` runs the installed check again (the wrapper's `doctor` prints the same line);
-    `c24-mise-trust` runs `mise trust --all` and shows the trust of the root,
-    a package and a worktree;
     `c25-pnpm-links` installs in a fresh worktree and lists every link of `node_modules` that points nowhere,
     which must be none (the worktree and branch stay for you to remove);
     `c26-kopia-snapshot` makes the first snapshot of the repository source and lists the last ones to read their size;
@@ -702,7 +700,7 @@ Still open:
   the existing checkouts other than the repaired main one are not relinked.
 
 The copy tool's unit tests import the built package:
-after a source change run `mise run //package/repository-move/cli:buildAndTest`,
+after a source change run `pants --no-pantsd export-codegen //package/repository-move/cli:buildAndTest`,
 not `test:unit`,
 or the suite tests the previous build.
 On this branch that task and `mise run //package/repository-move/cli:lint` both pass
@@ -964,7 +962,6 @@ Still the coordinator's,
 not run by the runner:
 the plan's phase 5 checks (a test commit in a throwaway worktree,
 which the wrapper may push),
-`mise trust --all` then `mise trust --show`,
 a started `created` container,
 a fresh worktree's `pnpm install` then `find node_modules -xtype l` printing nothing,
 the probe session for the harness key and the harness migration,

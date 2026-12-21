@@ -160,29 +160,13 @@ no review by another vendor has read it.
 
 ## Orchestration regression tests
 
-`src/build-and-test.unit.test.ts` verifies the generated root `buildAndTest` task
-through real mise subprocesses with disposable build and test fixtures.
-It checks that tests still run after build failure,
-that either phase failing makes the aggregate fail,
-and that explicitly tolerant tasks remain tolerant.
-It also checks that every named package is built once in either argument order,
-that repository-relative,
-dot-prefixed,
-absolute and Windows-separator paths resolve alike,
-and that a file outside active `package/*/*` roots is refused before either phase runs.
-
-`src/root-test-aggregate.unit.test.ts` verifies the root `test` aggregate over a disposable repository.
-It checks that a package declaring its own `test` task is reached without an edit to the root configuration,
-that root unit discovery leaves that package's `*.unit.test.ts` files to that package,
-that the ownership reads `BUILD` for every Starlark spelling of the test target,
-that a `[tasks.test]` line inside a string claims no ownership,
-that an unparsable package `BUILD` fails naming the package,
-that it keeps the files of a package that declares no `test` task,
-that a failing package suite is named while every other suite still runs,
-and that a failing root suite does not stop the package phase.
-Both suites consume the hand-written root `BUILD` rather than a bundled TypeScript function:
-the configuration is the artifact under test.
-Relative imports supply test-only fixture helpers.
+The root [`BUILD`](../../../BUILD) defines `buildAndTest`.
+With explicit test paths,
+it builds each owning package that has a `build` target
+and runs the requested files through `src/root-unit-test-discovery.ts`.
+For example,
+`pants --no-pantsd run //:buildAndTest -- package/monorepo-task/core-exec/src/depends-exec.unit.test.ts`
+exercises the command executor.
 
 `src/dprint-toml-inline-table.unit.test.ts` runs the shared dprint configuration
 through the real `dprint` binary on a multi-line TOML 1.1 inline table and on a

@@ -21,7 +21,7 @@ Bridges tried,
 so this is not an unconsidered handoff:
 deploy,
 dry-run,
-and secret rotation are all wired as mise tasks and run headless once wrangler is authenticated,
+and secret rotation use the project toolchain once Wrangler is authenticated,
 so they are scripted,
 not manual clicks.
 The single step that cannot be done headless is the first `wrangler login`:
@@ -47,16 +47,8 @@ TODO
 
 Prerequisites for a fresh machine and a fresh checkout:
 
-1.  Clone the repo and trust mise so it reads templated config and runs tasks.
-
-    ```sh
-    git clone https://github.com/Aquaticat/Monochromatic
-    cd Monochromatic
-    mise trust
-    ```
-
-    Expected:
-     `mise trust` prints the path it trusted and exits 0.
+1.  Follow [initial setup](../../README.md#initial-setup) and run these commands at the checkout root.
+    Check that `pants --version` prints the version in `chromapm.lock.json`.
 
 2.  Provision wrangler,
      which the typed tool plan declares as `npm:wrangler` and `chromapm.lock.json` records.
@@ -108,7 +100,7 @@ TODO
 1.  Run the deploy task from anywhere in the repo.
 
     ```sh
-    mise run "//package/config/lfs-r2-worker:deploy"
+    pants --no-pantsd export-codegen //package/config/lfs-r2-worker:deploy
     ```
 
     Expected:
@@ -119,7 +111,7 @@ TODO
      run the dry run instead.
 
     ```sh
-    mise run "//package/config/lfs-r2-worker:deploy:dry-run"
+    pants --no-pantsd export-codegen //package/config/lfs-r2-worker:deploy.dry-run
     ```
 
     Expected:
@@ -152,7 +144,7 @@ Rebuild a stale index promptly.
 
     ```sh
     # doc/runbook/lfs-r2-worker.md
-    mise run "//package/config/lfs-r2-worker:index:schema"
+    pants --no-pantsd export-codegen //package/config/lfs-r2-worker:index.schema
     ```
 
     Expected:
@@ -213,7 +205,7 @@ and only the clones a person names point a helper at it.
 
     ```sh
     # doc/runbook/lfs-r2-worker.md
-    mise run "//package/config/lfs-r2-worker:index:schema"
+    pants --no-pantsd export-codegen //package/config/lfs-r2-worker:index.schema
     ```
 
     Expected:
@@ -228,7 +220,7 @@ and only the clones a person names point a helper at it.
 
     ```sh
     # doc/runbook/lfs-r2-worker.md
-    mise run "//package/config/lfs-r2-worker:client:add" --label "work laptop"
+    pants --no-pantsd run //package/config/lfs-r2-worker:client.add -- --label "work laptop"
     ```
 
     The task draws 256 bits of randomness,
@@ -261,7 +253,7 @@ and only the clones a person names point a helper at it.
 
     ```sh
     # doc/runbook/lfs-r2-worker.md
-    mise run "//package/config/lfs-r2-worker:clone:credential-helper" ~/src/Monochromatic
+    pants --no-pantsd run //package/config/lfs-r2-worker:clone.credential-helper -- ~/src/Monochromatic
     ```
 
     Expected:
@@ -313,7 +305,7 @@ the new row works before the old one stops.
 
     ```sh
     # doc/runbook/lfs-r2-worker.md
-    mise run "//package/config/lfs-r2-worker:client:revoke" --id "work-laptop-old-id"
+    pants --no-pantsd run //package/config/lfs-r2-worker:client.revoke -- --id "work-laptop-old-id"
     ```
 
     Expected:
@@ -360,15 +352,14 @@ and its source trace are recorded in `doc/troubleshooting/wrangler-secret-put-em
     every machine that still pushes with the shared secret needs it,
     and that list shrinks to nothing as each machine runs `client:add`.
 
-2.  Upload it through the mise task,
-    redirecting the file into the task's stdin.
+2.  Upload it with the checkout launcher so Wrangler reads the file from standard input.
 
     ```sh
     # doc/runbook/lfs-r2-worker.md
-    mise run "//package/config/lfs-r2-worker:secret:write-token" < "${HOME}/temp/lfs-write-token.txt"
+    ./node_modules/.bin/launcher exec -- wrangler secret put LFS_WRITE_TOKEN \
+      --cwd package/config/lfs-r2-worker < "${HOME}/temp/lfs-write-token.txt"
     ```
 
-    The task runs `wrangler secret put LFS_WRITE_TOKEN`.
     Expected:
      `✨ Success! Uploaded secret LFS_WRITE_TOKEN`.
     That message reports only that Cloudflare accepted a value,
@@ -442,7 +433,7 @@ a machine without a `clients` row can no longer push.
 
     ```sh
     # doc/runbook/lfs-r2-worker.md
-    mise run "//package/config/lfs-r2-worker:secret:remove"
+    ./node_modules/.bin/launcher exec -- wrangler secret delete LFS_WRITE_TOKEN --cwd package/config/lfs-r2-worker
     ```
 
     Wrangler asks for confirmation.
@@ -479,7 +470,7 @@ and nothing global or system-wide is set
 
     ```sh
     # doc/runbook/lfs-r2-worker.md
-    mise run "//package/config/lfs-r2-worker:clone:credential-helper" ~/src/Monochromatic
+    pants --no-pantsd run //package/config/lfs-r2-worker:clone.credential-helper -- ~/src/Monochromatic
     ```
 
     Expected:
@@ -517,7 +508,7 @@ and nothing global or system-wide is set
 
     ```sh
     # doc/runbook/lfs-r2-worker.md
-    mise run "//package/config/lfs-r2-worker:check:no-credential-in-git-config"
+    pants --no-pantsd export-codegen //package/config/lfs-r2-worker:check.no-credential-in-git-config
     ```
 
     Expected exact last line:
@@ -596,7 +587,7 @@ TODO
 3.  Every Worker URL embedded in repository Markdown resolves to the right bytes.
 
     ```sh
-    mise run "//package/config/lfs-r2-worker:check:markdown-urls"
+    pants --no-pantsd export-codegen //package/config/lfs-r2-worker:check.markdown-urls
     ```
 
     Expected:
