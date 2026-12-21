@@ -1743,13 +1743,12 @@ fn a_workspace_below_a_bind_mount_is_kept_when_the_record_is_a_file_this_account
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (why === undefined) { skipOrFail('this account may read a file of mode 0o000'); return }
+    // if (why === undefined) { skipOrFail('this account may read a file of mode 0o000') }
     // ```
     let Some(why) = the_reason else {
         skip_or_fail(
             "this account may read a file of mode 0o000, as a test run as root does, so this control cannot refuse the record to the pass",
         );
-        return;
     };
     let bind_point: PathBuf = root.path().join("a-bind-mount-point");
     fs::create_dir_all(&bind_point).expect("the bind mount point");

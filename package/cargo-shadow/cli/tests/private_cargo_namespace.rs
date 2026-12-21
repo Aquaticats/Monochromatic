@@ -391,9 +391,13 @@ fn assert_quick_check_ok(database: &Path) {
     );
 }
 
-/// Whether this host has the programs the tests run;
-/// `CARGO_SHADOW_ALLOW_SKIPS` turns a missing one into a printed skip.
-fn programs_or_skip() -> bool {
+/// What:
+/// `fn programs_or_skip()` checks that this host has the programs the tests run,
+/// and fails the test with the line the package's `test` task reads as a test that did not run where one is missing.
+/// Why:
+/// A runner counts a test that returns early as passed,
+/// so a missing program has to be the test's own failure that names what the host lacks (issue 7132).
+fn programs_or_skip() {
     for name in ["strace", "sqlite3"] {
         let present: bool = Command::new(name)
             .arg("--version")
@@ -404,15 +408,19 @@ fn programs_or_skip() -> bool {
                 return status.success();
             });
         if !present {
-            assert!(
-                std::env::var_os("CARGO_SHADOW_ALLOW_SKIPS").is_some(),
-                "the namespaced Cargo tests need {name} on PATH, and this host does not have it; set CARGO_SHADOW_ALLOW_SKIPS=1 to skip"
+            // What: the test's name is the name the runner gave its thread.
+            // Why: the task leaves a test out of its run by that name.
+            let test: String = std::thread::current()
+                .name()
+                .map(str::to_string)
+                .unwrap_or_else(|| {
+                    return "the_namespaced_cargo_tests".to_string();
+                });
+            panic!(
+                "cargo-shadow tests: not run [{test}]: the namespaced Cargo tests need {name} on PATH, and this host does not have it"
             );
-            eprintln!("skipped: {name} is not installed, so the namespaced Cargo tests cannot run");
-            return false;
         }
     }
-    return true;
 }
 
 /// Whether this process is the child half of a layout test inside its own user and mount namespace.
@@ -454,6 +462,33 @@ fn run_in_private_mount_namespace(
         Some(name) => name.to_string(),
         None => panic!("the runner named no thread for this layout test"),
     };
+    // What: the script inside the fresh namespace succeeds only where inside id 0 maps to another outside id.
+    // Why: this account's own id 0, as root on the machine, maps 0 to 0 and a mount would be made on the machine (issue 7132).
+    let checked = Command::new("unshare")
+        .args([
+            "--user",
+            "--map-root-user",
+            "--mount",
+            "--propagation",
+            "private",
+            "--",
+            "/bin/sh",
+            "-c",
+            "read inside outside rest < /proc/self/uid_map && [ \"$outside\" != 0 ] || { echo \"the fresh user namespace maps inside id $inside to outside id $outside\"; exit 1; }",
+        ])
+        .output();
+    // What: what the probe said where it refused, or nothing where it accepted the namespace.
+    // Why: the refusal is what the not-run line gives as the missing feature.
+    let refused: Option<String> = match &checked {
+        Ok(output) if output.status.success() => None,
+        Ok(output) => Some(String::from_utf8_lossy(&output.stderr).trim().to_string()),
+        Err(error) => Some(error.to_string()),
+    };
+    if let Some(said) = refused {
+        panic!(
+            "cargo-shadow tests: not run [{test}]: this host lets no unprivileged user and mount namespace for the layout test ({said})"
+        );
+    }
     let executable: PathBuf = std::env::current_exe().expect("this test binary's path");
     let output = Command::new("timeout")
         .arg(NAMESPACE_TIMEOUT_SECONDS)
@@ -605,10 +640,13 @@ fn wait_finished(
 }
 
 /// Kills the whole process group of a command started with `.process_group(0)` and reaps the child.
+/// Why:
+/// `--` ends the options because procps-ng 4.0.4 read a negative process group without it as an option and signalled every process (measured on Beam,
+/// 2026-12-20).
 fn kill_process_group(child: &mut Child) {
     let group: u32 = child.id();
     let _ = Command::new("kill")
-        .arg("-KILL")
+        .args(["-KILL", "--"])
         .arg(format!("-{group}"))
         .status();
     let _ = child.wait();
@@ -616,9 +654,7 @@ fn kill_process_group(child: &mut Child) {
 
 #[test]
 fn a_namespaced_cargo_leaves_no_file_in_the_shared_cargo_home() {
-    if !programs_or_skip() {
-        return;
-    }
+    programs_or_skip();
     let world: World = World::new();
     let before: Vec<String> = entries(&world.shared_home);
     let (mut command, trace) = world.traced_command("leaves-no-file");
@@ -642,9 +678,7 @@ fn a_namespaced_cargo_leaves_no_file_in_the_shared_cargo_home() {
 #[test]
 fn an_outside_quick_check_of_the_shared_database_stays_ok_after_a_namespaced_cargo_runs_and_is_killed()
  {
-    if !programs_or_skip() {
-        return;
-    }
+    programs_or_skip();
     let normal: World = World::new();
     let normal_database: PathBuf = normal.shared_home.join(GLOBAL_CACHE_FILE);
     let normal_before: Vec<u8> =
@@ -688,9 +722,7 @@ fn an_outside_quick_check_of_the_shared_database_stays_ok_after_a_namespaced_car
 
 #[test]
 fn a_plain_build_folder_under_the_cargo_home_receives_build_output_and_keeps_the_journal_private() {
-    if !programs_or_skip() {
-        return;
-    }
+    programs_or_skip();
     let world: World = World::with_layout(Layout::PlainBuildFolder);
     let database: PathBuf = world.shared_home.join(GLOBAL_CACHE_FILE);
     let database_before: Vec<u8> = fs::read(&database).expect("read the seeded shared database");
@@ -730,9 +762,7 @@ fn a_plain_build_folder_under_the_cargo_home_receives_build_output_and_keeps_the
 #[test]
 fn a_mounted_registry_and_build_below_the_cargo_home_keep_build_output_shared_and_the_journal_private()
  {
-    if !programs_or_skip() {
-        return;
-    }
+    programs_or_skip();
     if this_process_is_the_child(NAMESPACE_CHILD_VARIABLE) {
         let world: World = World::with_layout(Layout::MountedRegistryAndBuild);
         bind_mount(&world.host_registry, &world.shared_home.join("registry"));
@@ -813,9 +843,7 @@ fn a_mounted_registry_and_build_below_the_cargo_home_keep_build_output_shared_an
 
 #[test]
 fn the_saved_shared_bind_is_detached_before_the_command_runs() {
-    if !programs_or_skip() {
-        return;
-    }
+    programs_or_skip();
     let world: World = World::new();
     let shared: &Path = &world.shared_home;
     fs::write(shared.join("config.toml"), "# shared config\n").expect("write shared config");
@@ -881,9 +909,7 @@ fn main() {
 
 #[test]
 fn top_level_links_and_special_entries_do_not_stop_a_build() {
-    if !programs_or_skip() {
-        return;
-    }
+    programs_or_skip();
     let world: World = World::new();
     let shared: &Path = &world.shared_home;
     let outside_file: PathBuf = world.root.join("outside-file");
@@ -933,9 +959,7 @@ fn top_level_links_and_special_entries_do_not_stop_a_build() {
 
 #[test]
 fn registry_and_git_writes_stay_in_the_private_view() {
-    if !programs_or_skip() {
-        return;
-    }
+    programs_or_skip();
     let world: World = World::new();
     let shared: &Path = &world.shared_home;
     fs::create_dir_all(shared.join("registry")).expect("make shared registry");
@@ -994,9 +1018,7 @@ fn main() {
 
 #[test]
 fn a_top_level_shared_file_is_copied_into_the_private_view() {
-    if !programs_or_skip() {
-        return;
-    }
+    programs_or_skip();
     let world: World = World::new();
     let shared: &Path = &world.shared_home;
     fs::write(shared.join("top-file"), "shared-top").expect("write shared top file");
@@ -1036,9 +1058,7 @@ fn main() {
 
 #[test]
 fn a_missing_configured_build_folder_under_the_cargo_home_receives_shared_build_output() {
-    if !programs_or_skip() {
-        return;
-    }
+    programs_or_skip();
     let world: World = World::new();
     let shared: &Path = &world.shared_home;
     let build_folder: PathBuf = shared.join("build");
@@ -1076,9 +1096,7 @@ fn a_missing_configured_build_folder_under_the_cargo_home_receives_shared_build_
 
 #[test]
 fn a_missing_custom_build_folder_named_through_a_symlinked_cargo_home_receives_shared_output() {
-    if !programs_or_skip() {
-        return;
-    }
+    programs_or_skip();
     let world: World = World::new();
     let link: PathBuf = world.root.join("cargo-home-link");
     symlink(&world.shared_home, &link).expect("make the Cargo home link");
@@ -1108,9 +1126,7 @@ fn a_missing_custom_build_folder_named_through_a_symlinked_cargo_home_receives_s
 
 #[test]
 fn an_overlay_lower_path_holding_a_delimiter_is_refused_with_a_clear_message() {
-    if !programs_or_skip() {
-        return;
-    }
+    programs_or_skip();
     let world: World = World::new();
     let backing: PathBuf = world.root.join("back:ing");
     fs::create_dir_all(&backing).expect("make the colon-named backing folder");
@@ -1138,9 +1154,7 @@ fn an_overlay_lower_path_holding_a_delimiter_is_refused_with_a_clear_message() {
 
 #[test]
 fn a_state_folder_holding_an_overlay_option_delimiter_is_refused_with_a_clear_message() {
-    if !programs_or_skip() {
-        return;
-    }
+    programs_or_skip();
     let world: World = World::new();
     let bad_state: PathBuf = world.root.join("st:colon");
     let mut command: Command = world.command(

@@ -302,7 +302,6 @@ fn the_staged_record_is_on_the_disk_before_it_takes_its_name() {
         crate::test_scratch::skip_or_fail(
             "strace is not installed, so the system calls of the staged write cannot be observed here",
         );
-        return;
     }
     let directory = scratch();
     let log: PathBuf = directory.path().join("strace.log");

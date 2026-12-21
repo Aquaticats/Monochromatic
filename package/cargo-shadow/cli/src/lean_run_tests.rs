@@ -86,7 +86,10 @@ use crate::lean_test_support::{
     make_tree,
     real_environment,
 };
-use crate::test_scratch::scratch;
+use crate::test_scratch::{
+    scratch,
+    skip_or_fail,
+};
 
 /// What:
 /// `fn trees_of(base: &Path) -> Vec<Tree>` is every tree of a fixture base,
@@ -1309,6 +1312,19 @@ fn a_folder_under_the_base_that_cannot_be_listed_is_named_and_its_trees_are_not_
     // chmodSync(shard, 0o000); const lines = report(base, []);
     // ```
     fs::set_permissions(&shard, fs::Permissions::from_mode(0o000)).expect("mode");
+    // What: whether this account lists the mode-000 shard anyway occupies this control.
+    // Why: a run as root does, and the hidden tree is then counted instead of left out (issue 7132).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (readdirSync(shard)) skipOrFail('this account may list a folder of mode 0o000...')
+    // ```
+    if fs::read_dir(&shard).is_ok() {
+        fs::set_permissions(&shard, fs::Permissions::from_mode(0o700)).expect("mode");
+        skip_or_fail(
+            "this account may list a folder of mode 0o000, as a test run as root does, so the shard cannot be shown unlistable",
+        );
+    }
     let denied: Vec<String> = report(&base, Vec::new());
     fs::set_permissions(&shard, fs::Permissions::from_mode(0o700)).expect("mode");
     assert!(

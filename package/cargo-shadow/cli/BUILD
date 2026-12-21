@@ -125,7 +125,7 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "bin/**", "doc/**", "src/**", "tests/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts", "../../dependency-catalog/core-native/Cargo.lock", "../../dependency-catalog/core-native/Cargo.toml", "../../dependency-catalog/core-native/LICENSES/**", "../../dependency-catalog/core-native/README.md", "../../dependency-catalog/core-native/src/**", "../../dependency-catalog/core-native/tests/**"],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "CARGO_SHADOW_ALLOW_SKIPS=1", "CARGO_SHADOW_PUSH_CHECK=1", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "CARGO_SHADOW_PUSH_CHECK=1", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"],
     # 30 minutes: the release build and two degraded passes took 655 s here on 2026-12-19.
     timeout=1800,
     log_output=True,

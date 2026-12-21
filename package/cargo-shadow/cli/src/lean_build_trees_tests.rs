@@ -62,7 +62,10 @@ use crate::lean_test_support::{
     real_environment,
     set_time,
 };
-use crate::test_scratch::scratch;
+use crate::test_scratch::{
+    scratch,
+    skip_or_fail,
+};
 
 /// The idle period of these tests for a tree whose workspace is gone.
 const IDLE: i64 = 3 * DAY;
@@ -1689,6 +1692,7 @@ fn a_prerequisite_that_exists_is_shown_whole_in_the_reason_it_is_kept_for() {
 /// which is what keeps the tree.
 #[test]
 fn a_folder_this_pass_cannot_list_keeps_the_tree_and_the_answer_names_the_folder() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     for (index, which) in ["deps", "unit-out", "package"].iter().enumerate() {
         let base: PathBuf = root.path().join(format!("base-{index}"));
@@ -1750,6 +1754,19 @@ fn a_folder_this_pass_cannot_list_keeps_the_tree_and_the_answer_names_the_folder
             }
         };
         close(&closed, 0o000);
+        // What: whether this account lists the mode-000 folder anyway occupies this control.
+        // Why: a run as root does, and the folder is then listed instead of refused as unlistable (issue 7132).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (readdirSync(closed)) skipOrFail('this account may list a folder of mode 0o000...')
+        // ```
+        if fs::read_dir(&closed).is_ok() {
+            close(&closed, 0o700);
+            skip_or_fail(
+                "this account may list a folder of mode 0o000, as a test run as root does, so the folder cannot be shown unlistable",
+            );
+        }
         let answer: Workspace = workspace_at(&base, &tree);
         close(&closed, 0o700);
         match answer {
@@ -2003,6 +2020,7 @@ fn a_dependency_file_that_changes_while_it_is_read_keeps_the_tree() {
 /// which answers the lead it names.
 #[test]
 fn a_dangling_link_and_an_unreadable_file_at_a_d_name_keep_the_tree() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let alive: PathBuf = root.path().join("alive/src/lib.rs");
     fs::create_dir_all(alive.parent().expect("source directory")).expect("source directory");
@@ -2024,6 +2042,19 @@ fn a_dangling_link_and_an_unreadable_file_at_a_d_name_keep_the_tree() {
                     ),
                 );
                 fs::set_permissions(&file, fs::Permissions::from_mode(0o000)).expect("mode");
+                // What: whether this account reads the mode-000 file anyway occupies this control.
+                // Why: a run as root does, and the file is then read instead of refused (issue 7132).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (readFileSync(file)) skipOrFail('this account may read a file of mode 0o000...')
+                // ```
+                if fs::read(&file).is_ok() {
+                    fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).expect("mode");
+                    skip_or_fail(
+                        "this account may read a file of mode 0o000, as a test run as root does, so the file cannot be shown unreadable",
+                    );
+                }
             }
         }
         let answer: Workspace = workspace_at(&base, &tree);
@@ -2067,6 +2098,19 @@ fn a_tree_whose_folder_of_fresh_writes_cannot_be_listed_keeps_the_tree_and_the_l
         fs::write(&fresh, b"after the aging").expect("the write nobody could see");
         set_time(&fresh, NOW - 60);
         close(&closed, 0o000);
+        // What: whether this account lists the mode-000 folder anyway occupies this control.
+        // Why: a run as root does, and the folder's writes are then seen instead of hidden (issue 7132).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (readdirSync(closed)) skipOrFail('this account may list a folder of mode 0o000...')
+        // ```
+        if fs::read_dir(&closed).is_ok() {
+            close(&closed, 0o700);
+            skip_or_fail(
+                "this account may list a folder of mode 0o000, as a test run as root does, so the folder cannot be shown unlistable",
+            );
+        }
         let (outcomes, _log) = collected(&base);
         close(&closed, 0o700);
         match verdict_for(&outcomes, &tree) {
@@ -2159,6 +2203,19 @@ fn a_keyed_folder_whose_ledger_cannot_be_read_is_kept_and_the_answer_names_it() 
         age_everything(&tree, NOW - 5 * DAY);
         if *how == "mode-000" {
             fs::set_permissions(&record, fs::Permissions::from_mode(0o000)).expect("mode");
+            // What: whether this account reads the mode-000 ledger anyway occupies this control.
+            // Why: a run as root does, and the ledger is then read instead of refused (issue 7132).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (readFileSync(record)) skipOrFail('this account may read a file of mode 0o000...')
+            // ```
+            if fs::read(&record).is_ok() {
+                fs::set_permissions(&record, fs::Permissions::from_mode(0o600)).expect("mode");
+                skip_or_fail(
+                    "this account may read a file of mode 0o000, as a test run as root does, so the ledger cannot be shown unreadable",
+                );
+            }
         }
         let (outcomes, log) = collected(&base);
         if *how == "mode-000" {

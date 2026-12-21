@@ -26,7 +26,10 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
 use crate::constants::TOOLCHAIN_LOCK_NAME;
-use crate::test_scratch::scratch;
+use crate::test_scratch::{
+    scratch,
+    skip_or_fail,
+};
 use crate::toolchain::{
     cargo_toolchain,
     pinned_toolchain,
@@ -154,6 +157,19 @@ fn a_lock_this_run_cannot_read_is_refused() {
     // What: `from_mode(0o000)` is a permission set with no bit for anybody, so a read of the file fails with `EACCES`.
     // Why: a real failing read is the state a person meets, and no failpoint has to stand in for it.
     std::fs::set_permissions(&lock, std::fs::Permissions::from_mode(0o000)).expect("deny the read");
+    // What: whether this account reads the mode-000 lock anyway occupies this control.
+    // Why: a run as root does, and the lock is then read instead of refused (issue 7132).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (readFileSync(lock)) skipOrFail('this account may read a file of mode 0o000...')
+    // ```
+    if std::fs::read(&lock).is_ok() {
+        std::fs::set_permissions(&lock, std::fs::Permissions::from_mode(0o600)).expect("allow the read again");
+        skip_or_fail(
+            "this account may read a file of mode 0o000, as a test run as root does, so the lock cannot be shown unreadable",
+        );
+    }
 
     let refused: String =
         cargo_toolchain(root.path(), "1.98.1").expect_err("a lock that cannot be read is refused");
