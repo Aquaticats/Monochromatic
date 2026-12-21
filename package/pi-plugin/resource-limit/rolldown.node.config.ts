@@ -9,6 +9,8 @@ import {
 const config: NodeFlavorConfig = nodeConfig({
   input: {
     'index': './src/index.ts',
+    'session-launcher': './src/session-launcher.ts',
+    'process-shell': './src/process-shell.ts',
   },
 },);
 

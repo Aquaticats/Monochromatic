@@ -249,6 +249,8 @@ function start(launch: ScopeLaunch,): ChildProcess {
 
  @param invocation - requested executable with the fixed profile
 
+ @param reply - approval shared with the caller across listener disposal
+
  @returns verified status and any memory evidence
 
  @throws ResourceSetupError only before the command might have started
@@ -258,7 +260,13 @@ function start(launch: ScopeLaunch,): ChildProcess {
  const result = await runInScope(invocation);
  ```
  */
-export async function runInScope(invocation: Invocation,): Promise<Execution> {
+async function runController({
+  invocation,
+  reply,
+}: {
+  readonly invocation: Invocation;
+  readonly reply: MonitorReply;
+},): Promise<Execution> {
   invocation.signal
     ?.throwIfAborted();
   /**
@@ -283,7 +291,7 @@ export async function runInScope(invocation: Invocation,): Promise<Execution> {
   const state: LaunchState = {
     child: start(launch,),
     launch,
-    reply: createMonitorReply(),
+    reply,
     startup: new AbortController(),
   };
   /**
@@ -330,10 +338,10 @@ export async function runInScope(invocation: Invocation,): Promise<Execution> {
     throw new ResourceSetupError(`The Pi monitor did not approve ${launch.unit} before the launcher exited.`,);
   }
   if (acknowledgement.status === 'rejected')
-    tagged({ tag: runInScope.name, },)
+    tagged({ tag: runController.name, },)
       .warn(`The command started but its final report failed (${String(acknowledgement.reason,)}).`,);
   if (exit.status === 'rejected')
-    tagged({ tag: runInScope.name, },)
+    tagged({ tag: runController.name, },)
       .warn(`The command started but waiting for its launcher failed (${String(exit.reason,)}).`,);
   return {
     exitCode: state.reply
@@ -341,6 +349,37 @@ export async function runInScope(invocation: Invocation,): Promise<Execution> {
     diagnostic: state.reply
       .diagnostic(),
   };
+}
+
+/**
+ Keep the approval alive outside all resource disposals. A cleanup error
+ after sending start must not let a fallback run the same command twice.
+
+ @param invocation - complete request for one named scope
+
+ @returns observed command result even if the monitor loses its connection
+
+ @throws ResourceSetupError or a platform error before approval
+
+ @example
+ ```ts
+ const result = await runInScope(invocation);
+ ```
+ */
+export async function runInScope(invocation: Invocation,): Promise<Execution> {
+  /**
+   Shared decision for every exceptional path, including listener disposal.
+   */
+  const reply = createMonitorReply();
+  try {
+    return await runController({ invocation, reply, },);
+  } catch (error) {
+    if (!reply.approved()) throw error;
+    return {
+      exitCode: reply.status(1,),
+      diagnostic: `Pi started the command but could not finish collecting the result (${String(error,)}). Check the command's output before repeating it.`,
+    };
+  }
 }
 
 //endregion Scope launch
