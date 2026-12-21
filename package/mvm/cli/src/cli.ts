@@ -32,6 +32,7 @@ import {
 import { refuseScreenOnAClone, } from './screen-mode.ts';
 import { runCommitInAMachine, } from './run-commit-command.ts';
 import { runOneShotInAMachine, } from './run-command.ts';
+import { REFUSAL_EXIT_STATUS, } from './branch-scan.ts';
 
 
 
@@ -120,6 +121,12 @@ const {
       idx += 1;
       continue;
     }
+    // After the scan command its parser owns --backend, including a missing value.
+    if (kept[0] === 'scan-a-branch') {
+      kept.push(arg,);
+      idx += 1;
+      continue;
+    }
     if (arg === BACKEND_FLAG) {
       captured = rawArgs[idx + 1] ?? '';
       idx += 2;
@@ -151,12 +158,13 @@ const args = runSync(
   parser,
   {
     programName: 'mvm',
+    ...(filteredArgs[0] === 'scan-a-branch' ? { errorExitCode: REFUSAL_EXIT_STATUS, } : {}),
     args: [...filteredArgs,],
     help: 'option',
     aboveError: 'help',
     brief: message`mvm - ephemeral VM manager`,
     footer:
-      message`Pass --verbose before the subcommand to enable debug logging. Pass --backend <beam|beam-container|gcloud|gcloud-run|hetzner|libvirt|local-beam-gcloud|ovh|podman> (or set MVM_BACKEND) to name the backend. There is no default: a command that names no backend is refused before any backend is asked anything.`,
+      message`Pass --verbose before the subcommand to enable debug logging. Pass --backend <beam|beam-container|gcloud|gcloud-run|hetzner|libvirt|local-beam-gcloud|ovh|podman> (or set MVM_BACKEND) to name the backend. There is no default. A branch scan with --live-listing needs no backend.`,
   },
 );
 
@@ -171,6 +179,17 @@ const args = runSync(
  ```
  */
 async function dispatch(): Promise<void> {
+  if (args.cmd === 'scan-a-branch') {
+    // A supplied listing needs no credentials and must never contact a provider.
+    const { runBranchScan, } = await import('./branch-scan-main.ts');
+    process.exitCode = await runBranchScan({
+      argv: backendValue === '' ? args.argv : [
+        `${BACKEND_FLAG_EQ}${backendValue}`,
+        ...args.argv,
+      ],
+    },);
+    return;
+  }
   /**
    Selected backend, resolved from `--backend`/`MVM_BACKEND` and guarded against the
    current platform before any work runs. A command that names neither is refused in
@@ -427,7 +446,7 @@ catch (error) {
       : `mvm: ${caughtValueText(error,)}`,
   );
   // Caught here, so the failure exit status has to be set by hand.
-  process.exitCode = 1;
+  process.exitCode = args.cmd === 'scan-a-branch' ? REFUSAL_EXIT_STATUS : 1;
 }
 
 //endregion Failure report

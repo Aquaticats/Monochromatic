@@ -6,6 +6,12 @@
 
 // TODO: deprecate Optique
 import { or, } from '@optique/core/constructs';
+import { message, } from '@optique/core/message';
+import { map, } from '@optique/core/modifiers';
+import {
+  command,
+  passThrough,
+} from '@optique/core/primitives';
 // TODO: deprecate Optique
 import type { Parser, } from '@optique/core/parser';
 
@@ -70,6 +76,10 @@ export type MvmArgs =
       prefix?: string;
     }
     | { cmd: 'leftovers'; }
+    | {
+      cmd: 'scan-a-branch';
+      argv: readonly string[];
+    }
     | {
       cmd: 'removeTemplate';
       name: string;
@@ -176,6 +186,21 @@ export type SubcommandParser = Parser<'sync', MvmArgs, any>;
 
 //endregion The type every subcommand is declared with
 
+/**
+ Leave option validation to the scanner's strict parser.
+ It distinguishes an invalid invocation from a finding on the branch.
+ */
+const scanBranchCmd: SubcommandParser = command(
+  'scan-a-branch',
+  map(
+    passThrough({ format: 'greedy', },),
+    function toBranchScan(argv,): MvmArgs {
+      return { cmd: 'scan-a-branch', argv, };
+    },
+  ),
+  { brief: message`Check a Git branch for machine details that must stay out of a push`, },
+);
+
 /* oxlint-disable typescript-eslint/no-explicit-any -- Parser is invariant in TState; opaque nested state types can't use unknown */
 /**
  TODO: deprecate Optique
@@ -194,6 +219,7 @@ export const parser: Parser<'sync', MvmArgs, any> = or(
     leftoversCmd,
     lsCmd,
     updateCmd,
+    scanBranchCmd,
     destroyCmd,
     rmCmd,
   ),

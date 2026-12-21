@@ -1,5 +1,5 @@
 /**
- The `mvm-scan-a-branch` command: the words it reads, the readers and writers a
+ The `mvm scan-a-branch` command: the words it reads, the readers and writers a
  control replaces, and the run that reports what a branch's text holds.
 
  The command reads three things and prints one line per finding: where it stands,
@@ -54,16 +54,16 @@ import { folderGitReadsRunIn, } from './folder-git-reads-run-in.ts';
 /**
  Logger root for the scan, whose lines count what it read and never name it.
  */
-const l = tagged({ tag: 'mvm-scan-a-branch', },);
+const l = tagged({ tag: 'mvm scan-a-branch', },);
 
 //region The command line
 
 /**
  What the command prints when it is asked how it is used.
  */
-const USAGE = `mvm-scan-a-branch: scan what a branch adds for traces a branch may not publish
+const USAGE = `mvm scan-a-branch: scan what a branch adds for traces a branch may not publish
 
-Usage: mvm-scan-a-branch [--base <ref>] [--head <ref>] [--live-listing <file>] [--backend <kind>]
+Usage: mvm scan-a-branch [--base <ref>] [--head <ref>] [--live-listing <file>] [--backend <kind>]
 
   --base <ref>         what the branch is read against, origin/main when omitted
   --head <ref>         the side the scan reads, HEAD when omitted
@@ -373,7 +373,7 @@ async function readTheLiveNames({
 
  @example
  ```ts
- process.exitCode = await runBranchScan({ argv: process.argv.slice(2) });
+ process.exitCode = await runBranchScan({ argv: process.argv.slice(3) });
  ```
  */
 export async function runBranchScan({

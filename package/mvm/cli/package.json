@@ -7,8 +7,12 @@
   "main": "src/index.ts",
   "module": "dist/final/node/index.mjs",
   "bin": {
-    "mvm": "src/cli.ts",
-    "mvm-scan-a-branch": "src/scan-a-branch.ts"
+    "mvm": "src/cli.ts"
+  },
+  "publishConfig": {
+    "bin": {
+      "mvm": "dist/final/node/cli.published.mjs"
+    }
   },
   "exports": {
     ".": {
@@ -55,10 +59,6 @@
           "SLINT_EMIT_DEBUG_INFO",
           "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
-      },
-      "scan:branch": {
-        "workspace": true,
-        "session": true
       }
     }
   },
@@ -85,7 +85,7 @@
     "@optique/run": "catalog:",
     "type-fest": "catalog:"
   },
-  "version": "0.0.153",
+  "version": "0.0.154",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

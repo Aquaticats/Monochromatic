@@ -19,7 +19,7 @@ import { spawn, } from './spawn.ts';
  Logger root for the scan's git reads, whose lines count what it read and never
  name it.
  */
-const l = tagged({ tag: 'mvm-scan-a-branch', },);
+const l = tagged({ tag: 'mvm scan-a-branch', },);
 
 //region What a branch adds
 

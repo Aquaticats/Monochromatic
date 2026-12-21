@@ -373,12 +373,3 @@ adhoc_tool(
     tags=["manual"],
     log_output=True,
 )
-
-# task //package/mvm/cli:scan:branch
-# Workspace: package declares this task runs in the workspace
-run_shell_command(
-    name="scan.branch",
-    command="exec node src/scan-a-branch.ts \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore"],
-    workdir=".",
-)
