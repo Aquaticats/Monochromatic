@@ -109,6 +109,20 @@ binding,
 clone dataset and origin snapshot.
 No service was stopped to pass this check.
 
+## Ordinary removal at 2026-12-21T00:14:45-05:00
+
+Codex checked the merged PowerShell prompt test worktree at `89a91e31fd4`.
+It included the fixture change in `17c4ca674f3`.
+The tracked diff and dry run for untracked files were empty.
+Codex checked the ignored listing,
+working directories and pending commands.
+The installed wrapper removed the worktree and its registration,
+released the lock and removed the origin snapshot.
+This used no force and required no service stop.
+Codex closed issue 7135 with this [ordinary outcome][outcome] and the controlled refusal.
+
+[outcome]: https://github.com/Aquaticats/Monochromatic/issues/7135
+
 [release]: https://github.com/Aquaticats/Monochromatic/actions/runs/50731149546
 [guest]: checking-interrupted-zfs-adds-on-a-real-guest-2026-12-20.md
 [alpha]: ../../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md

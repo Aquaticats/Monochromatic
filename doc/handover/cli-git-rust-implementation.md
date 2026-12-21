@@ -40,7 +40,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### Coordination at 2026-12-21T00:09:56-05:00
+### Coordination at 2026-12-21T00:14:45-05:00
 
 The [assignment][ownership] includes relevant older issues.
 The Pi investigations from this pass have ended.
@@ -61,12 +61,6 @@ The post-merge driver check and a [real archive check][cargo-pass] closed issues
   Its `.git` is a directory.
   Do not run Git inside it.
   Older records can still refuse recovery.
-- **Check worktree removal after delivery.**
-  Issue 7135 landed in `9737ec261d3`.
-  The prompt fixture now ends its own commit services.
-  The [published holder report][holders] named the open descriptor in a controlled refusal.
-  Check an ordinary busy removal before closure.
-  No system service needs to be stopped on the evidence of a mount copy.
 - **Check Windows guest use.**
   Codex merged the VirtIO driver binding change for issue 1109 and the transfer fix for issue 7137.
   The CLI and MCP suites passed.
