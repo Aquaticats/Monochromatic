@@ -265,6 +265,7 @@ await describe({
             expect(text).toContain('nothing was dispatched');
             expect(text).toContain('--dry-run');
             expect(text).toContain('no btrfs filesystem');
+            expect(text).toContain('pants --no-pantsd run //package/git-policy/cli:native.release --');
             expect(text).toContain('CLI_GIT_TEST_ROOT');
           },
         }),

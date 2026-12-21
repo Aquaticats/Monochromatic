@@ -23298,14 +23298,14 @@ and whether the batch it held waits in the journal for the next commit.
 The next commit of that worktree starts a fresh service at the same address,
 and a batch the ended service held is recovered before it lands.
 
-The command ends a service only through that note,
-so one worktree's state is outside its reach:
-a service listening at an abstract name writes no note,
-because an abstract name has no path for a note to sit beside
-(`service_server_pid_note_of_an_instance.rs`),
-and the command answers that no note stands beside the address,
-naming the address and the path the note would have had,
-and it changes nothing else.
+The request to leave needs no process note.
+`stop_at_the_address` asks a responsive service to retire and checks that its address becomes free.
+This works for both socket paths and abstract addresses.
+Only the fallback that signals a process needs the note.
+An abstract address has no path for a note to sit beside
+(`service_server_pid_note_of_an_instance.rs`).
+If that service fails to answer or stays after the request,
+the command cannot prove which process to signal and leaves it running.
 A note that carries no boot identity this host can match is the other state it cannot end,
 which is what a note an earlier release wrote and what a note of a host that cannot read its own boot identity look like,
 and the command names that cause rather than calling the file unprovable.
@@ -23320,7 +23320,9 @@ Such a service is still not silent about itself:
 `git monochromatic-git-policy-cli service status` says whether it answers,
 and a commit whose service is frozen starts a fresh one in its place.
 An abstract name arrives where the runtime directory leaves no room for a socket path,
-which is a session of the person's own choosing and never the ordinary one.
+including in [disposable repositories under a long worktree path][test-holders].
+
+[test-holders]: doc/why-git-test-services-held-merged-zfs-worktrees-2026-12-20.md
 
 ### Machines with no way to reach the service
 

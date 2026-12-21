@@ -74,6 +74,7 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_
     CloneFolderIdentity,
     SLOT_IDENTITY_STORE_PATH,
     publish_parent_identity_under_root_control,
+    replace_parent_identity_under_root_control,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
@@ -351,13 +352,25 @@ impl Fixture {
         std::fs::create_dir_all(container).expect("the store's container folder");
         std::fs::set_permissions(container, std::fs::Permissions::from_mode(0o755))
             .expect("the store container's mode");
+        let identity: CloneFolderIdentity = self.worktrees_parent_identity();
+        publish_parent_identity_under_root_control(store, &identity, &identity)
+            .expect("the parent identity publishes");
+    }
+
+    /// Record an explicit fixture handover through the root adoption operation.
+    /// Initial publication refuses to replace an existing record with a different owner.
+    fn adopt_the_changed_worktrees_parent(&self) {
+        let store: &Path = Path::new(SLOT_IDENTITY_STORE_PATH);
+        replace_parent_identity_under_root_control(store, &self.worktrees_parent_identity())
+            .expect("the root store adopts the fixture's new owner");
+    }
+
+    /// Read the identity from the open directory after the guest has set its owner.
+    fn worktrees_parent_identity(&self) -> CloneFolderIdentity {
         let parent: PathBuf = self.root.join(".claude").join("worktrees");
         let folder: std::fs::File =
             std::fs::File::open(parent.as_path()).expect("the worktrees parent opens");
-        let identity: CloneFolderIdentity =
-            CloneFolderIdentity::capture(&folder).expect("the worktrees parent identity");
-        publish_parent_identity_under_root_control(store, &identity, &identity)
-            .expect("the parent identity publishes");
+        return CloneFolderIdentity::capture(&folder).expect("the worktrees parent identity");
     }
 
     /// What:

@@ -15,9 +15,27 @@ both lints,
 the unit suite,
 and real runs of `mvm --help` and `mvm --backend libvirt list`
 (section "How it was checked").
-What is open:
-whether a `mvm` that is ever published should run a built copy again
-(section "What a published `mvm` would need").
+The [private registry check][private-check] records what an install outside the checkout receives.
+
+## Private registry check at 2026-12-21T00:45:17-05:00
+
+Codex checked issue 6660 against the [private registry policy][registry] and the publisher.
+`private: true` keeps the package out of the public release path.
+The private publisher prepares a separate manifest.
+It accepts this package without the `mvm` and `mvm-scan-a-branch` commands under an explicit exception
+in `package/config/pnpr/src/generated-config-settings.ts`.
+The workspace still runs `src/cli.ts` and `src/scan-a-branch.ts`.
+
+Codex ran the publisher's `published-without-typescript-commands.unit.test.ts`.
+It checked the exception against the workspace manifests and passed.
+The workspace `mvm --help` printed its command list.
+The [MCP package][mcp] already maps its registry command to a built copy through `publishConfig.bin`.
+Whether to expose the two CLI commands through the private registry remains an owner question.
+This check did not change the package surface.
+
+[private-check]: #private-registry-check-at-2026-12-21t004517-0500
+[registry]: ../../../../doc/decision/private-npm-registry.md#tarball-shape
+[mcp]: ../../../mcp/mvm/package.json
 
 ## The defect this records
 
@@ -50,8 +68,8 @@ each running `mvm` minutes after a merge changed its source.
 `bin` names `src/cli.ts`,
 which is the file `mise run //package/mvm/cli:run` already ran,
 and Node strips its types on the way in.
-The package is `private: true`,
-so no registry install ever carries this manifest.
+The checkout manifest is `private: true`.
+See the [private registry check][private-check] for the separate packed manifest.
 
 No build output sits between the command and its code,
 so there is nothing to compare,
@@ -221,7 +239,9 @@ separating the two arms needs a campaign of repeated suite runs,
 which this round's rules ban,
 so a later round should measure it or make the case start its two CLIs in a way that cannot serialize.
 
-## What a published `mvm` would need
+## Publication considerations recorded on 2026-11-28
+
+The [private registry check][private-check] supersedes the assumption about private packages in this historical record.
 
 Node refuses TypeScript under `node_modules`,
 so a `bin` naming `src/cli.ts` works only where the package is never installed from a registry,

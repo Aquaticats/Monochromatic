@@ -40,57 +40,62 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### Coordination at 2026-12-20T22:38:54-05:00
+### Coordination at 2026-12-21T00:53:58-05:00
 
-Read `summary.json` in each run folder under `~/temp/agent/pi-runs` and check its user unit before resuming it.
-The old blanket pause no longer applies to the [assigned areas][ownership].
+The [assignment][ownership] includes relevant older issues.
+The Pi investigations from this pass have ended.
+The [worktree cleanup record][holders] distinguishes open service files from propagated mounts.
+Issue 7136 and issue 6785 closed after separate production runs exercised the fixes.
+The [guest run][interrupted-adds] closed issue 7130.
+The post-merge driver check and a [real archive check][cargo-pass] closed issues 6747 and 7052.
+Codex verified the [incoming package merges][repairs] and closed issue 7034.
+The normal `chromapm` package run passed all three issue 7030 prune controls,
+with 1,572 tests passed and eight skipped.
+Codex closed issue 7030.
 
-#### Check the affected commands
+#### Check delivery and ordinary use
 
-- **Recover an add whose index changed.**
-  Pi is checking issue 7134 on `fix/git-policy-recover-a-changed-index-7134`.
+- **Keep edits during recovery.**
+  Issue 7134 landed in `90c2be26eca`.
+  A recognized copied index can refresh its cached file statistics without losing proof of staged content.
+  Codex reproduced a staged mode change that skipping the index would lose.
+  It survives with this fix.
+  The combined removal and recovery selection passed 44 tests.
   Keep the original `async-prompt-cli-layout` clone and its copy of another session's draft intact.
   Its `.git` is a directory.
   Do not run Git inside it.
-- **Find what holds the prompt worktrees.**
-  On issue 7135,
-  Codex reproduced a refused removal of `async-prompt-cli-reading-git-status`.
-  The report included open test service logs alongside system mount copies.
-  Check the service holders separately from the mount propagation.
-  Other sessions' services need explicit permission before a stop.
-- **Verify Windows boot and transfers.**
-  Codex merged the previously held VirtIO driver binding change for issue 1109 and the transfer fix for issue 7137.
+  Older records can still refuse recovery.
+- **Check doctor record names on delivery.**
+  The [issue 7139 comparison][repairs] distinguishes partial add records from unfamiliar files.
+  The correction in `43771db6eb2` follows `0.6.1-alpha.125`.
+  It changes reporting alone.
+  Check the published command and ordinary use before closure.
+- **Check Windows guest use.**
+  Codex merged the VirtIO driver binding change for issue 1109 and the transfer fix for issue 7137.
   The CLI and MCP suites passed.
-  A real Windows guest with a share passed drive and share transfers.
-  The live transfer used a cached template and did not bake another one.
-  Check ordinary use before closure.
-- **Verify guest placement.**
-  Issue 7136 has a passing [disposable comparison][listener].
-  A separate Windows validation session created a guest in `mvm-libvirt-session.service`.
-  Check the actual startup path and the user outcome before closure.
+  A real Windows guest passed drive and share transfers using a cached template.
+  Check the next ordinary bake and transfers before closure.
 - **Check Beam cleanup.**
-  Pi verified the existing fix for issue 7045 with the Beam stand-ins,
+  Pi verified issue 7045 with the Beam stand-ins,
   including refusal, unreadable creation result and timeout.
   Confirm a real failure's cleanup in ordinary use.
-- **Check Pi container lifetimes.**
-  Issue 7052 has a remaining question about a container created and then started with `--attach`.
-  Pi is checking the owning unit and final cleanup.
-  Keep a stopped container available for `podman cp` while its run needs it.
-  After a driver change run its [start check][pi-start] for issue 6747.
-- **Check Pi model requests.**
-  For issue 6966 the live `deepseek-v4.1-flash-1214` and `qwen4-max` requests answered.
-  Codex reproduced the `auto` router rejecting `thinking_budget`,
-  removed that field when there is no matching row or older sibling and got `ok` from the same request.
-- **Check the Cargo cleanup deadline.**
-  On issue 6376 Pi measured 134.247 seconds for a 60 second units-only dry run of `0.1.5-alpha.58`.
-  No deletion ran.
-  Check the preparation work and preserve the rule that incomplete pin evidence never allows removal.
-- **Verify the chromapm process table.**
-  Codex ran the three named issue 7030 prune tests through `test.filter` on the current checkout.
-  All passed.
-  Check ordinary package test usage of the isolated process table.
+- **Check Pi use after the router change.**
+  The live `auto` refusal and reply for issue 6966 are [recorded with the Qwen decision][router].
+  Keep using the [post-merge start][pi-start] after driver changes.
+- **Check the scheduled Cargo cleanup.**
+  The scheduled job started `0.1.5-alpha.59` without intervention.
+  The [installed dry run][cargo-pass] under `0.1.5-alpha.60` ended in 60.009 seconds.
+  Check the scheduled pass's own ending before relying on it for issue 6376.
+- **Keep registry commands separate from checkout launchers.**
+  Issue 6660 has an owner question about the private registry's explicit exception for
+  `mvm` and `mvm-scan-a-branch`.
+  Checkout commands continue to use the TypeScript source.
 
-[listener]: https://github.com/Aquaticats/Monochromatic/issues/7136#issuecomment-7899517163
+[repairs]: ../../package/git-policy/cli/doc/checks-of-the-installed-merge-and-worktree-repairs-2026-12-21.md
+[holders]: ../../package/git-policy/cli/doc/why-git-test-services-held-merged-zfs-worktrees-2026-12-20.md
+[router]: ../decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md#live-router-refusal-at-2026-12-20t223239-0500
+[interrupted-adds]: ../../package/git-policy/cli/doc/checking-interrupted-zfs-adds-on-a-real-guest-2026-12-20.md
+[cargo-pass]: ../../package/cargo-shadow/cli/doc/lean-deadline-on-the-installed-command-2026-12-21.md
 [pi-start]: ../../package/pi-shared/subagent-driver/README.md#check-a-start-after-a-merge-to-the-drivers-source
 
 #### Open work and what clears it
@@ -176,22 +181,11 @@ The old blanket pause no longer applies to the [assigned areas][ownership].
   Issue 7119's cause is open;
   the next failure keeps its error text.
 - **IDE inspections.** No tool row provides `rust-analyzer` when an agent runs the IDE's Rust inspections.
-- **Two real-ZFS guest controls fail by their place in the order (issue 7130,
-  at 2026-12-20T16:21:11-05:00)**:
-  on `main` since 16:14:54:
-  the guest recipe and fixture make the checkout's mount shared,
-  as the real setup does,
-  and a whole guest run passed 18 of 18;
-  the same landing made the wrapper's install task move the machine-global lock row.
-  Its landing and the relink landing beside it reported their wave red without naming the check:
-  it was the wrapper's document lint (one broken line in the README and the specification),
-  mended on `main` at 16:19:59.
-  Close the issue after a whole guest run from `main` is green;
-  issue 7038 waits for the same run.
 - **Interrupted ZFS adds (issue 7133).**
   Pi corrected the claim and clone identity checks.
   Codex verified the [guest and landing results][recovery-checks] and merged the fix at 2026-12-20T21:07:10-05:00.
-  The installed `0.6.1-alpha.123` predates this fix.
+  The installed `0.6.1-alpha.125` includes this fix and bounds open directories during a scan.
+  Check the next ordinary interrupted add for issue 7133.
   The merged code walks the mounted tree at mount, after leave-outs and after restore.
   Codex [timed ordinary adds][recovery-timing] on the same revision with the same root handler.
   The optimized build took 2.03 to 6.02 times as long as the adjacent installed controls.
@@ -203,17 +197,16 @@ The old blanket pause no longer applies to the [assigned areas][ownership].
   Keep the overwrite checks and remeasure any replacement against interleaved controls.
   A guest overwrite kept `written` and `used` at 51712 bytes even after sync.
   Equal byte totals are unsafe as proof of an unchanged tree.
-  Until delivery,
-  if a caller stopped waiting for an add,
-  check that the slot's `.git` is a file before working in it.
+  After an interruption check that the slot's `.git` is a file before working in it.
 - **Merges land while the daily update runs (issue 7116,
   at 2026-12-20T17:42:34-05:00)**:
   on `main` since 2026-12-20 about 16:58,
   merged over the same day's failed-step and patch-hold change with both kept;
   its checks are green on `main` run alone.
   It reaches merges with wrapper `0.6.1-alpha.123`.
-  Close the issue after a merge is seen landing during a daily update
-  (the next run is 2026-12-21 00:14:26).
+  Close the issue after a merge is seen landing during a daily update.
+  Read `systemctl --user list-timers toolchain-daily-update.timer` for the next run.
+  The timer has a randomized delay.
 - **New worktrees whose package links were not made (issue 7122,
   at 2026-12-20T17:42:34-05:00)**:
   both parts are on `main`;
@@ -292,13 +285,12 @@ The old blanket pause no longer applies to the [assigned areas][ownership].
   never to be merged.
   Its worktree is removed after `0.6.1-alpha.120` (see "The Git wrapper").
 - **The Git wrapper.**
-  Codex installed published `0.6.1-alpha.123` through `native.install`,
-  checked the machine-global lock update and compared the root handler with the account's binary.
-  The throwaway ZFS worktree add, build, consumer import and removal all passed.
+  Codex installed [published `0.6.1-alpha.125`][cheaper-proof] through `native.install`.
+  Both locks and the root handler moved.
+  A detached ZFS worktree add under a 1,024-descriptor limit and normal removal passed.
   The [standing handler authorization][handler] covers future replacements without a manual backup.
   Use [the release procedure][handler-steps] for the temporary file and comparisons.
-  Codex used the alpha exception for this release.
-  The branch checks, installed warning check and real worktree run covered its changes.
+  The [guest controls][interrupted-adds] and the installed open-file refusal and retry passed.
   The next whole guest run from `main` still needs to exercise the Beam setup.
   A release note is at most 200 characters.
   Check the original branches before using `chore/november-fixes-tried-together`.
@@ -449,25 +441,17 @@ The old Mise hold quoted in these entries is historical.
   then goes the way that was open at once.
   Fix on `main` since 2026-12-16;
   open to work since the hold ended.
-- 7010 git-policy-cli:
-  the package links of a new worktree lead nowhere for minutes,
-  because the repair waits for a service that is not there.
-  Fix carried by `0.6.1-alpha.118`;
-  open to work since the hold ended.
-- 7019 git-policy-cli:
-  a push that could not ask Git says the branch names no commit,
-  and hides the reason.
-  Fix carried by `0.6.1-alpha.118`;
-  open to work since the hold ended.
+- 7010 Git link repair.
+  The [service measurement][repairs] covers successful calls.
+  Check a real handover where no service claimed the request.
+- 7019 Git branch query.
+  The [retry controls][repairs] passed.
+  Check the report on an actual failed query through the installed version.
 - 7022 ssg-aquati.cat:
   a commit that only moves line breaks marks posts as updated
   and reorders the front page.
   Fix landed 2026-12-19 and stays:
   owner chose "Keep both (Recommended)";
-  open to work since the hold ended.
-- 7034 git-policy-cli:
-  mono/dependent-version-bump never settles on a merge of main that brings a new package.
-  Fix carried by `0.6.1-alpha.118`;
   open to work since the hold ended.
 - 7038 git-policy-cli:
   the real-ZFS guest recipe cannot prepare on Beam's current image,
@@ -541,10 +525,7 @@ and each stays in force until the owner changes it.
 - Authorization to dispatch an alpha still follows [the release timing rule](../../AGENTS.md#when-to-release).
   The [dispatch decision][judgment] permits alpha releases without a new request.
   Ask before other releases.
-- This session covers the Git wrapper,
-  `chromapm`,
-  Cargo,
-  pnpm and search.
+- The [assigned areas][ownership] include `mvm`, the Git wrapper, Pi, `chromapm` and the shadows.
 - Every run is kept moving:
   when one ends,
   its result is read,

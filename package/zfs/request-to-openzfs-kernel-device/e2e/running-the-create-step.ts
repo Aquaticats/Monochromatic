@@ -290,7 +290,7 @@ async function whatTheStandInAnswered(): Promise<Pick<Run, 'calls' | 'machines'>
  @example
  ```ts
  const run = await runTheCreateStep({ scenario: KILLED });
- run.calls; // ['--backend ovh list', '--backend ovh create --image Ubuntu 24.04 guest-a', ...]
+ run.calls; // ['--backend ovh list', '--backend ovh create --needs-vm kernel-modules --image Ubuntu 24.04 guest-a', ...]
  ```
  */
 export async function runTheCreateStep({ scenario, }: {
