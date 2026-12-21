@@ -72,8 +72,14 @@ export function buildScope(invocation: Invocation,): ScopeLaunch {
   /**
    Where the host and the two kinds of child scope belong.
    */
-  const { session, profile, } = invocation;
-  if (!isToken(session.nonce,) || !matchesSessionGroup({ id: session.id, group: session.group, },))
+  const {
+    session,
+    profile,
+  } = invocation;
+  if ((!isToken(session.nonce,)) || (!matchesSessionGroup({
+    id: session.id,
+    group: session.group,
+  },)))
     throw new ResourceSetupError('The Pi session identity cannot own a new scope.',);
   /**
    This id belongs to the single launch, including the session's host process.
@@ -82,11 +88,18 @@ export function buildScope(invocation: Invocation,): ScopeLaunch {
   /**
    The name of the expected leaf is independent of the command text.
    */
-  const unit = scopeName({ session: session.id, profile, nonce, },);
+  const unit = scopeName({
+    session: session.id,
+    profile,
+    nonce,
+  },);
   /**
    Runtime root is private to this user. Socket names are never reused.
    */
-  const endpoint = join(session.root, `${nonce}.sock`,);
+  const endpoint = join(
+    session.root,
+    `${nonce}.sock`,
+  );
   /**
    The host inherits limits from its parent. Commands and processes have stricter limits.
    */

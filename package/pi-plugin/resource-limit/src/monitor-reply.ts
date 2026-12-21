@@ -19,31 +19,53 @@ import { PROFILES, } from './profiles.ts';
 /**
  One controller owns this state across setup, monitor output and process exit.
  */
-export class MonitorReply {
+export type MonitorReply = {
+  readonly approved: () => boolean;
+  readonly diagnostic: () => string;
+  readonly status: (otherwise: number,) => number;
+  readonly exchange: (input: Exchange,) => Promise<void>;
+};
+
+/**
+ Channel, expected launch identity and lifetime of the setup window.
+ */
+type Exchange = {
+  readonly launch: ScopeLaunch;
+  readonly socket: Socket;
+  readonly signal: AbortSignal;
+};
+
+/**
+ Create independent response handling for one transient unit.
+
+ @returns protocol methods bound to this command's approval and final evidence
+
+ @example
+ ```ts
+ const reply = createMonitorReply();
+ ```
+ */
+export function createMonitorReply(): MonitorReply {
   /**
    True from the point at which user work might have started.
    */
-  #approved = false;
+  let started = false;
   /**
    Empty until the monitor supplies affirmative memory evidence.
    */
-  #diagnostic = '';
+  let message = '';
   /**
    Set by the monitor when the requested command exited normally.
    */
-  #reportedCode: number | undefined;
-  /**
-   The signal that ended the requested program, if observed.
-   */
-  #signal: number | undefined;
+  let result: { readonly code?: number; } = {};
 
   /**
    Whether the launcher must preserve the result and never retry.
 
    @returns whether the controller sent permission to start
    */
-  get approved(): boolean {
-    return this.#approved;
+  function approved(): boolean {
+    return started;
   }
 
   /**
@@ -51,17 +73,8 @@ export class MonitorReply {
 
    @returns diagnostic supported by observed counters
    */
-  get diagnostic(): string {
-    return this.#diagnostic;
-  }
-
-  /**
-   Preserve an observed signal even when the launcher itself exited normally.
-
-   @returns signal number read from the monitor
-   */
-  get signal(): number | undefined {
-    return this.#signal;
+  function diagnostic(): string {
+    return message;
   }
 
   /**
@@ -71,8 +84,8 @@ export class MonitorReply {
 
    @returns status seen by the shell
    */
-  status(otherwise: number,): number {
-    return this.#reportedCode ?? otherwise;
+  function status(otherwise: number,): number {
+    return result.code ?? otherwise;
   }
 
   /**
@@ -82,28 +95,36 @@ export class MonitorReply {
 
    @param launch - expected nonce, resource profile and unit
    */
-  #finish({ line, launch, }: { readonly line: string; readonly launch: ScopeLaunch; },): void {
+  function finish({
+    line,
+    launch,
+  }: {
+    readonly line: string;
+    readonly launch: ScopeLaunch
+  },): void {
     /**
      Data is the final message format of the native monitor.
      */
     const [kind, nonce, exit, signal, oom, kills, extra,] = line.split(' ',);
-    if ((kind !== 'done') || (nonce !== launch.nonce) || (extra !== undefined)) return;
-    if ((exit !== '-') && Number.isInteger(Number(exit,),) && (signal === '-'))
-      this.#reportedCode = Number(exit,);
+    if ((kind !== 'done') || (nonce !== launch.nonce)
+      || (extra !== undefined)) return;
+    if ((exit !== '-') && Number.isInteger(Number(exit,),)
+      && (signal === '-'))
+      result = { code: Number(exit,), };
     if ((exit === '-') && (Number(signal,) > 0)) {
-      this.#signal = Number(signal,);
       /**
        Bash represents a signal as 128 plus its number.
        */
       const SIGNAL_EXIT_OFFSET = 128;
-      this.#reportedCode = SIGNAL_EXIT_OFFSET + this.#signal;
+      result = { code: SIGNAL_EXIT_OFFSET + Number(signal,), };
     }
     if ((Number(kills,) > 0) && (Number(oom,) > 0)) {
       /**
        Fixed limit that applied when the kernel reported the kill.
        */
       const { profile, } = launch.invocation;
-      this.#diagnostic = `The Pi ${profile} scope recorded an out-of-memory kill with MemoryMax=${PROFILES[profile].maxGiB} GiB. Reduce the memory needed by the command. The counters cannot identify which process was killed.`;
+      message = `The Pi ${profile} scope recorded an out-of-memory kill with MemoryMax=${PROFILES[profile]
+        .maxGiB} GiB. Reduce the memory needed by the command. The counters cannot identify which process was killed.`;
     }
   }
 
@@ -119,19 +140,18 @@ export class MonitorReply {
 
    @throws ResourceSetupError on a missing or inconsistent acknowledgement
    */
-  async exchange({
+  async function exchange({
     launch,
     socket,
     signal,
-  }: {
-    readonly launch: ScopeLaunch;
-    readonly socket: Socket;
-    readonly signal: AbortSignal;
-  },): Promise<void> {
+  }: Exchange,): Promise<void> {
     /**
      A socket may fragment either message into arbitrarily many reads.
      */
-    using lines = createInterface({ input: socket, crlfDelay: Infinity, },);
+    using lines = createInterface({
+      input: socket,
+      crlfDelay: Infinity,
+    },);
     /**
      The monitor sends precisely one ready and at most one final line.
      */
@@ -140,22 +160,38 @@ export class MonitorReply {
      The observed kernel path is part of the greeting.
      */
     const hello = await incoming.next();
-    if ((hello.done === true) || (hello.value !== `ready ${launch.nonce} ${launch.invocation.profile} ${launch.group}`))
+    if ((hello.done === true) || (hello.value !== `ready ${launch.nonce} ${launch.invocation
+      .profile} ${launch.group}`))
       throw new ResourceSetupError(`Pi received an invalid monitor acknowledgement for ${launch.unit}.`,);
-    if (launch.invocation.profile !== 'session')
-      await verifyBudget({ group: launch.group, profile: launch.invocation.profile, },);
+    if (launch.invocation
+      .profile
+      !== 'session')
+      await verifyBudget({
+        group: launch.group,
+        profile: launch.invocation
+          .profile,
+      },);
     signal.throwIfAborted();
-    if (this.#approved || socket.destroyed)
+    if (started || socket.destroyed)
       throw new ResourceSetupError(`The monitor connection for ${launch.unit} cannot start a command.`,);
     // No asynchronous operation may intervene between this decision and the write.
-    this.#approved = true;
+    started = true;
     socket.write(`start ${launch.nonce}\n`,);
     /**
      Missing evidence leaves the systemd exit status authoritative.
      */
     const report = await incoming.next();
-    if (report.done !== true) this.#finish({ line: report.value, launch, },);
+    if (report.done !== true) finish({
+      line: report.value,
+      launch,
+    },);
   }
+  return {
+    approved,
+    diagnostic,
+    status,
+    exchange,
+  };
 }
 
 //endregion Kernel evidence
