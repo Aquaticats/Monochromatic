@@ -19,7 +19,7 @@ import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-
 /**
  A test name and its binary finish each nextest result row.
  */
-const prefix = '        PASS [   0.006s] (17/17) monochromatic-git-policy-cli::native_binary zfs_add_guest::';
+const prefix = '        PASS [   0.006s] monochromatic-git-policy-cli::native_binary zfs_add_guest::';
 
 /**
  A passing checkout run also explains which arms have to run separately.
@@ -35,6 +35,11 @@ const checkout = [
   `${prefix}a_holder_in_another_mount_namespace_still_leaves_a_right_worktree`,
   `${prefix}adding_the_branch_a_stopped_add_made_continues_it`,
   `${prefix}a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes`,
+  `${prefix}an_add_ended_before_its_exchange_is_settled_by_the_next_wrapper_command`,
+  `${prefix}a_wrapper_command_inside_a_copied_slot_finishes_the_exchange_before_git_runs`,
+  `${prefix}a_changed_clone_identity_survives_a_recovery`,
+  `${prefix}a_persons_edit_in_an_interrupted_mounted_slot_is_kept`,
+  `${prefix}a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept`,
   `${prefix}grants::every_withheld_permission_refuses_or_warns_as_the_record_says`,
   `${prefix}grants::the_whole_delegation_prints_no_line`,
   `${prefix}grants::the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld`,
