@@ -3172,3 +3172,60 @@ fn a_clean_clone_stays_when_its_detached_commit_arrives_during_the_content_proof
     assert!(reason.contains(&head[..12]), "{reason}");
     assert!(admin.join("gitdir").is_file());
 }
+
+/// The old service wrote the device and inode of each directory.
+/// Exercise both of the old files through a retry on the new executable.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_removal_started_by_the_device_and_inode_release_can_finish_after_an_upgrade() {
+    use std::os::unix::fs::MetadataExt as _;
+    let linked = a_repository_with_a_linked_worktree("upgrade-removal-in-progress");
+    let item = handed_over(&linked, Some(&linked.repo_root()));
+    let table = an_empty_process_table(&linked.root);
+    let admin = linked.common.join("worktrees/topic");
+    let a = std::fs::metadata(&admin).expect("the old registration");
+    let t = std::fs::metadata(&linked.worktree).expect("the old worktree");
+    let legacy = format!("{}:{} {}:{}", a.dev(), a.ino(), t.dev(), t.ino());
+    std::fs::write(
+        admin.join("monochromatic-git-policy-cli-removal-identity"),
+        format!("{legacy}\n"),
+    )
+    .expect("the previous release's queued identity");
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_begun_record::record_begun(
+        &linked.common,
+        &item.id(),
+        &legacy,
+    );
+    std::fs::remove_file(linked.worktree.join("tracked.txt"))
+        .expect("the old removal stopped after deleting a tracked file");
+    assert_eq!(
+        delete_subvolume_of_with(Some(&git_context()), &item, &table),
+        Verdict::Done,
+        "a matching older record still authorizes the same interrupted removal"
+    );
+    assert!(!linked.worktree.exists());
+    remove(&linked.root);
+}
+
+/// Only the still-matching legacy pair can authorize an old request.
+#[cfg(target_os = "linux")]
+#[test]
+fn an_upgrade_keeps_a_registration_whose_old_device_pair_names_another_worktree() {
+    use std::os::unix::fs::MetadataExt as _;
+    let linked = a_repository_with_a_linked_worktree("upgrade-removal-different-worktree");
+    let item = handed_over(&linked, Some(&linked.repo_root()));
+    let table = an_empty_process_table(&linked.root);
+    let admin = linked.common.join("worktrees/topic");
+    let a = std::fs::metadata(&admin).expect("the old registration");
+    let other = std::fs::metadata(linked.repo_root()).expect("another root");
+    let foreign = format!("{}:{} {}:{}\n", a.dev(), a.ino(), other.dev(), other.ino());
+    let path = admin.join("monochromatic-git-policy-cli-removal-identity");
+    std::fs::write(&path, foreign.as_bytes()).expect("a foreign queued identity");
+    assert!(matches!(
+        delete_subvolume_of_with(Some(&git_context()), &item, &table),
+        Verdict::Skipped(_)
+    ));
+    assert!(linked.worktree.join("tracked.txt").is_file());
+    assert_eq!(std::fs::read_to_string(&path).expect("the older record"), foreign);
+    remove(&linked.root);
+}

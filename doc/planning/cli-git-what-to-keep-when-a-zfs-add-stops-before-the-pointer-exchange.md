@@ -349,7 +349,10 @@ a new peer had both those numbers.
 The remounted original was inode 2 on device 57 with its old filesystem identifier and creation time.
 The peer differed on both fields.
 The Linux selection passed 443 tests and both Clippy configurations.
-The host has no Btrfs volume for the Btrfs arms.
+The checkout and the default test directory are on ZFS.
+Codex had incorrectly inferred that the host lacked Btrfs.
+`findmnt --types btrfs` identified the separate `/mnt/encrypted` volume.
+The selected ZFS-host run skipped its Btrfs-only arms.
 
 Codex repeated the disposable ignored-draft measurement with the landing check in place.
 The debug test used a real merge and alternated an empty process table with the live one.
