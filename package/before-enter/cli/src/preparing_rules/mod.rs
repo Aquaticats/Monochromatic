@@ -35,7 +35,8 @@
 //! export * from './preparing_every_rule.ts';
 //! ```
 
-/// Puts what a pattern caught where `$1` or `${name}` stands.
+/// Puts what a pattern caught where `$1` or `${name}` stands,
+/// or how long it is where `${len:name}` stands.
 pub mod filling_matched_text_into_a_rewrite;
 
 /// The shapes of rules once every name is looked up and every pattern compiled.
