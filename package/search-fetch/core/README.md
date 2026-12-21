@@ -98,6 +98,13 @@ import {
 } from '@monochromatic-dev/search-fetch-core/ts';
 ```
 
+## Configuration errors
+
+Malformed global config JSON reports the config file name and full path.
+The message and its cause omit the file contents and native parser error;
+the cause retains only the parser error class name,
+because a pre-migration Pi config can contain plaintext keys.
+
 ## Tests
 
 - Moved suites cover clients,
