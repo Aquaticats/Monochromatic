@@ -1056,6 +1056,67 @@ No owner assessment of these changes is recorded.
 
 [platforms-0121]: https://github.com/Aquaticats/Monochromatic/actions/runs/50713146799
 
+### Published Music Player 0.1.21 (2026-12-20T21:54:09-05:00)
+
+The [production workflow][platforms-0121] published [0.1.21][release-0121] from `c8bbdfd0d7e`.
+All nine required jobs passed.
+The Android recovery job skipped.
+Each Windows test run passed 1,626 tests and each Alpine run passed 1,681,
+with two skipped in each run.
+The restore cases passed on every test runner.
+On macOS `hdiutil` verified the disk image and the mounted player reported `0.1.21`.
+
+Codex verified the tag and all 13 downloads against the signed release and the workflow attestations,
+including the source commit and run attempt.
+All 12 file entries in `SHA256SUMS` matched.
+The four Linux archives carried the desktop notices,
+and the Linux x64 binary printed them byte for byte.
+Both APKs passed certificate,
+version code 121,
+ABI,
+alignment and embedded notice checks.
+
+Codex updated the Pixel 6 in place.
+The installed APK matched the public ARM64 download.
+The original installation date and audio and notification permissions remained intact.
+The app opened paused with the shared index and encrypted cache active.
+The visible window contained Search,
+Settings and playback controls.
+
+Codex replaced the desktop executable and closed the existing window through KDE.
+The process started with `gtk-launch` exited before the window check.
+Starting the same desktop entry with `kioclient exec` left one KDE window.
+Its process matched the public Linux x64 executable.
+The player reported the saved nonzero position and text sizes,
+paused playback and an active cache.
+Codex did not start playback on either device.
+No owner assessment of the installed version is recorded.
+
+### Changelog in release notes (2026-12-20T22:17:49-05:00)
+
+The owner said "Changelog doesn't belong in README" and "A,
+and make releases carry changelog somehow."
+Codex implemented the accepted checklist change in `bbe6ee5d509`.
+Pi updated the feature and library descriptions.
+Codex checked the package documentation,
+moved version history out of the READMEs and followed the updated download link signed out.
+All 109 images loaded.
+The gallery keeps its existing images of the normal player states.
+It has no capture of the new key store warnings.
+
+Codex added the [0.1.21 changelog](../../package/music-player/changelog/0.1.21.md) to the published release body.
+The public page showed the changes before Downloads.
+The tag,
+publication time and all asset IDs and digests were unchanged.
+The workflow change in `397e1248dfa` applies to future releases.
+Codex ran its detection and release notes steps in a disposable workspace.
+Missing and blank entries stopped production,
+a populated entry passed and a dry run could omit it.
+With the published archives the resulting text matched the original body plus the entry.
+The automatic insertion has yet to run on a new production version.
+
+[release-0121]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.21
+
 ## Limits of platform testing
 
 The checks include desktop playback on Linux x86_64 and Android rendering on an emulator.
