@@ -50,7 +50,7 @@ The test calls `loadPlayerLibrary()` first,
 so the host library's private copy is already loaded;
 the generated `uniffi.Scaffolding` initializer then tries its own by-name load and fails.
 
-With the fork commit and the `loader_function` setting described below,
+With the [fork commit][fork-commit] and the `loader_function` setting described in "Verified workarounds",
 the generated Kotlin calls `dev.monochromatic.musicplayer.loadPlayerLibrary()` instead,
 and `SharedSearchBindingsHostTest` passes.
 
@@ -419,7 +419,7 @@ Walking the six constraints:
     and no JNI loader thread exists.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
     Yes;
-    [`5e58bb004`][fork-commit] in `Aquaticat/uniffi-rs` changes the four files named above
+    [`5e58bb004`][fork-commit] in `Aquaticat/uniffi-rs` changes the files listed in "Verified workarounds"
     and passes its four crate unit tests.
     Whether the commit applies to upstream `main` as it is is checked in the run's report.
 

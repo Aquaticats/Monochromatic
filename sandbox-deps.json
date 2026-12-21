@@ -955,6 +955,10 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
@@ -6064,10 +6068,6 @@
       "@monochromatic-dev/async-time-core": {
         "kind": "workspace",
         "path": "package/async-time/core"
-      },
-      "@monochromatic-dev/caught-value-core": {
-        "kind": "workspace",
-        "path": "package/caught-value/core"
       },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",

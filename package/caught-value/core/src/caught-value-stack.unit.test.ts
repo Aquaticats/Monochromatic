@@ -8,9 +8,9 @@ import {
   describe,
   expect,
   it,
-} from '@monochromatic-dev/test-harness-core';
+} from '@monochromatic-dev/test-harness-core/ts';
 
-import { caughtValueStack, } from '@monochromatic-dev/caught-value-core/ts';
+import { caughtValueStack, } from '../dist/final/neutral/index.mjs';
 
 await describe({
   name: caughtValueStack.name,
@@ -24,6 +24,14 @@ await describe({
         const error = new Error('offline',);
         error.stack = 'stack details';
         expect(caughtValueStack(error,),).toBe('stack details',);
+      },
+    },),
+    it({
+      name: 'keeps an empty stack distinct from a missing stack',
+      fn: async () => {
+        const error = new Error('offline',);
+        error.stack = '';
+        expect(caughtValueStack(error,),).toBe('',);
       },
     },),
     it({
@@ -54,6 +62,12 @@ await describe({
           },
         };
         expect(caughtValueStack(thrownValue,),).toBe('provider details',);
+      },
+    },),
+    it({
+      name: 'propagates conversion failure for an object without a prototype',
+      fn: async () => {
+        expect(() => caughtValueStack({ __proto__: null, },),).toThrow(TypeError,);
       },
     },),
   ],
