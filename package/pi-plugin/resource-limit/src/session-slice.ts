@@ -37,9 +37,15 @@ import {
 //region Manager operations
 
 /**
+ Node's specialized callback adapter keeps the returned child process out of
+ the callback's return type. See `doc/troubleshooting/oxlint-promisify-void-return.md`.
+ */
+const promisifyExecFile: (original: typeof execFile,) => typeof execFile.__promisify__ = promisify;
+
+/**
  Use an argument vector with the user manager. Never wait for a password prompt.
  */
-const execute = promisify(execFile,);
+const execute = promisifyExecFile(execFile,);
 
 /**
  Request one manager operation, keeping command output away from Pi's stdout.
@@ -52,7 +58,15 @@ async function manager(args: readonly string[],): Promise<string> {
   /**
    The manager's text is consumed only by the controller.
    */
-  const { stdout, } = await execute('systemctl', ['--user', '--no-ask-password', ...args,], { encoding: 'utf8', },);
+  const { stdout, } = await execute(
+    'systemctl',
+    [
+      '--user',
+      '--no-ask-password',
+      ...args,
+    ],
+    { encoding: 'utf8', },
+  );
   return stdout.trim();
 }
 
@@ -64,7 +78,12 @@ async function manager(args: readonly string[],): Promise<string> {
  @returns group path reported for the named slice
  */
 async function groupOf(id: string,): Promise<string> {
-  return await manager(['show', '--property=ControlGroup', '--value', sessionSlice(id,),],);
+  return await manager([
+    'show',
+    '--property=ControlGroup',
+    '--value',
+    sessionSlice(id,),
+  ],);
 }
 
 /**
@@ -78,8 +97,14 @@ async function retire(id: string,): Promise<void> {
    The fixed suffix and token cannot name an ancestor.
    */
   const unit = sessionSlice(id,);
-  await manager(['stop', unit,],);
-  await manager(['revert', unit,],);
+  await manager([
+    'stop',
+    unit,
+  ],);
+  await manager([
+    'revert',
+    unit,
+  ],);
 }
 
 //endregion Manager operations
@@ -94,17 +119,26 @@ async function retire(id: string,): Promise<void> {
 
  @param id - session recovered from one candidate filename
  */
-async function reapOne({ root, id, }: { readonly root: string; readonly id: string; },): Promise<void> {
+async function reapOne({
+  root,
+  id,
+}: {
+  readonly root: string;
+  readonly id: string
+},): Promise<void> {
   /**
    Cross-check the name, directory, mode and stored launcher identity.
    */
-  const session = await readOwner({ root, id, },);
+  const session = await readOwner({
+    root,
+    id,
+  },);
   if (await launcherAlive(session,)) return;
   /**
    An existing populated group can still be doing useful work.
    */
   const group = await groupOf(id,);
-  if ((group !== '') && ((group !== session.group) || !await emptyGroup(group,))) return;
+  if ((group !== '') && ((group !== session.group) || (!await emptyGroup(group,)))) return;
   await retire(id,);
   await unlink(markerPath(session,),);
 }
@@ -137,13 +171,21 @@ export async function reapSessions({
     /**
      Remove exactly the known file extension.
      */
-    const id = name.slice(0, -'.json'.length,);
+    const id = name.slice(
+      0,
+      -'.json'.length,
+    );
     if (!isToken(id,)) return;
     try {
-      await reapOne({ root, id, },);
+      await reapOne({
+        root,
+        id,
+      },);
     } catch (error) {
-      if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT')) {
-        tagged({ tag: inspect.name, },).debug(String(error,),);
+      if (Error.isError(error,) && ('code' in error)
+        && (error.code === 'ENOENT')) {
+        tagged({ tag: inspect.name, },)
+          .debug(String(error,),);
         return;
       }
       warn(`Could not verify or retire the Pi session ${name} in ${root} (${String(error,)}). Its record was left for inspection.`,);
@@ -175,7 +217,10 @@ export async function beginSession(warn: (message: string,) => void,): Promise<S
    A private login directory is a prerequisite for the handshake.
    */
   const root = await runtimeDirectory();
-  await reapSessions({ root, warn, },);
+  await reapSessions({
+    root,
+    warn,
+  },);
   /**
    Unique session name and independent proof for nested launchers.
    */
@@ -184,16 +229,30 @@ export async function beginSession(warn: (message: string,) => void,): Promise<S
    Never install a shared aggregate property on an ancestor.
    */
   const unit = sessionSlice(id,);
-  await manager(['start', unit,],);
+  await manager([
+    'start',
+    unit,
+  ],);
   try {
-    await manager(['set-property', '--runtime', unit, ...properties('session',),],);
+    await manager([
+      'set-property',
+      '--runtime',
+      unit,
+      ...properties('session',),
+    ],);
     /**
      Actual unit path is owned by the user manager.
      */
     const group = await groupOf(id,);
-    if (!matchesSessionGroup({ group, id, },))
+    if (!matchesSessionGroup({
+      group,
+      id,
+    },))
       throw new ResourceSetupError(`systemctl reported an unexpected group for ${unit} (${group}).`,);
-    await verifyBudget({ group, profile: 'session', },);
+    await verifyBudget({
+      group,
+      profile: 'session',
+    },);
     /**
      Every child checks its membership and the outer launcher's start time.
      */
@@ -236,7 +295,8 @@ export async function endSession(session: Session,): Promise<void> {
    */
   const current = await readOwner(session,);
   if ((current.nonce !== session.nonce) || (current.pid !== process.pid)
-    || (current.group !== session.group) || !await launcherAlive(current,))
+    || (current.group !== session.group)
+    || (!await launcherAlive(current,)))
     throw new ResourceSetupError('Pi session ownership changed during shutdown. The unit was left alone.',);
   await retire(current.id,);
   await unlink(markerPath(current,),);
