@@ -19,6 +19,10 @@ export type {
   EnvLocalJsonWriteFailureReason,
 } from './errors.ts';
 export {
+  MAX_SOPS_OUTPUT_BYTES,
+  SOPS_TIMEOUT_MS,
+} from './constants.ts';
+export {
   runSopsDecrypt,
 } from './sops.ts';
 export {
