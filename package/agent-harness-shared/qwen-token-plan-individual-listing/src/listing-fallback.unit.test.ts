@@ -276,7 +276,10 @@ await describe({
             'text',
           ],
           reasoning: true,
-          compat: QWEN_TOKEN_PLAN_COMPAT_PINS_WITHOUT_EFFORTS,
+          compat: {
+            ...QWEN_TOKEN_PLAN_COMPAT_PINS_WITH_EFFORTS,
+            supportsReasoningEffort: false,
+          },
         });
       },
     }),
