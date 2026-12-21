@@ -166,6 +166,22 @@ function digest(content: Buffer,): string {
 }
 
 /**
+ Last standard output line of a run, after the command's tagged log entries.
+
+ @param stdout - captured standard output
+
+ @returns final line, which is the command's own result line
+
+ @example
+ ```ts
+ expect(lastOutputLine(result.stdout),).toBe('pushed source -> target in VM dev');
+ ```
+ */
+function lastOutputLine(stdout: string,): string {
+  return stdout.split('\n',).at(-1,) ?? '';
+}
+
+/**
  Names of the guest agent file handles still open in the simulated guest.
  */
 async function openHandleNames(sandbox: Sandbox,): Promise<readonly string[]> {
@@ -308,7 +324,9 @@ await describe({
               sandbox,
             },);
             expect(result.exitCode,).toBe(0,);
-            expect(result.stdout,).toContain('/mnt/shared/renamed.sh',);
+            expect(lastOutputLine(result.stdout,),).toBe(
+              `pushed ${source.path} -> /mnt/shared/renamed.sh in VM dev`,
+            );
             const shared = await readFile(join(
               vmDirectory,
               'shared',
@@ -348,7 +366,9 @@ await describe({
               sandbox,
             },);
             expect(result.exitCode,).toBe(0,);
-            expect(result.stdout,).toContain(String.raw`Z:\tool.zip`,);
+            expect(lastOutputLine(result.stdout,),).toBe(
+              `pushed ${source.path} -> ${String.raw`Z:\tool.zip`} in VM win`,
+            );
             const hostCopy = join(sandbox.home, 'tool.back',);
             const pulled = await runCli({
               args: ['pull', 'win', String.raw`z:\tool.zip`, hostCopy,],
@@ -356,6 +376,9 @@ await describe({
               sandbox,
             },);
             expect(pulled.exitCode,).toBe(0,);
+            expect(lastOutputLine(pulled.stdout,),).toBe(
+              `pulled ${String.raw`z:\tool.zip`} -> ${hostCopy} from VM win`,
+            );
             expect(await readFile(hostCopy,),).toEqual(source.content,);
             expect(await readdir(sandbox.state,),).not.toContain('calls.jsonl',);
           },
@@ -379,7 +402,9 @@ await describe({
               sandbox,
             },);
             expect(pushed.exitCode,).toBe(0,);
-            expect(pushed.stdout,).toContain(guestPath,);
+            expect(lastOutputLine(pushed.stdout,),).toBe(
+              `pushed ${source.path} -> ${guestPath} in VM win`,
+            );
             const guestCopy = join(directory, 'renamed.ps1',);
             const delivered = await readFile(guestCopy,);
             expect(digest(delivered,),).toBe(digest(source.content,),);
@@ -392,6 +417,9 @@ await describe({
               sandbox,
             },);
             expect(pulled.exitCode,).toBe(0,);
+            expect(lastOutputLine(pulled.stdout,),).toBe(
+              `pulled ${guestPath} -> ${destination} from VM win`,
+            );
             expect(await readFile(destination,),).toEqual(changed,);
             expect(await readdir(vmDirectory,),).not.toContain('shared',);
           },

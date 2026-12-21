@@ -26,6 +26,10 @@ import {
   parser,
   splitGlobalFlags,
 } from './index-parsers.ts';
+import {
+  pullFromVm,
+  pushToVm,
+} from './host-guest-file-transfer.ts';
 import { leftoverLine, } from './leftover-removal.ts';
 import { printListing, } from './list-command.ts';
 import {
@@ -305,33 +309,28 @@ async function dispatch(): Promise<void> {
   else if (args.cmd
     === 'push') {
     /**
-     Guest path where the file is accessible inside the VM.
+     Transfer result whose guest path is the one the backend reports for the file.
      */
-    const guestFilePath = await backend.pushFile({
+    const pushed = await pushToVm({
+      backend,
       name: args.name,
       hostPath: args.hostPath,
       guestPath: args.guestPath,
     },);
-    console.log(`pushed ${args.hostPath} -> ${guestFilePath} in VM ${args.name}`,);
+    console.log(`pushed ${pushed.hostPath} -> ${pushed.guestPath} in VM ${pushed.name}`,);
   }
   else if (args.cmd
     === 'pull') {
     /**
-     File content retrieved from the guest.
+     Transfer result whose content was already written to the host path.
      */
-    const content = await backend.pullFile({
+    const pulled = await pullFromVm({
+      backend,
       name: args.name,
       guestPath: args.guestPath,
+      hostPath: args.hostPath,
     },);
-    /**
-     Dynamic import keeps the pull-only branch off the cold-start dependency graph.
-     */
-    const { writeFile, } = await import('node:fs/promises');
-    await writeFile(
-      args.hostPath,
-      content,
-    );
-    console.log(`pulled ${args.guestPath} -> ${args.hostPath} from VM ${args.name}`,);
+    console.log(`pulled ${pulled.guestPath} -> ${pulled.hostPath} from VM ${pulled.name}`,);
   }
   else if (args.cmd
     === 'screenshot') {

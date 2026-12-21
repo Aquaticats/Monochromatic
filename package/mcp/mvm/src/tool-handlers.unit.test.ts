@@ -28,6 +28,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   mkdtemp,
+  readdir,
   readFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -67,6 +68,12 @@ const EXEC_RESULT: ExecResult = {
  Bytes the fake hands back for a pull, written to the host by the handler.
  */
 const PULLED_BYTES = Buffer.from('guest file contents',);
+
+/**
+ Binary pull bytes with a NUL and a multibyte character, whose byte length differs
+ from the decoded character count the MCP reply must not use.
+ */
+const PULLED_BINARY = Buffer.from([0x00, 0xC3, 0xB6, 0xE6, 0xBC, 0xA2, 0xFF, 0x0A,],);
 
 /**
  The size line the fake's create answers with, standing for the line a real
@@ -1066,6 +1073,47 @@ await describe({
             );
           },
         },),
+        it({
+          name: 'keeps the requested guest path in its reply when the backend reports another path',
+          fn: async ctx => {
+            /**
+             Guest path the stand-in backend reports for a shared-mount push.
+             */
+            const RESOLVED_GUEST_PATH = '/mnt/shared/artifact.txt';
+            ctx.sinon.stub(fakeBackend, 'pushFile',).resolves(RESOLVED_GUEST_PATH,);
+
+            const response = await pushTool.handler({
+              name: 'dev-01',
+              hostPath: 'artifact.txt',
+              guestPath: '/root/artifact.txt',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(firstText(response,),).toBe(
+              'Pushed artifact.txt -> /root/artifact.txt in VM dev-01',
+            );
+          },
+        },),
+        it({
+          name: 'reports a backend push failure as an error response',
+          fn: async ctx => {
+            /**
+             Error the stand-in backend throws from its push.
+             */
+            const failure = new Error('push refused by the stand-in',);
+            ctx.sinon.stub(fakeBackend, 'pushFile',).rejects(failure,);
+
+            const response = await pushTool.handler({
+              name: 'dev-01',
+              hostPath: 'artifact.txt',
+              guestPath: '/root/artifact.txt',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(response.isError,).toBe(true,);
+            expect(firstText(response,),).toBe(`Error: ${failure.message}`,);
+          },
+        },),
       ],
     },),
 
@@ -1099,6 +1147,75 @@ await describe({
                 String(PULLED_BYTES.length,)
               } bytes)`,
             );
+          },
+        },),
+        it({
+          name: 'writes binary pull bytes exactly and reports their byte length',
+          fn: async ctx => {
+            /**
+             Backend pull stand-in answering with bytes whose length differs from their decoded text length.
+             */
+            const pullFile = ctx.sinon.stub(fakeBackend, 'pullFile',).resolves(PULLED_BINARY,);
+            /**
+             Disposable directory this case writes the binary pull into.
+             */
+            const directory = await mkdtemp(join(scratchRoot(), 'mcp-mvm-pull-binary-',),);
+            /**
+             Host path the handler is asked to write, inside the disposable directory.
+             */
+            const hostPath = join(directory, 'binary.bin',);
+            /**
+             Windows guest path the reply must name as the source.
+             */
+            const guestPath = String.raw`C:\Temp\tool.bin`;
+
+            const response = await pullTool.handler({
+              name: 'dev-01',
+              guestPath,
+              hostPath,
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(pullFile.firstCall.args,).toEqual([{
+              name: 'dev-01',
+              guestPath,
+            },],);
+            expect(await readFile(hostPath,),).toEqual(PULLED_BINARY,);
+            expect(PULLED_BINARY.length,).not.toBe(PULLED_BINARY.toString('utf8',).length,);
+            expect(firstText(response,),).toBe(
+              `Pulled ${guestPath} -> ${hostPath} from VM dev-01 (${
+                String(PULLED_BINARY.length,)
+              } bytes)`,
+            );
+          },
+        },),
+        it({
+          name: 'reports a backend pull failure and creates no host file',
+          fn: async ctx => {
+            /**
+             Error the stand-in backend throws from its pull.
+             */
+            const failure = new Error('pull refused by the stand-in',);
+            ctx.sinon.stub(fakeBackend, 'pullFile',).rejects(failure,);
+            /**
+             Disposable directory this case leaves without a written file.
+             */
+            const directory = await mkdtemp(join(scratchRoot(), 'mcp-mvm-pull-failure-',),);
+            /**
+             Host path the failed pull must not create.
+             */
+            const hostPath = join(directory, 'absent.bin',);
+
+            const response = await pullTool.handler({
+              name: 'dev-01',
+              guestPath: '/etc/hostname',
+              hostPath,
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(response.isError,).toBe(true,);
+            expect(firstText(response,),).toBe(`Error: ${failure.message}`,);
+            expect(await readdir(directory,),).toEqual([],);
           },
         },),
       ],
