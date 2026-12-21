@@ -1,6 +1,15 @@
 # Can a small interactive firewall keep path patterns?
 
-## Result on 2026-12-20T19:38:44-05:00
+## Sender decision on 2026-12-20T20:29:58-05:00
+
+The [executable attribution trials][sender] showed that a userspace holder lookup could allow the wrong program.
+Kernel metadata matched to the listener and NFQUEUE packet ID distinguished two simultaneous senders,
+including when both datagrams had identical header identifiers.
+It still needs an unknown outcome for missing evidence and a separate policy for retransmissions.
+Keep the patched OpenSnitch in service.
+There is no approval for a replacement.
+
+## Initial experiment on 2026-12-20T19:38:44-05:00
 
 **Yes for the decision and prompt loop.
 Executable identity is the unresolved part.**
@@ -16,12 +25,6 @@ No alternative was adopted.
 The [OpenSnitch fix][memory] is running.
 This investigation changed no workstation rules,
 service or desktop settings.
-
-**My recommendation is to keep the patched daemon in service.**
-If this investigation continues,
-test sender identification against recorded decisions before implementing a desktop client.
-One wrong program name can turn a remembered answer into a rule for the wrong executable.
-The guest already demonstrated the less uncertain parts.
 
 ## Proposed split of responsibilities
 
@@ -188,13 +191,9 @@ Reading a class ID as a systemd unit would mix them up.
 For executable path policy,
 rank the methods by coverage of real senders.
 
-1.  **Socket-time identity with a bounded lookup** has the best potential for short-lived programs.
-    Investigate a narrow kernel event source that records the sender at connect or send time,
-    then correlates that event with the right queued flow.
-    This would add a kernel component and a requirement to verify the correlation under reuse,
-    concurrent sends and executable changes.
-    Neither an applicable socket identifier in the queued message nor that correlation was demonstrated here.
-    A socket cookie captured on one side alone is insufficient.
+1.  **Kernel observation with a bounded lookup** has the strongest evidence for short-lived programs.
+    The [sender trials][sender] tested association at queue delivery.
+    The method adds a privileged component and cannot identify a user process for every timer event.
 2.  **Socket diagnostics plus process lookup** is the simpler path for a still-open,
     uniquely owned socket.
     A targeted lookup can supply the inode.
@@ -304,17 +303,13 @@ No saved rule matched. If time runs out this attempt will be denied.
   Failures must not strand pending packets.
   The fixture's disconnected peer demonstrated why each request needs a deadline independent of UI health.
 
-## What would justify another step
+## Limits of the investigation
 
-First compare recorded decisions without enforcing a new policy.
-Use positive and negative matches across changing tool versions,
-an inherited TCP socket,
-unconnected UDP,
-a process that exits,
-parallel attempts and a retransmission.
-Record attribution as correct,
-incorrect or unknown.
-Wrong executable attribution that could create a remembered rule blocks migration.
+The [sender trials][sender] cover versioned paths,
+shared and inherited sockets,
+short-lived clients,
+a retransmission and listener restarts.
+The samples do not establish production readiness.
 
 A replacement would also need tests of IPv6,
 inbound and forwarded traffic,
@@ -347,3 +342,5 @@ There is no owner acceptance for an implementation.
 [rule-tests]: ../../package/wg/cli-quicker/src/opensnitch-rule-answer.unit.test.ts
 [endpoints]: ../../package/wg/cli-quicker/src/opensnitch-operation.ts
 [toolchain]: ../../package/wg/cli-quicker/src/opensnitch-toolchain-rules.ts
+
+[sender]: nfqueue-executable-attribution-in-a-disposable-guest.md

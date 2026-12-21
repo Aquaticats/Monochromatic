@@ -16,6 +16,43 @@ a caller that finds the unit name still loaded and waits thirty seconds for noth
 and a cap that rested on an assumed guest count.
 See "Workarounds" for what is built and what is still open.
 
+## A TCP attribution guest on 2026-12-20T20:24:36-05:00
+
+Codex ran an [inherited TCP check][tcp-check] in a disposable guest.
+The initial libvirt start returned `fs0-fs.sock: Connection refused`.
+The guest's `virtiofsd` log said `newuidmap: write to uid_map failed: Operation not permitted`.
+Defining just that guest without the optional shared filesystem let it boot.
+Its guest agent accepted the fixture archive and the checksum matched.
+
+A separate failure occurred during package installation.
+The kernel journal for 20:24:36 recorded `Memory cgroup out of memory: Killed process 23840 (qemu-system-x86)`.
+Both the kernel's `oom_memcg` and the guest PID's `/proc/23840/cgroup` named the same scope,
+a different Pi job's scope for issue 7133.
+The listening session daemon also belonged to that scope.
+The scope's `memory.events` showed `oom_kill 1`.
+The presence of `mvm-libvirt-session.service` alone is insufficient evidence of placement.
+The guest had been started with `virsh` after the shared-folder failure,
+so this observation does not show which client first started the daemon.
+
+The kernel had selected the guest for termination,
+but the process remained present with a pending kill signal.
+The sampled kernel stack included `throttle_cfs_rq_work`.
+After Codex verified its guest PID and moved only that PID into a separate capped command scope,
+the process exited.
+That sequence does not establish the reason for the delay.
+
+Codex booted a disposable disk copy under a separate QEMU scope,
+finished the interrupted package setup,
+ran the TCP checks through the guest agent and verified poweroff in the serial console.
+`mvm --backend libvirt destroy` could not reach the session daemon.
+After checking the domain UUID and PIDs,
+the absence of open guest files and the absence of listening guest sockets,
+Codex removed only that test domain's files and both throwaway disks.
+The shared daemon was left untouched.
+No owner response to this recovery is recorded.
+
+[tcp-check]: ../planning/nfqueue-executable-attribution-in-a-disposable-guest.md
+
 ## The first client in the new session at 2026-12-13T18:46:54+00:00
 
 Codex reproduced the inherited limit with `git-zfs-recovery-12131840`,
