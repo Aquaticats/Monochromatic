@@ -14,7 +14,8 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use std::path::PathBuf;
 
 /// The directories in a queued sibling list have not yet been opened.
-/// If a new folder takes an old one's name, refuse to describe its contents.
+/// If a new folder takes an old one's name,
+/// refuse to describe its contents.
 #[test]
 fn a_queued_directory_cannot_be_replaced_at_the_same_name() {
     use std::os::unix::fs::MetadataExt as _;
@@ -36,7 +37,8 @@ fn a_queued_directory_cannot_be_replaced_at_the_same_name() {
 }
 
 /// A stored proof from the eager walk lists sorted names in the parent first,
-/// then opens the last sibling first. Use independent paths for its input so
+/// then opens the last sibling first.
+/// Use independent paths for its input so
 /// a missing separator or retained suffix in the reusable buffer is visible.
 #[test]
 fn the_digest_keeps_the_order_and_paths_of_existing_rollback_records() {
