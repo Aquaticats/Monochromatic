@@ -144,7 +144,8 @@ Step 2 of the build order is done.
   their branches are merged;
   system services' mount namespaces hold their clones mounted
   (issue 7135;
-  `systemd-userdbd` held the second through 15 tries a minute apart on 2026-12-20).
+  `systemd-userdbd` held the last two through 15 tries a minute apart on 2026-12-21,
+  as the issue's comment records).
 - `async-prompt-cli-layout`:
   the add failed twice because the clone's copied index could not be read (`TooLarge`,
   issue 7134),
