@@ -32,12 +32,12 @@ pub mod cli_options;
 #[doc(hidden)]
 pub use closure::RULE as CLOSURE_RULE;
 
-/// The lockfile name and table header the stale-binary hint measures,
+/// The lockfile name and tool key the stale-binary hint measures,
 ///  exported for the executable's black-box tests.
 #[doc(hidden)]
 pub use config_pin::{
     LOCK_NAME,
-    TOOL_TABLE,
+    TOOL_ID,
 };
 
 /// The diagnostic codes the executable's black-box tests assert,

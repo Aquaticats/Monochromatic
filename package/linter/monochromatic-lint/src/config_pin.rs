@@ -16,28 +16,19 @@ use crate::run_finish::VERSION;
 use std::path::Path;
 
 /// What:
-///  The lockfile mise writes beside the configuration file that declares its tools.
+///  The lockfile chromapm writes beside the repository tool plan.
 /// Why:
 ///  The pin that governs which binary a repository resolves lives there,
 ///  not in the tool's own manifest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const LOCK_NAME = 'mise.lock';
+/// const LOCK_NAME = 'chromapm.lock.json';
 /// ```
-pub const LOCK_NAME: &str = "mise.lock";
+pub const LOCK_NAME: &str = "chromapm.lock.json";
 
-/// What:
-///  The lockfile table header that owns this tool's resolved version.
-/// Why:
-///  Only this tool's entry is evidence about this binary;
-///  another tool's pin must not reach the hint.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const TOOL_TABLE = '[[tools."cargo:monochromatic-lint"]]';
-/// ```
-pub const TOOL_TABLE: &str = "[[tools.\"cargo:monochromatic-lint\"]]";
+/// The key under `tools` that identifies this binary in the chromapm lock.
+pub const TOOL_ID: &str = "cargo:monochromatic-lint";
 
 /// What:
 ///  The running binary's stale-binary hint for one rejected configuration directory.
@@ -104,7 +95,7 @@ fn stale_binary_hint_with(
             return None;
         }
         return Some(format!(
-            "The resolved binary may be stale: {} pins cargo:monochromatic-lint {}, newer than this binary.",
+            "The resolved binary may be stale: {} pins {TOOL_ID} {}, newer than this binary.",
             lock_path.display(),
             pin
         ));
@@ -112,60 +103,15 @@ fn stale_binary_hint_with(
     return None;
 }
 
-/// What:
-///  The pinned tool version recorded in one lockfile's text.
-/// Why:
-///  Only a plain `version` key inside this tool's exact table is a pin;
-///  any other shape returns absence instead of a guess.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function pinnedToolVersion(lockText: string): string | undefined;
-/// ```
+/// Read only the version of the linter itself. A missing entry, malformed JSON
+/// or a different value shape provides no basis for a warning.
 fn pinned_tool_version(lock_text: &str) -> Option<String> {
-    let mut in_tool_table: bool = false;
-    for line in lock_text.lines() {
-        let trimmed: &str = line.trim();
-        if trimmed == TOOL_TABLE {
-            in_tool_table = true;
-            continue;
-        }
-        if trimmed.starts_with('[') {
-            in_tool_table = false;
-            continue;
-        }
-        if !in_tool_table {
-            continue;
-        }
-        if let Some(version) = version_value(trimmed) {
-            return Some(version);
-        }
-    }
-    return None;
-}
-
-/// What:
-///  The quoted value of one `version = "..."` key line.
-/// Why:
-///  TOML accepts many spellings;
-///  accepting only a double-quoted plain value keeps a differently shaped lockfile silent instead of misread.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function versionValue(line: string): string | undefined;
-/// ```
-fn version_value(trimmed: &str) -> Option<String> {
-    let (key, value) = trimmed.split_once('=')?;
-    if key.trim() != "version" {
+    let lock: serde_json::Value = serde_json::from_str(lock_text).ok()?;
+    let version = lock.get("tools")?.get(TOOL_ID)?.get("version")?.as_str()?;
+    if version.is_empty() || !version.bytes().all(plain_version_byte) {
         return None;
     }
-    let quoted: &str = value.trim();
-    let inner = quoted.strip_prefix('"')?.strip_suffix('"')?;
-    let plain: bool = !inner.is_empty() && inner.bytes().all(plain_version_byte);
-    if !plain {
-        return None;
-    }
-    return Some(String::from(inner));
+    return Some(String::from(version));
 }
 
 /// What:
