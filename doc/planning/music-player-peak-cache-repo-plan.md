@@ -3,12 +3,15 @@
 Status:
 unapproved and non-final.
 Written by the Pi writer round on `docs/planning-music-player-peak-cache-repo-plan-and-what-main-lacks` on 2026-12-20.
+A later documentation update by Pi on 2026-12-20 added the current state on `main` from source reading only,
+and marked the original item-by-item assessment as the historical baseline.
 Checked against the code by a script that prints every cited path and line,
 by the repository linter,
 and by a render check.
 The owner declares completion.
 Open steps:
 the owner's review of this plan,
+the device checks named under `What remains untested`,
 and the [privacy design](music-player-peak-cache-privacy-design.md),
 which another round added.
 
@@ -21,9 +24,181 @@ it has none of this repository's comment conventions,
 and it keeps platform pieces (listing,
 keystore,
 file reads) outside itself.
-Each item in sections 1 to 7 says where `main` stands from the code:
+Each item in sections 1 to 7 recorded where `main` stood in the baseline assessment of 2026-12-20:
 built with the file that holds it,
 or not built.
+That item-by-item assessment is historical;
+the section `Current state on main` records the current state.
+
+## Current state on `main` (checked 2026-12-20)
+
+Checked against `main` at commit `c0748b0ef3e` (2026-12-20T19:27:17-05:00) by reading repository sources only.
+This documentation round ran neither app and no device.
+The five parts the owner selected,
+and the folder locks while listed that the owner chose to build once page reads merged,
+are wired on `main`,
+except that resuming the saved track before the whole library is built remains desktop-only.
+The items the owner did not select stay outside this work,
+as the [owner answers](../decision/owner-answers-of-2026-12-20-the-peak-caches-missing-parts.md) record.
+
+- **Page-at-a-time reads,
+  desktop and Android.**
+  Core page functions live in `package/music-player/truepeak-core/src/cache_flow/lookup.rs`
+  (`Cache::clusters`,
+  `Cache::prefetch_page`,
+  `Cache::lookup_with_fit`) and `package/music-player/truepeak-core/src/cache_library/lookup.rs`
+  (`Library::clusters`,
+  `Library::prefetch_page`,
+  `Library::lookup_with_fit`,
+  `Library::lookup_page`),
+  with `DEFAULT_READ_SIZE` in `package/music-player/truepeak-core/src/cache_flow.rs` applied by `Library::open` in
+  `package/music-player/truepeak-core/src/cache_library.rs`.
+  Desktop builds page listings with `PageListingChunk` and `page_listing_chunks_for_folder` in
+  `package/music-player/desktop-app/src/peakcache_pages.rs`,
+  collects them from `BatchListener::on_folder_complete` in `package/music-player/desktop-app/src/scan_stream.rs`
+  through `ScanBatchAnnouncer::on_folder_complete` in `package/music-player/desktop-app/src/controller_audio.rs`,
+  stores them in `PageCatalog::add_chunks` in `package/music-player/desktop-app/src/peakcache_service/page_catalog.rs`,
+  and looks up pages in `ActorState::add_page_listing`,
+  `ensure_page_clusters` and `lookup_page` in `package/music-player/desktop-app/src/peakcache_service/actor_pages.rs`,
+  reaching `CacheHandle::lookup_page_with_fit` in `package/music-player/desktop-app/src/peakcache_handle.rs`.
+  The window sends `Command::SetVisibleTracks` from `wire_track_viewport` in
+  `package/music-player/desktop-app/src/ui_wire.rs`,
+  driven by `TrackListPane`'s `viewport-changed` callback in `package/music-player/desktop-app/ui/tracks.slint`,
+  to `Controller::lookup_visible_tracks` in `package/music-player/desktop-app/src/controller_measures.rs`;
+  the sweep peeks pages through `report_peeked_pages` in `package/music-player/desktop-app/src/measure/page_peek.rs`,
+  called from `run_sweep` in `package/music-player/desktop-app/src/measure.rs`.
+  Android looks a page up in `ActorState::get_page_reply` in
+  `package/music-player/android-app/rust/src/service_actor_pages.rs`,
+  reads it through `Read::GetPage` in `package/music-player/android-app/rust/src/service.rs`
+  and the `nativePeekPeaks` JNI entry in `package/music-player/android-app/rust/src/service_page_jni.rs`,
+  and on the Kotlin side sends one page from `TrackMeasures.readMeasures` and `TrackMeasures.peekPage` in
+  `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMeasures.kt`,
+  with `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/PeakSweep.kt`
+  calling `readPagePeaks` for page sweeps and
+  `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerHost.kt` passing the
+  visible window to `readMeasures`.
+  See [section 2](#2-desktop-app) and [section 3](#3-android-app).
+- **Read-ahead while scrolling,
+  desktop and Android.**
+  Desktop plans read-ahead in `ReadAheadState::plan_visible` in
+  `package/music-player/desktop-app/src/peakcache_service/read_ahead.rs`,
+  invoked by `ActorState::lookup_page` when the request is a screen lookup,
+  and runs one step at actor idle time through `ActorState::run_read_ahead_step` and `NextWork::ReadAhead` in
+  `package/music-player/desktop-app/src/peakcache_service/run.rs`;
+  the plan is two screens ahead in the scroll direction and one screen behind,
+  and a newer screen window clears or replaces pending work.
+  Android does the same in `ActorState::get_page_reply`,
+  `queue_read_ahead`,
+  `schedule_read_ahead`,
+  `run_read_ahead_step` and `read_ahead_ranges` in `package/music-player/android-app/rust/src/service_actor_pages.rs`,
+  `package/music-player/android-app/rust/src/service_actor_read_ahead.rs` and
+  `package/music-player/android-app/rust/src/service_actor_read_ahead_window.rs`;
+  `TrackMeasures.readAheadPeaks` reaches it through `nativePeekPeaksAhead`,
+  and `pageScrollPasses` in
+  `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/core/PageScrollReads.kt`
+  reads the screen first and cancels or replaces a read-ahead on a newer window.
+  See [section 2](#2-desktop-app) and [section 3](#3-android-app).
+- **Keystore notices,
+  desktop and Android.**
+  Both apps feed the shared `KeystoreNoticeDecider` in
+  `package/music-player/truepeak-core/src/cache_keystore_notices.rs` and the shared quiet retry schedule in
+  `package/music-player/truepeak-core/src/cache_keystore_retry.rs`;
+  `Answer` and `KeystoreNoticeEvent` are the shared inputs.
+  Desktop wires the decider in `package/music-player/desktop-app/src/keystore_notices.rs`
+  (`AppKeystoreNotices` in `package/music-player/desktop-app/src/keystore_notices_model.rs`),
+  receives actor facts through `KeystoreNoticeSink` in `package/music-player/desktop-app/src/peakcache_events.rs` and
+  `package/music-player/desktop-app/src/peakcache_service/keystore_events.rs`,
+  shows the notices in `package/music-player/desktop-app/src/ui_overlays.rs` and
+  `package/music-player/desktop-app/src/ui_settings_commit_and_projection.rs`,
+  and starts the system prompt on a worker in `package/music-player/desktop-app/src/keystore_notices.rs::start_prompt`;
+  the actor's quiet first ask,
+  retry and reseal live in `package/music-player/desktop-app/src/peakcache_service/actor_keystore_ask.rs` and
+  `package/music-player/desktop-app/src/peakcache_service/actor_keystore_retry.rs`.
+  Android feeds the same decider through `NativeBridge`'s `nativeKeystoreNoticeCreate`,
+  `nativeKeystoreNoticeObserve`,
+  `nativeKeystoreNoticeDecide` and `nativeKeystoreNoticeDelayMs` in
+  `package/music-player/android-app/rust/src/keystore_notice_decider_jni.rs`,
+  driven by `KeystoreNotices` and `NativeKeystoreNoticeDecider` in
+  `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/`;
+  the player notices and Settings line render from `KeystoreNotices.decision`
+  (`package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/KeystoreNoticePresentation.kt`,
+  `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt`,
+  `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsPage.kt`),
+  and the Rust actor retries an unreachable answer from a worker in
+  `package/music-player/android-app/rust/src/service_actor_keystore.rs` and
+  `package/music-player/android-app/rust/src/service_keystore.rs`.
+  See [section 2](#2-desktop-app) and [section 3](#3-android-app).
+- **Android's locks.**
+  Android registers each unit view through `TruePeakGain.registerViews` and
+  `NativeBridge.nativeRegisterView` in `package/music-player/android-app/rust/src/service_view_jni.rs`,
+  tries time and Opus locks in `ActorState::register_view`,
+  `try_locks_only` and `ensure_unlocked` in `package/music-player/android-app/rust/src/service_actor_views.rs`,
+  reads Opus content IDs through descriptors in
+  `package/music-player/android-app/rust/src/service_views.rs::read_opus_content` and `PeakCacheFileOpener`,
+  and writes fresh locks after lookups through `TruePeakGain.viewLookupsDone` and
+  `NativeBridge.nativeFinishViewLookups` to `ActorState::finish_view` and `Library::relock`;
+  `package/music-player/android-app/rust/src/service_locks_tests.rs` covers time and Opus lock recovery on the host.
+  See [section 3](#3-android-app).
+- **Resuming the saved track before the whole folder walk.**
+  Desktop is built:
+  `Command::Restore` in
+  `package/music-player/desktop-app/src/controller/command_dispatch.rs` calls `Controller::start_restore` in
+  `package/music-player/desktop-app/src/controller_restore.rs`,
+  which starts `spawn_restore_walk` and the concurrent keystore and lock path `spawn_keystore_open` in
+  `package/music-player/desktop-app/src/restore_walk.rs`;
+  `package/music-player/desktop-app/src/restore_page_plan.rs::plan_page` lists the selected page first,
+  `Controller::apply_restore_secret` and `load_restored_early` open the saved track paused at its position,
+  and `on_restore_page` puts its page into the final queue order while the rest walks.
+  Android is not built:
+  `PlaybackService.ensureLibraryLoaded` in
+  `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/PlaybackService.kt`
+  still scans the whole library before `PlayerController.finishBuilt` or `finishLoad`,
+  and `PlayerController.restoreSelectedTrack` in
+  `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerController.kt`
+  still takes the built library;
+  the existing `SavedSessionResume` path answers a media Play request and is not a launch restore before the scan.
+  See [section 2](#2-desktop-app) and [section 3](#3-android-app).
+- **Folder locks while listed,
+  desktop.**
+  Built after page reads merged:
+  `package/music-player/desktop-app/src/scan_stream.rs::scan_streaming` reports each finished folder subtree through
+  `BatchListener::on_folder_subtree_complete`,
+  collected by `ScanBatchAnnouncer::on_folder_subtree_complete` in
+  `package/music-player/desktop-app/src/controller_audio.rs` and sent by
+  `CacheHandle::try_folder_locks` in `package/music-player/desktop-app/src/peakcache_handle.rs` to
+  `ActorState::try_folder_locks` in `package/music-player/desktop-app/src/peakcache_service/actor_listing.rs`;
+  that calls `Library::try_folder_locks` in `package/music-player/truepeak-core/src/cache_library.rs`
+  and `Cache::try_folder_locks` in `package/music-player/truepeak-core/src/cache_flow/unlock_steps.rs`,
+  skipping pass-through folders through `cache_flow::pass_through_folder` in
+  `package/music-player/truepeak-core/src/cache_flow/units.rs`.
+  The restore walk reports each folder post-order through
+  `package/music-player/desktop-app/src/restore_folder_walk.rs::report_folder_subtree`,
+  and a lock answer wakes `spawn_keystore_open`'s lock waiter in
+  `package/music-player/desktop-app/src/restore_walk.rs` and resumes the saved track.
+  See [section 2](#2-desktop-app).
+- **What remains untested.**
+  No physical phone verification is recorded for the current cache work.
+  The [shared Search handover](../handover/music-player-shared-search-on-uniffis-jni-backend.md) leaves the
+  Pixel 6 arm64 release and exercising the cache on the phone open,
+  saying the Fold emulator used invented names and cannot settle phone performance;
+  the coordinator's Search-only 16 KB emulator check did not test physical phone cache behavior;
+  `package/music-player/android-app/README.md` keeps the wide-page reads section open until a device run and the owner
+  have checked it,
+  and the keystore notices paragraph open until the owner checks it.
+  This documentation check read source only:
+  it ran no build,
+  no test and neither app.
+
+## Historical baseline: assessment of 2026-12-20 before the selected work landed
+
+The sections `Owner additions of 2026-12-20`,
+`1. truepeak-core: the cache itself` through `7. Order of work`,
+and `Historical baseline: what main still lacked (review of 2026-12-20)` record the plan's
+baseline assessment of `main` at commit `7681bc4b403` (2026-12-20T10:21:23-05:00),
+before the five selected parts and the folder-lock listing landed.
+Its statements describe that baseline,
+not `main` now;
+see the section `Current state on main`.
 
 ## Owner additions of 2026-12-20
 
@@ -44,22 +219,26 @@ read-ahead while scrolling,
 keystore notices,
 Android's locks,
 and resuming the saved track before the whole folder is walked.
-The core page lookup is built (section 1),
+At the baseline the plan recorded:
+"The core page lookup is built (section 1),
 but none of the five parts is wired into the apps on `main`;
-sections 2 and 3 record each item.
+sections 2 and 3 record each item."
+That statement describes the baseline before the selected work landed,
+not `main` now.
 
 A later owner answer recorded in
 [the owner answers of 2026-12-20](../decision/owner-answers-of-2026-12-20-the-peak-caches-missing-parts.md)
 chose "Build it once page reads merge (Recommended)" for trying a folder's locks while it is listed.
-That part joins after page reads merge.
-The other items the review of `main` named stay open,
+At the baseline that part joined after page reads merge;
+the section `Current state on main` records that it has since landed on desktop.
+The other items the review of `main` named stayed open at the baseline,
 and this plan decides nothing about them:
 holding the cache in memory at idle (`preload`),
 a new unit at a mount point inside the opened folder,
 the reference crate's tests,
 overwriting the old `decisions.db` before deleting it,
 and comments and docs that still name `DecisionCache`.
-The section `What main still lacks (review of 2026-12-20)` records what the code shows for each.
+The historical section `What main still lacked (review of 2026-12-20)` records what the code showed for each then.
 
 ## 1. `truepeak-core`: the cache itself
 
@@ -766,8 +945,8 @@ and the selected track's path inside it is sealed.
 On `main` both are built for desktop and Android,
 as section 4 records.
 
-The items listed under `Owner additions of 2026-12-20` as open stay open here;
-this plan makes no decision about them.
+At the baseline the items listed under `Owner additions of 2026-12-20` as open stayed open here;
+this plan made no decision about them.
 
 ## 7. Order of work
 
@@ -816,7 +995,7 @@ this plan makes no decision about them.
     the Turso-named cleanup test in `measure_tests.rs`,
     and the old `rusqlite` comments.
 
-## What `main` still lacks (review of 2026-12-20)
+## Historical baseline: what `main` still lacked (review of 2026-12-20)
 
 A session that built and ran neither app wrote the review of `main` on 2026-12-20.
 Each claim is checked against the code of `main`.
