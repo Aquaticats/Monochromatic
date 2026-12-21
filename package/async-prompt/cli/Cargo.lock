@@ -181,14 +181,11 @@ name = "monochromatic-async-prompt"
 version = "0.1.0-alpha.1"
 dependencies = [
  "clap",
-<<<<<<< HEAD
- "unicode-width",
-=======
  "monochromatic-jsonc-edit",
  "regex",
  "serde",
  "tempfile",
->>>>>>> main
+ "unicode-width",
 ]
 
 [[package]]
