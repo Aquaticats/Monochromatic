@@ -226,15 +226,17 @@ fn no_row_is_wider_than_the_window_over_many_widths() {
     // `home` is a home folder used to check `~` contraction is not needed here (folder is outside).
     let home: PathBuf = scratch.dir("home");
     // What:
-    // `min_width` and `max_width` bound the loop; `1..=140` covers rows from one column to wide terminals.
+    // `min_width` and `max_width` bound the loop; `2..=140` covers rows from the narrowest window
+    // that can hold one wide character up to wide terminals.
     // Why:
-    // Many widths catch wrapping, cutting and right-alignment boundary mistakes.
+    // Many widths catch wrapping and right-alignment boundary mistakes,
+    // while a two-column character cannot fit a one-column window without being split.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (let width = 1; width <= 140; width++) { ... }
+    // for (let width = 2; width <= 140; width++) { ... }
     // ```
-    let min_width: usize = 1;
+    let min_width: usize = 2;
     let max_width: usize = 140;
     for width in min_width..=max_width {
         for shell in ALL_SHELLS {
@@ -878,7 +880,7 @@ fn render_command_line_raises_a_smaller_remembered_row_count() {
     );
 }
 
-/// A render keeps a remembered row count larger than the rows known at once.
+/// A render keeps every wrapped row and records the larger count in the folder's state.
 #[test]
 fn render_command_line_keeps_a_larger_remembered_row_count() {
     // `scratch` owns this test's disposable folder.
@@ -892,7 +894,7 @@ fn render_command_line_keeps_a_larger_remembered_row_count() {
     // `config_folder` is the configuration folder `async-prompt` reads under `config_root`.
     let config_folder: PathBuf = config_root.join("monochromatic-dev").join("async-prompt");
     fs::create_dir_all(&config_folder).expect("make configuration folder");
-    // The slow status value wraps beside the folder into a second segment row.
+    // The long folder and old slow status value wrap across rows above the shell and character row.
     fs::write(
         config_folder.join("prompt.jsonc"),
         r#"{"lines": [{"start": ["folder", "git-status"]}, {"start": ["shell", "character"]}]}"#,
@@ -940,20 +942,34 @@ fn render_command_line_keeps_a_larger_remembered_row_count() {
     let stdout: String = String::from_utf8_lossy(&output.stdout).into_owned();
     // `lines` splits the output into its printed row lines.
     let lines: Vec<&str> = stdout.trim_end_matches('\n').split('\n').collect();
+    let visible_rows: Vec<String> = lines
+        .iter()
+        .map(|line| return visible_text_of_row(PromptShell::Bash, line))
+        .collect();
+    assert!(
+        visible_rows.len() >= 3,
+        "the wrapped folder, status and character rows all show: {stdout:?}"
+    );
+    assert!(
+        !visible_rows.iter().any(|row| return row.contains('…')),
+        "no row may be cut with a mark: {stdout:?}"
+    );
+    let joined_rows: String = visible_rows.concat();
+    assert!(
+        joined_rows.contains("main staged 2 changed 3 untracked 4"),
+        "every character of the old status must show across the wrapped rows: {stdout:?}"
+    );
+    let last_row: &str = visible_rows.last().expect("the character row is printed");
+    assert!(
+        last_row.contains("ba") && last_row.contains('❯'),
+        "the character row stays as the last row: {stdout:?}"
+    );
+    // `kept` is the state file after the render recorded the rows the wrapped layout needed.
+    let kept = read_kept_state(&folder, &state_folder);
     assert_eq!(
-        lines.len(),
-        3,
-        "the remembered three rows leave room for the wrapped status and character rows: {stdout:?}"
-    );
-    assert!(
-        visible_text_of_row(PromptShell::Bash, lines[1]).contains("main staged 2 changed 3 untracked 4")
-            && !visible_text_of_row(PromptShell::Bash, lines[1]).ends_with('…'),
-        "the old status row must not be cut: {stdout:?}"
-    );
-    assert!(
-        visible_text_of_row(PromptShell::Bash, lines[2]).contains("ba")
-            && !visible_text_of_row(PromptShell::Bash, lines[2]).ends_with('…'),
-        "the character row must not be cut when the remembered count fits: {stdout:?}"
+        kept.rows_by_width.get(&40).copied(),
+        Some(lines.len()),
+        "the state file records the larger row count for the next prompt"
     );
 }
 
