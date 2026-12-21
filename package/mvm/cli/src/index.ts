@@ -462,7 +462,7 @@ export {
 } from './backend/credentials-from-the-store.ts';
 export * from './session-daemon.ts';
 export * from './session-daemon-fallback.ts';
-export * from './session-daemon-memory.ts';
+export * from './libvirt-session-policy/memory.ts';
 export * from './session-daemon-question.ts';
 /**
  The retry of a start the unit name refuses, and the constants it schedules by,

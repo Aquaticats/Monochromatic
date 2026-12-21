@@ -34,7 +34,7 @@ The [guard](../src/the-call-a-stand-in-runs.ts) recorded the unit before passing
 At shutdown the [driver](../src/ending-the-units-a-run-started.ts) ended the whole control group,
 including the second client's guest.
 A recorded request alone cannot establish exclusive ownership of this service.
-At `c91f69353b4` both paths began using [mvm's unit name](../../../mvm/cli/src/session-daemon-unit.ts).
+At `c91f69353b4` both paths began using [mvm's unit name](../../../mvm/cli/src/libvirt-session-policy/unit.ts).
 New runs omit the service.
 Old manifests are checked for the short and full service name before any manager query.
 This leaves the daemon's own idle timeout in charge of its lifetime.

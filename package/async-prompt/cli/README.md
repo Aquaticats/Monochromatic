@@ -9,9 +9,7 @@ in place of Starship.
 The prompt appears at once with every segment whose value is known at once.
 A slow segment runs in one worker,
 and its fresh result replaces only its own segment when it arrives.
-PowerShell on Windows is not built yet;
-its worker will hold its own job object,
-made with the `windows` crate.
+PowerShell on Windows starts its worker as one .NET process whose standard input keeps it and its job object alive.
 
 The design is
 [async-prompt: a shell prompt whose segments arrive on their own](../../../doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md),
@@ -95,9 +93,8 @@ PowerShell on Linux:
 Invoke-Expression (async-prompt init pwsh | Out-String)
 ```
 
-`async-prompt init powershell` prints the same hook as `init pwsh`.
-PowerShell on Windows currently gets a hook that only returns a plain prompt,
-because the Windows worker is not built yet.
+`async-prompt init powershell` prints the same hook as `init pwsh`,
+on Windows too.
 
 ## Configuration
 
@@ -230,8 +227,9 @@ so a multi-byte character counts as one.
 An account of fewer than three characters does not match this pattern:
 a one-character account becomes one star,
 and a two-character account keeps its first character and stars the second.
-A rewrite whose pattern matches nothing in the account shows that same earlier mask
-rather than the address.
+A rewrite whose pattern matches nothing in the account
+shows that same earlier mask,
+not the address.
 
 Replace `segments.gcloud.rewrite` in your own file to change the mask,
 keeping `"value": "account"`.
@@ -482,7 +480,7 @@ with the owner's choice of the `no-nerd-font` preset
 and the owner's choices for the shell names,
 the clock and durations
 ([owner answers](../../../doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
-section "What the prompt says for each shell, the clock and durations, and how the masked account reads").
+section `What the prompt says for each shell, the clock and durations, and how the masked account reads`).
 Among the segments drawn here,
 that preset changes only `nodejs`'s symbol to `⬢ `.
 The `shell` segment reads `ba` for bash,
@@ -534,7 +532,9 @@ the segment shows nothing until its fresh result arrives.
   A notice names the file and rule and never the address.
   Notices are printed to standard error when `start` runs,
   not on every repaint.
-  The bash, zsh, fish and PowerShell hooks leave those notices visible.
+  The bash,
+  zsh,
+  fish and PowerShell hooks leave those notices visible.
 - A wrong rewrite,
   unknown rewrite value,
   empty switch entry,
@@ -606,4 +606,4 @@ Written by Pi on 2026-12-20T23:31:08-05:00.
 Built,
 linted and tested on Linux by Pi;
 no reviewer from another vendor has read it.
-The PowerShell on Windows hook is not built yet.
+The PowerShell on Windows hook is built and tested on Windows x86-64 with PowerShell 7.7.1.

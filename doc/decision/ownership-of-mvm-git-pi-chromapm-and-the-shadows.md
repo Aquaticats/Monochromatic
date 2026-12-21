@@ -99,3 +99,27 @@ This check cites no owner sign-off on the implementation.
 [release]: https://github.com/Aquaticats/Monochromatic/actions/runs/50852900349
 [use]: https://github.com/Aquaticats/Monochromatic/issues/6660#issuecomment-7920107832
 [guide]: https://github.com/Aquaticats/Monochromatic/actions/runs/50855110643
+
+## Checking mvm guest downloads at 2026-12-21T15:00:33-05:00
+
+Codex recorded the decisions on [image and installer verification][verify-guests].
+The owner answered each question on [issue 194](https://github.com/Aquaticats/Monochromatic/issues/194).
+
+For old cache entries the answer was
+"A. Verify old downloads before use.
+If the original digest is unavailable, fetch and verify a replacement when online.
+Offline use can be blocked for an old file. (Recommended)"
+
+For the Windows Server and VirtIO ISOs the answer was
+"A. Compare both cached ISOs to fresh HTTPS downloads and pin matching copies in the repository.
+This costs about 6.9 GB of downloads and requires review when a file changes. (Recommended)"
+
+For the moving ReactOS build the answer was
+"A. Keep following nightlies.
+Identify the first download as unverified, then record its digest for later corruption checks. (Recommended)"
+
+Preserve the existing file when a replacement fails verification.
+A digest computed from a new nightly does not authenticate that first download.
+The existing checks on the guest agent and serial drivers still apply.
+
+[verify-guests]: ../planning/mvm-verifying-images-and-guest-installers.md

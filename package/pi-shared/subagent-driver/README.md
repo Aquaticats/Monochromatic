@@ -1188,7 +1188,7 @@ A run's environment names `<run folder>/system-manager-units.jsonl` and a unit p
 For a `systemd-run --user` call whose words name no unit,
 the guard adds `--unit=<prefix>-<pid>-<hex>` in front of the call's words,
 and it appends `{"unit":"<name>"}` for each run unit it lets through.
-The [libvirt session service](../../mvm/cli/src/session-daemon-unit.ts) is shared across runs.
+The [libvirt session service](../../mvm/cli/src/libvirt-session-policy/unit.ts) is shared across runs.
 The guard omits it from new cleanup manifests.
 The driver skips its full and short names in old manifests before asking for a control group.
 This preserves every client's running guests even when the first client exits.
@@ -1425,9 +1425,9 @@ The copy is
   with the mode that lets the kernel run the entry;
 - a `package.json` saying `{"type": "module"}`,
   because Node reads a `.ts` file as an ES module only where the nearest manifest says so;
-- the one package those files import,
-  `@monochromatic-dev/caught-value-core`,
-  copied whole under `the-packages-the-guard-imports/` with a `node_modules` link that leads out of `node_modules`,
+- the source folders for `@monochromatic-dev/caught-value-core`
+  and [mvm's libvirt service policy](../../mvm/cli/src/libvirt-session-policy/index.ts),
+  copied under `the-packages-the-guard-imports/` with links leading out of `node_modules`,
   because Node refuses to strip the types of a file under `node_modules`
   (`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`);
 - `armed-from.json`,

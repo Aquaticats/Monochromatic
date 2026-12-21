@@ -16,8 +16,10 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { startArguments, } from '@monochromatic-dev/mvm-cli/ts/session-daemon-unit.ts';
-import { sessionDaemonMemoryMax, } from '@monochromatic-dev/mvm-cli/ts/session-daemon-memory.ts';
+import {
+  sessionDaemonMemoryMax,
+  startArguments,
+} from '@monochromatic-dev/mvm-cli/ts/libvirt-session-policy/index.ts';
 import {
   describe,
   expect,

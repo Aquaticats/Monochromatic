@@ -20,8 +20,10 @@ import {
 } from 'node:fs/promises';
 import { delimiter, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import { sessionDaemonMemoryMax, } from '@monochromatic-dev/mvm-cli/ts/session-daemon-memory.ts';
-import { SESSION_DAEMON_UNIT_OPTION, } from '@monochromatic-dev/mvm-cli/ts/session-daemon-unit.ts';
+import {
+  SESSION_DAEMON_UNIT_OPTION,
+  sessionDaemonMemoryMax,
+} from '@monochromatic-dev/mvm-cli/ts/libvirt-session-policy/index.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import {
   CALLS_REFUSED_VARIABLE,

@@ -13,8 +13,10 @@
 # The shell's open end of the liveness pipe is kept in
 # `$global:__async_prompt_liveness_stream`; writing one byte and closing it ends
 # the worker and its process group.
-# PowerShell on Windows is left as a branch that still uses a plain prompt,
-# because who makes the job object there is not chosen yet.
+# On Windows the worker is one .NET Process whose standard input is kept open
+# for the prompt; closing that stream ends the worker and its job object.
+# The worker's output is read with BeginOutputReadLine, and its `result` lines
+# repaint the prompt through PSReadLine's InvokePrompt.
 # A start file can be loaded again in the same shell,
 # so the key handlers and state are installed only once.
 
@@ -159,6 +161,29 @@ function __async_prompt_input_was_accepted {
   } catch {
     return $false
   }
+}
+
+# Says whether the buffer PSReadLine holds parses as an incomplete command.
+# It asks through the public GetBufferState overload so the answer comes from
+# the current typed line before the Enter handler accepts it.
+function __async_prompt_buffer_is_incomplete {
+  try {
+    $ast = $null
+    $tokens = $null
+    $parse_errors = $null
+    $cursor = 0
+    [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$ast, [ref]$tokens, [ref]$parse_errors, [ref]$cursor)
+    if ($null -eq $parse_errors) {
+      return $false
+    }
+    foreach ($parse_error in $parse_errors) {
+      if ($parse_error.IncompleteInput) {
+        return $true
+      }
+    }
+  } catch {
+  }
+  return $false
 }
 
 # Says whether PSReadLine is showing a continuation prompt because the command
@@ -445,7 +470,7 @@ function prompt {
 }
 
 # Installs the hook's state, prompt function and key handlers for an interactive
-# PowerShell on Linux session.  Windows is a later piece and uses a plain prompt.
+# PowerShell on Linux or Windows session.
 if ($IsLinux) {
   if ($null -eq $global:__async_prompt_new_prompt) {
     $global:__async_prompt_new_prompt = $true
@@ -510,9 +535,328 @@ if ($IsLinux) {
     }
   }
 } else {
-  # PowerShell on Windows is a later piece; leave a plain prompt until the job
-  # object owner is chosen.
+  # PowerShell on Windows keeps one worker Process for each prompt.  The
+  # shell's end of its standard-input pipe stays open in the Process object;
+  # closing that stream ends the worker and every process in its job object.
+
+  # Ends the current Windows worker by closing its standard input and removing
+  # its output event subscription, so a queued result cannot repaint later.
+  function __async_prompt_end_worker_on_windows {
+    $worker = $global:__async_prompt_worker
+    $global:__async_prompt_worker = $null
+    $global:__async_prompt_worker_instance = $null
+    $global:__async_prompt_results_folder = $null
+    $source_id = $global:__async_prompt_output_source_id
+    $global:__async_prompt_output_source_id = $null
+    $subscription = $global:__async_prompt_output_subscription
+    $global:__async_prompt_output_subscription = $null
+    if ($null -ne $source_id) {
+      try {
+        Unregister-Event -SourceIdentifier $source_id -ErrorAction SilentlyContinue
+      } catch {
+      }
+      try {
+        Get-Job -Name $source_id -ErrorAction SilentlyContinue | Remove-Job -Force -ErrorAction SilentlyContinue
+      } catch {
+      }
+    }
+    if ($null -ne $subscription) {
+      try {
+        Unregister-Event -SubscriptionId $subscription.Id -ErrorAction SilentlyContinue
+      } catch {
+      }
+      try {
+        Remove-Job -Id $subscription.Id -Force -ErrorAction SilentlyContinue
+      } catch {
+      }
+    }
+    if ($null -ne $worker) {
+      # Closing the writing end of the worker's standard input is the end of
+      # the worker and its whole job object.
+      try {
+        $worker.StandardInput.Close()
+      } catch {
+      }
+      try {
+        $worker.Dispose()
+      } catch {
+      }
+    }
+  }
+
+  # Starts one prompt's Windows worker with its standard input and output
+  # redirected, subscribes to its output lines and begins asynchronous reading.
+  function __async_prompt_start_worker_on_windows(
+    [string]$binary,
+    [int]$width,
+    [int]$reserved,
+    [int]$status,
+    $started_at,
+    [int]$jobs
+  ) {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $binary
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardInput = $true
+    $psi.RedirectStandardOutput = $true
+    $psi.CreateNoWindow = $true
+    try {
+      $location = Get-Location
+      if ($null -ne $location -and $null -ne $location.ProviderPath -and $location.ProviderPath -ne '') {
+        $psi.WorkingDirectory = [string]$location.ProviderPath
+      }
+    } catch {
+    }
+    $psi.ArgumentList.Add('start')
+    $psi.ArgumentList.Add('--shell')
+    $psi.ArgumentList.Add('powershell')
+    $psi.ArgumentList.Add('--window-width')
+    $psi.ArgumentList.Add([string]$width)
+    $psi.ArgumentList.Add('--reserved-rows')
+    $psi.ArgumentList.Add([string]$reserved)
+    $psi.ArgumentList.Add('--exit-status')
+    $psi.ArgumentList.Add([string]$status)
+    $psi.ArgumentList.Add('--background-jobs')
+    $psi.ArgumentList.Add([string]$jobs)
+    if ($null -ne $started_at -and "$started_at" -ne '') {
+      $psi.ArgumentList.Add('--command-started-at')
+      $psi.ArgumentList.Add([string]$started_at)
+    }
+    $process = New-Object System.Diagnostics.Process
+    $process.StartInfo = $psi
+    try {
+      if (-not $process.Start()) {
+        return $false
+      }
+    } catch {
+      return $false
+    }
+    $global:__async_prompt_counter = [int]$global:__async_prompt_counter + 1
+    $instance = [int]$global:__async_prompt_counter
+    $source_id = "async-prompt-worker-$PID-$instance"
+    $global:__async_prompt_worker = $process
+    $global:__async_prompt_worker_instance = $instance
+    $global:__async_prompt_output_source_id = $source_id
+    $global:__async_prompt_results_folder = $null
+    $output_action = {
+      $line = $Event.SourceEventArgs.Data
+      $message_instance = $Event.MessageData
+      if (
+        $null -eq $global:__async_prompt_worker_instance -or
+        $null -eq $message_instance -or
+        [int]$message_instance -ne [int]$global:__async_prompt_worker_instance
+      ) {
+        return
+      }
+      if ($null -eq $line) {
+        # A stream that ends before any results folder arrived means start
+        # failed, so the next prompt falls back to the plain prompt.
+        if ([string]::IsNullOrEmpty($global:__async_prompt_results_folder)) {
+          $global:__async_prompt_used_plain = $true
+        }
+        return
+      }
+      if ($line -eq 'result') {
+        try {
+          [Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()
+        } catch {
+        }
+        return
+      }
+      # The first line the worker prints is the prompt's results folder.
+      $global:__async_prompt_results_folder = [string]$line
+    }
+    try {
+      $global:__async_prompt_output_subscription = Register-ObjectEvent -InputObject $process -EventName OutputDataReceived -Action $output_action -MessageData $instance -SourceIdentifier $source_id
+    } catch {
+      $global:__async_prompt_worker = $null
+      $global:__async_prompt_worker_instance = $null
+      $global:__async_prompt_output_source_id = $null
+      try {
+        $process.StandardInput.Close()
+      } catch {
+      }
+      try {
+        $process.Dispose()
+      } catch {
+      }
+      return $false
+    }
+    try {
+      $process.BeginOutputReadLine()
+    } catch {
+      __async_prompt_end_worker_on_windows
+      return $false
+    }
+    return $true
+  }
+
+  # Draws the prompt for one new prompt, or a repaint when no new prompt
+  # started.  Only a new prompt starts a worker; every repaint runs render.
   function prompt {
-    return (__async_prompt_plain_prompt)
+    $last_ok = $?
+    $saved_exit_code = $LASTEXITCODE
+    $status = 0
+    if (-not $last_ok) {
+      if (($saved_exit_code -is [int]) -and ($saved_exit_code -ne 0)) {
+        $status = [int]$saved_exit_code
+      } else {
+        $status = 1
+      }
+    }
+    $is_new_prompt = [bool]$global:__async_prompt_new_prompt
+    $global:__async_prompt_new_prompt = $false
+    $started_at = $global:__async_prompt_started_at
+    $global:__async_prompt_started_at = $null
+    try {
+      if ($is_new_prompt) {
+        __async_prompt_end_worker_on_windows
+        $global:__async_prompt_used_plain = $false
+        $binary_info = Get-Command -Name 'async-prompt' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($null -eq $binary_info) {
+          $global:__async_prompt_used_plain = $true
+          __async_prompt_set_extra_rows 0
+          return (__async_prompt_plain_prompt)
+        }
+        $binary = $binary_info.Source
+        $width = __async_prompt_width
+        $jobs = __async_prompt_jobs
+        $render_arguments = @(
+          'render',
+          '--shell',
+          'powershell',
+          '--window-width',
+          [string]$width,
+          '--exit-status',
+          [string]$status,
+          '--background-jobs',
+          [string]$jobs
+        )
+        if ($null -ne $started_at -and "$started_at" -ne '') {
+          $render_arguments += @('--command-started-at', [string]$started_at)
+        }
+        $rendered_lines = @(& $binary @render_arguments 2>$null)
+        $render_code = $LASTEXITCODE
+        if ($render_code -ne 0) {
+          $global:__async_prompt_used_plain = $true
+          __async_prompt_set_extra_rows 0
+          return (__async_prompt_plain_prompt)
+        }
+        $rendered = ($rendered_lines | ForEach-Object { [string]$_ }) -join "`n"
+        $reserved = 0
+        if ($rendered.Length -gt 0) {
+          $reserved = [Math]::Max(0, $rendered.Split([char]"`n").Length - 1)
+        }
+        $global:__async_prompt_render_width = $width
+        $global:__async_prompt_render_status = $status
+        $global:__async_prompt_render_started_at = $started_at
+        $global:__async_prompt_render_jobs = $jobs
+        if (-not (__async_prompt_start_worker_on_windows $binary $width $reserved $status $started_at $jobs)) {
+          $global:__async_prompt_used_plain = $true
+          __async_prompt_set_extra_rows 0
+          return (__async_prompt_plain_prompt)
+        }
+        __async_prompt_set_extra_rows $reserved
+        return $rendered
+      }
+      if ($global:__async_prompt_used_plain) {
+        return (__async_prompt_plain_prompt)
+      }
+      $binary_info = Get-Command -Name 'async-prompt' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($null -eq $binary_info) {
+        $global:__async_prompt_used_plain = $true
+        __async_prompt_set_extra_rows 0
+        return (__async_prompt_plain_prompt)
+      }
+      $binary = $binary_info.Source
+      $render_arguments = @(
+        'render',
+        '--shell',
+        'powershell',
+        '--window-width',
+        [string]$global:__async_prompt_render_width,
+        '--exit-status',
+        [string]$global:__async_prompt_render_status,
+        '--background-jobs',
+        [string]$global:__async_prompt_render_jobs
+      )
+      if ($null -ne $global:__async_prompt_render_started_at -and "$($global:__async_prompt_render_started_at)" -ne '') {
+        $render_arguments += @('--command-started-at', [string]$global:__async_prompt_render_started_at)
+      }
+      if ($null -ne $global:__async_prompt_results_folder -and "$($global:__async_prompt_results_folder)" -ne '') {
+        $render_arguments += @('--results-folder', [string]$global:__async_prompt_results_folder)
+      }
+      $rendered_lines = @(& $binary @render_arguments 2>$null)
+      $render_code = $LASTEXITCODE
+      if ($render_code -ne 0) {
+        $global:__async_prompt_used_plain = $true
+        __async_prompt_set_extra_rows 0
+        return (__async_prompt_plain_prompt)
+      }
+      $rendered = ($rendered_lines | ForEach-Object { [string]$_ }) -join "`n"
+      $reserved = 0
+      if ($rendered.Length -gt 0) {
+        $reserved = [Math]::Max(0, $rendered.Split([char]"`n").Length - 1)
+      }
+      __async_prompt_set_extra_rows $reserved
+      return $rendered
+    } finally {
+      if ($null -eq $saved_exit_code) {
+        $global:LASTEXITCODE = $null
+      } else {
+        $global:LASTEXITCODE = $saved_exit_code
+      }
+    }
+  }
+
+  if ($null -eq $global:__async_prompt_new_prompt) {
+    $global:__async_prompt_new_prompt = $true
+  }
+  if ($null -eq $global:__async_prompt_counter) {
+    $global:__async_prompt_counter = 0
+  }
+  try {
+    if (-not (Get-Module -Name PSReadLine)) {
+      Import-Module PSReadLine -ErrorAction SilentlyContinue
+    }
+  } catch {
+  }
+  if (-not $global:__async_prompt_keys_installed) {
+    $enter_wrapper = {
+      param($key, $arg)
+      $previous = $global:__async_prompt_previous_enter
+      $previous_is_accept = ($null -eq $previous) -or (
+        ($null -eq $previous.ScriptBlock) -and ($previous.Brief -eq 'AcceptLine')
+      )
+      if (__async_prompt_buffer_is_incomplete) {
+        # A line of several rows keeps its worker until the command is accepted.
+        __async_prompt_call_handler $previous $key $arg
+        return
+      }
+      if ($previous_is_accept) {
+        # End the worker before AcceptLine runs so no late result can paint over
+        # the command's output.
+        __async_prompt_end_worker_on_windows
+        __async_prompt_call_handler $previous $key $arg
+        if (__async_prompt_input_was_accepted) {
+          __async_prompt_note_command_start
+          $global:__async_prompt_new_prompt = $true
+        }
+        return
+      }
+      __async_prompt_call_handler $previous $key $arg
+      if (__async_prompt_input_was_accepted) {
+        __async_prompt_note_command_start
+        $global:__async_prompt_new_prompt = $true
+        __async_prompt_end_worker_on_windows
+        return
+      }
+    }
+    $global:__async_prompt_previous_enter = __async_prompt_key_handler 'Enter'
+    try {
+      Set-PSReadLineKeyHandler -Key Enter -ScriptBlock $enter_wrapper
+      $global:__async_prompt_keys_installed = $true
+    } catch {
+    }
   }
 }
