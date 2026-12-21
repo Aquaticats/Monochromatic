@@ -1082,12 +1082,16 @@ and exits with the eval code
 Its `modern-api` job runs on `windows-11-arm` with `continue-on-error: true`
 (`security-evals.yml:52-65`).
 
-GitHub Actions API returned the latest runs for commit `81e14e5567fa`:
-`windows` push run `31461156439` completed `success` at `2026-08-11T05:17:30Z`,
-and `security-evals` push run `31460899369` completed `success` at `2026-08-11T05:12:44Z`.
+GitHub Actions API returned the latest runs created for commit `81e14e5567fa`:
+`windows` push run `31461156439` is recorded `completed` `success`,
+created `2026-08-11T05:17:30Z`,
+with API `updated_at` `2026-12-13T18:31:54Z`;
+`security-evals` push run `31460899369` is recorded `completed` `success`,
+created `2026-08-11T05:12:44Z`,
+with API `updated_at` `2026-12-13T18:31:25Z`.
 Earlier `security-evals` runs on commits `43db2e2dbea6` and `971c9ce79a4e` completed `failure`,
 with later commits correcting them.
-No run exists after `2026-08-11`.
+No workflow run was created after `2026-08-11`.
 
 Outcome:
 recorded.
