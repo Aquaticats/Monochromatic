@@ -1053,6 +1053,33 @@ No owner assessment of the repairs is recorded.
 
 [retry-0121]: https://github.com/Aquaticats/Monochromatic/actions/runs/50711098286
 
+### Android compiler selection and macOS packaging (2026-12-20T21:14:56-05:00)
+
+The next run installed all the Android tools.
+Both Windows architectures passed all 1,626 enabled tests with two skipped,
+including successful runs of both restore cases.
+Both Linux architectures uploaded their glibc archives.
+The macOS executable passed the revised license checks.
+Codex stopped this run after the following failures prevented publication.
+
+- Rust emitted `E0463` for `core` on `aarch64-linux-android` after the installer added both Android targets.
+  The Android Pants tasks passed `RUSTUP_HOME` and dropped `RUSTUP_TOOLCHAIN`.
+  Codex reproduced `E0463` for `std` by running the same native task with a disposable Rust library.
+  The default nightly compiler had only the Linux target.
+  With `446568b2b53` the task selected the nightly from the lockfile and produced both Android libraries.
+  Codex checked the architectures with `file`.
+- The macOS packaging action reported `spawn pants ENOENT`.
+  Only Linux received Pants from the shared setup action.
+  Codex updated the action in `91a4f6c18bc` to use the locked Apple silicon binary.
+  The action selected the matching lock entries on Linux x64,
+  Linux ARM64 and macOS ARM64 in a local check.
+  The macOS checksum command accepted the downloaded ARM64 executable and rejected an altered digest.
+
+Codex confirmed the release was absent and started [a new production run][platforms-0121] on `c8bbdfd0d7e`.
+No owner assessment of these changes is recorded.
+
+[platforms-0121]: https://github.com/Aquaticats/Monochromatic/actions/runs/50713146799
+
 ## Limits of platform testing
 
 The checks include desktop playback on Linux x86_64 and Android rendering on an emulator.
