@@ -9,6 +9,7 @@ import {
   mkdtempDisposable,
   writeFile,
 } from 'node:fs/promises';
+import { withEnvironmentVariable, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { homedir, } from 'node:os';
 import {
@@ -35,49 +36,32 @@ const GLOBAL_PATTERN = 'cheap/*';
 /** Project enabled model pattern fixture. */
 const PROJECT_PATTERN = 'expensive/reviewer';
 
-/**
- Set one environment variable for the duration of a `using` scope.
-
- @param name - environment variable name
-
- @param value - value to set, or `undefined` to remove the variable
-
- @returns disposable restoring the previous state
-
- @mutates process.env - sets the named variable and restores it on dispose
- */
-function withEnvironmentVariable(
-  {
-    name,
-    value,
-  }: {
-    readonly name: string;
-    readonly value?: string;
-  },
-): Disposable {
-  /**
-   Value the variable had before the scope started.
-   */
-  const previous = process.env[name];
-  if (value === undefined)
-    Reflect.deleteProperty(process.env, name,);
-  else
-    process.env[name] = value;
-  return {
-    [Symbol.dispose]: function restoreEnvironmentVariable() {
-      if (previous === undefined)
-        Reflect.deleteProperty(process.env, name,);
-      else
-        process.env[name] = previous;
-    },
-  };
-}
-
 //endregion Fixtures
 
 await describe({
   name: loadSettingsScopePatterns.name,
+  // The profile and home controls change the same process environment.
+  concurrency: 1,
   children: [
+    it({
+      name: 'uses a profile set after import and preserves an explicit home and project scope',
+      fn: async () => {
+        await using root = await mkdtempDisposable(join(scratchRoot(), 'pi-settings-profile-',),);
+        const cwd = join(root.path, 'project',);
+        const home = join(root.path, 'home',);
+        const profile = join(root.path, 'active',);
+        using _agent = withEnvironmentVariable({ name: 'PI_CODING_AGENT_DIR', value: profile, },);
+        const paths = getSettingsPaths({ cwd, },);
+        expect(paths.globalPath,).toBe(join(profile, 'settings.json',),);
+        expect(getSettingsPaths({ cwd, home, },).globalPath,).toBe(join(home, '.pi', 'agent', 'settings.json',),);
+        await mkdir(profile,);
+        await writeFile(paths.globalPath, JSON.stringify({ enabledModels: [GLOBAL_PATTERN,], },),);
+        expect((await loadSettingsScopePatterns({ cwd, },)).patterns,).toEqual([GLOBAL_PATTERN,],);
+        await mkdir(join(cwd, '.pi',), { recursive: true, },);
+        await writeFile(paths.projectPath, JSON.stringify({ enabledModels: [PROJECT_PATTERN,], },),);
+        expect((await loadSettingsScopePatterns({ cwd, },)).patterns,).toEqual([PROJECT_PATTERN,],);
+      },
+    },),
     it({
       name: 'returns unrestricted scope when settings are absent',
       fn: async function testAbsentSettings(): Promise<void> {
@@ -111,6 +95,7 @@ await describe({
           root,
           'home',
         );
+        using _profile = withEnvironmentVariable({ name: 'PI_CODING_AGENT_DIR', },);
         using homeVariable = withEnvironmentVariable({
           name: 'HOME',
           value: home,
@@ -143,6 +128,7 @@ await describe({
     it({
       name: 'resolves the global settings path from the runtime home when HOME is unset',
       fn: async function testRuntimeHomeFallback(): Promise<void> {
+        using _profile = withEnvironmentVariable({ name: 'PI_CODING_AGENT_DIR', },);
         using homeVariable = withEnvironmentVariable({ name: 'HOME', },);
         const { globalPath, } = getSettingsPaths({ cwd: process.cwd(), },);
         expect(globalPath,).toBe(join(

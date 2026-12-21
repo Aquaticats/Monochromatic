@@ -9,9 +9,8 @@
  the list below is every registration it makes, so a name nobody reviewed and a
  second handler on a listed event are both refused.
 
- The factory reads its settings through `homedir()`, which answers `HOME`
- (`src/config.ts`), so the verification runs under a throwaway `HOME` the runner
- puts back: a person's `~/.pi/agent/extensions/pi-bash-poke.json` is never read.
+ The factory reads the active Pi profile when it registers.
+ The runner temporarily removes the profile override and supplies a disposable home.
  It resolves the shell from `PATH` and registers; a `user_bash` handler sends the
  poke, which this verification registers and never drives.
 
@@ -68,8 +67,7 @@ const { message, } = await verifyBuiltExtension({
   // The list names every registration the built extension makes, so a name
   // nobody reviewed and a second handler on a listed event are both refused.
   unexpectedRegistrations: 'refused',
-  // `src/config.ts` reads `HOME` to find a person's settings file, so the
-  // verification runs under a throwaway one this runner puts back.
+  // Isolate the active Pi profile as well as the account's home.
   processState: 'home-restored',
   host: {
     // `src/register.ts` never calls `getThinkingLevel`, so the shared default

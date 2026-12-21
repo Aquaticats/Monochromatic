@@ -20,7 +20,10 @@ import {
   parseSettings,
 } from './config-schema.ts';
 import type { BashPokeSettings, } from './config-types.ts';
-import { CONFIG_FILE_NAME, FILE_NOT_FOUND_CODE, } from './constants.ts';
+import {
+  CONFIG_FILE_NAME,
+  FILE_NOT_FOUND_CODE,
+} from './constants.ts';
 import { bashPokeLogger, } from './logger.ts';
 import { isMissingFileCode, } from './system-error.ts';
 
@@ -132,7 +135,10 @@ function parseSettingsJson({ text, }: { readonly text: string; }, ): SettingsJso
   try {
     return {
       state: 'parsed',
-      value: parseConfigJson({ configPath: CONFIG_FILE_NAME, content: text, },),
+      value: parseConfigJson({
+        configPath: CONFIG_FILE_NAME,
+        content: text,
+      },),
     };
   }
   catch (error: unknown) {

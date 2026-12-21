@@ -144,7 +144,10 @@ async function loadLinkupConfig(options: LoadLinkupConfigOptions = {},): Promise
   /**
    The identity resolver uses the caller's home, independent of the active Pi directory.
    */
-  const home = options.home ?? process.env.HOME ?? homedir();
+  const home = options.home
+    ?? process.env
+      .HOME
+    ?? homedir();
   /**
    Store values and facts, either read now or absent without discovery.
    */

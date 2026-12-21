@@ -50,7 +50,10 @@ async function readConfigFile(
     const file = await readOptionalConfigJson({ configPath, },);
     if (!file.loaded) {
       l.debug(`user config absent at ${configPath}`,);
-      return { loaded: false, value: {}, };
+      return {
+        loaded: false,
+        value: {},
+      };
     }
     l.debug(`loaded user config from ${configPath}`,);
     return {

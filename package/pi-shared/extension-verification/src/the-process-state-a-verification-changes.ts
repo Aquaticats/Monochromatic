@@ -6,12 +6,12 @@
  set `HOME`, changed the working folder to the throwaway folder, and restored
  neither. This package installs the throwaway folder for a verification that asks
  for one and puts back what it found, so no verification reads a user's Pi
- configuration by walking up from `HOME` and none leaves one changed.
+ configuration through `HOME` or `PI_CODING_AGENT_DIR` and none leaves either changed.
 
  @module
  */
 
-import { withEnvironmentVariable, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
+import { withEnvironmentVariables, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 //region What a verification changed
@@ -65,11 +65,14 @@ export async function installProcessState(
    */
   const directory = await usingTempDirectory({ prefix, },);
   /**
-   `HOME` override restored when the scope ends.
+   Scope HOME and the active Pi profile together. An inherited --agent-dir
+   would otherwise send the extension back to the invoking session's config.
    */
-  const environment = withEnvironmentVariable({
-    name: 'HOME',
-    value: directory.path,
+  const environment = withEnvironmentVariables({
+    changes: [
+      { name: 'HOME', value: directory.path, },
+      { name: 'PI_CODING_AGENT_DIR', },
+    ],
   },);
   return {
     home: directory.path,

@@ -10,7 +10,9 @@ import {
   type PiLocation,
 } from '@monochromatic-dev/agent-harness-shared-config-file/ts';
 
-/** User-level editor preferences. */
+/**
+ User-level editor preferences.
+ */
 const ASK_USER_QUESTION_CONFIG_FILENAME = 'pi-ask-user-question.json';
 
 /**
