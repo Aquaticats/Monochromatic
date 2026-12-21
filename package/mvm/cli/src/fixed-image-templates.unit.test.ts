@@ -336,7 +336,8 @@ await describe({
       children: [
         it({
           name: 'is the newest dated template, above an older dated one and an undated one',
-          fn: async () => {
+          fn: async ctx => {
+            ctx.sinon.stub(globalThis, 'fetch',).rejects(new Error('a template fixture must never request a real image',),);
             await seedBaseImage(ubuntu,);
             await Promise.all([
               writeFile(join(IMAGES_DIR, ubuntu.templateFileName,), 'undated template',),
@@ -354,7 +355,8 @@ await describe({
         },),
         it({
           name: 'is the undated template when it is the only one, and the bake after it removes it',
-          fn: async () => {
+          fn: async ctx => {
+            ctx.sinon.stub(globalThis, 'fetch',).rejects(new Error('a template fixture must never request a real image',),);
             await seedBaseImage(ubuntu,);
             /**
              Path of the undated template an earlier mvm baked.
@@ -383,7 +385,8 @@ await describe({
         },),
         it({
           name: 'is never a file a person named like one, which a bake also leaves alone',
-          fn: async () => {
+          fn: async ctx => {
+            ctx.sinon.stub(globalThis, 'fetch',).rejects(new Error('a template fixture must never request a real image',),);
             await seedBaseImage(ubuntu,);
             /**
              A file in the images folder whose name only begins like a dated template.
@@ -418,7 +421,8 @@ await describe({
       children: [
         it({
           name: 'keeps an old template while a guest disk names it, and removes it once none does',
-          fn: async () => {
+          fn: async ctx => {
+            ctx.sinon.stub(globalThis, 'fetch',).rejects(new Error('a template fixture must never request a real image',),);
             await seedBaseImage(ubuntu,);
             /**
              Path of the old template the guest disk names.
@@ -480,7 +484,8 @@ await describe({
         },),
         it({
           name: 'keeps every old template when a disk under the machines folder cannot be read',
-          fn: async () => {
+          fn: async ctx => {
+            ctx.sinon.stub(globalThis, 'fetch',).rejects(new Error('a template fixture must never request a real image',),);
             await seedBaseImage(ubuntu,);
             /**
              Path of the old dated template.
