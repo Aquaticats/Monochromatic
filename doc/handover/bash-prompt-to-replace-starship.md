@@ -155,13 +155,26 @@ Step 2 of the build order is done.
 
 - Piece 3 of the design's section `How it is built`,
   the worker,
-  on Linux,
-  split into one task per agent:
-  the `git status` call and its parser,
-  tool versions from entries and from code,
-  and the results folder first,
-  then the worker process that runs them,
+  on Linux:
+  the `git status` call and parser,
+  the tool-version runner,
+  the code-backed tool versions (`rust`,
+  `python`,
+  `java`,
+  `c`,
+  `gradle`,
+  `terraform`,
+  `package`) and the results folder are merged.
+  `pi-build-async-prompt-worker-1` in `.claude/worktrees/async-prompt-cli-the-worker-on-linux` builds `async-prompt start` and the worker;
+  it started before the code-backed tool versions merged,
+  so wiring them into the worker is the next change after it lands,
   then painting the reserved rows for bash and PowerShell on Linux.
+  The code-backed parts added `quick-xml` (locked at 0.42.0,
+  Starship 1.28.0's own pin),
+  `rust-ini`,
+  `semver`,
+  `versions` and `yaml-rust2`,
+  the crates Starship 1.28.0 reads those files with.
 - Before piece 3 on Windows:
   choose who makes the job object,
   the PowerShell hook or the program through a Windows library.
