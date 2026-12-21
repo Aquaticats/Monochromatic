@@ -1227,7 +1227,8 @@ fn tasks_this_machine_may_hold() -> u64 {
 }
 
 /// What:
-///  The folder, task count and limit of the nearest control group above this process that enables the kernel's pids controller,
+///  The folder,
+///  task count and limit of the nearest control group above this process that enables the kernel's pids controller,
 ///  or nothing where no group above this process enables it.
 /// Why:
 ///  The pids controller counts every task of a group's subtree at the nearest ancestor where the controller is enabled,

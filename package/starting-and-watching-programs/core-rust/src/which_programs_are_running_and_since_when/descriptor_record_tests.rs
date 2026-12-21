@@ -9,38 +9,51 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// What:
 ///  The capability ABI version whose data holds 64 capabilities in two 32-bit words (`linux/capability.h`).
 /// Why:
-///  `capget(2)` and `capset(2)` reject another version, and this one is the kernel's current 64-bit layout.
+///  `capget(2)` and `capset(2)` reject another version,
+///  and this one is the kernel's current 64-bit layout.
 const LINUX_CAPABILITY_VERSION_3: u32 = 0x2008_0522;
 
 /// What:
-///  `CAP_DAC_OVERRIDE` in `linux/capability.h` (capability number 1): bypass file read, write and search permission checks.
+///  `CAP_DAC_OVERRIDE` in `linux/capability.h` (capability number 1):
+///  bypass file read,
+///  write and search permission checks.
 /// Why:
-///  It lets root read a mode-000 directory, and this file clears it to let the kernel refuse a link for a root reader as it does for a plain account.
+///  It lets root read a mode-000 directory,
+///  and this file clears it to let the kernel refuse a link for a root reader as it does for a plain account.
 const CAP_DAC_OVERRIDE: u32 = 1;
 
 /// What:
-///  `CAP_DAC_READ_SEARCH` in `linux/capability.h` (capability number 2): bypass directory search and read permission checks.
+///  `CAP_DAC_READ_SEARCH` in `linux/capability.h` (capability number 2):
+///  bypass directory search and read permission checks.
 /// Why:
-///  Root holds both it and `CAP_DAC_OVERRIDE`, and either one alone lets a root reader search a mode-000 directory, so both are cleared for the read under test.
+///  Root holds both it and `CAP_DAC_OVERRIDE`,
+///  and either one alone lets a root reader search a mode-000 directory,
+///  so both are cleared for the read under test.
 const CAP_DAC_READ_SEARCH: u32 = 2;
 
 /// What:
-///  The header `capget(2)` and `capset(2)` take: the capability ABI version and the thread number, zero for the calling thread.
+///  The header `capget(2)` and `capset(2)` take:
+///  the capability ABI version and the thread number,
+///  zero for the calling thread.
 /// Why:
-///  The kernel reads both fields and `pid = 0` changes the calling thread alone, so another thread of a test binary is never touched.
+///  The kernel reads both fields and `pid = 0` changes the calling thread alone,
+///  so another thread of a test binary is never touched.
 #[derive(Clone, Copy)]
 #[repr(C)]
 struct CapabilityHeader {
     /// The capability ABI version the data words follow.
     version: u32,
-    /// The thread whose capabilities are read or written, zero for the calling thread.
+    /// The thread whose capabilities are read or written,
+    /// zero for the calling thread.
     pid: i32,
 }
 
 /// What:
-///  One 32-bit word of a thread's effective, permitted and inheritable capability sets.
+///  One 32-bit word of a thread's effective,
+///  permitted and inheritable capability sets.
 /// Why:
-///  `linux/capability.h` lays out three `u32` words per capability word, and a 64-bit kernel takes an array of two of them.
+///  `linux/capability.h` lays out three `u32` words per capability word,
+///  and a 64-bit kernel takes an array of two of them.
 #[derive(Clone, Copy)]
 #[repr(C)]
 struct CapabilityData {
@@ -53,7 +66,8 @@ struct CapabilityData {
 }
 
 /// What:
-///  The capability words a thread had before this file cleared one effective bit, put back when the guard drops.
+///  The capability words a thread had before this file cleared one effective bit,
+///  put back when the guard drops.
 /// Why:
 ///  A test that wants a root reader treated as a plain account clears `CAP_DAC_OVERRIDE` for one read,
 ///  and restoring the original words keeps a panic from leaving the test process with another capability set.

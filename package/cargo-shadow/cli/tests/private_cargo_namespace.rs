@@ -641,7 +641,8 @@ fn wait_finished(
 
 /// Kills the whole process group of a command started with `.process_group(0)` and reaps the child.
 /// Why:
-/// `--` ends the options because procps-ng 4.0.4 read a negative process group without it as an option and signalled every process (measured on Beam, 2026-12-20).
+/// `--` ends the options because procps-ng 4.0.4 read a negative process group without it as an option and signalled every process (measured on Beam,
+/// 2026-12-20).
 fn kill_process_group(child: &mut Child) {
     let group: u32 = child.id();
     let _ = Command::new("kill")

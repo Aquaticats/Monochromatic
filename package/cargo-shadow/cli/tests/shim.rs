@@ -1642,7 +1642,8 @@ fn read_pipe<R: std::io::Read + Send + 'static>(mut pipe: R) -> Receiver<Vec<u8>
 /// Why:
 /// The group is the command and everything it started,
 /// and it is also what holds the two pipes after the command itself ended.
-/// `--` ends the options because procps-ng 4.0.4 read a negative process group without it as an option and signalled every process (measured on Beam, 2026-12-20).
+/// `--` ends the options because procps-ng 4.0.4 read a negative process group without it as an option and signalled every process (measured on Beam,
+/// 2026-12-20).
 fn kill_group_and_reap(
     child: &mut Child,
     group: u32,
@@ -1662,7 +1663,8 @@ fn kill_group_and_reap(
 /// and only the end of the group frees it.
 /// `None` says a writer nothing can end still holds it,
 /// so what arrived is not the run's output.
-/// `--` ends the options because procps-ng 4.0.4 read a negative process group without it as an option and signalled every process (measured on Beam, 2026-12-20).
+/// `--` ends the options because procps-ng 4.0.4 read a negative process group without it as an option and signalled every process (measured on Beam,
+/// 2026-12-20).
 fn ended_stream(
     printed: &Receiver<Vec<u8>>,
     group: u32,

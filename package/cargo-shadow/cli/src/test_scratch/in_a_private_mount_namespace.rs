@@ -119,7 +119,9 @@ const NAMESPACE_QUESTION_DEADLINE: Duration = Duration::from_secs(30);
 /// The script the question runs inside the fresh user namespace:
 /// it reads the kernel's mapping of user ids and succeeds only where inside id 0 stands for some id other than 0 outside.
 /// Why:
-/// This account's own id 0, as root on the machine, maps inside id 0 to outside id 0,
+/// This account's own id 0,
+/// as root on the machine,
+/// maps inside id 0 to outside id 0,
 /// so a mount made in that namespace would be made on the machine (issue 7132).
 const NAMESPACE_QUESTION_SCRIPT: &str = "read inside outside rest < /proc/self/uid_map && [ \"$outside\" != 0 ] || { echo \"the fresh user namespace maps inside id $inside to outside id $outside\"; exit 1; }";
 
