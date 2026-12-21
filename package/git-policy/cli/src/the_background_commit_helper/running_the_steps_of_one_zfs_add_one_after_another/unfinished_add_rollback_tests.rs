@@ -10,8 +10,14 @@
 
 use super::{
     identity_checked_under_the_claim,
+    keep_only_the_fills_tree,
     record_the_live_clones_identity,
 };
+use super::super::add_proof_tree::{
+    digest_of_the_tree,
+    record_the_mounted_tree,
+};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::publish_fill_tree;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
@@ -27,6 +33,65 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use std::path::PathBuf;
+
+/// The fill can change the working files but has no reason to put a draft in the
+/// copied administration. An interruption must keep such a draft even when it
+/// appeared before the fill published the result of its latest step.
+#[test]
+fn the_fill_must_not_adopt_an_edit_in_the_copied_git_folder() {
+    let root = fixture("fill-keeps-concurrent-draft");
+    let home = root.join("home");
+    let slot = root.join("topic");
+    let admin = slot.join(".git");
+    let registration = home.join("worktrees/topic");
+    std::fs::create_dir_all(&admin).expect("copied administration");
+    std::fs::create_dir_all(&registration).expect("registration");
+    let record = the_record(Phase::Mounted, &slot, &registration);
+    let checkpoint = || return record_the_mounted_tree(&home, "topic", &record.nonce, &slot);
+    let check = || return keep_only_the_fills_tree(&home, "topic", &record, &slot);
+    checkpoint().expect("the verified mount");
+    check().expect("the untouched mounted clone can be rolled back");
+    std::fs::write(slot.join("restored"), b"by the fill").expect("a restored file");
+    checkpoint().expect("the changed working files");
+    check().expect("a normal fill can be rolled back");
+    let draft = admin.join("COMMIT_EDITMSG");
+    std::fs::write(&draft, b"save this draft").expect("someone else's edit");
+    checkpoint().expect("the next fill step");
+    let reason = check().expect_err("the fill never wrote this draft");
+    assert!(reason.contains("tree differs"), "{reason}");
+    assert_eq!(
+        std::fs::read(&draft).expect("the draft stays"),
+        b"save this draft"
+    );
+    std::fs::remove_file(&draft).expect("remove the fixture draft");
+    check().expect("removing the added file restores the original proof");
+    std::fs::write(slot.join("untracked"), b"kept").expect("a later ordinary file");
+    check().expect_err("a working file added after the checkpoint must be kept");
+    remove(&root);
+}
+
+/// A fill started on a previous release must still be able to recover.
+#[test]
+fn a_legacy_fill_digest_still_checks_both_the_checkout_and_its_copied_git_files() {
+    let root = fixture("legacy-fill-tree-proof");
+    let home = root.join("home");
+    let slot = root.join("topic");
+    let admin = slot.join(".git");
+    let registration = home.join("worktrees/topic");
+    std::fs::create_dir_all(&admin).expect("the copied Git folder");
+    std::fs::create_dir_all(&registration).expect("the record folder");
+    let record = the_record(Phase::Mounted, &slot, &registration);
+    let digest = digest_of_the_tree(&slot).expect("the original format");
+    publish_fill_tree(&home, "topic", &record.nonce, &digest).expect("a legacy record");
+    let check = || return keep_only_the_fills_tree(&home, "topic", &record, &slot);
+    check().expect("untouched legacy tree");
+    std::fs::write(admin.join("draft"), b"new").expect("a draft");
+    check().expect_err("a new draft must survive");
+    std::fs::remove_file(admin.join("draft")).expect("remove the fixture draft");
+    std::fs::write(slot.join("note"), b"work").expect("a working file");
+    check().expect_err("a new working file must survive");
+    remove(&root);
+}
 
 /// One recorded clone identity fixture.
 fn the_record(

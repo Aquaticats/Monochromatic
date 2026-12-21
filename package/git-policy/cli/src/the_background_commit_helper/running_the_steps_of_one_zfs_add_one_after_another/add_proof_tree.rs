@@ -27,7 +27,10 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     entry_metadata_at,
     read_link_at,
 };
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::publish_fill_tree;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
+    publish_fill_tree,
+    read_fill_tree,
+};
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_directory_chain::DirectoryChain;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
@@ -162,6 +165,27 @@ fn check_queued_directory(
 /// const digest = digestOfTheTree(slot); // hex SHA-256
 /// ```
 pub(crate) fn digest_of_the_tree(root_path: &Path) -> Result<String, String> {
+    return walk_tree(root_path, CopiedGit::Together);
+}
+
+/// A settle or an old fill record binds everything in one digest.
+/// New fills record the children of the top-level copied Git folder separately.
+/// The root entry itself is always checked alongside the other top-level names.
+enum CopiedGit<'a> {
+    /// Preserve the byte order used by earlier releases.
+    Together,
+    /// Read all the files at mount and again at rollback.
+    Separate(&'a mut sha2::Sha256),
+    /// Only the working files can be changed by a fill before the exchange.
+    Retain,
+}
+
+/// Walk the same paths in the same order for either record format.
+/// A retained subtree never needs opening during a working file update.
+fn walk_tree(
+    root_path: &Path,
+    mut copied: CopiedGit<'_>,
+) -> Result<String, String> {
     let root: std::fs::File = match open_root(root_path) {
         Ok(root) => root,
         Err(error) => {
@@ -185,6 +209,13 @@ pub(crate) fn digest_of_the_tree(root_path: &Path) -> Result<String, String> {
     };
     let mut pending = vec![(PathBuf::new(), None)];
     while let Some((mut relative, expected)) = pending.pop() {
+        // The test is by path component so neither .gitmodules nor a nested
+        // repository belongs to the top-level administrative directory.
+        let target = match &mut copied {
+            CopiedGit::Retain if relative == Path::new(".git") => continue,
+            CopiedGit::Separate(git) if relative.starts_with(".git") => &mut **git,
+            _ => &mut hasher,
+        };
         let components: Vec<OsString> = relative.iter().map(OsString::from).collect();
         let folder = match chain.directory(&components) {
             Ok(held) => held,
@@ -220,7 +251,7 @@ pub(crate) fn digest_of_the_tree(root_path: &Path) -> Result<String, String> {
             };
             // Reuse the folder's path allocation across its entries.
             relative.push(&name);
-            add_entry(&mut hasher, relative.as_path(), folder, &name, &metadata)?;
+            add_entry(target, relative.as_path(), folder, &name, &metadata)?;
             if metadata.is_dir() {
                 pending.push((relative.clone(), Some((metadata.dev(), metadata.ino()))));
             }
@@ -228,6 +259,31 @@ pub(crate) fn digest_of_the_tree(root_path: &Path) -> Result<String, String> {
         }
     }
     return Ok(hexadecimal(sha256_digest(hasher)));
+}
+
+/// The two hex digests cannot be mistaken for a legacy record.
+/// A previous release comparing its plain digest to this text keeps the tree.
+const SPLIT_TREE: &str = "copied-git:";
+
+/// Start a fill proof or read the entire live tree before a rollback.
+/// No recovery path accepts the stored administrative digest in place of a walk.
+fn read_both_parts(root: &Path) -> Result<String, String> {
+    let mut git = sha2::Sha256::new();
+    let files = walk_tree(root, CopiedGit::Separate(&mut git))?;
+    let administration = hexadecimal(sha256_digest(git));
+    return Ok(format!("{SPLIT_TREE}{administration}:{files}"));
+}
+
+/// Compare the entire live tree using the layout chosen by the original add.
+/// Old and malformed records never opt out of reading the copied Git folder.
+pub(super) fn digest_for_rollback(
+    root: &Path,
+    recorded: &str,
+) -> Result<String, String> {
+    if recorded.starts_with(SPLIT_TREE) {
+        return read_both_parts(root);
+    }
+    return digest_of_the_tree(root);
 }
 
 /// What:
@@ -246,7 +302,25 @@ pub(crate) fn record_the_mounted_tree(
     nonce: &RequestNonce,
     clone_root: &Path,
 ) -> Result<(), String> {
-    let digest: String = digest_of_the_tree(clone_root)?;
+    // The private index and registration are outside this clone. The fill
+    // never writes the copied administration. Replacing its evidence after
+    // a fill step could silently adopt a draft a person wrote in the meantime.
+    let previous = read_fill_tree(home, slot, nonce)?;
+    let digest = match previous
+        .as_deref()
+        .and_then(|text| return text.strip_prefix(SPLIT_TREE))
+    {
+        Some(pair) => {
+            let Some((administration, _)) = pair.split_once(':') else {
+                return Err(format!(
+                    "the fill tree record for {slot} lacks a working tree digest"
+                ));
+            };
+            let files = walk_tree(clone_root, CopiedGit::Retain)?;
+            format!("{SPLIT_TREE}{administration}:{files}")
+        }
+        None => read_both_parts(clone_root)?,
+    };
     return publish_fill_tree(home, slot, nonce, digest.as_str());
 }
 

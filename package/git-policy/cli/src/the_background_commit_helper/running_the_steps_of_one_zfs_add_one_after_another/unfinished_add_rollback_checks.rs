@@ -17,7 +17,7 @@
 //! ```
 
 use super::add_proof_tree::{
-    digest_of_the_tree,
+    digest_for_rollback,
     the_tree_is_kept_line,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
@@ -192,7 +192,7 @@ pub(super) fn keep_only_the_fills_tree(
             ));
         }
     };
-    let now: String = match digest_of_the_tree(slot_path) {
+    let now: String = match digest_for_rollback(slot_path, &recorded) {
         Ok(now) => now,
         Err(why) => {
             return Err(the_tree_is_kept_line(
