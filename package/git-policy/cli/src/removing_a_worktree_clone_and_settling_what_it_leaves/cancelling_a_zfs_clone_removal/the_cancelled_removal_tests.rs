@@ -134,6 +134,9 @@ fn an_empty_destroyed_list_does_not_promise_that_history_from_prior_attempts_sur
         );
         if stop == WhereItStopped::InStaging {
             assert!(text.contains("previous removal"), "{text}");
+            assert!(text.contains("A mount copy can follow the host"), "{text}");
+            assert!(text.contains("open files"), "{text}");
+            assert!(text.contains("service stop"), "{text}");
         }
         assert!(text.contains("mounted at its slot"), "{stop:?}: {text}");
         assert!(
