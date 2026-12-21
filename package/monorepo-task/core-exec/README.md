@@ -1263,6 +1263,28 @@ No flags of its own;
 all arguments are forwarded to `pnpm`.
 The wrapper removes only cycle warnings whose every loop passes through a development dependency from both output streams.
 
+## Shared Oxlint configuration startup
+
+`src/ensure-oxlint-config.ts` runs at the start of a package's `lint:oxlint` and `format:oxlint` task.
+It keeps the cheap warm path first: a checkout whose built shared configuration and sidecar plugins are newer than
+their sources returns without taking any lock.
+When a build is needed,
+the helper spawns a lock holder under `flock` on `.cache/oxlint-config-build.lock` in the same checkout,
+scoped to that checkout's shared configuration.
+The lock holder rechecks freshness after acquiring the lock,
+so a second invocation that waited for another writer's complete build returns without building again.
+A failed Rolldown build exits nonzero through the holder and its caller,
+leaving the failure visible instead of retrying it.
+The caller connects to the holder with a pipe;
+if the caller ends,
+the holder stops its Rolldown child before the kernel releases the lock,
+so an interrupted writer does not block a later build.
+`src/ensure-oxlint-config.unit.test.ts` exercises these paths on disposable fixtures with a stand-in `rolldown`,
+including an overlapping pair,
+a failed build followed by a retry,
+an interrupted writer,
+and two checkouts whose locks stay independent.
+
 ## Lint suppressions for the unit-test discovery and Oxlint config helpers
 
 `src/root-unit-test-discovery.ts` and `src/ensure-oxlint-config.ts` are scripts
