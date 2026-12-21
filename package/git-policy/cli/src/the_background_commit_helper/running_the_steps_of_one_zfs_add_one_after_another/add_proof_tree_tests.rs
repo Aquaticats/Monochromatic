@@ -38,8 +38,7 @@ fn a_queued_directory_cannot_be_replaced_at_the_same_name() {
 
 /// A stored proof from the eager walk lists sorted names in the parent first,
 /// then opens the last sibling first.
-/// Use independent paths for its input so
-/// a missing separator or retained suffix in the reusable buffer is visible.
+/// Independent paths expose missing separators and stale suffixes in the reused buffer.
 #[test]
 fn the_digest_keeps_the_order_and_paths_of_existing_rollback_records() {
     use sha2::Digest as _;
