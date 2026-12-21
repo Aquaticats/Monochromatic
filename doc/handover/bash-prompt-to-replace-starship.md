@@ -143,7 +143,9 @@ Step 2 of the build order is done.
   `async-prompt-cli-tool-versions-from-entries`,
   `async-prompt-cli-reading-git-status`,
   `async-prompt-cli-tool-versions-of-c-gradle-terraform-and-package`,
-  `async-prompt-cli-tool-versions-of-rust-python-and-java` and `async-prompt-cli-the-worker-on-linux`:
+  `async-prompt-cli-tool-versions-of-rust-python-and-java`,
+  `async-prompt-cli-the-worker-on-linux`,
+  `async-prompt-cli-the-worker-runs-code-backed-tool-versions` and `async-prompt-cli-render-draws-the-prompt`:
   their branches are merged;
   system services' mount namespaces hold their clones mounted
   (issue 7135;
@@ -176,13 +178,17 @@ Step 2 of the build order is done.
   `semver`,
   `versions` and `yaml-rust2`,
   the crates Starship 1.28.0 reads those files with.
-- `pi-build-async-prompt-render-1` builds `async-prompt render` in `.claude/worktrees/async-prompt-cli-render-draws-the-prompt`,
+- `async-prompt render` and the worker's painting of late results in bash and PowerShell on Linux are merged,
   with the look the owner chose:
   Starship's no-nerd-font preset,
   old values dimmed.
-  After it lands:
-  the worker paints the reserved rows for bash and PowerShell on Linux,
-  then the hook for each shell (piece 4).
+- Piece 4 on Linux:
+  `pi-build-async-prompt-init-bash-1` builds `async-prompt init <shell>` and the bash hook in `.claude/worktrees/async-prompt-cli-init-and-the-bash-hook`,
+  with a placeholder file each for zsh,
+  fish and `pwsh`;
+  when it lands,
+  start one run each to fill those three.
+  The owner's own shell startup files change only when the owner asks.
 - Before piece 3 on Windows:
   choose who makes the job object,
   the PowerShell hook or the program through a Windows library.
