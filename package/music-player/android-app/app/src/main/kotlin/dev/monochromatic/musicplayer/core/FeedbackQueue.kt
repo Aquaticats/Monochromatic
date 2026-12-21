@@ -44,7 +44,7 @@ internal const val FEEDBACK_NOTICE_DURATION_MS: Long = 4_000L
 
 // What:     `internal val FEEDBACK_DISPLAY_ORDER: List<FeedbackKind>` lists kinds from top to bottom.
 // Why:      D29 places the Undo message above the error message, whatever order they were shown in. The notice
-//           kind (File details, re-analysis progress) sits between them: the actionable Undo leads, and a status
+//           kind (such as re-analysis progress) sits between them: the actionable Undo leads, and a status
 //           line never covers an error. Every declared kind is listed once, so none gets an accidental position.
 //
 // In TS you'd write (pseudocode):

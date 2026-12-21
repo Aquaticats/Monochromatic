@@ -183,7 +183,7 @@ export const ACCENT_ROW = [
  other shape.
 
  The states D141 asks for (`package/music-player/design/decisions.md`, answered 2026-12-02T21:13:15-05:00) are all
- here: every page (`settings`, `search`, `licenses`), the notices a track action shows (`details`, `copy`) and the
+ here, including each page (`settings`, `search`, `licenses`), the `details` dialog, the `copy` notice and the
  Undo message after Move to trash (`trash`), the four selected modes of the mode control, the deck playing and paused,
  the empty library, Search with results and with none, and the template editor in its three forms (`settings`'s right
  pane, `template-none`, and the narrow window's `editor` page).
@@ -300,7 +300,7 @@ export const MODE_SHUFFLE_ALL = 3;
 export const FEEDBACK_SHOWN_MARKER = 'feedback message shown in the window';
 
 /**
- The line the app writes when File details has built its notice. Producer:
+ The line the app writes when the File details dialog opens. Producer:
  `package/music-player/desktop-app/src/ui_menu.rs`, the `tracing::info!` call in `show_details` whose message is this
  string.
  */

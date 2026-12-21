@@ -129,7 +129,7 @@ fn first_run_kind(state: &ScreenState) -> Option<FirstRunState> {
 /// a short confirmation,
 /// or a message the user acts on or reads in full.
 /// Why:
-/// one fixed 4 s cut off the File details path and left too little time to press Undo.
+/// a short confirmation leaves too little time to press Undo.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Hold {
     /// A confirmation or a short error:

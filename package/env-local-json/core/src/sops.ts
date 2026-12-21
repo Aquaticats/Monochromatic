@@ -9,6 +9,7 @@
  */
 
 import {
+  type ChildProcess,
   execFile,
   spawn,
 } from 'node:child_process';
@@ -42,6 +43,12 @@ import {
  Logger for subprocess lifecycle decisions; names store paths only.
  */
 const sopsLogger = tagged({ tag: 'envLocalJsonSops', },);
+
+/**
+ Signal that ends a sops child that disregards SIGTERM so it cannot hold the
+ read open or deliver a late reply.
+ */
+const SOPS_CHILD_KILL_SIGNAL = 'SIGKILL' as const;
 
 //endregion Constants
 
@@ -81,6 +88,29 @@ export type SopsEditOutcome =
 //region Decryption
 
 /**
+ Builds the abort listener that kills one decrypt child with SIGKILL so a
+ child that disregards SIGTERM cannot hold the read open or reply late.
+
+ @param child - decrypt child process to end
+
+ @returns listener safe to register on timeout and caller abort signals
+
+ @example
+ ```ts
+ const killChild = killSopsChildOnAbort({ child });
+ ```
+ */
+function killSopsChildOnAbort({
+  child,
+}: {
+  readonly child: ChildProcess;
+},): () => void {
+  return function killSopsChild(): void {
+    child.kill(SOPS_CHILD_KILL_SIGNAL,);
+  };
+}
+
+/**
  Captures one `sops --decrypt --output-type json` invocation.
 
  @param sopsPath - resolved sops executable
@@ -112,6 +142,12 @@ export async function runSopsDecrypt({
   readonly childEnv: Readonly<Record<string, string>>;
   readonly signal?: AbortSignal;
 },): Promise<string> {
+  if (signal?.aborted === true) {
+    throw new EnvLocalJsonDecryptError({
+      path: storePath,
+      kind: 'aborted',
+    },);
+  }
   /**
    Timeout signal owned by this sops invocation.
    */
@@ -131,20 +167,47 @@ export async function runSopsDecrypt({
       {
         encoding: 'utf8',
         env: childEnv,
+        killSignal: SOPS_CHILD_KILL_SIGNAL,
         maxBuffer: MAX_SOPS_OUTPUT_BYTES,
-        timeout: SOPS_TIMEOUT_MS,
-        ...(signal === undefined ? {} : { signal, }),
       },
     );
+    /**
+     Ends the child with SIGKILL when the caller aborts, the timeout passes, or
+     its output exceeds the bound; SIGKILL reaches a child that ignores SIGTERM.
+     */
+    const killChild = killSopsChildOnAbort({ child, },);
+    timeoutSignal.addEventListener(
+      'abort',
+      killChild,
+      { once: true, },
+    );
+    signal?.addEventListener(
+      'abort',
+      killChild,
+      { once: true, },
+    );
+    /**
+     Disposable guard that removes abort listeners on every exit path.
+     */
+    using _removeAbortListeners = {
+      [Symbol.dispose]: function removeAbortListeners(): void {
+        timeoutSignal.removeEventListener(
+          'abort',
+          killChild,
+        );
+        signal?.removeEventListener(
+          'abort',
+          killChild,
+        );
+      },
+    };
     /**
      Whole stdout of the child, its overflow flag, and its completion payload.
      */
     const capture = await collectChildStdout({
       completionSource: child,
       stdoutSource: child,
-      onOverflow: function killOverflowingChild() {
-        child.kill();
-      },
+      onOverflow: killChild,
       maxBytes: MAX_SOPS_OUTPUT_BYTES,
     },);
     /**

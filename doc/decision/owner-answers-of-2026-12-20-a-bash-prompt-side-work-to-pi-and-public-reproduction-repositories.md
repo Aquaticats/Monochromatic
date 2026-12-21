@@ -836,3 +836,52 @@ Pros:
 one template syntax across both programs.
 Cons:
 a change and a release in a second package."
+
+## Nothing is hidden because the window is narrow
+
+On 2026-12-21,
+trying `0.1.0-alpha.6`,
+the owner showed a prompt whose first row ended in `…` after a late tool version pushed the clock off the row,
+and wrote:
+"This shouldn't be ellpised:
+We should never hide info just because display area is too narrow.
+Always wrap".
+That replaces the answer "Cut with an ellipsis (Recommended)" for long segments
+(section "How a narrow line is laid out, which tools get a built-in, and the name"):
+a segment wider than the window wraps,
+and no row is cut with `…`.
+
+Asked what happens in bash and PowerShell on Linux when a late result needs more rows than were reserved,
+with "Insert rows (Recommended)",
+"Show it at the next prompt" and "Reserve a spare row" offered,
+the owner chose "Insert rows (Recommended)".
+The option's text:
+"The worker inserts the missing rows above the prompt row (the terminal's insert-line),
+moving the prompt and your typed text down intact,
+and paints the late value there.
+Pros:
+nothing hidden,
+nothing delayed.
+Cons:
+the shell does not know its prompt moved,
+so until the next prompt its own redraws (a wrapped typed line,
+a completion listing,
+clear screen) can land that many rows off;
+the earlier prototypes that painted past the reserved rows erased the prompt row,
+so the run must prove with screen tests that inserting keeps it."
+
+## One space between things by default
+
+On 2026-12-21 the owner asked "And what's up with the extra spaces?";
+the layout put one space between segments on top of the trailing space each Starship format ends with.
+Shown that Starship's branch symbol is the glyph U+E0A0 and its cloud symbol is "☁️" with two spaces after it,
+the owner wrote "The branch glyph displays fine." and,
+in the question's own words field,
+"Keep Starship's,
+and trim to one space by default."
+Asked to confirm the setting that "by default" implied,
+the owner wrote:
+"No setting available."
+So Starship's symbols stay,
+and every run of spaces in the drawn prompt becomes one space,
+with no setting to keep Starship's spacing.

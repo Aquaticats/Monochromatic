@@ -30,8 +30,7 @@ import {
   type SystemManagerProgram,
 } from './reading-the-words-of-a-call-to-the-system-manager.ts';
 import {
-  missingRequiredPropertiesIn,
-  refusedForAUnitWithoutProperties,
+  checkUnitLimits,
   unitNameWithItsType,
 } from './required-properties-of-a-unit-the-guard-starts.ts';
 
@@ -139,6 +138,8 @@ export type UnitNamingOfACall = {
 
  @param words - the words after the program's own name
 
+ @param sessionMemoryMax - shared libvirt ceiling the guard read for this host
+
  @returns the words to run and the manager client they are for, or the sentence that refuses them
 
  @example
@@ -150,7 +151,9 @@ export function decisionOfACallToTheSystemManager({
   program,
   words,
   unitNaming,
+  sessionMemoryMax,
 }: {
+  readonly sessionMemoryMax?: string;
   readonly program: AProgramTheGuardStandsInFor;
   readonly words: readonly string[];
   readonly unitNaming?: UnitNamingOfACall;
@@ -208,18 +211,15 @@ export function decisionOfACallToTheSystemManager({
   if (reading.scope === 'user') {
     if (program === 'systemd-run') {
       /**
-       The required properties this call does not set.
+       Why this launch cannot run under its proposed limits.
        */
-      const missing = missingRequiredPropertiesIn({ properties: reading.properties, },);
-      if (missing.length > 0) {
-        return {
-          refused: refusedForAUnitWithoutProperties({
-            program,
-            words,
-            missing,
-          },),
-        };
-      }
+      const limits = checkUnitLimits({
+        words,
+        properties: reading.properties,
+        ...(sessionMemoryMax === undefined ? {} : { sessionMemoryMax, }),
+      },);
+      if ('refused' in limits)
+        return limits;
     }
     /**
      Whether the call says where the manager puts its unit's own slice, which a `systemctl` call never does and a `systemd-run` does by

@@ -122,7 +122,11 @@ pub fn step_snapshot(
     }
     record.origin_dataset = Some(steps.route.checkout_dataset.clone());
     record.origin_dataset_guid = Some(steps.checkout_guid);
-    record.phase = Phase::Snapshotted;
+    // Rechecking a snapshot after a kill must not move the record back
+    // behind an existing clone or a mount whose exchange is already prepared.
+    if !matches!(record.phase, Phase::Cloned | Phase::Mounted) {
+        record.phase = Phase::Snapshotted;
+    }
     write_the_record(steps, record)?;
     steps.stops.after("origin-inventory");
     return Ok(());

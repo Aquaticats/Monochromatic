@@ -534,7 +534,7 @@ private fun feedbackMessageSurface(
     val reportInUse: (id: String, inUse: Boolean) -> Unit by rememberUpdatedState(onInUseChange)
     // What:     `LaunchedEffect(message, inUse)` reports each change of the message and of the two signals, and
     //           `DisposableEffect` reports the surface leaving the screen.
-    // Why:      A message that appears again under the same id (File details keeps one id for every track) keeps this
+    // Why:      A message that appears again under the same id keeps this
     //           surface and changes nothing else, so the caller's fresh entry for that id would expire under the
     //           pointer or the focus that is still on it; keying on the message itself reports the stop again for it. A
     //           pill dismissed or expired while the pointer was over it would otherwise leave the caller holding a stop

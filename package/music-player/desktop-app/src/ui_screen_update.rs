@@ -185,6 +185,8 @@ pub(crate) fn apply_update(
                 }
                 shown_changed
             };
+            // The inspected path can still be visible in the dialog after a change of page.
+            crate::ui_menu::refresh_details(app);
             if shown_changed {
                 crate::ui_screen_throttle::project_soon(app);
             }

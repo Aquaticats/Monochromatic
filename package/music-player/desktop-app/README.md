@@ -1681,9 +1681,22 @@ and says plainly when the file is no longer in the trash.
 with neither,
 a message says to install `zenity` or to start the player with a folder on the command line.
 
+### File details
+
+Choose **File details** in a track menu to inspect that file while playback continues.
+The [dialog](ui/file_details.slint) keeps its filename and full folder path,
+wraps long names and lets you scroll with the mouse or the keyboard.
+Use **Close**,
+`Escape` or a click outside the dialog to dismiss it.
+
+[The menu handler](src/ui_menu.rs) reads size and [audio header](src/duration_probe.rs) on a worker.
+The sample rate and channel count describe the file before output conversion.
+A late read belongs only to the dialog that requested it.
+Duration and true peak follow the measurements for that path as they arrive.
+
 ### Where a feedback message sits
 
-The transient messages (`ui/overlays.slint`) are the Copy filename and File details notices,
+The transient messages (`ui/overlays.slint`) are the Copy filename confirmation,
 the Move to trash Undo,
 and the two-line errors.
 A notice is its own kind (`FeedbackKind::Notice`),

@@ -101,7 +101,9 @@ This record cites no owner sign-off on the reporting change.
 
 Codex verified the checksum and workflow attestation of the [published Linux archive][release126]
 against the source commit reported by `native.release.wait`.
-The toolchain commit `3348cb9e645` changed the Git version, Linux archive URLs and digests, and the lock digest.
+The toolchain commit `3348cb9e645` changed the Git version,
+Linux archive URLs and digests,
+and the lock digest.
 The account command and root-owned handler both reported `0.6.1-alpha.126` and matched byte for byte.
 The replacement kept no manual backup under the standing authorization.
 

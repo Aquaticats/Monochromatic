@@ -45,7 +45,7 @@ import {
 
 /**
  Every view the standard two-pane window shows: the playing library, the track menu, the key hint badges, Search and
- Settings, then the notices, the three other modes, Search with no results and the paused deck.
+ Settings, then the copy notice, File details, the other modes, Search with no results and the paused deck.
 
  The track menu acts on the row the track list has the ring on, and opening a track from Search leaves the list with no
  ring at all (`ring_track: -1`), so the menu key does nothing: the first full capture of the gallery timed out on

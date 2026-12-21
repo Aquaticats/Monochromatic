@@ -20,6 +20,8 @@ import {
 } from 'node:fs/promises';
 import { delimiter, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { sessionDaemonMemoryMax, } from '@monochromatic-dev/mvm-cli/ts/session-daemon-memory.ts';
+import { SESSION_DAEMON_UNIT_OPTION, } from '@monochromatic-dev/mvm-cli/ts/session-daemon-unit.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import {
   CALLS_REFUSED_VARIABLE,
@@ -493,6 +495,11 @@ export async function outcomeOfACallToTheSystemManager({
   const decision = decisionOfACallToTheSystemManager({
     program,
     words,
+    // Only a possible libvirt start needs the physical memory reading.
+    // Derive the ceiling again here. The caller supplies no trusted value.
+    ...(((program === 'systemd-run') && words.includes(SESSION_DAEMON_UNIT_OPTION,))
+      ? { sessionMemoryMax: await sessionDaemonMemoryMax(), }
+      : {}),
     ...(((unitPrefix === undefined) || (unitPrefix === ''))
       ? {}
       : {

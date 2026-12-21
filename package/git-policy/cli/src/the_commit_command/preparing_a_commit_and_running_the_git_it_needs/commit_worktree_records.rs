@@ -26,17 +26,24 @@
 // The answer is the shared one: `is_nul_byte`.
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::blob_batch::load_blob_batch;
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
 /// The byte bound one Git command line's pathspecs stay under.
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_selection_staging_selection::ITEMS_BYTES_LIMIT;
 use crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::{
+    os_from_path_bytes,
+    path_message_text,
+};
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{GitContext, GitFailure, GitOutput, GitRequest};
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::AddedPath;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::{WorktreeFileState, inspect_worktree_file};
-use std::collections::BTreeMap;
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 use std::path::Path;
 /// `Rc<T>` is a shared handle to bytes the pass made,
 ///  which no reader may change.
@@ -268,6 +275,7 @@ pub fn settled_entry(
 /// ```ts
 /// await selectedWorktreeRecords({ gitPath, cwd, repositoryRoot, indexPath, objectFormat, changes });
 /// ```
+#[cfg(test)]
 pub(crate) fn selected_worktree_records(
     context: &GitContext,
     cwd: &Path,
@@ -276,31 +284,119 @@ pub(crate) fn selected_worktree_records(
     format: ObjectFormat,
     changes: &[InstallChange],
 ) -> Result<Vec<AddedPath>, GitFailure> {
-    // What: the paths this pass may correct, which are the ordinary files among its changes.
+    return worktree_records_for_changes(
+        context,
+        cwd,
+        repository_root,
+        index,
+        format,
+        changes,
+        &[],
+    );
+}
+
+/// What:
+///  The records of an attempt that may be rebuilt on a moved branch:
+///  this pass's corrections and those earlier attempts recorded,
+///  compared with the original input bytes the bump was computed against.
+/// Why:
+///  A retry already carries an automatic bump in its tree,
+///  so the policy that raised it sees no version left to raise and proposes no correction;
+///  the earlier record keeps the worktree completion of that bump.
+///  Recording a carried copy without requiring it to still hold the original bytes
+///  lets the install keep and report a concurrent edit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await selectedWorktreeRecordsAfterARetry({ gitPath, cwd, repositoryRoot, indexPath, objectFormat, changes, carried });
+/// ```
+pub(crate) fn selected_worktree_records_after_a_retry(
+    context: &GitContext,
+    cwd: &Path,
+    repository_root: &Path,
+    index: &Path,
+    format: ObjectFormat,
+    changes: &[InstallChange],
+    carried: &[AddedPath],
+) -> Result<Vec<AddedPath>, GitFailure> {
+    return worktree_records_for_changes(
+        context,
+        cwd,
+        repository_root,
+        index,
+        format,
+        changes,
+        carried,
+    );
+}
+
+/// What:
+///  The records of every ordinary correction this pass makes,
+///  and of every carried path whose committed entry still differs from its original input.
+/// Why:
+///  A carried path keeps its first original bytes and takes the bytes the winning tree holds;
+///  a fresh path records only while its worktree copy still holds the original.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function worktreeRecordsForChanges({ context, cwd, root, index, format, changes, carried }): AddedPath[];
+/// ```
+fn worktree_records_for_changes(
+    context: &GitContext,
+    cwd: &Path,
+    repository_root: &Path,
+    index: &Path,
+    format: ObjectFormat,
+    changes: &[InstallChange],
+    carried: &[AddedPath],
+) -> Result<Vec<AddedPath>, GitFailure> {
+    // Each path an earlier attempt recorded, keeping its first record as the original input.
+    let mut carried_by_path: BTreeMap<&[u8], &AddedPath> = BTreeMap::new();
+    for record in carried {
+        carried_by_path
+            .entry(record.path.as_slice())
+            .or_insert(record);
+    }
+    // What: the paths this attempt asks the one index listing about.
     // Why:  a symbolic link or a gitlink takes no corrected worktree copy, so it is not asked about.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const wanted = changes.filter((change) => ordinaryMode(change.mode)).map((change) => change.path);
+    // const wanted = [...changes.filter(isOrdinary), ...carried].map((c) => c.path);
     // ```
-    let mut wanted: Vec<&[u8]> = Vec::with_capacity(changes.len());
+    let mut wanted: Vec<&[u8]> = Vec::with_capacity(changes.len() + carried.len());
+    let mut listed: BTreeSet<Vec<u8>> = BTreeSet::new();
     for change in changes {
-        if ordinary_git_mode(change.mode).is_some() {
+        if ordinary_git_mode(change.mode).is_some() && listed.insert(change.path.clone()) {
             wanted.push(change.path.as_slice());
+        }
+    }
+    for record in carried {
+        if listed.insert(record.path.clone()) {
+            wanted.push(record.path.as_slice());
         }
     }
     // The settled entry of every wanted path, from one listing.
     let settled: BTreeMap<Vec<u8>, (String, String)> =
         settled_entries(context, cwd, index, wanted.as_slice())?;
-    // The records this pass makes, in the order the changes name them.
+    // The records this attempt makes, in the order the changes name them.
     let mut records: Vec<AddedPath> = Vec::new();
+    // Every path already answered, so a carried record adds none twice.
+    let mut seen: BTreeSet<Vec<u8>> = BTreeSet::new();
     for change in changes {
         // The mode text of an ordinary file, or nothing for a change this pass cannot correct.
         let Some(git_mode) = ordinary_git_mode(change.mode) else {
             continue;
         };
-        // The name of the blob the worktree still holds, computed from its bytes.
-        let original_oid: String = blob_id(change.original.as_ref(), format);
+        // The earlier record of this path, whose original bytes the retry keeps.
+        let carried_record: Option<&&AddedPath> = carried_by_path.get(change.path.as_slice());
+        // The bytes the worktree copy holds when it is the input the bump started from.
+        let original: Rc<[u8]> = match carried_record {
+            Some(prior) => Rc::clone(&prior.original),
+            None => Rc::clone(&change.original),
+        };
+        // The name of that original blob, computed from its bytes.
+        let original_oid: String = blob_id(original.as_ref(), format);
         // The entry the private index settled on, absent when the index holds no stage-zero entry for the path.
         let Some((entry_mode, entry_oid)) = settled.get(&change.path) else {
             continue;
@@ -309,32 +405,101 @@ pub(crate) fn selected_worktree_records(
         if entry_mode.as_str() != git_mode || entry_oid.as_str() == original_oid.as_str() {
             continue;
         }
-        // The worktree copy the corrected bytes would replace.
-        let destination = repository_root.join(path_from_bytes(change.path.as_slice()));
-        // The state of that copy, read once.
-        match inspect_worktree_file(
-            destination.as_path(),
-            git_mode,
-            &change.original,
-            &change.replacement,
-        ) {
-            Ok(WorktreeFileState::Original(_)) => {}
-            // A missing copy is reported as a conflict by the inspection, so it is skipped here with the other conflicts.
-            Ok(_) => continue,
-            Err(error) => {
-                return Err(GitFailure(format!(
-                    "reading {} failed: {error}",
-                    destination.display()
-                )));
+        if carried_record.is_none() {
+            // The worktree copy the corrected bytes would replace.
+            let destination = repository_root.join(path_from_bytes(change.path.as_slice()));
+            // The state of that copy, read once.
+            match inspect_worktree_file(
+                destination.as_path(),
+                git_mode,
+                original.as_ref(),
+                change.replacement.as_ref(),
+            ) {
+                Ok(WorktreeFileState::Original(_)) => {}
+                // A missing copy is reported as a conflict by the inspection, so it is skipped here with the other conflicts.
+                Ok(_) => continue,
+                Err(error) => {
+                    return Err(GitFailure(format!(
+                        "reading {} failed: {error}",
+                        destination.display()
+                    )));
+                }
             }
         }
+        seen.insert(change.path.clone());
         records.push(AddedPath {
             path: change.path.clone(),
             git_mode: String::from(git_mode),
             original_oid,
-            original: Rc::clone(&change.original),
+            original,
             intended: Rc::clone(&change.replacement),
         });
+    }
+    // Carried records of paths this pass did not correct, whose committed blob holds another version.
+    let mut pending: Vec<(Vec<u8>, String, String, Rc<[u8]>, String)> = Vec::new();
+    for prior in carried {
+        if !seen.insert(prior.path.clone()) {
+            continue;
+        }
+        // The original input bytes of the earlier attempt, and the blob they name.
+        let original: Rc<[u8]> = Rc::clone(&prior.original);
+        let original_oid: String = blob_id(original.as_ref(), format);
+        let Some((entry_mode, entry_oid)) = settled.get(&prior.path) else {
+            continue;
+        };
+        // A carried path counts only while its settled entry still holds an ordinary changed blob.
+        if entry_mode.as_str() != prior.git_mode.as_str()
+            || entry_oid.as_str() == original_oid.as_str()
+        {
+            continue;
+        }
+        if entry_oid.as_str() == blob_id(prior.intended.as_ref(), format).as_str() {
+            records.push(AddedPath {
+                path: prior.path.clone(),
+                git_mode: prior.git_mode.clone(),
+                original_oid,
+                original,
+                intended: Rc::clone(&prior.intended),
+            });
+        } else {
+            pending.push((
+                prior.path.clone(),
+                prior.git_mode.clone(),
+                original_oid,
+                original,
+                entry_oid.clone(),
+            ));
+        }
+    }
+    if !pending.is_empty() {
+        // What: the committed bytes of carried paths whose winning version differs from the earlier one.
+        // Why:  one batch read gives the winning automatic version to the worktree record.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const loaded = await loadBlobBatch({ gitPath, cwd, oids: pending.map((p) => p.oid) });
+        // ```
+        let oids: Vec<String> = pending
+            .iter()
+            .map(|entry: &(Vec<u8>, String, String, Rc<[u8]>, String)| return entry.4.clone())
+            .collect();
+        let loaded: std::collections::HashMap<String, Vec<u8>> =
+            load_blob_batch(context, cwd, oids.as_slice(), None).map_err(GitFailure)?;
+        for (path, git_mode, original_oid, original, entry_oid) in pending {
+            let Some(bytes) = loaded.get(&entry_oid) else {
+                return Err(GitFailure(format!(
+                    "reading the committed bytes of {} failed: Git returned no blob for {entry_oid}",
+                    path_message_text(path.as_slice())
+                )));
+            };
+            records.push(AddedPath {
+                path,
+                git_mode,
+                original_oid,
+                original,
+                intended: Rc::from(bytes.as_slice()),
+            });
+        }
     }
     return Ok(records);
 }

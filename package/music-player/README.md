@@ -47,6 +47,8 @@ Jump to [desktop](#the-desktop-app),
 [settings](#settings) or [installation](#install).
 
 These screenshots show Music Player on Linux and on Android emulators.
+The **File details** popup is in the source builds.
+The linked `0.1.21` downloads still show a timed message.
 The music library uses generated audio and invented names,
 including Japanese,
 Chinese and Korean titles,
@@ -111,12 +113,19 @@ Copy filename puts the file name on the clipboard and says so over the track lis
 
 ![The copy notice in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/f6c38614c9a7407e7dde0cc8db9d6f86ad957635009278ab14b9b3e5ea6c82ad/package/music-player/asset/readme/desktop-copy-two-pane-dark.avif)
 
-File details reports the file's name,
-its size and the folders above it.
+Choose **File details** to see the full filename and folder,
+file size,
+duration,
+sample rate,
+channel count and true peak.
+Long names and paths wrap,
+and you can scroll the details while **Close** stays in reach.
+Press `Escape`,
+click outside the popup or choose **Close** to return to the list.
 
-![The file details notice in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/97f686fbc27bd2e37ca34c5ec202bf80b12f75c69d229748e52aa5a3c35d1d05/package/music-player/asset/readme/desktop-details-two-pane-light.avif)
+![File details in the light desktop theme](https://monochromatic-lfs.aquaticat.workers.dev/51de55a92a5253df07b33714ba8ef7cc534e5368a78aa0c9685e905e5ae84d51/package/music-player/asset/readme/desktop-details-two-pane-light.avif)
 
-![The file details notice in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/84f0639d09fcf5bf938b7ec65d0a61d4939ca99581b597da6d5aea82bf222ed9/package/music-player/asset/readme/desktop-details-two-pane-dark.avif)
+![File details in the dark desktop theme](https://monochromatic-lfs.aquaticat.workers.dev/f2d49037b6024ef71dfae0e572f8875fe52fdf15772ee49eaa27cf1d19b346fc/package/music-player/asset/readme/desktop-details-two-pane-dark.avif)
 
 Move to trash moves the file to the system trash,
 leaves the folder one track short and offers Undo;
@@ -342,10 +351,16 @@ and Move to trash in red with its trash icon.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/86fc7fe275734f90208cd4a38aff8e3c313b2b9722bcac7f971078e64001d161/package/music-player/asset/readme/android-menu-fold-cover-light.avif" width="360" alt="The row menu on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/4eb9ffdc06a870376c35773c722bcd4b9d9c67b18e01ed29b62274ddc13ff85e/package/music-player/asset/readme/android-menu-fold-cover-dark.avif" width="360" alt="The row menu on the cover display in dark appearance">
 
-File details reports the file's name,
-its size and the folders above it.
+Long press a track and choose **File details** to see its filename,
+folder within the library,
+file size,
+duration,
+sample rate,
+channel count and true peak.
+Tap **Close**,
+tap outside the popup or use Back to return to the list.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/df77e13d157fad4a200e506c80d3b43a4c853f1ad59698149351e61ce0506538/package/music-player/asset/readme/android-details-fold-cover-light.avif" width="360" alt="The file details notice on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/466dca02e5bf4a134e5f0e0d7ea4049082ed52dedbb9d4f5305b63ba62bbe42c/package/music-player/asset/readme/android-details-fold-cover-dark.avif" width="360" alt="The file details notice on the cover display in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/88081d71161f669194420bd675b605e59aeff2bf5322d0049284686adcbb8ae4/package/music-player/asset/readme/android-details-fold-cover-light.avif" width="360" alt="File details on the cover display in the light theme"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/05b1c17a3cea524e913aff61dda650dbe00069f595dc8783ffb7671ea31615ab/package/music-player/asset/readme/android-details-fold-cover-dark.avif" width="360" alt="File details on the cover display in the dark theme">
 
 Move to trash asks the platform's own confirmation,
 then takes the row out of the folder and offers Undo.
@@ -715,6 +730,12 @@ Every row has an access letter,
 drawn underlined,
 that runs the row while the menu is open.
 Desktop shows a row's shortcut beside it when the row has one.
+
+Choose **File details** or press `D` in the menu to inspect that track without changing playback.
+The popup stays open as the player reads the file.
+An unavailable field reads **Unknown**.
+The true peak updates when analysis finishes,
+and **(sampled)** marks an estimate.
 
 Nearly every action has a keyboard shortcut,
 chosen as JetBrains would choose it (D106).
