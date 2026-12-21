@@ -8,6 +8,10 @@
 //! every Git command needs its own `HOME` and runtime folder with no session bus,
 //! and the worker's ending must be checked through a real shell holding a liveness pipe.
 
+/// Stop the service while the test repository still names it.
+#[path = "../finish_fixture_commit/mod.rs"]
+mod finish_fixture_commit;
+
 /// Import the sorted environment map.
 /// What:
 /// `BTreeMap` owns its keys and keeps them sorted;
@@ -760,16 +764,19 @@ impl WorkerScratch {
         working_folder: &Path,
         arguments: &[&str],
     ) -> Output {
-        // `Command::new("git")` finds plain `git` first on the inherited `PATH`.
-        let mut command: Command = Command::new("git");
-        command
-            .args(arguments)
-            .current_dir(working_folder)
-            .stdin(Stdio::null())
-            .env_clear()
-            .envs(&self.environment);
-        // `.output()` waits for the command and collects its status and streams.
-        return command.output().expect("run plain git");
+        // Reuse this fixture's environment when asking a commit service to retire.
+        return finish_fixture_commit::run(arguments, |words| {
+            // `Command::new("git")` finds plain `git` first on the inherited `PATH`.
+            let mut command: Command = Command::new("git");
+            command
+                .args(words)
+                .current_dir(working_folder)
+                .stdin(Stdio::null())
+                .env_clear()
+                .envs(&self.environment);
+            // `.output()` waits for the command and collects its status and streams.
+            return command.output().expect("run plain git");
+        });
     }
 
     /// What:
