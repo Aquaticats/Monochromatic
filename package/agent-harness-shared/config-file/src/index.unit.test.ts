@@ -22,7 +22,7 @@ await describe({
   children: [
     it({
       name: 'resolves the active profile on demand while explicit homes and project paths stay isolated',
-      fn: () => {
+      fn: async () => {
         const cwd = join(home, 'project',);
         const profile = join(home, 'other profile',);
         const env = { HOME: home, PI_CODING_AGENT_DIR: profile, };

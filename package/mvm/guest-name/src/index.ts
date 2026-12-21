@@ -23,7 +23,8 @@ import { isAlphaNum, } from '@monochromatic-dev/agent-harness-shared-text-scan/t
  ```
  */
 export function isVmNameChar(c: string,): boolean {
-  return (c.length === 1) && (isAlphaNum(c,) || (c === '_') || (c === '-'));
+  return (c.length === 1) && (isAlphaNum(c,) || (c === '_')
+    || (c === '-'));
 }
 
 /**
@@ -51,6 +52,11 @@ function isValidVmName(name: string,): boolean {
  The existing diagnostic is part of both command interfaces.
  */
 class InvalidVmNameError extends Error {
+  /**
+   Identify invalid names separately from filesystem failures.
+   */
+  override readonly name = 'InvalidVmNameError';
+
   /**
    @param name - input to identify in the shared refusal
    */
