@@ -518,9 +518,17 @@ not by a time window.
 ### A round after one change
 
 A watch connection keeps a cache between rounds;
-while a watch is attached, a client `check`, `write` or `explain` request shares that cache under the run lock,
+while a watch is attached,
+a client `check`,
+`write` or `explain` request shares that cache under the run lock,
 so a no-op write validates stamps instead of replanning every rule.
-With no watch attached, a request builds no cache between requests,
+In the repository's main checkout on 2026-12-21,
+with the watch attached,
+a no-op `file-enforcer write --outputs local` took 0.050 to 0.153 s over five rounds with `0.1.4-alpha.11`,
+against 1.680 to 2.207 s over three rounds with `0.1.4-alpha.10`,
+while a `file-enforcer --version` control took 0.002 to 0.006 s.
+With no watch attached,
+a request builds no cache between requests,
 but one view answers repeated reads and listings of the same path with the first snapshot it took,
 so each input is read and each directory listed once per run.
 The cache holds per-path copies of real files and directory listings,
@@ -590,7 +598,8 @@ One `check` through that server still read 25,294,759 bytes of characters in 3,9
 used 0.81 to 1.00 s of CPU,
 held 18 to 20 MiB RSS,
 and answered in 0.9 to 2.0 s.
-That measurement predates cache sharing: a `check` or `write` with no watch attached now reads each directory and file once per run,
+That measurement predates cache sharing:
+a `check` or `write` with no watch attached now reads each directory and file once per run,
 and one with a watch attached validates the watch's cached stamps instead of reading the whole tree again.
 
 ## Tests
