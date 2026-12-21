@@ -2,8 +2,11 @@
  Directory that holds one monochromatic tool's scratch files.
 
  The directory sits under the nearest ancestor `node_modules/.monochromatic`
- when the working directory is inside a project,
- and under the user cache directory when it is outside any project.
+ when the working directory is inside a project and that directory can be
+ written,
+ and under the user cache directory when it is outside any project,
+ when the project's `node_modules` lies in the system temporary directory,
+ or when the project's scratch directory cannot be created or written.
  Never the system temporary directory,
  whose backing device is unknowable: it can be a small tmpfs with a per-user
  quota, and when leaked fixtures filled one, every command in every session
@@ -12,7 +15,9 @@
  @module
  */
 
+import { constants, } from 'node:fs';
 import {
+  access,
   mkdir,
   realpath,
   stat,
@@ -35,6 +40,66 @@ import {
 } from '@monochromatic-dev/logger-core/ts/sink/file-project.ts';
 
 //region Scratch parent
+
+/**
+ Error codes from creating or checking a directory that mean this process
+ cannot write it, so another candidate may still work.
+ */
+const UNWRITABLE_DIRECTORY_CODES: ReadonlySet<string> = new Set([
+  'EACCES',
+  'EPERM',
+  'EROFS',
+],);
+
+/**
+ Whether a directory failure means this process cannot write the candidate,
+ so another candidate may work.
+
+ @param error - caught value from creating or checking a directory
+
+ @returns true for permission denied or read-only filesystem errors
+
+ @example
+ ```ts
+ isUnwritableDirectoryError(projectError); // true for EROFS, EACCES or EPERM
+ ```
+ */
+function isUnwritableDirectoryError(error: unknown,): boolean {
+  if (!Error.isError(error,)) return false;
+  if (!('code' in error)) return false;
+  return ((typeof error.code) === 'string')
+    && UNWRITABLE_DIRECTORY_CODES.has(error.code,);
+}
+
+/**
+ Creates a directory when needed and checks that this process can create
+ entries in it.
+
+ Recursive `mkdir` succeeds on an existing directory even when its filesystem
+ is mounted read-only, so `mkdir` alone does not prove writability. `access`
+ checks the final directory without writing a probe file; the check is
+ point-in-time, so a later mount or permission change can still make the
+ caller's next write fail.
+
+ @param directory - absolute directory path to create and check
+
+ @throws Error when creation or the writability check fails
+
+ @example
+ ```ts
+ await ensureWritableDirectory('/home/user/.cache/monochromatic-dev/mytool');
+ ```
+ */
+async function ensureWritableDirectory(directory: string,): Promise<void> {
+  await mkdir(
+    directory,
+    { recursive: true, },
+  );
+  await access(
+    directory,
+    constants.W_OK | constants.X_OK,
+  );
+}
 
 /**
  The user cache directory: an absolute `XDG_CACHE_HOME`,
@@ -109,15 +174,18 @@ async function liesInSystemTemporaryDirectory(path: string,): Promise<boolean> {
 
 /**
  Directory that holds one tool's scratch: `name` under the nearest ancestor
- `node_modules/.monochromatic`, or under the user cache directory when the
- working directory is outside any project or that `node_modules` lies inside
- the system temporary directory.
+ `node_modules/.monochromatic` when that directory can be written, or under
+ the user cache directory when the working directory is outside any project,
+ when that `node_modules` lies inside the system temporary directory, or when
+ the project directory cannot be created or written (for example on a
+ read-only project).
  Never the system temporary directory,
  whose backing device is unknowable.
 
  Creates the directory on demand,
  so a caller can pass it straight to
  `mkdtemp(join(await scratchParent({ name: 'mytool' }), 'work-'))`.
+ Existing files are never removed or moved when it falls back.
 
  @param name - this tool's own folder name, so two tools never share a scratch parent
 
@@ -159,29 +227,44 @@ export async function scratchParent({
   const projectLiesInSystemTemporary = (nodeModules !== NO_NODE_MODULES_FOUND)
     && await liesInSystemTemporaryDirectory(nodeModules,);
   /**
-   Directory under which every monochromatic tool keeps its scratch.
+   This tool's own scratch parent under the user cache directory, which is
+   the fallback when the project candidate cannot be written.
    */
-  const base = (nodeModules === NO_NODE_MODULES_FOUND) || projectLiesInSystemTemporary
-    ? join(
-      cacheHome,
-      'monochromatic-dev',
-    )
-    : join(
-      nodeModules,
-      '.monochromatic',
-    );
-  /**
-   This tool's own scratch parent.
-   */
-  const parent = join(
-    base,
+  const cacheParent = join(
+    cacheHome,
+    'monochromatic-dev',
     name,
   );
-  await mkdir(
-    parent,
-    { recursive: true, },
-  );
-  return parent;
+  if ((nodeModules !== NO_NODE_MODULES_FOUND) && (!projectLiesInSystemTemporary)) {
+    /**
+     This tool's own scratch parent under the nearest project's `node_modules`.
+     */
+    const projectParent = join(
+      nodeModules,
+      '.monochromatic',
+      name,
+    );
+    try {
+      await ensureWritableDirectory(projectParent,);
+      return projectParent;
+    }
+    catch (projectError: unknown) {
+      if (!isUnwritableDirectoryError(projectError,))
+        throw projectError;
+      try {
+        await ensureWritableDirectory(cacheParent,);
+      }
+      catch (cacheError: unknown) {
+        throw new Error(
+          `cannot create scratch directory "${name}": project path ${projectParent} failed (${String(projectError,)}); user cache path ${cacheParent} failed (${String(cacheError,)}). Make one of those directories writable or set XDG_CACHE_HOME to a writable absolute directory`,
+          { cause: cacheError, },
+        );
+      }
+      return cacheParent;
+    }
+  }
+  await ensureWritableDirectory(cacheParent,);
+  return cacheParent;
 }
 
 //endregion Scratch parent
