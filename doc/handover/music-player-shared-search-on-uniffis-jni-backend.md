@@ -34,7 +34,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## Current state at 2026-12-20T19:18:06-05:00
+## Current state at 2026-12-20T19:41:50-05:00
 
 Both apps use the shared index,
 its one-character answers and the [tail merge rule][part-choices].
@@ -43,10 +43,15 @@ Android uses the generated Kotlin,
 the R8 rules and the crate's keys for the folder picker.
 The [integration checks][checks] include the regression for delayed library replacement and a minified emulator run.
 
-The cache work the owner selected is implemented on both apps.
+Both apps read the peak cache by page,
+read ahead during scrolling and show keystore notices.
+Android also writes time and Opus locks.
+Desktop can restore the selected track while it walks the folder.
+On ordinary Android launch the player still finishes scanning before it restores the selection.
+The separate media Play path can open a saved track directly.
 `truepeak-core` is at 0.3.0 with regenerated path dependencies and lockfiles.
-The [cache plan](../planning/music-player-peak-cache-repo-plan.md) includes the original assessment of gaps.
-Its pre-implementation inventory does not describe the current builds.
+The [cache plan](../planning/music-player-peak-cache-repo-plan.md#current-state-on-main-checked-2026-12-20)
+separates the implemented paths from the original assessment.
 An unreachable keystore is retried quietly for five seconds,
 and Android distinguishes an unavailable store from a lost key.
 The desktop's restore notice handles both answer orders and its cache actor delegates keystore calls.
@@ -60,6 +65,8 @@ The desktop's restore notice handles both answer orders and its cache actor dele
   Record counts and timings only.
   The 16 KB Fold emulator used invented names and cannot settle phone performance.
 - [UniFFI pull request 3130](https://github.com/mozilla/uniffi-rs/pull/3130) is open.
+  The follow-up for interface files without a library name is on the pull request.
+  The app uses Rust sources and still pins the original loader change.
   Keep the fork pin until a release contains the loader setting.
   [The loader record][loader] has the reproduction and verification.
 - The cache treats a first launch with no sealed secret as a lost key before it asks the keystore.

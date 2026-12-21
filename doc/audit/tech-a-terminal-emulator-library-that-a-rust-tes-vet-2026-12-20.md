@@ -12,21 +12,26 @@ Only the project declares work complete (rule `SGO`).
   candidate ledger,
   screening for `vt100`,
   targeted source evidence for `vt100`,
-  and the external execution manifest;
+  the external execution manifest,
+  and finalist validation evidence for `vt100`;
   not final and not approved.
 - Lifecycle phase in this revision:
-  serious alternative,
-  with targeted source evidence recorded for `vt100`.
-  This report stops at targeted source evidence.
-  It is not hard-gate confirmed,
-  not a finalist,
-  not validated,
-  not scored,
-  and not recommended.
-  At targeted source evidence,
+  finalist validation recorded for `vt100`,
+  with validation evidence for its Linux x86-64 and Windows x86-64 builds,
+  tests,
+  non-default suites and consumer boundaries.
+  It is a finalist for the required platform and consumer checks;
+  it is not scored and not recommended.
+  At source level,
   hard constraint H3 fails as written for released `vt100` `0.18.1`:
   `CSI s` and `CSI u` are not implemented and go to `unhandled_csi`,
   so a cursor saved with either sequence is not restored.
+  That failure does not bear on the use,
+  because no program the tests drive emits `CSI s`,
+  `CSI u`,
+  `CSI a` or `CSI e`,
+  as recorded in
+  [`doc/audit/which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md`](which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md).
 - Candidate ownership:
   this report owns `vt100` only.
   The candidate ledger names `termwiz` and `alacritty_terminal`;
@@ -66,14 +71,22 @@ Only the project declares work complete (rule `SGO`).
   read its tests and CI workflow;
   sampled its issues,
   pull requests and commits with `gh`;
-  wrote the external execution manifest and stopped before executing candidate code.
+  wrote the external execution manifest,
+  then ran finalist validation for `vt100`:
+  a fresh clone and checksum check,
+  a derived resource-bounded Linux container,
+  dependency and advisory fetch,
+  default and non-default CI-equivalent suites,
+  a four-shell consumer boundary with raw pseudo-terminal captures compared with `tmux` rows and cursor,
+  and one Windows x86-64 guest build,
+  test run and pseudo-console consumer boundary,
+  all recorded in section `Finalist validation for vt100`.
 - What is open:
-  all execution and consumer-boundary validation;
-  a Windows guest run for PowerShell;
-  whether the owner accepts the missing `CSI s` and `CSI u` support or waits for upstream,
-  and whether the smaller sequence gaps matter;
-  the resize reflow behaviour and the open upstream pull requests;
-  and the other two candidates' linked evidence.
+  scoring,
+  ranking and any recommendation;
+  whether the owner accepts the recorded width-change row differences without reflow;
+  the open upstream pull requests and issues;
+  and the other two candidates' linked evidence and validation.
 
 ## Report metadata
 
@@ -86,11 +99,12 @@ Only the project declares work complete (rule `SGO`).
   [`doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md`](../planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md),
   sections `How it is tested` and `How it is built`.
   This report vets `vt100` and keeps the candidate ledger for all three named candidates.
-  It stops at targeted source evidence and stops before validation and scoring.
+  It records targeted source evidence and finalist validation for `vt100`
+  and stops before scoring.
 - Started:
   2026-12-20T17:30:10-05:00.
 - Last updated:
-  2026-12-20T17:44:39-05:00.
+  2026-12-20T19:40:12-05:00.
 - Governing skill:
   [`.agents/skills/choosing-technology/SKILL.md`](../../.agents/skills/choosing-technology/SKILL.md)
   at commit `9524be5311bee11b7bde87592be71d759f64db14`,
@@ -106,9 +120,10 @@ Only the project declares work complete (rule `SGO`).
   no value repeats.
   The computation ran from the same printed input and produced that value.
 - Active audit owner:
-  the Pi run `pi-vet-vt100-for-reading-a-shells-screen-in-tests-1`,
-  a `vt100`-only vet,
-  in the main checkout `~/Monochromatic` on branch `main` with no worktree.
+  the Pi run `pi-validate-vt100-for-reading-a-shells-screen-in-tests-1`
+  owns the finalist validation amendments for `vt100`;
+  the earlier targeted source evidence phase was written by `pi-vet-vt100-for-reading-a-shells-screen-in-tests-1`;
+  both worked in the main checkout `~/Monochromatic` on branch `main` with no worktree.
   No second agent wrote or reviewed this report.
 - Prior compatible report:
   none.
@@ -294,8 +309,7 @@ Hard constraints:
 The criteria were frozen before any candidate-specific rating.
 They apply to every candidate in the ledger.
 Hard gates are outside arithmetic and cannot be offset by points.
-No rating or score is assigned in this report because scoring comes after finalist validation,
-which has not run.
+No rating or score is assigned in this report because this task stops before scoring.
 
 - C1 Cursor save and restore,
   movement,
@@ -466,9 +480,11 @@ overlays and screening result.
 - Screening result:
   no screening hard gate failed.
   It became a serious alternative and received targeted source evidence in
-  section `Targeted source evidence for vt100`.
-  It is not hard-gate confirmed,
-  not validated,
+  section `Targeted source evidence for vt100`,
+  and finalist validation in section `Finalist validation for vt100`.
+  The source-level H3 failure does not bear on the use,
+  as recorded in section `Hard-gate outcomes for vt100`.
+  It is a finalist,
   not scored and not recommended.
 
 ### termwiz
@@ -541,6 +557,13 @@ no candidate code was executed.
   pending targeted source evidence at screening;
   recorded in section `Targeted source evidence for vt100`,
   where `CSI s` and `CSI u` fail at source level and the other sequences are recorded.
+  At finalist validation,
+  that failure does not bear on the use:
+  [`doc/audit/which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md`](which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md)
+  records that no program the tests drive emits `CSI s`,
+  `CSI u`,
+  `CSI a` or `CSI e`,
+  and the Linux consumer raw captures contain none of those sequences.
 - H4 test read API:
   pending targeted source evidence at screening;
   source evidence is recorded in
@@ -584,8 +607,7 @@ no candidate code was executed.
   `Cargo.lock`,
   integration tests,
   a CI workflow and a fuzz harness;
-  no validation ran yet and the execution gate is recorded in
-  section `External execution manifest for vt100`.
+  the execution gate and validation evidence are recorded in section `Finalist validation for vt100`.
 - Security boundary inspectable:
   pass at screening.
   The crate parses bytes into memory;
@@ -683,8 +705,13 @@ No `vt100` build,
 test,
 binary,
 script,
-`cargo` command or `source` was run,
-and nothing was timed.
+`cargo` command or `source` was run during that source phase,
+and nothing was timed then.
+Finalist validation later built and ran the candidate;
+its records are in section `Finalist validation for vt100`,
+and each evidence record below carries its finalist validation outcome.
+The source-phase clip path is a process record and expires;
+the upstream URL and commit identify every citation.
 
 ### Evidence record: cursor save and restore, movement and erase
 
@@ -699,6 +726,13 @@ and nothing was timed.
 - Gate and status:
   H3 targeted source evidence;
   fail as written because `CSI s` and `CSI u` are not implemented;
+  that failure does not bear on the use,
+  because
+  [`doc/audit/which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md`](which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md)
+  records that no program the tests drive emits `CSI s`,
+  `CSI u`,
+  `CSI a` or `CSI e`,
+  and the consumer raw captures contain none of them;
   `ESC 7`,
   `ESC 8`,
   the listed moves and the erase sequences are implemented.
@@ -850,6 +884,14 @@ and nothing was timed.
   `CSI s` and `CSI u` are not implemented and are ignored through `unhandled_csi`,
   so the cursor save and restore requirement is not met as written;
   `CSI a` and `CSI e` are also absent.
+
+- Finalist validation outcome:
+  Linux and Windows upstream suites passed the `decsc` and `decsc_resize` tests;
+  the four Linux shell consumer boundary matched `ESC 7`,
+  `CSI 1 A` and `ESC 8` reserved-row paints on every shell,
+  and its raw captures contained none of `CSI s`,
+  `CSI u`,
+  `CSI a` or `CSI e`.
 
 ### Evidence record: line wrap, pending wrap, scrolling and window resize
 
@@ -1028,6 +1070,16 @@ and nothing was timed.
   height changes follow the documented scrollback model,
   while width changes truncate or extend and do not reflow.
 
+- Finalist validation outcome:
+  the wrap,
+  pending-wrap,
+  resize,
+  scrollback and small-screen upstream tests passed on Linux and Windows;
+  the Linux consumer boundary matched wrapped-line,
+  clear-screen and bottom-row cases in every shell,
+  and differed in one row of the width-change case for bash and one for pwsh,
+  as recorded in section `Finalist validation for vt100`.
+
 ### Evidence record: wide and combining characters against unicode-width
 
 - Candidate and version:
@@ -1116,6 +1168,15 @@ and nothing was timed.
   with a documented clamp of widths above 2 to 2 and a per-cell byte cap.
   The same `unicode-width` crate and a semver-compatible version range are present in this repository,
   but no build confirmed the resolved version.
+
+- Finalist validation outcome:
+  the upstream `wide`,
+  `combining`,
+  `wrap`,
+  emoji-width and width-3 clamp tests passed on Linux and Windows;
+  the consumer web fixtures were ASCII,
+  so no new width table comparison was made;
+  the source-level `unicode-width` version note stands.
 
 ### Evidence record: bracketed paste and shell queries
 
@@ -1208,6 +1269,11 @@ and nothing was timed.
   Shell queries are not answered,
   because the crate has no response output;
   they are ignored through callbacks and do not modify screen cells in the inspected dispatch.
+
+- Finalist validation outcome:
+  the Linux and Windows builds ran the bracketed paste and unknown-sequence tests;
+  the consumer boundary fed real shell output and query bytes to `vt100` without screen breakage;
+  `vt100` ignores shell queries and the four-shell captures matched except the two recorded width-change rows.
 
 ### Evidence record: feeding bytes and reading rows, cursor and scrollback
 
@@ -1305,6 +1371,13 @@ and nothing was timed.
   scrolled-view reads,
   `BasicFormattedCaptureRange::Full`,
   and the `on_scroll` callback.
+
+- Finalist validation outcome:
+  a Rust consumer crate in the Linux container and the Windows guest used `Parser::new`,
+  `Parser::process`,
+  `Parser::set_size`,
+  `Screen::rows` and `Screen::cursor_position` on every capture;
+  a Windows build of the crate also compiled and ran the upstream tests.
 
 ### Evidence record: license, dependency surface, native code and build provenance
 
@@ -1434,6 +1507,12 @@ and nothing was timed.
   all pure Rust with no build scripts or prebuilt artifacts;
   `vte` adds Rust `unsafe` in its parser,
   and the exact transitive build was not run.
+
+- Finalist validation outcome:
+  the production dependency tree built from the locked crates is six crates;
+  `cargo deny --offline check` reported bans,
+  licenses and sources ok and failed advisories only on dev-dependency `serde_json` and yanked `serde` crates,
+  as recorded in section `Finalist validation for vt100`.
 
 ### Evidence record: tests, CI, fuzzing and mutation
 
@@ -1578,6 +1657,17 @@ and nothing was timed.
   the fuzzer is not in CI,
   and no mutation testing is present.
 
+- Finalist validation outcome:
+  the default,
+  no-default,
+  musl,
+  doc,
+  lint,
+  format,
+  documentation and MSRV checks passed on Linux,
+  the default and no-default doctests and nextest suites passed on Windows,
+  and the omitted suites are listed with reasons in section `Finalist validation for vt100`.
+
 ### Evidence record: source quality
 
 - Candidate and version:
@@ -1641,6 +1731,11 @@ and nothing was timed.
   the tracker records a panic on a VS16 margin case,
   a count-cost issue reported on `0.16.2`,
   and a `DECSTBM` cursor difference in the released tag.
+
+- Finalist validation outcome:
+  the published tag `v0.18.1` built and passed its suites on Linux and Windows;
+  the width-change row differences in the consumer boundary match the documented truncation and no-reflow behavior;
+  no source-level defect was newly reproduced by this run beyond those recorded width-change rows.
 
 ### Evidence record: maintenance audit
 
@@ -1777,6 +1872,11 @@ and nothing was timed.
   one active contributor,
   and unanswered recent pull requests and issues including fixes for the missing cursor sequences and VS16 panic.
 
+- Finalist validation outcome:
+  the maintenance sample was not rerun;
+  validation confirmed the tag and release identity already recorded,
+  and no recommendation or score follows from it.
+
 ### Evidence record: Windows x86-64 support
 
 - Candidate and version:
@@ -1819,6 +1919,13 @@ and nothing was timed.
 - Outcome and reason:
   the library source is platform-neutral and the upstream CI declares a Windows job;
   the Windows PowerShell guest test still needs a real consumer-boundary run.
+
+- Finalist validation outcome:
+  the Windows x86-64 guest built the crate at the pinned revision and passed 161 default and 157 no-default nextest tests plus both doctest counts;
+  the pwsh pseudo-console six-case boundary had zero differing rows and zero differing cursors.
+  Tools,
+  failed attempts,
+  guest crashes and omitted suites are recorded in section `Evidence record: Windows x86-64 guest build, tests and pwsh pseudo console`.
 
 ## Source-evidence advantages and limits of vt100
 
@@ -1886,9 +1993,12 @@ Limits shown by source:
   pass at screening and source evidence.
   `vt100` is an inspectable Rust terminal parser library.
 - H1 Linux x86-64 and Windows x86-64:
-  pass at source and CI configuration level;
+  pass at source,
+  CI configuration and finalist validation;
   no OS-specific source and a declared Windows CI job.
-  No Windows run was made.
+  Linux x86-64 suites and the four-shell consumer boundary ran in the validation container,
+  and Windows x86-64 suites and a PowerShell pseudo-console boundary ran in the
+  guest on the `x86_64-pc-windows-gnu` target.
 - H2 development dependency and byte stream:
   pass at source level.
   The crate is a library with `Parser::process(&[u8])`,
@@ -1907,6 +2017,12 @@ Limits shown by source:
   Shell queries are ignored without screen changes,
   not answered.
   `CSI a` and `CSI e` are also missing.
+  This failure does not bear on the use:
+  [`doc/audit/which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md`](which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md)
+  records that no program the tests drive emits `CSI s`,
+  `CSI u`,
+  `CSI a` or `CSI e`,
+  and the raw captures of the four Linux shells and the Windows `pwsh` pseudo console contain none of those sequences.
 - H4 test read API:
   pass at source level.
   Rows,
@@ -1915,46 +2031,59 @@ Limits shown by source:
   including `on_scroll` and full formatted capture.
 - H5 licence,
   inspectability and provenance:
-  pass at source level.
+  pass at source level and finalist validation.
   MIT is compatible with `LGPL-3.0-or-later`,
   the source is public and tagged,
   no prebuilt artifact is required,
   and the build has no native step.
-  The full transitive licence closure was not built in this report.
+  The built production consumer tree resolved six crates in the Linux and Windows builds;
+  the full transitive licence closure was checked by `cargo deny check`,
+  whose licences check passed.
 - H6 dependency surface and build:
-  pass at source and manifest level.
+  pass at source,
+  manifest and finalist validation level.
   Three direct normal dependencies,
   two transitive crates on default features,
-  no build script,
-  no native toolchain step,
-  no daemon or test-time network use from the library.
+  no build script in `vt100` or `vte`,
+  no daemon or test-time network use from the library;
+  the Linux container built from the locked crates and the Windows guest built with Rust and MinGW only.
 - Overall:
   no screening hard gate failed,
   and H3 fails at targeted source evidence because released `0.18.1` ignores `CSI s` and `CSI u`.
-  This report stops at targeted source evidence;
-  `vt100` is not hard-gate confirmed,
-  not a finalist,
-  not validated,
+  That failure does not bear on the use,
+  because no program the tests drive emits those sequences,
+  as recorded in section `Readings checked and disagreements` and in
+  [`doc/audit/which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md`](which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md).
+  Finalist validation is recorded for `vt100`;
+  it is a finalist,
   not scored and not recommended.
   No recommendation is made and no score is assigned.
 
-## External execution manifest for vt100
+## Finalist validation execution manifest for vt100
 
-No execution was run.
-The execution gate is not passed.
-This manifest records what would run if an execution request came next,
-so that running it is a separate approved step.
+This manifest was written on 2026-12-20T18:05:41-05:00 before this run executed any candidate code.
+It amends the not-run manifest of the targeted source evidence phase for the finalist validation run
+`pi-validate-vt100-for-reading-a-shells-screen-in-tests-1`.
+Every command below was inspected against the candidate tree read in the
+targeted source evidence phase and the linked execution manifests.
+An undeclared command,
+write,
+network endpoint or native boundary stops execution and amends this manifest before continuing.
 
 - Candidate and pinned revision:
   `vt100` `0.18.1` at tag `v0.18.1`,
   commit `fb0f54ec7222f4805f33cd3ca530229e0a0fe6ad`,
-  clone origin `https://github.com/doy/vt100-rust`;
-  production dependency `vte` `0.15.0` from crates.io,
-  with tarball checksum
-  `a5924018406ce0063cd67f8e008104968b74b563ee1b85dde3ed1f7cb87d3dbd`.
+  clone origin `https://github.com/doy/vt100-rust`.
+  A fresh shallow clone is made in the run scratch folder at
+  `~/temp/agent/pi-validate-vt100-for-reading-a-shells-screen-in-tests-1-scratch/vt100-rust-at-v0.18.1`
+  with plain `git`,
+  a disposable `HOME` and `XDG_RUNTIME_DIR` under that scratch folder,
+  and `DBUS_SESSION_BUS_ADDRESS` unset.
+  The repository and the home folder are never mounted into a container.
+  A tar stream of the clone is copied into a named Podman volume with `podman cp` or stdin,
+  and no host path is bind-mounted.
 - Artifact checksums:
-  no release artifact was downloaded.
-  Source files used for pinning:
+  the source pin uses the checksums recorded in the targeted source evidence section:
   `Cargo.toml` SHA-256
   `037cc249dd9f396154a944e39cce012dea193149bd0ed9e853525a6fa6e5e502`,
   `Cargo.lock` SHA-256
@@ -1969,55 +2098,154 @@ so that running it is a separate approved step.
   `96a3c27c1e11015ced41dba140033089305ed98d37cedb6acc5cb93a1455efb6`,
   `src/perform.rs` SHA-256
   `3874356974d7f049a7033b12c8b39c104e7704d6c3563eea67dddd69a7cbb2a6`,
-  `vte-0.15.0.crate` SHA-256
+  and the production dependency `vte` `0.15.0` crates.io tarball SHA-256
   `a5924018406ce0063cd67f8e008104968b74b563ee1b85dde3ed1f7cb87d3dbd`.
-- Top-level commands that would be proposed:
-  a resource-bounded container from a pinned base image,
-  mounting the clone read-only and a private write scratch volume,
-  running the CI-equivalent test commands after an inspected dependency-fetch phase:
-  `cargo fetch --locked` with network enabled in a separate phase,
-  then with network disabled:
-  `cargo nextest run --all-targets --locked --release`,
-  `cargo test --doc --locked --release`,
-  `cargo clippy --all-targets --locked --release -- -Dwarnings`,
-  `cargo fmt --check`,
-  `cargo deny check`,
-  `cargo doc --no-deps --locked`,
-  and `cargo check --lib --all-features --locked` on Rust 1.85.0.
-  Exact proposed container form for the test step:
-  `podman run --rm --memory=2g --cpus=2 --pids-limit=256 --blkio-weight 10
-  --network=none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=256m
-  -v <clone>:/src:ro -v <scratch-target>:/target:rw -w /src
-  <pinned-rust-image-and-digest>
-  cargo nextest run --all-targets --locked --release`.
-  The image digest and the Windows guest image under `mvm` were not resolved because no execution ran.
-  A consumer-boundary test in `package/async-prompt/cli`
-  fed from a `portable-pty` session would be a separate manifest,
-  because that package is not present on `main`.
-- Statically discovered commands reachable from the candidate tree:
-  - normal Rust build commands `cargo`,
-    `rustc` and the linker;
-  - `cargo nextest`,
+  The clone command uses `--depth 1 --branch v0.18.1`.
+- Linux container and image:
+  the validation image is derived from
+  `docker.io/cachyos/cachyos-v4@sha256:11c1cfc3b11f0b9594f4931d3bde8724411e07dc53648012273e9759d36579bb`
+  (local image ID `b2b292399d5966c3b10963b5bee68dd6e2d9e2a384695a4c70960b80b61d2bdc`);
+  the image ID actually produced by the build is recorded with the validation evidence.
+  The derived validation image adds only build,
+  test and shell tools:
+  Rust stable and Rust 1.85.0 through rustup with clippy and rustfmt,
+  `cargo-nextest`,
+  `cargo-deny`,
+  a C linker for Rust targets,
+  `bash`,
+  `zsh`,
+  `fish`,
+  `pwsh` 7.7.1 Linux,
+  `tmux` and `python3`.
+  No package is installed on the host.
+  Package and tool versions are recorded with the validation evidence.
+- Linux container policy:
+  every candidate container runs with `podman run --rm`,
+  `--cpus=2`,
+  `--memory=2g`,
+  `--pids-limit=256`,
+  `--blkio-weight=10`,
+  a disposable `HOME`,
+  `XDG_RUNTIME_DIR` and `TMPDIR` under `/work`,
+  `DBUS_SESSION_BUS_ADDRESS` unset,
+  no ambient credentials,
+  no real home or repository mount,
+  and `--network=none` after the separately inspected dependency-fetch phase.
+  The dependency-fetch phase runs containers with network enabled for
+  `cargo fetch --locked` from crates.io and `cargo deny fetch db` from the RustSec
+  advisory database at `https://github.com/rustsec/advisory-db`,
+  writes the Cargo registry cache and advisory database into the named validation volume,
+  and runs no candidate code.
+  Podman has no network named `user`;
+  a first image-inspect probe was refused before any network call,
+  and the fetch containers use Podman's default network instead.
+  The source copy is made read-only in the volume before any test runs.
+  Long host commands run in `systemd-run --user --scope --slice=agent-work.slice` with `--expand-environment=no`,
+  `CPUQuota=200%`,
+  `MemoryMax=4G`,
+  `TasksMax=2048` and `IOWeight=1`;
+  container ceilings are the 2 GiB memory,
+  2 CPU and 256 process limits above.
+  The wall-clock ceiling belongs to the command or process boundary and to the per-case deadlines in the harness.
+  All logs and captures a reader needs are copied into the run scratch folder.
+- Exact top-level Linux commands:
+  - clone:
+    `HOME=<scratch>/git-home XDG_RUNTIME_DIR=<scratch>/git-run env -u DBUS_SESSION_BUS_ADDRESS git clone --depth 1 --branch v0.18.1 https://github.com/doy/vt100-rust.git <scratch>/vt100-rust-at-v0.18.1`
+  - copy the clone into the named Podman validation volume and verify the recorded checksums inside it;
+  - dependency and advisory-database fetch with network:
+    `podman run --rm --cpus=2 --memory=2g --pids-limit=256 --blkio-weight=10 -v vt100-validation-work:/work -w /work/src <validation-image> cargo fetch --locked`
+    and `cargo deny fetch db`;
+  - default CI-equivalent commands with `--network=none` in the same volume:
+    `cargo nextest run --all-targets --locked`,
+    `cargo nextest run --all-targets --no-default-features --locked`,
+    `cargo test --doc --locked`,
+    `cargo test --doc --no-default-features --locked`,
+    `cargo clippy --all-targets --locked -- -Dwarnings`,
+    `cargo fmt --check`,
+    `cargo deny check`,
+    `RUSTDOCFLAGS=-Dwarnings cargo doc --no-deps --locked`,
+    and the MSRV check `cargo +1.85.0 check --lib --all-features --locked`;
+  - relevant non-default suites:
+    the ignored upstream tests through `cargo nextest run --all-targets --locked --run-ignored all`;
+    the example and fixture generators are inspected and run only where a command is named in the validation record;
+  - consumer boundary:
+    a small Rust test crate in the validation volume depends on `vt100` by path,
+    reads the raw byte captures saved from the shell pseudo-terminals,
+    creates `vt100::Parser` with the recorded rows and columns,
+    feeds each capture with `Parser::process`,
+    and prints every visible row and the cursor position;
+    a harness inside the container starts bash,
+    zsh,
+    fish and `pwsh` 7.7.1 Linux in tmux panes under throwaway `HOME` and configuration folders at `80x24`,
+    `60x12`,
+    `40x12`,
+    `80x8` and `30x24`,
+    drives the cases named in the validation record,
+    saves the raw bytes with `tmux pipe-pane`,
+    saves the matching `tmux capture-pane` rows and cursor,
+    and includes a reserved-row paint using `ESC 7`,
+    `CSI A`,
+    text and `ESC 8` written to the same pseudo-terminal;
+    the Rust test output and the tmux captures are compared row by row and for the cursor.
+- Windows guest:
+  one local libvirt guest named `vt100-val-screen-2026-12-20-1`,
+  created by
+  `./node_modules/.bin/launcher exec -- mvm --backend libvirt create --image windows --vcpus 4 --memory 8 vt100-val-screen-2026-12-20-1`
+  from `~/Monochromatic`,
+  used only for this run,
+  and destroyed by name with
+  `./node_modules/.bin/launcher exec -- mvm --backend libvirt destroy vt100-val-screen-2026-12-20-1`,
+  then checked absent with `./node_modules/.bin/launcher exec -- mvm --backend libvirt list`.
+  The guest receives the `vt100` source at the pinned revision and downloads from their official release hosts:
+  Rust through rustup for `x86_64-pc-windows-gnu`,
+  a WinLibs MinGW-w64 zip for the GNU linker,
+  PowerShell 7.7.1,
+  Python 3.13.11,
+  and the PyPI wheels `pywinpty`,
+  `pyte` and `wcwidth` for the pseudo-console driver,
+  plus `cargo-nextest` for the Windows CI command where its Windows zip downloads.
+  runs the Windows upstream test commands
+  (`cargo test --locked` and the Windows target checks inspected from CI),
+  runs a consumer harness that drives `pwsh.exe` in a pseudo console,
+  saves the raw bytes that `pwsh` wrote,
+  and feeds them to the candidate test binary.
+  No host credentials or home folder are mounted in the guest;
+  files move through `mvm push` and `mvm pull`,
+  and the guest uses its user-mode network only to download the named tools.
+- Statically discovered lifecycle,
+  generated,
+  subprocess,
+  plugin,
+  native,
+  Wasm and shell commands reachable from the candidate tree and validation harness:
+  - `cargo`,
+    `rustc`,
+    the linker,
+    `cargo nextest`,
     `cargo test`,
     `cargo clippy`,
     `cargo fmt`,
     `cargo deny`,
-    `cargo doc` and `cargo check` from the CI workflow;
-  - `.github/workflows/tests.yaml:38-56` uses GitHub Actions
-    `actions/checkout`,
-    `dtolnay/rust-toolchain`,
-    `taiki-e/install-action` and `actions/cache`
-    with cache paths `~/.cargo/registry`,
-    `~/.cargo/git` and `target`;
-    the `linux-musl` matrix installs `clang-18` and sets `TARGET_CC` and `TARGET_AR`;
-  - no `build.rs` exists in `vt100` or `vte`,
-    and the unpacked `itoa`,
+    `cargo doc` and `cargo check`;
+  - the production dependency graph in `Cargo.toml` and `Cargo.lock`:
+    `itoa`,
     `unicode-width`,
-    `arrayvec` and `memchr` manifests declare `build = false`;
-  - tests read `tests/data/fixtures/{name}/{i}.typescript` and `.json`
-    (`tests/helpers/fixtures.rs:277-292`),
-    `tests/data/crawl` frames (`tests/window_contents.rs:564,838`),
-    and `tests/data/weechat.typescript` (`tests/split-escapes.rs:5-10`);
+    `vte`,
+    `arrayvec` and `memchr` on default features,
+    plus optional `embedded-io`;
+  - the dev-dependency graph built for tests:
+    `nix`,
+    `quickcheck`,
+    `rand`,
+    `serde`,
+    `serde_json` and `terminal_size`,
+    with their Cargo.lock transitive crates;
+  - no `build.rs` in `vt100` or `vte`;
+    build scripts of dev-dependency transitive crates are fetched by Cargo,
+    inspected in the registry cache before compilation,
+    and run only inside the resource-bounded container or guest;
+  - tests read `tests/data/fixtures/**`,
+    `tests/data/crawl` and `tests/data/weechat.typescript`;
     tests spawn no subprocess and use no network;
   - examples `process*.rs` read crawl frames and write stdout;
     `examples/generate_fixture.rs` removes and recreates `tests/data/fixtures/{name}`
@@ -2027,22 +2255,26 @@ so that running it is a separate approved step.
     opens a file argument,
     writes `compare.log` and sends escape sequences to stdout,
     and is Unix-only;
-  - `bin/regen-fixtures` runs `cargo run --example generate_fixture` for each `.in`;
-    `bin/regen-fuzz` runs `cargo run --example generate_fuzz` for each `.in`;
-  - `bin/fuzz` reads `/proc/cpuinfo`,
-    runs `cargo afl build --release`,
-    creates `fuzz/out`,
-    and opens `tmux` windows running `cargo afl fuzz`;
-  - `bin/perf` deletes `target/release/examples/*` and `perf.*`,
-    appends `[profile.release] debug = true` to `Cargo.toml` if absent,
-    runs `cargo build --release --example`,
-    and runs `perf record`,
-    `perf script`,
-    `perl` with paths under `~/coding/src/FlameGraph`,
-    and `firefox`;
-  - `fuzz/Cargo.toml` uses the `afl` crate and a path dependency on `vt100`;
-  - no library or test source calls `std::process` or a network client
-    (search over `src` and `tests`).
+  - `bin/regen-fixtures`,
+    `bin/regen-fuzz`,
+    `bin/fuzz` and `bin/perf` are repository shell scripts that are not run unless the validation record names them;
+    `bin/fuzz` would use `tmux`,
+    `cargo afl` and `perf`-style fuzzing,
+    and `bin/perf` modifies `Cargo.toml`,
+    writes `perf.*` and calls `perf`,
+    `perl`,
+    `~/coding/src/FlameGraph` and `firefox`;
+  - the consumer harness runs `bash`,
+    `zsh`,
+    `fish`,
+    `pwsh`,
+    `tmux`,
+    `python3`,
+    `cargo` and the compiled Rust consumer test;
+  - the Windows guest runs `mvm` push/exec/pull,
+    `cargo`,
+    `rustc`,
+    `pwsh.exe` and the Python or PowerShell pseudo-console driver.
 - Files inspected to establish the tree:
   `Cargo.toml`,
   `Cargo.lock`,
@@ -2062,90 +2294,818 @@ so that running it is a separate approved step.
   `fuzz/Cargo.lock`,
   `fuzz/src/main.rs`,
   `bin/*`,
-  and the unpacked `vte` `0.15.0` `Cargo.toml`,
-  `src/lib.rs`,
-  licence files and file list.
+  the unpacked `vte` `0.15.0` manifest,
+  source and licence files,
+  and the linked manifests of the other two candidate evidence files.
 - Expected reads,
   writes,
   subprocesses,
-  network and outputs:
+  network endpoints and outputs:
   - reads:
-    the clone source and manifests;
-    test fixture inputs and expected JSON;
-    crawl frames and the weechat typescript;
-    registry crates during dependency fetch;
+    the copied source tree,
+    test fixtures and captured inputs,
+    Cargo registry crates and the installed toolchains,
+    the shell raw captures and tmux screen captures;
   - writes:
-    a test container writes only the build target volume and private temporary directories;
-    tests do not write the clone;
-    the generator and fuzz examples write under the clone if run;
-    `bin/perf` modifies `Cargo.toml` and writes `perf.*` and `perf.svg` if run;
-    `examples/unix/real_terminal_compare.rs` writes `compare.log` in the working directory if run;
+    the Podman validation volume for source,
+    Cargo cache,
+    Cargo target and harness files,
+    the scratch folder for logs,
+    raw bytes,
+    captures and measurements,
+    the disposable home and temp folders inside the container and guest,
+    and the Windows guest disk through its tools;
   - subprocesses:
-    compiler and linker;
-    cargo and nextest processes;
-    no shell or subprocess from `vt100` or its tests;
-    `bin/fuzz` uses `tmux` and `cargo afl`,
-    and `bin/perf` uses `perf`,
-    `perl` and `firefox` only if those scripts are run;
+    compiler,
+    linker,
+    cargo and nextest,
+    the validation image build and package installation tools,
+    `podman`,
+    `tmux`,
+    the four shell programs,
+    the Python harness and the compiled Rust consumer test,
+    and the Windows guest agent and tools;
   - network endpoints:
-    crates.io during dependency fetch;
-    no network in tests or library;
+    crates.io and its index and static download hosts during `cargo fetch --locked`
+    and the guest builds,
+    `https://github.com/rustsec/advisory-db` during `cargo deny fetch db`,
+    package repositories during validation image build,
+    Microsoft and Rust release hosts for the guest tools and Linux `pwsh` archive,
+    `static.rust-lang.org`,
+    `github.com` release assets,
+    `python.org`,
+    `pypi.org` and `files.pythonhosted.org` for the guest tools,
+    and no network from any container running candidate code or tests;
   - outputs:
-    test process exit status and logs,
-    compiled artifacts,
-    test temporary files.
-- Container or VM image and digest:
-  none used in this evaluation.
-  A future Linux validation needs a digest-pinned Rust image with nextest,
-  clippy and rustfmt;
-  a Windows validation needs a digest-pinned Windows guest image under `mvm`.
-  Neither digest was resolved in this report.
-- Resource ceilings:
-  2 GiB memory,
-  2 CPUs,
-  256 processes,
-  private scratch write volume,
-  read-only source mount,
-  no network after dependency fetch,
-  and a wall-clock deadline owned by the process or container boundary.
-  These are the skill defaults and were not measured from a run;
-  the Windows VM ceiling is not sized here.
-- Credential,
-  environment,
-  home and mount policy:
-  no ambient credentials,
-  no real home-directory mount,
-  disposable `HOME`,
-  `XDG_RUNTIME_DIR` and `TMPDIR` under the scratch folder,
-  `DBUS_SESSION_BUS_ADDRESS` unset,
-  read-only source mount,
-  private scratch write volume,
-  network disabled after dependency fetch.
+    build and test logs,
+    exit statuses,
+    raw byte captures,
+    tmux captures,
+    vt100 rows and cursor,
+    row comparisons,
+    guest logs,
+    and destroyed guest verification.
 - Success,
   failure,
   cleanup and stop conditions:
-  success requires the build to complete and the default CI-equivalent tests,
-  doc tests,
-  lint,
-  fmt,
-  deny,
-  docs and MSRV checks to pass with the expected test names;
-  a consumer-boundary validation would additionally feed a shell session's output through `portable-pty`
-  and assert rows,
-  cursor and scrollback,
-  including the sequences in H3;
-  failure stops the run and keeps the complete output once under its own log path outside the repository;
-  any undeclared command,
+  success means every declared container and guest command exits as recorded,
+  expected suite and test names appear,
+  the consumer boundary runs every named case and reports each differing row,
+  and the per-case comparison results are saved;
+  failure means a nonzero exit,
+  a missing expected test,
+  a crash,
+  an unexpected output or screen difference not reported,
+  an undeclared command,
   write,
-  network endpoint or native boundary stops execution,
-  updates this manifest and re-inspects before continuing;
-  cleanup removes the container and disposable home and scratch;
-  a deadline stops the run and records the partial output.
+  network endpoint or native boundary,
+  or a ceiling hit.
+  On failure,
+  stop,
+  keep the complete output once under its own name,
+  and amend this manifest before continuing.
+  Cleanup removes the named Podman validation volume and every container by its own name,
+  stops every process this run started,
+  and destroys the Windows guest by the name above and confirms it gone with `list`.
+  The Podman validation image is removed by its image ID after the run,
+  and no deletion uses a variable.
 - Deviations from default isolation:
-  none yet because no command ran;
-  a dependency-fetch phase with network enabled is the planned deviation from the
-  skill's network-disabled default and needs its own inspected step;
-  container base images are not digest-pinned in this report and must be pinned by the execution step.
+  the dependency-fetch and image-build phases have network enabled,
+  `cargo deny fetch db` fetched the advisory database,
+  and the named Windows guest has user-mode network for tool downloads;
+  candidate containers run with network disabled after fetch.
+  The container ceiling is the skill default 2 GiB,
+  2 CPUs and 256 processes;
+  no higher ceiling was needed and none was measured.
+  No external `timeout` wraps routine verification;
+  per-case deadlines live inside the harness and the command boundary.
+- Deviations recorded during execution:
+  Podman has no network named `user`;
+  the fetch phases used Podman's default network,
+  and every candidate test container used `--network=none`.
+  The Windows guest ran Rust `stable` 1.100.1 for `x86_64-pc-windows-gnu`
+  with the WinLibs MinGW-w64 16.2.0 toolchain because MSVC Build Tools were absent;
+  `cargo-nextest` for Windows needed the Microsoft Visual C++ 2015 to 2022
+  x64 redistributable before its binary would start,
+  and that was installed first.
+  Python 3.13.11 was installed as the official embeddable zip plus `get-pip.py`,
+  because the full installer's MSI package cache was inaccessible to the guest agent's SYSTEM account.
+  The first Windows guest instance crashed during setup
+  (`reason=crashed` in its libvirt log,
+  after heavy concurrent downloads);
+  it was destroyed by name and a fresh guest under the same name was created.
+  That instance also crashed during the no-default nextest suite,
+  so a disk clone named `vt100-val-screen-2026-12-20-2` was created from it,
+  the crashed guest was destroyed by name,
+  and the clone completed the remaining Windows checks.
+  Both guests were destroyed by name and `mvm --backend libvirt list` showed no `vt100` guest before this run ended.
+- Status:
+  executed;
+  all results,
+  including the Linux and Windows consumer boundaries,
+  are recorded in section `Finalist validation for vt100`.
+
+## Finalist validation for vt100
+
+This section is the finalist validation evidence for `vt100` `0.18.1`.
+The skill's `Finalist validation` and `External execution gate` govern it.
+It records what was run and seen,
+and it recommends and scores nothing.
+Only the project declares work complete (rule `SGO`).
+
+### Evidence record: Linux x86-64 container environment and image
+
+- Candidate and version:
+  `vt100` `0.18.1`,
+  tag `v0.18.1`,
+  commit `fb0f54ec7222f4805f33cd3ca530229e0a0fe6ad`,
+  fresh shallow clone of `https://github.com/doy/vt100-rust` in the run scratch folder at `vt100-rust-at-v0.18.1`,
+  made with plain `git` under a disposable `HOME` and `XDG_RUNTIME_DIR`
+  and with `DBUS_SESSION_BUS_ADDRESS` unset.
+  The clone's `Cargo.toml`,
+  `Cargo.lock`,
+  `LICENSE`,
+  `CHANGELOG.md`,
+  `src/screen.rs`,
+  `src/grid.rs` and `src/perform.rs`
+  hashed to the same SHA-256 values recorded in the targeted source evidence section,
+  and the clone HEAD was exactly `fb0f54ec7222f4805f33cd3ca530229e0a0fe6ad`.
+- Claim and decision relevance:
+  the validation environment must be disposable,
+  resource bounded,
+  secret free and free of this repository and the home folder.
+- Gate and status:
+  external execution gate;
+  pass,
+  after the manifest amendment recorded in section `Finalist validation execution manifest for vt100`.
+- Linux container image and digest:
+  base image `docker.io/cachyos/cachyos-v4` at digest
+  `sha256:11c1cfc3b11f0b9594f4931d3bde8724411e07dc53648012273e9759d36579bb`,
+  local image ID `b2b292399d5966c3b10963b5bee68dd6e2d9e2a384695a4c70960b80b61d2bdc`.
+  Derived validation image `localhost/vt100-validation:2026-12-20`,
+  image ID `b51eb0ee93fe6b3db78526fade3e1877a72d24cb5f9c147adb4e25d7357adfe7`,
+  built from a scratch `Containerfile` that adds `base-devel`,
+  `git`,
+  `curl`,
+  `ca-certificates`,
+  `rustup`,
+  `cargo-nextest`,
+  `cargo-deny`,
+  `tmux`,
+  `zsh`,
+  `fish`,
+  `clang`,
+  `musl`,
+  `lld`,
+  `icu`,
+  `openssl` and `python` with `pacman`,
+  installs Rust `stable` (`rustc 1.100.1`,
+  commit `20ddd0171`),
+  the `clippy` and `rustfmt` components,
+  the Rust `1.85.0` toolchain and the `x86_64-unknown-linux-musl` target through `rustup`,
+  and installs PowerShell `7.7.1` from Microsoft's Linux release archive after
+  checking its SHA-256 `a65a8c81e51dbc4d4f492c737b0a0c635444107748bfb470b04819932dde79eb`.
+  Versions printed inside the running validation container:
+  `cargo 1.100.1 (3acc79c0c 2026-11-05)`,
+  `rustc 1.100.1 (20ddd0171 2026-11-25)`,
+  `cargo 1.85.0 (d73d2caf9 2024-12-31)`,
+  `cargo-nextest 0.9.151`,
+  `cargo-deny 0.22.3`,
+  `tmux 3.8a`,
+  `zsh 5.9.3`,
+  `fish 4.9.3`,
+  `GNU bash 5.3.20`,
+  `PowerShell 7.7.1`,
+  `Python 3.14.10`,
+  `cc (GCC) 16.2.1`,
+  `clang version 23.1.7`.
+- Boundaries and mounts:
+  every candidate container ran with `podman run --rm --cpus=2 --memory=2g --pids-limit=256 --blkio-weight=10`,
+  a named Podman volume `vt100-validation-work` mounted at `/work`,
+  a disposable `HOME=/work/home`,
+  `TMPDIR=/work/tmp`,
+  `XDG_RUNTIME_DIR=/work/run`,
+  `CARGO_HOME=/work/cargo`,
+  `CARGO_TARGET_DIR=/work/target`,
+  `DBUS_SESSION_BUS_ADDRESS` unset,
+  and `--network=none` for every test,
+  lint,
+  doc and consumer run.
+  No host directory was mounted:
+  the clone was streamed into `/work/src` with `tar` through `podman run -i`,
+  and `/work/src` was made read-only with `chmod -R a-w` before any test ran.
+  The only networked containers were the separate dependency and advisory fetch phases,
+  recorded in the next record.
+  Every host command ran in `systemd-run --user --scope --slice=agent-work.slice --expand-environment=no`
+  with `CPUQuota=200%`,
+  `MemoryMax=4G`,
+  `TasksMax=2048`,
+  `IOWeight=1` and `RuntimeMaxSec=900`,
+  except the short scratch container copies.
+- Command,
+  working directory,
+  exit status and elapsed time:
+  the environment probe
+  `podman run --rm --cpus=1 --memory=1g --pids-limit=64 --network=none localhost/vt100-validation:2026-12-20 bash -lc ...`
+  printed the versions above and exited 0.
+- Score fields:
+  not applicable;
+  this record scores nothing.
+- Outcome:
+  pass;
+  a pinned,
+  bounded,
+  network-isolated Linux x86-64 validation environment was built
+  and the candidate source matched the pinned revision.
+
+### Evidence record: Linux dependency fetch and default CI-equivalent path
+
+- Candidate and version:
+  `vt100` `0.18.1`,
+  commit `fb0f54ec7222f4805f33cd3ca530229e0a0fe6ad`.
+- Claim and decision relevance:
+  the complete default CI path from `.github/workflows/tests.yaml`
+  must run on Linux x86-64 for the consumer's platform,
+  and its `cargo deny check` result must be diagnosed.
+- Gate and status:
+  finalist validation;
+  default CI-equivalent suites pass except `cargo deny check`,
+  whose failure is diagnosed as being outside the production and consumer surface.
+- Commands,
+  boundaries,
+  exit status and elapsed time:
+  - dependency fetch,
+    with network enabled:
+    `podman run --rm --cpus=2 --memory=2g --pids-limit=256 --blkio-weight=10 -v vt100-validation-work:/work -w /work/src localhost/vt100-validation:2026-12-20 bash -c 'cargo fetch --locked'`,
+    exit 0,
+    log `linux-dependency-fetch.log`;
+    it downloaded the crates in the checked-in `Cargo.lock`,
+    including `vte 0.15.0`,
+    `unicode-width 0.2.2`,
+    the dev dependencies and their transitive crates.
+  - default tests,
+    `--network=none`,
+    from `/work/src`:
+    `cargo nextest run --all-targets --locked`,
+    exit 0,
+    container wall 30 s,
+    test summary `Summary [ 17.207s] 161 tests run: 161 passed, 5 skipped`,
+    log `linux-nextest-default.log`.
+    The suite and names include `vt100::csi absolute_movement`,
+    `relative_movement`,
+    `ed`,
+    `el`,
+    `scroll`,
+    `vt100::escape decsc`,
+    `decsc_resize`,
+    `vt100::text wide`,
+    `combining`,
+    `wrap`,
+    `vt100::emoji_width vs16_emoji_occupies_two_columns`,
+    `vt100::quickcheck qc_resizes_short`,
+    `qc_structured_short`,
+    `qc_random_short`,
+    and `vt100::window_contents formatted_basic_scrollback`.
+  - no-default-features tests:
+    `cargo nextest run --all-targets --no-default-features --locked`,
+    exit 0,
+    container wall 27.71 s,
+    `Summary [ 19.511s] 157 tests run: 157 passed, 5 skipped`,
+    log `linux-nextest-no-default.log`.
+  - doc tests:
+    `cargo test --doc --locked`,
+    exit 0,
+    `2 passed`,
+    and `cargo test --doc --no-default-features --locked`,
+    exit 0,
+    `2 passed`,
+    logs `linux-doctest-default.log` and `linux-doctest-no-default.log`.
+  - lint job,
+    from `/work/src`:
+    `cargo clippy --all-targets --locked -- -Dwarnings`,
+    exit 0,
+    7.31 s,
+    log `linux-clippy.log`;
+    `cargo fmt --check`,
+    exit 0,
+    1.21 s,
+    log `linux-fmt.log`.
+  - doc job:
+    `RUSTDOCFLAGS=-D warnings cargo doc --no-deps --locked`,
+    exit 0,
+    1.34 s,
+    log `linux-doc.log`.
+  - MSRV job:
+    `cargo +1.85.0 check --lib --all-features --locked`,
+    exit 0,
+    2.03 s,
+    log `linux-msrv.log`.
+  - license and advisory job:
+    the first `cargo deny check` failed to fetch the advisory database because the container had no network,
+    log `linux-cargo-deny-check.log`;
+    the database was fetched in a separate networked container with `cargo deny fetch db`,
+    exit 0,
+    log `linux-cargo-deny-fetch.log`;
+    then `cargo deny --offline check` from `/work/src` exited 1,
+    log `linux-cargo-deny-check-offline-run.log`.
+    Its banners were `advisories FAILED, bans ok, licenses ok, sources ok`.
+    The advisories were `RUSTSEC-2026-0649`,
+    `RUSTSEC-2026-0650` and `RUSTSEC-2026-0659` on `serde_json 1.0.154`,
+    plus yanked detections on `serde 1.0.229`,
+    `serde_core 1.0.229` and `serde_derive 1.0.229`.
+- Diagnosis of the `cargo deny` failure:
+  every error is in the dev-dependency graph.
+  `cargo tree --locked --edges normal`,
+  log `linux-dependency-trees.log`,
+  shows the production tree is only `vt100`,
+  `itoa 1.0.18`,
+  `unicode-width 0.2.2`,
+  `vte 0.15.0`,
+  `arrayvec 0.7.8` and `memchr 2.8.3`.
+  A consumer crate depending on `vt100` by path resolved exactly those six entries,
+  with no `serde` or `serde_json` in its lock file.
+  `src` contains no `serde` or `serde_json` reference:
+  `serde_json` is used only by `tests/helpers/fixtures.rs:93` and
+  `examples/generate_fixture.rs:37` to read and write local fixture JSON.
+  The advisories are therefore outside the production tree,
+  the library parser and the consumer boundary.
+  The lock file is the upstream tag's checked-in `Cargo.lock`;
+  no lockfile was edited.
+  The same `cargo deny check` on current advisories would fail in upstream CI at this tag;
+  that failure is recorded rather than hidden.
+- Score fields:
+  not applicable.
+- Outcome:
+  all default test,
+  doc,
+  lint,
+  format,
+  documentation and MSRV suites pass;
+  `cargo deny check` fails only on the dev-dependency test-fixture graph,
+  which is proven outside the production and consumer surface.
+
+### Evidence record: non-default Linux suites and omitted suites
+
+- Claim and decision relevance:
+  the skill asks for every non-default suite relevant to claimed behavior or repo risk,
+  and for every omitted suite a command,
+  purpose and why it cannot touch the use.
+- Gate and status:
+  finalist validation;
+  relevant non-default suites run and pass;
+  omitted suites recorded with reasons outside the consumed surface.
+- Commands run,
+  exit status and elapsed time:
+  - Linux musl target,
+    with `TARGET_CC=clang` and `TARGET_AR=llvm-ar` in the same bounded `--network=none` container:
+    `cargo nextest run --all-targets --locked --target x86_64-unknown-linux-musl`,
+    exit 0,
+    `161 tests run: 161 passed, 5 skipped`,
+    log `linux-nextest-musl-default.log`;
+    `cargo nextest run --all-targets --no-default-features --locked --target x86_64-unknown-linux-musl`,
+    exit 0,
+    `157 tests run: 157 passed, 5 skipped`,
+    log `linux-nextest-musl-no-default.log`;
+    `cargo test --doc --locked --target x86_64-unknown-linux-musl`,
+    exit 0,
+    `2 passed`,
+    log `linux-doctest-musl-default.log`;
+    `cargo test --doc --no-default-features --locked --target x86_64-unknown-linux-musl`,
+    exit 0,
+    `2 passed`,
+    log `linux-doctest-musl-no-default.log`.
+    Upstream CI installs `clang-18` and `llvm-ar-18`;
+    this run used `clang 23.1.7` and `llvm-ar` from LLVM 23.
+  - ignored upstream fixture tests,
+    run with
+    `cargo nextest run --all-targets --locked --run-ignored only -E "test(split_escapes_weechat_full) or test(diff_crawl_full)"`,
+    exit 0,
+    `2 tests run: 2 passed, 164 skipped`,
+    `diff_crawl_full` 18.689 s and `split_escapes_weechat_full` 26.589 s,
+    log `linux-ignored-full-fixtures.log`.
+- Suites omitted,
+  with command,
+  purpose and why they cannot touch the use:
+  - long QuickCheck ignored tests:
+    commands
+    `cargo nextest run --all-targets --locked --run-ignored only -E "test(qc_resizes_long) or test(qc_structured_long) or test(qc_random_long)"`,
+    or the same tests directly.
+    Purpose:
+    randomized round-trip checks at 1,000,000 resize sessions and structured inputs and 10,000,000 random byte inputs.
+    Why they cannot touch the use:
+    the short counterparts `qc_resizes_short`,
+    `qc_structured_short` and `qc_random_short` already passed with their upstream defaults;
+    the long variants execute the same `helpers::contents_formatted_*`
+    self-consistency properties over the same generators with larger counts,
+    reach no shell,
+    no pseudo-terminal and no consumer row or cursor read path,
+    and their expected values are generated by `vt100`'s own formatted state,
+    not an independent terminal oracle.
+  - AFL fuzz harness:
+    command `bin/fuzz` (runs `cargo afl build --release` in `fuzz/` and `tmux` windows of `cargo afl fuzz`,
+    or `cargo afl build --release` and `cargo afl fuzz -i in -o out -t 30000 ...` in `fuzz/`).
+    Purpose:
+    AFL fuzzing of the parser through `fuzz/src/main.rs`'s `check_full`,
+    `check_diff_empty`,
+    `check_diff` and `check_rows` round trips.
+    Why it cannot touch the use:
+    its oracle is the crate's own serialized-state round trip,
+    not an independent terminal screen,
+    and it generates no row or cursor expectation the tests consume;
+    the crate's locked dependency fetch does not include the `fuzz/` manifest's
+    `afl = "*"` and the image has no AFL instrumenter,
+    so running it would need a separate uninspected toolchain fetch.
+  - fixture and fuzz seed regeneration:
+    commands `bin/regen-fixtures` and `bin/regen-fuzz`
+    (loop `cargo run --example generate_fixture` and
+    `cargo run --example generate_fuzz` over `tests/data/fixtures/*.in`).
+    Purpose:
+    regenerate checked-in fixture and fuzz seed files.
+    Why they cannot touch the use:
+    they rewrite test inputs and expected JSON using the crate's own generator;
+    they exercise no production code path
+    beyond the parser already run by the test suites and would change fixtures rather than validate them.
+  - live-terminal comparison example:
+    command `cargo run --example real_terminal_compare -- <file>` under a pseudo-terminal.
+    Purpose:
+    compare the parser against a live terminal through `nix` termios calls.
+    Why it cannot touch the use:
+    it is an interactive diagnostic example
+    that was not part of the CI default path,
+    needs a live tty and has no assertion output used by the consumer;
+    the consumer boundary below exercises the same parser against tmux and `pwsh` captures.
+  - profiling helper:
+    command `bin/perf <example>`.
+    Purpose:
+    build a release example with debug symbols and run `perf record`,
+    FlameGraph `perl` scripts and `firefox`.
+    Why it cannot touch the use:
+    it measures runtime profiles and writes `perf.*` and `perf.svg` plus modifies `Cargo.toml`;
+    it tests no screen or cursor correctness and would need `perf`,
+    FlameGraph and Firefox absent from the container.
+    It was not run.
+  - macOS and Windows CI matrix jobs:
+    commands `cargo nextest run --all-targets --locked` and the no-default variant on
+    `macos-latest` and `windows-latest`,
+    plus `cargo test --doc` on each.
+    Purpose:
+    upstream platform matrix.
+    Why macOS cannot touch the use:
+    the required platforms are Linux x86-64 and Windows x86-64;
+    `vt100` source has no OS-specific code and no macOS path is consumed by the tests of `package/async-prompt/cli`.
+    The Windows job was run in the Windows guest and is recorded below.
+- Score fields:
+  not applicable.
+- Outcome:
+  Linux musl target and ignored full fixture tests pass;
+  every omitted suite is recorded with a command,
+  its purpose and a reason outside the consumed surface.
+
+### Evidence record: Linux consumer boundary with bash, zsh, fish and pwsh
+
+- Candidate and version:
+  `vt100` `0.18.1`,
+  commit `fb0f54ec7222f4805f33cd3ca530229e0a0fe6ad`.
+- Claim and decision relevance:
+  the use is a Rust test feeding a real shell session's output bytes to the
+  terminal emulator and reading rows and the cursor.
+  This record exercises that boundary for bash,
+  zsh,
+  fish and PowerShell 7.7.1 on Linux inside the bounded container.
+- Gate and status:
+  finalist validation consumer boundary;
+  pass for rows and cursor in every case except two width-change rows,
+  both recorded below.
+- Harness and commands:
+  a Python harness in the container started each shell in its own
+  `tmux 3.8a` pane with a throwaway `HOME` and configuration directory,
+  attached `tmux pipe-pane` to save the raw bytes written to the pseudo-terminal,
+  drove keys with `tmux send-keys`,
+  and saved rows and cursor with `tmux capture-pane -p -N -t main` and
+  `tmux display-message -p -t main '#{cursor_x},#{cursor_y}'`.
+  Shell commands:
+  `python3 /work/harness/run_shell_cases.py bash`,
+  then `zsh`,
+  `fish`,
+  `pwsh`,
+  inside `podman run --rm --cpus=1 --memory=1g --pids-limit=256 --blkio-weight=10 --network=none`
+  with the same volume and no network;
+  logs `linux-cases-bash.log`,
+  `linux-cases-zsh.log`,
+  `linux-cases-fish-retry.log` (the first fish attempt failed on a quoting
+  defect in the harness's fish prompt and is kept as `linux-cases-fish.log`),
+  and `linux-cases-pwsh.log`.
+  The raw and capture files were kept under the `linux-cases/` naming by shell and case.
+  A small Rust consumer crate at `/work/consumer` depended on `vt100` by path and its test
+  `cargo test --offline -- --nocapture` in
+  `podman run --rm --cpus=2 --memory=2g --pids-limit=256 --blkio-weight=10 --network=none`
+  created `vt100::Parser::new(rows, cols, 0)`,
+  fed each saved raw byte stream with `Parser::process`,
+  called `Parser::set_size(24, 30)` at the saved split point for the resize case,
+  and compared every visible row,
+  trailing spaces trimmed,
+  and `Screen::cursor_position()` with the tmux capture.
+  Logs:
+  `linux-consumer-boundary.log` and `linux-consumer-boundary-full.log` (the full log with every compared row
+  and the debug record of pre-resize,
+  post-`set_size` and final screens);
+  the source is in the kept `consumer-for-linux` files and the run scratch consumers.
+- Cases and window sizes:
+  each shell ran seven cases:
+  `typing` at 80 by 24 typing `echo hello world`;
+  `wrapped-line` at 60 by 12 typing `echo ` plus 90 `x` characters;
+  `completion-listing` at 80 by 24 with files `alpha-1` to `alpha-8`,
+  typing `ls alpha-` and two `Tab` presses (with `Ctrl-Space` for pwsh);
+  `clear-screen` at 80 by 24 typing `echo before`,
+  Enter,
+  `abc`,
+  `Ctrl-L`;
+  `window-resize` at 80 by 24 typing `echo ` plus 50 `y` characters,
+  resizing to 30 by 24 and typing `!`;
+  `bottom-row` at 80 by 8 running `seq 1 20`,
+  Enter,
+  then typing `ok`;
+  `reserved-row` at 80 by 24 where a helper process wrote `ESC 7`,
+  `CSI 1 A`,
+  `\r`,
+  `RESERVED-ROW`,
+  `CSI K`,
+  `ESC 8` to the same pseudo-terminal after `echo hi` was typed,
+  which is the bash writer's save,
+  move-up,
+  paint,
+  clear and restore shape.
+- Observed rows and cursors:
+  all 28 cases ran.
+  The comparison printed `TOTAL differing_rows=2 differing_cursors=0`.
+  The two differing rows,
+  by shell,
+  case,
+  row counted from 1 and exact trimmed text:
+  - `bash`,
+    `window-resize`,
+    row 1:
+    tmux captured `"$ echo yyyyyyyyyyyyyyyyyyyyyyy"`,
+    `vt100` had `""`.
+  - `pwsh`,
+    `window-resize`,
+    row 1:
+    tmux captured `"PS> echo yyyyyyyyyyyyyyyyyyyyy"`,
+    `vt100` had `"    echo yyyyyyyyyyyyyyyyyyyyy"`.
+  Every other row in all 28 cases matched,
+    including `RESERVED-ROW` on row 1 for all four shells with the prompt on row 2,
+  completion listings on bash,
+    zsh,
+    fish and Linux pwsh,
+  bottom-row scrolling,
+    and wrapped lines at 60 columns.
+  The cursor matched in every case,
+    including bash after resize at `(2, 28)` and pwsh after resize at `(2, 0)`
+  (zero-based row and column).
+  The command line output naming the two differences is in `linux-consumer-boundary-full.log`.
+- Cause of the two differing rows:
+  both are the pre-resize width change and its interaction with reflow.
+  `vt100` `0.18.1` documents that a width change naively truncates or extends rows
+  instead of reflowing (`src/parser.rs:89-92`,
+  recorded in the targeted source evidence).
+  With `Parser::set_size(24, 30)` after 80 columns of typing,
+  `vt100` reported cursor `(1, 29)` and row 2 `"$ echo yyyyyyyyyyyyyyyyyyyyyyy"`
+  and row 1 blank for bash;
+  tmux 3.8a reflowed the 57-character line into two rows,
+  placing its first reflowed part on row 1 and shifting the shell's redraw.
+  For pwsh,
+  tmux reflowed the prompt line up to row 1,
+  and the shell's post-resize escape `CSI 1 ; 5 H` therefore repainted over tmux's row 1;
+  in `vt100` the same escape addressed the still-blank row 1,
+  producing four leading spaces on row 1.
+  The final cursor matched tmux because the shell finished with an absolute cursor move (`CSI 3 ; 1 H` for pwsh).
+  No other row or cursor differed.
+- Raw sequence scan of the consumer captures:
+  a read-only scan of all 28 `raw.bin` files for the byte sequences `ESC [ s`,
+  `ESC [ u`,
+  `ESC [ a` and `ESC [ e` found none,
+  log `linux-raw-sequence-scan.txt`.
+  `ESC 7` and `ESC 8` appeared only in the four `reserved-row` raw captures,
+  where the helper writer wrote them.
+  This corroborates
+  [`doc/audit/which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md`](which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md)
+  for the programs these cases drive.
+- Score fields:
+  not applicable.
+- Outcome:
+  the consumer boundary passes for rows and cursor except two rows on the width-change case,
+  both of which match the documented lack of width reflow;
+  every other row and every cursor matched.
+
+### Evidence record: Windows x86-64 guest build, tests and pwsh pseudo console
+
+- Candidate and version:
+  `vt100` `0.18.1`,
+  commit `fb0f54ec7222f4805f33cd3ca530229e0a0fe6ad`,
+  the same source tarball used for the Linux validation,
+  unpacked to `C:\vt100\src` in the guest.
+- Claim and decision relevance:
+  H1 and the multi-platform overlay require Windows x86-64 for the PowerShell tests;
+  the use calls for feeding a `pwsh` pseudo-console session's bytes to `vt100`
+  and comparing its rows and cursor.
+- Gate and status:
+  finalist validation consumer boundary on Windows x86-64;
+  suites and the pseudo-console boundary pass,
+  with the toolchain and guest-instability limits recorded.
+- Guest and tools:
+  created by
+  `./node_modules/.bin/launcher exec -- mvm --backend libvirt create --image windows vt100-val-screen-2026-12-20-1`
+  from `~/Monochromatic`,
+  with the default 4 vCPUs and 8 GiB of memory,
+  Windows Server 2025 Standard Evaluation (`NT 10.0.26100.0`),
+  as used by the planning record's Windows prototype.
+  Inside the guest:
+  Rust `1.100.1` (`20ddd0171`,
+  2025-11-25) for the GNU host `x86_64-pc-windows-gnu`,
+  installed with the official `rustup-init.exe`;
+  WinLibs MinGW-w64 `16.2.0` (`gcc` by Brecht Sanders,
+  r3) as linker and C toolchain;
+  `cargo-nextest 0.9.151` (`x86_64-pc-windows-msvc` Windows binary);
+  PowerShell `7.7.1` from the official Windows zip and `PSReadLine 2.4.5`;
+  Python `3.13.11` from the official embeddable zip with `get-pip.py` and pip `26.3.1`;
+  `pywinpty 3.1.2`,
+  `pyte 0.8.2`,
+  `wcwidth 0.9.6`.
+  SHA-256 checks checked inside the guest:
+  `rustup-init.exe` `0dc87b5146cae6cc2f7dd73ba0c44d5937cdbb50b3937d6a5bb3b9a8f303876b`;
+  `PowerShell-7.7.1-win-x64.zip` `8f4c3878c8da9a5a599c23294fd585ab3c4269a4ec140cf18b7904cdca132a48`;
+  `python-3.13.11-amd64.exe` `30d4654b3eac7ddfdf2682db4c8dcb490f3055f4f33c6906d6b828f680152101`;
+  `winlibs.zip` matched the release's published `.sha256` file,
+  both `1f04e482797dc5f71fe2875cf2b743bfb9f5fd1de0955fdd3118438c0432ba5f`;
+  `python-3.13.11-embed-amd64.zip` `1ec066fb61ba5e8c73e29e048cd07c26850f74585e3a116005135b31b8004890`;
+  `vc_redist.x64.exe` `cc0ff0eb1dc3f5188ae6300faef32bf5beeba4bdd6e8e445a9184072096b713b`.
+  The guest only had the GNU target available;
+  MSVC Build Tools were absent,
+  so the Windows build uses `x86_64-pc-windows-gnu`
+  with WinLibs rather than the MSVC toolchain of the upstream `windows-latest` CI job.
+- Guest instability and recovery:
+  the first guest named `vt100-val-screen-2026-12-20-1` was destroyed after its
+  libvirt log recorded `shutting down, reason=crashed` at 23:32:51 during the initial heavy concurrent tool downloads.
+  A fresh guest was created under the same name at 23:33:56 and installed the tools,
+  fetched dependencies and ran the default suites.
+  It crashed at 00:26:59 (`reason=crashed`) during the no-default nextest run.
+  A clone of its disk was created by
+  `./node_modules/.bin/launcher exec -- mvm --backend libvirt create --from vt100-val-screen-2026-12-20-1 vt100-val-screen-2026-12-20-2`
+  at 00:28:48,
+  the original guest was destroyed at 00:30:50,
+  and the clone finished the remaining Windows checks.
+  Both guests were named for this run and were destroyed by name;
+  `mvm --backend libvirt list` at 00:39 showed no `vt100` guest.
+- Windows build and test commands:
+  `cargo fetch --locked` in `C:\vt100\src`,
+  exit 0,
+  86.41 s.
+  The first `cargo nextest run --all-targets --locked` and no-default attempts
+  exited `-1073741515` before the Microsoft Visual C++ 2015 to 2022 x64
+  redistributable was installed (the nextest Windows binary needs `vcruntime140.dll`);
+  those failed attempts are kept in `windows-validation.log`,
+  `windows-out/nextest-default.err.log` and its no-default counterpart.
+  After installing the redistributable:
+  - `cargo nextest run --all-targets --locked` in `C:\vt100\src`,
+    exit 0,
+    compile 9 m 27 s,
+    test summary `Summary [ 311.193s] 161 tests run: 161 passed (2 slow), 5 skipped`,
+    log `windows-out/nextest-default.err.log`.
+    The run included `vt100::csi absolute_movement`,
+    `relative_movement`,
+    `ed`,
+    `el`,
+    `scroll`,
+    `vt100::escape decsc`,
+    `decsc_resize`,
+    `vt100::text wide`,
+    `combining`,
+    `wrap`,
+    `vt100::emoji_width vs16_emoji_occupies_two_columns`,
+    `vt100::quickcheck qc_resizes_short`,
+    `qc_structured_short`,
+    `qc_random_short` and `vt100::window_contents formatted_basic_scrollback`.
+  - `cargo test --doc --locked` and `cargo test --doc --no-default-features --locked` in `C:\vt100\src`,
+    both exit 0,
+    `2 passed; 0 failed`,
+    187.93 s and 15.54 s,
+    logs `windows-out/doctest-default.out.log` and `windows-out/doctest-no-default.out.log`.
+  - `cargo nextest run --all-targets --no-default-features --locked --test-threads 1`
+    on the cloned guest after the crash,
+    exit 0,
+    `Summary [ 61.655s] 157 tests run: 157 passed, 5 skipped`,
+    logs `windows-out/nextest-no-default-serial.err.log` and `windows-out/windows-final.log`.
+- Windows suites omitted,
+  with command,
+  purpose and why they cannot touch the use:
+  - upstream Windows lint,
+    format and deny jobs:
+    `cargo clippy --all-targets -- -Dwarnings`,
+    `cargo fmt --check`,
+    `cargo deny check` on Windows.
+    Purpose:
+    upstream CI runs these on `ubuntu-latest` only,
+    not on Windows;
+    they are not Windows platform suites,
+    and the Linux run recorded their results
+    and the dev-dependency advisory failure.
+    Why they cannot touch the use:
+    lint,
+    format and license policy do not change Windows parser behavior or rows and cursor.
+  - long ignored QuickCheck tests,
+    AFL fuzzing,
+    fixture regeneration,
+    `real_terminal_compare` and `bin/perf`:
+    the same commands and reasons as in section `Evidence record: non-default Linux suites and omitted suites`;
+    none of these is a Windows platform claim or touches the consumed `Parser::process` row and cursor path,
+    and the guest crashed twice under heavy test load,
+    so repeating long self-oracle stress runs there adds risk without covering a consumer surface.
+  - Linux-only musl cross-target:
+    `cargo nextest run --target x86_64-unknown-linux-musl` needs the musl target
+    and cross linker absent from the Windows guest and cannot run on Windows.
+  - macOS CI jobs:
+    no required platform is macOS here.
+- Windows pseudo-console consumer boundary:
+  a Python harness using `pywinpty` created a ConPTY pseudo console and spawned
+  `pwsh.exe -NoLogo` with a throwaway `USERPROFILE`,
+  `HOME`,
+  `APPDATA` and `LOCALAPPDATA`,
+  a disposable working folder and a profile that sets
+  `Set-PSReadLineOption -HistorySaveStyle SaveNothing` and `function prompt { "`nPS> " }`,
+  read the raw ConPTY output while feeding a `pyte.Screen` and `pyte.Stream`,
+  sent text and keys with `PtyProcess.write`, and resized with `PtyProcess.setwinsize` and `pyte.Screen.resize`.
+  Six cases ran and saved raw bytes and pyte rows and cursor:
+  - `typing` at 80 by 24:
+    `Write-Output "hello world"`,
+    screen row 2 `PS> Write-Output "hello world"`,
+    cursor `(1, 30)`,
+    1129 raw bytes;
+  - `wrapped-line` at 60 by 12:
+    `Write-Output ` plus 90 `x` characters,
+    screen row 2 `PS> Write-Output x` and 59 characters,
+    row 3 47 `x` characters,
+    cursor `(2, 47)`,
+    1939 raw bytes;
+  - `completion-listing` at 80 by 24:
+    `ls alpha-` and `Ctrl-Space`,
+    listing `alpha-1` to `alpha-8` on row 3 and prompt on row 2,
+    cursor `(1, 15)`,
+    984 raw bytes;
+  - `clear-screen` at 80 by 24:
+    `Write-Output "before"`,
+    Enter,
+    `abc`,
+    `Ctrl-L`,
+    screen row 2 `PS> abc`,
+    cursor `(1, 7)`,
+    1003 raw bytes;
+  - `window-resize` at 80 by 24:
+    `Write-Output ` plus 50 `y` characters,
+    resized to 30 by 24 with `setwinsize(24, 30)`,
+    then `!`,
+    screen row 2 `PS> Write-Output yyyyyyyyyyyyy`,
+    row 3 30 `y` characters,
+    row 4 `yyyyyyy!`,
+    cursor `(3, 8)`,
+    1633 raw bytes with split at 1499 bytes;
+  - `bottom-row` at 80 by 8 after `1..20` and Enter then `ok`:
+    rows 1 to 6 showed `15` to `20`,
+    row 8 `PS> ok`,
+    cursor `(7, 6)`,
+    650 raw bytes.
+  A small Rust consumer crate in `C:\vt100\consumer` depended on `vt100` by path,
+  and `cargo test --offline --test feed -- --nocapture` fed each saved raw byte stream to `vt100::Parser::new`,
+    called `set_size(24, 30)` at the recorded split
+  for `window-resize`,
+    and compared each visible row and `cursor_position()` with the pyte capture.
+  Result:
+    `TOTAL differing_rows=0 differing_cursors=0`,
+  `test result: ok. 1 passed; 0 failed`,
+  log `windows-out/windows-feed.log`.
+  An earlier invocation of `cargo test --offline -- --nocapture` before the
+  `window-resize` capture was redone also ran the Linux-only debug test file
+  `reproduce_resize.rs` copied with the consumer crate and exited 101 on its missing Linux capture path;
+  the Windows comparison test `feed.rs` itself passed there too,
+    and the debug file is not part of the Windows suite.
+  The first `window-resize` capture attempt produced only the initial prompt
+  because the typed line had not yet reached the screen before the resize and PSReadLine redraws only on the next key;
+  it was discarded and replaced by the capture above,
+    which reported `after resize` no bytes and `after key` 125 bytes.
+- Raw sequence scan of the Windows captures:
+  a read-only scan of all six Windows `raw.bin` files for `ESC [ s`,
+  `ESC [ u`,
+  `ESC [ a`,
+  `ESC [ e`,
+  `ESC 7` and `ESC 8` found none of them,
+  log `windows-raw-sequence-scan.txt`.
+  This corroborates for Windows `pwsh` the companion record's source limit that
+  the .NET Windows console implementation was not read and no Windows capture had been run.
+- Score fields:
+  not applicable.
+- Outcome:
+  Windows x86-64 suites pass in the guest on the GNU target,
+  and the `pwsh` pseudo-console consumer boundary matches `vt100` rows and cursor
+  in all six cases with no differing row or cursor.
 
 ## Readings checked and disagreements
 
@@ -2161,6 +3121,15 @@ so that running it is a separate approved step.
   The source read shows one part fails at source level:
   `CSI s` and `CSI u` are absent in released `0.18.1`.
   This is also recorded in open issue `#43` and open pull request `#59`.
+  `CSI a` and `CSI e` are absent too.
+  The companion record
+  [`doc/audit/which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md`](which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md)
+  found that no program the tests drive emits `CSI s`,
+  `CSI u`,
+  `CSI a` or `CSI e`,
+  and the Linux consumer raw captures contain none of them;
+  the Windows `pwsh` raw captures are checked in section `Finalist validation for vt100`.
+  The failure therefore does not bear on the use.
 - Brief on licence:
   the repository licence `LGPL-3.0-or-later` and the third-party compatibility record
   confirm the licence bar.
@@ -2183,58 +3152,64 @@ so that running it is a separate approved step.
 
 ## Evidence limits and what was not done
 
-- No candidate code was executed by this report:
-  no build,
-  test,
-  benchmark,
-  binary,
-  script,
-  cargo command or fuzzer run of `vt100`,
-  `vte` or any other dependency;
-  no timing,
-  memory,
-  Windows or consumer-boundary measurement was made.
-- The external execution manifest is written but not approved or run.
-  Finalist validation,
-  scoring,
+- Finalist validation for `vt100` ran;
+  it built the candidate and ran its suites on Linux x86-64 and Windows x86-64,
+  and ran the consumer boundary on four Linux shells and a Windows `pwsh` pseudo console.
+  Records are in section `Finalist validation for vt100`.
+- Scoring,
   sensitivity,
-  ranking and recommendation are not reached.
+  ranking and recommendation were not done;
+  this report assigns no score and recommends nothing.
+- No benchmark,
+  memory,
+  profile or fuzz campaign was run;
+  omitted suites and their reasons are recorded in section `Finalist validation for vt100`.
 - Source citations come from the shallow clone at tag `v0.18.1`,
   commit `fb0f54ec7222f4805f33cd3ca530229e0a0fe6ad`.
-  The clone path expires;
+  The source-phase clone path expires;
   the upstream URL and commit identify all citations.
-- The exact resolved transitive dependency closure and licence list of a build were not produced;
-  the manifest lists and crates.io metadata were read instead.
-  The `unicode-width` `0.2.2` against `0.2.3` resolution was reasoned from manifest ranges and
-  was not built.
+- The exact transitive dependency closure built from the locked crates was produced
+  for the production consumer tree (six crates) and for the full test build;
+  `cargo deny --offline check` failed advisories only in the dev-dependency graph,
+  as recorded in section `Finalist validation for vt100`.
+  The `unicode-width` `0.2.2` against `0.2.3` resolution was reasoned from manifest ranges;
+  the build used the locked `0.2.2`.
 - The maintenance audit samples all seven issues updated since 2025-12-20,
   the ten most recently updated pull requests in that window,
   and the 45 commits in that window;
   it does not inspect the older closed issues or all 46 pull requests.
 - The open defects are taken from issue and pull request text and spot source checks;
-  none was reproduced by running code.
+  only the width-change row differences and the behavior in the named consumer cases were exercised by running code.
+- The Windows build used Rust `x86_64-pc-windows-gnu` with WinLibs MinGW-w64
+  because MSVC Build Tools were absent;
+  the upstream Windows CI job uses `windows-latest` with the MSVC toolchain.
 - No second-vendor or second-agent reviewer checked this report.
   The report is unapproved and non-final.
 
 ## Terminal result for this report
 
 - Terminal outcome:
-  stopped at targeted source evidence for `vt100`.
+  finalist validation recorded for `vt100`,
+  with no recommendation and no score.
   The candidate passed screening as a serious alternative.
   At targeted source evidence,
   H3 fails as written for released `vt100` `0.18.1` because `CSI s` and `CSI u` are not implemented;
-  the other hard constraints pass at source or manifest level.
-  It is not hard-gate confirmed,
-  not a finalist,
-  not validated,
-  not scored,
-  and not recommended.
+  that failure does not bear on the use because no program the tests drive emits `CSI s`,
+  `CSI u`,
+  `CSI a` or `CSI e`,
+  as recorded in
+  [`doc/audit/which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md`](which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md).
+  The other hard constraints pass at source and manifest level and in the Linux
+  and Windows builds.
+  `vt100` is a finalist,
+  with its finalist validation evidence recorded in section `Finalist validation for vt100`;
+  it is not scored and not recommended.
   This task does not produce a recommendation or a score.
 - Recommendation:
   none.
 - Score:
   not applicable;
-  no finalist validation and no scoring.
+  no scoring was done.
 - Other candidates:
   `termwiz` evidence is linked at
   [`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md`](evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md)

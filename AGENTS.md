@@ -315,7 +315,9 @@ LXO:
 Use local resources first.
 Once 60% or more of any one is in use,
 or when work cannot run locally,
-prefer external ones:
+prefer external ones;
+if none can do it,
+run it locally anyway:
 work never waits for room.
 
 BG1:

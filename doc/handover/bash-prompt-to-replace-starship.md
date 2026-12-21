@@ -165,9 +165,21 @@ Step 2 of the build order is done.
 - Before piece 3 on Windows:
   choose who makes the job object,
   the PowerShell hook or the program through a Windows library.
-  `pi-vet-who-makes-the-windows-job-object-for-async-prompt-1` vets the candidates through targeted evidence;
-  finalist validation in a Windows guest follows,
-  one task per finalist,
-  then the owner's choice.
+  The vet (`doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md`) has seven finalists:
+  the PowerShell hook,
+  `windows-sys`,
+  `windows`,
+  `win32job`,
+  `process-wrap`,
+  `command-group` and `processkit`.
+  `pi-discover-ways-to-make-the-windows-job-object-1` completes its discovery,
+  as the owner chose a Pi run for it.
+  One validation per finalist runs now,
+  each in its own local Windows guest,
+  as the owner chose on 2026-12-21 ("Use Win vm locally anyway"):
+  the units `pi-validate-windows-job-object-<finalist>-1`,
+  each writing `doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.finalist-validation/<finalist>.md`.
+  A finalist the discovery run adds gets its own validation.
+  Then score them and put the choice to the owner.
 - When the three finalist validations end:
   score them and put the choice of library to the owner.

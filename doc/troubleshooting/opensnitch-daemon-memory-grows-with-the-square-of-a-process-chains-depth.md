@@ -62,6 +62,8 @@ Every line quoted in this section is kept in
 [`incident-reads-2026-12-20.txt`](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/incident-reads-2026-12-20.txt),
 with the commands that read it.
 
+The owner requested "/troubleshooting-doc opensnitch bug (or at least lack of prevention against misuse)".
+
 ## Root cause
 
 ### How the chain arose (this repository's side)
@@ -89,6 +91,7 @@ the chain was reparented to the user's service manager and kept growing inside t
 The run's own attempts to stop it with `pkill` raced the chain
 (each killed child let its parent's script go on and start a new chain),
 until it wrote `1` to the scope's `cgroup.kill` at 16:42:29.
+The request was "Coordinate with the other sessions for fixes."
 The fixes on this side landed on `main` at 2026-12-20T17:43:37-05:00
 (commit `a142a82f49d`,
 round `driver-guard-holds-every-scope-an-agent-starts-to-caps-and-a-deadline`,
@@ -566,9 +569,29 @@ cd -- "$HOME/aur/opensnitch-git-process-cache-2026-12-20" &&
 
 ## Upstream filing decision
 
-The reproduction is public.
-No upstream issue or pull request has been filed for this incident.
-Posting carries reputational risk for the account and remains the owner's choice.
+The owner chose "File the issue and tested pull request with AI disclosure (Recommended)".
+Codex posted [issue #1729][issue] at 2026-12-20T19:42:33-05:00
+and [pull request #1730][pr] at 2026-12-20T19:42:35-05:00 from `Aquaticat`.
+Both describe AI assistance.
+The pull request references the issue without closing it.
+
+Codex verified the head `e524a9d` against `master` at `a1353848`.
+The file hashes from GitHub's pull request files endpoint matched the tested production file and test.
+The fork's commit used the account's noreply address.
+The upstream FAQ and daemon known problems named no matching case.
+`opensnitchd -check-requirements` marked all listed groups with check marks.
+
+The [upstream build][build] returned `action_required` with no jobs.
+GitHub displayed "This workflow is awaiting approval from a maintainer in #1730".
+The account has read access there.
+Codex also ran `go test -v -count=1 ./procmon/ebpf` on the same sources in an isolated container.
+`TestProcessTreeCopyGrowth` passed and 15 integration tests skipped.
+The local run did not exercise upstream's privileged suite.
+The issue and pull request were open at verification.
+
+[issue]: https://github.com/evilsocket/opensnitch/issues/1729
+[pr]: https://github.com/evilsocket/opensnitch/pull/1730
+[build]: https://github.com/evilsocket/opensnitch/actions/runs/50702646410
 
 ### `.out-of-scope/`
 
@@ -707,14 +730,13 @@ Search again on the day of any posting.
 
 Filing puts the account's name in front of the maintainers and anyone reading the tracker,
 and a report a maintainer judges low-effort can follow the account.
-The owner decides whether to post.
-The test and patch support a report,
+The owner accepted this risk with the filing decision.
+The test and patch support the report,
 with the limits in "The six constraints".
 
-### Draft issue for owner review
+### Issue text as filed
 
-Use the bug report template and its `bug` label.
-Its title would be "[Bug Report] OpenSnitch's process cache grows quadratically with process depth".
+The title is "[Bug Report] OpenSnitch's process cache grows quadratically with process depth".
 
 ~~~markdown
 ## Describe the bug
@@ -861,7 +883,7 @@ Codex and Pi completed the remaining checks on 2026-12-20.
     and confirmed the source selections and bug template at `a1353848`.
     Check again on the actual posting date.
 6.  **Run as written.**
-    Codex ran the Podman commands in "Draft issue for owner review".
+    Codex ran the Podman commands in "Issue text as filed".
     The checksum and build passed.
     `TestProcessTreeCopyGrowth` failed on the assertions quoted in the draft.
     The package build tree passed the same test.
@@ -882,8 +904,7 @@ Codex and Pi completed the remaining checks on 2026-12-20.
     The evidence supports filing an issue with the tested fix.
     Publication could draw criticism under the poster's account,
     especially over AI assistance and the display limit.
-    Only the owner decides whether to post.
-    The repository approval did not authorize contacting upstream.
+    The owner authorized the issue and pull request separately from the repository.
 
 [first]: https://github.com/Aquaticat/opensnitch-process-chain-memory-reproduction/actions/runs/50699623187
 [second]: https://github.com/Aquaticat/opensnitch-process-chain-memory-reproduction/actions/runs/50699684240
