@@ -12,8 +12,7 @@
     "@monochromatic-dev/toml-edit-core": "workspace:*",
     "@monochromatic-dev/type-guard-core": "workspace:*",
     "@types/node": "catalog:",
-    "toml-eslint-parser": "catalog:",
-    "typescript": "catalog:"
+    "toml-eslint-parser": "catalog:"
   },
   "files": [
     "src",

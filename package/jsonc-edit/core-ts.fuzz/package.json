@@ -11,8 +11,7 @@
     "@monochromatic-dev/jsonc-edit-core-ts": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
-    "fast-check": "catalog:",
-    "typescript": "catalog:"
+    "fast-check": "catalog:"
   },
   "files": [
     "src",

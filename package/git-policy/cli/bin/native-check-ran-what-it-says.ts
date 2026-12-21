@@ -61,7 +61,7 @@ function refusalOf({ lines }: { readonly lines: readonly string[]; },): RanLines
 /**
  The lines a passing type check prints: what the tool reports about the files it checked.
 
- `tsc --build` prints one line when it passes, the `TSFILE: <path>` record that `listEmittedFiles` asks for
+ Before the move to `tsrs`, `tsc --build` printed one line when it passed, the `TSFILE: <path>` record `listEmittedFiles` asks for
  (`package/config/typescript/tsconfig.options.json:132`), which names the build-info file it wrote and says nothing about
  the files it read. The count it can report is asked for with `--extendedDiagnostics`, which the repository's `lint.types`
  task does not pass; measured on 2026-11-27 in this package, `tsc --build --force --extendedDiagnostics` printed

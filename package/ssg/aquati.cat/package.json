@@ -327,7 +327,6 @@
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
     "@types/hast": "catalog:",
-    "@types/mdx": "catalog:",
-    "typescript": "catalog:"
+    "@types/mdx": "catalog:"
   }
 }

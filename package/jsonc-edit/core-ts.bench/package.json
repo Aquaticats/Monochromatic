@@ -11,8 +11,7 @@
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
     "jsonc-eslint-parser": "catalog:",
-    "jsonc-parser": "catalog:",
-    "typescript": "catalog:"
+    "jsonc-parser": "catalog:"
   },
   "files": [
     "src",

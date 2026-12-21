@@ -302,7 +302,7 @@ Load them into the current shell before the bare `pants` commands below with
 (or `./node_modules/.bin/launcher shell --shell fish | source` in fish).
 A systemd user unit sets `WorkingDirectory` to the checkout and starts its own Node on the launcher source,
 as shown in the [launcher README](package/environment/launcher/README.md).
-Never invoke raw tools (`tsc`,
+Never invoke raw tools (`tsrs`,
 `tsdown`,
 `bun test`,
 `oxlint`,
@@ -414,7 +414,7 @@ package-deprecated/         Deprecated packages retained for reference
 - **Bundler**:
   [tsdown](https://tsdown.dev/) (Rolldown-based)
 - **Languages**:
-  TypeScript 7 with native `tsc` for type checking;
+  TypeScript 7 with `tsrs` for type checking;
   Rust on the nightly toolchain as standalone crates without a root Cargo workspace
   (see `.out-of-scope/cargo-workspace.md`);
   Kotlin on Gradle for the Android app,

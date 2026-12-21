@@ -1,0 +1,149 @@
+// The shipped async-prompt configuration.
+// A person's file changes only what it names, and this file is the base of every merge.
+{
+  "lines": [
+    {
+      "start": [
+        "folder",
+        "git-branch",
+        "git-status",
+        "git-operation",
+        "bun",
+        "nodejs",
+        "rust",
+        "zig",
+        "python",
+        "kotlin",
+        "c",
+        "java",
+        "gradle",
+        "deno",
+        "terraform",
+        "typst",
+        "package",
+        "gcloud",
+        "duration"
+      ],
+      "end": ["clock"]
+    },
+    {
+      "start": ["shell", "character"]
+    }
+  ],
+  "segments": {
+    "gcloud": {
+      "rewrite": {
+        "value": "account",
+        "replace": "(?<first>^.)?(?<middle>.)(?<last>.$)?",
+        "with": "${first}*${last}"
+      }
+    },
+    "git-branch": {
+      "cut": "start"
+    },
+    "bun": {
+      "when-folder-has": ["bun.lock", "bun.lockb", "bunfig.toml"],
+      "run": ["bun", "--version"],
+      "output-pattern": "^\\s*(\\S+)\\s*$"
+    },
+    "nodejs": {
+      "when-folder-has": [
+        "package.json",
+        ".node-version",
+        ".nvmrc",
+        "!bunfig.toml",
+        "!bun.lock",
+        "!bun.lockb",
+        "!deno.json",
+        "!deno.jsonc",
+        "!deno.lock"
+      ],
+      "when-folder-has-extension": ["js", "mjs", "cjs", "ts", "mts", "cts"],
+      "when-folder-has-folder": ["node_modules"],
+      "run": ["node", "--version"],
+      "output-pattern": "^v?(\\S+)"
+    },
+    "rust": {
+      "when-folder-has": ["Cargo.toml"],
+      "when-folder-has-extension": ["rs"],
+      "run": ["rustc", "--version"],
+      "output-pattern": "^rustc\\s+(\\S+)"
+    },
+    "python": {
+      "when-folder-has": [
+        "requirements.txt",
+        ".python-version",
+        "pyproject.toml",
+        "Pipfile",
+        "tox.ini",
+        "setup.py",
+        "__init__.py"
+      ],
+      "when-folder-has-extension": ["py", "ipynb"],
+      "when-env": ["VIRTUAL_ENV"],
+      "run": ["python", "--version"],
+      "output-pattern": "^Python\\s+(\\S+)"
+    },
+    "kotlin": {
+      "when-folder-has-extension": ["kt", "kts"],
+      "run": ["kotlin", "-version"],
+      "output-pattern": "(\\d+\\.\\d+\\.\\d+)"
+    },
+    "c": {
+      "when-folder-has-extension": ["c", "h"],
+      "run": ["cc", "--version"],
+      "output-pattern": "(\\d+\\.\\d+\\.\\d+)"
+    },
+    "java": {
+      "when-folder-has": [
+        "pom.xml",
+        "build.gradle.kts",
+        "build.sbt",
+        ".java-version",
+        "deps.edn",
+        "project.clj",
+        "build.boot",
+        ".sdkmanrc"
+      ],
+      "when-folder-has-extension": ["java", "class", "jar", "gradle", "clj", "cljc"],
+      "run": ["java", "-version"],
+      "output-pattern": "(?:java|openjdk) version \"([^\"]+)\""
+    },
+    "gradle": {
+      "when-folder-has-extension": ["gradle", "gradle.kts"],
+      "when-folder-has-folder": ["gradle"]
+    },
+    "deno": {
+      "when-folder-has": [
+        "deno.json",
+        "deno.jsonc",
+        "deno.lock",
+        "mod.ts",
+        "deps.ts",
+        "mod.js",
+        "deps.js"
+      ],
+      "run": ["deno", "-V"],
+      "output-pattern": "^deno\\s+(\\S+)"
+    },
+    "terraform": {
+      "when-folder-has-extension": ["tf", "tofu", "tfplan", "tfstate"],
+      "when-folder-has-folder": [".terraform"]
+    },
+    "typst": {
+      "when-folder-has": ["template.typ"],
+      "when-folder-has-extension": ["typ"],
+      "run": ["typst", "--version"],
+      "output-pattern": "^typst\\s+(\\S+)"
+    },
+    "package": {},
+    "zig": {
+      "when-folder-has": ["build.zig"],
+      "run": ["zig", "version"],
+      "rewrite": {
+        "replace": "^(\\S+)[\\s\\S]*$",
+        "with": "zig $1"
+      }
+    }
+  }
+}

@@ -23,13 +23,12 @@
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
-    "nano-spawn": "catalog:",
-    "typescript": "catalog:"
+    "nano-spawn": "catalog:"
   },
   "dependencies": {
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*"
   },
-  "version": "0.0.4",
+  "version": "0.0.5",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

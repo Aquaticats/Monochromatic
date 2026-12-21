@@ -1,6 +1,7 @@
 //! What:
-//! The library behind the `async-prompt` program:
-//! the program's name and the command line that starts it.
+//! The library behind the `async-prompt` program,
+//! one module for each part of its work,
+//! each named for what it does.
 //! Why:
 //! Kept apart from `main.rs`,
 //! so tests can call each step without starting a process.
@@ -12,6 +13,10 @@
 //! // index.ts
 //! export * from './naming_the_program';
 //! export * from './reading_the_command_line';
+//! export * from './making_text_safe_for_a_shell_and_a_terminal';
+//! export * from './keeping_what_a_folder_needed';
+//! export * from './reading_the_configuration';
+//! export * from './reading_what_is_known_at_once';
 //! ```
 
 /// Names the program:
@@ -21,6 +26,16 @@ pub mod naming_the_program;
 /// Reads the command line of the program:
 /// describes it and turns the typed arguments into an exit code.
 pub mod reading_the_command_line;
+
+/// Makes text safe for the terminal and for each shell's prompt.
+pub mod making_text_safe_for_a_shell_and_a_terminal;
+
+/// Keeps what each folder needed between prompts:
+/// the rows each width needed and each slow segment's last shown value.
+pub mod keeping_what_a_folder_needed;
+
+/// Reads the configuration files and turns them into the prompt's settings.
+pub mod reading_the_configuration;
 
 /// Reads the segments whose values are known when the prompt appears.
 pub mod reading_what_is_known_at_once;
