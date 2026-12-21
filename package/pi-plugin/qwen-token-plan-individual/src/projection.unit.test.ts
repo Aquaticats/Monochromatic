@@ -614,6 +614,7 @@ await describe({
         const row = projectQwenTokenPlanIndividualModel({ facts, },);
         expect(row.id,).toBe(ROUTER_ALIAS);
         expect(row.name,).toBe(ROUTER_ALIAS);
+        expect(Object.hasOwn(row.compat ?? {}, 'thinkingTokenBudgetField',),).toBe(false);
         expect(row.contextWindow,).toBe(QWEN_TOKEN_PLAN_DEFAULT_CONTEXT_WINDOW);
         expect(row.maxTokens,).toBe(QWEN_TOKEN_PLAN_DEFAULT_MAX_TOKENS);
         expect(row.input,).toEqual(['text']);
