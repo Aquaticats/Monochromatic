@@ -325,6 +325,24 @@ the owner declares completion.
   Upstream work on dropped tools is still expected."
   Rule `SWK` in the skill is that answer.
 
+### Choosing between direct work and Pi, 2026-12-20T19:26:47-05:00
+
+Asked whether the coordinating session was using `/pi-as-subagent` well,
+Codex said that the `caught-value` tests could have gone to a fresh worker.
+The owner clarified,
+"Use it well. This means to do things better done directly directly and vice versa."
+
+The test move illustrates the [choice of who does the work](../philosophy/agents.md).
+The coordinator had already located the suites and could verify them against the built package directly.
+The Beam and interrupted ZFS add investigations each had a Pi author,
+a worktree and outstanding checks.
+Codex resumed both authors in parallel.
+The driver confirmed that the ZFS author took the follow-up about the cost of ordinary adds.
+
+The coordinator should weigh the context and verification already in hand,
+what a handoff would require and what independent work it would let proceed.
+The owner's instruction on where to keep the Pi guidance still stands.
+
 ## Writers, reviewers and pools
 
 - The owner,
