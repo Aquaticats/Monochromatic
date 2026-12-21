@@ -9,7 +9,10 @@
 
 import { createHash, } from 'node:crypto';
 import { createReadStream, } from 'node:fs';
-import { readFile, writeFile, } from 'node:fs/promises';
+import {
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
@@ -21,7 +24,9 @@ import {
 import type { ImageDigest, } from './registry.ts';
 import { writeCacheFileIntoPlace, } from './write-cache-file-into-place.ts';
 
-/** Image verification diagnostics. */
+/**
+ Image verification diagnostics.
+ */
 const l = tagged({ tag: 'mvm', },);
 
 //region Fingerprints
@@ -42,14 +47,22 @@ const l = tagged({ tag: 'mvm', },);
  const digest = await fileDigest({ path, algorithm: 'sha256' });
  ```
  */
-export async function fileDigest({ path, algorithm, }: {
+export async function fileDigest({
+  path,
+  algorithm,
+}: {
   readonly path: string;
   readonly algorithm: ImageDigest['algorithm'];
 },): Promise<string> {
-  /** Feed the digest one chunk at a time without an intermediate copy. */
+  /**
+   Feed the digest one chunk at a time without an intermediate copy.
+   */
   const hash = createHash(algorithm,);
-  for await (const bytes of createReadStream(path,))
+  for await (const bytes of createReadStream(path,)) {
+    if (!(bytes instanceof Uint8Array))
+      throw new ImageVerificationError(`Expected file bytes when reading ${path}.`,);
     hash.update(bytes,);
+  }
   return hash.digest('hex',);
 }
 
@@ -69,7 +82,11 @@ export async function fileDigest({ path, algorithm, }: {
  requireDigest({ source, expected, actual });
  ```
  */
-export function requireDigest({ source, expected, actual, }: {
+export function requireDigest({
+  source,
+  expected,
+  actual,
+}: {
   readonly source: string;
   readonly expected: ImageDigest;
   readonly actual: string;
@@ -84,18 +101,32 @@ export function requireDigest({ source, expected, actual, }: {
 
 //region Cache evidence for moving releases and nightly builds
 
-/** Each source has its own record even when the destination filename is reused. */
+/**
+ Each source has its own record even when the destination filename is reused.
+ */
 export type MovingSource = 'ubuntu-sha256sums' | 'winfsp-release' | 'reactos-nightly';
 
-/** A nightly build has no publisher digest. Never reuse its record as publisher evidence. */
+/**
+ A nightly build has no publisher digest. Never reuse its record as publisher evidence.
+ */
 export const NIGHTLY = 'reactos-nightly' as const;
 
-/** Only a matching receipt in this namespace can verify a previously fetched file. */
+/**
+ Only a matching receipt in this namespace can verify a previously fetched file.
+ */
 type Receipt = {
-  /** Address of the image or release metadata that selected this file. */
+  /**
+   Address of the image or release metadata that selected this file.
+   */
   readonly url: string;
-  /** Separates publisher evidence from first-observed nightly fingerprints. */
+  /**
+   Separates publisher evidence from first-observed nightly fingerprints.
+   */
   readonly integrity: MovingSource;
+  /**
+   Content key for a moving publisher, derived from the local bytes.
+   */
+  readonly cached?: string;
 };
 
 /**
@@ -107,16 +138,35 @@ type Receipt = {
 
  @returns record path derived from the complete source identity
  */
-function receiptPath({ url, integrity, }: Receipt,): string {
-  /** Hash the URL so its path separators cannot create directories. */
+function receiptPath({
+  url,
+  integrity,
+  cached,
+}: Receipt,): string {
+  /**
+   Hash the URL so its path separators cannot create directories.
+   */
   const key = createHash('sha256',)
     .update(url,)
     .digest('hex',);
+  // First-seen nightly pins bind the build address. A publisher receipt instead
+  // belongs to the verified content, so an interrupted replacement cannot
+  // invalidate offline use of the previous download.
+  if (integrity === NIGHTLY)
+    return join(
+      IMAGES_DIR,
+      '.verification',
+      integrity,
+      key,
+    );
+  if (cached === undefined)
+    throw new ImageVerificationError(`Missing local digest for ${url}.`,);
   return join(
     IMAGES_DIR,
     '.verification',
     integrity,
     key,
+    cached,
   );
 }
 
@@ -135,16 +185,43 @@ function receiptPath({ url, integrity, }: Receipt,): string {
  ```
  */
 export async function previousDigest(source: Receipt,): Promise<{ readonly digest?: ImageDigest }> {
-  /** Record for this exact source. */
+  if ((source.integrity !== NIGHTLY) && (source.cached === undefined))
+    return {};
+  /**
+   Record for this exact source.
+   */
   const path = receiptPath(source,);
   try {
-    const hex = await readFile(path, 'utf8',);
-    return { digest: checkedSha256({ hex, source: path, },), };
+    /**
+     The record is the raw hex digest, with no filename or delimiter.
+     */
+    const hex = await readFile(
+      path,
+      'utf8',
+    );
+    return { digest: checkedSha256({
+      hex,
+      source: path,
+    },), };
   }
   catch (error) {
-    if (!hasErrorCode({ code: 'ENOENT', error, },))
+    if ((source.integrity !== NIGHTLY) && (error instanceof ImageVerificationError)) {
+      tagged({
+        tag: previousDigest.name,
+        l,
+      },).warn(`Checking ${source.url} against its publisher because the local record is invalid. ${String(error,)}`,);
+      return {};
+    }
+    if (!hasErrorCode({
+      code: 'ENOENT',
+      error,
+    },))
       throw error;
-    tagged({ tag: previousDigest.name, l, },).debug(`no verification record for ${source.url}: ${String(error,)}`,);
+    tagged({
+      tag: previousDigest.name,
+      l,
+    },)
+      .debug(`no verification record for ${source.url}: ${String(error,)}`,);
     return {};
   }
 }
@@ -164,24 +241,41 @@ export async function previousDigest(source: Receipt,): Promise<{ readonly diges
  await rememberDigest({ source, hex });
  ```
  */
-export async function rememberDigest({ source, hex, }: {
+export async function rememberDigest({
+  source,
+  hex,
+}: {
   readonly source: Receipt;
   readonly hex: string;
 },): Promise<void> {
-  /** Only a moving publisher's new release may change the expected digest for its address. */
+  /**
+   Only a moving publisher's new release may change the expected digest for its address.
+   */
   const result = await writeCacheFileIntoPlace({
-    destPath: receiptPath(source,),
+    destPath: receiptPath({
+      ...source,
+      cached: hex,
+    },),
     replace: source.integrity !== NIGHTLY,
     write: async function store(temporaryPath,) {
-      await writeFile(temporaryPath, hex,);
+      await writeFile(
+        temporaryPath,
+        hex,
+      );
     },
   },);
   if (result === 'kept-existing') {
-    /** A simultaneous bake published evidence first. */
+    /**
+     A simultaneous bake published evidence first.
+     */
     const { digest, } = await previousDigest(source,);
     if (digest === undefined)
       throw new ImageVerificationError(`Verification record for ${source.url} disappeared during the download. Retry the bake.`,);
-    requireDigest({ source: source.url, expected: digest, actual: hex, },);
+    requireDigest({
+      source: source.url,
+      expected: digest,
+      actual: hex,
+    },);
   }
 }
 

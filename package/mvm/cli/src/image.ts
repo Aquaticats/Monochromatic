@@ -38,14 +38,22 @@ import { writeCacheFileIntoPlace, } from './write-cache-file-into-place.ts';
 
 //region Checking downloads and existing cache entries
 
-/** Image download diagnostics. */
+/**
+ Image download diagnostics.
+ */
 const l = tagged({ tag: 'mvm', },);
 
-/** The expected digest is absent only on a nightly's first observation. */
+/**
+ The expected digest is absent only on a nightly's first observation.
+ */
 type SelectedDownload = {
-  /** Actual asset URL for this release. */
+  /**
+   Actual asset URL for this release.
+   */
   readonly url: string;
-  /** Fingerprint independent of the untrusted response body. */
+  /**
+   Fingerprint independent of the untrusted response body.
+   */
   readonly digest?: ImageDigest;
 };
 
@@ -60,23 +68,30 @@ type SelectedDownload = {
 
  @returns source and digest that must agree before publication
  */
-async function selectDownload({ integrity, previous, url, }: {
+async function selectDownload({
+  integrity,
+  previous,
+  url,
+}: {
   readonly integrity: ImageDigest | MovingSource;
   readonly previous: { readonly digest?: ImageDigest };
   readonly url: string;
 },): Promise<SelectedDownload> {
-  if (typeof integrity !== 'string')
-    return { url, digest: integrity, };
-  switch (integrity) {
-    case 'ubuntu-sha256sums':
-      return await currentUbuntuImage(url,);
-    case 'winfsp-release':
-      return await currentWinFspInstaller();
-    case NIGHTLY:
-      return { url, ...previous, };
-    default:
-      throw new ImageVerificationError(`Unknown verification method for ${url}.`,);
-  }
+  if ((typeof integrity) !== 'string')
+    return {
+      url,
+      digest: integrity,
+    };
+  if (integrity === 'ubuntu-sha256sums')
+    return await currentUbuntuImage(url,);
+  if (integrity === 'winfsp-release')
+    return await currentWinFspInstaller();
+  if (integrity === NIGHTLY)
+    return {
+      url,
+      ...previous,
+    };
+  throw new ImageVerificationError(`Unknown verification method for ${url}.`,);
 }
 
 /**
@@ -116,31 +131,65 @@ export async function downloadIfMissing({
   readonly tag: string;
   readonly url: string;
 },): Promise<string> {
-  /** Identify each source check in the calling operation's diagnostics. */
-  const rl = tagged({ tag, l, },);
+  /**
+   Identify each source check in the calling operation's diagnostics.
+   */
+  const rl = tagged({
+    tag,
+    l,
+  },);
   if (integrity === undefined)
     throw new ImageVerificationError(`No verification method for ${url}. Supply the publisher digest before downloading.`,);
-  /** A moving source has to remember what matched the last successful transfer. */
-  const previous = typeof integrity === 'string'
-    ? await previousDigest({ url, integrity, },)
-    : { digest: integrity, };
-  /** Moving sources use SHA-256. Fixed files can specify another publisher algorithm. */
-  const algorithm = previous.digest?.algorithm ?? 'sha256';
-  /** Checking the bytes also catches a modified file whose name and size stayed the same. */
+  /**
+   Every moving source publishes or records a SHA-256.
+   */
+  const algorithm = (typeof integrity) === 'string' ? 'sha256' : integrity.algorithm;
+  /**
+   Checking the bytes also catches a modified file whose name and size stayed the same.
+   */
   const cached = ((!refresh) && (await pathExists(destPath,)))
-    ? await fileDigest({ path: destPath, algorithm, },)
+    ? await fileDigest({
+      path: destPath,
+      algorithm,
+    },)
     : undefined;
-  if ((cached !== undefined) && (cached === previous.digest?.hex)) {
+  /**
+   Look for publisher evidence for exactly these bytes, or a build-specific nightly record.
+   */
+  const previous = (typeof integrity) === 'string'
+    ? await previousDigest({
+      url,
+      integrity,
+      ...(cached === undefined ? {} : { cached, }),
+    },)
+    : { digest: integrity, };
+  if ((cached !== undefined) && (cached
+    === previous.digest
+      ?.hex)) {
     rl.info(`using ${destPath} after matching its ${algorithm} digest`,);
     return destPath;
   }
-  /** Resolve a replacement only after giving a checked offline cache entry a chance. */
-  const selected = await selectDownload({ integrity, previous, url, },);
+  /**
+   Resolve a replacement only after giving a checked offline cache entry a chance.
+   */
+  const selected = await selectDownload({
+    integrity,
+    previous,
+    url,
+  },);
   if (
-    (cached !== undefined) && (cached === selected.digest?.hex)
-      && (typeof integrity === 'string')
+    (cached !== undefined) && (cached
+      === selected.digest
+        ?.hex)
+      && ((typeof integrity) === 'string')
   ) {
-    await rememberDigest({ source: { url, integrity, }, hex: cached, },);
+    await rememberDigest({
+      source: {
+        url,
+        integrity,
+      },
+      hex: cached,
+    },);
     rl.info(`the existing file ${destPath} matches the published digest`,);
     return destPath;
   }
@@ -149,7 +198,9 @@ export async function downloadIfMissing({
   if ((integrity === NIGHTLY) && (selected.digest === undefined))
     rl.warn(`Unverified first download of ReactOS nightly ${url}. No publisher checksum is available. Recording a local digest for subsequent checks.`,);
   rl.info(`downloading ${selected.url} for ${destPath}`,);
-  /** Accumulate the same chunks the progress writer sends to disk. */
+  /**
+   Accumulate the same chunks the progress writer sends to disk.
+   */
   const hash = createHash(algorithm,);
   await writeCacheFileIntoPlace({
     destPath,
@@ -162,14 +213,26 @@ export async function downloadIfMissing({
           hash.update(bytes,);
         },
       },);
-      /** Compare before renaming, including on an explicit update. */
+      /**
+       Compare before renaming, including on an explicit update.
+       */
       const actual = hash.digest('hex',);
       if (selected.digest !== undefined)
-        requireDigest({ actual, expected: selected.digest, source: selected.url, },);
+        requireDigest({
+          actual,
+          expected: selected.digest,
+          source: selected.url,
+        },);
       else if (integrity !== NIGHTLY)
         throw new ImageVerificationError(`Missing publisher digest for ${selected.url}.`,);
-      if (typeof integrity === 'string')
-        await rememberDigest({ source: { url, integrity, }, hex: actual, },);
+      if ((typeof integrity) === 'string')
+        await rememberDigest({
+          source: {
+            url,
+            integrity,
+          },
+          hex: actual,
+        },);
     },
   },);
   rl.info(`saved to ${destPath}`,);
@@ -308,7 +371,10 @@ export function refreshVirtioWin(): Promise<string> {
  */
 export function ensureWinFsp(): Promise<string> {
   return downloadIfMissing({
-    destPath: join(IMAGES_DIR, WINFSP_FILENAME,),
+    destPath: join(
+      IMAGES_DIR,
+      WINFSP_FILENAME,
+    ),
     integrity: 'winfsp-release',
     refresh: false,
     tag: ensureWinFsp.name,

@@ -7,29 +7,49 @@
 
 import { createHash, } from 'node:crypto';
 import { basename, } from 'node:path';
+import { isHexDigit, } from './branch-scan-characters.ts';
 import type { ImageDigest, } from './registry.ts';
 
 //region The publishers' current metadata
 
-/** Latest WinFsp release and the SHA-256 for each attached file. */
+/**
+ Latest WinFsp release and the SHA-256 for each attached file.
+ */
 export const WINFSP_RELEASE = 'https://api.github.com/repos/winfsp/winfsp/releases/latest';
 
-/** Number of hex digits a complete SHA-256 value requires. */
-const SHA256_LENGTH = createHash('sha256',).digest('hex',).length;
+/**
+ Number of hex digits a complete SHA-256 value requires.
+ */
+const SHA256_LENGTH = createHash('sha256',)
+  .digest('hex',)
+  .length;
 
-/** Prefix GitHub uses before a release asset's hexadecimal digest. */
+/**
+ Prefix GitHub uses before a release asset's hexadecimal digest.
+ */
 const GITHUB_SHA256 = 'sha256:';
 
-/** Location and publisher digest for one verified download. */
+/**
+ Location and publisher digest for one verified download.
+ */
 export type PublishedImage = {
-  /** Address from which to fetch the bytes. */
+  /**
+   Address from which to fetch the bytes.
+   */
   readonly url: string;
-  /** Evidence tied to this specific image. */
+  /**
+   Evidence tied to this specific image.
+   */
   readonly digest: ImageDigest;
 };
 
-/** Failure to establish the identity of a download before using it. */
+/**
+ Failure to establish the identity of a download before using it.
+ */
 export class ImageVerificationError extends Error {
+  /**
+   Distinguish a verification failure from a transport error.
+   */
   override readonly name = 'ImageVerificationError';
 }
 
@@ -49,13 +69,20 @@ export class ImageVerificationError extends Error {
  const digest = checkedSha256({ hex, source: 'SHA256SUMS' });
  ```
  */
-export function checkedSha256({ hex, source, }: {
+export function checkedSha256({
+  hex,
+  source,
+}: {
   readonly hex: string;
   readonly source: string;
 },): ImageDigest {
-  if ((hex.length !== SHA256_LENGTH) || (/[^a-f0-9]/iu).test(hex,))
+  if ((hex.length !== SHA256_LENGTH) || (!Array.from(hex,)
+    .every(function validDigit(character,) { return isHexDigit(character,); },)))
     throw new ImageVerificationError(`Missing or invalid SHA-256 in ${source}. Check the published checksum before retrying.`,);
-  return { algorithm: 'sha256', hex: hex.toLowerCase(), };
+  return {
+    algorithm: 'sha256',
+    hex: hex.toLowerCase(),
+  };
 }
 
 /**
@@ -73,14 +100,19 @@ export function checkedSha256({ hex, source, }: {
  ```
  */
 export async function downloadResponse(url: string,): Promise<Response> {
-  /** Reply after following the publisher's redirects. */
+  /**
+   Reply after following the publisher's redirects.
+   */
   const response = await fetch(url,);
   if (!response.ok)
     throw new ImageVerificationError(
       `failed to download from ${url}: ${String(response.status,)} ${response.statusText}`,
     );
-  if (url.startsWith('https://',) && response.url && (!response.url.startsWith('https://',))) {
-    await response.body?.cancel();
+  if (url.startsWith('https://',) && response.url
+    && (!response.url
+      .startsWith('https://',))) {
+    await response.body
+      ?.cancel();
     throw new ImageVerificationError(`The HTTPS download from ${url} ended at a non-HTTPS destination.`,);
   }
   return response;
@@ -105,25 +137,48 @@ export async function downloadResponse(url: string,): Promise<Response> {
  ```
  */
 export async function currentUbuntuImage(url: string,): Promise<PublishedImage> {
-  /** Ubuntu publishes the file list alongside its current build. */
-  const checksums = new URL('SHA256SUMS', url,).href;
-  /** The caller selected this specific file, excluding manifest and metadata variants. */
+  /**
+   Ubuntu publishes the file list alongside its current build.
+   */
+  const checksums = new URL(
+    'SHA256SUMS',
+    url,
+  ).href;
+  /**
+   The caller selected this specific file, excluding manifest and metadata variants.
+   */
   const file = basename(new URL(url,).pathname,);
-  /** Response for this build directory. */
+  /**
+   Response for this build directory.
+   */
   const response = await downloadResponse(checksums,);
-  /** GNU checksum format uses a space then a binary or text marker. */
+  /**
+   GNU checksum format uses a space then a binary or text marker.
+   */
   const lines = (await response.text()).split('\n',);
-  /** A duplicate is ambiguous even when one line is well formed. */
+  /**
+   A duplicate is ambiguous even when one line is well formed.
+   */
   const matches = lines.filter(function namesImage(line,) {
-    return line.endsWith(` *${file}`,) || line.endsWith(`  ${file}`,);
+    /**
+     Exact filename after the digest and its text or binary marker.
+     */
+    const suffix = line.slice(SHA256_LENGTH,);
+    return (suffix === ` *${file}`) || (suffix === `  ${file}`);
   },);
+  /**
+   The only admissible matching entry.
+   */
   const [line,] = matches;
   if ((matches.length !== 1) || (line === undefined))
     throw new ImageVerificationError(`Expected one checksum for ${file} in ${checksums}. Found ${String(matches.length,)}.`,);
   return {
     url,
     digest: checkedSha256({
-      hex: line.slice(0, line.indexOf(' ',),),
+      hex: line.slice(
+        0,
+        SHA256_LENGTH,
+      ),
       source: checksums,
     },),
   };
@@ -142,34 +197,64 @@ export async function currentUbuntuImage(url: string,): Promise<PublishedImage> 
  ```
  */
 export async function currentWinFspInstaller(): Promise<PublishedImage> {
-  /** GitHub's response is external input. */
+  /**
+   GitHub's response is external input.
+   */
   const response = await downloadResponse(WINFSP_RELEASE,);
+  /**
+   Narrow the response before selecting any URL from it.
+   */
   const release: unknown = await response.json();
   if (
-    (typeof release !== 'object') || (release === null) || (!('assets' in release))
+    ((typeof release) !== 'object') || (release === null)
+      || (!('assets' in release))
       || (!Array.isArray(release.assets,))
   )
     throw new ImageVerificationError(`No WinFsp asset list in ${WINFSP_RELEASE}.`,);
-  /** Download links and their digests must come from the same asset. */
+  /**
+   Download links and their digests must come from the same asset.
+   */
   const assets: readonly unknown[] = release.assets;
+  /**
+   Test bundles are not installer candidates.
+   */
   const matches = assets.filter(function isInstaller(asset,) {
-    return (typeof asset === 'object') && (asset !== null) && ('name' in asset)
-      && (typeof asset.name === 'string') && asset.name.startsWith('winfsp-',)
-      && asset.name.endsWith('.msi',) && (!asset.name.includes('tests',));
+    return ((typeof asset) === 'object')
+      && (asset !== null)
+      && ('name' in asset)
+      && ((typeof asset.name) === 'string')
+      && asset.name
+        .startsWith('winfsp-',)
+      && asset.name
+        .endsWith('.msi',)
+      && (!asset.name
+        .includes('tests',));
   },);
+  /**
+   Refuse a missing or ambiguous asset instead of falling back to the first.
+   */
   const [installer,] = matches;
   if (
-    (matches.length !== 1) || (typeof installer !== 'object') || (installer === null)
-      || (!('browser_download_url' in installer)) || (typeof installer.browser_download_url !== 'string')
-      || (!installer.browser_download_url.startsWith('https://github.com/winfsp/winfsp/releases/download/',))
-      || (!('digest' in installer)) || (typeof installer.digest !== 'string')
-      || (!installer.digest.startsWith(GITHUB_SHA256,))
+    (matches.length !== 1) || ((typeof installer) !== 'object')
+      || (installer === null)
+      || (!('name' in installer))
+      || ((typeof installer.name) !== 'string')
+      || (!('browser_download_url' in installer))
+      || ((typeof installer.browser_download_url) !== 'string')
+      || (!installer.browser_download_url
+        .startsWith('https://github.com/winfsp/winfsp/releases/download/',))
+      || (basename(new URL(installer.browser_download_url,).pathname,) !== installer.name)
+      || (!('digest' in installer))
+      || ((typeof installer.digest) !== 'string')
+      || (!installer.digest
+        .startsWith(GITHUB_SHA256,))
   )
     throw new ImageVerificationError(`Expected one HTTPS WinFsp installer with a SHA-256 in ${WINFSP_RELEASE}.`,);
   return {
     url: installer.browser_download_url,
     digest: checkedSha256({
-      hex: installer.digest.slice(GITHUB_SHA256.length,),
+      hex: installer.digest
+        .slice(GITHUB_SHA256.length,),
       source: WINFSP_RELEASE,
     },),
   };

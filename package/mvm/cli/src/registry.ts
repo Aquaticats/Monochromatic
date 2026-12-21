@@ -166,7 +166,9 @@ export type GuestConfig = LinuxGuestConfig | ReactosGuestConfig | WindowsGuestCo
  ```
  */
 export type LinuxImageSpec = LinuxGuestConfig & {
-  /** Match a fixed release or the exact filename in Ubuntu's current SHA256SUMS. */
+  /**
+   Match a fixed release or the exact filename in Ubuntu's current SHA256SUMS.
+   */
   readonly integrity: ImageDigest | 'ubuntu-sha256sums';
   /**
    Cached qcow2 cloud image filename under the images folder of the account's
@@ -196,7 +198,9 @@ export type LinuxImageSpec = LinuxGuestConfig & {
  ```
  */
 export type WindowsImageSpec = WindowsGuestConfig & {
-  /** Approved digest of the evaluation image, independent of any download redirect. */
+  /**
+   Approved digest of the evaluation image, independent of any download redirect.
+   */
   readonly integrity: ImageDigest;
   /**
    Cached ISO filename under the images folder of the account's cache.
@@ -281,11 +285,17 @@ export type FixedImageSpec = LinuxImageSpec | WindowsImageSpec;
 export const VIRTIO_WIN_URL =
   'https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.302-1/virtio-win-0.1.302.iso';
 
-/** Lowercase digest of the exact bytes passed to a guest or unpacker. */
+/**
+ Lowercase digest of the exact bytes passed to a guest or unpacker.
+ */
 export type ImageDigest = {
-  /** Digest algorithm published for the artifact. */
+  /**
+   Digest algorithm published for the artifact.
+   */
   readonly algorithm: 'sha256' | 'sha512';
-  /** Complete hexadecimal fingerprint. */
+  /**
+   Complete hexadecimal fingerprint.
+   */
   readonly hex: string;
 };
 

@@ -195,7 +195,10 @@ export async function ensureReactosAgentPackage(): Promise<string> {
     ),
     refresh: false,
     tag: ensureReactosAgentPackage.name,
-    integrity: { algorithm: 'sha256', hex: REACTOS_AGENT_PACKAGE.sha256, },
+    integrity: {
+      algorithm: 'sha256',
+      hex: REACTOS_AGENT_PACKAGE.sha256,
+    },
     url: REACTOS_AGENT_PACKAGE.url,
   },);
   return path;
