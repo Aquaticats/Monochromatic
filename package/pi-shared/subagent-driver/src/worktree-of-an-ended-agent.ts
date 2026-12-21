@@ -223,11 +223,12 @@ export async function ensureWorktreeOfAnEndedAgent({
       '--porcelain',
     ],
   },);
-  if ((after.status === 0) && worktreesIn({ shown: after.stdout, },)
-    .some(function matches(entry,) {
-      return (entry.path === worktree) && (entry.branch === branch);
-    },)) {
-    return;
+  if (after.status === 0) {
+    for (const entry of worktreesIn({ shown: after.stdout, },)) {
+      if ((entry.path === worktree) && (entry.branch === branch)) {
+        return;
+      }
+    }
   }
   /**
    The refusal as one line.
