@@ -71,10 +71,18 @@ use std::os::unix::fs::PermissionsExt;
 /// ```ts
 /// import type { GoogleCloudEnvironment } from './environment.ts';
 /// ```
-use crate::reading_the_google_cloud_account_and_region::environment::{
-    GoogleCloudEnvironment,
-    OperatingSystem,
-};
+use crate::reading_the_google_cloud_account_and_region::environment::GoogleCloudEnvironment;
+
+/// What:
+/// Import the operating system choice.
+/// Why:
+/// The separator between folders on `PATH` differs between Unix and Windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { OperatingSystem } from '../knowing_the_operating_system/operating_system.ts';
+/// ```
+use crate::knowing_the_operating_system::operating_system::OperatingSystem;
 
 /// What:
 /// The name of the `gcloud` program as it stands in `PATH`.

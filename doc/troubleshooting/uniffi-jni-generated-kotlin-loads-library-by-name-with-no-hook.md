@@ -661,6 +661,45 @@ The owner authorized requesting another review after CI passes if the reviewer h
 [global-config]: https://github.com/mozilla/uniffi-rs/blob/39baae76c21fc47603f890d702072254592f7dd8/docs/manual/src/configuration.md#global-configuration
 [loader-reply]: https://github.com/mozilla/uniffi-rs/pull/3130#discussion_r5004801186
 
+### Approval and squash on 2026-12-21T12:22:13-05:00
+
+[The maintainer approved the revision][approved-review] and asked,
+"Can you squash this all together into 1 commit?
+I can merge after that."
+The review arrived before CI finished,
+so Codex did not send a second review request.
+[Copilot suggested an in-tree test][loader-coverage] for the private copy.
+Codex kept the end-to-end check in the reproduction given the maintainer's concern about the cost of adding it.
+
+The owner chose "A. Squash and preserve the old tip (Recommended)."
+Codex replaced the pull request commits with [one commit][squashed-loader]
+and saved the approved tip under [an archive tag on the fork][loader-archive] in the same atomic push.
+The push required the branch to still point at the reviewed commit and the new tag to be absent.
+`git diff --exit-code` found identical trees.
+The patch from GitHub and the reviewed patch had the same `git patch-id --stable`.
+GitHub reported one commit and kept the approval.
+
+The [Music Player release][loader-app-pin] and [reproduction workflow][loader-repro-pin]
+both depend on the first fork commit.
+Codex checked its ancestry with `git merge-base --is-ancestor`.
+After the push,
+`cargo metadata --locked --format-version=1` in a copy of `package/music-player/android-app/uniffi-bindgen`
+with an empty `CARGO_HOME` fetched that exact revision.
+`cmp` confirmed the lockfile was unchanged.
+
+Codex also built the result of `git merge-tree --write-tree` against UniFFI main at `62216d1e`.
+Both the JVM cases returned `hello from Rust` and the interface file generated the custom call without a library name.
+The squashed commit produced the same merge tree.
+The [manual on that commit][squashed-manual] documents the setting.
+
+[approved-review]: https://github.com/mozilla/uniffi-rs/pull/3130#pullrequestreview-6445163313
+[loader-coverage]: https://github.com/mozilla/uniffi-rs/pull/3130#discussion_r5004798742
+[squashed-loader]: https://github.com/mozilla/uniffi-rs/commit/bf933b7a10e601a8af4977f215d209c1916e12a4
+[loader-archive]: https://github.com/Aquaticat/uniffi-rs/tree/archive/uniffi-pr-3130-before-squash
+[loader-app-pin]: https://github.com/Aquaticats/Monochromatic/blob/c8bbdfd0d7e4bd229399701ceba62e8a0ff70706/rust-catalog.toml#L211-L213
+[loader-repro-pin]: https://github.com/Aquaticat/uniffi-jni-private-library-reproduction/blob/57b6208044ddf414ceefb8346876490c461f99d5/.github/workflows/reproduce.yml#L35-L41
+[squashed-manual]: https://github.com/mozilla/uniffi-rs/blob/bf933b7a10e601a8af4977f215d209c1916e12a4/docs/manual/src/kotlin/configuration.md#custom-library-loader
+
 ### Approved pull request text
 
 ~~~md

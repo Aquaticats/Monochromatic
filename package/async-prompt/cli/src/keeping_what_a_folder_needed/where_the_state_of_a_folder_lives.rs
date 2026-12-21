@@ -122,6 +122,36 @@ use std::path::PathBuf;
 use crate::naming_the_program::program_name::PROGRAM_NAME;
 
 /// What:
+/// Import the operating system choice and the chooser for this process.
+/// Why:
+/// The state folder follows a Unix rule or a Windows rule,
+/// and the real reader asks which system this binary runs on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OperatingSystem, operatingSystemOfThisProcess } from '../knowing_the_operating_system/operating_system.ts';
+/// ```
+use crate::knowing_the_operating_system::operating_system::{
+    OperatingSystem,
+    operating_system_of_this_process,
+};
+
+/// What:
+/// Import the path check and folder joiner for each operating system.
+/// Why:
+/// On Windows an XDG variable counts only when absolute,
+/// and the folder path is spelled with backslashes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { folderUnder, pathIsAbsoluteOn } from '../knowing_the_operating_system/paths_on_the_operating_system.ts';
+/// ```
+use crate::knowing_the_operating_system::paths_on_the_operating_system::{
+    folder_under,
+    path_is_absolute_on,
+};
+
+/// What:
 /// The folder under the state home that holds every program of this repository.
 /// Why:
 /// These files are the program's remembered state,
@@ -242,7 +272,7 @@ fn stable_hash(bytes: &[u8]) -> u64 {
 }
 
 /// What:
-/// Builds the state folder path from the two environment values it may rest on.
+/// Builds the state folder path from the operating system and the environment values it may rest on.
 /// `Option<&OsStr>` is either a borrowed environment value or nothing;
 /// its siblings `OsString` and `&str` would own the value or require UTF-8.
 /// Why:
@@ -250,19 +280,100 @@ fn stable_hash(bytes: &[u8]) -> u64 {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function stateDirectoryFrom(xdgStateHome?: string, home?: string): string | undefined
+/// function stateDirectoryFrom(
+///   operatingSystem: OperatingSystem,
+///   xdgStateHome?: string,
+///   home?: string,
+///   localAppdata?: string,
+/// ): string | undefined
 /// ```
 pub fn state_directory_from(
+    operating_system: OperatingSystem,
     xdg_state_home: Option<&OsStr>,
     home: Option<&OsStr>,
+    local_appdata: Option<&OsStr>,
 ) -> Option<PathBuf> {
+    // What:
+    // `if operating_system == OperatingSystem::Windows` picks the Windows folder rule.
+    // Why:
+    // Windows reads `LOCALAPPDATA` and only an absolute XDG variable,
+    // while Unix keeps its existing rule.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (operatingSystem === 'windows') { /* ... */ }
+    // ```
+    if operating_system == OperatingSystem::Windows {
+        // What:
+        // `if let Some(base) = xdg_state_home && !base.is_empty() && path_is_absolute_on(operating_system, base)`
+        // runs only for a set, non-empty and absolute XDG variable;
+        // `&&` joins the conditions and skips the rest after a false one.
+        // Why:
+        // The owner chose Windows folders by default,
+        // with a set absolute XDG variable winning there as on Linux.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (xdgStateHome !== undefined && xdgStateHome !== '' && pathIsAbsoluteOn('windows', xdgStateHome)) { /* ... */ }
+        // ```
+        if let Some(base) = xdg_state_home
+            && !base.is_empty()
+            && path_is_absolute_on(operating_system, base)
+        {
+            // What:
+            // `Some(...)` wraps a present value in `Option`,
+            // `folder_under(...)` builds the folder path with Windows backslashes,
+            // and `&[STATE_FOLDER_OWNER, PROGRAM_NAME]` borrows the two folder names as a list.
+            // Why:
+            // This is the folder `<XDG_STATE_HOME>\monochromatic-dev\async-prompt`.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return some(folderUnder('windows', base, [STATE_FOLDER_OWNER, PROGRAM_NAME]));
+            // ```
+            return Some(folder_under(
+                operating_system,
+                base,
+                &[STATE_FOLDER_OWNER, PROGRAM_NAME],
+            ));
+        }
+        // What:
+        // `if let Some(local_folder) = local_appdata && !local_folder.is_empty()` runs only for a set and non-empty `LOCALAPPDATA`.
+        // Why:
+        // Windows keeps each account's local state under `%LOCALAPPDATA%`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (localAppdata !== undefined && localAppdata !== '') { /* ... */ }
+        // ```
+        if let Some(local_folder) = local_appdata
+            && !local_folder.is_empty()
+        {
+            // `Some(folder_under(...))` wraps `<LOCALAPPDATA>\monochromatic-dev\async-prompt` as present.
+            return Some(folder_under(
+                operating_system,
+                local_folder,
+                &[STATE_FOLDER_OWNER, PROGRAM_NAME],
+            ));
+        }
+        // What:
+        // `None` is the absent variant of `Option`.
+        // Why:
+        // With no usable variable there is no folder to put state in,
+        // so the prompt draws without kept values instead of failing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return undefined;
+        // ```
+        return None;
+    }
     // What:
     // `if let Some(base) = xdg_state_home && !base.is_empty()` reads the present variant out of the `Option`
     // and adds a second condition on the borrowed value.
     // `Option` is Rust's way to say a value may be absent without using `null`.
     // Why:
-    // The XDG standard says an empty variable counts as not set,
-    // so an empty `XDG_STATE_HOME` falls through to the home folder.
+    // Unix keeps its existing rule: any non-empty XDG variable wins, even a relative one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -271,22 +382,12 @@ pub fn state_directory_from(
     if let Some(base) = xdg_state_home
         && !base.is_empty()
     {
-        // What:
-        // `Some(...)` wraps a present value in `Option`,
-        // `PathBuf::from` turns the borrowed operating system text into an owned path,
-        // and `join` adds one folder at a time with its slash.
-        // Why:
-        // This is the folder `${XDG_STATE_HOME}/monochromatic-dev/async-prompt`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return `${xdgStateHome}/monochromatic-dev/async-prompt`;
-        // ```
-        return Some(
-            PathBuf::from(base)
-                .join(STATE_FOLDER_OWNER)
-                .join(PROGRAM_NAME),
-        );
+        // `Some(folder_under(...))` wraps `${XDG_STATE_HOME}/monochromatic-dev/async-prompt` as present.
+        return Some(folder_under(
+            operating_system,
+            base,
+            &[STATE_FOLDER_OWNER, PROGRAM_NAME],
+        ));
     }
     // What:
     // This second `if let Some` checks the home folder the same way.
@@ -301,15 +402,12 @@ pub fn state_directory_from(
     if let Some(home_folder) = home
         && !home_folder.is_empty()
     {
-        // `PathBuf::from` turns the borrowed home text into an owned path;
-        // the joins build the standard fallback folder.
-        return Some(
-            PathBuf::from(home_folder)
-                .join(".local")
-                .join("state")
-                .join(STATE_FOLDER_OWNER)
-                .join(PROGRAM_NAME),
-        );
+        // `Some(folder_under(...))` builds the standard fallback folder as a present value.
+        return Some(folder_under(
+            operating_system,
+            home_folder,
+            &[".local", "state", STATE_FOLDER_OWNER, PROGRAM_NAME],
+        ));
     }
     // What:
     // `None` is the absent variant of `Option`.
@@ -327,30 +425,42 @@ pub fn state_directory_from(
 /// What:
 /// Gives the state folder for the account this program runs under.
 /// Why:
-/// The caller gets `None` when neither environment variable is set,
+/// The caller gets `None` when no variable names a folder,
 /// and can then treat the folder's state as missing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function stateDirectory(): string | undefined {
-///   return stateDirectoryFrom(process.env.XDG_STATE_HOME, process.env.HOME);
+///   return stateDirectoryFrom(
+///     operatingSystemOfThisProcess(),
+///     process.env.XDG_STATE_HOME,
+///     process.env.HOME,
+///     process.env.LOCALAPPDATA,
+///   );
 /// }
 /// ```
 pub fn state_directory() -> Option<PathBuf> {
     // What:
     // `env::var_os` returns the variable as an owned operating system text or `None`.
     // `.as_deref()` borrows the text out of that `Option` as `Option<&OsStr>`,
-    // so the two variables can be handed to `state_directory_from` without copying.
+    // and `operating_system_of_this_process()` names the system this binary runs on.
     // Why:
-    // The state folder follows the XDG state variable, with the home folder as fallback.
+    // The state folder follows the system's rule and its variables without copying.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return stateDirectoryFrom(process.env.XDG_STATE_HOME, process.env.HOME);
+    // return stateDirectoryFrom(
+    //   operatingSystemOfThisProcess(),
+    //   process.env.XDG_STATE_HOME,
+    //   process.env.HOME,
+    //   process.env.LOCALAPPDATA,
+    // );
     // ```
     return state_directory_from(
+        operating_system_of_this_process(),
         env::var_os("XDG_STATE_HOME").as_deref(),
         env::var_os("HOME").as_deref(),
+        env::var_os("LOCALAPPDATA").as_deref(),
     );
 }
 

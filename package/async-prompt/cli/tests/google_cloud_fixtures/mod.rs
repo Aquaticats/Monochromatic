@@ -64,21 +64,29 @@ use std::os::unix::fs::PermissionsExt;
 /// ```
 use async_prompt::reading_the_google_cloud_account_and_region::account_and_region::GoogleCloudAccountAndRegion;
 
-/// Import the environment snapshot and its platform enum.
+/// Import the environment snapshot.
 /// What:
-/// `GoogleCloudEnvironment` holds the variables and platform the resolver follows;
-/// `OperatingSystem` names the two platform rules.
+/// `GoogleCloudEnvironment` holds the variables and platform the resolver follows.
 /// Why:
 /// Tests build these values directly instead of setting process variables.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { GoogleCloudEnvironment, OperatingSystem } from '@monochromatic-dev/async-prompt/reading_the_google_cloud_account_and_region/environment.ts';
+/// import { GoogleCloudEnvironment } from '@monochromatic-dev/async-prompt/reading_the_google_cloud_account_and_region/environment.ts';
 /// ```
-use async_prompt::reading_the_google_cloud_account_and_region::environment::{
-    GoogleCloudEnvironment,
-    OperatingSystem,
-};
+use async_prompt::reading_the_google_cloud_account_and_region::environment::GoogleCloudEnvironment;
+
+/// Import the operating system choice.
+/// What:
+/// `OperatingSystem` names the two platform rules.
+/// Why:
+/// The snapshot stores which platform's folder and `PATH` rules apply.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OperatingSystem } from '@monochromatic-dev/async-prompt/knowing_the_operating_system/operating_system.ts';
+/// ```
+use async_prompt::knowing_the_operating_system::operating_system::OperatingSystem;
 
 /// Import the resolver under test.
 /// What:

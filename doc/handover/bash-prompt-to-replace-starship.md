@@ -136,25 +136,27 @@ and no give-up limit for a slow segment.
 The design record says the same.
 [Issue 7146](https://github.com/Aquaticats/Monochromatic/issues/7146) asks every other tool to use the Windows folders.
 
+Landed on 2026-12-21:
+the adoption records of `alacritty_terminal` and `windows` (`package/async-prompt/cli/doc/`),
+the release wiring (`monochromatic-async-prompt` in `package/crate-release/cli/releasable-crates.json`),
+the bash screen tests on `alacritty_terminal`,
+which found and fixed a bash hook that told the worker one reserved row too many,
+and the Windows folders for configuration and state.
+Pushing the release wiring started the publish run of `0.1.0-alpha.1`
+(<https://github.com/Aquaticats/Monochromatic/actions/runs/50855231753>),
+whose wait runs as the user unit `async-prompt-release-wait-0-1-0-alpha-1`;
+that version still has the bash off-by-one.
+
 Pi runs going,
 each a writer started 2026-12-21 with its run folder under `~/temp/agent/pi-runs/`:
 
-- `pi-wire-async-prompt-into-the-release-like-before-enter-1`:
-  branch `ci/async-prompt-release-like-before-enter`,
-  worktree `.claude/worktrees/wire-async-prompt-into-the-release-like-before-enter-1`.
-- `pi-async-prompt-screen-tests-in-bash-with-alacritty-terminal-1`:
-  branch `test/async-prompt-cli-screen-tests-in-bash`,
-  worktree `.claude/worktrees/async-prompt-screen-tests-in-bash-with-alacritty-terminal-1`.
-- `pi-async-prompt-keeps-its-files-in-the-windows-folders-on-windows-1`:
-  branch `feat/async-prompt-cli-windows-folders`,
-  worktree `.claude/worktrees/async-prompt-keeps-its-files-in-the-windows-folders-on-windows-1`.
 - `pi-async-prompt-worker-holds-its-own-job-object-on-windows-1`:
-  branch `feat/async-prompt-cli-windows-job-object`,
-  worktree `.claude/worktrees/async-prompt-worker-holds-its-own-job-object-on-windows-1`.
-- `pi-adopt-windows-for-async-prompts-job-object-1`:
-  writes in the main checkout.
-- `pi-adopt-alacritty-terminal-for-async-prompts-screen-tests-1`:
-  writes in the main checkout.
+  branch `feat/async-prompt-cli-windows-job-object`.
+- `pi-async-prompt-screen-tests-in-zsh-1`,
+  `pi-async-prompt-screen-tests-in-fish-1`
+  and `pi-async-prompt-screen-tests-in-pwsh-on-linux-1`:
+  branches `test/async-prompt-cli-screen-tests-in-<shell>`;
+  the PowerShell one first checks whether its hook has the same reserved-row off-by-one as bash had.
 
 ## Incomplete Git worktree
 
@@ -174,22 +176,18 @@ Keep system services running.
 
 ## Next
 
-- When the release wiring lands:
-  merge it,
-  release `monochromatic-async-prompt` as an alpha,
+- When `0.1.0-alpha.1` is published:
+  release `0.1.0-alpha.2` with the bash fix,
   add `cargo:monochromatic-async-prompt` to the machine-global `chromapm` plan,
   shaped like `cargo:monochromatic-before-enter`,
   install it,
   and run `async-prompt --version` from `~/.local/bin`.
   The owner adds the `init` line to their own shell start file,
   then checks it by hand in OdyTTY (piece 6).
-- When the bash screen tests land:
+- When each shell's screen tests land:
   merge them,
-  then one run each for zsh,
-  fish and PowerShell on Linux on the same harness.
-- When the Windows folders and the job object land:
-  merge them,
+  resolving the shared `ShellOnScreen` arms by hand.
+- When the job object lands:
+  merge it,
   then the PowerShell hook on Windows (piece 4) and its screen tests in a Windows guest.
   How the program reaches `PATH` on Windows is still undecided (the design's section "Not decided").
-- When the two adoption records land:
-  read them against their vet reports.

@@ -34,12 +34,20 @@ use std::path::PathBuf;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { GoogleCloudEnvironment, OperatingSystem } from './environment.ts';
+/// import type { GoogleCloudEnvironment } from './environment.ts';
 /// ```
-use crate::reading_the_google_cloud_account_and_region::environment::{
-    GoogleCloudEnvironment,
-    OperatingSystem,
-};
+use crate::reading_the_google_cloud_account_and_region::environment::GoogleCloudEnvironment;
+
+/// What:
+/// Import the operating system choice.
+/// Why:
+/// The configuration folder follows a different rule on Unix and on Windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { OperatingSystem } from '../knowing_the_operating_system/operating_system.ts';
+/// ```
+use crate::knowing_the_operating_system::operating_system::OperatingSystem;
 
 /// What:
 /// The configuration folder name under `~/.config`,

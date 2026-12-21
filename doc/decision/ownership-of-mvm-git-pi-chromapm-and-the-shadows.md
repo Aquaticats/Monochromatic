@@ -74,6 +74,9 @@ Both help commands and the status controls passed.
 The installed program scanned the changes in `06f775dd16f`, `8498e8472ab`, `2461c52f050`,
 `5020ddde9b0`, `302ad584599` and `185da13501d` without findings.
 The listing was empty so those scans did not verify live provider labels.
+After `53c7e5be360` clarified the exit statuses and inherited-file checks,
+Codex repeated the fresh install with [the 0.0.159 release][guide].
+That install also contained no package source and passed the clean, finding and refusal controls.
 Codex removed the obsolete generated shim after matching its target to the retired script
 and closed [issue 6660][use].
 The command choice stands as quoted.
@@ -82,3 +85,4 @@ This check cites no owner sign-off on the implementation.
 [commands]: ../../package/mvm/cli/doc/what-the-mvm-command-runs.md
 [release]: https://github.com/Aquaticats/Monochromatic/actions/runs/50852900349
 [use]: https://github.com/Aquaticats/Monochromatic/issues/6660#issuecomment-7920107832
+[guide]: https://github.com/Aquaticats/Monochromatic/actions/runs/50855110643

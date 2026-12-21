@@ -5,8 +5,8 @@
 //! Why:
 //! A new prompt can reserve the rows the last prompt in the same folder needed,
 //! and show the last value of a slow segment until its fresh value arrives.
-//! This folder uses only `naming_the_program`,
-//! and the link in its `uses` folder says so.
+//! This folder uses only `knowing_the_operating_system` and `naming_the_program`,
+//! and the links in its `uses` folder say so.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
