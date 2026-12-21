@@ -183,14 +183,12 @@ and ends when its standard input closes.
 Pi runs going,
 each a writer started 2026-12-21 with its run folder under `~/temp/agent/pi-runs/`:
 
-- `pi-async-prompt-always-wraps-and-inserts-rows-for-late-results-1`:
-  nothing is cut with `…`;
-  a late result that needs more rows than bash or PowerShell on Linux reserved inserts rows above the prompt
-  (owner answers, section "Nothing is hidden because the window is narrow").
-- `pi-async-prompt-segments-are-spaced-as-starship-joins-them-1`:
-  one space between segments and no trailing space at a row's end,
-  always,
-  with no setting (owner answers, section "One space between things by default").
+- `pi-async-prompt-alpha-7-regressions-clock-digit-and-space-after-the-character-1`:
+  in OdyTTY the clock's last digit vanished once alpha.7 made the first row as wide as the window,
+  because the worker wrote `CSI K` after the row's text;
+  the run erases before writing and keeps the space after `❯`.
+- `pi-troubleshooting-doc-odytty-erase-in-line-at-a-full-width-row-1`:
+  the troubleshooting doc on OdyTTY's erase at the last column.
 
 ## Incomplete Git worktree
 
@@ -216,9 +214,10 @@ Keep system services running.
 
 ## Next
 
-- When the wrapping and spacing runs land:
-  merge them one after the other (they change the same layout code),
-  then release and install the next alpha.
+- Alpha.7 (one space between things) is installed;
+  wrapping and row insertion are merged into `main` and not yet released.
+  When the regression run lands:
+  merge it and release and install `0.1.0-alpha.8`.
 - How async-prompt reaches `PATH` on Windows waits off the priority path in
   [questions for the owner](questions-for-the-owner.md).
 - The owner checks the prompt by hand in OdyTTY (piece 6).
