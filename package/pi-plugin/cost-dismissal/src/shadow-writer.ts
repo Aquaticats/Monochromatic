@@ -296,12 +296,14 @@ function createShadowWriter(logPath: string,): ShadowWriter {
          A peer can only add to the set of hits we should skip.
          When none of these hits can be new, the trim still runs.
          */
-        const hasCandidate = record.hits.some(function unseenHit(hit,) {
-          return !seen.has(hitKey({
-            hit,
-            hookEvent: record.hookEvent,
-          },),);
-        },);
+        const hasCandidate = record
+          .hits
+          .some(function unseenHit(hit,) {
+            return !seen.has(hitKey({
+              hit,
+              hookEvent: record.hookEvent,
+            },),);
+          },);
         if (!hasCandidate) return await trimShadowLogUnderLock({ logPath, },);
         await rememberTail();
         /**
