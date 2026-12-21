@@ -19,12 +19,15 @@ and reran the issue and pull-request searches.
 Codex checked the failure independently with the [standalone reproduction][repro] on 2026-12-20.
 The owner approved [pull request 3130][upstream-pr],
 which Codex opened on 2026-12-20T19:31:33-05:00.
+[The maintainer merged it][loader-merge] into `mozilla:main` on 2026-12-21T12:37:46-05:00.
+The [development manual][next-manual] now documents the option.
+The [published generator][published-jni] was still at 0.33.0 on 2026-12-21.
 
 ## Symptom
 
 The generated shared Kotlin file `uniffi/Uniffi.kt` contains an object `Scaffolding` whose
 initializer calls `System.loadLibrary("<cdylib>")`.
-The generator offers no way to name a loader function,
+The 0.33.0 generator offers no way to name a loader function,
 skip the call,
 or override it at run time.
 On Android the app's `NativeBridge` has already loaded `musicplayer_native` through `loadPlayerLibrary()`;
@@ -55,6 +58,9 @@ the generated Kotlin calls `dev.monochromatic.musicplayer.loadPlayerLibrary()` i
 and `SharedSearchBindingsHostTest` passes.
 
 ## Root cause
+
+This section describes 0.33.0 and the `main` snapshot at `b413da26` checked on 2026-12-20.
+[The merged initializer][merged-initializer] now calls the configured loader when present.
 
 ### The sandbox and the private copy
 
@@ -185,7 +191,7 @@ The JNI backend's `Shared.kt` has no such property and no `System.getProperty` l
 A search of `uniffi-bindgen-kotlin-jni` at `v0.33.0` and at `main` finds `loadLibrary`
 only in the `Shared.kt` template line quoted in Root cause.
 
-### The tracker has no JNI loader hook
+### Tracker search before filing
 
 The prototype outside this repository named the template,
 the opening round searched `mozilla/uniffi-rs` issues and pull requests open and closed,
@@ -214,7 +220,7 @@ Existing answers concern the classic Kotlin/JNA backend or the static library na
 - [PR #222][pr-222] added the classic Kotlin/JNA `libraryOverride` property.
 
 The pre-filing search found no JNI loader hook.
-[Pull request 3130][upstream-pr] now proposes one.
+[Pull request 3130][upstream-pr] added one.
 
 ## Verification
 
@@ -347,12 +353,12 @@ The reproduction uses the same absolute path for both calls.
 
 ## Verified workarounds
 
-### No upstream way to name the loader or suppress the load
+### Library loading in the published generator
 
-`cdylib_name` changes the library name string only.
-Classic Kotlin/JNA's `libraryOverride` property does not exist in the JNI generator.
-At `v0.33.0` and at `main`,
-the shared template always calls `System.loadLibrary`.
+In 0.33.0,
+`cdylib_name` changes only the name passed to `System.loadLibrary`.
+The JNI generator does not use classic Kotlin/JNA's `libraryOverride` property.
+[The merged option][next-manual] lets the application supply the loader itself.
 
 ### The project's settled answer: fix it in the UniFFI fork if a test confirms the break
 
@@ -373,30 +379,20 @@ The owner chose `Aquaticat` as the account that holds the fork on 2026-12-20
 ([the owner answers on the UniFFI fork][fork-answer]);
 the fork is public and the owner reads any pull-request text before it is opened.
 
-The fork commit [`5e58bb004`][fork-commit] on branch `feat/kotlin-jni-loader-function`,
-based on tag `v0.33.0`,
-changes four files in `uniffi-bindgen-kotlin-jni`:
+The fork commit [`5e58bb004`][fork-commit] was originally on `feat/kotlin-jni-loader-function`.
+The [archive tag][loader-archive] preserves that history after the squash on 2026-12-21.
+The pinned version changes these files in `uniffi-bindgen-kotlin-jni` at `v0.33.0`.
 
-- `src/config.rs` adds a `#[serde(default)] loader_function: Option<String>` field to `Config`,
-  beside `cdylib_name`
-  ([`uniffi-bindgen-kotlin-jni/src/config.rs:12-34`][config-main-ref]).
-- `src/pipeline/root.rs` adds a method that resolves the setting from the packages' configs
-  and refuses conflicting names,
-  beside `cdylib_name` ([`uniffi-bindgen-kotlin-jni/src/pipeline/root.rs:52-66`][root-main-ref]).
-- `src/bindings/mod.rs` carries the setting in `UniffiShared`
-  ([`uniffi-bindgen-kotlin-jni/src/bindings/mod.rs:101-106`][bindings-mod-shared-main-ref])
-  and fills it in `render_uniffi_package`
-  ([`uniffi-bindgen-kotlin-jni/src/bindings/mod.rs:59-67`][bindings-mod-main-ref]).
-- `src/bindings/templates/ffi/Shared.kt` calls that named loader instead of
-  `System.loadLibrary("{{ cdylib }}")` when the setting is present
-  ([`uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt:22-26`][shared-main-ref]).
+- [`src/config.rs`][fork-config] adds `loader_function: Option<String>` beside `cdylib_name`.
+- [`src/pipeline/root.rs`][fork-root] resolves the loader across packages and refuses conflicting names.
+- [`src/bindings/mod.rs`][udl-early] passes the loader to `UniffiShared` in `render_uniffi_package`.
+- [`src/bindings/templates/ffi/Shared.kt`][fork-template] calls the loader when configured.
+  Otherwise it calls `System.loadLibrary`.
 
 The `config.rs` and `bindings/mod.rs` changes also add four unit tests covering the parsed setting,
 its absent default,
 the rendered call with the setting,
 and the unchanged `System.loadLibrary` call without it.
-The branch is pushed to `origin` (`Aquaticat/uniffi-rs`);
-never to `mozilla/uniffi-rs`.
 
 The catalog's `uniffi`,
 `uniffi-bindgen-kotlin-jni` and
@@ -700,6 +696,40 @@ The [manual on that commit][squashed-manual] documents the setting.
 [loader-repro-pin]: https://github.com/Aquaticat/uniffi-jni-private-library-reproduction/blob/57b6208044ddf414ceefb8346876490c461f99d5/.github/workflows/reproduce.yml#L35-L41
 [squashed-manual]: https://github.com/mozilla/uniffi-rs/blob/bf933b7a10e601a8af4977f215d209c1916e12a4/docs/manual/src/kotlin/configuration.md#custom-library-loader
 
+### Upstream merge on 2026-12-21T12:37:46-05:00
+
+`bendk` [merged the change][loader-merge] as [`2e66b4d8`][merged-loader] on top of `62216d1e`.
+Codex checked that the entire upstream Git tree matched the tree built and tested with the JVM reproduction.
+The [upstream manual][next-manual] shows the example under **Custom library loader**.
+The [JNI initializer][merged-initializer] implements both paths.
+
+```kotlin
+// uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt:24-28
+{%- if let Some(loader_function) = root.loader_function()? %}
+{{ loader_function }}()
+{%- else %}
+System.loadLibrary("{{ root.cdylib_name()? }}")
+{%- endif %}
+```
+
+At 2026-12-21T12:51:39-05:00,
+Codex checked the registry for [`uniffi`][published-uniffi],
+[the Kotlin JNI generator][published-jni] and [its runtime][published-jni-runtime].
+All still listed 0.33.0 as their latest version.
+`git tag --contains 2e66b4d8` found no tagged release with the change.
+Keep the catalog entries together on the fork until a published release includes the setting.
+
+[loader-merge]: https://github.com/mozilla/uniffi-rs/pull/3130#event-40151262931
+[merged-loader]: https://github.com/mozilla/uniffi-rs/commit/2e66b4d8e031838acb67b9b3f0c60dab97d9055f
+[merged-initializer]: https://github.com/mozilla/uniffi-rs/blob/2e66b4d8e031838acb67b9b3f0c60dab97d9055f/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt#L22-L30
+[next-manual]: https://mozilla.github.io/uniffi-rs/next/kotlin/configuration.html#custom-library-loader
+[published-uniffi]: https://crates.io/crates/uniffi/versions
+[published-jni]: https://crates.io/crates/uniffi-bindgen-kotlin-jni/versions
+[published-jni-runtime]: https://crates.io/crates/uniffi-bindgen-kotlin-jni-runtime/versions
+[fork-config]: https://github.com/Aquaticat/uniffi-rs/blob/5e58bb004d0b8bf822142bc5d42d85568d8e268d/uniffi-bindgen-kotlin-jni/src/config.rs#L12-L16
+[fork-root]: https://github.com/Aquaticat/uniffi-rs/blob/5e58bb004d0b8bf822142bc5d42d85568d8e268d/uniffi-bindgen-kotlin-jni/src/pipeline/root.rs#L68-L82
+[fork-template]: https://github.com/Aquaticat/uniffi-rs/blob/5e58bb004d0b8bf822142bc5d42d85568d8e268d/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt#L22-L30
+
 ### Approved pull request text
 
 ~~~md
@@ -743,7 +773,6 @@ The [configuration tests][settings], [template tests][render] and [Robolectric b
 [shared-main-ref]: https://github.com/mozilla/uniffi-rs/blob/b413da26ec0966111c2634413b450719f5c2cf9b/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt#L22-L26
 [bindings-mod-tag-ref]: https://github.com/mozilla/uniffi-rs/blob/39baae76c21fc47603f890d702072254592f7dd8/uniffi-bindgen-kotlin-jni/src/bindings/mod.rs#L59-L67
 [bindings-mod-main-ref]: https://github.com/mozilla/uniffi-rs/blob/b413da26ec0966111c2634413b450719f5c2cf9b/uniffi-bindgen-kotlin-jni/src/bindings/mod.rs#L59-L67
-[bindings-mod-shared-main-ref]: https://github.com/mozilla/uniffi-rs/blob/b413da26ec0966111c2634413b450719f5c2cf9b/uniffi-bindgen-kotlin-jni/src/bindings/mod.rs#L101-L106
 [root-tag-ref]: https://github.com/mozilla/uniffi-rs/blob/39baae76c21fc47603f890d702072254592f7dd8/uniffi-bindgen-kotlin-jni/src/pipeline/root.rs#L52-L66
 [root-main-ref]: https://github.com/mozilla/uniffi-rs/blob/b413da26ec0966111c2634413b450719f5c2cf9b/uniffi-bindgen-kotlin-jni/src/pipeline/root.rs#L52-L66
 [config-tag-ref]: https://github.com/mozilla/uniffi-rs/blob/39baae76c21fc47603f890d702072254592f7dd8/uniffi-bindgen-kotlin-jni/src/config.rs#L12-L34

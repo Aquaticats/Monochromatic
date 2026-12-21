@@ -27,7 +27,7 @@ which covers this implementation and the proposed engine work.
 - Generated Kotlin stays unchanged.
   [The fork and ordering decisions][order] select `Aquaticat/uniffi-rs`,
   shared matching tables and ICU4X root order for Search and the folder picker.
-  [The loader record][loader] includes the reproduction and proposed upstream text.
+  [The loader record][loader] includes the reproduction and upstream verification.
 - The `#[allow(unsafe_op_in_unsafe_fn, clippy::all, clippy::pedantic, clippy::restriction, clippy::nursery)]`
   on the generated scaffolding module is approved.
   The allow covers one module that holds only `include!`d generated code,
@@ -66,7 +66,7 @@ which covers this implementation and the proposed engine work.
 
 ## What remains open
 
-[Pull request 3130](https://github.com/mozilla/uniffi-rs/pull/3130) offers the loader setting upstream.
+UniFFI [merged the loader setting](https://github.com/mozilla/uniffi-rs/pull/3130#event-40151262931).
 Keep the fork pin until a published release contains it.
 The [handover](../handover/music-player-shared-search-on-uniffis-jni-backend.md) tracks the fork pin.
 
