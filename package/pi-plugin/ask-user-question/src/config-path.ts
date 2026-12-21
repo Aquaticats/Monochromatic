@@ -1,45 +1,33 @@
-import { join, } from 'node:path';
-
-//region Constants
-
 /**
- User-level Pi extension configuration directory below home.
- */
-const PI_EXTENSION_CONFIG_DIRECTORY = join(
-  '.pi',
-  'agent',
-  'extensions',
-);
+ Global configuration file for ask-user-question.
+ The active profile can change after loading this module.
 
-/**
- Ask-user extension config filename.
+ @module
  */
+
+import {
+  piExtensionConfigPath,
+  type PiLocation,
+} from '@monochromatic-dev/agent-harness-shared-config-file/ts';
+
+/** User-level editor preferences. */
 const ASK_USER_QUESTION_CONFIG_FILENAME = 'pi-ask-user-question.json';
 
-//endregion Constants
-
-//region Path
-
 /**
- Resolves user-level ask-user extension config path.
- 
- @param home - user home directory
- 
- @returns absolute JSON config path
- 
+ Resolve the extension file for this invocation.
+
+ @param location - explicit home or environment for an isolated reader
+
+ @returns configuration path beneath the active Pi agent directory
+
  @example
  ```ts
- askUserQuestionConfigPath({ home: '~' });
+ const path = askUserQuestionConfigPath();
  ```
  */
-export function askUserQuestionConfigPath(
-  { home, }: { readonly home: string; },
-): string {
-  return join(
-    home,
-    PI_EXTENSION_CONFIG_DIRECTORY,
-    ASK_USER_QUESTION_CONFIG_FILENAME,
-  );
+export function askUserQuestionConfigPath(location: PiLocation = {},): string {
+  return piExtensionConfigPath({
+    ...location,
+    fileName: ASK_USER_QUESTION_CONFIG_FILENAME,
+  },);
 }
-
-//endregion Path

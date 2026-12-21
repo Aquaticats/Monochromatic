@@ -1,5 +1,4 @@
-import { readFile, } from 'node:fs/promises';
-import { homedir, } from 'node:os';
+import { readOptionalConfigJson, } from '@monochromatic-dev/agent-harness-shared-config-file/ts';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -16,15 +15,6 @@ import {
   resolveEditorCommand,
 } from './editor-command.ts';
 
-//region Constants
-
-/**
- Missing-file system error code.
- */
-const FILE_NOT_FOUND_CODE = 'ENOENT';
-
-//endregion Constants
-
 //region Logger
 
 /**
@@ -35,21 +25,6 @@ const l = tagged({ tag: 'ask-user-question:config', },);
 //endregion Logger
 
 //region File reading
-
-/**
- Narrows missing-file system errors without unsafe assertion.
- 
- @param error - caught filesystem value
- 
- @returns whether error carries ENOENT code
- */
-function isFileNotFoundError(error: unknown,): boolean {
-  if (!Error.isError(error,))
-    return false;
-  if (!('code' in error))
-    return false;
-  return error.code === FILE_NOT_FOUND_CODE;
-}
 
 /**
  Reads optional JSON config and validates its shape.
@@ -69,27 +44,24 @@ async function readConfigFile(
     /**
      Decoded JSON candidate.
      */
-    const value: unknown = JSON.parse(await readFile(
-      configPath,
-      'utf8',
-    ),);
+    /**
+     Keep schema validation and the editor fallback local to this extension.
+     */
+    const file = await readOptionalConfigJson({ configPath, },);
+    if (!file.loaded) {
+      l.debug(`user config absent at ${configPath}`,);
+      return { loaded: false, value: {}, };
+    }
     l.debug(`loaded user config from ${configPath}`,);
     return {
       loaded: true,
       value: validateAskUserQuestionConfig({
-        value,
+        value: file.value,
         configPath,
       },),
     };
   }
   catch (error: unknown) {
-    if (isFileNotFoundError(error,)) {
-      l.debug(`user config absent at ${configPath}`,);
-      return {
-        loaded: false,
-        value: {},
-      };
-    }
     if (error instanceof AskUserQuestionConfigError)
       throw error;
     throw new AskUserQuestionConfigError(
@@ -127,16 +99,11 @@ export async function loadAskUserQuestionConfig(
   options: LoadAskUserQuestionConfigOptions = {},
 ): Promise<AskUserQuestionConfig> {
   /**
-   Effective home without hardcoded account path.
+   The editor environment is separate from the home override used for file selection.
    */
-  const home = options.home
-    ?? process.env
-      .HOME
-    ?? homedir();
-  /**
-   User config path.
-   */
-  const configPath = askUserQuestionConfigPath({ home, },);
+  const configPath = options.home === undefined
+    ? askUserQuestionConfigPath()
+    : askUserQuestionConfigPath({ home: options.home, },);
   /**
    Optional parsed config file.
    */

@@ -316,7 +316,7 @@ export { NO_FILE_CHANGE, } from './script-file-guard.ts';
 export { loadGuardrailConfig, } from './config.ts';
 export { configPathForHome, } from './config-paths.ts';
 export { normalizeConfigFile, } from './config-normalize.ts';
-export { parseConfigJson, } from './config-file.ts';
+export { parseConfigJson, } from '@monochromatic-dev/agent-harness-shared-config-file/ts';
 
 /**
  Config file name and the missing-file code it reports, exported so

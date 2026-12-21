@@ -558,7 +558,6 @@ src/
   path-guard.ts                    # `ignore`-backed protected-path matching
   path-normalize.ts                # Tool path extraction and cwd-relative normalization
   config.ts                        # Global config loader orchestration
-  config-file.ts                   # Optional JSON config reading
   config-normalize.ts              # Config shape validation and normalization
   config-paths.ts                  # Global config path helper
   constants.ts                     # Built-in rules and messages

@@ -4,8 +4,6 @@
  @module
  */
 
-import { join, } from 'node:path';
-
 //region Identity
 
 /**
@@ -21,15 +19,6 @@ const LOGGER_TAG = 'pi-bash-poke';
 //endregion Identity
 
 //region Settings location
-
-/**
- Directory below home where global Pi extension settings live.
- */
-const PI_EXTENSION_CONFIG_DIR: string = join(
-  '.pi',
-  'agent',
-  'extensions',
-);
 
 /**
  Settings file name, matching the sibling `pi-guardrail.json` convention.
@@ -335,7 +324,6 @@ export {
   LOGGER_TAG,
   MIN_FENCE_LENGTH,
   PENDING_NOTE,
-  PI_EXTENSION_CONFIG_DIR,
   POKE_CUSTOM_TYPE,
   POKE_HEADER_PREFIX,
   PROGRESS_WIDGET_KEY,

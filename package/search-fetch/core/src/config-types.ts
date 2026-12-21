@@ -111,25 +111,6 @@ type ConfigFileShape = {
 };
 
 /**
- Optional parsed config JSON result.
- */
-type ConfigJsonReadResult = {
-  /**
-   Whether config file loaded.
-   */
-  readonly loaded: false;
-} | {
-  /**
-   Whether config file loaded.
-   */
-  readonly loaded: true;
-  /**
-   Parsed JSON value.
-   */
-  readonly value: unknown;
-};
-
-/**
  API key resolution result.
  */
 type ApiKeyResolution = {
@@ -156,7 +137,6 @@ export type {
   ApiKeyOrigin,
   ApiKeyResolution,
   ConfigFileShape,
-  ConfigJsonReadResult,
   LinkupConfig,
   LinkupConfigSource,
   LoadLinkupConfigOptions,

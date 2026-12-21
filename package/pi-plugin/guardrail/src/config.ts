@@ -4,7 +4,6 @@
  @module
  */
 
-import { homedir, } from 'node:os';
 
 import {
   DEFAULT_BLOCK_BUN_TEST,
@@ -13,7 +12,7 @@ import {
 import {
   defaultReadConfigFile,
   readOptionalConfigJson,
-} from './config-file.ts';
+} from '@monochromatic-dev/agent-harness-shared-config-file/ts';
 import { normalizeConfigFile, } from './config-normalize.ts';
 import { configPathForHome, } from './config-paths.ts';
 import type {
@@ -61,20 +60,9 @@ async function loadGuardrailConfig(
   options: LoadGuardrailConfigOptions = {},
 ): Promise<GuardrailConfig> {
   /**
-   HOME environment value read separately for chain formatting.
+   Resolve the active profile only after Pi has applied its command-line settings.
    */
-  const processHome = process.env
-    .HOME;
-  /**
-   Home directory used for global config lookup.
-   */
-  const home = options.home
-    ?? processHome
-    ?? homedir();
-  /**
-   Config path in the pi global extension config directory.
-   */
-  const configPath = configPathForHome({ home, },);
+  const configPath = configPathForHome(options,);
   /**
    Optional JSON config read result.
    */
