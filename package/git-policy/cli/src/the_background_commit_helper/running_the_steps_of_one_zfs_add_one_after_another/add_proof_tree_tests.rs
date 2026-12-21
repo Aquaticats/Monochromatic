@@ -211,6 +211,9 @@ fn the_kept_tree_refusal_names_the_slot_the_clone_the_snapshot_and_both_ways_out
     assert!(line.contains("tank/clones/topic"), "{line}");
     assert!(line.contains("tank/checkout@"), "{line}");
     assert!(line.contains("are kept"), "{line}");
+    assert!(line.contains("cannot prove"), "{line}");
+    assert!(line.contains("interrupted"), "{line}");
+    assert!(!line.contains("holds a tree the refused add did not put there"));
     assert!(
         line.contains(&format!("run the add again at `{slot}`")),
         "{line}"

@@ -69,6 +69,42 @@ fn the_fill_must_not_adopt_an_edit_in_the_copied_git_folder() {
     remove(&root);
 }
 
+/// Once the working tree has changed, a checkpoint cannot infer the state of
+/// the copied Git administration from a missing or unrecognized record.
+#[test]
+fn a_fill_never_replaces_lost_or_damaged_evidence_with_a_new_draft() {
+    let root = fixture("lost-fill-tree-proof");
+    let home = root.join("home");
+    let slot = root.join("topic");
+    let admin = slot.join(".git");
+    let registration = home.join("worktrees/topic");
+    std::fs::create_dir_all(&admin).expect("copied administration");
+    std::fs::create_dir_all(&registration).expect("registration");
+    let record = the_record(Phase::Mounted, &slot, &registration);
+    let draft = admin.join("COMMIT_EDITMSG");
+    std::fs::write(&draft, b"the person's draft").expect("a draft between checkpoints");
+    let checkpoint = || return record_the_mounted_tree(&home, "topic", &record.nonce, &slot);
+    let check = || return keep_only_the_fills_tree(&home, "topic", &record, &slot);
+    checkpoint().expect_err("an absent record cannot establish the first Git digest");
+    check().expect_err("missing evidence must keep the tree");
+    let other = crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce::fresh()
+        .expect("another add's nonce");
+    let live = digest_of_the_tree(&slot).expect("another add's proof");
+    publish_fill_tree(&home, "topic", &other, &live).expect("a record under another nonce");
+    checkpoint().expect_err("another add cannot supply the first Git digest");
+    check().expect_err("wrong nonce must keep the tree");
+    for damaged in ["damaged", "copied-git:incomplete", "copied-git::", "copied-git:wrong:shape"] {
+        publish_fill_tree(&home, "topic", &record.nonce, damaged).expect("a damaged record");
+        checkpoint().expect_err("a damaged record cannot establish the first Git digest");
+        check().expect_err("damaged evidence must keep the tree");
+    }
+    assert_eq!(
+        std::fs::read(&draft).expect("the draft stays"),
+        b"the person's draft"
+    );
+    remove(&root);
+}
+
 /// A fill started on a previous release must still be able to recover.
 #[test]
 fn a_legacy_fill_digest_still_checks_both_the_checkout_and_its_copied_git_files() {
