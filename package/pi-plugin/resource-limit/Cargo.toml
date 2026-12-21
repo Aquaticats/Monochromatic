@@ -1,0 +1,23 @@
+[package]
+name = "monochromatic-pi-plugin-resource-limit"
+version = "0.0.0"
+edition = "2024"
+license = "LGPL-3.0-or-later"
+description = "Check the Pi command scope before starting work and report its final memory counters"
+repository = "https://github.com/Aquaticats/Monochromatic.git"
+readme = "README.md"
+publish = false
+homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/pi-plugin/resource-limit"
+
+[[bin]]
+name = "pi-resource-monitor"
+path = "src/scope_monitor.rs"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+overflow-checks = true
+opt-level = 3
+
+[workspace]

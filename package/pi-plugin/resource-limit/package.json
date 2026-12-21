@@ -1,0 +1,49 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/pi-plugin-resource-limit",
+  "description": "Pi session and command resource controls for Linux user services",
+  "type": "module",
+  "private": true,
+  "version": "0.0.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/pi-plugin/resource-limit"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/final/node/index.d.mts",
+      "default": "./dist/final/node/index.mjs"
+    },
+    "./ts": "./src/index.ts"
+  },
+  "pi": {
+    "extensions": [
+      "./dist/final/node/index.mjs"
+    ]
+  },
+  "files": [
+    "dist/final",
+    "src"
+  ],
+  "dependencies": {
+    "@monochromatic-dev/async-time-core": "workspace:*",
+    "@monochromatic-dev/caught-value-core": "workspace:*",
+    "@monochromatic-dev/logger-core": "workspace:*",
+    "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
+    "@monochromatic-dev/or-throw-core": "workspace:*"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "catalog:",
+    "@monochromatic-dev/config-rolldown": "workspace:*",
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/pi-shared-extension-verification": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:",
+    "@monochromatic-dev/async-time-core": "workspace:*"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/pi-plugin/resource-limit"
+}
