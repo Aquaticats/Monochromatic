@@ -90,14 +90,14 @@ export type ContainerServicePropertiesRequest = {
   readonly podman: string;
 
   /**
-   Whether the command starts a container, which is what the label and dependency belong on.
+   Whether ending the owning unit stops this service, which the commands that start a container and an attached start need.
    */
-  readonly startsAContainer: boolean;
+  readonly bindsToOwningUnit: boolean;
 
   /**
-   Whether the command runs a container, which is what puts the container's removal in the service's stop commands.
+   Whether the service's stop commands remove its container, which a run command carries and a create or start must not.
    */
-  readonly runsAContainer: boolean;
+  readonly removesItsContainer: boolean;
 };
 
 /**
@@ -189,13 +189,14 @@ export function containerCleanupCommandLineOf({
  Writes the properties of one hand-over's transient container service: its bound, its kill mode, its tie to the unit that owns
  the command and, when the command runs a container, the stop commands that remove the container.
 
- @param request - the owning unit, the service's unit name, the account podman and what kind of command it runs
+ @param request - the owning unit, the service's unit name, the account podman, whether it binds to the owning unit and whether
+ its stop commands remove its container
 
  @returns one `--property=` word per service property
 
  @example
  ```ts
- const words = containerServicePropertiesOf({ ownUnit: 'pi-a.service', unitName: 'container-of-a-1', podman: '/usr/bin/podman', startsAContainer: true, runsAContainer: true, });
+ const words = containerServicePropertiesOf({ ownUnit: 'pi-a.service', unitName: 'container-of-a-1', podman: '/usr/bin/podman', bindsToOwningUnit: true, removesItsContainer: true, });
  ```
  */
 export function containerServicePropertiesOf(request: ContainerServicePropertiesRequest,): readonly string[] {
@@ -209,11 +210,11 @@ export function containerServicePropertiesOf(request: ContainerServiceProperties
     `--property=TasksMax=${String(LAUNCH_UNIT_TASK_COUNT,)}`,
     '--property=Type=exec',
     `--property=KillMode=${KILL_MODE_OF_A_CONTAINER_SERVICE}`,
-    ...(request.startsAContainer ? [
+    ...(request.bindsToOwningUnit ? [
       `--property=BindsTo=${request.ownUnit}`,
       `--property=After=${request.ownUnit}`,
     ] : []),
-    ...(request.runsAContainer ? [
+    ...(request.removesItsContainer ? [
       `--property=ExecStop=${containerCleanupCommandLineOf({
         podman: request.podman,
         unitName: request.unitName,

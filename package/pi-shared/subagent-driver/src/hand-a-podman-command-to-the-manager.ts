@@ -23,10 +23,12 @@
 
  What ends the container: the service's own stop commands and its tie to the unit that owns the command, plus podman's own time
  bound. A container's `conmon` is a child of the manager's pause process and the container's own process runs outside the unit's
- cgroup, so stopping the service alone leaves it running. Every container this program runs carries a label naming the hand-over
- service, the service is bound to the unit that owns the command (`BindsTo=` and `After=`), and its `ExecStop=` and
- `ExecStopPost=` remove the container by that label; podman's `--timeout` gives the container the same time bound as the service
- (`container-service-lifecycle.ts`).
+ cgroup, so stopping the service alone leaves it running. Every container this program runs carries a label naming the run's own
+ unit, which is found from the process's ancestors when the command runs in a scope the run started, and that unit is the one the
+ launcher's cleanup and the guard use (`the-run-unit-of-a-hand-over.ts`). A run service also carries `ExecStop=` and `ExecStopPost=`
+ that remove its container by its own service label; a create or start service is bound to the run's unit without a stop removal, so
+ a stopped container stays for a later `podman cp` (`container-service-lifecycle.ts`). Podman's `--timeout` gives the container the
+ same time bound as the service.
 
  What keeps the cleanup alive: the service is given `KillMode=process`, because the manager's default `KillMode=control-group` kills
  the processes `podman` leaves to finish a command (`conmon`, `fuse-overlayfs`, the network helper and the cleanup child) the moment
@@ -46,7 +48,6 @@ import { randomUUID, } from 'node:crypto';
 import {
   containerNameOf,
   runNameOf,
-  unitOfThisProcess,
 } from './a-container-name-of-a-run.ts';
 import { AGENT_WORK_SLICE, } from './agent-work-slice.ts';
 import {
@@ -60,6 +61,7 @@ import {
 } from './container-service-environment.ts';
 import { refusalOfAPodmanCommandThatReachesOthers, } from './the-containers-a-podman-command-reaches.ts';
 import { PODMAN_GUARD_REFUSAL_EXIT_STATUS, } from './refusal-of-a-podman-command-that-reaches-the-containers-of-others.ts';
+import { runUnitOfAHandOver, } from './the-run-unit-of-a-hand-over.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import { accountPodmanOf, } from './the-account-podman-of-a-run.ts';
 import { runtimeDirectoryTheManagerKeepsItsSocketIn, } from './the-user-manager-this-machine-has.ts';
@@ -232,6 +234,11 @@ export function handOverOf(request: ContainerServiceRequest,): ContainerHandOver
    Whether these words run a container, which is what puts its removal in the service's stop commands.
    */
   const runsAContainer = (words[0] ?? '') === 'run';
+  /**
+   Whether ending the run's unit stops this service: a command that starts a container and an attached start wait on a container
+   that a manager may keep running outside their own service.
+   */
+  const bindsToOwningUnit = startsAContainer || ((words[0] ?? '') === 'start');
   return {
     command: 'systemd-run',
     words: [
@@ -244,8 +251,8 @@ export function handOverOf(request: ContainerServiceRequest,): ContainerHandOver
         ownUnit: request.ownUnit,
         unitName: request.unitName,
         podman: request.podman,
-        startsAContainer,
-        runsAContainer,
+        bindsToOwningUnit,
+        removesItsContainer: runsAContainer,
       },),
       ...(detached ? [] : [
         '--wait',
@@ -322,7 +329,8 @@ function childEnvironmentOf({ environment }: { readonly environment: Readonly<No
 /**
  Hands the run's `podman` command to a service of the account's manager, and answers with what that command answered.
 
- @param request - the arguments the run gave, this program's own environment, its working folder and its cgroup file
+ @param request - the arguments the run gave, this program's own environment, its working folder, its cgroup file and the process
+ folder and number of any fixture process tree
 
  @returns the status the command ended with, what a detached container is called, and the refusal when the guard refused it
 
@@ -353,15 +361,29 @@ export async function handTheCommandToTheManager(request: {
    The text of this program's own cgroup file.
    */
   readonly cgroup: string;
+
+  /**
+   The folder holding one record folder per process, which a test points at a fixture tree of its own.
+   */
+  readonly processFolder?: string;
+
+  /**
+   The process number whose parent chain is read, which a test points at its fixture process.
+   */
+  readonly processNumber?: number;
 },): Promise<{
   readonly status: number;
   readonly containerName: string;
   readonly refusal?: string;
 }> {
   /**
-   The unit this program runs in, which the container's label names.
+   The unit of the run this program belongs to, which the container's label and the guard's ownership carry.
    */
-  const ownUnit = unitOfThisProcess(request.cgroup,);
+  const ownUnit = await runUnitOfAHandOver({
+    cgroup: request.cgroup,
+    ...((request.processFolder === undefined) ? {} : { processFolder: request.processFolder }),
+    ...((request.processNumber === undefined) ? {} : { processNumber: request.processNumber }),
+  },);
   /**
    The run's own name, which the service's name carries.
    */

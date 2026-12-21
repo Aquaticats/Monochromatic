@@ -4,8 +4,9 @@
  Why the launcher and not the unit: a container's `conmon` is a child of the manager's pause process, not of the unit that started it,
  and a container's own process runs outside the unit's cgroup. Measured on this machine: a container started for a run is still
  running after the run's unit is stopped, and after it is killed, and `podman rm --force` from inside the unit's dying cgroup cannot
- stop it. The container the run started carries a label naming the unit, and a process outside that unit, with the account's own
- podman, removes it.
+ stop it. The container the run started carries a label naming the run's own `pi-*.service` unit, found above any scope the run
+ started (`the-run-unit-of-a-hand-over.ts`), and a process outside that unit, with the account's own podman, removes it once the
+ run's unit has ended.
 
  @module
  */

@@ -49,12 +49,12 @@ const OWN_RUN = 'copy-route';
 /**
  The process number of a command running in a scope the run started.
  */
-const A_SCOPE_COMMAND_PROCESS_NUMBER = 4101;
+const A_SCOPE_COMMAND_PROCESS_NUMBER = 4_101;
 
 /**
  The process number of the run's own shell, which started that scope.
  */
-const THE_RUNS_SHELL_PROCESS_NUMBER = 4100;
+const THE_RUNS_SHELL_PROCESS_NUMBER = 4_100;
 
 /**
  Another run's unit, whose value that run's containers carry as their label.
