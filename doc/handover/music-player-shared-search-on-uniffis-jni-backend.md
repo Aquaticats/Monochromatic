@@ -59,11 +59,9 @@ The desktop's restore notice handles both answer orders and its cache actor dele
   and exercise the cache on the phone.
   Record counts and timings only.
   The 16 KB Fold emulator used invented names and cannot settle phone performance.
-- The owner requested evidence and direct source links for the UniFFI loader proposal.
-  Codex added the reproduction,
-  both CI runs and the revised draft to [the loader record][loader].
-  No upstream issue or pull request has been opened.
-  Filing still requires the owner's approval.
+- [UniFFI pull request 3130](https://github.com/mozilla/uniffi-rs/pull/3130) is open.
+  Keep the fork pin until a release contains the loader setting.
+  [The loader record][loader] has the reproduction and verification.
 - The cache treats a first launch with no sealed secret as a lost key before it asks the keystore.
   A running launch only asks again on opening a folder after retries end.
   The owner did not select further work on either case.

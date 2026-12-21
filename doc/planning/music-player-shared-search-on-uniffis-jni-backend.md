@@ -66,7 +66,8 @@ which covers this implementation and the proposed engine work.
 
 ## What remains open
 
-The owner reviews the proposed upstream text before any filing.
+[Pull request 3130](https://github.com/mozilla/uniffi-rs/pull/3130) offers the loader setting upstream.
+Keep the fork pin until a published release contains it.
 The [handover](../handover/music-player-shared-search-on-uniffis-jni-backend.md) tracks the physical device check.
 
 [loader]: ../troubleshooting/uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook.md

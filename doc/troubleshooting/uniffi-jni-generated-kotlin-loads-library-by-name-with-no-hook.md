@@ -17,7 +17,8 @@ The step 5 round re-read the same template and config on `main` at `b413da26ec09
 and the installed 0.33.0 source,
 and reran the issue and pull-request searches.
 Codex checked the failure independently with the [standalone reproduction][repro] on 2026-12-20.
-The pull request remains a draft pending the owner's review.
+The owner approved [pull request 3130][upstream-pr],
+which Codex opened on 2026-12-20T19:31:33-05:00.
 
 ## Symptom
 
@@ -212,7 +213,8 @@ Existing answers concern the classic Kotlin/JNA backend or the static library na
   [Its later comment][issue-343-status] says the maintainers were "relatively happy with the status-quo".
 - [PR #222][pr-222] added the classic Kotlin/JNA `libraryOverride` property.
 
-No open or closed issue or pull request offers a loader function for the JNI backend.
+The pre-filing search found no JNI loader hook.
+[Pull request 3130][upstream-pr] now proposes one.
 
 ## Verification
 
@@ -431,9 +433,13 @@ no record here proposes editing generated Kotlin.
 
 ## Upstream filing decision
 
-No upstream filing was made.
-The project's owner chose a fork fix that is offered upstream,
-and the pull request to `mozilla/uniffi-rs` is drafted in the run's report for the owner to read first.
+The owner selected "A.
+Open this PR (Recommended)."
+Codex opened [pull request 3130][upstream-pr] from `Aquaticat:feat/kotlin-jni-loader-function`.
+The published title and body matched the approved text.
+The comparison contained one commit and only the intended generator files.
+Codex checked all 15 rendered links on the published page.
+No separate issue or comment was posted.
 
 The `.out-of-scope/` directory was checked;
 it has no entry for UniFFI or binding generators.
@@ -514,16 +520,15 @@ The reproduction and fork tests support offering the change.
 Filing is the account holder's decision.
 A maintainer can judge the AI-assisted contribution as low effort,
 with a public effect on the poster's reputation.
-No upstream message has been sent.
 
 The owner requested a revision,
 "You should follow the guidelines better.
 For example,
 Robolectric sandbox should be a link."
 Codex added direct links and checked their targets in `agent-browser`.
-The revised draft has no recorded acceptance.
+The owner then approved the revised text for publication.
 
-### Proposed pull request for owner review
+### Approved pull request text
 
 ~~~md
 # kotlin-jni: allow a configured function to load the native library
@@ -551,6 +556,7 @@ The [configuration tests][settings], [template tests][render] and [Robolectric b
 [second]: https://github.com/Aquaticat/uniffi-jni-private-library-reproduction/actions/runs/50698189944
 ~~~
 
+[upstream-pr]: https://github.com/mozilla/uniffi-rs/pull/3130
 [repro]: https://github.com/Aquaticat/uniffi-jni-private-library-reproduction
 [push-run]: https://github.com/Aquaticat/uniffi-jni-private-library-reproduction/actions/runs/50698156824
 [manual-run]: https://github.com/Aquaticat/uniffi-jni-private-library-reproduction/actions/runs/50698189944
