@@ -2,8 +2,7 @@
 
 ## Finding on 2026-12-20T20:18:48-05:00
 
-The owner said "Do it" about the executable attribution test in the
-[interactive firewall investigation][plan].
+The owner said "Do it" about the attribution test in the [interactive firewall investigation][plan].
 Codex ran an NFQUEUE listener and read-only eBPF observations in a disposable VM.
 The result supports **keeping the patched OpenSnitch on the workstation**.
 There is a viable way to associate a queued packet with executable metadata on this guest.
