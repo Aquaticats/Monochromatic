@@ -1018,6 +1018,41 @@ The Alpine tag and index digest matched the newest stable version,
 [shared-search-checks]: ../planning/music-player-shared-search-on-uniffis-jni-backend.md#9-documentation-and-verification-on-2026-12-20t191806-0500
 [pixel-comparison]: ../planning/music-player-shared-search-on-uniffis-jni-backend.md#8-verify-on-the-device
 
+### Recovery of the 0.1.21 release (2026-12-20T20:58:57-05:00)
+
+The first production run stopped before publication.
+Codex checked the failed job logs,
+fixed the following causes and merged the repairs in `f6fbe4a22d9`.
+
+- Both Linux architectures and macOS printed the correct version and the full notice file.
+  The smoke test still asked for `turso_core`,
+  which the encrypted cache replaced.
+  The same rule also appeared in the Alpine check.
+  Codex reproduced four failures with the current dependencies in `3b0652e32d5`.
+  The shared check in `f7375228293` passed the desktop,
+  Alpine and line ending suites.
+  It accepted the notice file from this run for every platform.
+  Removing the entry for `aes-gcm`,
+  `icu_collator`,
+  `windows` or `alsa` made the corresponding check reject the file.
+- Each Windows runner passed 1,624 tests and failed both early restore tests during setup.
+  Creating 5,001 names for one file raised Windows error 1142 (`TooManyLinks`).
+  In `324e6f60b55` each name gets its own file.
+  All nine restore tests then passed on Linux with the same track count and timing checks.
+- Android setup stopped at `chromapm install` with HTTP 403 from GitHub for OpenTofu,
+  hcloud and Betterleaks.
+  The `prepare.android` task omitted the workflow's `GITHUB_TOKEN` from the installer's environment.
+  Codex reproduced the omission with a dummy value and a stand-in installer in a disposable Pants workspace.
+  The command in `c46a1b6c013` passed the marker directly to the stand-in.
+  The workflow uses the binary verified by `.github/actions/repo-tools-setup`
+  and requires the frozen lockfile.
+
+Codex confirmed the tag was absent and dispatched the [next production run][retry-0121] on `main` at `33ad4f827c2`.
+The intervening commit changed no player or release task files.
+No owner assessment of the repairs is recorded.
+
+[retry-0121]: https://github.com/Aquaticats/Monochromatic/actions/runs/50711098286
+
 ## Limits of platform testing
 
 The checks include desktop playback on Linux x86_64 and Android rendering on an emulator.
