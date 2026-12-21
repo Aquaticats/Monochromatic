@@ -45,7 +45,22 @@ const MARKER_MODE = 0o600;
  Start time is field 22 of proc_pid_stat(5).
  The first field after the parenthesized command name is field 3.
  */
-const START_TICKS_INDEX = 22 - 3;
+const START_TIME_FIELD = 22;
+
+/**
+ The command name ends just before the state field.
+ */
+const STATE_FIELD = 3;
+
+/**
+ Field offset in the suffix that follows the command name.
+ */
+const START_TICKS_INDEX = START_TIME_FIELD - STATE_FIELD;
+
+/**
+ User, group and other access bits, leaving file type bits out.
+ */
+const ACCESS_MODE = 0o777;
 
 /**
  The controller, its kernel start identity and the validated runtime paths.
@@ -97,7 +112,10 @@ export async function startTicks(pid: number,): Promise<string> {
   /**
    The command name itself can include a closing parenthesis or spaces.
    */
-  const row = await readFile(`/proc/${pid}/stat`, 'utf8',);
+  const row = await readFile(
+    `/proc/${pid}/stat`,
+    'utf8',
+  );
   /**
    Everything after the final closing parenthesis is a fixed sequence.
    */
@@ -105,8 +123,11 @@ export async function startTicks(pid: number,): Promise<string> {
   /**
    Kernel tick reading. Retain the original decimal string.
    */
-  const ticks = row.slice(split + ') '.length,).split(' ',)[START_TICKS_INDEX];
-  if ((split < 0) || (ticks === undefined) || !Number.isSafeInteger(Number(ticks,),) || (Number(ticks,) <= 0))
+  const ticks = row.slice(split + ') '.length,)
+    .split(' ',)[START_TICKS_INDEX];
+  if ((split === (-1)) || (ticks === undefined)
+    || (!Number.isSafeInteger(Number(ticks,),))
+    || (Number(ticks,) <= 0))
     throw new ResourceSetupError(`Cannot identify Pi's launcher in /proc/${pid}/stat.`,);
   return ticks;
 }
@@ -125,7 +146,10 @@ export async function startTicks(pid: number,): Promise<string> {
  */
 export function markerPath(session: Pick<Session, 'root' | 'id'>,): string {
   if (!isToken(session.id,)) throw new ResourceSetupError('Invalid Pi session identifier.',);
-  return join(session.root, `${session.id}.json`,);
+  return join(
+    session.root,
+    `${session.id}.json`,
+  );
 }
 
 /**
@@ -139,7 +163,14 @@ export function markerPath(session: Pick<Session, 'root' | 'id'>,): string {
  ```
  */
 export async function publishOwner(session: Session,): Promise<void> {
-  await writeFile(markerPath(session,), JSON.stringify(session,), { flag: 'wx', mode: MARKER_MODE, },);
+  await writeFile(
+    markerPath(session,),
+    JSON.stringify(session,),
+    {
+      flag: 'wx',
+      mode: MARKER_MODE,
+    },
+  );
 }
 
 //endregion Session identity
@@ -160,11 +191,17 @@ export async function publishOwner(session: Session,): Promise<void> {
  matchesSessionGroup({ group, id });
  ```
  */
-export function matchesSessionGroup({ group, id, }: { readonly group: string; readonly id: string; },): boolean {
+export function matchesSessionGroup({
+  group,
+  id,
+}: {
+  readonly group: string;
+  readonly id: string
+},): boolean {
   return isToken(id,)
     && group.startsWith('/',)
-    && !group.includes('/../',)
-    && !group.includes('/./',)
+    && (!group.includes('/../',))
+    && (!group.includes('/./',))
     && group.endsWith(`/pi.slice/pi-resource.slice/${sessionSlice(id,)}`,);
 }
 
@@ -184,29 +221,61 @@ export function matchesSessionGroup({ group, id, }: { readonly group: string; re
  await readOwner({ root, id });
  ```
  */
-export async function readOwner({ root, id, }: Pick<Session, 'root' | 'id'>,): Promise<Session> {
+export async function readOwner({
+  root,
+  id,
+}: Pick<Session, 'root' | 'id'>,): Promise<Session> {
   /**
    A validated token cannot escape the runtime directory.
    */
-  const path = markerPath({ root, id, },);
+  const path = markerPath({
+    root,
+    id,
+  },);
   /**
    Check owner and permissions before parsing.
    */
   const facts = await lstat(path,);
-  if (!facts.isFile() || (facts.uid !== process.getuid?.()) || ((facts.mode & 0o777) !== MARKER_MODE))
+  if ((!facts.isFile()) || (facts.uid !== process.getuid?.())
+    || ((facts.mode & ACCESS_MODE) !== MARKER_MODE))
     throw new ResourceSetupError(`Pi does not own a private marker at ${path}.`,);
   /**
    Session fields stay untrusted until their shape and cross references agree.
    */
-  const data: unknown = JSON.parse(await readFile(path, 'utf8',),);
-  if ((typeof data !== 'object') || (data === null) || !('root' in data) || (data.root !== root)
-    || !('id' in data) || (data.id !== id) || !('nonce' in data) || !isToken(data.nonce,)
-    || !('pid' in data) || ((typeof data.pid) !== 'number') || !Number.isSafeInteger(data.pid,) || (data.pid <= 0)
-    || !('start' in data) || ((typeof data.start) !== 'string') || !Number.isSafeInteger(Number(data.start,),)
-    || (Number(data.start,) <= 0) || !('group' in data) || ((typeof data.group) !== 'string')
-    || !matchesSessionGroup({ group: data.group, id, },))
+  const data: unknown = JSON.parse(await readFile(
+    path,
+    'utf8',
+  ),);
+  if (((typeof data) !== 'object') || (data === null)
+    || (!('root' in data))
+    || (data.root !== root)
+    || (!('id' in data))
+    || (data.id !== id)
+    || (!('nonce' in data))
+    || (!isToken(data.nonce,))
+    || (!('pid' in data))
+    || ((typeof data.pid) !== 'number')
+    || (!Number.isSafeInteger(data.pid,))
+    || (data.pid <= 0)
+    || (!('start' in data))
+    || ((typeof data.start) !== 'string')
+    || (!Number.isSafeInteger(Number(data.start,),))
+    || (Number(data.start,) <= 0)
+    || (!('group' in data))
+    || ((typeof data.group) !== 'string')
+    || (!matchesSessionGroup({
+      group: data.group,
+      id,
+    },)))
     throw new ResourceSetupError(`Pi cannot verify the session record at ${path}.`,);
-  return { id, root, group: data.group, nonce: data.nonce, pid: data.pid, start: data.start, };
+  return {
+    id,
+    root,
+    group: data.group,
+    nonce: data.nonce,
+    pid: data.pid,
+    start: data.start,
+  };
 }
 
 /**
@@ -225,8 +294,10 @@ export async function launcherAlive(session: Session,): Promise<boolean> {
   try {
     return (await startTicks(session.pid,)) === session.start;
   } catch (error) {
-    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT')) {
-      tagged({ tag: launcherAlive.name, },).debug(String(error,),);
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT')) {
+      tagged({ tag: launcherAlive.name, },)
+        .debug(String(error,),);
       return false;
     }
     throw error;
@@ -254,9 +325,12 @@ export async function inheritedSession(): Promise<Session> {
   /**
    The value is authoritative only in the matching kernel slice.
    */
-  const session = await readOwner({ root: await runtimeDirectory(), id, },);
-  if ((session.nonce !== process.env[NONCE_VARIABLE]) || !await launcherAlive(session,)
-    || !(await ownGroup()).startsWith(`${session.group}/`,))
+  const session = await readOwner({
+    root: await runtimeDirectory(),
+    id,
+  },);
+  if ((session.nonce !== process.env[NONCE_VARIABLE]) || (!await launcherAlive(session,))
+    || (!(await ownGroup()).startsWith(`${session.group}/`,)))
     throw new ResourceSetupError('The Pi launch marker and process membership do not agree.',);
   return session;
 }

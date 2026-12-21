@@ -65,7 +65,8 @@ export async function requirePrivateDirectory(directory: string,): Promise<void>
  */
 export async function runtimeDirectory(directory: string = process
   .env
-  .XDG_RUNTIME_DIR ?? '',): Promise<string> {
+  .XDG_RUNTIME_DIR
+  ?? '',): Promise<string> {
   if (directory.length === 0)
     throw new ResourceSetupError('XDG_RUNTIME_DIR is missing. Start Pi in a login with a systemd user manager.',);
   await requirePrivateDirectory(directory,);
