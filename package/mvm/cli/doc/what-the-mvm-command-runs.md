@@ -42,7 +42,8 @@ Codex ran the publisher's `published-without-typescript-commands.unit.test.ts`.
 It checked the exception against the workspace manifests and passed.
 The workspace `mvm --help` printed its command list.
 The [MCP package][mcp] already maps its registry command to a built copy through `publishConfig.bin`.
-The [owner's decision][choice] on 2026-12-21 supersedes that exception and both paths now use `mvm`.
+The [owner's decision][choice] supersedes that exception.
+Both paths now use `mvm`.
 
 [private-check]: #registry-command-checked-at-2026-12-21t115744-0500
 [registry]: ../../../../doc/decision/private-npm-registry.md#tarball-shape
@@ -77,7 +78,7 @@ each running `mvm` minutes after a merge changed its source.
 ### The command runs its TypeScript source: chosen
 
 `bin` names `src/cli.ts`,
-which is the file `mise run //package/mvm/cli:run` already ran,
+which is the file `pants --no-pantsd run //package/mvm/cli:run` already ran,
 and Node strips its types on the way in.
 The checkout manifest is `private: true`.
 See the [private registry check][private-check] for the separate packed manifest.
@@ -97,7 +98,7 @@ the source's 166.0 ms (154.5 to 208.9),
 a ratio of 1.225 on the medians
 and 1.205 on the round pairs (0.905 to 1.566).
 A Node start-up dominates both figures.
-`mise run //package/mvm/cli:run` has run `node src/cli.ts` since before this change,
+`pants --no-pantsd run //package/mvm/cli:run` has run `node src/cli.ts` since before this change,
 so unbundled execution is this package's existing supported path and not a new one;
 what is new is that the shim takes it too.
 Once the built entry is the launcher below,
@@ -132,8 +133,7 @@ Every round in a worktree would then have to rebuild before it could act.
 
 ### The build writes a launcher for the source: chosen, beside the first
 
-`dist/final/node/cli.mjs` holds no program:
-it is one import of `../../../src/cli.ts`.
+The shared launcher at `dist/final/node/cli.mjs` sets the entry path and imports `../../../src/cli.ts`.
 Nothing executes an older copy through it,
 and a `node_modules/.bin/mvm` shim written before the manifest changed still reaches the source,
 because the path it names leads there.
@@ -142,7 +142,7 @@ This is what makes the change reach existing worktrees:
 pnpm rewrites a shim only on install,
 so without the launcher every worktree made before that install would keep running its old bundle.
 With it,
-`mise run //package/mvm/cli:build` in a worktree is enough,
+`pants --no-pantsd export-codegen //package/mvm/cli:build` in a worktree is enough,
 and that is the command every round touching this package already runs.
 
 ### The worktree launcher builds `mvm` when it makes a worktree: rejected alone
@@ -173,10 +173,8 @@ link the runtime dependencies and exercise the registry entry there.
 
 [publisher]: ../../../config/pnpr/src/published-without-typescript-commands.unit.test.ts
 
-Pointing `bin` back at the built copy turned the first and third red,
-replacing the launcher with a real bundle turned the third red,
-and a file holding the import line plus two lines of program turned it red as well.
-The round's report quotes all three.
+The original controls detected a manifest pointing at a built copy,
+a bundle in place of the launcher and a launcher with an extra program.
 
 ### The one state this does not repair by itself
 
@@ -189,10 +187,10 @@ Two things are therefore the coordinating session's,
 not this package's:
 
 - after merging a change to this package,
-  run `mise run //package/mvm/cli:build` in the main checkout,
+  run `pants --no-pantsd export-codegen //package/mvm/cli:build` in the main checkout,
   because the ignored `dist` worktrees inherit is the checkout's;
 - a round that merges into its own worktree rebuilds there,
-  which is what `mise run //package/mvm/cli:build` already does for it.
+  which is what `pants --no-pantsd export-codegen //package/mvm/cli:build` already does for it.
 
 Nothing in the package can see a build that has not happened yet:
 the code that would compare is the code that is stale.
