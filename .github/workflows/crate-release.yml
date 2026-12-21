@@ -57,6 +57,7 @@ on:
         - monochromatic-file-enforcer-cli
         - monochromatic-zfs-request-to-openzfs-kernel-device
         - monochromatic-before-enter
+        - monochromatic-async-prompt
       from:
         description: 'Version the crate holds now (the run fails when its Cargo.toml holds another)'
         type: string

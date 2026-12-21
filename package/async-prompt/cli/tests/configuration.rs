@@ -20,20 +20,20 @@
 /// ```
 use std::fs;
 
-/// Import the text that the operating system hands over.
+/// Import the operating system's borrowed text.
 /// What:
-/// `OsString` holds an environment value exactly as the operating system gives it,
-/// which may not be valid UTF-8.
-/// Its sibling `String` is always valid text,
-/// so turning one into the other can fail.
+/// `OsStr` is a borrowed text slice in the operating system's own encoding,
+/// which need not be valid UTF-8.
+/// Its sibling `OsString` owns its bytes;
+/// its sibling `str` is always valid UTF-8 and would refuse some folder names.
 /// Why:
-/// `config_directory_from` takes its two values in this form.
+/// `config_directory_from` borrows its environment values as `OsStr` slices.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in, so there is nothing to import: environment values are strings in TS.
 /// ```
-use std::ffi::OsString;
+use std::ffi::OsStr;
 
 /// Import the path that can be kept.
 /// What:
@@ -136,6 +136,18 @@ use async_prompt::reading_the_configuration::reading_the_configuration_folder::{
     list_configuration_files,
     load_configuration_from_folder,
 };
+
+/// What:
+/// Import the operating system choice.
+/// Why:
+/// Tests pick the Unix rule this machine runs under or the Windows rule the owner chose,
+/// without changing the process's own platform.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OperatingSystem } from '@monochromatic-dev/async-prompt/knowing_the_operating_system/operating_system.ts';
+/// ```
+use async_prompt::knowing_the_operating_system::operating_system::OperatingSystem;
 
 /// The marker a failed account mask repeats.
 const MASK_STAR: &str = "*";
@@ -320,43 +332,218 @@ fn expected_mask(text: &str) -> String {
 }
 
 /// What:
-/// Checks the folder path from both environment values.
+/// Checks the Unix folder path from the environment values.
 /// Why:
-/// The standard says an empty `XDG_CONFIG_HOME` counts as unset.
+/// The standard says an empty `XDG_CONFIG_HOME` counts as unset,
+/// and Linux keeps the rule it had before the Windows rule was added.
 #[test]
 fn config_directory_uses_xdg_then_home_and_refuses_both_unset() {
     let xdg: PathBuf = PathBuf::from("/example/xdg");
     // What:
-    // `Some(OsString::from(...))` wraps a text as the present case of an optional environment value.
+    // `Some(OsStr::new(...))` wraps a borrowed text as the present case of an optional environment value.
     // Why:
-    // The pure helper takes the two values the way the environment hands them over.
+    // The pure helper takes the values the way the environment hands them over.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const xdg = '/example/xdg';
     // ```
     let from_xdg: PathBuf = config_directory_from(
-        Some(OsString::from(&xdg)),
-        Some(OsString::from("/example/home")),
+        OperatingSystem::Unix,
+        Some(OsStr::new("/example/xdg")),
+        Some(OsStr::new("/example/home")),
+        None,
     )
     .expect("xdg is set");
     assert_eq!(from_xdg, xdg.join("monochromatic-dev").join("async-prompt"));
     let home: PathBuf = PathBuf::from("/example/home");
-    let from_home: PathBuf =
-        config_directory_from(Some(OsString::from("")), Some(OsString::from(&home)))
-            .expect("empty xdg falls back to home");
+    let from_home: PathBuf = config_directory_from(
+        OperatingSystem::Unix,
+        Some(OsStr::new("")),
+        Some(OsStr::new("/example/home")),
+        None,
+    )
+    .expect("empty xdg falls back to home");
     assert_eq!(
         from_home,
         home.join(".config")
             .join("monochromatic-dev")
             .join("async-prompt")
     );
-    let from_missing: PathBuf =
-        config_directory_from(None, Some(OsString::from(&home))).expect("home is enough");
+    let from_missing: PathBuf = config_directory_from(
+        OperatingSystem::Unix,
+        None,
+        Some(OsStr::new("/example/home")),
+        None,
+    )
+    .expect("home is enough");
     assert_eq!(from_missing, from_home);
-    let error: String = config_directory_from(None, None).expect_err("neither variable is set");
+    let error: String = config_directory_from(
+        OperatingSystem::Unix,
+        None,
+        None,
+        Some(OsStr::new("C:\\ignored")),
+    )
+    .expect_err("neither variable is set");
     assert!(error.contains("HOME"), "{error}");
     assert!(error.contains("XDG_CONFIG_HOME"), "{error}");
+}
+
+/// What:
+/// Checks that Unix still lets a relative `XDG_CONFIG_HOME` win.
+/// Why:
+/// Linux keeps exactly its previous rule,
+/// which uses any non-empty XDG value without asking whether it is absolute.
+#[test]
+fn config_directory_on_unix_keeps_a_relative_xdg_config_home() {
+    let from_relative: PathBuf = config_directory_from(
+        OperatingSystem::Unix,
+        Some(OsStr::new("relative/xdg")),
+        Some(OsStr::new("/example/home")),
+        None,
+    )
+    .expect("unix accepts a relative xdg value");
+    assert_eq!(
+        from_relative,
+        PathBuf::from("relative/xdg/monochromatic-dev/async-prompt")
+    );
+}
+
+/// What:
+/// Checks that Windows prefers an absolute `XDG_CONFIG_HOME` over `APPDATA`.
+/// Why:
+/// The owner chose Windows folders by default,
+/// with a set absolute XDG variable winning there as on Linux.
+#[test]
+fn config_directory_on_windows_uses_an_absolute_xdg_config_home() {
+    let expected: PathBuf = PathBuf::from("D:\\shared\\config\\monochromatic-dev\\async-prompt");
+    let from_absolute: PathBuf = config_directory_from(
+        OperatingSystem::Windows,
+        Some(OsStr::new("D:\\shared\\config")),
+        Some(OsStr::new("C:\\Users\\example")),
+        Some(OsStr::new("C:\\Users\\example\\AppData\\Roaming")),
+    )
+    .expect("absolute xdg wins on windows");
+    assert_eq!(from_absolute, expected);
+    // An absolute XDG folder needs neither HOME nor APPDATA.
+    let without_appdata: PathBuf = config_directory_from(
+        OperatingSystem::Windows,
+        Some(OsStr::new("D:\\shared\\config")),
+        None,
+        None,
+    )
+    .expect("absolute xdg is enough on windows");
+    assert_eq!(without_appdata, expected);
+}
+
+/// What:
+/// Checks that Windows falls back to `APPDATA` when `XDG_CONFIG_HOME` is relative.
+/// Why:
+/// Only an absolute XDG variable wins on Windows,
+/// so a relative one leaves the Windows folder in place.
+#[test]
+fn config_directory_on_windows_falls_back_when_xdg_config_home_is_relative() {
+    let expected: PathBuf =
+        PathBuf::from("C:\\Users\\example\\AppData\\Roaming\\monochromatic-dev\\async-prompt");
+    let from_relative: PathBuf = config_directory_from(
+        OperatingSystem::Windows,
+        Some(OsStr::new("shared\\config")),
+        Some(OsStr::new("C:\\Users\\example")),
+        Some(OsStr::new("C:\\Users\\example\\AppData\\Roaming")),
+    )
+    .expect("relative xdg falls back to appdata");
+    assert_eq!(from_relative, expected);
+    // A drive-relative value such as `C:shared` is relative under Windows rules too.
+    let from_drive_relative: PathBuf = config_directory_from(
+        OperatingSystem::Windows,
+        Some(OsStr::new("C:shared")),
+        Some(OsStr::new("C:\\Users\\example")),
+        Some(OsStr::new("C:\\Users\\example\\AppData\\Roaming")),
+    )
+    .expect("drive-relative xdg falls back to appdata");
+    assert_eq!(from_drive_relative, expected);
+}
+
+/// What:
+/// Checks that Windows falls back to `APPDATA` when `XDG_CONFIG_HOME` is empty or unset.
+/// Why:
+/// An empty variable counts as unset,
+/// and the Windows roaming folder is the default there.
+#[test]
+fn config_directory_on_windows_falls_back_when_xdg_config_home_is_empty_or_unset() {
+    let expected: PathBuf =
+        PathBuf::from("C:\\Users\\example\\AppData\\Roaming\\monochromatic-dev\\async-prompt");
+    let from_empty: PathBuf = config_directory_from(
+        OperatingSystem::Windows,
+        Some(OsStr::new("")),
+        Some(OsStr::new("C:\\Users\\example")),
+        Some(OsStr::new("C:\\Users\\example\\AppData\\Roaming")),
+    )
+    .expect("empty xdg falls back to appdata");
+    assert_eq!(from_empty, expected);
+    let from_unset: PathBuf = config_directory_from(
+        OperatingSystem::Windows,
+        None,
+        Some(OsStr::new("C:\\Users\\example")),
+        Some(OsStr::new("C:\\Users\\example\\AppData\\Roaming")),
+    )
+    .expect("unset xdg falls back to appdata");
+    assert_eq!(from_unset, expected);
+}
+
+/// What:
+/// Checks that Windows joins `APPDATA` without doubling a trailing separator.
+/// Why:
+/// A variable ending in a backslash or slash names the same folder.
+#[test]
+fn config_directory_on_windows_joins_a_trailing_separator_once() {
+    let expected: PathBuf =
+        PathBuf::from("C:\\Users\\example\\AppData\\Roaming\\monochromatic-dev\\async-prompt");
+    let with_backslash: PathBuf = config_directory_from(
+        OperatingSystem::Windows,
+        None,
+        None,
+        Some(OsStr::new("C:\\Users\\example\\AppData\\Roaming\\")),
+    )
+    .expect("appdata with a trailing backslash");
+    assert_eq!(with_backslash, expected);
+    let with_slash: PathBuf = config_directory_from(
+        OperatingSystem::Windows,
+        None,
+        None,
+        Some(OsStr::new("C:\\Users\\example\\AppData\\Roaming/")),
+    )
+    .expect("appdata with a trailing slash");
+    assert_eq!(with_slash, expected);
+}
+
+/// What:
+/// Checks that Windows has no folder without `APPDATA` or an absolute `XDG_CONFIG_HOME`.
+/// Why:
+/// No usable variable leaves no configuration folder,
+/// and a failed `start` makes the shell hook leave its plain prompt.
+#[test]
+fn config_directory_on_windows_has_no_folder_without_appdata_or_absolute_xdg() {
+    let error: String = config_directory_from(
+        OperatingSystem::Windows,
+        None,
+        Some(OsStr::new("C:\\Users\\example")),
+        None,
+    )
+    .expect_err("appdata is missing and xdg is unset");
+    assert!(error.contains("APPDATA"), "{error}");
+    assert!(error.contains("XDG_CONFIG_HOME"), "{error}");
+    let empty_appdata_error: String = config_directory_from(
+        OperatingSystem::Windows,
+        Some(OsStr::new("relative\\config")),
+        Some(OsStr::new("C:\\Users\\example")),
+        Some(OsStr::new("")),
+    )
+    .expect_err("appdata is empty and xdg is relative");
+    assert!(
+        empty_appdata_error.contains("APPDATA"),
+        "{empty_appdata_error}"
+    );
 }
 
 /// What:

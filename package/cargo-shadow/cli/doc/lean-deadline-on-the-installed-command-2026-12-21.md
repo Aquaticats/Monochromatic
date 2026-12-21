@@ -77,3 +77,20 @@ The existing scheduled process was left running.
 
 [release60]: https://github.com/Aquaticats/Monochromatic/actions/runs/50734320096
 [publish60]: https://github.com/Aquaticats/Monochromatic/actions/runs/50734550360
+
+## Scheduled passes checked at 2026-12-21T12:05:25-05:00
+
+Codex read the scheduled service's journal from 00:17 through 11:15 on December 21.
+Grouping the final free space lines by executable and process showed one pass on `0.1.5-alpha.59`
+and seven on `0.1.5-alpha.60`.
+The pass ending at 11:14:27 listed 45,771 profile directories in 48 seconds.
+Its older compiler sweep read all 45,771.
+The access time pass reported 11,466 units removed (8.59 GiB).
+The report listed 76 checkout targets outside that profile count and kept unreadable units.
+Systemd measured one hour, 27 minutes and 25 milliseconds for the whole invocation.
+The one-minute bound applies to the separate dry run.
+The next scheduled process started at 11:15:27 and used the installed `0.1.5-alpha.60`.
+Codex [reported the results][scheduled] without restarting the service.
+This check cites no owner sign-off on issue 6376.
+
+[scheduled]: https://github.com/Aquaticats/Monochromatic/issues/6376#issuecomment-7920149028

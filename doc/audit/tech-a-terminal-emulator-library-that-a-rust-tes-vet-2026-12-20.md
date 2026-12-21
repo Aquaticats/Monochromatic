@@ -25,23 +25,30 @@ Only the project declares work complete (rule `SGO`).
   weight-source audit with weight 1 baseline,
   full one-at-a-time weight matrix and confidence moves,
   conditional rankings and the controlling preference;
+  updated 2026-12-21 with the owner's choice of `alacritty_terminal`
+  and the lifecycle phase Adopted,
+  recorded at
+  [`package/async-prompt/cli/doc/alacritty-terminal-reads-the-screen-in-the-tests.md`](../../package/async-prompt/cli/doc/alacritty-terminal-reads-the-screen-in-the-tests.md);
   not final and not approved.
 - Lifecycle phase in this revision:
-  Scored with sensitivity unresolved (skill phase 7):
-  all three finalists passed finalist validation and are scored;
-  the one-at-a-time matrix changes the winner on the C5 weight,
-  so the rank is conditional and recommendation is none,
-  as the skill's `Sensitivity unresolved` outcome requires.
-  Adoption is not made;
-  the adoption boundary leaves product code,
+  Adopted (skill phase 9):
+  the owner chose `alacritty_terminal` on 2026-12-21
+  in answer to the question in section `How the owner tries async-prompt, and the two libraries it builds on` of
+  [the owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+  choosing `alacritty_terminal (Recommended)` over `vt100` and `wezterm-term`.
+  The choice settles the controlling C5 preference at baseline weight 1.
+  The adoption record is
+  [`package/async-prompt/cli/doc/alacritty-terminal-reads-the-screen-in-the-tests.md`](../../package/async-prompt/cli/doc/alacritty-terminal-reads-the-screen-in-the-tests.md).
+  Product code,
   dependencies,
-  configuration and any decision record to the owner.
+  configuration and tests change only in later work.
 - Candidate ownership:
   this report owns the scoring and records the finalist validation outcomes for all three named finalists from the linked evidence files
   without editing those files.
 - Recommendation and scoring:
-  The recommendation is none;
-  ranking is conditional on the controlling preference in section `Recommendation and terminal result`.
+  The vet report issued no recommendation while the controlling preference was unanswered;
+  the owner's choice of `alacritty_terminal` on 2026-12-21 matches the baseline weight 1 ranking.
+  The conditional ranking and its controlling preference remain recorded in section `Recommendation and terminal result`.
   Baseline scores with weight 1 for every criterion are
   `alacritty_terminal` 25 / 32 = 78.1,
   `vt100` 24 / 32 = 75.0,
@@ -109,12 +116,11 @@ Only the project declares work complete (rule `SGO`).
   ran the confidence moves for every medium-confidence rating;
   named the controlling preference and left conditional rankings with recommendation none.
 - What is open:
-  the controlling preference on the C5 weight,
-  and any exact ties from moving C7 confidence;
-  adoption and any decision record,
-  left to the owner under the skill's Adoption boundary;
-  the owner preferences in section `Unresolved preferences`;
+  the owner preferences in section `Unresolved preferences` other than the settled C5 weight;
+  the test-design choices and revisit triggers in the adoption record;
   and the recorded evidence limits.
+  The controlling preference on the C5 weight is settled by the owner's choice of `alacritty_terminal`,
+  and adoption is recorded in the adoption record.
 
 ## Report metadata
 
@@ -138,7 +144,7 @@ Only the project declares work complete (rule `SGO`).
 - Started:
   2026-12-20T17:30:10-05:00.
 - Last updated:
-  2026-12-21T06:04:10-05:00.
+  2026-12-21T12:02:00-05:00.
 - Governing skill:
   [`.agents/skills/choosing-technology/SKILL.md`](../../.agents/skills/choosing-technology/SKILL.md)
   at commit `9524be5311bee11b7bde87592be71d759f64db14`,

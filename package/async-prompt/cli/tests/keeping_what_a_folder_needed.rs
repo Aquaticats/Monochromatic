@@ -18,7 +18,7 @@
 /// What:
 /// `env` is the part of the standard library that reads variables of this process.
 /// Why:
-/// One test checks that `state_directory` passes the two variables on unchanged.
+/// One test checks that `state_directory` passes the system and variables on unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,7 +186,7 @@ use async_prompt::keeping_what_a_folder_needed::reading_and_writing_a_folders_st
 
 /// Import the state folder for this account.
 /// What:
-/// `state_directory` reads the two environment variables and returns the state folder.
+/// `state_directory` reads the operating system and environment variables and returns the state folder.
 /// Why:
 /// One test checks that it passes the process's environment on unchanged.
 ///
@@ -198,7 +198,7 @@ use async_prompt::keeping_what_a_folder_needed::where_the_state_of_a_folder_live
 
 /// Import the state folder path built from stated environment values.
 /// What:
-/// `state_directory_from` takes the two environment values directly and returns the folder path.
+/// `state_directory_from` takes the operating system and environment values directly and returns the folder path.
 /// Why:
 /// Tests can check every case without changing the process's own environment.
 ///
@@ -207,6 +207,24 @@ use async_prompt::keeping_what_a_folder_needed::where_the_state_of_a_folder_live
 /// import { stateDirectoryFrom } from '../src/keeping_what_a_folder_needed/where_the_state_of_a_folder_lives.ts';
 /// ```
 use async_prompt::keeping_what_a_folder_needed::where_the_state_of_a_folder_lives::state_directory_from;
+
+/// What:
+/// Import the operating system choice and the chooser for this process.
+/// Why:
+/// Tests pick the Unix rule this machine runs under or the Windows rule the owner chose,
+/// and one test checks the wrapper passes the real system on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import {
+///   OperatingSystem,
+///   operatingSystemOfThisProcess,
+/// } from '@monochromatic-dev/async-prompt/knowing_the_operating_system/operating_system.ts';
+/// ```
+use async_prompt::knowing_the_operating_system::operating_system::{
+    OperatingSystem,
+    operating_system_of_this_process,
+};
 
 /// Import the namer of one folder's state file.
 /// What:
@@ -570,7 +588,9 @@ fn the_state_folder_and_its_files_are_readable_only_by_the_owner() {
     assert_eq!(file_mode, OWNER_ONLY_FILE_MODE);
 }
 
-/// The state folder follows `XDG_STATE_HOME`, then the home folder, and refuses to guess without both.
+/// The Unix state folder follows `XDG_STATE_HOME`,
+/// then the home folder,
+/// and refuses to guess without both.
 #[test]
 fn state_directory_from_follows_the_xdg_state_home_or_the_home_folder() {
     let xdg_state = OsStr::new("/xdg-state");
@@ -579,7 +599,12 @@ fn state_directory_from_follows_the_xdg_state_home_or_the_home_folder() {
     let expected_home: PathBuf =
         PathBuf::from("/home/person/.local/state/monochromatic-dev/async-prompt");
     assert_eq!(
-        state_directory_from(Some(xdg_state), Some(home_folder)),
+        state_directory_from(
+            OperatingSystem::Unix,
+            Some(xdg_state),
+            Some(home_folder),
+            None
+        ),
         Some(expected_xdg)
     );
     // What:
@@ -593,32 +618,215 @@ fn state_directory_from_follows_the_xdg_state_home_or_the_home_folder() {
     // const copy = expected_home;
     // ```
     assert_eq!(
-        state_directory_from(Some(OsStr::new("")), Some(home_folder)),
+        state_directory_from(
+            OperatingSystem::Unix,
+            Some(OsStr::new("")),
+            Some(home_folder),
+            None
+        ),
         Some(expected_home.clone())
     );
     assert_eq!(
-        state_directory_from(None, Some(home_folder)),
+        state_directory_from(OperatingSystem::Unix, None, Some(home_folder), None),
         Some(expected_home)
     );
     // The XDG value alone is enough even when the home folder is not set.
     assert_eq!(
-        state_directory_from(Some(xdg_state), None),
+        state_directory_from(OperatingSystem::Unix, Some(xdg_state), None, None),
         Some(PathBuf::from("/xdg-state/monochromatic-dev/async-prompt"))
     );
-    assert_eq!(state_directory_from(None, None), None);
     assert_eq!(
-        state_directory_from(Some(OsStr::new("")), Some(OsStr::new(""))),
+        state_directory_from(OperatingSystem::Unix, None, None, None),
+        None
+    );
+    assert_eq!(
+        state_directory_from(
+            OperatingSystem::Unix,
+            Some(OsStr::new("")),
+            Some(OsStr::new("")),
+            None
+        ),
         None
     );
 }
 
-/// The convenience wrapper passes this process's own environment to the tested builder.
+/// What:
+/// Checks that Unix still lets a relative `XDG_STATE_HOME` win.
+/// Why:
+/// Linux keeps exactly its previous rule,
+/// which uses any non-empty XDG value without asking whether it is absolute.
+#[test]
+fn state_directory_on_unix_keeps_a_relative_xdg_state_home() {
+    assert_eq!(
+        state_directory_from(
+            OperatingSystem::Unix,
+            Some(OsStr::new("relative/state")),
+            Some(OsStr::new("/home/person")),
+            None
+        ),
+        Some(PathBuf::from(
+            "relative/state/monochromatic-dev/async-prompt"
+        ))
+    );
+}
+
+/// What:
+/// Checks that Windows prefers an absolute `XDG_STATE_HOME` over `LOCALAPPDATA`.
+/// Why:
+/// The owner chose Windows folders by default,
+/// with a set absolute XDG variable winning there as on Linux.
+#[test]
+fn state_directory_on_windows_uses_an_absolute_xdg_state_home() {
+    let expected: Option<PathBuf> = Some(PathBuf::from(
+        "D:\\shared\\state\\monochromatic-dev\\async-prompt",
+    ));
+    assert_eq!(
+        state_directory_from(
+            OperatingSystem::Windows,
+            Some(OsStr::new("D:\\shared\\state")),
+            Some(OsStr::new("C:\\Users\\example")),
+            Some(OsStr::new("C:\\Users\\example\\AppData\\Local"))
+        ),
+        expected
+    );
+    // An absolute XDG folder needs neither HOME nor LOCALAPPDATA.
+    assert_eq!(
+        state_directory_from(
+            OperatingSystem::Windows,
+            Some(OsStr::new("D:\\shared\\state")),
+            None,
+            None
+        ),
+        expected
+    );
+}
+
+/// What:
+/// Checks that Windows falls back to `LOCALAPPDATA` when `XDG_STATE_HOME` is relative.
+/// Why:
+/// Only an absolute XDG variable wins on Windows,
+/// so a relative one leaves the Windows folder in place.
+#[test]
+fn state_directory_on_windows_falls_back_when_xdg_state_home_is_relative() {
+    let expected: Option<PathBuf> = Some(PathBuf::from(
+        "C:\\Users\\example\\AppData\\Local\\monochromatic-dev\\async-prompt",
+    ));
+    assert_eq!(
+        state_directory_from(
+            OperatingSystem::Windows,
+            Some(OsStr::new("shared\\state")),
+            Some(OsStr::new("C:\\Users\\example")),
+            Some(OsStr::new("C:\\Users\\example\\AppData\\Local"))
+        ),
+        expected
+    );
+    // A drive-relative value such as `C:shared` is relative under Windows rules too.
+    assert_eq!(
+        state_directory_from(
+            OperatingSystem::Windows,
+            Some(OsStr::new("C:shared")),
+            Some(OsStr::new("C:\\Users\\example")),
+            Some(OsStr::new("C:\\Users\\example\\AppData\\Local"))
+        ),
+        expected
+    );
+}
+
+/// What:
+/// Checks that Windows falls back to `LOCALAPPDATA` when `XDG_STATE_HOME` is empty or unset.
+/// Why:
+/// An empty variable counts as unset,
+/// and the Windows local folder is the default there.
+#[test]
+fn state_directory_on_windows_falls_back_when_xdg_state_home_is_empty_or_unset() {
+    let expected: Option<PathBuf> = Some(PathBuf::from(
+        "C:\\Users\\example\\AppData\\Local\\monochromatic-dev\\async-prompt",
+    ));
+    assert_eq!(
+        state_directory_from(
+            OperatingSystem::Windows,
+            Some(OsStr::new("")),
+            Some(OsStr::new("C:\\Users\\example")),
+            Some(OsStr::new("C:\\Users\\example\\AppData\\Local"))
+        ),
+        expected
+    );
+    assert_eq!(
+        state_directory_from(
+            OperatingSystem::Windows,
+            None,
+            Some(OsStr::new("C:\\Users\\example")),
+            Some(OsStr::new("C:\\Users\\example\\AppData\\Local"))
+        ),
+        expected
+    );
+}
+
+/// What:
+/// Checks that Windows joins `LOCALAPPDATA` without doubling a trailing separator.
+/// Why:
+/// A variable ending in a backslash or slash names the same folder.
+#[test]
+fn state_directory_on_windows_joins_a_trailing_separator_once() {
+    let expected: Option<PathBuf> = Some(PathBuf::from(
+        "C:\\Users\\example\\AppData\\Local\\monochromatic-dev\\async-prompt",
+    ));
+    assert_eq!(
+        state_directory_from(
+            OperatingSystem::Windows,
+            None,
+            None,
+            Some(OsStr::new("C:\\Users\\example\\AppData\\Local\\"))
+        ),
+        expected
+    );
+    assert_eq!(
+        state_directory_from(
+            OperatingSystem::Windows,
+            None,
+            None,
+            Some(OsStr::new("C:\\Users\\example\\AppData\\Local/"))
+        ),
+        expected
+    );
+}
+
+/// What:
+/// Checks that Windows has no state folder without `LOCALAPPDATA` or an absolute `XDG_STATE_HOME`.
+/// Why:
+/// No usable variable leaves the folder's state missing,
+/// so the prompt still draws without kept values.
+#[test]
+fn state_directory_on_windows_has_no_folder_without_local_appdata_or_absolute_xdg() {
+    assert_eq!(
+        state_directory_from(
+            OperatingSystem::Windows,
+            None,
+            Some(OsStr::new("C:\\Users\\example")),
+            None
+        ),
+        None
+    );
+    assert_eq!(
+        state_directory_from(
+            OperatingSystem::Windows,
+            Some(OsStr::new("relative\\state")),
+            Some(OsStr::new("C:\\Users\\example")),
+            Some(OsStr::new(""))
+        ),
+        None
+    );
+}
+
+/// The convenience wrapper passes this process's own system and environment to the tested builder.
 #[test]
 fn state_directory_reads_the_environment() {
     // `.as_deref()` borrows the owned environment value out of the `Option` as `Option<&OsStr>`.
     let expected: Option<PathBuf> = state_directory_from(
+        operating_system_of_this_process(),
         env::var_os("XDG_STATE_HOME").as_deref(),
         env::var_os("HOME").as_deref(),
+        env::var_os("LOCALAPPDATA").as_deref(),
     );
     assert_eq!(state_directory(), expected);
 }

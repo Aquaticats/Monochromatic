@@ -204,5 +204,12 @@
     "pinFiles": [],
     "checkBins": ["before-enter"],
     "lockDirs": []
+  },
+  "monochromatic-async-prompt": {
+    "crateDir": "package/async-prompt/cli",
+    "scope": "async-prompt/cli",
+    "pinFiles": [],
+    "checkBins": ["async-prompt"],
+    "lockDirs": []
   }
 }

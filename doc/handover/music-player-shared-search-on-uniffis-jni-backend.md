@@ -66,7 +66,8 @@ The desktop's restore notice handles both answer orders and its cache actor dele
 - The owner's visual check of wide-page scrolling and keystore notices is still open.
   The Pixel run verified native page replies and the notice decisions using simulated events.
 - [UniFFI pull request 3130](https://github.com/mozilla/uniffi-rs/pull/3130) is open.
-  The follow-up for interface files without a library name is on the pull request.
+  `bendk` approved the revision and asked for a single commit before merging.
+  The pull request now has that commit and GitHub kept the approval.
   The app uses Rust sources and still pins the original loader change.
   Keep the fork pin until a release contains the loader setting.
   [The loader record][loader] has the reproduction and verification.

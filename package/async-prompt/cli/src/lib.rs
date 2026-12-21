@@ -12,6 +12,7 @@
 //! ```ts
 //! // index.ts
 //! export * from './naming_the_program';
+//! export * from './knowing_the_operating_system';
 //! export * from './making_text_safe_for_a_shell_and_a_terminal';
 //! export * from './keeping_what_a_folder_needed';
 //! export * from './reading_the_configuration';
@@ -36,6 +37,9 @@
 /// Names the program:
 /// the one text a person types and a version line starts with.
 pub mod naming_the_program;
+
+/// Knows which operating system the program runs on and the path rules that differ between them.
+pub mod knowing_the_operating_system;
 
 /// Makes text safe for the terminal and for each shell's prompt.
 pub mod making_text_safe_for_a_shell_and_a_terminal;
