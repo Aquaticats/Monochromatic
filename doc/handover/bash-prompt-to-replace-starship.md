@@ -177,7 +177,8 @@ Keep system services running.
 - When the release wiring lands:
   merge it,
   release `monochromatic-async-prompt` as an alpha,
-  add `cargo:monochromatic-async-prompt` to the machine-global `chromapm` plan shaped like `cargo:monochromatic-before-enter`,
+  add `cargo:monochromatic-async-prompt` to the machine-global `chromapm` plan,
+  shaped like `cargo:monochromatic-before-enter`,
   install it,
   and run `async-prompt --version` from `~/.local/bin`.
   The owner adds the `init` line to their own shell start file,
