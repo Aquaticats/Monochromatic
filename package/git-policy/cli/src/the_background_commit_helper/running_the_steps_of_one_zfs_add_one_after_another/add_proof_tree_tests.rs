@@ -48,6 +48,12 @@ fn a_copied_index_refresh_is_not_a_worktree_change_but_git_files_and_worktree_ed
     git(&root, &["add", "--", "plain.txt"]);
     let path = root.join(".git/index");
     let bytes = std::fs::read(&path).expect("the index Git wrote");
+    // Prepare the index with a staged mode change before taking the baseline.
+    // Only the index changes during the comparison, even if Git wrote other files.
+    git(&root, &["update-index", "--chmod=+x", "--", "plain.txt"]);
+    let staged = std::fs::read(&path).expect("the index with an executable entry");
+    assert_ne!(staged, bytes);
+    std::fs::write(&path, &bytes).expect("restore the original entry");
     let baseline: String = digest_of_the_tree(root.as_path()).expect("the tree digests");
     // Preserve the staged object and change only the first entry's cached ctime.
     let trailer = bytes.len() - sha1(&[]).len();
@@ -61,7 +67,7 @@ fn a_copied_index_refresh_is_not_a_worktree_change_but_git_files_and_worktree_ed
         "Git's statistic refresh of the copied index is not a worktree change"
     );
     // Git can stage an executable-bit change without creating objects or editing any file.
-    git(&root, &["update-index", "--chmod=+x", "--", "plain.txt"]);
+    std::fs::write(&path, staged).expect("change only the staged mode");
     assert_ne!(
         digest_of_the_tree(&root).expect("the staged change"),
         baseline,
