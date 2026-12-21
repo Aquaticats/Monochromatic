@@ -294,3 +294,26 @@ The initial walk and repeated working file checks still cost time.
 [working-draft]: https://github.com/Aquaticats/Monochromatic/issues/7152
 [device]: https://github.com/Aquaticats/Monochromatic/issues/7151
 [shared]: https://github.com/Aquaticats/Monochromatic/issues/7154
+
+## Publication and first add at 2026-12-21T15:31:12-05:00
+
+Codex ran the host checks and the interrupted guest cases.
+The host selection passed 343 tests including 310 source checks.
+The last change to the proof names passed 29 affected tests.
+Clippy and the package lint passed.
+The guest controls covered the lost drafts and a repeated interruption of recovery.
+This release used the affected controls without repeating the whole container suite.
+No separate acceptance of the release is recorded.
+
+The [build][build127] and [publication][publish127] delivered `0.6.1-alpha.127` from `dc2cc709485`.
+Codex matched the Linux x86-64 archive to its release checksum and verified the GitHub attestation.
+The `native.install` task updated the toolchain at `4b82acfd4e7`.
+After replacing the handler by rename,
+the owner's binary and the root-owned mode `755` handler had identical SHA-256 digests.
+The wrapper's doctor accepted the handler.
+The installed wrapper created the worktree for mvm issue 194 with a pointer file and usable package links.
+That run did not exercise an interruption.
+Continue to preserve the original draft from issue 7134.
+
+[build127]: https://github.com/Aquaticats/Monochromatic/actions/runs/50880907681
+[publish127]: https://github.com/Aquaticats/Monochromatic/actions/runs/50881228834
