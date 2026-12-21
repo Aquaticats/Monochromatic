@@ -30,7 +30,7 @@ import {
   type SystemManagerProgram,
 } from './reading-the-words-of-a-call-to-the-system-manager.ts';
 import {
-  refusalForUnitLimits,
+  checkUnitLimits,
   unitNameWithItsType,
 } from './required-properties-of-a-unit-the-guard-starts.ts';
 
@@ -213,13 +213,13 @@ export function decisionOfACallToTheSystemManager({
       /**
        Why this launch cannot run under its proposed limits.
        */
-      const refused = refusalForUnitLimits({
+      const limits = checkUnitLimits({
         words,
         properties: reading.properties,
-        sessionMemoryMax,
+        ...(sessionMemoryMax === undefined ? {} : { sessionMemoryMax, }),
       },);
-      if (refused !== undefined)
-        return { refused, };
+      if ('refused' in limits)
+        return limits;
     }
     /**
      Whether the call says where the manager puts its unit's own slice, which a `systemctl` call never does and a `systemd-run` does by

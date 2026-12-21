@@ -239,22 +239,22 @@ export function refusedForAUnitWithoutProperties({
 
  @param sessionMemoryMax - ceiling mvm derives from this host's physical memory
 
- @returns refusal when the requested unit still needs limits
+ @returns acceptance or a refusal naming the missing limits
 
  @example
  ```ts
- const why = refusalForUnitLimits({ words: ['--user', 'true'], properties: new Map(), sessionMemoryMax: undefined });
+ const why = checkUnitLimits({ words: ['--user', 'true'], properties: new Map(), sessionMemoryMax: '47364M' });
  ```
  */
-export function refusalForUnitLimits({
+export function checkUnitLimits({
   words,
   properties,
   sessionMemoryMax,
 }: {
   readonly words: readonly string[];
   readonly properties: ReadonlyMap<string, string>;
-  readonly sessionMemoryMax: string | undefined;
-},): string | undefined {
+  readonly sessionMemoryMax?: string;
+},): { readonly accepted: true } | { readonly refused: string } {
   if (sessionMemoryMax !== undefined) {
     /**
      Rebuild the request from mvm's own settings without trusting any user-supplied arguments.
@@ -263,20 +263,25 @@ export function refusalForUnitLimits({
       daemon: [DAEMON_NAME,],
       memoryMax: sessionMemoryMax,
     },);
-    if (isDeepStrictEqual(words, standard,))
-      return;
+    if (isDeepStrictEqual(
+      words,
+      standard,
+    ))
+      return { accepted: true, };
   }
   /**
    An ordinary unit must carry all the settings for its job.
    */
   const missing = missingRequiredPropertiesIn({ properties, },);
   if (missing.length === 0)
-    return;
-  return refusedForAUnitWithoutProperties({
-    program: 'systemd-run',
-    words,
-    missing,
-  },);
+    return { accepted: true, };
+  return {
+    refused: refusedForAUnitWithoutProperties({
+      program: 'systemd-run',
+      words,
+      missing,
+    },),
+  };
 }
 
 //endregion Reading assignments
