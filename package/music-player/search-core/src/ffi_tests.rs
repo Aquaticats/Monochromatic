@@ -224,6 +224,19 @@ fn clear_starts_a_new_library() {
 }
 
 #[test]
+fn a_delayed_replacement_cannot_roll_the_library_generation_back() {
+    // Android can allocate a generation before a second caller crosses JNI and publishes first.
+    let index: Arc<SharedSearchIndex> = index_with_one_track();
+    let delayed = index.generation() + 1;
+    let newer = delayed + 1;
+    assert!(index.replace_library(newer, vec!["New/song.flac".to_string()]), "the newer call wins");
+    assert!(!index.replace_library(delayed, Vec::new()), "the delayed writer must retry");
+    assert!(!index.replace_library(newer, Vec::new()), "live URI slots cannot be reused");
+    assert_eq!(index.generation(), newer, "the generation still matches the URI snapshot");
+    assert_eq!(index.track_count(), 1, "the winning library stays intact");
+}
+
+#[test]
 fn replace_library_swaps_in_a_new_generation() {
     let index: Arc<SharedSearchIndex> = index_with_one_track();
     let new_paths: Vec<String> = vec![
