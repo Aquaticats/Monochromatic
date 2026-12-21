@@ -11,7 +11,7 @@ and by a render check.
 The owner declares completion.
 Open steps:
 the owner's review of this plan,
-the device checks named under `What remains untested`,
+the owner checks named under [Pixel 6 cache checks](#pixel-6-cache-checks),
 and the [privacy design](music-player-peak-cache-privacy-design.md),
 which another round added.
 
@@ -176,18 +176,62 @@ as the [owner answers](../decision/owner-answers-of-2026-12-20-the-peak-caches-m
   and a lock answer wakes `spawn_keystore_open`'s lock waiter in
   `package/music-player/desktop-app/src/restore_walk.rs` and resumes the saved track.
   See [section 2](#2-desktop-app).
-- **What remains untested.**
-  No physical phone verification is recorded for the current cache work.
-  The [shared Search handover](../handover/music-player-shared-search-on-uniffis-jni-backend.md) leaves the
-  Pixel 6 arm64 release and exercising the cache on the phone open,
-  saying the Fold emulator used invented names and cannot settle phone performance;
-  the coordinator's Search-only 16 KB emulator check did not test physical phone cache behavior;
-  `package/music-player/android-app/README.md` keeps the wide-page reads section open until a device run and the owner
-  have checked it,
-  and the keystore notices paragraph open until the owner checks it.
-  This documentation check read source only:
-  it ran no build,
-  no test and neither app.
+## Pixel 6 cache checks
+
+### Android 17 arm64 on 2026-12-20T20:22:33-05:00
+
+Codex exercised the minified [shared Search build](music-player-shared-search-on-uniffis-jni-backend.md#8-verify-on-the-device)
+in an isolated app on the phone.
+The app logged native cache creation and a sweep starting for 4,561 library tracks.
+A separate Android instrumentation package called the installed release's `NativeBridge` methods.
+The tests created their own directories in the test app's private cache,
+using generated audio and metadata.
+They did not depend on the sweep finishing or on the owner's cache.
+They used the result layout in `android-app/rust/src/service_page_jni.rs`,
+with a peak and kind per row and a trailing page-fit flag.
+
+- Start with an empty store,
+  register a view and check that the cold page has no peaks.
+  Use `nativeWarmTrack` on generated WAV samples,
+  finish the view,
+  flush and release the service.
+  Reopen it before checking page replies.
+  For 20 rows the page returned all 20 exact peaks at once.
+  Asking for read-ahead then returned just the whole-page flag.
+  The initial test incorrectly expected a full-length empty array.
+  The flag-only response agrees with `service_actor_read_ahead.rs::empty_page_reply`.
+- With 12,000 entries the on-device store still returned the whole page.
+  Row count alone cannot establish whether it took the wide branch.
+  The host test in `service_page_tests.rs` constructs its closed store in one save.
+  The phone test wrote through the running service.
+  It did not measure the resulting segment layout or why the same count differed.
+- With 24,000 entries the service reported a partial page.
+  For a 10-row screen starting at zero-based row 10,
+  `nativePeekPeaks` returned only rows 10 to 19.
+  `nativePeekPeaksAhead` returned exactly rows 0 to 9 and 20 to 39.
+  The test checked every populated slot and exact-peak flag.
+  The next screens returned rows 30 to 39 and then 20 to 29.
+  Requesting the whole page explicitly returned 24,000 exact peaks.
+- After closing and reopening with no keystore answer,
+  the unchanged WAV listings recovered all 20 and all 24,000 peaks.
+  A separate test warmed 10 distinct generated Opus tones.
+  After a flush and close it changed every timestamp by 60 seconds and supplied no keystore answer.
+  The new service recovered the sealed synthetic selection and all 10 exact peaks.
+- The native notice decider received simulated events for an unavailable store,
+  a lost key,
+  a missing last track,
+  a user selection and measuring again.
+  The settings and last-track flags appeared and cleared as expected.
+  The measuring flag stayed off just before the reported 2,000 ms delay,
+  appeared at the delay and cleared once the rows were measured.
+
+The phone test checked the answers through JNI,
+including the read-ahead window.
+It did not count physical reads,
+measure cancellation under a fast swipe,
+induce real keystore failure or verify notice layout on the phone.
+The owner's visual check of the wide-page and notice behavior is still open.
+The test apps and their data were removed.
 
 ## Historical baseline: assessment of 2026-12-20 before the selected work landed
 
