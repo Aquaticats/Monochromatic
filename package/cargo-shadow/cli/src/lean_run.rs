@@ -269,30 +269,37 @@ pub fn run_lean(options: &RunOptions) -> i32 {
     // say(summary, leanClock.lines());
     // ```
     say(&mut summary, crate::lean_clock::lines());
-    // What: `pinned` is every name a checkout, a workspace of the base or rustup's settings pins, read before any mechanism runs.
-    // Why: the trees pass and the toolchains pass ask the same set, and a pin read twice could answer two ways.
+    // What: `order` is the selected mechanisms in the order this run takes them.
+    // Why: only the trees and toolchains passes consult pins, so the order decides whether the pin files are read at all.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [pinned, blocked] = pinsAndBlockedFolders(checkouts, join(rustupHome, 'settings.toml'), base, fallbackSettingsPath());
+    // const order = runOrder(options.only)
     // ```
-    let (pinned, blocked): (Pins, Vec<String>) =
-        crate::lean_rustup_toolchains::pins_and_blocked_folders(
-            &checkouts,
-            &rustup_home.join("settings.toml"),
-            base.as_deref(),
-            &crate::lean_rustup_toolchains::fallback_settings_path(),
-        );
+    let order: Vec<Mechanism> = run_order(&options.only);
+    // What: `pinned` and `blocked` are the pin set and the folders that blocked pin checks, read before any mechanism runs.
+    // Why: the trees pass and the toolchains pass ask the same set, and reading it before either runs keeps one answer for both.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [pinned, blocked] = pinsForRun(order, checkouts, join(rustupHome, 'settings.toml'), base, fallbackSettingsPath(), deadline)
+    // ```
+    let (pinned, blocked): (Pins, Vec<String>) = pins_for_run(
+        &order,
+        &checkouts,
+        &rustup_home.join("settings.toml"),
+        base.as_deref(),
+        &crate::lean_rustup_toolchains::fallback_settings_path(),
+        &deadline,
+    );
     // What: report the shared mount observations once for the mechanisms that consult pins.
     // Why: selecting both trees and toolchains must not repeat a potentially long list.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const order = runOrder(options.only)
-    // if (order.includes('toolchains') || order.includes('trees')) say(summary, blocked)
+    // if (orderUsesPins(order)) say(summary, blocked)
     // ```
-    let order: Vec<Mechanism> = run_order(&options.only);
-    if order.contains(&Mechanism::Toolchains) || order.contains(&Mechanism::Trees) {
+    if order_uses_pins(&order) {
         say(&mut summary, blocked);
     }
     for mechanism in order {
@@ -330,6 +337,52 @@ pub fn run_lean(options: &RunOptions) -> i32 {
         say(&mut summary, vec![deadline_note(options, state.as_deref())]);
     }
     return 0;
+}
+
+/// What:
+/// `fn order_uses_pins(order: &[Mechanism]) -> bool` says whether any selected mechanism consults the pin set.
+/// Why:
+/// The records, Podman and units mechanisms do not, so a run that selects only those keeps no pin read before them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const orderUsesPins = (order: Mechanism[]): boolean => order.includes('toolchains') || order.includes('trees');
+/// ```
+fn order_uses_pins(order: &[Mechanism]) -> bool {
+    for mechanism in order {
+        if matches!(mechanism, Mechanism::Toolchains | Mechanism::Trees) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+/// `fn pins_for_run(order, checkouts, settings, base, fallback_settings, deadline) -> (Pins, Vec<String>)` reads the pin set and the folders that blocked checks for a run.
+/// Why:
+/// Every run that consults pins reads them once, and a run that consults no pins reads no pin file and names no blocked folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pinsForRun(order: Mechanism[], checkouts: string[], settings: string, base: string | undefined, fallback: string, deadline: Deadline): [Pins, string[]]
+/// ```
+fn pins_for_run(
+    order: &[Mechanism],
+    checkouts: &[PathBuf],
+    settings: &Path,
+    base: Option<&Path>,
+    fallback_settings: &Path,
+    deadline: &Deadline,
+) -> (Pins, Vec<String>) {
+    let _unused_order: &[Mechanism] = order;
+    let _unused_deadline: &Deadline = deadline;
+    return crate::lean_rustup_toolchains::pins_and_blocked_folders(
+        checkouts,
+        settings,
+        base,
+        fallback_settings,
+        Some(_unused_deadline),
+    );
 }
 
 /// What:

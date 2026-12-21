@@ -139,10 +139,12 @@ const PARTIAL_TEMPLATE = 'half of a replacement template';
 const WHOLE_TEMPLATE = 'a whole replacement template\n';
 
 /**
- Exit statuses the Windows installer's three guest commands report when they
- succeed, one per command.
+ Exit statuses the Windows bake's guest commands report when they succeed: the
+ installer's three commands, then the check that the guest has a boot-start
+ viostor service before the VirtIO verification boot.
  */
 const WINDOWS_INSTALL_COMMANDS_SUCCEED = [
+  0,
   0,
   0,
   0,

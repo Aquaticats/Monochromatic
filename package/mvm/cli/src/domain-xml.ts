@@ -72,13 +72,128 @@ export type DiskBus = 'ide' | 'sata' | 'virtio';
 export type BootDevice = 'cdrom' | 'hd';
 
 /**
- Name libvirt gives the first disk of each bus.
+ An extra file disk a domain carries beside its boot disk.
+
+ @example
+ ```ts
+ const extra: ExtraDiskSpec = { diskBus: 'virtio', path: '/vms/template-setup/virtio-bind.qcow2' };
+ ```
  */
-const DISK_DEVICE_NAMES: Readonly<Record<DiskBus, string>> = {
-  ide: 'hda',
-  sata: 'sda',
-  virtio: 'vda',
+export type ExtraDiskSpec = {
+  /**
+   Bus the disk sits on.
+   */
+  readonly diskBus: DiskBus;
+  /**
+   Absolute path to the disk image.
+   */
+  readonly path: string;
 };
+
+/**
+ Device-name prefix libvirt gives disks of each bus: `hd` for IDE, `sd` for SATA
+ and `vd` for VirtIO. The first disk on a bus takes `a`, the second `b`, and so on.
+ */
+const DISK_DEVICE_PREFIXES: Readonly<Record<DiskBus, string>> = {
+  ide: 'hd',
+  sata: 'sd',
+  virtio: 'vd',
+};
+
+/**
+ Letters libvirt appends to the bus prefix: the first disk on a bus takes the first
+ letter, the second the second, and so on.
+ */
+const DISK_DEVICE_LETTERS = 'abcdefghijklmnopqrstuvwxyz';
+
+/**
+ Generates the device name libvirt gives a disk at one position on a bus.
+
+ @param diskBus - bus the disk sits on
+
+ @param index - zero-based position among the disks on that bus
+
+ @returns device name such as `sda` or `vda`
+
+ @throws Error when the position lies past the letters libvirt names disks with
+
+ @example
+ ```ts
+ diskDeviceName({ diskBus: 'virtio', index: 0 }); // 'vda'
+ ```
+ */
+function diskDeviceName({
+  diskBus,
+  index,
+}: {
+  readonly diskBus: DiskBus;
+  readonly index: number;
+},): string {
+  /**
+   Letter the bus's position takes, absent past the last letter.
+   */
+  const letter = DISK_DEVICE_LETTERS[index];
+  if (letter === undefined) {
+    throw new Error(
+      `disk position ${String(index,)} on bus ${diskBus} has no letter; a domain names at most ${String(DISK_DEVICE_LETTERS.length,)} disks per bus`,
+    );
+  }
+  return `${DISK_DEVICE_PREFIXES[diskBus]}${letter}`;
+}
+
+/**
+ Generates the `<disk>` element for one file-backed disk.
+
+ @param dev - device name libvirt assigns the disk inside the guest
+
+ @param diskBus - bus the disk sits on
+
+ @param path - absolute path to the disk image
+
+ @returns complete `<disk>` element
+
+ @example
+ ```ts
+ fileDiskElement({ dev: 'sda', diskBus: 'sata', path: '/vms/dev/disk.qcow2' });
+ ```
+ */
+function fileDiskElement({
+  dev,
+  diskBus,
+  path,
+}: {
+  readonly dev: string;
+  readonly diskBus: DiskBus;
+  readonly path: string;
+},): string {
+  return h({
+    tag: 'disk',
+    attrs: {
+      type: 'file',
+      device: 'disk',
+    },
+    children: [
+      h({
+        tag: 'driver',
+        attrs: {
+          name: 'qemu',
+          type: 'qcow2',
+        },
+      },),
+      h({
+        tag: 'source',
+        attrs: { file: path, },
+      },),
+      h({
+        tag: 'target',
+        attrs: {
+          dev,
+          bus: diskBus,
+        },
+      },),
+    ],
+  },);
+}
 
 //endregion Disk bus
 
@@ -104,6 +219,9 @@ const DISK_DEVICE_NAMES: Readonly<Record<DiskBus, string>> = {
  @param diskBus - Bus type for the primary disk (`virtio` or `sata`)
  
  @param diskPath - Absolute path to the VM disk image
+
+ @param extraDisks - Additional file disks beside the boot disk, each on its bus
+ after the boot disk when that bus matches
  
  @param memoryMiB - Memory the guest gets, in mebibytes
  
@@ -153,6 +271,7 @@ export function domainXml(
     cdroms = [],
     diskBus = 'virtio',
     diskPath,
+    extraDisks = [],
     memoryBalloon = true,
     memoryMiB = DEFAULT_MEMORY_MIB,
     name,
@@ -187,6 +306,12 @@ export function domainXml(
      Absolute path to the VM disk image.
      */
     readonly diskPath: string;
+    /**
+     Additional file disks the domain carries beside the boot disk. A Windows bake
+     gives one on the VirtIO bus beside a SATA boot disk so Plug and Play binds the
+     viostor storage driver to a real device.
+     */
+    readonly extraDisks?: readonly ExtraDiskSpec[];
     /**
      Whether the domain gets the reporting memory balloon. The ReactOS install
      machine leaves it out, so its first logon meets no device it has no answer
@@ -249,40 +374,43 @@ export function domainXml(
     features.push(hypervFeatures(),);
 
   /**
-   Device name the bus takes for its first disk.
-   */
-  const diskDev = DISK_DEVICE_NAMES[diskBus];
-
-  /**
-   Mutable buffer because optional seed, virtiofs, and CDROM blocks extend the base disk.
+   Mutable buffer because optional extra disks, seed, virtiofs, and CDROM blocks extend the base disk.
    */
   const devices: string[] = [
-    h({
-      tag: 'disk',
-      attrs: {
-        type: 'file',
-        device: 'disk',
-      },
-      children: [
-        h({
-          tag: 'driver',
-          attrs: {
-            name: 'qemu',
-            type: 'qcow2',
-          },
+    fileDiskElement({
+      dev: diskDeviceName({
+        diskBus,
+        index: 0,
+      },),
+      diskBus,
+      path: diskPath,
+    },),
+    ...extraDisks.map(function buildExtraDisk(
+      extraDisk,
+      extraIndex,
+    ) {
+      /**
+       Number of disks on this extra disk's bus before it, including the boot disk
+       when the boot disk shares that bus.
+       */
+      const earlier = (diskBus === extraDisk.diskBus ? 1 : 0)
+        + extraDisks
+          .slice(
+          0,
+          extraIndex,
+          )
+          .filter(function sameBus(other,) {
+            return other.diskBus === extraDisk.diskBus;
+          },)
+          .length;
+      return fileDiskElement({
+        dev: diskDeviceName({
+          diskBus: extraDisk.diskBus,
+          index: earlier,
         },),
-        h({
-          tag: 'source',
-          attrs: { file: diskPath, },
-        },),
-        h({
-          tag: 'target',
-          attrs: {
-            dev: diskDev,
-            bus: diskBus,
-          },
-        },),
-      ],
+        diskBus: extraDisk.diskBus,
+        path: extraDisk.path,
+      },);
     },),
   ];
 

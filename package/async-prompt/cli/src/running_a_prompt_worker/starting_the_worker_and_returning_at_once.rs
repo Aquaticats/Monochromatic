@@ -30,12 +30,14 @@
 /// ```
 use std::env;
 
-/// Import the file type and folder lister.
+/// Import the file type, its option builder and the folder lister.
 /// What:
 /// `File::open` opens the liveness path read-only;
+/// `OpenOptions` opens the result pipe write-only without truncating it;
 /// `read_dir` lists this process's `/proc/self/fd` entries so other inherited descriptors can be closed on exec.
 /// Why:
-/// The worker needs a read-only liveness descriptor and must not inherit the shell's writing end.
+/// The worker needs a read-only liveness descriptor and a write-only result notification descriptor,
+/// and must not inherit the shell's writing end of the liveness pipe.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -43,6 +45,7 @@ use std::env;
 /// ```
 use std::fs::{
     File,
+    OpenOptions,
     read_dir,
 };
 
@@ -206,6 +209,7 @@ use crate::running_a_prompt_worker::painting_the_reserved_rows::PaintingSettings
 /// What:
 /// Starts one prompt's worker and prints the results folder path it will write into.
 /// `liveness_fd` is the descriptor number the shell passed for the pipe's reading end.
+/// `result_pipe_fd` is the optional descriptor number of the pipe the shell watches for arriving results.
 /// `painting` is the optional settings the worker paints reserved rows with, or `None` when the shell redraws itself.
 /// `Result<(), String>` is success or a message; `Result` carries failure as a value
 /// and its sibling `Option` could not say why.
@@ -219,12 +223,28 @@ use crate::running_a_prompt_worker::painting_the_reserved_rows::PaintingSettings
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function startTheWorker(livenessFd: number, painting: PaintingSettings | undefined): void | Error
+/// function startTheWorker(livenessFd: number, resultPipeFd: number | undefined, painting: PaintingSettings | undefined): void | Error
 /// ```
 pub fn start_the_worker(
     liveness_fd: i32,
+    result_pipe_fd: Option<i32>,
     painting: Option<PaintingSettings>,
 ) -> Result<(), String> {
+    // What:
+    // `remove_hook_pipe_path` removes the named-pipe paths the shell created for its liveness pipe
+    // and for its optional result notification pipe, once this process holds their open descriptors.
+    // Why:
+    // The paths must not stay in the runtime folder even when `start` fails later.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // removeHookPipePath(livenessFd, 'async-prompt-liveness-');
+    // if (resultPipeFd !== undefined) removeHookPipePath(resultPipeFd, 'async-prompt-results-');
+    // ```
+    remove_hook_pipe_path(liveness_fd, "async-prompt-liveness-");
+    if let Some(result_fd) = result_pipe_fd {
+        remove_hook_pipe_path(result_fd, "async-prompt-results-");
+    }
     // What:
     // `load_configuration()?` reads the configuration folder and returns any folder-listing failure early.
     // Why:
@@ -294,7 +314,12 @@ pub fn start_the_worker(
     // ```ts
     // try { spawnTheWorker(folder, livenessFd); } catch (error) { removeResultsFolder(folder); throw error; }
     // ```
-    match spawn_the_worker(&results_folder_path, liveness_fd, painting.as_ref()) {
+    match spawn_the_worker(
+        &results_folder_path,
+        liveness_fd,
+        result_pipe_fd,
+        painting.as_ref(),
+    ) {
         Ok(()) => {
             // What:
             // `std::io::stdout()` borrows this process's standard output, and `writeln!` writes the folder path line.
@@ -363,17 +388,19 @@ pub fn start_the_worker(
 
 /// What:
 /// Starts the detached worker for one prompt and returns once the child has started.
+/// `result_pipe_fd` is the optional descriptor number of the pipe the shell watches for arriving results.
 /// `painting` is borrowed so the spawn passes its settings to the worker when present.
 /// Why:
 /// Starting is kept apart from the folder's creation so a spawn failure cleans that folder up in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function spawnTheWorker(resultsFolder: string, livenessFd: number, painting: PaintingSettings | undefined): void
+/// function spawnTheWorker(resultsFolder: string, livenessFd: number, resultPipeFd: number | undefined, painting: PaintingSettings | undefined): void
 /// ```
 fn spawn_the_worker(
     results_folder: &Path,
     liveness_fd: i32,
+    result_pipe_fd: Option<i32>,
     painting: Option<&PaintingSettings>,
 ) -> Result<(), String> {
     // What:
@@ -410,7 +437,17 @@ fn spawn_the_worker(
     // ```ts
     // removeHookLivenessPath(livenessFd);
     // ```
-    remove_hook_liveness_path(liveness_fd);
+    // What:
+    // `open_result_pipe(result_pipe_fd)?` opens the optional result notification pipe write-only,
+    // removes the shell's named-pipe path when there was one, and returns its `File` or `None`.
+    // Why:
+    // The worker writes one notification line into this pipe after each result it stores.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const resultPipe = openResultPipe(resultPipeFd);
+    // ```
+    let result_pipe: Option<File> = open_result_pipe(result_pipe_fd)?;
     // What:
     // `.as_raw_fd()` gives the new file's descriptor number as `i32`, the type the worker argument takes.
     // Why:
@@ -421,6 +458,18 @@ fn spawn_the_worker(
     // const workerFd = livenessFile.fd;
     // ```
     let worker_fd: i32 = liveness_file.as_raw_fd();
+    // What:
+    // `result_pipe.as_ref().map(...)` borrows the optional result pipe and reads its descriptor number when present.
+    // `Option<i32>` is the descriptor number or `None` when this shell gets no result pipe.
+    // Why:
+    // The worker is told which descriptor to write its result notifications to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const resultWorkerFd: number | undefined = resultPipe?.fd;
+    // ```
+    let result_worker_fd: Option<i32> =
+        result_pipe.as_ref().map(|file| return file.as_raw_fd());
     // What:
     // `env::current_dir()` reads this process's working folder and returns a `Result<PathBuf, io::Error>`.
     // `.map_err(|error| ...)` turns its failure into this function's message; `?` returns it.
@@ -456,7 +505,7 @@ fn spawn_the_worker(
     // ```ts
     // markOtherDescriptorsCloseOnExec(workerFd);
     // ```
-    mark_other_descriptors_close_on_exec(worker_fd);
+    mark_other_descriptors_close_on_exec(worker_fd, result_worker_fd);
     // What:
     // `Command::new(&executable)` describes the program to start; it runs nothing yet.
     // `mut` lets the following calls add arguments and settings.
@@ -484,7 +533,22 @@ fn spawn_the_worker(
     command
         .arg("worker")
         .arg("--liveness-fd")
-        .arg(worker_fd.to_string())
+        .arg(worker_fd.to_string());
+    // What:
+    // `if let Some(result_fd) = result_worker_fd` adds the optional result notification descriptor argument.
+    // Why:
+    // A shell that watches a result pipe needs the worker to write to it;
+    // shells that redraw another way pass no descriptor.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (resultWorkerFd !== undefined) command.args(['--result-pipe-fd', String(resultWorkerFd)]);
+    // ```
+    if let Some(result_fd) = result_worker_fd {
+        // `.arg(...)` adds the option name and its decimal descriptor number.
+        command.arg("--result-pipe-fd").arg(result_fd.to_string());
+    }
+    command
         .arg("--results-folder")
         .arg(results_folder)
         .arg("--folder")
@@ -576,6 +640,19 @@ fn spawn_the_worker(
             // ```
             fcntl_setfd(&liveness_file, FdFlags::empty()).map_err(std::io::Error::from)?;
             // What:
+            // `if let Some(result_file) = result_pipe.as_ref()` clears close-on-exec on the result pipe when one exists.
+            // Why:
+            // The worker must inherit the result notification descriptor across exec.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (resultPipe !== undefined) clearCloseOnExec(resultPipe.fd);
+            // ```
+            if let Some(result_file) = result_pipe.as_ref() {
+                // `fcntl_setfd(result_file, FdFlags::empty())` clears every descriptor flag, including close-on-exec.
+                fcntl_setfd(result_file, FdFlags::empty()).map_err(std::io::Error::from)?;
+            }
+            // What:
             // `setpgid(None, None)` sets this child's process group to its own process number,
             // making it the leader of a new process group.
             // `.map_err(std::io::Error::from)?` converts and returns a rustix error as an I/O error.
@@ -618,23 +695,27 @@ fn spawn_the_worker(
 }
 
 /// What:
-/// Removes the bash hook's named liveness pipe path once `start` has opened it.
-/// `liveness_fd` is the inherited read-end descriptor number whose path is looked up.
+/// Removes one hook-created named pipe path once `start` has opened it.
+/// `pipe_fd` is the inherited descriptor number whose link target is looked up;
+/// `name_prefix` is the file-name prefix the hook gave that pipe.
 /// Why:
-/// The hook creates a named pipe without starting a background process so `$!`
-/// stays unchanged, and the path must not stay in the runtime folder after the
-/// worker holds the pipe.
+/// The hook creates named pipes without starting background processes so `$!`
+/// stays unchanged, and the paths must not stay in the runtime folder after the
+/// worker holds the pipes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function removeHookLivenessPath(livenessFd: number): void {
+/// function removeHookPipePath(pipeFd: number, namePrefix: string): void {
 ///   try {
-///     const target = fs.readlinkSync(`/proc/self/fd/${livenessFd}`);
-///     if (path.basename(target).startsWith('async-prompt-liveness-')) fs.unlinkSync(target);
+///     const target = fs.readlinkSync(`/proc/self/fd/${pipeFd}`);
+///     if (path.basename(target).startsWith(namePrefix)) fs.unlinkSync(target);
 ///   } catch {}
 /// }
 /// ```
-fn remove_hook_liveness_path(liveness_fd: i32) {
+fn remove_hook_pipe_path(
+    pipe_fd: i32,
+    name_prefix: &str,
+) {
     // What:
     // `format!` builds the `/proc/self/fd` link path for the inherited descriptor number.
     // Why:
@@ -642,9 +723,9 @@ fn remove_hook_liveness_path(liveness_fd: i32) {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const linkPath = `/proc/self/fd/${livenessFd}`;
+    // const linkPath = `/proc/self/fd/${pipeFd}`;
     // ```
-    let link_path: String = format!("/proc/self/fd/{liveness_fd}");
+    let link_path: String = format!("/proc/self/fd/{pipe_fd}");
     // What:
     // `std::fs::read_link` answers the link's target path or an error for an anonymous pipe.
     // `let Ok(target) = ... else { return; }` leaves this function when no path is named.
@@ -681,7 +762,7 @@ fn remove_hook_liveness_path(liveness_fd: i32) {
     // ```ts
     // if (!name.startsWith('async-prompt-liveness-')) return;
     // ```
-    if !name.starts_with("async-prompt-liveness-") {
+    if !name.starts_with(name_prefix) {
         return;
     }
     // What:
@@ -698,20 +779,79 @@ fn remove_hook_liveness_path(liveness_fd: i32) {
 }
 
 /// What:
-/// Marks every open descriptor of this process except standard input, output, error and `keep_fd` close-on-exec.
+/// Opens the optional result notification pipe write-only and removes its hook-created path.
+/// `result_pipe_fd` is the inherited descriptor number or `None` when the shell gave none.
+/// `Result<Option<File>, String>` is the opened pipe or `None`, and one error message;
+/// its sibling `Option<File>` could not say why opening failed.
 /// Why:
-/// A shell passing a liveness pipe may also hold its writing end open in another descriptor;
-/// the worker must not inherit that writing end or the pipe would never close.
+/// The worker writes result notifications to its own write-only descriptor,
+/// while the shell keeps its descriptor open to the same pipe for `zle -F`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function markOtherDescriptorsCloseOnExec(keepFd: number): void {
+/// function openResultPipe(resultPipeFd: number | undefined): File | undefined | Error {
+///   if (resultPipeFd === undefined) return undefined;
+///   const file = openSync(`/proc/self/fd/${resultPipeFd}`, 'w');
+///   removeHookPipePath(resultPipeFd, 'async-prompt-results-');
+///   return file;
+/// }
+/// ```
+fn open_result_pipe(result_pipe_fd: Option<i32>) -> Result<Option<File>, String> {
+    // What:
+    // `let Some(fd) = result_pipe_fd else { ... }` takes the descriptor number or returns `Ok(None)`.
+    // Why:
+    // Shells that redraw without a result pipe pass no descriptor.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (resultPipeFd === undefined) return undefined;
+    // ```
+    let Some(fd) = result_pipe_fd else {
+        // `Ok(None)` constructs the success variant with no pipe.
+        return Ok(None);
+    };
+    // `format!` builds the `/proc/self/fd` path of the inherited descriptor number.
+    let source_path: String = format!("/proc/self/fd/{fd}");
+    // What:
+    // `OpenOptions::new().write(true).open(&source_path)` opens a write-only duplicate on the same pipe.
+    // `.map_err(|error| ...)` turns its failure into this function's message and `?` returns it early.
+    // Why:
+    // The worker gets a writing end of the result pipe and never truncates it like `File::create` would.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const file = openSync(sourcePath, 'w');
+    // ```
+    let file: File = OpenOptions::new()
+        .write(true)
+        .open(&source_path)
+        .map_err(|error| {
+            return format!("cannot open the result pipe descriptor {fd}: {error}");
+        })?;
+    // `Ok(Some(file))` wraps the opened pipe as the present answer.
+    return Ok(Some(file));
+}
+
+/// What:
+/// Marks every open descriptor of this process except standard input, output, error,
+/// `keep_fd` and `keep_result_fd` close-on-exec.
+/// Why:
+/// A shell passing a liveness pipe may also hold its writing end open in another descriptor;
+/// the worker must not inherit that writing end or the pipe would never close,
+/// and it must inherit its liveness and result notification descriptors.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function markOtherDescriptorsCloseOnExec(keepFd: number, keepResultFd: number | undefined): void {
 ///   for (const fd of listOpenDescriptors()) {
-///     if (fd > 2 && fd !== keepFd) setCloseOnExec(fd);
+///     if (fd > 2 && fd !== keepFd && fd !== keepResultFd) setCloseOnExec(fd);
 ///   }
 /// }
 /// ```
-fn mark_other_descriptors_close_on_exec(keep_fd: i32) {
+fn mark_other_descriptors_close_on_exec(
+    keep_fd: i32,
+    keep_result_fd: Option<i32>,
+) {
     // What:
     // `read_dir("/proc/self/fd")` lists this process's open descriptor entries and returns a `Result`.
     // `let Ok(entries) = ... else { return; }` returns without marking when the listing fails.
@@ -788,7 +928,7 @@ fn mark_other_descriptors_close_on_exec(keep_fd: i32) {
         // ```ts
         // if (fd <= 2 || fd === keepFd) continue;
         // ```
-        if fd <= 2 || fd == keep_fd {
+        if fd <= 2 || fd == keep_fd || Some(fd) == keep_result_fd {
             continue;
         }
         // What:

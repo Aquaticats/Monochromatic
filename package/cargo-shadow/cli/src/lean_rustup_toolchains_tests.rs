@@ -2530,4 +2530,73 @@ fn an_environment_record_this_pass_cannot_read_keeps_every_dated_nightly() {
     assert!(kept.exists(), "nothing removed it");
 }
 
+/// A pin scan cut by the deadline keeps every dated nightly and retires no tree under one.
+/// The complete scan of the same fixture is the control that the nightly would otherwise go.
+#[test]
+fn pins_cut_by_the_deadline_keep_every_dated_nightly_and_retire_no_tree() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let root = scratch();
+    let checkout: PathBuf = root.path().join("checkout");
+    fs::create_dir_all(&checkout).expect("checkout");
+    fs::write(
+        checkout.join(TOOLCHAIN_LOCK_NAME),
+        lock_text_naming(LOCKED_BY_THE_LOCK),
+    )
+    .expect("the lock");
+    let settings: PathBuf = root.path().join("no-settings.toml");
+    let fallback: PathBuf = no_fallback(root.path());
+    let (cut, _): (Pins, Vec<String>) =
+        crate::lean_rustup_toolchains::pins_and_blocked_folders(
+            std::slice::from_ref(&checkout),
+            &settings,
+            None,
+            &fallback,
+            Some(&Deadline::after(Duration::from_secs(0))),
+        );
+    let why: String = cut
+        .unread_reason()
+        .expect("a deadline cut keeps every dated nightly");
+    assert!(why.contains("deadline passed"), "{why}");
+    let keyed_tree: Tree = Tree {
+        path: root.path().join("tree"),
+        kind: TreeKind::Keyed(String::from(PINNED_BY_NOTHING)),
+    };
+    assert!(
+        retirement_of(std::slice::from_ref(&keyed_tree), &cut)
+            .names
+            .is_empty(),
+        "a tree under a nightly the cut scan could not rule out is not retired"
+    );
+    let toolchains: PathBuf = root.path().join("installed");
+    fs::create_dir_all(&toolchains).expect("toolchains");
+    let kept: PathBuf = toolchain(&toolchains, PINNED_BY_NOTHING, 30 * DAY);
+    let (verdicts, asked) = retire_with(&toolchains, &cut);
+    assert!(
+        matches!(&verdicts[0].1, ToolchainVerdict::Keep(reason) if reason.contains("deadline passed")),
+        "{verdicts:?}"
+    );
+    assert!(asked.is_empty(), "{asked:?}");
+    assert!(kept.exists(), "a deadline cut removed a nightly");
+    let (whole, _): (Pins, Vec<String>) =
+        crate::lean_rustup_toolchains::pins_and_blocked_folders(
+            &[checkout],
+            &settings,
+            None,
+            &fallback,
+            Some(&Deadline::after(Duration::from_secs(60))),
+        );
+    assert_eq!(whole.unread_reason(), None, "{:?}", whole.files_not_read);
+    assert!(
+        retirement_of(std::slice::from_ref(&keyed_tree), &whole)
+            .names
+            .contains(PINNED_BY_NOTHING)
+    );
+    let (control_verdicts, control_asked) = retire_with(&toolchains, &whole);
+    assert!(
+        matches!(&control_verdicts[0].1, ToolchainVerdict::Retired { .. }),
+        "{control_verdicts:?}"
+    );
+    assert_eq!(control_asked, vec![format!("{PINNED_BY_NOTHING}-{TRIPLE}")]);
+}
+
 //endregion

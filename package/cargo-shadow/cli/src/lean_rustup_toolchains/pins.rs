@@ -630,7 +630,7 @@ pub fn pinned_by(
     base: Option<&Path>,
     fallback_settings: &Path,
 ) -> Pins {
-    return pins_and_blocked_folders(checkouts, settings, base, fallback_settings).0;
+    return pins_and_blocked_folders(checkouts, settings, base, fallback_settings, None).0;
 }
 
 /// What:
@@ -649,7 +649,9 @@ pub(crate) fn pins_and_blocked_folders(
     settings: &Path,
     base: Option<&Path>,
     fallback_settings: &Path,
+    deadline: Option<&crate::lean_identity::Deadline>,
 ) -> (Pins, Vec<String>) {
+    let _unused_deadline: Option<&crate::lean_identity::Deadline> = deadline;
     let mut pins: PinScan = PinScan::new();
     for checkout in checkouts {
         pins_in(checkout, &mut pins);

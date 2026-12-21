@@ -28,18 +28,23 @@
 /// ```
 use std::fs::File;
 
-/// Import the read trait.
+/// Import the read and write traits.
 /// What:
-/// `Read` gives `read` to types that can lend bytes;
-/// it is close to a TypeScript interface.
+/// `Read` gives `read` to types that can lend bytes,
+/// and `Write` gives `write_all` and `flush` to types that can accept bytes;
+/// both are close to TypeScript interfaces.
 /// Why:
-/// The liveness reader thread blocks in `read` and sees the pipe close as zero bytes.
+/// The liveness reader thread blocks in `read` and sees the pipe close as zero bytes,
+/// while the main loop writes one notification line to the result pipe for zsh.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readSync } from 'node:fs';
+/// import { readSync, writeSync } from 'node:fs';
 /// ```
-use std::io::Read;
+use std::io::{
+    Read,
+    Write,
+};
 
 /// Import the raw-descriptor conversion trait.
 /// What:
@@ -379,6 +384,22 @@ use crate::running_a_prompt_worker::painting_the_reserved_rows::{
 };
 
 /// What:
+/// The one line the worker writes to the result notification pipe after each stored result.
+/// `&[u8]` is a borrowed byte slice (siblings:
+/// `Vec<u8>`,
+/// owned and growable;
+/// `String`,
+/// which only holds Unicode text).
+/// Why:
+/// zsh's `zle -F` handler reads one line for each result and redraws its prompt.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RESULT_NOTIFICATION_LINE = new Uint8Array([0x0a]);
+/// ```
+const RESULT_NOTIFICATION_LINE: &[u8] = b"\n";
+
+/// What:
 /// The events the worker's main loop waits for.
 /// Why:
 /// Segment finishes and the liveness pipe's closure arrive on one channel,
@@ -404,6 +425,7 @@ enum WorkerEvent {
 
 /// What:
 /// Runs one prompt's slow segments until every one has a result or the liveness pipe closes.
+/// `result_pipe_fd` is the optional descriptor of the pipe the shell watches for results.
 /// `results_folder_path` is adopted as the folder the worker owns and removes when it ends.
 /// `working_folder` is the folder whose Git status, tool switches and state file the worker reads.
 /// `painting` is the optional settings for painting the reserved rows, or `None` when the shell redraws itself.
@@ -414,10 +436,11 @@ enum WorkerEvent {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runTheWorker(livenessFd: number, resultsFolder: string, workingFolder: string, painting: PaintingSettings | undefined): void | Error
+/// function runTheWorker(livenessFd: number, resultPipeFd: number | undefined, resultsFolder: string, workingFolder: string, painting: PaintingSettings | undefined): void | Error
 /// ```
 pub fn run_the_worker(
     liveness_fd: i32,
+    result_pipe_fd: Option<i32>,
     results_folder_path: PathBuf,
     working_folder: PathBuf,
     painting: Option<PaintingSettings>,
@@ -460,6 +483,54 @@ pub fn run_the_worker(
     // // Node sets CLOEXEC on descriptors it opens itself.
     // ```
     let _close_on_exec_result = fcntl_setfd(&liveness_file, FdFlags::CLOEXEC);
+    // What:
+    // `match result_pipe_fd` takes the optional result notification descriptor,
+    // checks it is open, wraps it as a `File`, and marks it close-on-exec;
+    // `None` keeps no result pipe.
+    // Why:
+    // The shell's own redraw route watches this pipe, and neither Git nor a tool child may inherit its write end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let resultPipeFile: File | undefined = resultPipeFd === undefined ? undefined : fileFromFd(resultPipeFd, /* cloexec */ true);
+    // ```
+    let mut result_pipe_file: Option<File> = match result_pipe_fd {
+        // `Some(fd)` names the inherited result pipe descriptor.
+        Some(fd) => {
+            // What:
+            // `if !Path::new(&format!("/proc/self/fd/{fd}")).exists()` checks the descriptor is open.
+            // Why:
+            // `File::from_raw_fd` requires a valid descriptor, and a wrong number must be an ordinary failure.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!existsSync(`/proc/self/fd/${fd}`)) throw new Error('bad result pipe descriptor');
+            // ```
+            if !Path::new(&format!("/proc/self/fd/{fd}")).exists() {
+                // `Err(format!(...))` returns a failure naming the bad descriptor.
+                return Err(format!(
+                    "the result pipe descriptor {fd} is not open in the worker"
+                ));
+            }
+            // What:
+            // `unsafe { File::from_raw_fd(fd) }` takes ownership of the open descriptor number.
+            // Why:
+            // The main loop writes notification lines through this owned file.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const resultPipeFile = new FileDescriptor(fd);
+            // ```
+            let file: File = unsafe { File::from_raw_fd(fd) };
+            // `fcntl_setfd(&file, FdFlags::CLOEXEC)` keeps the write end out of the worker's children.
+            let _result_close_on_exec: Result<(), rustix::io::Errno> =
+                fcntl_setfd(&file, FdFlags::CLOEXEC);
+            // `Some(file)` wraps the opened result pipe as present.
+            Some(file)
+        }
+        // `None` means this shell learns of results another way.
+        None => None,
+    };
     // What:
     // `ResultsFolder::from_existing_path(results_folder_path)` wraps the path `start` created
     // in an owner that removes the folder when dropped; `mut` lets `remove` mark it removed.
@@ -1166,6 +1237,23 @@ pub fn run_the_worker(
                             &segment_name,
                             &result_text,
                         );
+                        // What:
+                        // `if let Some(result_pipe) = result_pipe_file.as_mut()` writes one notification line
+                        // when the shell watches a result pipe.
+                        // Why:
+                        // zsh's `zle -F` handler wakes on this line and redraws the prompt without a key press.
+                        // A closed pipe is ignored so the worker still finishes its other segments.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // try { resultPipeFile?.write(RESULT_NOTIFICATION_LINE); } catch {}
+                        // ```
+                        if let Some(result_pipe) = result_pipe_file.as_mut() {
+                            // `write_all` writes the whole notification line, and `flush` pushes it into the pipe now.
+                            let _notified: std::io::Result<()> =
+                                result_pipe.write_all(RESULT_NOTIFICATION_LINE);
+                            let _flushed: std::io::Result<()> = result_pipe.flush();
+                        }
                         // What:
                         // `if let Some(painter) = reserved_rows_painter.as_mut()` paints when this prompt belongs to bash or PowerShell on Linux.
                         // Why:

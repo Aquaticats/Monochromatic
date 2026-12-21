@@ -1,11 +1,11 @@
 //! What:
 //! Checks the `async-prompt init` command:
-//! bash's and PowerShell's hooks are valid shell code,
-//! zsh and fish each get their own one-line placeholder,
+//! bash's, zsh's and PowerShell's hooks are valid shell code,
+//! fish gets its own one-line placeholder,
 //! and an unknown shell is refused.
 //! Why:
 //! A person adds the printed hook to a shell's start file,
-//! and a later piece fills zsh's and fish's hooks separately.
+//! and a later piece fills fish's hook.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -126,53 +126,46 @@ fn init_bash_prints_a_hook_bash_parses() {
 }
 
 /// What:
-/// Each not-built shell gets its own one-line hook saying it is not built yet.
+/// The shell not built yet, fish, gets its own one-line hook saying so,
+/// and zsh, which is built, prints a hook of its own.
 /// Why:
-/// Two later pieces fill zsh and fish separately without touching the other.
+/// A later piece fills fish's hook without touching the others.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('other shells have one-line placeholders', () => {
-///   for (const shell of ['zsh', 'fish']) {
-///     const output = spawnSync(BINARY, ['init', shell]);
-///     expect(output.stdout.split('\\n').filter(Boolean)).toHaveLength(1);
-///     expect(output.stdout).toContain('not built yet');
-///   }
+/// test('fish has a one-line placeholder and zsh a built hook', () => {
+///   const fish = spawnSync(BINARY, ['init', 'fish']);
+///   expect(fish.stdout.split('\\n').filter(Boolean)).toHaveLength(1);
+///   expect(fish.stdout).toContain('not built yet');
+///   const zsh = spawnSync(BINARY, ['init', 'zsh']);
+///   expect(zsh.stdout).not.toContain('not built yet');
 /// });
 /// ```
 #[test]
 fn init_prints_own_not_built_yet_text_for_other_shells() {
-    // `names` lists the shell words each later piece will fill.
-    let names: [&str; 2] = ["zsh", "fish"];
-    // `texts` collects each output to prove the two are different files' texts.
-    let mut texts: Vec<String> = Vec::new();
-    for name in names {
-        // `output` is the built program's answer for this shell word.
-        let output = run(&["init", name]);
-        // The command must succeed for every shell.
-        assert!(
-            output.status.success(),
-            "init {name} failed: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        // `String::from_utf8` owns the printed text and fails on invalid bytes.
-        let text: String = String::from_utf8(output.stdout)
-            .unwrap_or_else(|_| panic!("init {name} output is UTF-8"));
-        // The placeholder is one line plus its final newline.
-        assert_eq!(
-            text.trim_end_matches('\n').lines().count(),
-            1,
-            "init {name} must print one placeholder line: {text:?}"
-        );
-        // The line must say the hook is not built yet.
-        assert!(
-            text.contains("not built yet"),
-            "init {name} must say it is not built yet: {text:?}"
-        );
-        texts.push(text);
-    }
-    // Each shell's text names its own shell, so no two placeholders are the same copy.
-    assert_ne!(texts[0], texts[1], "zsh and fish placeholders must differ");
+    // `output` is the built program's answer for fish, the one shell not built yet.
+    let output = run(&["init", "fish"]);
+    // The command must succeed.
+    assert!(
+        output.status.success(),
+        "init fish failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // `String::from_utf8` owns the printed text and fails on invalid bytes.
+    let text: String = String::from_utf8(output.stdout).expect("fish output is UTF-8");
+    // The placeholder is one line plus its final newline.
+    assert_eq!(
+        text.trim_end_matches('\n').lines().count(),
+        1,
+        "init fish must print one placeholder line: {text:?}"
+    );
+    // The line must say the hook is not built yet.
+    assert!(text.contains("not built yet"), "init fish must say it is not built yet: {text:?}");
+    // The built zsh hook is not the placeholder.
+    let zsh_output = run(&["init", "zsh"]);
+    let zsh_text: String = String::from_utf8(zsh_output.stdout).expect("zsh output is UTF-8");
+    assert!(!zsh_text.contains("not built yet"), "zsh hook must be built");
+    assert_ne!(zsh_text, text, "zsh and fish hooks must differ");
 }
 
 /// What:

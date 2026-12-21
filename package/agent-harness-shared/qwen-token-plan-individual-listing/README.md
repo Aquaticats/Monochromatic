@@ -164,7 +164,10 @@ newer to older"):
  16,384 max output,
  text input,
  reasoning without selectable efforts),
- exactly what the planning doc serves for `auto`.
+ as used for `auto`.
+ When there is no matching facts row or older sibling,
+ omit both the selectable reasoning effort and the thinking token budget.
+ The `auto` router rejects requests with `thinking_budget`.
 - A rowless id's display name is its id verbatim:
  names are identity and never inherited from a sibling.
  A rowless id serves with kind `chat`.
