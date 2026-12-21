@@ -29867,7 +29867,9 @@ The wrapper reads the merge's other parents from `MERGE_HEAD` while a commit con
 After the landing the wrapper writes each committed manifest into the worktree
 while that copy still holds the bytes the bump was computed against
 (`commit_worktree_records.rs`,
-`worktree_completion.rs`);
+`worktree_completion.rs`).
+A retry keeps the record an earlier attempt made and takes the winning version of the tree it lands,
+while it still compares the worktree copy with the original input;
 a copy that moved in the meantime is kept and reported.
 
 A commit never fails over the ripple.

@@ -41,7 +41,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
     TransactionResult,
     TransactionStop,
 };
-use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_worktree_records::selected_worktree_records;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_worktree_records::selected_worktree_records_after_a_retry;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_prepare_changes_config_and_pathspec_steps::{
     changes_of,
     normalized,
@@ -103,6 +103,9 @@ pub struct PrepareInputs<'a> {
     /// it is merged onto the branch as it is now,
     /// and the worktree is not read again.
     pub replay: Option<Retry<'a>>,
+    /// The worktree records earlier attempts of this commit made,
+    /// whose original bytes a retry keeps for the copy a policy raised.
+    pub(crate) carried_worktree_records: &'a [AddedPath],
 }
 
 /// Prepares the commit once against the branch as it is now.
@@ -279,13 +282,14 @@ pub(crate) fn prepare<F: RepositoryFacts>(
     // const format = objectFormatFromName(setup.capture.layout.object_format);
     // ```
     let format: ObjectFormat = ObjectFormat::from_name(setup.capture.layout.object_format.as_str());
-    let records: Vec<AddedPath> = selected_worktree_records(
+    let records: Vec<AddedPath> = selected_worktree_records_after_a_retry(
         context,
         cwd,
         repository_root,
         setup.indexes.commit_index.as_path(),
         format,
         install.as_slice(),
+        inputs.carried_worktree_records,
     )?;
     // Corrections that removed every change leave nothing to commit: the copies are reconciled and the person is told.
     let eligible: bool = !install.is_empty()
