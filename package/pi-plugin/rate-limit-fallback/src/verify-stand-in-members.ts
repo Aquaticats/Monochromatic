@@ -217,7 +217,10 @@ export async function registerWriterProvider({
    member to answer or refuse must hold all of them.
    */
   const standIns: Model<Api>[] = [];
-  for (const target of [...WRITER_TARGETS, emberModelFromPiCatalog(),]) {
+  for (const target of [
+    ...WRITER_TARGETS,
+    emberModelFromPiCatalog(),
+  ]) {
     standIns.push({
       ...target,
       baseUrl: STAND_IN_ORIGIN,
