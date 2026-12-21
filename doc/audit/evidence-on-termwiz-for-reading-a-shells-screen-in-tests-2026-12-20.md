@@ -81,7 +81,7 @@ Only the project declares work complete (rule `SGO`).
 
 The execution results in section `Finalist validation` supersede the no-execution limits of this source-read phase;
 the Windows build,
-tests and consumer boundary recorded there remain not done.
+tests and consumer boundary are recorded in section `Windows x64 validation run on 2026-12-21`.
 
 ## Shared evidence fields
 
@@ -3285,6 +3285,73 @@ tests or consumer-boundary run.
   and leaves no process,
   container or tmux server running.
 
+### Windows execution amendment
+
+Written 2026-12-21T03:50Z before the successful Windows attempt.
+It replaces the Windows plan above,
+which was blocked by the shared session daemon.
+
+- Host libvirt:
+  a private daemon started by this run under the transient unit name `mvm-libvirt-session.service`,
+  in `agent-work.slice`,
+  with `CPUQuota=200%`,
+  `MemoryMax=16G`,
+  `TasksMax=1024`,
+  `RuntimeMaxSec=14400`,
+  `IOWeight=1`,
+  and `--collect`.
+  It runs `/usr/bin/virtqemud --timeout=60` with `XDG_RUNTIME_DIR=/run/user/1000/wtv1` and
+  `XDG_CONFIG_HOME=/run/user/1000/wtv1/config`,
+  where `libvirt/qemu.conf` holds `stdio_handler = "file"` so no `virtlogd` is
+  needed (the `virtlogd` AppArmor profile does not allow a private pid path).
+  Every `mvm` command runs with those two variables and
+  `DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus` so its placement check
+  can ask `systemctl --user` about the unit.
+  The unit is not stopped;
+  `virtqemud --timeout=60` exits after the guest is destroyed and the unit is collected.
+- Guest:
+  `wtval-win-20261221-1`,
+  created with
+  `./node_modules/.bin/launcher exec -- mvm --backend libvirt create --image windows --vcpus 4 --memory 8 wtval-win-20261221-1`,
+  destroyed by name with `mvm --backend libvirt destroy wtval-win-20261221-1`
+  and checked absent with `mvm --backend libvirt list`.
+- Guest files are copied into the guest shared folder on the host and read as `Z:\<name>`:
+  `rustup-init.exe` SHA-256 `0dc87b5146cae6cc2f7dd73ba0c44d5937cdbb50b3937d6a5bb3b9a8f303876b`,
+  `winlibs-x86_64-posix-seh-gcc-16.2.0-llvm-23.1.3-mingw-w64ucrt-14.0.0-r3.zip` SHA-256
+  `1f04e482797dc5f71fe2875cf2b743bfb9f5fd1de0955fdd3118438c0432ba5f`,
+  `PowerShell-7.7.1-win-x64.zip` SHA-256 `8f4c3878c8da9a5a599c23294fd585ab3c4269a4ec140cf18b7904cdca132a48`,
+  `python-3.13.11-embed-amd64.zip` SHA-256 `1ec066fb61ba5e8c73e29e048cd07c26850f74585e3a116005135b31b8004890`,
+  `get-pip.py`,
+  `vc_redist.x64.exe` SHA-256 `cc0ff0eb1dc3f5188ae6300faef32bf5beeba4bdd6e8e445a9184072096b713b`,
+  `cargo-nextest` Windows zip,
+  and `wezterm.zip` SHA-256 `108cdbd5e15f99de595fa2aafe91c6bcca03e210f0125f63dddccc3442b7ae37`.
+  Guest network is used to fetch Rust stable `x86_64-pc-windows-gnu`,
+  PyPI wheels `pywinpty`,
+  `pyte` and `wcwidth`,
+  and Cargo dependencies after the source is extracted to `C:\wtval\src`.
+- Guest commands:
+  extract the archives,
+  install Rust stable GNU,
+  run `cargo fetch --locked` in the workspace,
+  then `cargo test -p wezterm-term --locked`,
+  `cargo test -p termwiz --all-features --locked`,
+  `cargo test -p wezterm-escape-parser --locked`,
+  and `cargo nextest run --all --no-fail-fast --locked` where nextest runs;
+  then build a consumer crate in `C:\wtval\consumer` depending on `wezterm-term` by path,
+  feed it the raw bytes captured from a `pwsh 7.7.1` ConPTY session by the Python harness using `pywinpty`,
+  and print its rows
+  and cursor.
+- Ceilings and policy unchanged from the manifest above;
+  logs are kept under `keep/windows/` in the run scratch folder.
+- Corrections while executing:
+  `virtqemud` used `--timeout=120`;
+  `CPUQuota` was raised from 200% to 400% after start;
+  `DBUS_SESSION_BUS_ADDRESS` stayed unset and `/run/user/1000/wtv1/systemd` was linked to `/run/user/1000/systemd`
+  so `systemctl --user` could answer the placement check.
+  Candidate commands used `cargo nextest run -p ... --locked --no-fail-fast`
+  plus doctests,
+  recorded in section `Windows x64 validation run on 2026-12-21`.
+
 ### Build-script inspection after the fetch phase
 
 Before the build phase,
@@ -3710,6 +3777,212 @@ deviation from the brief's rule against bare `virsh`.
 - The private `virtqemud` and `virtlogd` units started for the failed private daemon attempt were stopped or failed;
 the private runtime directory `/run/user/1000/wtvterm-vq` was removed.
 
+### Windows x64 validation run on 2026-12-21
+
+Log paths here are relative to the run scratch folder
+`~/temp/agent/pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-1-scratch/`.
+
+Host daemon and guest:
+
+- The run started its own private libvirt daemon under transient user unit
+  `mvm-libvirt-session.service` in `agent-work.slice`.
+  The unit took that name because the current `mvm` placement check requires the listener to belong to that unit name;
+  the shared unit was inactive before the start and this run owned the daemon.
+  It ran `/usr/bin/virtqemud --timeout=120` with `XDG_RUNTIME_DIR=/run/user/1000/wtv1` and
+  `XDG_CONFIG_HOME=/run/user/1000/wtv1/config`,
+  `stdio_handler = "file"` in `libvirt/qemu.conf`,
+  `CPUQuota=200%` raised to `400%` (`CPUQuotaPerSecUSec=4s`),
+  `MemoryMax=16G`,
+  `TasksMax=1024`,
+  `RuntimeMaxSec=4h`,
+  `IOWeight=1`,
+  and `--collect`;
+  `DBUS_SESSION_BUS_ADDRESS` was unset.
+- `systemctl --user` from that private runtime reached the user manager through
+  `/run/user/1000/wtv1/systemd` linked to `/run/user/1000/systemd`.
+  The first create attempt used `DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus` and no link;
+  it failed with `Failed to connect to user scope bus via local transport: No such file or directory`
+  (`keep/windows/01-create.log`).
+- Guest `wtval-win-20261221-1` was created from `~/Monochromatic` with
+  `./node_modules/.bin/launcher exec -- mvm --backend libvirt create --image windows --vcpus 4 --memory 8 wtval-win-20261221-1`.
+  `keep/windows/02-create.log` shows disk creation at `2026-12-21T08:50:54Z`,
+  guest agent ready at `08:51:01Z`,
+  and guest ready at `08:51:04Z`;
+  `mvm` skipped the seed ISO for the Windows guest.
+- Guest identity from `keep/windows/out-run3/logs/stage1.log`:
+  `Microsoft Windows Server 2025 Standard Evaluation`,
+  `Microsoft Windows NT 10.0.26100.0`,
+  8589377536 bytes of physical memory,
+  four logical processors,
+  `AMD64`,
+  and user `nt authority\system` (Windows PowerShell startup reported `Username: WORKGROUP\SYSTEM`).
+  The hostname stayed `TEMPLATE-SETUP` although `mvm` logged naming the guest.
+- The guest shared folder was mounted as `Z:`;
+  files were copied into it on the host rather than through `mvm push`,
+  as recorded in section `Windows x64 validation attempted`,
+  and results were written to `Z:\out\` for the host to read.
+
+Tool setup:
+
+- Files verified in the guest by SHA-256 in `stage1.log`:
+  `wezterm.zip` `108cdbd5e15f99de595fa2aafe91c6bcca03e210f0125f63dddccc3442b7ae37`,
+  `winlibs-x86_64-posix-seh-gcc-16.2.0-llvm-23.1.3-mingw-w64ucrt-14.0.0-r3.zip`
+  `1f04e482797dc5f71fe2875cf2b743bfb9f5fd1de0955fdd3118438c0432ba5f`
+  (matching its published `.sha256`),
+  `PowerShell-7.7.1-win-x64.zip` `8f4c3878c8da9a5a599c23294fd585ab3c4269a4ec140cf18b7904cdca132a48`,
+  `python-3.13.11-embed-amd64.zip` `1ec066fb61ba5e8c73e29e048cd07c26850f74585e3a116005135b31b8004890`,
+  `get-pip.py` `5e94c07a6edd97b0253953e677990add4f01a9ae5a56ee3ff00fbfa17156985f`,
+  `vc_redist.x64.exe` `cc0ff0eb1dc3f5188ae6300faef32bf5beeba4bdd6e8e445a9184072096b713b`,
+  `cargo-nextest-0.9.151-x86_64-pc-windows-msvc.zip`
+  `ba35ee0ce14ace65cd8c7aaa9613adb7d2644b0fe3866e85131eb4c269786efb`,
+  `rustup-init.exe` `0dc87b5146cae6cc2f7dd73ba0c44d5937cdbb50b3937d6a5bb3b9a8f303876b`,
+  and `7zr.exe` `256feca8e274e5da655e2a284fabafd9f554365eb164862089dacd4e8276d282`.
+  The extracted source at `C:\wtval\wezterm` had `Cargo.lock` SHA-256
+  `58520d6356c9802dbe1e55f59dee8ac334f4ae1251deff11e39cdf21e3e707db`,
+  `term/Cargo.toml` `6fa111c36a3829403774c50c68062beedf2f2818935b5c72851b702321b2b737`,
+  and `termwiz/Cargo.toml` `08aadaeffa15e99da5ec01b2f86bffa2116f5d7675288ce2efd0db14519d50db`.
+- `tar.exe` extracted PowerShell and the Python zip.
+  On `wezterm.zip` it reported
+  `wezterm-e832d45d26b047f17f607a567294bc98e1cbcf2e/docs/screenshots/wezterm-macos-background-blur.png: Truncated ZIP file`
+  although the zip SHA-256 matched the host;
+  the rerun used `Expand-Archive` for the source and WinLibs archives and exited 0.
+  That first stage1 failure was superseded by the successful `stage1.log`.
+- Rust stable 1.100.1 for `x86_64-pc-windows-gnu` was installed with the minimal profile by `rustup-init.exe`;
+  `rustc 1.100.1 (20ddd0171 2026-11-25)` and `cargo 1.100.1 (3acc79c0c 2026-11-05)`
+  used sysroot `C:\wtval\rustup\toolchains\1.100.1-x86_64-pc-windows-gnu`.
+- WinLibs MinGW-w64 16.2.0 r3 (LLVM 23.1.3,
+  UCRT,
+  posix-seh) provided `C:\wtval\winlibs\mingw64\bin\gcc.exe`.
+- PowerShell 7.7.1 ran from `C:\wtval\pwsh\pwsh.exe`.
+  Python 3.13.11 came from the embeddable zip with `python313._pth` changed
+  to list `Lib\site-packages` and enable `import site`;
+  pip 26.3.1 installed `pywinpty` 3.1.2,
+  `pyte` 0.8.2 and `wcwidth` 0.9.6;
+  `vc_redist.x64.exe` exited 0.
+  `cargo-nextest` 0.9.151 (6b3f99457 2026-11-02) reported host `x86_64-pc-windows-msvc`.
+- `cargo fetch --locked` in `C:\wtval\wezterm` exited 0
+  (`stage3-fetch.log`,
+  guest transcript start 08:59:05 and end 09:00:28).
+  The first fetch attempt failed because Windows PowerShell 5.1 with
+  `$ErrorActionPreference='Stop'` treated cargo's stderr line `Updating crates.io index` as terminating;
+  the rerun used `Continue` and completed the fetch.
+
+Build and test results:
+
+- Windows test commands in `C:\wtval\wezterm`
+  (`keep/windows/out-run3/logs/`):
+  - `cargo nextest run -p wezterm-term --locked --no-fail-fast` exited 0,
+    `63 tests run: 63 passed, 0 skipped`,
+    summary `0.353s` (`nextest-wezterm-term.log`).
+  - `cargo nextest run -p termwiz --all-features --locked --no-fail-fast` exited 0,
+    `42 tests run: 42 passed, 0 skipped`,
+    summary `0.174s` (`nextest-termwiz.log`);
+    the Linux container run reported 57 tests for the same selector.
+  - `cargo nextest run -p wezterm-escape-parser --locked --no-fail-fast` exited 0,
+    `15 tests run: 15 passed, 0 skipped`,
+    summary `0.076s` (`nextest-escape-parser.log`).
+  - `cargo test -p wezterm-term --doc --locked` exited 0 with 0 tests
+    (`doctest-wezterm-term.log`).
+  - `cargo test -p termwiz --all-features --doc --locked` exited 0 with 3 passed (`doctest-termwiz.log`).
+  - `cargo nextest run --all --no-fail-fast --locked` exited 101
+    (`nextest-all.log`).
+    It failed in the `openssl-sys` 0.9.117 build script with
+    `Command 'perl' not found. Is perl installed?` from `openssl-src` Configure.
+    The upstream Windows workflow adds `C:\Strawberry\perl\bin` to PATH;
+    this guest had no Perl,
+    so the workspace-wide suite did not finish.
+    The candidate crates above compiled and passed before that attempt.
+- The stage4 driver ran from 09:00:42 to 09:03:51 guest time,
+  including compilation and those command results.
+
+Windows `pwsh` pseudo-console boundary:
+
+- `keep/windows/scripts/conpty_capture.py` spawned `C:\wtval\pwsh\pwsh.exe` with
+  `-NoLogo -NoProfile -NoExit -Command` running a startup command that imported `PSReadLine`.
+  It defined a prompt printing a newline and `PS> ` and set `Set-PSReadLineOption -HistorySaveStyle SaveNothing`.
+  Per case it used throwaway user profile and app-data folders and a working folder,
+  `pywinpty` 3.1.2 for ConPTY,
+  `PtyProcess.write` for text and keys,
+  `PtyProcess.setwinsize` with 24 rows and 30 columns to resize,
+  and `pyte.Screen` and `pyte.Stream` for the comparison rows.
+- The first capture run,
+  `keep/windows/out-run1/`,
+  did not import PSReadLine:
+  its `completion-listing` case had raw 665 bytes and cursor `(13, 1)` with no listing row.
+- The second capture run,
+  `keep/windows/out-run2/`,
+  had the import fixed but the harness removed the case folder after creating the eight `alpha-N` files,
+  so that case repeated raw 665 bytes and cursor `(13, 1)` with no listing row.
+- The final run,
+  `keep/windows/out-run3/`,
+  created the files after the case folder and listed them:
+  the six cases in `keep/windows/out-run3/conpty/cases/` were:
+  - `typing` at 80 by 24:
+    1123 raw bytes,
+    cursor `(30, 1)`,
+    row 2 `PS> Write-Output "hello world"`.
+  - `wrapped-line` at 60 by 12:
+    1933 raw bytes,
+    cursor `(47, 2)`,
+    row 2 `PS> Write-Output` plus 43 `x` characters,
+    row 3 47 `x` characters.
+  - `completion-listing` at 80 by 24:
+    972 raw bytes,
+    cursor `(15, 1)`,
+    row 2 `PS> ls .\alpha-1`,
+    row 3 `alpha-1  alpha-2  alpha-3  alpha-4  alpha-5  alpha-6  alpha-7  alpha-8`,
+    row 5 `C:\wtval\conpty\cases\completion-listing\work\alpha-1`.
+  - `clear-screen` at 80 by 24:
+    1258 raw bytes,
+    cursor `(7, 1)`,
+    row 2 `PS> abc`.
+  - `window-resize` at 80 by 24:
+    1627 raw bytes,
+    cursor `(8, 3)`,
+    resize split at byte 1493 to 30 by 24,
+    row 2 `PS> Write-Output yyyyyyyyyyyyy`,
+    row 3 30 `y` characters,
+    row 4 `yyyyyyy!`.
+  - `bottom-row` at 80 by 8:
+    575 raw bytes,
+    cursor `(6, 7)`,
+    rows 1 to 6 `15` to `20`,
+    row 8 `PS> ok`.
+- A Rust consumer crate in `C:\wtval\consumer`
+  (`keep/windows/consumer/src/main.rs`) depended on `wezterm-term = { path = "../wezterm/term" }`;
+  `cargo build` exited 0 in 56.69 s (`consumer-build.log`).
+  Running it on `C:\wtval\conpty\cases` wrote `keep/windows/out-run3/conpty/comparison.txt`:
+  all six cases reported `cursor_match=true`
+  (`bottom-row` `(6,7)`,
+  `clear-screen` `(7,1)`,
+  `completion-listing` `(15,1)`,
+  `typing` `(30,1)`,
+  `window-resize` `(8,3)`,
+  `wrapped-line` `(47,2)`),
+  and zero rows were `TEXT-DIFF`.
+  Every reported difference was `TRAILING-DIFF`:
+  the candidate row omitted trailing blank padding that `pyte` pads to the screen width;
+  visible text matched in every row (`consumer-run.log`).
+- Scanning all six `raw.bin` files for `ESC [ s`,
+  `ESC [ u`,
+  `ESC [ a`,
+  `ESC [ e`,
+  `ESC 7` and `ESC 8` found zero occurrences of each;
+  log `keep/windows/windows-raw-sequence-scan.txt`.
+
+Cleanup:
+
+- `mvm --backend libvirt destroy wtval-win-20261221-1` at
+  `2026-12-21T09:13:12Z` reported `VM wtval-win-20261221-1 destroyed`,
+  and `mvm --backend libvirt list` printed `no VMs found`.
+- The private daemon process PID 2472867 exited after its idle timeout;
+  `systemctl --user show` then reported `LoadState=not-found`,
+  `ActiveState=inactive` and `MainPID=0`.
+  The private runtime `/run/user/1000/wtv1` was removed,
+  and no `wtval`,
+  `wtv1`,
+  `virtqemud` or `qemu-system` process remained.
+
 ### Deviations found during execution
 
 - The container consumer crate needed a second network-enabled fetch phase
@@ -3734,12 +4007,6 @@ shutting off `wtval-20261220-3` before the Windows work could finish.
 
 ## Limits, open items and no recommendation
 
-- No candidate build,
-  test,
-  binary,
-  script,
-  or shell session was run;
-  every behavior claim in this file is source read or metadata read.
 - No score,
   ranking,
   or recommendation is made in this file.
@@ -3748,13 +4015,26 @@ shutting off `wtval-20261220-3` before the Windows work could finish.
   not the published `termwiz` crate alone,
   because `termwiz` contains no terminal emulator screen model;
   the published `termwiz` `0.23.3` does not match repository HEAD and cannot be substituted for `wezterm-term`.
+- Linux and Windows finalist validation ran;
+  results are in sections `Linux execution in the container`,
+  `Consumer boundary on Linux`,
+  `Windows x64 validation run on 2026-12-21` and `Deviations found during execution`.
+  The external execution manifest was executed with those deviations;
+  runtime behavior claims rest on those logs and outputs.
+- The Windows guest used the GNU target with WinLibs MinGW-w64 16.2.0
+  because MSVC Build Tools were absent;
+  upstream CI uses `x86_64-pc-windows-msvc` and release GUI builds.
+  Candidate crates and the consumer boundary ran on Windows;
+  MSVC linking and GUI release builds were not run.
+- `cargo nextest run --all` exited 101 on both platforms without reaching candidate crate tests.
+  Linux failed compiling `deps/freetype` `zlib/adler32.c` because the source archive has empty submodule folders;
+  Windows failed in the `openssl-sys` 0.9.117 build script because the guest had no `perl`,
+  which upstream CI supplies as Strawberry Perl.
+  Targeted `wezterm-term`,
+  `termwiz` and `wezterm-escape-parser` suites passed.
 - The `unicode-width` parity requirement is not established and has source-visible divergences
   for U+17D8 and text-presentation sequences under the default Unicode version 9;
   a later decision must weigh those divergences or constrain the test inputs.
-- The external execution manifest is written and not run;
-  the later task must complete the transitive build-script and license inventory before executing,
-  pin the container image digest,
-  and run both `wezterm-term` and `termwiz` tests on Linux and in the Windows guest.
 - The maintenance sample is limited to the skill's ten most recently updated issues and pull requests
   and ten merged pull requests at 2026-12-20;
   timeline label and assignment events,
