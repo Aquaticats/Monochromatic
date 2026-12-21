@@ -63,7 +63,9 @@ const doubleDashIndex = rawArgs.indexOf('--',);
  */
 const boundary = (doubleDashIndex === (-1)) ? rawArgs.length : doubleDashIndex;
 
-/** Keep guest arguments intact when parsing global flags. */
+/**
+ Keep guest arguments intact when parsing global flags.
+ */
 const {
   backendValue,
   filteredArgs,
@@ -106,7 +108,9 @@ const args = runSync(
  */
 async function dispatch(): Promise<void> {
   if (args.cmd === 'scan-a-branch') {
-    /** A supplied listing needs no credentials and must never contact a provider. */
+    /**
+     A supplied listing needs no credentials and must never contact a provider.
+     */
     const { runBranchScan, } = await import('./branch-scan-main.ts');
     process.exitCode = await runBranchScan({
       argv: backendValue === '' ? args.argv : [

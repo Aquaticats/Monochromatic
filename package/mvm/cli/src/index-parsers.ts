@@ -265,7 +265,9 @@ const BACKEND_FLAG_EQ = `${BACKEND_FLAG}=`;
  The branch scanner owns its own backend flag and the guest owns everything after `--`.
 
  @param rawArgs - user arguments following the program name
+
  @param boundary - index where the guest command starts, or the end of the arguments
+
  @returns backend named globally and words for the subcommand parser
 
  @example
@@ -274,7 +276,10 @@ const BACKEND_FLAG_EQ = `${BACKEND_FLAG}=`;
  splitGlobalFlags({ rawArgs, boundary: rawArgs.length });
  ```
  */
-export function splitGlobalFlags({ rawArgs, boundary, }: {
+export function splitGlobalFlags({
+  rawArgs,
+  boundary,
+}: {
   readonly rawArgs: readonly string[];
   readonly boundary: number;
 },): {
@@ -282,55 +287,50 @@ export function splitGlobalFlags({ rawArgs, boundary, }: {
   readonly filteredArgs: readonly string[];
 } {
   /**
-   Backend value captured from `--backend`, empty until found.
-   */
-  let captured = '';
-  /**
-   Args surviving the infra strip, handed to the optique parser.
+   Words for Optique, including the scanner's own flags and the guest command.
    */
   const kept: string[] = [];
   /**
-   Scan cursor; advances by two when consuming `--backend value`.
+   Consume each global flag once and return the last backend selected.
    */
-  let idx = 0;
-  while (idx < rawArgs.length) {
+  const backendValue = (function readBackend(): string {
     /**
-     Current token; guarded for the indexed-access undefined case.
+     No backend is selected until a flag supplies one.
      */
-    const arg = rawArgs[idx];
-    if (arg === undefined) {
-      break;
-    }
-    if (idx >= boundary) {
+    let captured = '';
+    for (let idx = 0; idx < rawArgs.length; idx += 1) {
+      /**
+       Current word, including guest arguments after the separator.
+       */
+      const arg = rawArgs[idx];
+      if (arg === undefined)
+        break;
+      if (idx >= boundary) {
+        kept.push(arg,);
+        continue;
+      }
+      if (INFRA_FLAGS.has(arg,))
+        continue;
+      // Preserve even a missing value so the scan can refuse it with its own status.
+      if (kept[0] === 'scan-a-branch') {
+        kept.push(arg,);
+        continue;
+      }
+      if (arg === BACKEND_FLAG) {
+        idx += 1;
+        captured = rawArgs[idx] ?? '';
+        continue;
+      }
+      if (arg.startsWith(BACKEND_FLAG_EQ,)) {
+        captured = arg.slice(BACKEND_FLAG_EQ.length,);
+        continue;
+      }
       kept.push(arg,);
-      idx += 1;
-      continue;
     }
-    if (INFRA_FLAGS.has(arg,)) {
-      idx += 1;
-      continue;
-    }
-    // After the scan command its parser owns --backend, including a missing value.
-    if (kept[0] === 'scan-a-branch') {
-      kept.push(arg,);
-      idx += 1;
-      continue;
-    }
-    if (arg === BACKEND_FLAG) {
-      captured = rawArgs[idx + 1] ?? '';
-      idx += 2;
-      continue;
-    }
-    if (arg.startsWith(BACKEND_FLAG_EQ,)) {
-      captured = arg.slice(BACKEND_FLAG_EQ.length,);
-      idx += 1;
-      continue;
-    }
-    kept.push(arg,);
-    idx += 1;
-  }
+    return captured;
+  })();
   return {
-    backendValue: captured,
+    backendValue,
     filteredArgs: kept,
   };
 }
