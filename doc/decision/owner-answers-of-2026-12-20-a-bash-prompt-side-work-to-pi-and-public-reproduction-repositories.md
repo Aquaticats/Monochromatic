@@ -794,7 +794,8 @@ The owner's answer to that question:
 "Pending further investigation.
 I am thinking another regex engine might be able to do this."
 Both async-prompt and `before-enter` use the `regex` crate
-(`package/async-prompt/cli/Cargo.toml`, `package/before-enter/cli/Cargo.toml`),
+(`package/async-prompt/cli/Cargo.toml`,
+`package/before-enter/cli/Cargo.toml`),
 and a segment holds one `rewrite`.
 
 Asked whether a mask that cannot run should shorten the same way,
@@ -847,7 +848,7 @@ and wrote:
 We should never hide info just because display area is too narrow.
 Always wrap".
 That replaces the answer "Cut with an ellipsis (Recommended)" for long segments
-(section "How a narrow line is laid out, which tools get a built-in, and the name"):
+(section `How a narrow line is laid out, which tools get a built-in, and the name`):
 a segment wider than the window wraps,
 and no row is cut with `…`.
 
@@ -875,7 +876,9 @@ so the run must prove with screen tests that inserting keeps it."
 On 2026-12-21 the owner asked "And what's up with the extra spaces?";
 the layout put one space between segments on top of the trailing space each Starship format ends with.
 Shown that Starship's branch symbol is the glyph U+E0A0 and its cloud symbol is "☁️" with two spaces after it,
-the owner wrote "The branch glyph displays fine." and,
+the owner wrote
+"The branch glyph displays fine."
+and,
 in the question's own words field,
 "Keep Starship's,
 and trim to one space by default."
@@ -894,3 +897,9 @@ and made a public reproduction whose two runs fail on the asserting step.
 Asked whether to file the report and the pull request under the owner's account,
 with the risk to the account stated,
 the owner chose "File issue and PR (Recommended)" on 2026-12-21.
+
+## The alacritty_terminal reproduction is public, and says it is not filed
+
+Told that the `alacritty_terminal` reproduction stayed private because Alacritty's `CONTRIBUTING.md` forbids reports made with language models,
+the owner wrote on 2026-12-21:
+"Make the repo public anyway and state in the public README we can't file it upstream."

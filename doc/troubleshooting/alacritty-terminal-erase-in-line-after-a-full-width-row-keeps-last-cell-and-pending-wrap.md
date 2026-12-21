@@ -7,7 +7,7 @@ The record cites no owner acceptance,
 rejection,
 or requested edits.
 What is open:
-the reproduction repository stays private (no report the policy allows links it),
+the reproduction repository is public and its README says it is not filed upstream,
 and filing is not recommended because Alacritty's default branch forbids contributions made with large language models.
 
 ## Symptom
@@ -475,13 +475,15 @@ checkout,
 checksum,
 fetch,
 and control steps succeeded in both runs.
-The repository's README names the report it supports.
-The coordinating session read it on 2026-12-21;
-it stays private,
-because a reproduction is for the maintainers to read through a report,
-and Alacritty's `CONTRIBUTING.md` section `LLM/"AI" Contributions` forbids an agent-written one,
-so no report links it;
-it goes public only if someone files a report the policy allows.
+The coordinating session read every file,
+commit and run on 2026-12-21.
+Its README section `Not filed upstream` (commit `eed8abe33db`) says nothing was filed with Alacritty
+and none can be filed from this work,
+quoting Alacritty's `CONTRIBUTING.md` section `LLM/"AI" Contributions`
+and naming pull request #6624 as the upstream choice it shows the other half of.
+The repository is public since 2026-12-21T16:52:16-05:00,
+at the owner's word:
+"Make the repo public anyway and state in the public README we can't file it upstream."
 
 ### Minimal fix prototype
 
@@ -842,8 +844,10 @@ commit `94e7c887`) and default branch commit `407c3980a89f5e938d0bc3facfa2222fe0
     Runs [50904982668][repro-run1] and [50905155033][repro-run2] failed on the asserting step,
     with all setup and control steps green.
     The coordinating session read every file,
-    commit and run on 2026-12-21 and kept it private:
-    no report the policy allows links it.
+    commit and run on 2026-12-21,
+    added the README section `Not filed upstream` (commit `eed8abe33db`),
+    and made the repository public at 2026-12-21T16:52:16-05:00,
+    at the owner's word.
 8.  Verdict:
     not ready to recommend filing because constraint 4 fails:
     Alacritty's default branch explicitly bans language-model-generated issues,
