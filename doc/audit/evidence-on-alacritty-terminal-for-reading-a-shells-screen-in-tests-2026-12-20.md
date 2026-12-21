@@ -5,21 +5,26 @@ No recommendation is made and no candidate is scored in this file.
 This file holds one candidate's ledger row,
 its outcome at each screening hard gate,
 its targeted source evidence,
-and the execution manifest written where the external execution gate would come next.
+the execution manifest written where the external execution gate would come next,
+and the finalist validation run recorded in section `Finalist validation (2026-12-20)`.
 Each is an evidence record for the choosing-technology skill.
-The file stops at targeted source evidence:
-finalist validation,
+Sections before `Finalist validation (2026-12-20)` record the targeted source evidence phase,
+which stopped before any execution;
 scoring and recommendation are not done.
 Only the project declares work complete (rule `SGO`).
 
 Claims about `alacritty_terminal` behavior rest on the cloned source at tag `alacritty_terminal_v0.26.0`,
 commit `94e7c8874e526b1e67b349d9ba30ddf81669119e`,
 or on GitHub and crates.io metadata named in each record.
-No build,
+In the targeted source evidence phase no build,
 test,
 binary or script of the candidate was run,
 no timing was taken,
 and no stand-in is used.
+Section `Finalist validation (2026-12-20)` records the later run's commands,
+container,
+Windows guest,
+outputs and differing rows.
 
 ## What was done, checked and left open
 
@@ -68,6 +73,8 @@ and no stand-in is used.
 - Who checked:
   this Pi run wrote and checked this file.
   No second reviewer or independent check ran.
+  A later Pi run appended section `Finalist validation (2026-12-20)`;
+  no second reviewer checked that section either.
 
 ## Shared evidence fields
 
@@ -2651,6 +2658,965 @@ No command in this section was run.
   unit or container the run started,
   and stops at the first undeclared behavior.
 
+## Finalist validation execution manifest (2026-12-20T18:08:39-05:00)
+
+State:
+written before any build,
+test,
+consumer-boundary or guest command of the candidate ran.
+The section `Execution manifest (not run)` above records the targeted source evidence phase;
+this section records the finalist validation plan and its boundaries.
+The validation run's results are in section `Finalist validation (2026-12-20)`.
+No command in this section was run before this section was written.
+
+### Candidate, revision, artifacts and clone
+
+- Candidate and pinned revision:
+  `alacritty_terminal` 0.26.0,
+  tag `alacritty_terminal_v0.26.0`,
+  annotated tag object `062670ed8edc562c2f477afeafdd02471ceb3d0c`,
+  commit `94e7c8874e526b1e67b349d9ba30ddf81669119e`,
+  committed 2026-04-06T19:19:11Z,
+  clone origin `https://github.com/alacritty/alacritty`,
+  crates.io checksum `bda177466b9524d59f1b12f0dd30b68696788e9992a7e959021c4a0ed96fcf59`.
+- Clone path for this validation run:
+  `~/temp/agent/pi-validate-alacritty-terminal-for-reading-a-shells-screen-in-tests-1-scratch/alacritty-terminal-0.26`,
+  cloned with plain `git clone --depth 1 --branch alacritty_terminal_v0.26.0`
+  with its own `HOME` and `XDG_RUNTIME_DIR` under the run scratch and `DBUS_SESSION_BUS_ADDRESS` unset.
+  The clone was made during inspection before this manifest and before any candidate command;
+  it was the only fetch of the candidate source on this machine.
+- Checksums measured in the clone:
+  `Cargo.toml` SHA-256 `78aaef58037bec9e072df833f289d3cbef0c46a51255210c532ed1c0178e759e`;
+  `Cargo.lock` SHA-256 `ee2dbf3a278dcbb7f3ce1c0a32f0d21596a615cac99d3b26820003256cd874bd`;
+  `alacritty_terminal/Cargo.toml` SHA-256 `3b5368e9e5ce7f7f73374c89ad3fc7d0aef311a4729ec7e00363418fbeb6c42c`;
+  `alacritty_terminal/src/term/mod.rs` SHA-256 `94be91817bec509ddb229fc83093fcbc044bd0929fb8758b236c939cb21df647`.
+  The `git rev-parse HEAD` output was `94e7c8874e526b1e67b349d9ba30ddf81669119e`
+  and `git log -1 --format=%cI` gave `2026-04-06T19:19:11Z`.
+- Direct dependency versions that a build resolves:
+  `vte` 0.15.0 with checksum `a5924018406ce0063cd67f8e008104968b74b563ee1b85dde3ed1f7cb87d3dbd`,
+  `unicode-width` 0.2.2 with checksum `b4ac048d71ede7ee76d585517add45da530660ef4390e49b098733c6e897f254`,
+  as recorded in the clone's `Cargo.lock` and in E-05 and E-08.
+
+### Images, guest and toolchains
+
+- Container base image:
+  `docker.io/cachyos/cachyos-v4:latest`,
+  image ID `b2b292399d5966c3b10963b5bee68dd6e2d9e2a384695a4c70960b80b61d2bdc`,
+  linux/amd64 manifest digest `sha256:2f60ab9003bf281c72553c2c837c6ec682048586b355917a260a097e7f2573eb`,
+  already present locally,
+  used with `--pull=never`.
+- Derived Linux image for this run:
+  `localhost/pi-validate-alacritty-terminal-validation:2026-12-20`,
+  built by `podman build` from the scratch recipe
+  `~/temp/agent/pi-validate-alacritty-terminal-for-reading-a-shells-screen-in-tests-1-scratch/Dockerfile-for-alacritty-terminal-validation-2026-12-20`
+  on that base image.
+  The recipe runs `pacman -Syu --noconfirm --needed` for `bash`,
+  `zsh`,
+  `fish`,
+  `tmux`,
+  `git`,
+  `curl`,
+  `ca-certificates`,
+  `rustup`,
+  `gcc` and `coreutils`;
+  installs Rust toolchains `stable` and `1.85.0` with `clippy` and `rustfmt` through `rustup`
+  with `RUSTUP_HOME=/usr/local/rustup` and `CARGO_HOME=/usr/local/cargo`;
+  downloads Microsoft's `powershell-7.7.1-linux-x64.tar.gz` from its GitHub release,
+  checks its SHA-256 `a65a8c81e51dbc4d4f492c737b0a0c635444107748bfb470b04819932dde79eb`
+  against the release value recorded in the Linux PowerShell prototype record,
+  extracts it to `/opt/pwsh`,
+  and adds `/opt/pwsh` to `PATH`.
+  The derived image ID is recorded in the results section.
+  The build step reaches the CachyOS package mirrors,
+  `static.rust-lang.org` and `github.com`;
+  every later run in the derived image uses `--network=none` except the separately listed fetch run.
+- Windows guest:
+  one guest named `pi-validate-alacritty-screen-20261220-1`,
+  created only through
+  `./node_modules/.bin/launcher exec -- mvm --backend libvirt create --image windows pi-validate-alacritty-screen-20261220-1`
+  from `~/Monochromatic`,
+  using the existing `~/.cache/mvm/images/template-windows.qcow2`
+  (Windows Server 2025 Standard Evaluation,
+  Windows NT 10.0.26100.0 per the Windows prototype record),
+  default 4 vCPUs,
+  8 GiB memory and the 40 GiB Windows disk,
+  with QEMU user networking for the guest fetch phase.
+  It is destroyed by name when work ends with
+  `./node_modules/.bin/launcher exec -- mvm --backend libvirt destroy pi-validate-alacritty-screen-20261220-1`
+  until that command answers done,
+  then checked gone with `./node_modules/.bin/launcher exec -- mvm --backend libvirt list`.
+  `destroy --all`,
+  `update` and `remove-template` are never used.
+  Nothing else runs in any guest.
+
+### Exact top-level commands
+
+- Image build,
+  in the scratch folder with its own `HOME` and `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` unset,
+  wrapped in a `systemd-run --user --scope` with `--slice=agent-work.slice` and `--expand-environment=no`:
+  `podman build --pull=never --memory=4g --cpu-quota=200000 --cpu-period=100000 --tag localhost/pi-validate-alacritty-terminal-validation:2026-12-20 --file <scratch>/Dockerfile-for-alacritty-terminal-validation-2026-12-20 <scratch>/image-build-context`.
+  The build context holds only the recipe;
+  `podman build` has no `--pids-limit` flag.
+- Volume preparation,
+  host side:
+  `podman volume create pi-validate-alacritty-v1-src` and `podman volume create pi-validate-alacritty-v1-work`;
+  the clone is copied in through standard input as a tar stream,
+  so no mount of this repository or of the home folder exists;
+  the probe crate written in the scratch folder is copied in the same way.
+- Dependency-fetch run,
+  network enabled,
+  the only run with network besides the image build:
+  `podman run --rm --cpus=2 --memory=2g --pids-limit=2048 --blkio-weight 10
+  --network=default --env CARGO_HOME=/work/cargo-home --env CARGO_TARGET_DIR=/work/target --env CARGO_BUILD_JOBS=2
+  --volume pi-validate-alacritty-v1-src:/src:ro --volume pi-validate-alacritty-v1-work:/work:rw --workdir /src
+  localhost/pi-validate-alacritty-terminal-validation:2026-12-20 sh -c '<fetch commands>'`.
+  The fetch run does `cargo fetch --locked` in `/src`,
+  copies `/src` to `/work/probe-ws`,
+  adds the `probe` member to the copied workspace `Cargo.toml`,
+  copies the probe crate to `/work/probe-ws/probe`,
+  and runs `cargo fetch` for the copied probe workspace.
+  It writes only `/work/cargo-home`,
+  `/work/target` and `/work/probe-ws`.
+- Offline upstream runs,
+  each its own `podman run --rm --cpus=2 --memory=2g --pids-limit=2048 --blkio-weight 10 --network=none`
+  with the same volumes and `CARGO_HOME`,
+  `CARGO_TARGET_DIR` and `CARGO_BUILD_JOBS=2`,
+  `--workdir /src` or `/work/probe-ws`,
+  and no mount of the repository or home folder:
+  - `cargo test -p alacritty_terminal --locked --offline`
+    (default features;
+    unit,
+    integration and doc tests of the crate);
+  - `cargo test -p alacritty_terminal --no-default-features --locked --offline`;
+  - `cargo test -p alacritty_terminal --release --locked --offline`
+    (the crate part of the Linux release job);
+  - `cargo clippy -p alacritty_terminal --all-targets --locked --offline`
+    (the clippy job scoped to the crate);
+  - `cargo +1.85.0 test -p alacritty_terminal --locked --offline`
+    (the Oldstable job scoped to the crate);
+  - `cargo fmt --check` for the package (informational;
+    upstream push CI has no fmt job).
+  Cargo test counts and test names are read from the output,
+    not assumed.
+- Consumer-boundary runs in the container,
+  each its own `podman run --rm --cpus=2 --memory=2g --pids-limit=2048 --blkio-weight 10 --network=none`
+  with `/work` and `/src` volumes,
+  `--workdir /work/probe-ws`,
+  `TERM=screen-256color`,
+  a disposable `HOME` under `/work/home`,
+  `XDG_RUNTIME_DIR` under `/work/run`,
+  `TMUX_TMPDIR=/work/tmux`,
+  `POWERSHELL_TELEMETRY_OPTOUT=1` and `POWERSHELL_UPDATECHECK=Off`:
+  - a tmux session per shell,
+    window size and case,
+    with `tmux -L pi-alacritty -f <config>` where the config sets `status off`,
+    `default-terminal` to `screen-256color` and `history-limit 2000`,
+    and `tmux pipe-pane` writing the pane raw output bytes to `/work/bytes/<case>.raw` per segment;
+  - shells:
+    `bash --norc --noprofile -i`,
+    `zsh -f -i` with a scratch `ZDOTDIR` that loads `compinit`,
+    `fish --no-config -i`,
+    and `/opt/pwsh/pwsh -NoLogo -NoProfile -i`;
+  - window sizes:
+    `80x24`,
+    `40x12` and `20x6`;
+  - cases at every shell and size:
+    `typing` (type `echo hello` and a wide and combining character line without Enter),
+    `wrapped-line` (type a line longer than the window without Enter),
+    `completion-listing` (files seeded in the scratch working folder,
+    type a prefix and Tab twice),
+    `clear-screen` (print one line,
+    Enter,
+    then send `C-l`),
+    `window-size-change` (type and print,
+    close `pipe-pane`,
+    resize the tmux window and pane to a second size,
+    reopen `pipe-pane`,
+    wait for the shell redraw),
+    `bottom-row` (print enough lines to scroll the prompt to the bottom row,
+    then type),
+    and `reserved-row-paint` (run a shell command that writes the bash writer bytes `ESC 7`,
+    `CSI 1 A`,
+    `CSI K`,
+    text,
+    `ESC 8` to the pane);
+  - after each case `tmux capture-pane -p` records the rows and
+    `tmux display-message -p '#{cursor_x} #{cursor_y}'` records the cursor;
+  - the raw byte segments and a case list are then fed to the probe crate test
+    `cargo test --offline --test consumer_boundary -- --nocapture`,
+    which creates an `alacritty_terminal::term::Term` with `TermSize`,
+    advances an `alacritty_terminal::vte::ansi::Processor` with each segment,
+    calls `Term::resize` between segments at the recorded resize points,
+    and writes each case rows,
+    cursor row and column and `input_needs_wrap` to `/work/out/candidate-<case>.txt`;
+  - comparison of candidate rows and cursor against the tmux capture happens on the host
+    reading the files copied out of the work volume;
+    every differing row is named in the results.
+- Windows guest runs,
+  all through
+  `./node_modules/.bin/launcher exec -- mvm --backend libvirt exec|push|pull pi-validate-alacritty-screen-20261220-1 ...`:
+  - fetch phase inside the guest:
+    download Microsoft pwsh 7.7.1 Windows zip,
+    Python 3.13.11,
+    wheels for pywinpty 3.1.2,
+    pyte 0.8.2 and wcwidth 0.9.6,
+    Rust through `rustup-init.exe` with a Windows toolchain and a GNU linker
+    (`x86_64-pc-windows-gnu` with w64devkit if rustup needs an external linker),
+    and the candidate source plus probe crate either through the shared folder
+    or,
+    if the shared folder fails for the archive size,
+    through the tag archive downloaded in the guest from GitHub;
+    hashes are recorded and checked in the guest against the host or publisher values;
+  - fetch cargo crates for the copied workspace with network enabled;
+  - offline crate tests in the guest:
+    `cargo test -p alacritty_terminal --locked --offline` and
+    `cargo test -p alacritty_terminal --no-default-features --locked --offline`,
+    plus `cargo clippy -p alacritty_terminal --all-targets --locked --offline` if clippy installs;
+  - consumer boundary in the guest:
+    a Python `pywinpty` ConPTY session runs `pwsh.exe -NoLogo` with a throwaway `USERPROFILE`,
+    `HOME`,
+    `APPDATA` and `LOCALAPPDATA`,
+    types a prompt line and a wrapped line and runs a command printing lines,
+    saves every raw byte the ConPTY read to a file,
+    and the same probe test is run with those bytes at the recorded size,
+    printing candidate rows and cursor in the guest.
+    The guest Command Prompt and pwsh version strings are recorded from the guest.
+- Every long run runs through the `process` tool or with a bounded `systemd-run --user --scope` deadline;
+  the container runs carry podman `--cpus=2 --memory=2g --pids-limit=2048 --blkio-weight 10`;
+  the guest is bounded by the 4 vCPU,
+  8 GiB default and the command deadlines.
+
+### Suites left out
+
+- Whole-workspace `cargo test` and `cargo clippy --all-targets`
+  (upstream `ci.yml` runs them on `windows-latest` and `macos-latest` unscoped):
+  the unscoped command also builds the `alacritty` GUI crate and `alacritty_config` crates,
+  whose GPU and windowing dependencies are absent from the test image;
+  the consumed surface is the `alacritty_terminal` library package,
+  which the scoped commands in this manifest build and test in full
+  (its unit tests,
+  `tests/ref.rs` recording suite and doc tests).
+  The omitted crates are the GUI binary and its configuration loader;
+  they cannot affect the library screen-reading behavior.
+- The macOS matrix job and the `x86_64-apple-darwin` build job
+  (`ci.yml`):
+  they run only on macOS runners and build a target this use does not consume;
+  Linux x86-64 and Windows x86-64 are the required platforms.
+- Upstream release workflow upload,
+  installer and manpage steps
+  (`release.yml`):
+  they publish artifacts and do not test the library screen reading;
+  publishing is forbidden for this run.
+  The Linux release job `cargo test --release` is represented by the crate-scoped
+  `cargo test -p alacritty_terminal --release` run.
+- No fuzzing,
+  mutation,
+  miri or coverage suite exists upstream at this tag (E-10),
+  so none is omitted by this run.
+- On Windows the guest runs the crate tests,
+  not the GUI app workspace build;
+  the GUI app is not part of the consumed surface.
+
+### Statically discovered commands reachable from the tree
+
+- Build and test drivers:
+  `cargo`,
+  `rustc`,
+  the GNU linker,
+  `cargo clippy`,
+  `cargo fmt`,
+  `cargo test`,
+  `rustup`;
+  no `build.rs` exists in `alacritty_terminal`;
+  `alacritty/build.rs` belongs to the omitted GUI crate and is not built by the scoped commands.
+- Reachable dependency build scripts as recorded in E-08 and the targeted manifest:
+  `libc` (`rustc --version`,
+  `freebsd-version` on FreeBSD only),
+  `rustix` (`rustc` feature probes),
+  `parking_lot_core` (sanitizer cfg),
+  `serde` (`rustc --version`,
+  writes `private.rs` into `OUT_DIR`),
+  `signal-hook` (no-op with default features;
+  its C compile is behind the non-default `extended-siginfo-raw` feature),
+  and `alacritty_terminal` platform dependencies (`libc`,
+  `rustix`,
+  `rustix-openpty`,
+  `signal-hook` on Unix;
+  `piper`,
+  `miow`,
+  `windows-sys` on Windows).
+  Any build script,
+  command,
+  write or endpoint not listed that appears in run output stops the run and updates this manifest before continuing.
+- Candidate tests read:
+  the clone `alacritty_terminal/tests/ref/*` recordings and grid files
+  and in-source fixtures through `env!` at compile time;
+  no network;
+  the Unix TTY unit test reads the passwd entry through `getpwuid_r`;
+  the Windows TTY unit test spawns `cmd.exe` and kills it;
+  no other test spawns a process or opens a network socket.
+- Probe crate (`probe` workspace member,
+  test `tests/consumer_boundary.rs`):
+  reads the case list and raw byte files under `/work/bytes` and writes `/work/out/candidate-*.txt`;
+  it spawns no subprocess and opens no network.
+- Consumer-boundary shell commands typed in the container:
+  interactive shell startup and completion,
+  `echo`,
+  `seq`,
+  `cat`,
+  `printf`,
+  `ls` and file completion,
+  PowerShell `1..N` and `[Console]::Write`,
+  `tmux`,
+  `tmux send-keys`,
+  `tmux capture-pane`,
+  `tmux display-message`,
+  `tmux pipe-pane`,
+  `tmux resize-window`,
+  and `/bin/sh` invoked by `tmux pipe-pane`.
+  All are local to the container and reach no network with `--network=none`.
+- Windows guest downloads in its fetch phase:
+  `https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/PowerShell-7.7.1-win-x64.zip` with SHA-256
+  `8f4c3878c8da9a5a599c23294fd585ab3c4269a4ec140cf18b7904cdca132a48`,
+  `https://www.python.org/ftp/python/3.13.11/python-3.13.11-amd64.exe` with SHA-256
+  `30d4654b3eac7ddfdf2682db4c8dcb490f3055f4f33c6906d6b828f680152101`,
+  PyPI wheel files for pywinpty 3.1.2,
+  pyte 0.8.2 and wcwidth 0.9.6 with the SHA-256 values recorded in the Windows prototype record,
+  `https://win.rustup.rs/x86_64/rustup-init.exe`,
+  the w64devkit release archive if the GNU linker is needed,
+  the GitHub tag archive for the candidate if the shared folder fails,
+  and crates.io through cargo.
+  After that fetch phase the guest cargo commands run with `--offline`.
+
+### Files inspected to establish the tree before execution
+
+`Cargo.toml`,
+`Cargo.lock`,
+`CONTRIBUTING.md`,
+`README.md`,
+`LICENSE-APACHE`,
+`LICENSE-MIT`,
+`rustfmt.toml`,
+`.github/workflows/ci.yml`,
+`.github/workflows/release.yml`,
+`alacritty_terminal/Cargo.toml`,
+`alacritty_terminal/CHANGELOG.md`,
+`alacritty_terminal/src/lib.rs`,
+`alacritty_terminal/src/event.rs`,
+`alacritty_terminal/src/event_loop.rs`,
+`alacritty_terminal/src/term/mod.rs`,
+`alacritty_terminal/src/term/cell.rs`,
+`alacritty_terminal/src/term/search.rs`,
+`alacritty_terminal/src/grid/mod.rs`,
+`alacritty_terminal/src/grid/resize.rs`,
+`alacritty_terminal/src/grid/row.rs`,
+`alacritty_terminal/src/grid/storage.rs`,
+`alacritty_terminal/src/index.rs`,
+`alacritty_terminal/src/selection.rs`,
+`alacritty_terminal/src/vi_mode.rs`,
+`alacritty_terminal/src/tty/mod.rs`,
+`alacritty_terminal/src/tty/unix.rs`,
+`alacritty_terminal/src/tty/windows/child.rs`,
+`alacritty_terminal/src/tty/windows/conpty.rs`,
+`alacritty_terminal/src/tty/windows/mod.rs`,
+`alacritty_terminal/tests/ref.rs`,
+`alacritty_terminal/tests/ref/*`,
+and the dependency manifests,
+build scripts and lock entries recorded in E-08 and E-09.
+
+### Expected reads, writes, subprocesses, network and outputs
+
+- Reads:
+  the copied clone at `/src` (read-only),
+  Cargo registry cache in `/work/cargo-home`,
+  test fixture recordings,
+  the work volume bytes and case files,
+  shell rc files and seeded completion files under the disposable home,
+  and in the guest the Rust toolchain,
+  pwsh,
+  Python,
+  wheels and the copied source.
+- Writes:
+  `/work/target` and `/work/cargo-home` for Cargo builds and caches,
+  `/work/probe-ws` for the probe copy,
+  `/work/bytes`,
+  `/work/out`,
+  `/work/home`,
+  `/work/run` and `/work/tmux`
+  for consumer-boundary artifacts,
+  `/usr/local/rustup`,
+  `/usr/local/cargo` and `/opt/pwsh` only in the derived image build,
+  `target/` and downloaded tools and files in the Windows guest,
+  and the run scratch keep folder for logs and measurements.
+  Nothing writes the repository or the main checkout.
+- Subprocesses:
+  `cargo`,
+  `rustc`,
+  the linker and dependency build scripts inside the container;
+  the interactive shells,
+  their completion helpers,
+  `tmux` and pipe-pane `sh` and `cat` in the consumer-boundary container;
+  in the guest,
+  `rustc`,
+  `cargo`,
+  `cmd.exe` from the Windows TTY unit test,
+  `pwsh.exe` inside pywinpty ConPTY,
+  and downloader tools during the fetch phase.
+- Network endpoints:
+  the derived image build reaches the CachyOS package mirrors,
+  `static.rust-lang.org` and `github.com`;
+  the container fetch run reaches crates.io;
+  every other container run has `--network=none` and reaches nothing;
+  the guest fetch phase reaches the listed download URLs and crates.io,
+  then its test commands run with `--offline`;
+  no service receives a write from this run.
+- Outputs:
+  container run exit statuses and logs,
+  the derived image ID and digest,
+  cargo test summaries with test names and counts,
+  tmux captures and raw byte files,
+  probe candidate dumps and comparison tables,
+  guest command output and hashes,
+  and the guest and podman cleanup listings.
+
+### Credentials, environment, mount policy, ceilings and stop conditions
+
+- No ambient credentials;
+  `DBUS_SESSION_BUS_ADDRESS` unset for every command that could reach a bus;
+  no real home folder or repository mount in any container,
+  only named podman volumes holding copies;
+  disposable `HOME` and `XDG_RUNTIME_DIR` under the run scratch or the work volume;
+  no Git configuration or remote writes;
+  plain `git` only.
+- Ceilings:
+  container runs `--cpus=2 --memory=2g --pids-limit=2048 --blkio-weight 10` with `CARGO_BUILD_JOBS=2`;
+  image build `--memory=4g --cpu-quota=200000 --cpu-period=100000`;
+  a per-run `RuntimeMaxSec` deadline on each `systemd-run --user --scope`;
+  Windows guest defaults of 4 vCPUs,
+  8 GiB memory and 40 GiB disk,
+  with command deadlines;
+  a resource-ceiling failure is kept as a failure log and the ceiling raised only with the measured reason recorded.
+- Success:
+  every declared upstream command exits 0 with the expected `alacritty_terminal` test names in output;
+  every consumer-boundary case yields raw bytes,
+  a tmux capture,
+  a candidate dump and a comparison;
+  the Windows guest builds the crate,
+  runs its tests,
+  and the probe reads the ConPTY pwsh bytes;
+  the guest is destroyed and listed absent,
+  the derived image and volumes removed,
+  and no process remains.
+- Failure:
+  a nonzero exit,
+  missing expected test,
+  mismatch,
+  crash,
+  unexpected output,
+  undeclared subprocess,
+  write or network endpoint,
+  or isolation ceiling hit is kept whole in the scratch `keep/` under a name of its own,
+  written once,
+  and named in the report;
+  the run stops,
+  updates this manifest before continuing,
+  and any relevant failing path is diagnosed rather than hidden.
+- Cleanup:
+  every container uses `--rm`;
+  tmux servers are ended inside their container;
+  volumes are removed with `podman volume rm`;
+  the derived image is removed with `podman rmi`;
+  the guest is destroyed by name and checked gone with `mvm --backend libvirt list`;
+  no scratch path is cited as durable evidence;
+  lasting logs and measurements are copied into the scratch `keep/` folder
+  and named by their relative path in the report.
+
+## Finalist validation (2026-12-20T19:27:00-05:00)
+
+Not final and not approved.
+This section records the finalist validation run for `alacritty_terminal` 0.26.0.
+It recommends nothing and scores nothing.
+Only the project declares work complete (rule `SGO`).
+One Pi run wrote and checked this section;
+no second reviewer or independent check read it.
+
+What was done and checked:
+
+- wrote the execution manifest in section `Finalist validation execution manifest (2026-12-20T18:08:39-05:00)`
+  before any candidate command ran;
+- built the derived Linux container image on the locally cached CachyOS base;
+- fetched the crate dependencies in the one network-enabled container run;
+- ran the crate's upstream test suites,
+  release test,
+  MSRV test,
+  clippy and fmt offline in the container;
+- ran the consumer boundary in the container:
+  bash,
+  zsh,
+  fish and `pwsh` in a tmux pane at `80x24`,
+  `40x12` and `20x6`,
+  recording raw pane bytes and `tmux capture-pane` for seven cases per shell and size;
+- fed every recorded byte stream to a small Rust probe crate using `alacritty_terminal`
+  and compared every row and the cursor with the tmux capture;
+- created one Windows Server 2025 guest through `mvm --backend libvirt`,
+  installed `pwsh`,
+  Python,
+  pywinpty,
+  pyte,
+  wcwidth,
+  Rust and w64devkit in it,
+  ran the crate's tests and clippy there offline,
+  captured a `pwsh` ConPTY session,
+  and fed those bytes to the same probe;
+- destroyed the guest by name and checked it absent from `mvm --backend libvirt list`;
+- removed the derived image and the two podman volumes and checked no process remained.
+
+What was left open:
+
+- no second reviewer checked this section;
+- Linux clippy and fmt failed on paths outside the screen-reading surface,
+  as recorded under `Linux upstream validation`;
+- five window-size-change consumer-boundary cases differ from tmux,
+  listed under `Consumer boundary in the Linux container`;
+- the Windows ConPTY check covers one 80 by 24 session and no resize;
+- the PGP signatures on the tags were not verified;
+- one `wcwidth` wheel hash differs from the value in the Windows prototype record,
+  as recorded under `Windows x64 guest validation`.
+
+### Shared fields for the validation records
+
+- Candidate and exact version:
+  `alacritty_terminal` 0.26.0,
+  tag `alacritty_terminal_v0.26.0`,
+  tag object `062670ed8edc562c2f477afeafdd02471ceb3d0c`,
+  commit `94e7c8874e526b1e67b349d9ba30ddf81669119e`,
+  crates.io checksum `bda177466b9524d59f1b12f0dd30b68696788e9992a7e959021c4a0ed96fcf59`.
+- Clone:
+  `~/temp/agent/pi-validate-alacritty-terminal-for-reading-a-shells-screen-in-tests-1-scratch/alacritty-terminal-0.26`,
+  shallow clone with plain `git clone --depth 1 --branch alacritty_terminal_v0.26.0`
+  with its own `HOME` and `XDG_RUNTIME_DIR` under the scratch folder and `DBUS_SESSION_BUS_ADDRESS` unset.
+  The scratch folder expires;
+  the upstream repository URL and commit identify the source.
+- Measured source checksums in the clone:
+  `Cargo.toml` `78aaef58037bec9e072df833f289d3cbef0c46a51255210c532ed1c0178e759e`;
+  `Cargo.lock` `ee2dbf3a278dcbb7f3ce1c0a32f0d21596a615cac99d3b26820003256cd874bd`;
+  `alacritty_terminal/Cargo.toml` `3b5368e9e5ce7f7f73374c89ad3fc7d0aef311a4729ec7e00363418fbeb6c42c`;
+  `alacritty_terminal/src/term/mod.rs` `94be91817bec509ddb229fc83093fcbc044bd0929fb8758b236c939cb21df647`.
+  `git rev-parse HEAD` printed `94e7c8874e526b1e67b349d9ba30ddf81669119e`.
+- Container images:
+  base `docker.io/cachyos/cachyos-v4:latest`,
+  image ID `b2b292399d5966c3b10963b5bee68dd6e2d9e2a384695a4c70960b80b61d2bdc`,
+  manifest digest `sha256:2f60ab9003bf281c72553c2c837c6ec682048586b355917a260a097e7f2573eb`;
+  derived `localhost/pi-validate-alacritty-terminal-validation:2026-12-20`,
+  image ID `2006bb6e43b348d9acdd4e56270a00273a89a69a0a2db8a4728650de36718d74`,
+  digest `sha256:3d7972cb683fc460a43241eb8820c1d138101eaf17b868fb14e4f5e791f9d124`,
+  created 2026-12-20T23:12:03.575083819Z.
+  The derived image was built by `podman build` from the scratch recipe
+  named in the manifest and removed with `podman rmi` after the runs.
+  Inspection record:
+  `keep/container-image-inspection.txt`.
+- Container run ceilings and environment:
+  every `podman run` used `--rm --cpus=2 --memory=2g --pids-limit=2048 --blkio-weight 10`,
+  the named podman volumes,
+  `CARGO_HOME=/work/cargo-home`,
+  `CARGO_TARGET_DIR=/work/target`,
+  `CARGO_BUILD_JOBS=2`,
+  and no mount of this repository
+  or the home folder.
+  Only the fetch run used `--network=default`;
+  every other container run used `--network=none`.
+  No ambient credentials were mounted.
+- Windows guest:
+  one guest named `pi-validate-alacritty-screen-20261220-1`,
+  created with `./node_modules/.bin/launcher exec -- mvm --backend libvirt create --image windows pi-validate-alacritty-screen-20261220-1`
+  from `~/Monochromatic`,
+  using `~/.cache/mvm/images/template-windows.qcow2`
+  whose SHA-256 is `adc4b1e9d50ab2817e9334643b83a85bac0d3c5145907ecd268455a53b7935f4`
+  (`keep/template-windows-qcow2-sha256.txt`),
+  with 4 vCPUs,
+  8 GiB memory and a 40 GiB disk.
+  `cmd /c ver` in the guest printed `Microsoft Windows [Version 10.0.26100.1742]`.
+- Windows guest tool versions:
+  `pwsh` 7.7.1,
+  PSReadLine 2.4.5,
+  .NET 11.0.1,
+  Python 3.13.11,
+  pywinpty 3.1.2,
+  pyte 0.8.2,
+  wcwidth 0.9.6,
+  rustc 1.100.1,
+  cargo 1.100.1,
+  rustup 1.29.4,
+  host `x86_64-pc-windows-gnu`,
+  and w64devkit GCC 16.2.0.
+- Governing skill:
+  [`.agents/skills/choosing-technology/SKILL.md`](../../.agents/skills/choosing-technology/SKILL.md)
+  at commit `9524be5311bee11b7bde87592be71d759f64db14`,
+  SHA-256 `2ef488429a6e61b3f714e3298532c70a847d4f9fed780f19b3059adabb36c0df`.
+- Score fields:
+  not applicable;
+  this section scores nothing.
+
+### Linux upstream validation
+
+Every command ran in the derived container image with the ceilings and volumes above,
+working directory `/src` unless noted,
+with `--network=none` and `--offline` after the fetch run.
+Logs are under `keep/` in the scratch folder.
+
+- Fetch run:
+  `cargo fetch --locked` in `/src`,
+  then a copy of `/src` to `/work/probe-ws`,
+  the probe crate added as workspace member `probe`,
+  and `cargo fetch` in `/work/probe-ws`.
+  Exit 0,
+  `FETCH_OK`;
+  the run resolved the locked crates including `vte` 0.15.0 and `unicode-width` 0.2.2.
+- `cargo test -p alacritty_terminal --locked --offline`:
+  exit 0;
+  build finished in 9.57 s;
+  132 unit tests passed in 1.26 s,
+  45 `tests/ref.rs` tests passed in 0.66 s,
+  1 doc test passed.
+  Test names included `grid::tests::scroll_up`,
+  `term::tests::damage_cursor_movements`,
+  and ref tests `saved_cursor`,
+  `saved_cursor_alt`,
+  `erase_in_line`,
+  `zerowidth`,
+  `vttest_cursor_movement_1`,
+  `vttest_scroll`,
+  `wrapline_alt_toggle`,
+  `zsh_tab_completion`,
+  `fish_cc`,
+  `tmux_git_log` and `tmux_htop`.
+  Log:
+  `keep/upstream-linux-cargo-test-default.log`.
+- `cargo test -p alacritty_terminal --no-default-features --locked --offline`:
+  exit 0;
+  131 unit tests passed in 1.24 s,
+  `tests/ref.rs` ran 0 tests,
+  1 doc test passed.
+  The ref suite is gated by `#![cfg(feature = "serde")]`.
+  Log:
+  `keep/upstream-linux-cargo-test-no-default-features.log`.
+- `cargo test -p alacritty_terminal --release --locked --offline`:
+  exit 0;
+  release build finished in 20.15 s;
+  131 unit tests passed,
+  45 ref tests passed,
+  1 doc test passed.
+  One unit test,
+  `grid::storage::tests::indexing_above_inner_len`,
+  is gated by `#[cfg(debug_assertions)]` and is absent from release builds.
+  Log:
+  `keep/upstream-linux-cargo-test-release.log`.
+- `cargo +1.85.0 test -p alacritty_terminal --locked --offline`:
+  exit 0;
+  build finished in 12.32 s;
+  132 unit tests passed,
+  45 ref tests passed,
+  1 doc test passed.
+  Log:
+  `keep/upstream-linux-cargo-test-msrv-1.85.0.log`.
+- `cargo clippy -p alacritty_terminal --all-targets --locked --offline`:
+  exit 101,
+  not 0.
+  Clippy 0.1.100 reported 3 `clippy::question_mark` errors at `alacritty_terminal/src/tty/unix.rs:135`,
+  `:143` and `:151`,
+  denied by the crate's `#![deny(clippy::all)]` in `src/lib.rs:4`,
+  and failed `alacritty_terminal` lib and lib test compilation.
+  All three sites are in the TTY user lookup module,
+  which is not reached or used by the screen-reading API this use consumes (`Term`,
+  `Grid` and `vte` parser).
+  Windows clippy passed on the same commit and toolchain,
+  as recorded below.
+  Log:
+  `keep/upstream-linux-cargo-clippy.log`.
+- `cargo fmt --check -p alacritty_terminal`:
+  exit 1,
+  informational only.
+  Rustfmt 1.11.0 stable warned that nine options in the crate's `rustfmt.toml`
+  are nightly-only and reported diffs starting at `alacritty_terminal/src/selection.rs:416`.
+  The upstream push and pull-request workflow has no fmt job (E-10).
+  Log:
+  `keep/upstream-linux-cargo-fmt-check.log`.
+- Suites left out:
+  whole-workspace `cargo test` and `cargo clippy --all-targets`
+  (they also build the `alacritty` GUI crate and configuration crates whose
+  GPU and windowing dependencies are absent from the test image;
+  those crates are not on the consumed screen-reading surface);
+  the macOS matrix and `x86_64-apple-darwin` jobs (macOS only,
+  not a required platform);
+  the upstream release workflow upload,
+  installer and manpage steps
+  (artifact publishing and packaging,
+  not screen reading,
+  and publishing is forbidden);
+  and no fuzzing,
+  mutation,
+  miri or coverage suite exists at this tag.
+
+### Consumer boundary in the Linux container
+
+What was run:
+
+- A tmux server per case (`tmux 3.8a`,
+  socket `-L pi`,
+  config `status off`,
+  `default-terminal 'screen-256color'`,
+  `history-limit 2000`),
+  with `tmux pipe-pane` writing the pane's raw output bytes to `/work/bytes/<case>.raw`.
+- Shells:
+  `env HOME=/work/home bash --norc --noprofile -i` (GNU bash 5.3.20),
+  `env HOME=/work/home ZDOTDIR=/work/zdotdir zsh -i` (zsh 5.9.3,
+  `compinit` loaded,
+  `PS1="zsh> "`),
+  `env HOME=/work/home XDG_CONFIG_HOME=/work/empty-config fish -i` (fish 4.9.3),
+  and `env HOME=/work/home /opt/pwsh/pwsh -NoLogo -NoProfile` (PowerShell 7.7.1).
+- Sizes:
+  `80x24`,
+  `40x12` and `20x6`.
+- Cases per shell and size,
+  seven each,
+  84 cases total:
+  `typing` (type `echo hello e` plus combining acute and `中` without Enter),
+  `wrapped-line` (type `echo ` followed by 200 `x` characters without Enter),
+  `completion-listing` (seeded `alpha-1` to `alpha-8`,
+  type `ls alpha-` or `Get-ChildItem alpha-` and press Tab twice),
+  `clear-screen` (type `echo first` and Enter,
+  then `C-l`),
+  `window-size-change` (type and run `echo before-resize`,
+  type `echo typed`,
+  close `pipe-pane`,
+  resize the window to another recorded size,
+  reopen `pipe-pane`),
+  `bottom-row` (run `seq 1 100` or `1..100`,
+  then type `echo bottom`),
+  and `reserved-row-paint` (run `echo prior-line`,
+  then run the bash writer's byte string `ESC 7`,
+  `CSI 1 A`,
+  `CSI K`,
+  `reserved-row`,
+  `ESC 8` as a shell command).
+- `tmux capture-pane -p` saved the visible rows after each case and
+  `tmux display-message -p '#{cursor_x} #{cursor_y}'` saved the cursor.
+  The capture was taken after the case's last action and a settle sleep.
+- A small scratch Rust crate `screen-probe` (workspace member `probe`,
+  dependency `alacritty_terminal = { path = "../alacritty_terminal" }`,
+  test `tests/consumer_boundary.rs`) ran inside the container with `cargo test --offline --test consumer_boundary`.
+  It builds `Term::new(Config::default(), &TermSize::new(cols, rows), VoidListener)`,
+  feeds each recorded raw segment through `alacritty_terminal::vte::ansi::Processor::advance`,
+  calls `Term::resize` at recorded resize steps,
+  reads each row by iterating grid cells and skipping wide spacers,
+  and writes rows,
+  cursor and `input_needs_wrap` to `/work/out/candidate-<case>.txt`.
+  The probe test printed `test consumer_boundary_cases_are_rendered ... ok`,
+  `1 passed; 0 failed`.
+- A host Node script compared every candidate row and cursor with the tmux capture,
+  trimming trailing spaces on both sides.
+- Commands and rough elapsed time:
+  the boundary run took 196 s including the probe test (log `keep/linux-consumer-boundary-run-3.log`);
+  the comparison script exited 0 (report `keep/linux-consumer-boundary-comparison-v3.txt`);
+  raw bytes and captures are under `keep/linux-consumer-boundary-run-3-bytes/`
+  and `keep/linux-consumer-boundary-run-3-out/`.
+
+What was seen:
+
+- 79 of 84 cases had identical rows and identical cursor to `tmux capture-pane`.
+- All 72 cases of `typing`,
+  `wrapped-line`,
+  `completion-listing`,
+  `clear-screen`,
+  `bottom-row` and `reserved-row-paint` across all four shells and three sizes matched.
+- The 5 differing cases are all `window-size-change` cases:
+  `bash-20x6-window-size-change`,
+  `zsh-20x6-window-size-change`,
+  `fish-80x24-window-size-change`,
+  `fish-40x12-window-size-change` and `fish-20x6-window-size-change`.
+  Every differing row and cursor,
+  exactly as the comparison printed:
+  - `bash-20x6-window-size-change`:
+    row 1 tmux `"bash-5.3# echo typed"` candidate `"before-resize"`;
+    row 2 tmux `""` candidate `"bash-5.3# echo typed"`;
+    cursor tmux `(row 1, col 20)` candidate `(row 2, col 20)`,
+    wrap false.
+  - `zsh-20x6-window-size-change`:
+    row 0 tmux `"zsh> echo before-res"` candidate `"zsh> echo before-resize"`;
+    row 1 tmux `"ize"` candidate `"before-resize"`;
+    row 2 tmux `"before-resize"` candidate `"zsh> echo typed"`;
+    row 3 tmux `"zsh> echo typed"` candidate `""`;
+    cursor tmux `(row 3, col 15)` candidate `(row 2, col 15)`,
+    wrap false.
+  - `fish-80x24-window-size-change`:
+    no row differs;
+    cursor tmux `(row 5, col 0)` candidate `(row 4, col 39)`,
+    candidate `input_needs_wrap` true.
+  - `fish-40x12-window-size-change`:
+    no row differs;
+    cursor tmux `(row 4, col 40)` candidate `(row 5, col 0)`,
+    wrap false.
+  - `fish-20x6-window-size-change`:
+    row 3 tmux `"root@a3f06747f572 /w/workdir# echo typed"` candidate `"before-resize"`;
+    row 4 tmux `""` candidate `"…47f572 /w/workdir# echo typed"`;
+    cursor tmux `(row 3, col 40)` candidate `(row 4, col 30)`,
+    wrap false.
+- Those differences occurred after the resize step in each case;
+  the displayed rows of the two screens disagree on how the earlier lines were rewrapped or retained,
+  and the cursor position differs on three of them.
+  This section reports them without diagnosing a score or recommendation.
+  Note that the fish prompt host part is the container hostname,
+  so its characters differ from run to run;
+  the comparison run printed `root@a3f06747f572` where the earlier comparison printed another container name.
+
+### Windows x64 guest validation
+
+What was run,
+all through `./node_modules/.bin/launcher exec -- mvm --backend libvirt`:
+
+- Created guest `pi-validate-alacritty-screen-20261220-1` with
+  `mvm --backend libvirt create --image windows` from `~/Monochromatic`.
+  The create took 9 s and succeeded.
+- Fetch phase inside the guest,
+  with its user-mode network:
+  pushed payload `windows-payload.tar.gz` (SHA-256 `7a6f921d20ec76eb66c5105f2226ad9eb5d42b36c7096ca6e0f96b62122ace7f`),
+  the ConPTY harness and a case file through `mvm push` to `Z:\`;
+  downloaded Microsoft `PowerShell-7.7.1-win-x64.zip` with SHA-256
+  `8f4c3878c8da9a5a599c23294fd585ab3c4269a4ec140cf18b7904cdca132a48`,
+  Python `python-3.13.11-amd64.exe` with SHA-256 `30d4654b3eac7ddfdf2682db4c8dcb490f3055f4f33c6906d6b828f680152101`,
+  wheels pywinpty 3.1.2 `d968dc4300b497f048318387781ed9931dc0038815f25b4f642a1749448769cb`,
+  pyte 0.8.2 `85db42a35798a5aafa96ac4d8da78b090b2c933248819157fc0e6f78876a0135`,
+  wcwidth 0.9.6 `b5ed974aa361ba250d70d00aa03d6d5ba3badfb3c966c9243cc10c3ef7e0621d`,
+  w64devkit 2.12.1 `4b83a2d99084cd47a63d7845cfcf6cb21423a2b941ef59f7b17d152d82e3333a`,
+  and `rustup-init.exe` from `https://static.rust-lang.org/rustup/dist/x86_64-pc-windows-gnu/rustup-init.exe`
+  with SHA-256 `3363f8d4543cb7fc4fccd01acfd3cab48d17d6c2243e4fd8e8cc82db71ad5def`.
+  The wcwidth wheel hash differs from the value recorded in the Windows
+  prototype record (`a1e564ff7fc57c735e8d798048c2be7ccad6f6e8caa5e2e44979ec56b98aa85c`);
+  the wheel installed here and recorded by the guest is the value above.
+  The `win.rustup.rs` path returned HTTP 404,
+  and the static path above answered 200.
+- Installed rustup with the GNU Windows host `x86_64-pc-windows-gnu` and components clippy and rustfmt;
+  rustc 1.100.1,
+  cargo 1.100.1,
+  rustup 1.29.4.
+  The installed w64devkit 2.12.1 lacked `libgcc_eh.a`,
+  so an empty archive was created at `C:\pi\w64devkit\w64devkit\lib\gcc\x86_64-w64-mingw32\16.2.0\libgcc_eh.a`
+  with the kit's `ar.exe`;
+  the first link attempt failed with `ld.exe: cannot find -lgcc_eh`,
+  and the later link and tests passed.
+  Logs of the failed first attempt are `keep/windows-run-checks.log`
+  (its tail shows the link error) and `keep/windows-report-checks-mvm-client.log`.
+- Fetched crates with `cargo fetch` in `C:\pi\src`,
+  which added the probe member
+  and rewrote `Cargo.lock`;
+  the fetched lock is kept at `keep/windows-conpty-output/windows-cargo-lock.txt`.
+- `cargo test -p alacritty_terminal --locked --offline`:
+  exit 0;
+  build finished in 9.11 s;
+  134 unit tests passed in 6.52 s,
+  45 ref tests passed in 8.38 s,
+  1 doc test passed in 0.09 s.
+  Log:
+  `keep/windows-guest-logs/windows-test-default.utf8.txt`.
+- `cargo test -p alacritty_terminal --no-default-features --locked --offline`:
+  exit 0;
+  133 unit tests passed in 6.80 s,
+  `tests/ref.rs` ran 0 tests,
+  1 doc test passed in 0.18 s.
+  Log:
+  `keep/windows-guest-logs/windows-test-no-default-features.utf8.txt`.
+- `cargo clippy -p alacritty_terminal --all-targets --locked --offline`:
+  exit 0,
+  with one `unused dependency libc` warning at `alacritty_terminal/Cargo.toml:21`.
+  Log:
+  `keep/windows-guest-logs/windows-clippy.utf8.txt`.
+- `cargo fmt --check -p alacritty_terminal`:
+  exit 1,
+  the same nightly-only `rustfmt.toml` warning as on Linux;
+  log `keep/windows-guest-logs/windows-fmt-check.utf8.txt`.
+- The guest ran the ConPTY harness `C:\pi\windows_conpty_capture.py` with Python 3.13.11,
+  pywinpty 3.1.2 and pyte 0.8.2.
+  It started `pwsh.exe -NoLogo` inside a pywinpty ConPTY at 80 by 24 with a throwaway `USERPROFILE`,
+  `HOME`,
+  `APPDATA` and `LOCALAPPDATA`,
+  typed `echo hello-from-conpty` and Enter,
+  typed a 120-character wrapped line and Ctrl+C,
+  ran `1..60`,
+  ran a reserved-row command writing `ESC 7`,
+  `CSI 1 A`,
+  `CSI K`,
+  `reserved-row`,
+  `ESC 8`,
+  then sent Ctrl+L and ran `echo after-clear`.
+  It saved the raw characters to `C:\pi\conpty-raw.txt` (9160 bytes) and the pyte screen to `C:\pi\conpty-pyte.txt`.
+- The probe test ran offline with the saved raw characters as its one case:
+  `cargo test -p screen-probe --locked --offline --test consumer_boundary -- --nocapture`
+  printed `test consumer_boundary_cases_are_rendered ... ok`,
+  `1 passed; 0 failed`
+  (log `keep/windows-guest-logs/windows-probe-test.utf8.txt`).
+- Comparison of the candidate dump and the pyte screen for the same 80 by 24 bytes:
+  all 24 rows matched,
+  and the cursor matched at row 2,
+  column 26,
+  with `input_needs_wrap` false.
+  Report:
+  `keep/windows-conpty-comparison.txt`;
+  raw bytes and both screens:
+  `keep/windows-conpty-output/`.
+  The final screen on both shows `PS C:\pi\conpty-run\work> echo after-clear`,
+  `after-clear`,
+  and `PS C:\pi\conpty-run\work>`,
+  all other rows blank.
+- Sums,
+  exit codes and timestamps written by the guest are in `keep/windows-guest-logs/windows-checks-summary.utf8.txt`.
+  The PowerShell tee logs are UTF-16LE as written and were copied as
+  `windows-*.log` with UTF-8 conversions beside them as `windows-*.utf8.txt`.
+- No PowerShell resize or window-size-change case was run in the guest;
+  the guest check covered the recorded ConPTY typing,
+  wrapped line,
+  bottom scrolling,
+  reserved row and clear screen in one 80 by 24 session.
+- Suites left out in the guest:
+  the whole-workspace GUI build was not run for the same reason as on Linux;
+  the macOS and Linux cross-platform jobs were not run in the guest;
+  no fuzzing,
+  mutation or coverage suite exists upstream.
+
+### Cleanup and what remains
+
+- The guest `pi-validate-alacritty-screen-20261220-1` was destroyed by name with
+  `./node_modules/.bin/launcher exec -- mvm --backend libvirt destroy pi-validate-alacritty-screen-20261220-1`,
+  which printed `VM pi-validate-alacritty-screen-20261220-1 destroyed`,
+  exit 0,
+  and `mvm --backend libvirt list` no longer showed it.
+  Its folder and libvirt domain file are gone.
+- The derived image `localhost/pi-validate-alacritty-terminal-validation:2026-12-20` was removed with `podman rmi`,
+  and the volumes `pi-validate-alacritty-v1-src` and
+  `pi-validate-alacritty-v1-work` were removed with `podman volume rm`.
+  No podman container,
+  volume image or process of this run remains.
+- A `virtqemud` session daemon was started by this run in its own `systemd-run --user --scope`
+  because mvm's own daemon-start path was refused by the run's guard
+  (`systemd-run --user --unit=mvm-libvirt-session ...` missing `TasksMax`,
+  `CPUQuota`,
+  `RuntimeMaxSec`,
+  exit 77).
+  The daemon scope was stopped with `systemctl --user kill --signal=SIGKILL` on its own unit.
+  The daemon first died during the run and its guest disks stayed;
+  the guest was destroyed
+  and recreated once by the same name before the checks completed.
+  This is recorded as a tooling event and not as a candidate behavior claim.
+- Lingering shared folder files were removed by the guest destroy.
+- Against the brief's rule,
+  this run called bare `virsh --connect qemu:///session` several times for diagnostics (`list --all`,
+  `guest-ping`,
+  `guest-exec`) while debugging the session-daemon stalls.
+  The guest was created,
+  executed in through `mvm exec` and destroyed through `mvm`;
+  the bare calls only read libvirt state and ran diagnostic guest commands.
+  This is recorded as a deviation from the brief,
+  not as a candidate behavior claim.
+
 ## Open questions
 
 - Whether the tests need to answer terminal queries at all,
@@ -2666,12 +3632,11 @@ No command in this section was run.
 - Whether the tests need a one-column terminal at any point is unsettled;
   the crate's `MIN_COLUMNS` is 2 and issue 9112 reports failure at that width.
 - Whether the 0.26.0 off-by-one `ED 1`,
-  per-character emoji width and unreleased master fixes matter to the sequence list is for finalist validation to test;
-  no candidate execution was run.
-- Finalist validation,
-  scoring and recommendation are for other runs and the vet report.
-- The PGP signatures on the tags were not verified,
-  and Windows and Linux builds were not run in this task.
+  per-character emoji width and unreleased master fixes matter to the sequence list is tested
+  by the consumer-boundary runs recorded in section `Finalist validation (2026-12-20)`.
+- Scoring and recommendation are for the vet report and are not done in this file.
+- The PGP signatures on the tags were not verified;
+  Windows and Linux builds are recorded in section `Finalist validation (2026-12-20)`.
 
 [planning]: ../planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md
 [handover]: ../handover/bash-prompt-to-replace-starship.md

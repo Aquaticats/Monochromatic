@@ -16,9 +16,9 @@ and searched the project's open and closed issues and pull requests.
 The step 5 round re-read the same template and config on `main` at `b413da26ec0966111c2634413b450719f5c2cf9b`
 and the installed 0.33.0 source,
 and reran the issue and pull-request searches.
-Open:
-the pull request draft to `mozilla/uniffi-rs` is in the run's report and has not been opened;
-the owner reads it first.
+Codex checked the failure independently with the [standalone reproduction][repro] on 2026-12-20.
+The owner approved [pull request 3130][upstream-pr],
+which Codex opened on 2026-12-20T19:31:33-05:00.
 
 ## Symptom
 
@@ -37,7 +37,7 @@ it did not run the app's Gradle build because Google's Maven was unreachable in 
 The step 5 host test confirmed the break under Robolectric:
 
 ```text
-java.lang.UnsatisfiedLinkError: no musicplayer_native in java.library.path: /usr/java/packages/lib:/usr/lib64:/lib64:/lib:/usr/lib:/home/user/Monochromatic/.claude/worktrees/pi-music-player-android-app-generates-the-shared-search-kotlin-in-gradle/package/music-player/android-app/app/src/testDebug/jniLibs:/home/user/Monochromatic/.claude/worktrees/pi-music-player-android-app-generates-the-shared-search-kotlin-in-gradle/package/music-player/android-app/app/src/test/jniLibs
+java.lang.UnsatisfiedLinkError: no musicplayer_native in java.library.path: <host search path omitted>
 	at java.base/java.lang.ClassLoader.loadLibrary(ClassLoader.java:2458)
 	at java.base/java.lang.Runtime.loadLibrary0(Runtime.java:916)
 	at java.base/java.lang.System.loadLibrary(System.java:2064)
@@ -55,6 +55,18 @@ the generated Kotlin calls `dev.monochromatic.musicplayer.loadPlayerLibrary()` i
 and `SharedSearchBindingsHostTest` passes.
 
 ## Root cause
+
+### The sandbox and the private copy
+
+[Robolectric 4.18.1's sandbox][sandbox-code] loads test classes through its own loader.
+The application chooses to load a private copy in each sandbox.
+The [test][app-test] loads that copy before constructing the index.
+The [application loader][app-loader] calls `System.load(copy.absolutePath)`.
+
+```java
+// sandbox/src/main/java/org/robolectric/internal/bytecode/Sandbox.java:46
+return (Class<T>) sandboxClassLoader.loadClass(clazz.getName());
+```
 
 ### The shared Kotlin template hard-codes `System.loadLibrary`
 
@@ -201,9 +213,55 @@ Existing answers concern the classic Kotlin/JNA backend or the static library na
   [Its later comment][issue-343-status] says the maintainers were "relatively happy with the status-quo".
 - [PR #222][pr-222] added the classic Kotlin/JNA `libraryOverride` property.
 
-No open or closed issue or pull request offers a loader function for the JNI backend.
+The pre-filing search found no JNI loader hook.
+[Pull request 3130][upstream-pr] now proposes one.
 
 ## Verification
+
+### Plain JVM reproduction on 2026-12-20T19:06:16-05:00
+
+The owner asked,
+"We don't really have enough evidence yet,
+right?
+Where is the re-pro repo and so on?"
+The original draft gave maintainers no standalone example.
+Codex created [the reproduction][repro] privately on 2026-12-20,
+then made it public that day after reviewing the files,
+commit message and noreply identity and checking both runs.
+The [standing permission][repro-permission] covers reproduction repositories.
+Filing a pull request remains a separate decision.
+
+Run the README's Linux commands in a disposable checkout.
+The example builds a Rust greeting and generates Kotlin from the published 0.33.0 crates.
+It calls the same function in separate JVMs.
+The workflow checks the Kotlin compiler archive against its SHA-256 digest,
+builds with Cargo's locked checksums and compares the private copy byte for byte.
+The fork check regenerates Kotlin with the loader setting.
+The Kotlin driver and native library stay the same.
+This isolates the loading behavior without recreating Robolectric's multiple class loaders.
+
+Codex checked the local run on OpenJDK 27.0.1.1 and the jobs and logs of
+[the push][push-run] and [the manual run][manual-run] on Temurin 25.0.5.1 with Kotlin 2.5.0.
+Both clean runners used Rust 1.100.1.
+In each run the compiler check,
+build,
+ordinary load and fork loader passed.
+Only the final call with the original generated bindings failed.
+The normal and fork calls printed `hello from Rust`.
+The final call printed the following lines in order,
+with intermediate JVM frames omitted.
+
+```text
+# Main.kt and target/generated/uniffi/Uniffi.kt in the reproduction
+System.load succeeded
+Exception in thread "main" java.lang.UnsatisfiedLinkError: no greeting_native in java.library.path: target/empty
+at uniffi.Scaffolding.<clinit>(Uniffi.kt:375)
+```
+
+The loader may be called after an application preload.
+The reproduction uses the same absolute path for both calls.
+
+### Android application and generator tests
 
 - Version under test:
   `uniffi-bindgen-kotlin-jni` 0.33.0 and the head of `main`.
@@ -375,9 +433,13 @@ no record here proposes editing generated Kotlin.
 
 ## Upstream filing decision
 
-No upstream filing was made.
-The project's owner chose a fork fix that is offered upstream,
-and the pull request to `mozilla/uniffi-rs` is drafted in the run's report for the owner to read first.
+The owner selected "A.
+Open this PR (Recommended)."
+Codex opened [pull request 3130][upstream-pr] from `Aquaticat:feat/kotlin-jni-loader-function`.
+The published title and body matched the approved text.
+The comparison contained one commit and only the intended generator files.
+Codex checked all 15 rendered links on the published page.
+No separate issue or comment was posted.
 
 The `.out-of-scope/` directory was checked;
 it has no entry for UniFFI or binding generators.
@@ -410,9 +472,9 @@ Walking the six constraints:
     The generator targets Android and emits Kotlin source;
     a loader hook for host JVM tests is not documented.
 4.  **Would the repository welcome our contribution?**
-    The fork fix is written and tested,
-    but its pull-request text has not been reviewed by the owner;
-    the owner's answer says the text of any pull request is seen before it is opened.
+    The contribution guide welcomes outside help.
+    The intake check found no ban on AI assistance.
+    The draft discloses it.
 5.  **Will they likely fix it?**
     No signal found;
     the existing library-name threads were closed as status quo for the classic backend,
@@ -421,44 +483,87 @@ Walking the six constraints:
     Yes;
     [`5e58bb004`][fork-commit] in `Aquaticat/uniffi-rs` changes the files listed in "Verified workarounds"
     and passes its four crate unit tests.
-    Whether the commit applies to upstream `main` as it is is checked in the run's report.
+    Codex verified that the [patch](uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook.patch) applies
+    with `git apply --check` at the recorded upstream head.
 
-Readiness run by the resumed step 5 round:
-the fork prototype is built and its four unit tests pass;
-the unit tests cover config parsing and both template paths.
-The Robolectric reproduction ran and failed as quoted under Symptom before the setting,
-and passes with the setting.
-No upstream issue,
-pull request or comment was posted;
-the pull-request draft is in the run's report for the owner to read first.
-The draft under the heading "Draft issue (do not file as-is)" is kept for the upstream offer.
+### Filing checks on 2026-12-20T19:19:39-05:00
 
-### Draft issue (do not file as-is)
+Codex checked upstream at `b413da26ec0966111c2634413b450719f5c2cf9b`.
+GitHub's release list was empty.
+The tags and changelog identify 0.33.0 as the latest tag and the first with this experimental backend.
+The reproduction tests that release.
+The upstream head was checked by source and patch application.
+The full multilingual upstream suite has not run.
+
+The search of open and closed issues and pull requests used `loadLibrary`,
+`loader_function`,
+`cdylib_name`,
+`UnsatisfiedLinkError`,
+`jni loader`,
+`Shared.kt` and `AI-generated`.
+[Issue 343][issue-343-status] discussed redirecting a lookup and closed with the classic backend's existing behavior.
+This request concerns a second load in the JNI backend.
+[Issue 3116](uniffi-jni-findclass-from-rust-thread-misses-android-app-classes.md) concerns class lookup on native threads.
+The open pull requests,
+upstream branches and branch names in recently active forks sampled on the same day showed no competing loader change.
+The search cannot see private work.
+
+The checks of `README.md`,
+`docs/contributing.md`,
+`docs/policies`,
+`.github` and `.circleci/config.yml` found CircleCI test jobs and a code owners file,
+no contribution template,
+no issue-first requirement,
+no auto-close or trust-list workflow and no blocklist.
+Recheck the live policies and tracker on the filing date.
+The reproduction and fork tests support offering the change.
+Filing is the account holder's decision.
+A maintainer can judge the AI-assisted contribution as low effort,
+with a public effect on the poster's reputation.
+
+The owner requested a revision,
+"You should follow the guidelines better.
+For example,
+Robolectric sandbox should be a link."
+Codex added direct links and checked their targets in `agent-browser`.
+The owner then approved the revised text for publication.
+
+### Approved pull request text
 
 ~~~md
-# kotlin-jni: generated Kotlin loads the native library by name with no loader hook
+# kotlin-jni: allow a configured function to load the native library
 
-The `uniffi-bindgen-kotlin-jni` 0.33.0 `ffi/Shared.kt` template calls
-`System.loadLibrary("{{ cdylib }}")` in `Scaffolding`'s initializer.
-The configuration has `cdylib_name` for the library name but no key naming a loader
-function or suppressing the load, and the JNI backend has no counterpart to classic
-Kotlin/JNA's `uniffi.component.<name>.libraryOverride` property.
+Our [Robolectric test][test] runs in a [Robolectric sandbox][sandbox] with its own class loader. [Our application loader][app] gives it a private copy of the native library using `System.load(path)`. The [0.33.0 Kotlin JNI initializer][original] then calls `System.loadLibrary` by name. That second lookup fails when the copy is outside `java.library.path`.
 
-A host JVM test that loads a private copy with `System.load(path)` cannot intercept this
-by-name load. This breaks class-loader-isolated test runners such as Robolectric when
-the generated code is used unchanged. Before the fork setting, `SharedSearchBindingsHostTest`
-failed at `uniffi.Scaffolding.<clinit>` with
-`UnsatisfiedLinkError: no musicplayer_native in java.library.path`;
-the source trace is `Shared.kt:22-26`, `config.rs:12-34`,
-`root.rs:52-66` and classic `NamespaceLibraryTemplate.kt:1-8`.
-With the fork commit, a `bindings.kotlin.loader_function` setting makes the generated
-`Scaffolding` initializer call that function instead.
+[The discussion in #343][classic] concerned the classic Kotlin bindings. Here the application needs to control how the library is loaded. Set `bindings.kotlin.loader_function` in `uniffi.toml` to a fully qualified Kotlin function such as [`demo.loadPrivateCopy`][example]. The [JNI initializer][change] then calls it without arguments. Without the setting it keeps the existing by-name load.
 
-Suggested fix: add a `uniffi.toml` setting that names a loader function (or a
-Kotlin callback) the generated `Scaffolding` initializer calls instead of
-`System.loadLibrary`. This was selected for the local fork and is offered upstream.
+The [standalone reproduction][repo] uses [a plain JVM][example]. Its [workflow][workflow] checks that the private copy is byte-identical. In [the first run][first] and [the second run][second], the ordinary load and the proposed loader both returned `hello from Rust`. Each run ends with the unmodified 0.33.0 bindings throwing `UnsatisfiedLinkError` after `System.load` succeeds.
+
+The [configuration tests][settings], [template tests][render] and [Robolectric binding test][test] passed. I used AI coding assistants to prepare the change and reproduction.
+
+[sandbox]: https://github.com/robolectric/robolectric/blob/5e21663ebd93d360805c8007d18242166efa525a/sandbox/src/main/java/org/robolectric/internal/bytecode/Sandbox.java#L21-L46
+[app]: https://github.com/Aquaticats/Monochromatic/blob/b02e4010296199749bb0380624ca7dff8c66aad8/package/music-player/android-app/app/src/debug/kotlin/dev/monochromatic/musicplayer/LoadPlayerLibrary.kt#L10-L24
+[test]: https://github.com/Aquaticats/Monochromatic/blob/ea36bc2183ec0e6f0261778b45b162e26b291acc/package/music-player/android-app/app/src/test/kotlin/dev/monochromatic/musicplayer/search/SharedSearchBindingsHostTest.kt#L119-L136
+[example]: https://github.com/Aquaticat/uniffi-jni-private-library-reproduction/blob/57b6208044ddf414ceefb8346876490c461f99d5/Main.kt#L6-L16
+[change]: https://github.com/Aquaticat/uniffi-rs/blob/5e58bb004d0b8bf822142bc5d42d85568d8e268d/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt#L22-L30
+[classic]: https://github.com/mozilla/uniffi-rs/issues/343#issuecomment-2709230971
+[original]: https://github.com/mozilla/uniffi-rs/blob/39baae76c21fc47603f890d702072254592f7dd8/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt#L22-L26
+[settings]: https://github.com/Aquaticat/uniffi-rs/blob/5e58bb004d0b8bf822142bc5d42d85568d8e268d/uniffi-bindgen-kotlin-jni/src/config.rs#L145-L167
+[render]: https://github.com/Aquaticat/uniffi-rs/blob/5e58bb004d0b8bf822142bc5d42d85568d8e268d/uniffi-bindgen-kotlin-jni/src/bindings/mod.rs#L152-L168
+[workflow]: https://github.com/Aquaticat/uniffi-jni-private-library-reproduction/blob/57b6208044ddf414ceefb8346876490c461f99d5/.github/workflows/reproduce.yml#L20-L41
+[repo]: https://github.com/Aquaticat/uniffi-jni-private-library-reproduction
+[first]: https://github.com/Aquaticat/uniffi-jni-private-library-reproduction/actions/runs/50698156824
+[second]: https://github.com/Aquaticat/uniffi-jni-private-library-reproduction/actions/runs/50698189944
 ~~~
 
+[upstream-pr]: https://github.com/mozilla/uniffi-rs/pull/3130
+[repro]: https://github.com/Aquaticat/uniffi-jni-private-library-reproduction
+[push-run]: https://github.com/Aquaticat/uniffi-jni-private-library-reproduction/actions/runs/50698156824
+[manual-run]: https://github.com/Aquaticat/uniffi-jni-private-library-reproduction/actions/runs/50698189944
+[repro-permission]: ../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md#public-reproduction-repositories
+[sandbox-code]: https://github.com/robolectric/robolectric/blob/5e21663ebd93d360805c8007d18242166efa525a/sandbox/src/main/java/org/robolectric/internal/bytecode/Sandbox.java#L21-L46
+[app-loader]: https://github.com/Aquaticats/Monochromatic/blob/b02e4010296199749bb0380624ca7dff8c66aad8/package/music-player/android-app/app/src/debug/kotlin/dev/monochromatic/musicplayer/LoadPlayerLibrary.kt#L10-L24
+[app-test]: https://github.com/Aquaticats/Monochromatic/blob/ea36bc2183ec0e6f0261778b45b162e26b291acc/package/music-player/android-app/app/src/test/kotlin/dev/monochromatic/musicplayer/search/SharedSearchBindingsHostTest.kt#L119-L136
 [owner-answers]: ../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md
 [fork-answer]: ../decision/owner-answers-of-2026-12-20-the-order-of-names-the-rail-matching-text-and-the-uniffi-fork.md#the-account-that-holds-the-uniffi-fork
 [fork-commit]: https://github.com/Aquaticat/uniffi-rs/commit/5e58bb004d0b8bf822142bc5d42d85568d8e268d

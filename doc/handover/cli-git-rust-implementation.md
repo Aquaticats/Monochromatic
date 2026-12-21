@@ -49,16 +49,13 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T19:13:07-05:00)
+### The coordinating session's open work (2026-12-20T19:18:32-05:00)
 
-This section supersedes the open-work sections written at 15:58:27,
-16:35:52,
-18:24:28 and 18:48:58.
-The state folder is `~/temp/agent/small-code-repairs-2026-12-15`.
-There is no agent count,
-and where work runs follows `AGENTS.md` rule `LXO`:
-the starter unit `start-each-waiting-brief-without-a-count-20261219-1925.service` starts queued briefs as soon as they are queued.
-The driver's commands run without Mise as section "Running the driver's commands without Mise" says.
+Codex took over Claude's Git wrapper session.
+The driver state is in `~/temp/agent/small-code-repairs-2026-12-15`.
+Run reports are in the run folder's `summary.json` under `~/temp/agent/pi-runs`.
+Check the live units and the report before resuming a round.
+Skip the old issues as directed in "No old issue is started for now".
 
 #### The old-issue hold has ended
 
@@ -158,19 +155,7 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   Issue 7118 closes after a night shows a failed step as an issue with a failing status.
   Issue 7119's cause is open;
   the next failure keeps its error text.
-- **The rest of the tsrs move (issue 6965,
-  at 2026-12-20T16:21:11-05:00)**:
-  every step of the decided order is on `main`,
-  the IDE's language server last (16:09:07).
-  The round `tsrs-move-ends-with-a-sweep-of-what-still-names-typescript-issue-6965` removes what nothing needs any more,
-  keeps what a real consumer needs with the reason beside it,
-  adds a guard against new callers of TypeScript's own compiler,
-  and writes the closing summary.
-  When it ends:
-  read,
-  land,
-  post the summary on the issue and close it.
-  No tool row provides `rust-analyzer` for the IDE's Rust inspections when an agent runs them.
+- **IDE inspections.** No tool row provides `rust-analyzer` when an agent runs the IDE's Rust inspections.
 - **Two real-ZFS guest controls fail by their place in the order (issue 7130,
   at 2026-12-20T16:21:11-05:00)**:
   on `main` since 16:14:54:
@@ -183,31 +168,17 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   mended on `main` at 16:19:59.
   Close the issue after a whole guest run from `main` is green;
   issue 7038 waits for the same run.
-- **An add ended before its exchange (issue 7133,
-  at 2026-12-20T17:42:34-05:00)**:
-  the driver's part is on `main` since 2026-12-20 17:26:49:
-  no command of the driver ends a running `git worktree add`.
-  The wrapper's part,
-  the next command finishing or rolling back an add ended before its exchange and `doctor` failing such a slot,
-  is the round `wrapper-an-add-ended-before-its-exchange-is-finished-or-rolled-back-issue-7133`.
-  Until it lands:
-  after any add a caller gave up on,
-  check that the slot's `.git` is a file before anything runs there.
-- **The agent runs' units are held to caps and a deadline (at 2026-12-20T17:42:34-05:00)**:
-  on 2026-12-20 from 16:30 an agent run's probe grew about 44,000 processes in an uncapped scope,
-  the desktop froze until 16:43,
-  and the out-of-memory killer ended the owner's browser processes
-  (the session that traced it recorded it in
-  `doc/troubleshooting/opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.md`;
-  its open work is `doc/handover/desktop-freeze-of-2026-12-20-and-the-firewall-question.md`).
-  The round `driver-guard-holds-every-scope-an-agent-starts-to-caps-and-a-deadline` makes the run's guard refuse a
-  `systemd-run --user` unit without `TasksMax`,
-  `MemoryMax`,
-  `CPUQuota` and `RuntimeMaxSec`,
-  and the driver end every unit its run started through `cgroup.kill`;
-  it is landing.
-  When it lands,
-  tell the session "Freeze lasting 10+ minutes" through `SendMessage`.
+- **Interrupted ZFS adds (issue 7133).**
+  Codex resumed `wrapper-an-add-ended-before-its-exchange-is-finished-or-rolled-back-issue-7133` as run 3.
+  Run 2 passed the guest's 20 checkout tests.
+  Its recovery still used a binding read before taking the slot claim
+  and could replace a recorded clone identity with a different live one.
+  Check the controls for an intervening completed add, changed identity, copied Git directory and user writes
+  before merging the wrapper branch.
+  If a caller stopped waiting for an add,
+  check that the slot's `.git` is a file before working in it.
+  The driver now checks the branch in `git worktree list --porcelain` after an add
+  so that Git's `locked` annotation cannot hide it.
 - **Merges land while the daily update runs (issue 7116,
   at 2026-12-20T17:42:34-05:00)**:
   on `main` since 2026-12-20 about 16:58,
@@ -245,14 +216,10 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   section "No old issue is started for now").
   The starter that launches queued briefs runs as the user unit named in `the-starter-unit-now.txt` of the state folder,
   for twelve hours from 09:18.
-- **A closing word in a commit message gets a warning (issue 7124,
-  at 2026-12-20T17:42:34-05:00)**:
-  the owner chose "B:
-  Warn only";
-  the warning is on `main` since 2026-12-20 17:25:59 and goes out in wrapper `0.6.1-alpha.123`.
-  Close the issue after the installed wrapper warned on a real message.
-  Until it is installed,
-  quote no sentence in a commit message in which a closing word stands before an issue's number.
+- **Commit warnings (issue 7124).**
+  The installed wrapper warned once on a closing word and accepted both commits in a disposable repository.
+  The [check on the published version](https://github.com/Aquaticats/Monochromatic/issues/7124#issuecomment-7897416171)
+  still needs an observation in ordinary use.
 - **Kept,
   and no work of its own (at 2026-12-20T11:15:13-05:00)**:
   three reminders the task list held are kept here instead.
@@ -265,31 +232,17 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   what remains is the owner's question of 2026-12-07 in that file,
   whether the bound for a commit that corrects 20,000 files stands,
   which waits for the owner's review of the wrapper's split.
-- **Two tests of the driver package that failed once in a whole run (issue 7126,
-  at 2026-12-20T16:21:11-05:00)**:
-  both were mended on `main` at 12:32:48 though not met again;
-  the issue closes after the suite has run whole on `main` a few more times without either.
-- **A landing leaves its checks worktree standing (at 2026-12-20T17:42:34-05:00)**:
-  since 2026-12-20 17:26:49 a landing waits until no process works inside its checks worktree before removing it.
-  After a landing,
-  list `landing-checks-` worktrees and remove what stands through the wrapper.
-- **A build answered from Pants' cache wrote no built files (issue 7129,
-  at 2026-12-20T16:21:11-05:00)**:
-  mended on `main` at 16:09:41:
-  every target that writes into the checkout runs in every Pants run,
-  and the read-only checks are keyed on the built files they read.
-  Two plain builds in a row on `main` each wrote their files.
-  The cost measured:
-  an unchanged TypeScript build repeats at 2 to 3 times its earlier time,
-  a long chain at about 4 times,
-  Rust unchanged;
-  keep lowering it.
-  Close the issue after a landing's build and a fresh worktree's build are each seen to write.
-- **Two more defects every round met (issues 7131 and 7132,
-  at 2026-12-20T17:42:34-05:00)**:
-  `//:check.files` judges only committed generated files since 2026-12-20 16:43:45,
-  so a merge in a worktree leaves it green (issue 7131 closes after a round's report shows that);
-  three packages' tests on a rented Beam machine are the round on issue 7132.
+- **Worktrees left after a landing.**
+  After a landing check `git worktree list` for leftover `landing-checks-` worktrees.
+  A busy clone can be held by a [Buildah overlay][build-context] with its mount outside the checkout.
+- **Build cost.**
+  Keep reducing the [repeat-build cost](https://github.com/Aquaticats/Monochromatic/issues/7129)
+  while keeping builds effective in every checkout.
+- **Beam test results (issue 7132).**
+  Codex resumed `three-packages-tests-give-a-true-result-on-beam-issue-7132` as run 2 after the turn limit.
+  Check the results for the Git wrapper, Cargo wrapper and process watcher separately,
+  verify machine teardown and read the report before landing.
+  Leave the issue open until a subsequent Beam run gives a result for each package.
 - **Queueing a brief**:
   the helper every `queue-*.py` script read,
   `queue-cargo-shadow-reload-free-install.py`,
@@ -319,16 +272,15 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   which rule `CLG` forbids),
   never to be merged.
   Its worktree is removed after `0.6.1-alpha.120` (see "The Git wrapper").
-- **The Git wrapper:**
-  `0.6.1-alpha.123` is releasing (at 2026-12-20T17:42:34-05:00),
-  carrying issues 7116,
-  7122,
-  7124 and 7130's install step;
-  `0.6.1-alpha.122` is installed for the account and for root until it publishes.
-  Install with `pants --no-pantsd run //package/git-policy/cli:native.install -- <version>`
-  (it now moves the machine-global lock's row itself),
-  then replace root's copy by step 2 alone of the runbook's section "The release that unmounts at the slot",
-  and remove one throwaway worktree through it before trusting removals.
+- **The Git wrapper.**
+  Codex installed published `0.6.1-alpha.123` through `native.install`,
+  checked the machine-global lock update and compared the root handler with the account's binary.
+  The throwaway ZFS worktree add, build, consumer import and removal all passed.
+  The [standing handler authorization][handler] covers future replacements without a manual backup.
+  Use [the release procedure][handler-steps] for the temporary file and comparisons.
+  Codex used the alpha exception for this release.
+  The branch checks, installed warning check and real worktree run covered its changes.
+  The next whole guest run from `main` still needs to exercise the Beam setup.
   A release note is at most 200 characters.
   Branch `chore/november-fixes-tried-together` holds 21 commits that are not on `main`:
   merges that tried November's fix branches beside each other,
@@ -365,13 +317,17 @@ the system folders and `~/.local/bin` (where `beam` lives),
 written to `mise-free-path.txt` in the state folder;
 `pi` resolves only through those package folders.
 From `package/pi-shared/subagent-driver`,
-`env PATH="$(cat <state folder>/mise-free-path.txt)" ../../../.cache/chromapm-bin/node src/<command>.ts <arguments>`
+`env PATH="$(cat <state folder>/mise-free-path.txt)" node src/<command>.ts <arguments>`
 runs the landing (`land-a-finished-branch-onto-main-one-at-a-time.ts`),
 the watch,
 the send-back and the report printer
 (`print-the-whole-final-message-of-a-run.ts`,
 whose output matched the Mise route's at 15:10).
 The launcher replaces this once `launcher` is a command.
+
+[build-context]: ../troubleshooting/buildah-context-overlay-keeps-a-zfs-worktree-busy.md
+[handler]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
+[handler-steps]: ../runbook/zfs-checkout-migration-and-boot-setup.md#the-release-that-unmounts-at-the-slot
 
 ### Issues filed before 2026-12-18T22:51:20-05:00
 
@@ -592,7 +548,8 @@ and each stays in force until the owner changes it.
   and no gate,
   pass,
   review or mutation run holds a merge;
-  one whole container gate runs on `main` per batch of merges;
+  one whole container gate runs on `main` per batch of merges,
+  with the [alpha gate exception][alpha-checks] at the coordinating session's discretion;
   a design branch merges as a proposal and stays one until accepted;
   Sonnet passes run only at a release,
   over everything merged since the last one
@@ -633,6 +590,7 @@ and each stays in force until the owner changes it.
   ("How work is run side by side").
 
 [deployed-git]: ../runbook/zfs-checkout-migration-and-boot-setup.md#git-alpha106-after-the-reboot
+[alpha-checks]: ../decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md
 [judgment]: ../decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md
 [split-result]: the-split-of-the-git-wrapper-handed-to-another-model-for-three-days.md
 [compute]: ../decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md

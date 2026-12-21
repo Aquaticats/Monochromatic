@@ -703,7 +703,7 @@ import dev.monochromatic.musicplayer.core.TabletopRowHop
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import type { SearchHighlight } from "dev.monochromatic.musicplayer/core/SearchMatcher";
+// import type { SearchHighlight } from "dev.monochromatic.musicplayer/core/SearchResults";
 // ```
 import dev.monochromatic.musicplayer.core.SearchHighlight
 
