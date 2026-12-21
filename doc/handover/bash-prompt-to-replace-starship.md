@@ -102,49 +102,9 @@ the screen differences and the Ctrl+C fault stayed.
 It ran under `tmux` in a container,
 not in OdyTTY.
 
-## Runs still going
+## State on 2026-12-21
 
-Each Pi unit has its run folder under `~/temp/agent/pi-runs/`.
-
-- The Windows job-object vet is scored,
-  and its recommendation (`win-custody`) is suspended:
-  only two of its seven weights name a source,
-  and at the skill's default weights,
-  valuing dependency surface or catalog fit at 3 or more puts `windows-sys` or `windows` first
-  (the report's section "Status and lifecycle phase").
-  The owner's preference decides;
-  the session recommends `windows`,
-  then `windows-sys`,
-  then `win-custody`.
-- `pi-score-the-screen-reading-finalists-3` scores `wezterm-term`,
-  whose Windows part now passed,
-  beside `alacritty_terminal` (76.6) and `vt100` (75.8),
-  both standing after one rule for resize differences,
-  and runs each unsourced weight from 1 to 5.
-  When it ends,
-  put the ranking or the controlling preference to the owner.
-- The user unit `merge-and-release-file-enforcer-fixes` merges the watch fix
-  (branch `fix/file-enforcer-core-rust-watch-renamed-folder-test`:
-  a rename's rescan forgot every watch and re-armed a loop later,
-  so a write closing in that gap was lost;
-  the code before the no-op fix fails its deterministic test the same way),
-  then releases the core as `0.1.3-alpha.12` and the CLI as `0.1.4-alpha.11`,
-  then updates the CLI's lock;
-  its log is `~/temp/agent/starship-prompt-cost-in-monochromatic-2026-12-20/keep/merge-and-release-file-enforcer.log`.
-  When it ends,
-  review and commit the `chromapm.lock.json` diff,
-  install,
-  and time the installed no-op write in the main checkout against a `file-enforcer --version` control;
-  before,
-  `0.1.4-alpha.10` took 2.207,
-  1.680 and 1.803 s against a 0.002 s control.
-  On 2026-12-21 it stopped before merging:
-  with `main` merged in (only a version bump changed),
-  `watch::tests::a_hand_edit_beside_a_source_change_in_one_round_is_still_reported` failed once,
-  a test that passed on the same code before.
-  `pi-fix-file-enforcer-watch-renamed-folder-test-2` resumes the watch fix's session to make it deterministic and fix it;
-  when it lands,
-  start `~/temp/agent/starship-prompt-cost-in-monochromatic-2026-12-20/merge-and-release-file-enforcer.sh` again in that unit.
+No run is going.
 
 Merged into `main`:
 every piece of the design's section "How it is built" up to the hooks on Linux:
@@ -184,21 +144,34 @@ Keep system services running.
 
 ## Next
 
-- Ask the owner how to try async-prompt:
+Three decisions wait on the owner.
+Each went out through the question tool on 2026-12-21,
+and each wait ended after two hours unanswered:
+
+- How to try async-prompt:
   release an alpha and install it the way `before-enter` is (recommended),
   build and copy it here,
   or wait.
-  The question went out twice on 2026-12-21 and each wait ended after two hours unanswered.
-  Installing it in the owner's shell start files stays the owner's step.
-- Piece 5,
-  the screen tests,
-  waits for the owner's choice of screen-reading library after its scoring run.
-- Pieces 3 and 4 on Windows wait for the owner's choice of job-object library
+  Then piece 6,
+  installing and the OdyTTY check;
+  the owner's shell start files stay the owner's to edit.
+- Which library makes the Windows job object,
+  for pieces 3 and 4 on Windows
   (the owner chose that the worker holds its own job object:
   `doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md`,
   "The worker holds its own job object on Windows").
-  The question went out on 2026-12-21 with the one about trying async-prompt,
-  and its wait ended after two hours unanswered.
-- Piece 6,
-  installing and the OdyTTY check,
-  waits for the owner's answer on trying it.
+  The vet's recommendation is suspended because weights with no source flip the winner
+  (`doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md`,
+  "Status and lifecycle phase");
+  the session recommends `windows`,
+  then `windows-sys`,
+  then `win-custody`.
+- Which library reads the shell's screen in the tests,
+  for piece 5.
+  The vet ends without a recommendation:
+  at equal weights `alacritty_terminal` leads (78.1) over `vt100` (75.0) and `wezterm-term` (62.5),
+  and weighing dependency surface at 2 or more puts `vt100` first
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md`,
+  "Conditional rankings and terminal outcome");
+  the session recommends `alacritty_terminal`,
+  since the library runs only in tests.
