@@ -81,6 +81,8 @@ rust-ini = { workspace = true }
 # (src/reading_the_tool_versions_of_rust_python_and_java/guessing_the_host_triple.rs),
 # and opens the files that folder reads with `O_NONBLOCK`
 # (src/reading_the_tool_versions_of_rust_python_and_java/reading_a_small_file.rs).
+# It also makes the prompt worker a process-group leader
+# (src/running_a_prompt_worker/starting_the_worker_and_returning_at_once.rs).
 rustix = { workspace = true, features = ["fs", "process", "system"] }
 
 # Matches rewrite patterns and output patterns (src/reading_the_configuration/).

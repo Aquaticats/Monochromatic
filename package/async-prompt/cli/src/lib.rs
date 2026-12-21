@@ -12,7 +12,6 @@
 //! ```ts
 //! // index.ts
 //! export * from './naming_the_program';
-//! export * from './reading_the_command_line';
 //! export * from './making_text_safe_for_a_shell_and_a_terminal';
 //! export * from './keeping_what_a_folder_needed';
 //! export * from './reading_the_configuration';
@@ -24,15 +23,13 @@
 //! export * from './keeping_results_for_a_prompt';
 //! export * from './running_a_tool_version_entry';
 //! export * from './reading_git_status';
+//! export * from './running_a_prompt_worker';
+//! export * from './reading_the_command_line';
 //! ```
 
 /// Names the program:
 /// the one text a person types and a version line starts with.
 pub mod naming_the_program;
-
-/// Reads the command line of the program:
-/// describes it and turns the typed arguments into an exit code.
-pub mod reading_the_command_line;
 
 /// Makes text safe for the terminal and for each shell's prompt.
 pub mod making_text_safe_for_a_shell_and_a_terminal;
@@ -69,3 +66,10 @@ pub mod running_a_tool_version_entry;
 
 /// Runs the one Git status child and parses its porcelain v2 answer.
 pub mod reading_git_status;
+
+/// Runs one prompt's worker process and starts it as a new process group's leader.
+pub mod running_a_prompt_worker;
+
+/// Reads the command line of the program:
+/// describes it and turns the typed arguments into an exit code.
+pub mod reading_the_command_line;

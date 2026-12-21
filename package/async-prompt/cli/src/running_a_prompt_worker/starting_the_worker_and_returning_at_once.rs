@@ -1,0 +1,672 @@
+//! What:
+//! Starts one prompt's worker as the leader of a new process group and returns at once.
+//! Why:
+//! The hook calls `async-prompt start` on the shell's hot path,
+//! so it reads the configuration and creates the prompt's results folder,
+//! then leaves the slow segment work to a detached worker
+//! and prints the results folder path the shell reads.
+//!
+//! The liveness pipe is a numbered descriptor named by `--liveness-fd`.
+//! The shell keeps the pipe's writing end open and hands the reading end to `start`;
+//! `start` reopens it read-only, closes every other inherited descriptor on the worker's exec,
+//! and passes that descriptor number to the worker.
+//! That choice keeps the worker's standard input, output and error on `/dev/null`,
+//! as the design requires,
+//! and works even when the shell opened the pipe read-write to avoid blocking on a FIFO.
+//!
+
+/// Import the process environment and current folder readers.
+/// What:
+/// `std::env` holds `current_dir` and `current_exe`,
+/// which give the working folder and this program's own binary path.
+/// Why:
+/// The worker runs in the folder the prompt shows and is started from this same binary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import:
+/// const cwd = process.cwd();
+/// const exe = process.execPath;
+/// ```
+use std::env;
+
+/// Import the file type and folder lister.
+/// What:
+/// `File::open` opens the liveness path read-only;
+/// `read_dir` lists this process's `/proc/self/fd` entries so other inherited descriptors can be closed on exec.
+/// Why:
+/// The worker needs a read-only liveness descriptor and must not inherit the shell's writing end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openSync, readdirSync } from 'node:fs';
+/// ```
+use std::fs::{
+    File,
+    read_dir,
+};
+
+/// Import the write trait.
+/// What:
+/// `Write` gives `write`, `writeln` and `flush` to standard output and error.
+/// Why:
+/// `start` prints the results folder path and flushes it before returning,
+/// and prints configuration notices without holding the account.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `process.stdout.write` writes.
+/// ```
+use std::io::Write;
+
+/// Import the raw-descriptor reader and the borrowed descriptor wrapper.
+/// What:
+/// `AsRawFd` gives a `File`'s descriptor number;
+/// `BorrowedFd` lends an existing descriptor number to a call without closing it.
+/// Why:
+/// The liveness file's number is passed to the worker,
+/// and every other inherited descriptor is marked close-on-exec by number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Node descriptors are plain numbers.
+/// ```
+use std::os::fd::{
+    AsRawFd,
+    BorrowedFd,
+};
+
+/// Import the Unix command extension trait.
+/// What:
+/// `CommandExt` adds `pre_exec`, which registers code to run in the child between fork and exec.
+/// Why:
+/// The worker must become the leader of its own process group before it starts,
+/// and its liveness descriptor must lose close-on-exec in the forked child.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
+use std::os::unix::process::CommandExt;
+
+/// Import the borrowed and owned path types.
+/// What:
+/// `Path` is a borrowed file path;
+/// its sibling `PathBuf` owns its text and can grow.
+/// Why:
+/// The results folder path is built here and handed to the worker, and the working folder is borrowed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// // A path is a plain string in TS.
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// Import the program starter and stream selections.
+/// What:
+/// `Command` describes a program and its arguments;
+/// `Stdio` chooses what its three standard streams connect to.
+/// Why:
+/// The worker starts detached with `/dev/null` for all three standard streams so it holds no shell pipe open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
+use std::process::{
+    Command,
+    Stdio,
+};
+
+/// Import the rustix descriptor flags.
+/// What:
+/// `FdFlags::CLOEXEC` is the close-on-exec flag, and `FdFlags::empty()` clears every descriptor flag.
+/// Why:
+/// Other inherited descriptors are marked close-on-exec, while the worker's liveness descriptor clears it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node sets CLOEXEC on descriptors it opens itself.
+/// ```
+use rustix::io::FdFlags;
+
+/// Import the rustix descriptor-flag setter.
+/// What:
+/// `fcntl_setfd` sets or clears the per-descriptor flags of one open descriptor.
+/// Why:
+/// `start` clears close-on-exec on the liveness descriptor in the child and sets it on every other inherited one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No direct Node call; Node tracks descriptors internally.
+/// ```
+use rustix::io::fcntl_setfd;
+
+/// Import the rustix process-group call.
+/// What:
+/// `setpgid(Some(pid), Some(pgid))` moves a process into a process group;
+/// `None` for the pid means this process and `None` for the group means its own process number.
+/// Why:
+/// The design makes the worker the leader of a new process group through rustix,
+/// and doing it in `pre_exec` happens before the worker can start any child.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node has no process-group creation call; a native addon or shell would do it.
+/// ```
+use rustix::process::setpgid;
+
+/// Import the results folder creation and removal functions.
+/// What:
+/// `create_results_folder_in` makes one private folder under the runtime folder;
+/// `remove_results_folder` removes a folder and everything inside it;
+/// `runtime_directory` reads `XDG_RUNTIME_DIR`.
+/// Why:
+/// `start` makes the prompt's folder before starting the worker and removes it if the worker does not start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createResultsFolderIn, removeResultsFolder, runtimeDirectory } from '../keeping_results_for_a_prompt/where_the_results_folder_of_a_prompt_lives.ts';
+/// ```
+use crate::keeping_results_for_a_prompt::reading_writing_and_removing_results::remove_results_folder;
+use crate::keeping_results_for_a_prompt::where_the_results_folder_of_a_prompt_lives::{
+    create_results_folder_in,
+    runtime_directory,
+};
+
+/// Import the configuration reader.
+/// What:
+/// `load_configuration` merges the shipped default and the person's configuration files.
+/// Why:
+/// `start` reads the configuration before creating the folder or starting the worker,
+/// and prints every notice it found.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { loadConfiguration } from '../reading_the_configuration/reading_the_configuration_folder.ts';
+/// ```
+use crate::reading_the_configuration::reading_the_configuration_folder::load_configuration;
+
+/// What:
+/// Starts one prompt's worker and prints the results folder path it will write into.
+/// `liveness_fd` is the descriptor number the shell passed for the pipe's reading end.
+/// `Result<(), String>` is success or a message; `Result` carries failure as a value
+/// and its sibling `Option` could not say why.
+/// Why:
+/// This is the whole `async-prompt start` command:
+/// read configuration,
+/// make the folder,
+/// start the detached worker,
+/// print the folder path,
+/// and return before any slow segment runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startTheWorker(livenessFd: number): void | Error
+/// ```
+pub fn start_the_worker(liveness_fd: i32) -> Result<(), String> {
+    // What:
+    // `load_configuration()?` reads the configuration folder and returns any folder-listing failure early.
+    // Why:
+    // The task says `start` reads the configuration before it creates the folder or starts the worker.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const loaded = loadConfiguration();
+    // ```
+    let loaded = load_configuration()?;
+    // What:
+    // `for notice in &loaded.notices` borrows each notice and `notice.text()` returns its one line.
+    // `writeln!(std::io::stderr(), "{line}")` prints it to standard error; `let _ =` ignores a closed stream.
+    // Why:
+    // A configuration mistake is shown once per prompt with its file and rule, and never the account.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const notice of loaded.notices) console.error(notice.text());
+    // ```
+    for notice in &loaded.notices {
+        let notice_line: String = notice.text();
+        let _written: std::io::Result<()> = writeln!(std::io::stderr(), "{notice_line}");
+    }
+    // What:
+    // `runtime_directory()` returns the runtime folder wrapped in `Option<PathBuf>`.
+    // `let Some(runtime_folder) = ... else { ... }` takes it out or returns an error.
+    // Why:
+    // Without a usable `XDG_RUNTIME_DIR` there is no private place the design allows for the prompt's folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const runtime = runtimeDirectory();
+    // if (runtime === undefined) throw new Error('XDG_RUNTIME_DIR is not usable');
+    // ```
+    let Some(runtime_folder) = runtime_directory() else {
+        // What:
+        // `Err(String::from(...))` builds the failure with the message explaining what is missing.
+        // Why:
+        // The hook sees a failed `start` and falls back to a plain prompt.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error('XDG_RUNTIME_DIR is not usable');
+        // ```
+        return Err(String::from(
+            "XDG_RUNTIME_DIR is unset, empty or not an absolute path, so no results folder was made",
+        ));
+    };
+    // What:
+    // `create_results_folder_in(&runtime_folder)` makes the private `0700` folder and returns its path or a message.
+    // `&runtime_folder` lends the runtime path and `?` returns a creation failure early.
+    // Why:
+    // The shell and the worker both need one folder of this prompt's own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = createResultsFolderIn(runtimeFolder);
+    // ```
+    let results_folder_path: PathBuf = create_results_folder_in(&runtime_folder)?;
+    // What:
+    // `match spawn_the_worker(...)` handles a started worker and a failed start.
+    // Why:
+    // On success the worker now owns the folder, while on failure this function removes the folder it made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { spawnTheWorker(folder, livenessFd); } catch (error) { removeResultsFolder(folder); throw error; }
+    // ```
+    match spawn_the_worker(&results_folder_path, liveness_fd) {
+        Ok(()) => {
+            // What:
+            // `std::io::stdout()` borrows this process's standard output, and `writeln!` writes the folder path line.
+            // `.map_err(|error| ...)` turns a write failure into this function's message, and `?` returns it.
+            // Why:
+            // The hook reads the results folder path from standard output.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const line = `${folder}\n`;
+            // process.stdout.write(line);
+            // ```
+            let mut stdout = std::io::stdout();
+            writeln!(stdout, "{}", results_folder_path.display()).map_err(|error| {
+                return format!("cannot print the results folder path: {error}");
+            })?;
+            // What:
+            // `stdout.flush()` pushes buffered bytes out before `main` calls `process::exit`, which does not wait for a buffer.
+            // `.map_err(...)` and `?` return a flush failure to the caller.
+            // Why:
+            // A shell reading the path through a pipe must receive it before this process ends.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // // Node writes synchronously enough for this small line.
+            // ```
+            stdout.flush().map_err(|error| {
+                return format!("cannot flush the results folder path: {error}");
+            })?;
+            // What:
+            // `Ok(())` constructs the success variant with no value.
+            // Why:
+            // The hook sees exit code zero and goes on to render the prompt from the results folder.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return;
+            // ```
+            return Ok(());
+        }
+        Err(error) => {
+            // What:
+            // `remove_results_folder(&results_folder_path)` removes the folder made before the failed start.
+            // `let _ = ...` discards a cleanup failure because the start failure is the one to report.
+            // Why:
+            // No worker exists to remove a folder no prompt will use.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // removeResultsFolder(resultsFolderPath);
+            // ```
+            let _removed: Result<(), String> = remove_results_folder(&results_folder_path);
+            // What:
+            // `Err(error)` hands the start failure back to the command line.
+            // Why:
+            // The hook then leaves a plain prompt.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // throw error;
+            // ```
+            return Err(error);
+        }
+    }
+}
+
+/// What:
+/// Starts the detached worker for one prompt and returns once the child has started.
+/// Why:
+/// Starting is kept apart from the folder's creation so a spawn failure cleans that folder up in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function spawnTheWorker(resultsFolder: string, livenessFd: number): void
+/// ```
+fn spawn_the_worker(
+    results_folder: &Path,
+    liveness_fd: i32,
+) -> Result<(), String> {
+    // What:
+    // `format!` builds the `/proc/self/fd` path of the descriptor number the shell passed.
+    // Why:
+    // Opening that path read-only gives a read end even when the shell opened its FIFO read-write.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sourcePath = `/proc/self/fd/${livenessFd}`;
+    // ```
+    let liveness_path: String = format!("/proc/self/fd/{liveness_fd}");
+    // What:
+    // `File::open(&liveness_path)` opens a new read-only descriptor on the same pipe,
+    // returning `Result<File, io::Error>`; `.map_err(|error| ...)` turns its failure into this function's message.
+    // Why:
+    // A read-only duplicate never holds a writing end open, so closing the shell's end yields EOF at the worker.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const livenessFile = openSync(sourcePath, 'r');
+    // ```
+    let liveness_file: File = File::open(&liveness_path).map_err(|error| {
+        return format!("cannot open the liveness descriptor {liveness_fd}: {error}");
+    })?;
+    // What:
+    // `.as_raw_fd()` gives the new file's descriptor number as `i32`, the type the worker argument takes.
+    // Why:
+    // The worker is told which inherited descriptor is its liveness pipe.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const workerFd = livenessFile.fd;
+    // ```
+    let worker_fd: i32 = liveness_file.as_raw_fd();
+    // What:
+    // `env::current_dir()` reads this process's working folder and returns a `Result<PathBuf, io::Error>`.
+    // `.map_err(|error| ...)` turns its failure into this function's message; `?` returns it.
+    // Why:
+    // The worker runs Git and the tool commands in the folder the prompt shows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const workingFolder = process.cwd();
+    // ```
+    let working_folder: PathBuf = env::current_dir().map_err(|error| {
+        return format!("cannot read the working folder: {error}");
+    })?;
+    // What:
+    // `env::current_exe()` returns this program's own binary path, which starts the worker subcommand.
+    // `.map_err(...)` and `?` report a failure to read it.
+    // Why:
+    // The worker is the same program, so no second executable is installed or found on `PATH`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const executable = process.execPath;
+    // ```
+    let executable: PathBuf = env::current_exe().map_err(|error| {
+        return format!("cannot find the program's own executable: {error}");
+    })?;
+    // What:
+    // `mark_other_descriptors_close_on_exec(worker_fd)` marks every inherited descriptor except the worker's liveness one.
+    // Why:
+    // The worker must not inherit the shell's writing end of the pipe or any other open descriptor.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // markOtherDescriptorsCloseOnExec(workerFd);
+    // ```
+    mark_other_descriptors_close_on_exec(worker_fd);
+    // What:
+    // `Command::new(&executable)` describes the program to start; it runs nothing yet.
+    // `mut` lets the following calls add arguments and settings.
+    // Why:
+    // The worker runs as `async-prompt worker --liveness-fd ... --results-folder ... --folder ...`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = spawnCommand(executable);
+    // ```
+    let mut command: Command = Command::new(&executable);
+    // What:
+    // `.arg("worker")` adds the hidden worker subcommand,
+    // `.arg("--liveness-fd").arg(worker_fd.to_string())` names the liveness descriptor,
+    // `.arg("--results-folder").arg(results_folder)` names the folder the worker owns,
+    // and `.arg("--folder").arg(&working_folder)` gives the working folder.
+    // `&results_folder` and `&working_folder` lend paths to the argument list.
+    // Why:
+    // The worker needs the pipe, the prompt's folder and the folder whose segments it runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.args(['worker', '--liveness-fd', String(workerFd), '--results-folder', resultsFolder, '--folder', workingFolder]);
+    // ```
+    command
+        .arg("worker")
+        .arg("--liveness-fd")
+        .arg(worker_fd.to_string())
+        .arg("--results-folder")
+        .arg(results_folder)
+        .arg("--folder")
+        .arg(&working_folder);
+    // What:
+    // `.current_dir(&working_folder)` makes the child start in the prompt's folder.
+    // Why:
+    // A relative path in the worker or its children resolves from the folder the prompt shows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.cwd(workingFolder);
+    // ```
+    command.current_dir(&working_folder);
+    // What:
+    // `.stdin(Stdio::null())`, `.stdout(Stdio::null())` and `.stderr(Stdio::null())` connect all three streams to `/dev/null`.
+    // Why:
+    // The worker must not read the terminal and must not hold the hook's command-substitution pipe open,
+    // or `start` would not return until the worker ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.stdio = ['ignore', 'ignore', 'ignore'];
+    // ```
+    command.stdin(Stdio::null());
+    command.stdout(Stdio::null());
+    command.stderr(Stdio::null());
+    // What:
+    // `command.pre_exec(move || { ... })` registers code that runs in the forked child before exec.
+    // The `unsafe` block is required because `pre_exec` runs between fork and exec;
+    // the closure calls only `fcntl_setfd` and `setpgid`, both async-signal-safe operating system calls,
+    // and owns `liveness_file`, so it touches no allocation or lock.
+    // `move` gives the closure ownership of `liveness_file`.
+    // Why:
+    // The child becomes its group leader before it runs any segment,
+    // and clears close-on-exec on its liveness descriptor so the worker still holds it after exec.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // No direct Node equivalent; a native layer would call setpgid and fcntl here.
+    // ```
+    unsafe {
+        command.pre_exec(move || {
+            // What:
+            // `fcntl_setfd(&liveness_file, FdFlags::empty())` clears every descriptor flag, including close-on-exec.
+            // `.map_err(std::io::Error::from)?` converts and returns a rustix error as an I/O error.
+            // Why:
+            // The worker program must inherit the liveness descriptor across exec.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // clearCloseOnExec(workerFd);
+            // ```
+            fcntl_setfd(&liveness_file, FdFlags::empty()).map_err(std::io::Error::from)?;
+            // What:
+            // `setpgid(None, None)` sets this child's process group to its own process number,
+            // making it the leader of a new process group.
+            // `.map_err(std::io::Error::from)?` converts and returns a rustix error as an I/O error.
+            // Why:
+            // The design makes the worker and every process it starts one group through rustix,
+            // and doing it before exec leaves no moment in the old group.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // setpgid(0, 0);
+            // ```
+            setpgid(None, None).map_err(std::io::Error::from)?;
+            // `return Ok(())` tells the standard library the child prelude succeeded.
+            return Ok(());
+        });
+    }
+    // What:
+    // `command.spawn()` starts the child and returns `Result<Child, io::Error>`; `.map_err(...)` turns failure into our message.
+    // `?` returns a spawn failure, while `_child` drops the handle immediately without waiting.
+    // Why:
+    // `start` must return at once; the worker is not waited for and becomes an orphan owned by the system.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const child = command.spawn(); // not awaited
+    // ```
+    let _child: std::process::Child = command.spawn().map_err(|error| {
+        return format!("cannot start the worker: {error}");
+    })?;
+    // What:
+    // `Ok(())` constructs the success variant with no value.
+    // Why:
+    // The caller now prints the results folder path and returns without waiting for the worker.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return;
+    // ```
+    return Ok(());
+}
+
+/// What:
+/// Marks every open descriptor of this process except standard input, output, error and `keep_fd` close-on-exec.
+/// Why:
+/// A shell passing a liveness pipe may also hold its writing end open in another descriptor;
+/// the worker must not inherit that writing end or the pipe would never close.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function markOtherDescriptorsCloseOnExec(keepFd: number): void {
+///   for (const fd of listOpenDescriptors()) {
+///     if (fd > 2 && fd !== keepFd) setCloseOnExec(fd);
+///   }
+/// }
+/// ```
+fn mark_other_descriptors_close_on_exec(keep_fd: i32) {
+    // What:
+    // `read_dir("/proc/self/fd")` lists this process's open descriptor entries and returns a `Result`.
+    // `let Ok(entries) = ... else { return; }` returns without marking when the listing fails.
+    // Why:
+    // The owned-pipe check needs the descriptors inherited from the shell, which `/proc/self/fd` names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let entries;
+    // try { entries = readdirSync('/proc/self/fd'); } catch { return; }
+    // ```
+    let Ok(entries) = read_dir("/proc/self/fd") else {
+        return;
+    };
+    // What:
+    // `for entry_result in entries` yields each entry as a `Result<DirEntry, io::Error>`.
+    // Why:
+    // One descriptor number is marked at a time while the listing's own directory descriptor is skipped by number.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const entry of entries) { ... }
+    // ```
+    for entry_result in entries {
+        // What:
+        // `let Ok(entry) = entry_result else { continue; }` skips an entry that could not be read.
+        // Why:
+        // An unreadable entry cannot be marked and must not stop the other descriptors.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const entry = entryResult;
+        // if (entry === undefined) continue;
+        // ```
+        let Ok(entry) = entry_result else {
+            continue;
+        };
+        // What:
+        // `.file_name()` returns an owned `OsString`; `.to_str()` borrows it as text and `let Some(name) = ... else { continue; }` skips a non-text name.
+        // Why:
+        // Descriptor names in `/proc/self/fd` are ASCII numbers, and another process's odd name needs no handling.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const name = entry.name;
+        // if (name === undefined) continue;
+        // ```
+        let file_name = entry.file_name();
+        let Some(name) = file_name.to_str() else {
+            continue;
+        };
+        // What:
+        // `name.parse::<i32>()` reads the descriptor number; `let Ok(fd) = ... else { continue; }` skips a name that is not a number.
+        // `i32` is the type `as_raw_fd` and `BorrowedFd` use; its siblings `u32` and `usize` would need conversions.
+        // Why:
+        // The descriptor is compared with the keep number and passed to the flag call.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const fd = Number(name);
+        // if (!Number.isInteger(fd)) continue;
+        // ```
+        let Ok(fd) = name.parse::<i32>() else {
+            continue;
+        };
+        // What:
+        // `if fd <= 2 || fd == keep_fd` checks whether this is a standard stream or the descriptor the worker keeps.
+        // `continue` leaves its flags unchanged.
+        // Why:
+        // Standard streams are set to `/dev/null` by the command's own stream selection,
+        // and the liveness descriptor must reach the worker.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (fd <= 2 || fd === keepFd) continue;
+        // ```
+        if fd <= 2 || fd == keep_fd {
+            continue;
+        }
+        // What:
+        // `unsafe { BorrowedFd::borrow_raw(fd) }` lends the raw descriptor number without closing it.
+        // The `unsafe` is required because the number must name an open descriptor;
+        // it came from this process's own `/proc/self/fd` listing just read, and this program has one thread here.
+        // Why:
+        // `fcntl_setfd` takes a descriptor value rather than a raw number.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const descriptor = fd;
+        // ```
+        let descriptor: BorrowedFd<'_> = unsafe { BorrowedFd::borrow_raw(fd) };
+        // What:
+        // `fcntl_setfd(descriptor, FdFlags::CLOEXEC)` sets the close-on-exec flag on that descriptor.
+        // `let _ = ...` ignores a failure for an entry that closed while the listing ran.
+        // Why:
+        // Every descriptor except the worker's liveness one closes when the worker program starts.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // setCloseOnExec(fd);
+        // ```
+        let _set_result: Result<(), rustix::io::Errno> = fcntl_setfd(descriptor, FdFlags::CLOEXEC);
+    }
+}

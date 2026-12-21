@@ -203,6 +203,36 @@ impl ResultsFolder {
     }
 
     /// What:
+    /// Takes over a results folder that another step already created at `path`.
+    /// `PathBuf` owns the folder path so the owner can remove it on drop;
+    /// its sibling `&Path` would only lend a path that could vanish before the owner ends.
+    /// Why:
+    /// `async-prompt start` creates the prompt's folder before it leaves the worker,
+    /// and the worker adopts that same folder so it is removed when the worker ends.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static fromExistingPath(path: string): ResultsFolder {
+    ///   return new ResultsFolder(path);
+    /// }
+    /// ```
+    pub fn from_existing_path(path: PathBuf) -> ResultsFolder {
+        // What:
+        // The struct literal wraps the owned path with `removed: false`.
+        // Why:
+        // From this point on the worker owns the folder's lifetime and removes it when dropped.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return new ResultsFolder(path);
+        // ```
+        return ResultsFolder {
+            path,
+            removed: false,
+        };
+    }
+
+    /// What:
     /// Borrows the folder's path for a caller that wants to inspect or show it.
     /// Why:
     /// A worker paints its results knowing where the folder is,
