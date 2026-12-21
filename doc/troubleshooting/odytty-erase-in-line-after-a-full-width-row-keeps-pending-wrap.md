@@ -7,8 +7,8 @@ The record cites no owner acceptance,
 rejection,
 or requested edits.
 What is open:
-readiness item 7 in section `Readiness check before anyone files` ran on 2026-12-21,
-and the reproduction repository stays private until the coordinating session has read it.
+the readiness check in section `Readiness check before anyone files` ended ready to file on 2026-12-21;
+whether to file is the poster's decision.
 
 ## Symptom
 
@@ -940,11 +940,17 @@ and default branch commit `b637d26a511fe038ff21722d55f691b39113b488`:
     and a public handover:
     run on 2026-12-21.
     The repository is [odytty-erase-in-line-keeps-pending-wrap-reproduction][repro-repo],
-    created private in the poster's account on 2026-12-21.
+    created private in the poster's account on 2026-12-21,
+    and made public by the coordinating session at 2026-12-21T16:35:36-05:00,
+    after it read every file,
+    commit,
+    author and committer and each run's step conclusions itself.
     Its workflow `.github/workflows/reproduce.yml` runs on push and on `workflow_dispatch`,
     checks out `ghreprimand/odytty` at tag `v0.17.5`
     and fails unless the checked-out commit is `a12b66dfdc97e2789677c973ce19e1289af6c696`,
-    installs the Linux build packages (`pkg-config`, `libfontconfig1-dev`, `libfreetype6-dev`)
+    installs the Linux build packages (`pkg-config`,
+    `libfontconfig1-dev`,
+    `libfreetype6-dev`)
     and OdyTTY's pinned Rust toolchain from `rust-toolchain.toml`,
     builds the test binary in its own step,
     and runs `odytty_el_probe` in the last step.
@@ -955,19 +961,36 @@ and default branch commit `b637d26a511fe038ff21722d55f691b39113b488`:
     `left: "12345678901234567890123 "`,
     `right: "12345678901234567890123X"`,
     and `test result: FAILED. 3 passed; 1 failed`.
-    Every file, commit message, author and committer was read on 2026-12-21:
+    Every file,
+    commit message,
+    author and committer was read on 2026-12-21:
     the repository holds only `README.md`,
     `odytty_el_probe.rs` (the harness above),
     and `.github/workflows/reproduce.yml`;
     its three commits are authored and committed by `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`;
-    nothing names code from this repository, a local path, a host name or an account other than `Aquaticat`.
-8.  Verdict:
-    not ready to file because item 7 did not run and the user instruction forbids posting.
-    All 6 constraints hold and constraints 1 through 6 of this checklist are recorded with evidence,
-    but the missing clean-runner workflow leaves the filing evidence incomplete.
+    nothing names code from this repository,
+    a local path,
+    a host name or an account other than `Aquaticat`.
+8.  Verdict on 2026-12-21:
+    ready to file.
+    All 6 constraints hold;
+    the reproduction failed as written on tag `v0.17.5` and on `master` here,
+    and on two clean runners in the public reproduction repository;
+    the prototype passes where the unpatched source fails;
+    the duplicate,
+    work-in-progress and trust-system searches are recorded with their date.
+    Filing is the poster's decision,
+    with the risk written in section `Risk to the poster`:
+    the report and the pull request go out under the poster's account,
+    and a maintainer who reads them as low-effort agent output can hold that against it;
+    the reproduction,
+    source trace and prototype lower that risk and do not remove it.
+    By item 3,
+    the pull request carrying the prototype is opened together with the issue.
+    On the day of posting,
+    run the duplicate,
+    work-in-progress and trust-system searches again.
     Nothing was posted.
-
-The reproduction repository is private, and becomes public when the coordinating session has read it.
 
 ### Draft issue
 
