@@ -18,11 +18,18 @@ Only the project declares work complete (rule `SGO`).
   query records with pagination counts,
   screening of every new candidate,
   and the terminal discovery result;
+  updated 2026-12-20 by the category screening run
+  `pi-rescreen-new-job-object-candidates-by-category-1`
+  with category fit screening of every new candidate from its own manifest at the recorded commit,
+  the exit of the category mismatches,
+  and the list of serious alternatives under
+  `Serious alternatives after category screening`;
   not final and not approved.
 - Lifecycle phase:
-  discovery saturated and new candidates screened;
+  discovery saturated and category fit screening completed for the new candidates;
   the seven earlier serious alternatives keep their targeted source evidence,
-  and the new serious alternatives named by broad discovery are pending targeted source evidence;
+  and the new serious alternatives that passed category screening are pending targeted source evidence;
+  candidates that failed category fit exited and are no longer serious alternatives;
   no new serious alternative is a finalist until targeted evidence confirms its hard gates.
   No candidate is hard-gate confirmed by runtime evidence,
   validated,
@@ -75,6 +82,14 @@ Only the project declares work complete (rule `SGO`).
   licence,
   source and Windows job-object calls,
   recorded the terminal discovery result,
+  and ran no third-party code;
+  then the category screening run read each new candidate's own manifest
+  at the recorded commit through the GitHub contents API,
+  recorded its language and runtime,
+  exited the candidates that are neither a Rust crate the program can depend on
+  nor a loadable .NET assembly or PowerShell module,
+  listed the remaining serious alternatives,
+  verified the two Rust dependency edge cases with throwaway local Cargo packages,
   and ran no third-party code.
 - What is open:
   every finalist's Windows guest validation,
@@ -84,7 +99,8 @@ Only the project declares work complete (rule `SGO`).
   and by killing the PowerShell host;
   the PowerShell pipe path for the program-made candidates;
   closing the start-to-assignment race for the hook candidate;
-  targeted source evidence for every new screening survivor,
+  targeted source evidence for every new serious alternative that passed category screening,
+  including the PowerShell 7 loadability of the .NET Framework-targeted class libraries,
   the owner's scope choice among them,
   scoring,
   sensitivity,
@@ -109,13 +125,14 @@ Only the project declares work complete (rule `SGO`).
   `win32job` and `process-wrap`,
   every new candidate found by the frozen broad discovery,
   and the other candidates named by sources read.
-  It reaches saturated discovery and screening,
-  stops before targeted evidence for the new screening survivors,
+  It reaches saturated discovery,
+  category fit screening of the new candidates from their own manifests,
+  and stops before targeted evidence for the new serious alternatives,
   and stops before finalist validation and scoring.
 - Started:
   2026-12-20T19:16:46-05:00.
 - Last updated:
-  2026-12-20T20:42:40-05:00.
+  2026-12-20T21:04:40-05:00.
 - Governing skill:
   [`.agents/skills/choosing-technology/SKILL.md`](../../.agents/skills/choosing-technology/SKILL.md)
   at commit `9524be5311bee11b7bde87592be71d759f64db14`,
@@ -130,9 +147,10 @@ Only the project declares work complete (rule `SGO`).
   no value repeats.
   The computation ran from the same printed input and produced that value.
 - Active audit owner:
-  the Pi discovery run `pi-discover-ways-to-make-the-windows-job-object-1`
-  completing discovery in the main checkout `~/Monochromatic` on branch `main` with no worktree;
-  the earlier targeted-evidence report was written by
+  the Pi category screening run `pi-rescreen-new-job-object-candidates-by-category-1`
+  completing category fit screening in the main checkout `~/Monochromatic` on branch `main` with no worktree;
+  the earlier discovery run was `pi-discover-ways-to-make-the-windows-job-object-1`,
+  and the earlier targeted-evidence report was written by
   `pi-vet-who-makes-the-windows-job-object-for-async-prompt-1`.
   No second agent reviewed this report;
   another session is writing finalist-validation evidence in the report's evidence folder.
@@ -2176,20 +2194,28 @@ overlays and screening result.
 
 ### New discovery candidates and screening ledger
 
-Each subsection below records a candidate found by the frozen round 1 or expansion queries.
+Each subsection records a candidate found by the frozen round 1 or expansion queries.
 Unless a section says otherwise,
 base category is inspectable open-source local technology and overlays are
 high-trust execution in a shell hook and prompt worker,
 native Win32 boundary,
 and multi-platform claim.
-Screening result `pass to serious alternative` means every screening gate is pass or pending targeted evidence,
+Earlier `pass to serious alternative` meant every screening gate was pass or pending targeted evidence,
 with no known hard-gate failure;
-these candidates have not received targeted source evidence,
+the 2026-12-20 category screening recorded in each subsection's `- Category screening (2026-12-20)` bullet
+screened each candidate for category fit from its own manifest.
+Candidates that fit remain serious alternatives under
+`Serious alternatives after category screening`;
+candidates that failed category fit exit under
+`Category mismatches exited after category screening` and supersede the earlier result.
+These candidates have not received targeted source evidence,
 are not finalists yet,
 and are not validated,
 scored or recommended.
-Every clone was made under the run scratch folder with
-`gh repo clone <owner>/<repo> <scratch>/<name> -- --depth 1`.
+Earlier discovery clones were made under the discovery run scratch folder with
+`gh repo clone <owner>/<repo> <scratch>/<name> -- --depth 1`;
+the category screening read manifests at the recorded commits through the GitHub contents API
+and ran no candidate code.
 
 ### win-custody
 
@@ -2206,6 +2232,19 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `Cargo.toml:1-5` declares `[package]`,
+  `name = "win-custody"`,
+  `version = "0.1.7"`,
+  `edition = "2021"`,
+  `rust-version = "1.77"`;
+  library target exists at `src/lib.rs`;
+  manifest read at `115dkk/Win-Custody.rs` commit `2715156d844f`;
+  accessed 2026-12-20.
 
 ### job-limits
 
@@ -2223,6 +2262,19 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `Cargo.toml:1-6` declares `[package]`,
+  `name = "job-limits"`,
+  `version = "0.1.0"`,
+  `edition = "2024"`,
+  `rust-version = "1.88"`;
+  library target exists at `src/lib.rs`;
+  manifest read at `lovelygenerator/job-limits` commit `6d17b65cd51d`;
+  accessed 2026-12-20.
 
 ### shep-tree
 
@@ -2240,6 +2292,19 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `crates/shep-tree/Cargo.toml:1-5` declares `[package]`,
+  `name = "shep-tree"`,
+  `version.workspace = true`,
+  `edition.workspace = true`;
+  root `Cargo.toml:19-21` sets `version = "0.25.2"` and `edition = "2024"`;
+  library target exists at `crates/shep-tree/src/lib.rs`;
+  manifest read at `shep-pm/shep` commit `f909c16cf806`;
+  accessed 2026-12-20.
 
 ### bonsai-windows-process
 
@@ -2257,6 +2322,19 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is an internal crate of a larger application repository.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `src/windows-process/Cargo.toml:1-13` declares `[package]`,
+  `name = "bonsai-windows-process"`,
+  `version = "0.1.12"`,
+  `publish = ["crates-io"]`,
+  and `[lib]` at line 13;
+  library target exists at `src/windows-process/src/lib.rs`;
+  manifest read at `symbiogenesis/SnapdragonBonsaiRunner` commit `61ddeceb97a1`;
+  accessed 2026-12-20.
 
 ### windows-spawn
 
@@ -2274,6 +2352,19 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `Cargo.toml:1-6` declares `[package]`,
+  `name = "windows-spawn"`,
+  `version = "0.1.0"`,
+  `edition = "2021"`,
+  `rust-version = "1.84"`;
+  library target exists at `src/lib.rs`;
+  manifest read at `P4suta/windows-spawn` commit `953785ebbfc5`;
+  accessed 2026-12-20.
 
 ### tokio-process-tools
 
@@ -2291,6 +2382,22 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `Cargo.toml:1-5` declares `[package]`,
+  `name = "tokio-process-tools"`,
+  `version = "0.11.4"`,
+  `edition = "2024"`,
+  `rust-version = "1.89.0"`;
+  the manifest at this commit declares `0.11.4`,
+  while the Candidate bullet
+  records crates.io `0.11.3`;
+  library target exists at `src/lib.rs`;
+  manifest read at `lpotthast/tokio-process-tools` commit `d5195c768f70`;
+  accessed 2026-12-20.
 
 ### cargo-gamma-process
 
@@ -2308,6 +2415,19 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is an internal process-tree lifecycle crate of a larger workspace.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crates,
+  native;
+  manifests `crates/cargo-gamma-process/Cargo.toml:4-13` and
+  `crates/cargo-gamma-unsafe/Cargo.toml:4-12` declare `name = "cargo-gamma-process"`
+  and `name = "cargo-gamma-unsafe"`,
+  both `version = "0.9.3"`;
+  library targets exist at `crates/cargo-gamma-process/src/lib.rs` and
+  `crates/cargo-gamma-unsafe/src/lib.rs`;
+  manifest read at `microsoft/ox-tools` commit `9cbffcfbff9f`;
+  accessed 2026-12-20.
 
 ### tauri-kit-sidecar
 
@@ -2324,6 +2444,19 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `crates/sidecar/Cargo.toml:1-8` declares `[package]`,
+  `name = "tauri-kit-sidecar"`,
+  `version.workspace = true`,
+  `edition.workspace = true`;
+  root `Cargo.toml:5-10` sets `version = "0.36.1"` and `edition = "2021"`;
+  library target exists at `crates/sidecar/src/lib.rs`;
+  manifest read at `iyulab/tauri-kit` commit `9daf3be7527b`;
+  accessed 2026-12-20.
 
 ### procstream
 
@@ -2340,6 +2473,18 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `crates/procstream/Cargo.toml:1-9` declares `[package]`,
+  `name = "procstream"`,
+  `edition = "2024"`,
+  and `[lib]` at lines 25-27;
+  library target exists at `crates/procstream/src/lib.rs`;
+  manifest read at `mmastrac/crok` commit `959c675ce3ea`;
+  accessed 2026-12-20.
 
 ### cosca
 
@@ -2356,6 +2501,19 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `Cargo.toml:1-24` declares `[package]`,
+  `name = "cosca"`,
+  workspace `version = "0.11.0"`,
+  `edition = "2021"`;
+  `[lib]` at line 206;
+  library target exists at `src/lib.rs`;
+  manifest read at `bindreams/cosca` commit `2f170588feca`;
+  accessed 2026-12-20.
 
 ### aster-forge-process
 
@@ -2373,6 +2531,21 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `crates/aster_forge_process/Cargo.toml:1-13` declares `[package]`,
+  `name = "aster_forge_process"`,
+  `version = "0.1.0-beta.1"`,
+  `publish = true`;
+  the manifest at this commit declares `0.1.0-beta.1`,
+  while the Candidate bullet
+  records `0.1.0-alpha.4`;
+  library target exists at `crates/aster_forge_process/src/lib.rs`;
+  manifest read at `AsterCommunity/AsterForge` commit `fc41999abd8f`;
+  accessed 2026-12-20.
 
 ### child-tree
 
@@ -2390,6 +2563,21 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crates,
+  native;
+  manifest `Cargo.toml:1-13` declares `[package]`,
+  `name = "child-tree"`,
+  `version = "0.2.5"`,
+  `edition = "2024"`;
+  `crates/child-tree-windows/Cargo.toml:1-11` declares `name = "child-tree-windows"`
+  and `version = "0.2.5"`;
+  library targets exist at `src/lib.rs` and
+  `crates/child-tree-windows/src/lib.rs`;
+  manifest read at `fujimogn/child-tree` commit `fff5a6a63318`;
+  accessed 2026-12-20.
 
 ### ovid-native-process
 
@@ -2406,6 +2594,20 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `crates/ovid-native-process/Cargo.toml:1-5` declares `[package]`,
+  `name = "ovid-native-process"`,
+  `version.workspace = true`;
+  root `Cargo.toml:4-7` sets `version = "0.3.0"` and `edition = "2024"`;
+  library target exists at `crates/ovid-native-process/src/lib.rs`;
+  the root `ovid-native` package is a cdylib at `Cargo.toml:33-35`,
+  but the candidate crate `ovid-native-process` is a separate normal library crate;
+  manifest read at `EzyGang/ovid-native` commit `381c85d48a2a`;
+  accessed 2026-12-20.
 
 ### process-tree-guard
 
@@ -2424,6 +2626,19 @@ Every clone was made under the run scratch folder with
   H5 pending targeted evidence;
   its normal use is a command guard binary,
   which adds a process to the design.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `Cargo.toml:4-9` declares `[package]`,
+  `name = "process-tree-guard"`,
+  `version = "1.0.0"`,
+  `edition = "2021"`,
+  `rust-version = "1.88"`;
+  `[lib]` at lines 41-43 gives `src/lib.rs`;
+  manifest read at `WikdSolvemProbler/process-tree-guard` commit `1a22da6927e6`;
+  accessed 2026-12-20.
 
 ### verirun-platform
 
@@ -2441,6 +2656,18 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `crates/verirun-platform/Cargo.toml:1-4` declares `[package]`,
+  `name = "verirun-platform"`,
+  `version = "0.4.0"`,
+  `edition.workspace = true`;
+  library target exists at `crates/verirun-platform/src/lib.rs`;
+  manifest read at `david-engelmann/verirun` commit `68b015c8d555`;
+  accessed 2026-12-20.
 
 ### winbelt-core
 
@@ -2457,6 +2684,18 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `crates/winbelt-core/Cargo.toml:1-4` declares `[package]`,
+  `name = "winbelt-core"`,
+  `version.workspace = true`;
+  root `Cargo.toml:11-13` sets `version = "0.4.0"` and `edition = "2024"`;
+  library target exists at `crates/winbelt-core/src/lib.rs`;
+  manifest read at `LexianLix/WinBelt` commit `a6d42a71b957`;
+  accessed 2026-12-20.
 
 ### nanosandbox
 
@@ -2473,6 +2712,18 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `Cargo.toml:1-4` declares `[package]`,
+  `name = "nanosandbox"`,
+  `version = "0.4.0"`,
+  `edition = "2024"`;
+  library target exists at `src/lib.rs`;
+  manifest read at `Erio-Harrison/nanosandbox` commit `000b2992efe0`;
+  accessed 2026-12-20.
 
 ### sandboxrs-windows
 
@@ -2491,6 +2742,19 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `Cargo.toml:1-5` declares `[package]`,
+  `name = "sandboxrs-windows"`,
+  `version = "0.1.1"`,
+  `edition = "2021"`,
+  `rust-version = "1.90"`;
+  `[lib]` at lines 30-32 gives `src/lib.rs`;
+  manifest read at `TarunKurella/sandboxrs-windows` commit `81e14e5567fa`;
+  accessed 2026-12-20.
 
 ### mcp-reaper-core
 
@@ -2508,6 +2772,17 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   its normal model is an MCP process supervisor.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `crates/mcp-reaper-core/Cargo.toml:1-4` declares `[package]`,
+  `name = "mcp-reaper-core"`,
+  `version.workspace = true`;
+  library target exists at `crates/mcp-reaper-core/src/lib.rs`;
+  manifest read at `thanhtrieunguyen/mcp-reaper` commit `7f4251880b7e`;
+  accessed 2026-12-20.
 
 ### leptoskit_plugin_shell
 
@@ -2526,6 +2801,18 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass pending licence review,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `crates/leptoskit_plugin_shell/Cargo.toml:1-5` declares `[package]`,
+  `name = "leptoskit_plugin_shell"`,
+  `version = "0.5.1"`,
+  `edition.workspace = true`;
+  library target exists at `crates/leptoskit_plugin_shell/src/lib.rs`;
+  manifest read at `leptoskit/leptoskit` commit `5ebda724f6a8`;
+  accessed 2026-12-20.
 
 ### confinery-sandbox
 
@@ -2542,6 +2829,17 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `crates/confinery-sandbox/Cargo.toml:1-4` declares `[package]`,
+  `name = "confinery-sandbox"`,
+  `version.workspace = true`;
+  library target exists at `crates/confinery-sandbox/src/lib.rs`;
+  manifest read at `confinery/confinery` commit `471910d816ad`;
+  accessed 2026-12-20.
 
 ### sunaba
 
@@ -2558,6 +2856,19 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `Cargo.toml:5-10` declares `[package]`,
+  `name = "sunaba"`,
+  `version = "0.1.2"`,
+  `edition = "2024"`,
+  `rust-version = "1.99"`;
+  `[lib]` at line 25 gives `src/lib.rs`;
+  manifest read at `wusyong/sunaba` commit `603211cd7176`;
+  accessed 2026-12-20.
 
 ### a3s-sandbox
 
@@ -2574,6 +2885,19 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `Cargo.toml:1-14` declares `[package]`,
+  `name = "a3s-sandbox"`,
+  `version = "0.3.0"`,
+  `edition = "2021"`,
+  and `[lib]` at lines 12-14;
+  library target exists at `src/lib.rs`;
+  manifest read at `A3S-Lab/Sandbox` commit `b57773944555`;
+  accessed 2026-12-20.
 
 ### memcordon-platform
 
@@ -2592,6 +2916,19 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crates,
+  native;
+  manifests `crates/memcordon-platform/Cargo.toml:1-12` and
+  `crates/memcordon-windows-launch-core/Cargo.toml:1-8` declare `[package]`,
+  `name = "memcordon-platform"` and `name = "memcordon-windows-launch-core"`,
+  both with `version.workspace = true` and `publish = ["crates-io"]`;
+  library targets exist at `crates/memcordon-platform/src/lib.rs` and
+  `crates/memcordon-windows-launch-core/src/lib.rs`;
+  manifest read at `Portfoligno/memcordon` commit `582e8f35d9a8`;
+  accessed 2026-12-20.
 
 ### crabpot-windows
 
@@ -2608,6 +2945,17 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `crates/crabpot-windows/Cargo.toml:1-4` declares `[package]`,
+  `name = "crabpot-windows"`,
+  `version.workspace = true`;
+  library target exists at `crates/crabpot-windows/src/lib.rs`;
+  manifest read at `shep-pm/crabpot` commit `020c147b798f`;
+  accessed 2026-12-20.
 
 ### miniature
 
@@ -2616,7 +2964,7 @@ Every clone was made under the run scratch folder with
   licence `Apache-2.0`.
 - Discovery source:
   GitHub code search for `JobObject`.
-- Screening result:
+- Earlier job-object screening result (superseded by category screening):
   pass to serious alternative;
   `src/job.rs:19-23,87-92` creates the job,
   sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` and assigns a child;
@@ -2624,6 +2972,22 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  exits on category mismatch;
+  language and runtime from manifest:
+  Rust,
+  native executable package;
+  manifest `Cargo.toml:5-8` declares `[package]`,
+  `name = "miniature"`,
+  `edition = "2024"`,
+  with no `[lib]`;
+  the repository tree at the commit has
+  `src/main.rs` and no `src/lib.rs`;
+  a Cargo check of a throwaway dependent printed `ignoring invalid dependency`
+  `binpkg` `which is missing a lib target`,
+  so the program cannot depend on it;
+  manifest read at `winpax/miniature` commit `5e1d725a4419`;
+  accessed 2026-12-20.
 
 ### with-limits
 
@@ -2639,6 +3003,21 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `Cargo.toml:1-5` declares `[package]`,
+  `name = "with-limits"`,
+  `version = "0.2.0"`,
+  `edition = "2021"`,
+  `rust-version = "1.85"`;
+  `[[bin]]` at lines 15-17 is a binary target,
+  and a library target exists at
+  `src/lib.rs`;
+  manifest read at `osteele/with-limits` commit `376f65dd8bc0`;
+  accessed 2026-12-20.
 
 ### active-rpc-process-tree
 
@@ -2655,6 +3034,20 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `process-tree/Cargo.toml:1-15` declares `[package]`,
+  `name = "active-rpc-process-tree"`,
+  `version = "0.1.0"`,
+  `edition = "2021"`,
+  `publish = true`,
+  and `[lib]` at lines 13-15;
+  library target exists at `process-tree/src/lib.rs`;
+  manifest read at `Active-Official/active-rpc` commit `b474c74a4a9d`;
+  accessed 2026-12-20.
 
 ### weavatrix-lsp-client
 
@@ -2671,6 +3064,18 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `crates/weavatrix-lsp-client/Cargo.toml:1-13` declares `[package]`,
+  `name = "weavatrix-lsp-client"`,
+  `version = "0.1.0"`,
+  `publish = ["crates-io"]`;
+  library target exists at `crates/weavatrix-lsp-client/src/lib.rs`;
+  manifest read at `sergii-ziborov/weavatrix-lsp` commit `d5dc2ad6f000`;
+  accessed 2026-12-20.
 
 ### prick-exec
 
@@ -2687,6 +3092,18 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `crates/prick-exec/Cargo.toml:1-5` declares `[package]`,
+  `name = "prick-exec"`,
+  `version.workspace = true`,
+  `edition.workspace = true`;
+  library target exists at `crates/prick-exec/src/lib.rs`;
+  manifest read at `yashau/prick` commit `2711e96d1e34`;
+  accessed 2026-12-20.
 
 ### firehazard
 
@@ -2705,6 +3122,19 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is a low-level binding crate with a 2022 prerelease version.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `Cargo.toml:7-14` declares `[package]`,
+  `name = "firehazard"`,
+  `version = "0.0.0-2022-09-10"`,
+  `edition = "2021"`,
+  `rust-version = "1.87.0"`;
+  library target exists at `src/lib.rs`;
+  manifest read at `MaulingMonkey/firehazard` commit `1b5818d8fa6c`;
+  accessed 2026-12-20.
 
 ### agent-supervisor
 
@@ -2721,6 +3151,21 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `Cargo.toml:1-4` declares `[package]`,
+  `name = "agent-supervisor"`,
+  `version = "0.4.0"`,
+  `edition = "2021"`;
+  the manifest at this commit declares `0.4.0`,
+  while the Candidate bullet
+  records `0.3.1`;
+  library target exists at `src/lib.rs`;
+  manifest read at `RooAGI/agent-supervisor` commit `aa12c0922174`;
+  accessed 2026-12-20.
 
 ### adk-sandbox
 
@@ -2738,6 +3183,18 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   the crate sits in a large workspace.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `adk-sandbox/Cargo.toml:1-5` declares `[package]`,
+  `name = "adk-sandbox"`,
+  `version.workspace = true`,
+  `edition.workspace = true`;
+  library target exists at `adk-sandbox/src/lib.rs`;
+  manifest read at `zavora-ai/adk-rust` commit `8682dabb43c7`;
+  accessed 2026-12-20.
 
 ### mxc-sdk process container
 
@@ -2755,6 +3212,19 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is a component of a larger sandbox SDK.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `src/mxc-sdk/Cargo.toml:1-14` declares `[package]`,
+  `name = "mxc-sdk"`,
+  `version.workspace = true`,
+  `edition.workspace = true`,
+  and `[lib]` at lines 12-14;
+  library target exists at `src/mxc-sdk/src/lib.rs`;
+  manifest read at `microsoft/mxc` commit `6ed7dd96129b`;
+  accessed 2026-12-20.
 
 ### sysprims-timeout
 
@@ -2772,6 +3242,18 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `crates/sysprims-timeout/Cargo.toml:1-10` declares `[package]`,
+  `name = "sysprims-timeout"`,
+  `version.workspace = true`,
+  `publish = true`;
+  library target exists at `crates/sysprims-timeout/src/lib.rs`;
+  manifest read at `3leaps/sysprims` commit `d5581e017258`;
+  accessed 2026-12-20.
 
 ### warrantor
 
@@ -2790,6 +3272,18 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   the Python harness in the same repository repeats the lifetime rule.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `rust/warrant/Cargo.toml:1-4` declares `[package]`,
+  `name = "warrantor-warrant"`,
+  `version.workspace = true`,
+  `edition.workspace = true`;
+  library target exists at `rust/warrant/src/lib.rs`;
+  manifest read at `MuVeraAI-Corporation/Warrantor` commit `6f4138483fa9`;
+  accessed 2026-12-20.
 
 ### wincage
 
@@ -2799,7 +3293,7 @@ Every clone was made under the run scratch folder with
   licence `MIT`.
 - Discovery source:
   crates.io query `kill on job close` and GitHub repository search `job object`.
-- Screening result:
+- Earlier job-object screening result (superseded by category screening):
   pass to serious alternative;
   `wincage/job.py:16,105-128` and `wincage/src/job.cpp:4,20` set `KILL_ON_JOB_CLOSE`;
   H1/H2 pending targeted evidence,
@@ -2808,6 +3302,17 @@ Every clone was made under the run scratch folder with
   H5 pending targeted evidence;
   it is a Python library with a compiled native helper,
   so the worker or hook would need an extra runtime or process.
+- Category screening (2026-12-20):
+  exits on category mismatch;
+  language and runtime from manifest:
+  Python package with a C++20 helper executable;
+  runtime Python `>=3.10`;
+  manifest `pyproject.toml:5-8,12,26-28` declares `wincage` `0.2.0`,
+  `requires-python = ">=3.10"` and package data `sandbox_host.exe`;
+  `wincage/build.sh:19-32` compiles the C++20 helper with `g++`;
+  neither the Python package nor its C++ helper is a Rust crate or .NET assembly;
+  manifest read at `rymorrisj/wincage` commit `9de0ef2094fe`;
+  accessed 2026-12-20.
 
 ### win-safesubprocess
 
@@ -2817,7 +3322,7 @@ Every clone was made under the run scratch folder with
   licence `MIT`.
 - Discovery source:
   GitHub repository search `kill on job close` and `job object wrapper`.
-- Screening result:
+- Earlier job-object screening result (superseded by category screening):
   pass to serious alternative;
   `src/win_safesubprocess/_win32.py:20,106-108` declares and uses `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
   H1/H2 pending targeted evidence,
@@ -2825,6 +3330,16 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is a Python wrapper and needs an extra Python process from the Rust worker or PowerShell hook.
+- Category screening (2026-12-20):
+  exits on category mismatch;
+  language and runtime from manifest:
+  Python package;
+  runtime Python `>=3.10,<3.15`;
+  manifest `pyproject.toml:5-10,19-25` declares `win-safesubprocess` `0.1.0` and
+  `requires-python = ">=3.10,<3.15"` and classifies `Programming Language :: Python :: 3`;
+  a Python package is neither a Rust crate nor a .NET assembly or PowerShell module;
+  manifest read at `mokusatsu/win_safesubprocess` commit `24be26f05f78`;
+  accessed 2026-12-20.
 
 ### processconcierge
 
@@ -2834,7 +3349,7 @@ Every clone was made under the run scratch folder with
   licence `MIT`.
 - Discovery source:
   GitHub repository searches `process tree kill windows` and `process group windows`.
-- Screening result:
+- Earlier job-object screening result (superseded by category screening):
   pass to serious alternative;
   `pkg/proc/unit_windows.go:51` sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
   H1/H2 pending targeted evidence,
@@ -2842,6 +3357,16 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is a Go library and would need an extra Go process or binding.
+- Category screening (2026-12-20):
+  exits on category mismatch;
+  language and runtime from manifest:
+  Go module;
+  runtime Go 1.27.0;
+  manifest `go.mod:1-3` declares module `github.com/behaviorengineering/processconcierge`
+  and `go 1.27.0`;
+  a Go module is neither a Rust crate nor a .NET assembly or PowerShell module;
+  manifest read at `behaviorengineering/processconcierge` commit `c76e0cfcfa87`;
+  accessed 2026-12-20.
 
 ### go-winjob
 
@@ -2851,7 +3376,7 @@ Every clone was made under the run scratch folder with
   licence `MIT`.
 - Discovery source:
   GitHub repository search `job object`.
-- Screening result:
+- Earlier job-object screening result (superseded by category screening):
   pass to serious alternative;
   `limits.go:41` and `jobapi/jobapi.go` expose `WithKillOnJobClose` and job calls;
   H1/H2 pending targeted evidence,
@@ -2859,6 +3384,16 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is a Go binding library.
+- Category screening (2026-12-20):
+  exits on category mismatch;
+  language and runtime from manifest:
+  Go module;
+  runtime Go 1.14;
+  manifest `go.mod:1-3` declares module `github.com/kolesnikovae/go-winjob`
+  and `go 1.14`;
+  a Go module is neither a Rust crate nor a .NET assembly or PowerShell module;
+  manifest read at `kolesnikovae/go-winjob` commit `049537be0656`;
+  accessed 2026-12-20.
 
 ### go-bindings-win32
 
@@ -2867,7 +3402,7 @@ Every clone was made under the run scratch folder with
   licence `MIT`.
 - Discovery source:
   web search `JobObject`.
-- Screening result:
+- Earlier job-object screening result (superseded by category screening):
   pass to serious alternative;
   `bindings/win32/system/jobobjects/jobobjects_enums.go:348` and the generated function bindings expose `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` and job calls;
   H1/H2 pending targeted evidence,
@@ -2875,6 +3410,16 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is generated Go Win32 bindings.
+- Category screening (2026-12-20):
+  exits on category mismatch;
+  language and runtime from manifest:
+  Go module;
+  runtime Go 1.25.0;
+  manifest `go.mod:1-3` declares module `github.com/deploymenttheory/go-bindings-win32`
+  and `go 1.25.0`;
+  a Go module is neither a Rust crate nor a .NET assembly or PowerShell module;
+  manifest read at `deploymenttheory/go-bindings-win32` commit `17803ecbad5d`;
+  accessed 2026-12-20.
 
 ### child-process-guard
 
@@ -2892,6 +3437,16 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is a .NET library that the PowerShell hook could load but the Rust worker cannot link directly.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  C#,
+  .NET class-library assembly;
+  manifest `src/ChildProcessGuard/ChildProcessGuard.csproj:1,4` declares
+  `Microsoft.NET.Sdk` and `<TargetFrameworks>netstandard2.0;netstandard2.1;net10.0</TargetFrameworks>`;
+  the SDK project defaults to a library output;
+  manifest read at `iyulab/ChildProcessGuard` commit `b13b5b6c7fab`;
+  accessed 2026-12-20.
 
 ### windows-job-api
 
@@ -2911,6 +3466,16 @@ Every clone was made under the run scratch folder with
   H5 pending targeted evidence;
   archived state is a maintenance concern;
   it is a .NET library.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  C#,
+  .NET class-library assembly;
+  manifest `src/WindowsJobAPI/WindowsJobAPI.csproj:1` declares `Microsoft.NET.Sdk`;
+  `Directory.Build.props:3` sets `<TargetFramework>net10.0</TargetFramework>`;
+  the SDK project defaults to a library output;
+  manifest read at `HMBSbige/WindowsJobAPI` commit `54dcc69873b7`;
+  accessed 2026-12-20.
 
 ### jobobject-net
 
@@ -2928,6 +3493,18 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is a .NET library.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  C#,
+  .NET Framework 4.5 class-library assembly;
+  manifest `JobObject.Net/JobObject.Net.csproj:2,8,12` is an old-style project with
+  `<OutputType>Library</OutputType>` and `<TargetFrameworkVersion>v4.5</TargetFrameworkVersion>`;
+  Microsoft documents .NET Framework compatibility mode for .NET Core projects
+  (<https://learn.microsoft.com/en-us/dotnet/core/porting/third-party-deps>),
+  so loadability under the PowerShell 7 modern .NET runtime is pending targeted evidence;
+  manifest read at `jmderuty/JobObject.Net` commit `2463738a0dc1`;
+  accessed 2026-12-20.
 
 ### jobobject-sharp
 
@@ -2945,6 +3522,16 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is a .NET library.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  C#,
+  .NET class-library assembly;
+  manifest `JobObjectSharp/JobObjectSharp.csproj:1,4` declares `Microsoft.NET.Sdk`
+  and `<TargetFramework>netstandard2.0</TargetFramework>`;
+  the SDK project defaults to a library output;
+  manifest read at `udaken/JobObjectSharp` commit `88be2f036c2a`;
+  accessed 2026-12-20.
 
 ### fs-processes
 
@@ -2962,6 +3549,16 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is a .NET library.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  C#,
+  .NET class-library assembly;
+  manifest `Source/Fs.Processes/Fs.Processes.csproj:1,4` declares `Microsoft.NET.Sdk`
+  and `<TargetFrameworks>net46;net47;netstandard2.0</TargetFrameworks>`;
+  the `netstandard2.0` asset is loadable by modern .NET and the SDK project defaults to a library output;
+  manifest read at `williamb1024/fs-processes` commit `43dbf5fc2cd2`;
+  accessed 2026-12-20.
 
 ### managed-sandbox
 
@@ -2979,6 +3576,18 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is a .NET sandbox library.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  C#,
+  .NET Framework 4.7.2 class-library assembly;
+  manifest `src/ManagedSandbox.csproj:2,8,12` is an old-style project with
+  `<OutputType>Library</OutputType>` and `<TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>`;
+  Microsoft documents .NET Framework compatibility mode for .NET Core projects
+  (<https://learn.microsoft.com/en-us/dotnet/core/porting/third-party-deps>),
+  so loadability under the PowerShell 7 modern .NET runtime is pending targeted evidence;
+  manifest read at `ificator/ManagedSandbox` commit `7148573d4489`;
+  accessed 2026-12-20.
 
 ### restricted-process-net
 
@@ -2996,6 +3605,16 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is a .NET sandbox library.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  C#,
+  .NET class-library assembly;
+  manifest `src/RestrictedProcess/RestrictedProcess.csproj:1,4` declares
+  `Microsoft.NET.Sdk` and `<TargetFrameworks>net8.0-windows;net10.0-windows</TargetFrameworks>`;
+  the SDK project defaults to a library output;
+  manifest read at `NikolayIT/RestrictedProcess.NET` commit `bc67ea01ff0a`;
+  accessed 2026-12-20.
 
 ### job-list-dotnet
 
@@ -3013,6 +3632,16 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is a .NET library.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  C#,
+  .NET class-library assembly;
+  manifest `ProcThreadAttributeJobListDotNet/ProcThreadAttributeJobListDotNet.csproj:1,7-8`
+  declares `Microsoft.NET.Sdk`,
+  `<OutputType>Library</OutputType>` and `<TargetFramework>netstandard2.0</TargetFramework>`;
+  manifest read at `taspeotis/ProcThreadAttributeJobListDotNet` commit `92eee1810550`;
+  accessed 2026-12-20.
 
 ### opencode-job-shell
 
@@ -3022,7 +3651,7 @@ Every clone was made under the run scratch folder with
   licence `MIT`.
 - Discovery source:
   GitHub repository search `job object wrapper`.
-- Screening result:
+- Earlier job-object screening result (superseded by category screening):
   pass to serious alternative;
   `src/managed_shell.cs:4,21` creates a job with `KILL_ON_JOB_CLOSE`;
   H1/H2 pending targeted evidence,
@@ -3030,6 +3659,21 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is a wrapper executable and adds a process in front of the worker.
+- Category screening (2026-12-20):
+  exits on category mismatch;
+  language and runtime from manifest:
+  C#,
+  .NET Framework 4.8;
+  runtime a standalone `managed_shell.exe` wrapper executable;
+  the repository tree at the commit has no project or module manifest;
+  `scripts/build.bat:6,8,16` requires .NET Framework 4.8 `csc.exe` and compiles with
+  `/target:exe` to `managed_shell.exe`;
+  `README.md:1-6,120` describes a SHELL/COMSPEC wrapper executable and requires
+  .NET Framework 4.8;
+  `src/managed_shell.cs:119,178,203` declares internal types and private `Main`;
+  this is neither a Rust crate nor a .NET library assembly or PowerShell module a hook can load;
+  repository tree and files read at `DanielZhao1990/opencode-windows-job-shell` commit `e14dd28e001c`;
+  accessed 2026-12-20.
 
 ### vsoft-process
 
@@ -3039,7 +3683,7 @@ Every clone was made under the run scratch folder with
   licence `Apache-2.0`.
 - Discovery source:
   GitHub repository search `process group windows`.
-- Screening result:
+- Earlier job-object screening result (superseded by category screening):
   pass to serious alternative;
   `Source/VSoft.Process.Windows.pas:197` and `README.md:476-477` create a kill-on-close job;
   H1/H2 pending targeted evidence,
@@ -3047,6 +3691,21 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is a Delphi library and would need a helper process or binding.
+- Category screening (2026-12-20):
+  exits on category mismatch;
+  language and runtime from manifest:
+  Delphi (Object Pascal),
+  native Win64 package;
+  runtime Delphi 13.0 RTL and VCL;
+  manifest `Packages/RAD Studio 13.0/VSoft.ProcessR.dproj:4,6,8,15` declares
+  `<AppType>Package</AppType>`,
+  `<FrameworkType>None</FrameworkType>`,
+  `<Platform>Win64</Platform>` and `<DPMCompiler>delphi13.0</DPMCompiler>`;
+  `Packages/RAD Studio 13.0/VSoft.ProcessR.dpk:1,33-49` is a Delphi package that
+  requires `rtl` and lists `.pas` Pascal units;
+  a Delphi native package is neither a Rust crate nor a .NET assembly or PowerShell module;
+  manifest read at `VSoftTechnologies/VSoft.Process` commit `c828ad03c71f`;
+  accessed 2026-12-20.
 
 ### lp-box
 
@@ -3056,7 +3715,7 @@ Every clone was made under the run scratch folder with
   licence `GPL-3.0`.
 - Discovery source:
   GitHub repository search `process containment`.
-- Screening result:
+- Earlier job-object screening result (superseded by category screening):
   pass to serious alternative with licence review pending;
   repository precedent says LGPL-3.0-or-later code may be combined with GPL-3.0 code;
   `lp_box.h:6021` sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
@@ -3065,6 +3724,23 @@ Every clone was made under the run scratch folder with
   H4 pending licence review,
   H5 pending targeted evidence;
   it is a C single-header library.
+- Category screening (2026-12-20):
+  exits on category mismatch;
+  language and runtime from manifest:
+  C,
+  native single-header library;
+  runtime native C compiled into a C or C++ consumer;
+  the repository tree at the commit contains only `LICENSE`,
+  `README.md` and `lp_box.h`,
+  with no package manifest;
+  `README.md:2,32-35` describes a dependency-free single-header C layer and shows a C
+  `#include "lp_box.h"` example;
+  `lp_box.h:1-22` is a C header with `stddef.h`,
+  `stdint.h`,
+  `stdbool.h` and `extern "C"`;
+  a C header is neither a Rust crate nor a .NET assembly or PowerShell module;
+  repository tree and files read at `LoPalma/lp_box.h` commit `35146530081f`;
+  accessed 2026-12-20.
 
 ### tg123-jobobject
 
@@ -3074,7 +3750,7 @@ Every clone was made under the run scratch folder with
   licence `MIT`.
 - Discovery source:
   GitHub repository search `job object`.
-- Screening result:
+- Earlier job-object screening result (superseded by category screening):
   pass to serious alternative;
   `jobobject.go:29` sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
   H1/H2 pending targeted evidence,
@@ -3082,6 +3758,16 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is a Go library.
+- Category screening (2026-12-20):
+  exits on category mismatch;
+  language and runtime from manifest:
+  Go module;
+  runtime Go 1.16;
+  manifest `go.mod:1-3` declares module `github.com/tg123/jobobject`
+  and `go 1.16`;
+  a Go module is neither a Rust crate nor a .NET assembly or PowerShell module;
+  manifest read at `tg123/jobobject` commit `4948f3bdbc0b`;
+  accessed 2026-12-20.
 
 ### jobobject-wrapper
 
@@ -3091,7 +3777,7 @@ Every clone was made under the run scratch folder with
   licence `MIT`.
 - Discovery source:
   GitHub repository search `JobObject`.
-- Screening result:
+- Earlier job-object screening result (superseded by category screening):
   pass to serious alternative;
   `JobManagement/JobLimits.cpp:303` sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
   H1/H2 pending targeted evidence,
@@ -3099,6 +3785,23 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   it is an old C++ library with generated build artifacts in the repository.
+- Category screening (2026-12-20):
+  exits on category mismatch;
+  language and runtime from manifest:
+  C++/CLI,
+  .NET Framework 4.0 mixed-mode library;
+  runtime .NET Framework 4.0 CLR plus native C++;
+  manifest `JobManagement/JobManagement.vcxproj:28,30,34,37` declares `Keyword`
+  `ManagedCProj`,
+  `<TargetFrameworkVersion>4.0</TargetFrameworkVersion>`,
+  `<ConfigurationType>DynamicLibrary</ConfigurationType>` and `<CLRSupport>true</CLRSupport>`;
+  `JobObjectWrapper.nuspec:15-19` lists `net40` framework assemblies;
+  Microsoft Learn `How to port a C++/CLI project to .NET`
+  (<https://learn.microsoft.com/en-us/dotnet/core/porting/cpp-cli>) requires
+  `<CLRSupport>NetCore</CLRSupport>` and a `TargetFramework` such as `net11.0` for .NET,
+  so this .NET Framework C++/CLI assembly is not loadable by the PowerShell 7 .NET runtime as-is;
+  manifest read at `alonf/JobObjectWrapper` commit `cca79acd6dea`;
+  accessed 2026-12-20.
 
 ### proc-safe
 
@@ -3108,7 +3811,7 @@ Every clone was made under the run scratch folder with
   licence `MIT`.
 - Discovery source:
   GitHub repository search `process containment`.
-- Screening result:
+- Earlier job-object screening result (superseded by category screening):
   pass to serious alternative;
   `native/src/windows_job.rs:488-556` assigns the current process and sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
   H1/H2 pending targeted evidence,
@@ -3116,6 +3819,21 @@ Every clone was made under the run scratch folder with
   H4 pass,
   H5 pending targeted evidence;
   its public package is a Node.js/TypeScript library with a native Rust helper.
+- Category screening (2026-12-20):
+  exits on category mismatch;
+  language and runtime from manifest:
+  TypeScript and JavaScript package,
+  Rust N-API addon helper;
+  runtime Node.js;
+  manifest `package.json:2-3,31,128-130` declares `@openclaw/proc-safe` `0.9.0`,
+  `"type": "module"` and `"engines": {"node": ">=22"}`;
+  `native/Cargo.toml:1-11,17-19` declares `proc-safe-native`,
+  `publish = false`,
+  `[lib] crate-type = ["cdylib"]` and `napi` dependencies;
+  the public package is the Node package and the cdylib-only helper is not a
+  Rust crate a Rust dependency can link;
+  manifest read at `openclaw/proc-safe` commit `c002163eaa8c`;
+  accessed 2026-12-20.
 
 ### cocoon-sandbox
 
@@ -3132,6 +3850,20 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `crates/cocoon-platform/Cargo.toml:1-4` declares `[package]`,
+  `name = "cocoon-platform"`,
+  `version.workspace = true`;
+  root `Cargo.toml:11-13` sets `version = "0.3.0"` and `edition = "2021"`;
+  library target exists at `crates/cocoon-platform/src/lib.rs`;
+  the ledger heading uses the repository name;
+  the crate is `cocoon-platform`;
+  manifest read at `sunilksundaram/cocoon-sandbox` commit `0a66ec1266eb`;
+  accessed 2026-12-20.
 
 ### cageforge
 
@@ -3148,6 +3880,156 @@ Every clone was made under the run scratch folder with
   H3 pending targeted evidence,
   H4 pass,
   H5 pending targeted evidence.
+- Category screening (2026-12-20):
+  serious alternative;
+  language and runtime from manifest:
+  Rust Cargo library crate,
+  native;
+  manifest `crates/cageforge-windows/Cargo.toml:1-4` declares `[package]`,
+  `name = "cageforge-windows"`,
+  `version.workspace = true`;
+  `[lib]` at lines 24-26 gives `src/lib.rs`;
+  manifest read at `m62624/cageforge` commit `6428eac514e1`;
+  accessed 2026-12-20.
+
+### Serious alternatives after category screening
+
+These new candidates fit the category for the Rust worker or the PowerShell 7 hook:
+each is a Rust crate the program can depend on or a .NET class-library assembly
+whose PowerShell 7 loadability is noted in its subsection.
+Each remains a serious alternative pending targeted source evidence;
+its manifest evidence and recorded outcome are in its subsection under
+`New discovery candidates and screening ledger`.
+
+- `a3s-sandbox`:
+  Rust Cargo library crate (native).
+- `active-rpc-process-tree`:
+  Rust Cargo library crate (native).
+- `adk-sandbox`:
+  Rust Cargo library crate (native).
+- `agent-supervisor`:
+  Rust Cargo library crate (native).
+- `aster-forge-process`:
+  Rust Cargo library crate (native).
+- `bonsai-windows-process`:
+  Rust Cargo library crate (native).
+- `cageforge`:
+  Rust Cargo library crate (native).
+- `cargo-gamma-process`:
+  Rust Cargo library crates (native).
+- `child-process-guard`:
+  C# .NET library (`netstandard2.0`,
+  `netstandard2.1`,
+  `net10.0`).
+- `child-tree`:
+  Rust Cargo library crates (native).
+- `cocoon-sandbox`:
+  Rust Cargo library crate (`cocoon-platform`,
+  native).
+- `confinery-sandbox`:
+  Rust Cargo library crate (native).
+- `cosca`:
+  Rust Cargo library crate (native).
+- `crabpot-windows`:
+  Rust Cargo library crate (native).
+- `firehazard`:
+  Rust Cargo library crate (native).
+- `fs-processes`:
+  C# .NET library (`net46`,
+  `net47`,
+  `netstandard2.0`).
+- `job-limits`:
+  Rust Cargo library crate (native).
+- `job-list-dotnet`:
+  C# .NET library (`netstandard2.0`).
+- `jobobject-net`:
+  C# .NET Framework 4.5 class library (PowerShell 7 loadability pending).
+- `jobobject-sharp`:
+  C# .NET library (`netstandard2.0`).
+- `leptoskit_plugin_shell`:
+  Rust Cargo library crate (native).
+- `managed-sandbox`:
+  C# .NET Framework 4.7.2 class library (PowerShell 7 loadability pending).
+- `mcp-reaper-core`:
+  Rust Cargo library crate (native).
+- `memcordon-platform`:
+  Rust Cargo library crates (native).
+- `mxc-sdk process container`:
+  Rust Cargo library crate (native).
+- `nanosandbox`:
+  Rust Cargo library crate (native).
+- `ovid-native-process`:
+  Rust Cargo library crate (native).
+- `prick-exec`:
+  Rust Cargo library crate (native).
+- `process-tree-guard`:
+  Rust Cargo library crate (native).
+- `procstream`:
+  Rust Cargo library crate (native).
+- `restricted-process-net`:
+  C# .NET library (`net8.0-windows`,
+  `net10.0-windows`).
+- `sandboxrs-windows`:
+  Rust Cargo library crate (native).
+- `shep-tree`:
+  Rust Cargo library crate (native).
+- `sunaba`:
+  Rust Cargo library crate (native).
+- `sysprims-timeout`:
+  Rust Cargo library crate (native).
+- `tauri-kit-sidecar`:
+  Rust Cargo library crate (native).
+- `tokio-process-tools`:
+  Rust Cargo library crate (native).
+- `verirun-platform`:
+  Rust Cargo library crate (native).
+- `warrantor`:
+  Rust Cargo library crate (native).
+- `weavatrix-lsp-client`:
+  Rust Cargo library crate (native).
+- `win-custody`:
+  Rust Cargo library crate (native).
+- `winbelt-core`:
+  Rust Cargo library crate (native).
+- `windows-job-api`:
+  C# .NET library (`net10.0`).
+- `windows-spawn`:
+  Rust Cargo library crate (native).
+- `with-limits`:
+  Rust Cargo library crate (native).
+
+### Category mismatches exited after category screening
+
+Each candidate listed here exits on category mismatch at the 2026-12-20 category screening.
+Its own manifest shows it is neither a Rust crate the program can depend on
+nor a .NET assembly or PowerShell module a PowerShell 7 hook can load.
+The manifest evidence is recorded in its subsection under
+`New discovery candidates and screening ledger`.
+
+- `go-bindings-win32`:
+  Go module.
+- `go-winjob`:
+  Go module.
+- `jobobject-wrapper`:
+  C++/CLI .NET Framework 4.0 mixed-mode library.
+- `lp-box`:
+  C single-header library (no package manifest).
+- `miniature`:
+  Rust binary-only package (no library target).
+- `opencode-job-shell`:
+  C# .NET Framework 4.8 wrapper executable.
+- `proc-safe`:
+  Node.js/TypeScript package with a Rust N-API cdylib helper.
+- `processconcierge`:
+  Go module.
+- `tg123-jobobject`:
+  Go module.
+- `vsoft-process`:
+  Delphi 13 native package.
+- `win-safesubprocess`:
+  Python package.
+- `wincage`:
+  Python package with a C++20 helper executable.
 
 ### Newly discovered hits screened out
 
@@ -4831,6 +5713,8 @@ script,
 cargo command or fixture run of any candidate,
 the prototype,
 or a Windows guest.
+The category screening read candidate manifests through the GitHub contents API
+and ran Cargo checks only on throwaway local packages of the run itself.
 The execution gate is not passed.
 Each finalist validation task in a Windows guest must write its own execution manifest
 before running candidate code,
@@ -4936,6 +5820,25 @@ including `git` and a child that starts a grandchild.
   Its Windows source confirms it walks the process table and calls `TerminateProcess`;
   it is not a job object and cannot end trees when the host is killed.
   The candidate exits.
+- Category fit of the new discovery candidates:
+  the earlier discovery screening recorded every new candidate as `pass to serious alternative`
+  on Windows job-object behaviour but did not check language and runtime category.
+  The 2026-12-20 category screening read each manifest at the recorded commit:
+  candidates whose manifest shows a Go module,
+  a Python package,
+  a Node.js/TypeScript package,
+  a C++/CLI .NET Framework assembly,
+  a .NET Framework wrapper executable,
+  a Delphi package,
+  a C single header,
+  a binary-only Rust package,
+  or a Rust cdylib Node addon exit on category mismatch,
+  as listed under `Category mismatches exited after category screening`.
+  The remaining candidates are Rust Cargo library crates or .NET class-library assemblies
+  and are listed under `Serious alternatives after category screening`.
+  No candidate was scored,
+  validated,
+  or recommended.
 
 ## Evidence limits and what was not done
 
@@ -4969,22 +5872,32 @@ including `git` and a child that starts a grandchild.
 - The repository records search covered the whole `doc/` and `package/` trees at the time of the query,
   including the frozen schedule in this report and concurrent finalist-validation evidence written by another session;
   no new external candidate was named there.
-- New candidates from round 1 and the expansion round received screening by metadata and source only;
+- New candidates from round 1 and the expansion round received screening by metadata and source only,
+  plus the 2026-12-20 category fit screening from their own manifests;
   they have no targeted source evidence yet,
   and their maintenance,
   tests,
   CI,
   dependency closure and runtime behavior are not audited in this report.
-- Non-Rust candidates screened as serious alternatives
-  (`wincage`,
-  `win-safesubprocess`,
-  `processconcierge`,
-  `go-winjob`,
-  `go-bindings-win32`,
-  the .NET libraries and `vsoft-process`)
-  need an extra runtime,
-  process or binding in the accepted PowerShell-hook and Rust-worker design,
-  which is recorded as an H5 open preference and has not been tested.
+- The .NET class libraries that remain serious alternatives are C# assemblies:
+  `jobobject-net` targets .NET Framework 4.5 and `managed-sandbox` targets .NET Framework 4.7.2,
+  so their loadability under the PowerShell 7 modern .NET runtime is pending targeted evidence.
+  `opencode-job-shell` and `jobobject-wrapper` exited on category mismatch because they are
+  a .NET Framework wrapper executable and a C++/CLI .NET Framework 4.0 mixed-mode library.
+  No candidate from Go,
+  Python,
+  Node.js/TypeScript,
+  C,
+  C++/CLI,
+  Delphi,
+  or a non-library Rust package
+  remains a serious alternative.
+- Some repository manifests at the recorded commits declare a newer version than the crates.io
+  version recorded in the Candidate bullet:
+  `tokio-process-tools` declares `0.11.4` against catalogued `0.11.3`,
+  `aster_forge_process` declares `0.1.0-beta.1` against catalogued `0.1.0-alpha.4`,
+  and `agent-supervisor` declares `0.4.0` against catalogued `0.3.1`.
+  This screening recorded the manifest values and did not resolve those differences.
 - The transitive dependency closure and transitive license list of a minimal build
   of each finalist were not resolved because no dependency resolution or build ran.
   Direct manifests were read;
@@ -5023,7 +5936,7 @@ including `git` and a child that starts a grandchild.
   the single terminal discovery result is recorded in section
   `Saturation and terminal discovery result`.
 - Lifecycle outcome:
-  stopped after saturated discovery and screening of new candidates.
+  stopped after saturated discovery and category fit screening of the new candidates.
   The seven earlier candidates with no screening hard-gate failure remain finalists for the later Windows guest validation tasks,
   one task per finalist:
   the PowerShell hook making the job object,
@@ -5033,8 +5946,10 @@ including `git` and a child that starts a grandchild.
   `process-wrap`,
   `command-group`,
   and `processkit`.
-  The new candidates in section `New discovery candidates and screening ledger` that passed screening are serious alternatives pending targeted source evidence;
+  The new candidates listed under `Serious alternatives after category screening`
+  remain serious alternatives pending targeted source evidence;
   they are not finalists until that evidence confirms their hard gates.
+  The new candidates listed under `Category mismatches exited after category screening` exit on category mismatch.
   `kill_tree` exits on H1 and H2.
   `pueue` exits on category mismatch.
   No candidate is hard-gate confirmed by runtime evidence,
