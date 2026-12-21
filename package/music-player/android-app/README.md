@@ -43,6 +43,22 @@ then places both shared libraries under `app/src/main/jniLibs` for Gradle packag
 [`app/build.gradle.kts`](app/build.gradle.kts) defines the single Android application module and its debug and
 release variants.
 
+## Shared Search and folder order
+
+`SearchService.kt` sends display paths to [the shared index](../search-core/README.md)
+and keeps track URIs in a snapshot tagged with the library number.
+Search reads the published index while a scan appends tracks.
+Replacing the library requires a newer number,
+so a delayed writer cannot roll the index back to a discarded URI table.
+The folder picker requests the same ICU4X sort keys in one batch per group.
+Ties keep the rail's first-seen order and the folder index's code point order.
+
+`:app:generateUniffiKotlin` generates Kotlin from Rust.
+The [loader setting](../search-core/uniffi.toml) selects the application loader for every build.
+[The R8 rules](app/proguard-rules.pro) keep the generated runtime and search bindings in release APKs.
+For the host tests run `./gradlew :app:testDebugUnitTest --no-daemon --console=plain` from this package.
+The Pants `test.unit` task covers the TypeScript runner.
+
 ## Prepare the Android toolchain
 
 Run commands from the repository root.

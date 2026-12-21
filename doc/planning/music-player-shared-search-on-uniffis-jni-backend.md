@@ -1,10 +1,10 @@
 # Shared Search on UniFFI's JNI backend plan
 
-Status:
-proposal,
-unapproved and non-final.
-Steps 1 to 4 are on `main`;
-no other step is implemented.
+The desktop and Android now share Search.
+Steps 1 to 7 and the folder ordering follow-up are implemented.
+The physical Pixel 6 check in step 8 is open.
+The verification record in step 9 covers the merged code,
+the emulator and the scope of the remaining checks.
 This document records the order of work and the owner decisions of
 [owner answers of 2026-12-20](../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md),
 the state in [the shared Search handover](../handover/music-player-shared-search-on-uniffis-jni-backend.md),
@@ -12,7 +12,7 @@ and the measurements in
 [prototype results of 2026-12-20](music-player-shared-search-on-uniffis-jni-backend/prototype-results-of-2026-12-20.md).
 Paths are repository-relative.
 The design is `package/music-player/PROPOSAL.shared-core.md`,
-which a later round revises for this plan.
+which covers this implementation and the proposed engine work.
 
 ## What the project decided
 
@@ -24,31 +24,22 @@ which a later round revises for this plan.
   ([how far the work goes](../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#how-far-the-work-goes)).
   The owner also answered that the peak-cache work is already merged to `main`
   ([where the peak-cache work stands](../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#where-the-peak-cache-work-stands)).
-- The generated Kotlin is never rewritten.
-  If a Robolectric run confirms that the generated library load breaks the tests,
-  library loading is fixed in the project's fork of UniFFI:
-  one commit adds a `uniffi.toml` setting that names the loader function,
-  also offered upstream,
-  and the catalog's three UniFFI entries become `git` plus `rev` pins until a release has it.
-  The plan's Gradle step that rewrites the generated line is not built
-  ([how the generated Kotlin loads the native library](../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#how-the-generated-kotlin-loads-the-native-library)).
-  Before a fork fix,
-  read the loader template and the issues at `mozilla/uniffi-rs`;
-  a hook that exists there makes the fork a plain `rev` pin.
-- Step 7 waits for the owner's chosen collator research and for the owner's decision on it
-  ([the order of tied Search results on Android](../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#the-order-of-tied-search-results-on-android)).
+- Generated Kotlin stays unchanged.
+  [The fork and ordering decisions][order] select `Aquaticat/uniffi-rs`,
+  shared matching tables and ICU4X root order for Search and the folder picker.
+  [The loader record][loader] includes the reproduction and proposed upstream text.
 - The `#[allow(unsafe_op_in_unsafe_fn, clippy::all, clippy::pedantic, clippy::restriction, clippy::nursery)]`
   on the generated scaffolding module is approved.
   The allow covers one module that holds only `include!`d generated code,
   with its reason and a note beside it
   ([the lint allow on the generated scaffolding](../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#the-lint-allow-on-the-generated-scaffolding)).
 
-## What is proposed, not decided
+## Implementation choices
 
 - **Threads stay in each app.**
   The proposal is that the index and the matching move into `package/music-player/search-core`,
   while the desktop keeps `search_service.rs` and its workers,
-  Android keeps `SearchService.kt` and its worker and warm-up threads,
+  Android keeps `SearchService.kt` and its query worker,
   and both call the shared index.
   The prototype found no reason to share the threads too;
   its measurements cover the index through the boundary,
@@ -66,32 +57,21 @@ which a later round revises for this plan.
   at the cost of a hand-written decoder
   ([Search](music-player-shared-search-on-uniffis-jni-backend/prototype-results-of-2026-12-20.md#search-500-rows-one-million-tracks)).
   Keep the typed records unless the device timing in step 8 says otherwise.
-- **Triple buckets:**
-  the proposal is to drop them:
-  they cost 40% more append time and 24 MB at a million tracks,
-  and gave little search gain on the scale-test library
-  ([Triple buckets](music-player-shared-search-on-uniffis-jni-backend/prototype-results-of-2026-12-20.md#triple-buckets)).
-  This is not decided:
-  a measurement on the owner's real library comes first,
-  as the owner answers leave open.
+- The [shape decision][shape-answers] drops triple buckets after measurements on the real library.
 - **Vendoring:**
   the proposal is none.
   The JNI runtime uses `jni-sys` `0.4.1`,
   the same version `jni` `0.22.5` already pulls in,
   and the vendored `jni` copy is gone since `ab3a93b3`.
 
-## What these answers leave open
+## What remains open
 
-- Whether Android may match with Rust's Unicode tables instead of its ICU.
-- Which GitHub account holds the fork of `mozilla/uniffi-rs`.
-- The text of any pull request to `mozilla/uniffi-rs`,
-  which the owner sees before it is opened.
-- Step 7 also waits for the collator research result and the owner's decision on tied order.
-- Step 8 waits for the Pixel 6:
-  `adb devices` listed no device on 2026-12-20.
+The owner reviews the proposed upstream text before any filing.
+The [handover](../handover/music-player-shared-search-on-uniffis-jni-backend.md) tracks the physical device check.
 
-Each question is asked when the step it decides is next,
-and until then is kept in [`questions-for-the-owner.md`](../handover/questions-for-the-owner.md).
+[loader]: ../troubleshooting/uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook.md
+[order]: ../decision/owner-answers-of-2026-12-20-the-order-of-names-the-rail-matching-text-and-the-uniffi-fork.md
+[parts]: ../decision/owner-answers-of-2026-12-20-the-shared-search-indexs-one-character-answers-and-merging.md
 
 ## Order, and the cache work
 
@@ -210,7 +190,7 @@ Check step 1 is done:
 - `pants --no-pantsd export-codegen //package/music-player/search-core:test` passes;
   its nextest run covers the moved tests including parity against the replaced matcher.
 - `pants --no-pantsd export-codegen //package/music-player/search-core:lint.clippy` passes.
-- `pants --no-pantsd export-codegen //package/music-player/desktop-app:test` passes.
+- `pants --no-pantsd run //package/music-player/desktop-app:test` passes.
   Its forced-container task `:test.container` builds in a container that mounts sibling crates,
   so it is the check that `../search-core` is found;
   a local `cargo test` proves nothing about that.
@@ -237,10 +217,9 @@ whose list is published atomically and read as a snapshot by a search
 The shape is built in `search-core` first,
 the desktop's service moves onto it in a round of its own,
 and only then does this step bind Android to it.
-The rule for merging parts,
-how one-character answers are held without the cache's mutex,
-the path swap across parts and what makes the writer one writer are not decided;
-each is shown to the owner with how it works before it is built.
+Each snapshot holds its one-character answers.
+The [merging decision][parts] combines trailing small parts.
+The crate merges them once they reach 10,000 names.
 
 [shape-answers]: ../decision/owner-answers-of-2026-12-20-the-shared-search-indexs-shape-the-desktop-and-triple-buckets.md
 
@@ -266,8 +245,7 @@ Exported surface:
   Kotlin sealed class:
   the five states;
   `Results` holds up to 500 `SearchRow`s.
-- `warm_characters() -> Vec<String>` and `warm(character) -> bool`:
-  for the warm-up thread.
+- `folder_order_keys(names)` returns the ICU4X sort keys for a group in input order.
 - `clear(generation)`,
   `generation()`,
   `track_count()`,
@@ -300,24 +278,15 @@ Create `package/music-player/search-core/uniffi.toml`:
 package_name = "dev.monochromatic.musicplayer.search"
 android = true
 java_8_compatible = true
+loader_function = "dev.monochromatic.musicplayer.loadPlayerLibrary"
 ```
 
 `java_8_compatible` is required at minSdk 26.
 Without it the generated code uses `java.lang.ref.Cleaner` (API 33).
 It also uses `Reference.reachabilityFence` (API 28).
 
-Catalog changes:
-
-- Add `uniffi = "=0.33.0"` to `[catalogs.pinned]` in `rust-catalog.toml`.
-- Select that catalog in `search-core` with `[package.metadata.rust-catalog.catalogs]`
-  and use `uniffi = { workspace = true, default-features = false, optional = true }`;
-  the JNI backend generates the scaffolding itself,
-  so the macro scaffolding is off.
-- The two `uniffi-bindgen-kotlin-jni` crates that step 3 adds each have one release,
-  published by token by the account that publishes `uniffi`.
-  Whether the catalog's `no-downgrade` trust policy passes them is not known;
-  the catalog sync at step 2 answers it,
-  and a refusal needs the owner's `trustPolicyExclude` approval before their entries are added.
+The catalog pins the runtime and generators to the same fork revision.
+The trust check accepted the dependencies without an exclusion.
 
 Record the UniFFI findings from this surface work in their own files under `doc/troubleshooting/`:
 
@@ -336,22 +305,13 @@ Check step 2 is done:
   its nextest run uses `--all-features`,
   so it runs the ported `ffi.rs` tests under the `uniffi` feature.
 - `pants --no-pantsd export-codegen //package/music-player/search-core:lint.clippy` passes with all features.
-- `pants --no-pantsd export-codegen //package/music-player/desktop-app:test` passes without the `uniffi` feature.
+- `pants --no-pantsd run //package/music-player/desktop-app:test` passes without the `uniffi` feature.
 - `pants --no-pantsd export-codegen //:check.files` passes after the catalog change.
 
-As built on 2026-12-20 (`src/ffi.rs` in the crate),
-the surface differs from this list in three places:
-
-- `warm_characters` and `warm` are left out.
-  The parts hold no one-character answers and have nothing to warm,
-  and how those answers are held is not chosen.
-- `replace_library` and `clear` return a boolean,
-  false when another writer published first.
-- `append` reads the track count it expects from the snapshot it read the generation from,
-  and tries again when another caller appended in between,
-  so false still means a stale generation only.
-
-The catalog's trust policy admitted `uniffi` 0.33.0 with no exclusion.
+Android's `replaceLibrary` also refuses an equal or older library number.
+It compares that number against the very snapshot used in the final atomic swap.
+The general Rust index accepts unordered identifiers.
+`append` retries a changed track count while the generation is current.
 
 ## 3. The Kotlin generator binary
 
@@ -472,18 +432,8 @@ cargo run --locked --release --manifest-path ../uniffi-bindgen/Cargo.toml -- \
 - The generated Kotlin is never rewritten.
   Do not add the outside plan's step that replaces `System.loadLibrary("musicplayer_native")`
   with a call to `loadPlayerLibrary()`.
-- Run the Robolectric tests against the unmodified generated Kotlin first,
-  to confirm or refute the break.
-  If the break is confirmed,
-  fix library loading in the project's fork of UniFFI as decided in
-  [how the generated Kotlin loads the native library](../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#how-the-generated-kotlin-loads-the-native-library):
-  read the loader template and the issues at `mozilla/uniffi-rs` first,
-  because a hook that already exists there makes the fork a plain `rev` pin;
-  otherwise one commit on a fork under the owner's account adds a `uniffi.toml` setting that names the loader function,
-  also offered upstream,
-  and the catalog's three UniFFI entries become `git` plus `rev` pins until a release has it.
-  Which GitHub account holds the fork and the pull request text are owner questions recorded in
-  [what these answers leave open](../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#what-these-answers-leave-open).
+- The [Robolectric test][loader] reproduced the extra by-name load.
+  The fork now selects the app's loader in `uniffi.toml`.
 - The generated code must never be older than the library:
   UniFFI's checksum check is off for source-parsed bindings,
   so a stale binding fails at run time,
@@ -497,144 +447,43 @@ Check step 5 is done:
 
 - `pants --no-pantsd export-codegen //package/music-player/android-app:build`
   compiles the generated Kotlin and assembles the debug APK.
-- `pants --no-pantsd export-codegen //package/music-player/android-app:test.unit`
-  runs the Robolectric tests on the host library and records whether the unmodified generated Kotlin loads.
-  `pants --no-pantsd export-codegen //package/music-player/android-app:test.heading`
-  is the wiring subset that builds the host library.
-- If the break is confirmed,
-  the fork fix is in place and the same tests pass with the generated Kotlin still unmodified.
+- Run `./gradlew :app:testDebugUnitTest --no-daemon --console=plain` from `package/music-player/android-app`.
+  `SharedSearchBindingsHostTest` constructs the generated index and searches the host library.
+  The Pants `test.unit` task only checks the TypeScript runner.
 - The bindings generated with the app's settings compile and run on the host JVM.
   They use no `java.lang.ref.Cleaner` and no `reachabilityFence`
   ([prototype results, Correctness](music-player-shared-search-on-uniffis-jni-backend/prototype-results-of-2026-12-20.md#correctness)).
 
 ## 6. R8 keep rules
 
-Append these rules to `package/music-player/android-app/app/proguard-rules.pro`.
-They were tested with ProGuard 7.10.0 as a stand-in for R8,
-because R8 could not be downloaded in the prototype's sandbox
-([prototype results, Release builds](music-player-shared-search-on-uniffis-jni-backend/prototype-results-of-2026-12-20.md#release-builds-shrinking)):
-
-```proguard
-# package/music-player/android-app/app/proguard-rules.pro
-# UniFFI JNI backend: the JVM binds `external fun`s by their mangled names,
-# and the Rust scaffolding calls the generated lift functions by class, name and descriptor.
--keepclasseswithmembernames,includedescriptorclasses class uniffi.**, dev.monochromatic.musicplayer.search.** { native <methods>; }
--keep class uniffi.UniffiKt { public static *; }
--keep class dev.monochromatic.musicplayer.search.uniffi.UniffiKt { public static *; }
--keepnames class dev.monochromatic.musicplayer.search.** { *; }
--keepnames class uniffi.** { *; }
-```
-
-Without them the release build fails on the first Search call;
-a debug build does not show it.
-The prototype measured:
-
-- App entry point only:
-  `UnsatisfiedLinkError` at the first UniFFI call.
-- Plus `native` methods kept:
-  Rust panics on the first search with `Class not found: dev/monochromatic/musicplayer/search/uniffi/UniffiKt`.
-- Plus these rules:
-  runs,
-  and answers match hand JNI.
-
-Record the missing shrinker rules gap in its own file under `doc/troubleshooting/`.
-
-Check step 6 is done:
-
-- `pants --no-pantsd export-codegen //package/music-player/android-app:build.release` builds the minified release APK.
-- The release build's first Search call works on the device in step 8.
+The [production rules](../../package/music-player/android-app/app/proguard-rules.pro)
+keep native methods and generated classes,
+including the Kotlin lift functions Rust looks up by name.
+The [release comparison](../troubleshooting/uniffi-jni-bindings-ship-no-r8-keep-rules.md)
+found that preserving names alone still allowed R8 to remove unused entry points.
+The minified app must answer a query after installation.
 
 ## 7. Kotlin: Android switches to the shared index
 
-Step 7 waits for two owner decisions before it is built:
+[The Android service](../../package/music-player/android-app/README.md#shared-search-and-folder-order)
+uses `SharedSearchIndex`.
+The Kotlin matcher,
+index,
+ASCII shortcut and warming loop are gone.
+The service keeps its query worker,
+refresh queue and URI table.
+A stale append or path replacement fails.
+Changed titles require rebuilding the library.
+A competing library replacement retries with a fresh generation.
+`SearchPageModel.kt` uses the generated `searchTerms`.
+The crate reports highlights in UTF-16 units.
 
-- the owner's decision on the order of tied Search results,
-  from the collator research the owner chose;
-- whether Android may match with Rust's Unicode tables instead of its ICU.
-
-Triple buckets are decided:
-the shared index keeps none,
-and Android's go with its Kotlin index in this step
-([the answers on the shape][shape-answers]).
-
-Changes:
-
-- `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/core/SearchService.kt`
-  keeps its threads,
-  sequence numbers,
-  `SearchAnswer` delivery and timing log.
-  Its `SearchIndex` becomes `SharedSearchIndex`:
-  `append` maps to `append`,
-  `replaceLibrary` to `replace_library`,
-  `replacePaths` to `replace_paths`,
-  and the warm-up loop to `warmCharacters` and `warm`.
-  Kotlin's read-write lock around the index goes,
-  and with it `readIndex` and `pushUnderWriteLock`;
-  what orders the calls instead is the surface design of step 2;
-  the slow-push log times the call.
-  `replacePaths` keeps the service's own rule,
-  which the index's two swap steps do not carry:
-  a stale generation answers false,
-  and a changed title rebuilds the library through `replaceLibrary`.
-- The service keeps its own list of track URIs,
-  because the shared index holds display paths only,
-  and converts each generated `SearchAnswer` into today's `core.SearchState`,
-  filling `trackUri` by `indexInLibrary`.
-  `SearchPageModel.kt`,
-  `SearchPage.kt` and `PlayerHost.kt` then need no change.
-  Import the generated answer under an alias:
-  `core.SearchAnswer` is already a name in `SearchService.kt`.
-- Delete `core/SearchIndex.kt`,
-  `SearchIndexBatch.kt`,
-  `SearchIndexLists.kt`,
-  `SearchIndexQuery.kt`,
-  `SearchIndexRank.kt`,
-  `SearchIndexText.kt`,
-  `SearchIndexTop.kt` and `SearchMatcher.kt`
-  (2,229 lines).
-  Move the `SearchHighlight` data class into `SearchResults.kt` first,
-  and replace `searchTerms` in `SearchPageModel.kt` with the exported `searchTerms`.
-  `AsciiCollation.kt` (178 lines) goes too:
-  only `SearchIndexRank.kt` and one log line in `SearchService.kt` use it.
-- Tests:
-  the index and matcher tests (`SearchMatcherTest`,
-  `SearchIndexParityTest`,
-  `SearchIndexPublicSurfaceTest`,
-  `SearchIndexTopTest`,
-  `ScaleSearchTest`,
-  `SearchFuzz`,
-  `ReferenceSearch`,
-  and `AsciiCollationTest` with its file) cover code that is deleted,
-  whose replacement is tested in Rust;
-  drop them or port any case the Rust tests lack.
-  `SearchServiceTest` and the wiring tests stay and run through the generated bindings on the host library.
-
-Behavior notes,
-which remain proposed or open until the decisions above:
-
-- The outside plan's note that ties take the desktop's collation key is not decided.
-  The current proposal adopts the desktop's key (lowercased,
-  NFD,
-  marks dropped,
-  then code point) instead of Android's ICU collator
-  (`railCollator()` in `SearchIndexRank.kt`),
-  while the owner chose to research a shared collator first;
-  step 7 waits for that result and the owner's decision.
-- Matching with Rust's `unicode-normalization` tables instead of Android's ICU is likewise open;
-  if adopted,
-  code points newer than one of the two tables can match differently.
-- UniFFI's open upstream issue 3116,
-  a callback from a thread Rust started crashing on Android,
-  does not affect Search because Kotlin calls Rust and Rust returns on the same thread;
-  it is recorded with its own file under `doc/troubleshooting/` for the later engine stages.
-
-Check step 7 is done:
-
-- `pants --no-pantsd export-codegen //package/music-player/android-app:test.unit` passes;
-  `SearchServiceTest` and the wiring tests run through the generated bindings on the host library.
-- `pants --no-pantsd export-codegen //package/music-player/android-app:test.heading` passes.
-- `pants --no-pantsd export-codegen //package/music-player/android-app:lint` passes.
-- `pants --no-pantsd export-codegen //package/music-player/android-app:lint.clippy` passes.
+`FolderRail.kt` and `FolderIndex.kt` use the shared sort keys.
+A tie preserves the rail's first-seen order and breaks by code point for a folder or subfolder.
+Root-level labels still follow Android's picker rule,
+so `Émilie` remains under `E`.
+The [matching study](music-player-shared-search-matching-text-on-android-and-in-the-crate-what-differs.md)
+covers the changes from using the crate's Unicode tables.
 
 ## 8. Verify on the device
 
@@ -660,27 +509,48 @@ no device):
 Step 8 waits for the Pixel 6,
 whose `adb devices` listing was empty on 2026-12-20.
 
-## 9. Docs
+## 9. Documentation and verification on 2026-12-20T19:18:06-05:00
 
-- The results live first in
-  [prototype results of 2026-12-20](music-player-shared-search-on-uniffis-jni-backend/prototype-results-of-2026-12-20.md),
-  so `package/music-player/PROPOSAL.shared-core.md` cites them there rather than the outside bundle.
-- A later round revises `package/music-player/PROPOSAL.shared-core.md`.
-  Its persistence decision still names Turso,
-  which `main` replaced with `rusqlite` on 2026-12-19,
-  and it dates UniFFI 0.33.0 to 2026-11-20 where crates.io shows 2026-11-25.
-- Record the binding decision in `doc/decision/music-player-android-port.md`.
-  The outside plan said that file needed no change;
-  the repository handover says the decision goes there.
-  Keep `doc/handover/music-player-android-port.md` to what holds;
-  the outside plan's handover change kept a superseded entry in the handover.
-- Each UniFFI bug,
-  gap and known upstream item recorded during the work gets its own file under `doc/troubleshooting/`.
-  The findings at step 2,
-  step 4,
-  step 5 and step 6 each name their file there.
+The [Android binding decision](../decision/music-player-android-port.md#the-kotlin-to-rust-binding-is-uniffis-jni-backend)
+and [shared-core proposal](../../package/music-player/PROPOSAL.shared-core.md) describe the JNI boundary.
+Claude's implementation rounds supplied the generator,
+root order,
+R8 rules and Android service.
+Codex integrated them,
+added picker keys and the delayed replacement regression test,
+and checked the result.
+No owner acceptance of the implementation is recorded.
 
-Check step 9 is done:
+- `search-core:test` passed 195 tests with 6 skipped.
+  A delayed replacement first failed at `the delayed writer must retry`.
+  Enforcing increasing numbers for all Rust callers failed
+  `concurrent_searches_see_only_snapshots_whose_answers_match_their_parts`.
+  Restricting that condition to the Android surface passed both cases.
+  The crate's `lint.clippy` passed.
+- The desktop run passed 1,680 tests with 2 skipped and `truepeak-core:test` passed 113.
+  Android's `testDebugUnitTest` passed 1,559 with the opt-in measurement skipped.
+  After the generation fix the affected host suites passed all 98 tests,
+  including `concurrentLibraryReplacementsRetryAndKeepTheNewestUris`,
+  `primaryTiesKeepTheFirstSeenCellFirst` and `punctuationSortsBeforeLettersAtBothFolderLevels`.
+- `android-app:build.release` produced both APKs.
+  `zipalign -c -P 16 -v 4` passed on each.
+  `readelf --wide --program-headers` showed `0x4000` alignment for every load segment of both packaged libraries.
+- On a private Fold emulator with 16,384-byte pages,
+  the minified x86_64 build indexed 12 invented WAV files.
+  The picker put `a~/Studio` before `aA/Concert`.
+  In light mode `k` returned Kaolin Lantern and both Kestrel tracks.
+  In both modes `kestrel` returned Sunlit Kestrel and Northern Kestrel.
+  In dark mode `emilie` found Émilie.
+  Logcat reported `known=12`.
+  This checks loading and results.
+  The Pixel 6 timing comparison remains open.
 
-- Both planning files render and their relative links resolve.
-- `pants --no-pantsd export-codegen //:check.files` passes.
+### Measurement limits
+
+The [host runs](music-player-shared-search-on-uniffis-jni-backend/android-search-host.txt)
+compare JIT-compiled Kotlin with unoptimized Rust on 100,000 generated tracks.
+Load time divided by the control was 5.64 to 7.36 for Kotlin and 95.16 to 103.70 for debug Rust.
+These separate builds do not establish a release performance change on Android.
+For the [paired native measurements](music-player-shared-search-on-uniffis-jni-backend/icu4x-root-order.txt),
+the median ratio for loading a million tracks with ICU4X versus the old order was 1.4782
+(range 1.3444 to 1.5963).

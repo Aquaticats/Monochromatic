@@ -9,7 +9,7 @@
 //! track count and memory methods,
 //! the UTF-16 highlight conversion,
 //! the five answer states,
-//! the free `search_terms` function,
+//! the free `search_terms` and `folder_order_keys` functions,
 //! and that two callers racing on the expected track count both publish through the retry.
 //! Why:
 //! the surface is the Kotlin-facing contract on top of the parts index,
@@ -27,6 +27,7 @@ use super::{
     SharedSearchIndex,
     Utf16Range,
     answer_of,
+    folder_order_keys,
     search_terms,
     utf16_ranges,
 };
@@ -223,6 +224,19 @@ fn clear_starts_a_new_library() {
 }
 
 #[test]
+fn a_delayed_replacement_cannot_roll_the_library_generation_back() {
+    // Android can allocate a generation before a second caller crosses JNI and publishes first.
+    let index: Arc<SharedSearchIndex> = index_with_one_track();
+    let delayed = index.generation() + 1;
+    let newer = delayed + 1;
+    assert!(index.replace_library(newer, vec!["New/song.flac".to_string()]), "the newer call wins");
+    assert!(!index.replace_library(delayed, Vec::new()), "the delayed writer must retry");
+    assert!(!index.replace_library(newer, Vec::new()), "live URI slots cannot be reused");
+    assert_eq!(index.generation(), newer, "the generation still matches the URI snapshot");
+    assert_eq!(index.track_count(), 1, "the winning library stays intact");
+}
+
+#[test]
 fn replace_library_swaps_in_a_new_generation() {
     let index: Arc<SharedSearchIndex> = index_with_one_track();
     let new_paths: Vec<String> = vec![
@@ -249,6 +263,15 @@ fn empty_index_reports_zero_tracks_and_empty_query_state() {
     assert_eq!(index.track_count(), 0, "a new index holds no tracks");
     assert!(matches!(index.search("generated".to_string()), SearchAnswer::EmptyInventory), "an empty index reports an empty inventory");
     assert_eq!(index.heap_bytes(), 0, "an empty index counts no part or folder storage");
+}
+
+#[test]
+fn picker_keys_preserve_input_positions_and_primary_ties() {
+    let names = ["aA", "a~", "É", "e", "aA"];
+    let expected = names.map(crate::folder_rail::collation_key);
+    let keys = folder_order_keys(Vec::from(names.map(String::from)));
+    assert_eq!(keys, expected, "every position gets its own shared key");
+    assert!(folder_order_keys(Vec::new()).is_empty(), "empty groups have no keys");
 }
 
 #[test]

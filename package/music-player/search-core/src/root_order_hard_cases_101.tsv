@@ -1,0 +1,106 @@
+# Hard cases for the shared Search tie order measurement of 2026-12-20.
+# Three tab-separated columns: label, name, note.
+# The name is literal UTF-8 text between the first and second tab, including
+# any leading space; comments start with '#' in column one. Labels and names
+# are each unique. Notes describe the input and never change it.
+marks_precomposed_e_acute	É	precomposed U+00C9
+marks_lower_e_acute	é	precomposed U+00E9
+marks_decomposed_e_acute	é	e + U+0301 combining acute
+marks_precomposed_a_ring	Å	precomposed U+00C5
+marks_precomposed_n_tilde	ñ	precomposed U+00F1
+marks_decomposed_n_tilde	ñ	n + U+0303 combining tilde
+marks_precomposed_c_cedilla	Ç	precomposed U+00C7
+marks_precomposed_a_macron	Ā	precomposed U+0100
+marks_combining_order_acute_diaeresis	á̈	a + U+0301 + U+0308, non-canonical order
+marks_combining_order_diaeresis_acute	ä́	a + U+0308 + U+0301, canonical order
+marks_greek_alpha_tonos	ά	Greek small alpha with tonos U+03AC
+marks_greek_alpha	α	Greek small alpha U+03B1
+no_decomp_sharp_s	ß	U+00DF sharp s
+no_decomp_sharp_s_upper	ẞ	U+1E9E capital sharp s
+no_decomp_ae_lower	æ	U+00E6 ae ligature
+no_decomp_ae_upper	Æ	U+00C6 capital ae ligature
+no_decomp_o_slash_lower	ø	U+00F8 o with stroke
+no_decomp_o_slash_upper	Ø	U+00D8 capital o with stroke
+no_decomp_l_stroke_lower	ł	U+0142 l with stroke
+no_decomp_l_stroke_upper	Ł	U+0141 capital l with stroke
+no_decomp_oe_lower	œ	U+0153 oe ligature
+no_decomp_d_stroke_lower	đ	U+0111 d with stroke
+no_decomp_thorn_lower	þ	U+00FE thorn
+no_decomp_dotless_i	ı	U+0131 dotless i
+no_decomp_plain_ss	ss	ASCII ss for comparison with sharp s
+no_decomp_plain_ae	ae	ASCII ae for comparison with ae ligature
+no_decomp_plain_o	o	ASCII o for comparison with o with stroke
+no_decomp_plain_l	l	ASCII l for comparison with l with stroke
+case_ascii_lower	apple	all lower
+case_ascii_title	Apple	title case
+case_ascii_upper	APPLE	all upper
+case_single_lower	a	single lower a
+case_single_upper	A	single upper A
+case_accent_word_lower	éclair	accented lower-case word
+case_cyrillic_lower	а	Cyrillic small a U+0430
+case_cyrillic_upper	А	Cyrillic capital A U+0410
+kana_hiragana_a	あ	U+3042
+kana_katakana_a	ア	U+30A2
+kana_hiragana_ka	か	U+304B
+kana_katakana_ka	カ	U+30AB
+kana_hiragana_ga	が	U+304C
+kana_katakana_ga	ガ	U+30AC
+kana_halfwidth_a	ｱ	U+FF71 halfwidth katakana a
+kana_small_katakana_a	ァ	U+30A1 small katakana a
+kana_small_hiragana_a	ぁ	U+3041 small hiragana a
+kana_prolonged_sound	ー	U+30FC prolonged sound mark
+kana_hiragana_tsu	つ	U+3064
+kana_small_tsu	っ	U+3063 small tsu
+width_fullwidth_A	Ａ	U+FF21 fullwidth A
+width_fullwidth_ka_plus_na	カナ	fullwidth katakana ka then na
+width_halfwidth_ka	ｶ	U+FF76 halfwidth katakana ka
+width_fullwidth_digit_1	１	U+FF11 fullwidth digit 1
+width_fullwidth_exclamation	！	U+FF01 fullwidth exclamation
+width_ascii_exclamation	!	ASCII exclamation
+width_fullwidth_space_name	　Name	U+3000 ideographic space then Name
+han_night	夜	U+591C
+han_light	光	U+5149
+han_wind	風	U+98A8
+han_sea	海	U+6D77
+han_sky	空	U+7A7A
+han_moon	月	U+6708
+han_kanji	漢	U+6F22
+han_one	一	U+4E00
+cyrillic_ye	е	Cyrillic small ie U+0435
+cyrillic_yo	ё	Cyrillic small io U+0451
+cyrillic_Ye	Е	Cyrillic capital IE U+0415
+cyrillic_Yo	Ё	Cyrillic capital IO U+0401
+cyrillic_yo_word	ёж	io + zh
+cyrillic_ye_word	еж	ie + zh
+cyrillic_e_acute	э	Cyrillic small e U+044D
+hangul_ga	가	U+AC00 precomposed syllable
+hangul_gag	각	U+AC01
+hangul_na	나	U+B098
+hangul_da	다	U+B2E4
+hangul_decomposed_ga	가	U+1100 choseong kiyeok + U+1161 jungseong a
+hangul_decomposed_na	나	U+1102 + U+1161
+digit_1	1	ASCII digit one
+digit_01	01	zero then one
+digit_2	2	ASCII digit two
+digit_10	10	one then zero
+digit_001	001	zero zero one
+digit_arabic_1	١	U+0661 Arabic-Indic digit one
+punct_space_name	 Name	leading U+0020 before Name
+punct_two_spaces_name	  Name	leading two U+0020 before Name
+punct_plain_name	Name	no leading punctuation or space
+punct_bang_name	!Name	U+0021 then Name
+punct_hash_name	#Name	U+0023 then Name
+punct_dollar_name	$Name	U+0024 then Name
+punct_hyphen_name	-Name	U+002D then Name
+punct_dot_name	.Name	U+002E then Name
+punct_underscore_name	_Name	U+005F then Name
+punct_apostrophe_name	'Name	U+0027 then Name
+punct_quote_name	"Name	U+0022 then Name
+punct_paren_name	(Name)	parentheses around Name
+punct_bracket_name	[Name]	square brackets around Name
+punct_tilde_name	~Name	U+007E then Name
+punct_plus_name	+Name	U+002B then Name
+punct_at_name	@Name	U+0040 then Name
+punct_ampersand_name	&Name	U+0026 then Name
+mixed_accented_word	Ábc	A acute then bc
+mixed_plain_word	abc	plain abc

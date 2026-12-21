@@ -1,8 +1,9 @@
-// Randomized libraries and queries for the Search parity tests: small vocabularies so names collide and tie,
+// Randomized display paths for the library build tests: small vocabularies so names collide and tie,
 // plus accents, compatibility forms, combining marks, separators, dot segments, supplementary and lone surrogates.
+// This helper was kept when the Search fuzz parity test that shared it went with the Kotlin index.
 
-// What:     `package ...core` places the generators beside the tests that use them.
-// Why:      The tests reach the library types through the same package.
+// What:     `package dev.monochromatic.musicplayer.core` places the generator beside the test that uses it.
+// Why:      `LibraryBuildTest` reaches the generator through the same package.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -10,7 +11,13 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
-import dev.monochromatic.musicplayer.Track
+// What:     `import java.util.Random` brings in the seeded generator so every build test sees the same paths.
+// Why:      A fixed seed makes the awkward path cases reproducible across runs.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import seedrandom from "seedrandom";
+// ```
 import java.util.Random
 
 /** Word pieces that names are built from: plain letters, accents, compatibility forms, kana, Han and Cyrillic. */
@@ -21,7 +28,7 @@ private val WORDS: List<String> = listOf(
 )
 
 /** Separators and odd joiners between the words of a name. */
-private val JOINERS: List<String> = listOf(" ", " ", " ", "-", "_", ".", "(", "[", "  ", " ", "\t", "--", " - ")
+private val JOINERS: List<String> = listOf(" ", " ", " ", "-", "_", ".", "(", "[", "  ", " ", "\t", "--", " - ")
 
 /** Segments that make a path odd: dots, empties, the root-group lookalike and lone surrogates. */
 private val ODD_SEGMENTS: List<String> = listOf(".", "..", "", "Unfiled", "unfiled", "Unfiled ", "\uD800x", "\uDC00y")
@@ -50,8 +57,11 @@ private val UNFILED_PATHS: List<String> = listOf(
     "\u521d\u97f3.flac", "1 song.flac", "\u00d8.flac", "\u00df.flac", "E/x.flac", "Eno.flac",
 )
 
+/** One path in this many is drawn from the Unfiled lookalikes. */
+private const val UNFILED_ONE_IN: Int = 30
+
 /** Builds one random display path: zero to three folder segments, then a file name. */
-fun randomPath(random: Random): String {
+internal fun randomPath(random: Random): String {
     if (random.nextInt(UNFILED_ONE_IN) == 0) {
         return UNFILED_PATHS[random.nextInt(UNFILED_PATHS.size)]
     }
@@ -71,43 +81,3 @@ fun randomPath(random: Random): String {
     builder.append(lead).append(phrase(random)).append(EXTENSIONS[random.nextInt(EXTENSIONS.size)])
     return builder.toString()
 }
-
-/** Builds a random library of [size] tracks, with unique URIs and display paths that may repeat. */
-fun randomFuzzLibrary(random: Random, size: Int): List<Track> =
-    List(size) { position -> Track("uri-$position", randomPath(random)) }
-
-/** Builds one random query from the library: a word-start slice of a name, a few words, or hostile text. */
-fun randomQuery(random: Random, tracks: List<Track>): String {
-    /** The choice between the query shapes. */
-    val shape: Int = random.nextInt(10)
-    if (shape == 0) {
-        return WORDS[random.nextInt(WORDS.size)] + JOINERS[random.nextInt(JOINERS.size)] +
-            WORDS[random.nextInt(WORDS.size)]
-    }
-    if (shape == 1) {
-        return String(CharArray(1 + random.nextInt(3)) { HOSTILE_UNITS[random.nextInt(HOSTILE_UNITS.length)] })
-    }
-    /** A name to cut a slice from. */
-    val name: String = tracks[random.nextInt(tracks.size)].displayPath.substringAfterLast('/')
-    if (name.isEmpty()) {
-        return "a"
-    }
-    /** Where the slice starts: a word start most of the time. */
-    val start: Int = random.nextInt(name.length)
-    /** How many units the slice holds. */
-    val length: Int = 1 + random.nextInt(8)
-    /** The slice, cut at the end of the name. */
-    val slice: String = name.substring(start, minOf(name.length, start + length))
-    return when (random.nextInt(4)) {
-        0 -> slice.uppercase()
-        1 -> " $slice "
-        2 -> slice + " " + WORDS[random.nextInt(WORDS.size)]
-        else -> slice
-    }
-}
-
-/** One path in this many is drawn from the Unfiled lookalikes. */
-private const val UNFILED_ONE_IN: Int = 30
-
-/** Units that make hostile queries: separators, regex metacharacters, controls, surrogates and marks. */
-private const val HOSTILE_UNITS: String = " -_.([/\\*?+^$|{}\u0000́😀\uDC00 \t"

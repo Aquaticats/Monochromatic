@@ -3,15 +3,18 @@
 Status:
 unapproved and non-final.
 Written on 2026-12-20 by the round that recorded the shared Search prototype's UniFFI JNI findings;
+extended on 2026-12-20T17:48:46-05:00 by the Step 6 Android round;
 no reviewer has checked it and the owner has not accepted it.
 The prototype observation came from a prototype outside this repository on 2026-12-20,
 in a cloud sandbox with OpenJDK 21 on a host JVM and no Android device.
-This round read UniFFI's source at tag `v0.33.0` (commit `39baae76c21fc47603f890d702072254592f7dd8`)
+The prototype round read UniFFI's source at tag `v0.33.0` (commit `39baae76c21fc47603f890d702072254592f7dd8`)
 and at the head of `main` (commit `b413da26ec0966111c2634413b450719f5c2cf9b`).
-This round ran no reproduction.
+The prototype round ran no reproduction.
+The Step 6 Android round built the app's release APK twice with R8 9.5.29,
+without and with the keep rules,
+and read both dex files with `dexdump` from build-tools 37.0.0.
 Open:
-the prototype tested ProGuard 7.10.0 as a stand-in for R8;
-R8 itself and the app's release build were not tested.
+the first Search call on the device in step 8 has not been run.
 
 ## Symptom
 
@@ -76,8 +79,8 @@ A search of the UniFFI tree at `v0.33.0` and at `main` for `proguard`,
 In this repository,
 `package/music-player/android-app/app/build.gradle.kts:120-126` sets
 `isMinifyEnabled = true` and passes `proguard-rules.pro` to `proguardFiles`,
-and the current `package/music-player/android-app/app/proguard-rules.pro` holds rules for
-`NativeBridge` and `HeadingMetrics` only.
+and before the UniFFI rules `package/music-player/android-app/app/proguard-rules.pro` held rules for `NativeBridge`,
+`HeadingMetrics` and `PeakCacheFileOpener` only.
 
 ### Native methods are bound by the exact JVM class and method name
 
@@ -204,16 +207,58 @@ and the first search panicked at `caching.rs:343`.
   the first search panicked with `Class not found: dev/monochromatic/musicplayer/search/uniffi/UniffiKt`;
   with the keep rules in Verified workarounds it ran and answers matched hand JNI row for row.
   The prototype used ProGuard 7.10.0 because R8 could not be downloaded in its sandbox.
-- What this round confirmed:
+- What the prototype round confirmed:
   confirmed from UniFFI's source at tag `v0.33.0` and at `main`;
-  not reproduced this round.
+  not reproduced in the prototype round.
   No ProGuard,
   R8,
-  Gradle or APK run was made.
+  Gradle or APK run was made in the prototype round.
+- What the Step 6 Android round confirmed:
+  On 2026-12-20T17:48:46-05:00,
+  the command `pants --no-pantsd export-codegen //package/music-player/android-app:build.release`
+  built the minified release APK with R8 9.5.29 (Android Gradle plugin 9.5.3).
+  UniFFI was pinned to Aquaticat's fork of 0.33.0 at commit `5e58bb004d0b8bf822142bc5d42d85568d8e268d`.
+  The generated Kotlin under `package/music-player/android-app/app/build/generated/uniffi/kotlin`
+  declares packages `uniffi`,
+  `dev.monochromatic.musicplayer.search`,
+  and `dev.monochromatic.musicplayer.search.uniffi`,
+  with `Scaffolding` objects in `uniffi` and `dev.monochromatic.musicplayer.search.uniffi`,
+  and `UniffiKt` classes in `uniffi`,
+  `dev.monochromatic.musicplayer.search`,
+  and `dev.monochromatic.musicplayer.search.uniffi`.
+  Extracting `classes.dex` from `app-arm64-v8a-release.apk` and running `dexdump` from build-tools 37.0.0 showed:
+  without the UniFFI rules the dex held none of the generated classes or `native` methods;
+  with the rules in the Verified workarounds section,
+  the dex held all 34 generated classes and all 22 generated `native` methods,
+  with every `native` method name unchanged.
+  The rules as written in the plan used `-keepclasseswithmembernames` and `-keepnames`
+  and allowed R8 to shrink unused members:
+  in the same release build with no app callers,
+  they kept 29 generated classes and only 11 of the 22 `native` methods,
+  and removed `dev.monochromatic.musicplayer.search.UniffiKt` and the search `Scaffolding`
+  `native` methods other than `objectCloneHandle21` and `objectFree21`.
+  Changing those two keep options to `-keepclasseswithmembers` and `-keep`
+  kept every generated class and every `native` method in the dex.
+
+### Step 8 device check
+
+The step 8 device run must build and install the minified release APK from
+`pants --no-pantsd export-codegen //package/music-player/android-app:build.release`
+on the Pixel 6 after step 7 switches Android Search to the shared index.
+It must run a search that calls the generated `SharedSearchIndex` constructor,
+`append` and `search` (and `searchTerms` for an empty-query path),
+confirm the search returns the expected rows,
+and read logcat for the run to confirm there is no `UnsatisfiedLinkError` for a generated
+`native` method and no Rust panic reporting `Class not found: dev/monochromatic/musicplayer/search/uniffi/UniffiKt`.
+The same run must also record `SearchAnswer.elapsedMillis` on the real library and check the
+library's 16 KB page alignment,
+as the plan's step 8 requires.
 
 ### Working patterns
 
 - The keep rules in Verified workarounds let the prototype's ProGuard-minified build run.
+- The keep rules in Verified workarounds let the app's R8-minified release build keep the
+  generated classes and `native` methods with their names unchanged before app code calls them.
 - Keeping the configured package's generated names through `proguard-rules.pro` is the
   project's settled answer for this repository.
 
@@ -231,29 +276,51 @@ and the first search panicked at `caching.rs:343`.
 
 The project's settled answer is that these rules go in the app's
 `package/music-player/android-app/app/proguard-rules.pro`.
-The prototype used this rule set on 2026-12-20 with ProGuard 7.10.0 standing in for R8
-and not with R8:
+The Step 6 Android round added them there on 2026-12-20,
+adjusted to the generated packages on `main`
+(no package rename was needed) and verified with R8 9.5.29 in the app's release build:
 
 ```text
 # UniFFI JNI backend: the JVM binds `external fun`s by their mangled names,
 # and the Rust scaffolding calls the generated lift functions by class, name and descriptor.
--keepclasseswithmembernames,includedescriptorclasses class uniffi.**, dev.monochromatic.musicplayer.search.** { native <methods>; }
+# Keep each generated `Scaffolding` object and its `native` methods, plus classes in
+# their descriptors, so R8 neither removes nor renames the `Java_...` bindings.
+-keepclasseswithmembers,includedescriptorclasses class uniffi.**, dev.monochromatic.musicplayer.search.** { native <methods>; }
+
+# Keep the shared `uniffi.UniffiKt` class and its public static functions, because Rust
+# resolves `uniffi/uniffiContinuationResume` by class, name and descriptor.
 -keep class uniffi.UniffiKt { public static *; }
+
+# Keep the search package's `UniffiKt` class and its public static lift functions, because Rust
+# resolves `dev/monochromatic/musicplayer/search/uniffi/UniffiKt.liftType20` and the other
+# generated lifts by class, name and descriptor.
 -keep class dev.monochromatic.musicplayer.search.uniffi.UniffiKt { public static *; }
--keepnames class dev.monochromatic.musicplayer.search.** { *; }
--keepnames class uniffi.** { *; }
+
+# Keep the generated search classes, members and names so the bindings survive shrinking even
+# before app code calls them, and Kotlin callers and JNI descriptors keep agreeing.
+-keep class dev.monochromatic.musicplayer.search.** { *; }
+
+# Keep the generated shared runtime classes, members and names that every UniFFI package uses,
+# including scaffolding initialization and handle cleanup.
+-keep class uniffi.** { *; }
 ```
 
-With these rules the prototype's `keep` arm finished the append and search and reported
-`UniFFI and hand answers match row for row (500 rows for "lind")`.
+The prototype's rule set on 2026-12-20 used ProGuard 7.10.0 standing in for R8 and not R8:
+it used `-keepclasseswithmembernames` and `-keepnames`,
+while the app now uses `-keepclasseswithmembers` and `-keep`.
+R8 9.5.29 with the `-names` options removed generated members that had no app caller,
+including `dev.monochromatic.musicplayer.search.UniffiKt` and the search `Scaffolding`
+`native` methods other than `objectCloneHandle21` and `objectFree21`.
+With the rules above,
+the prototype's `keep` arm finished the append and search and reported
+`UniFFI and hand answers match row for row (500 rows for "lind")`,
+and the app's release dex kept every generated class and every `native` method name unchanged.
 Tradeoff:
 the rules retain generated classes and members and their names from shrinking or renaming
-and prevent R8 from stripping them as unused,
+and keep them when no app code calls them yet,
 which grows the release build compared with an unrestricted shrink;
-the rules name `dev.monochromatic.musicplayer.search`,
+the rules name `dev.monochromatic.musicplayer.search` and `uniffi`,
 so a generated package rename needs the rules updated.
-R8 itself has not yet been tested;
-the prototype used ProGuard 7.10.0 as a stand-in.
 
 ### Wait for upstream to ship consumer rules
 
@@ -275,7 +342,8 @@ No upstream change is proposed.
   not an Android archive with consumer rules,
   and searches of the UniFFI tree at `v0.33.0` and `main` found no ProGuard or R8 rule file.
 - Testing only with the app's existing `proguard-rules.pro` entries:
-  those cover `NativeBridge` and `HeadingMetrics`,
+  those cover `NativeBridge`,
+  `HeadingMetrics` and `PeakCacheFileOpener`,
   not the generated UniFFI classes.
 
 ## Upstream filing decision
@@ -304,8 +372,8 @@ The `.out-of-scope/` directory has no entry for UniFFI or binding generators.
   No signal found in the source or tracker;
   no rule file is present at `main`.
 - Have we prototyped a minimal fix?
-  The workaround is in the consuming app's rule file and was tested by the prototype with ProGuard 7.10.0,
-  not with R8.
+  The workaround is in the consuming app's rule file and was tested by the prototype with ProGuard 7.10.0
+  and by the Step 6 Android round with R8 9.5.29 in the app's release build.
 
 No draft issue is prepared;
 nothing is fileable as-is.
