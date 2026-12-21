@@ -801,14 +801,29 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
     // `session` is the live fish with the hook loaded on a wide terminal.
     let mut session: ScreenSession = start_fish_with_hook(&scratch, 200);
     get_prompt_with_slow_segments(&mut session, &scratch);
+    // `prompt_row_before` is the current prompt row whose segment row must show the result.
+    let prompt_row_before: usize = fish_prompt_row(&session.snapshot());
     // `expected_stars` is one star for each character of the account.
     let expected_stars: String = "*".repeat(account.chars().count());
-    // `after_result` waits until the masked account and region reach the prompt.
+    // `after_result` waits until the masked account and region reach the current prompt's segment row.
     let after_result: ScreenSnapshot = session.wait_for_screen(
         "masked account and region on the prompt",
         WAIT_LIMIT,
         |screen| {
-            return screen.text().contains(&expected_stars) && screen.text().contains(region);
+            // `prompt_is_current` asks whether the current prompt stayed on the row it had before the result.
+            let prompt_is_current: bool = screen
+                .rows
+                .iter()
+                .rposition(|row| return row.contains(FISH_SHELL_INDICATOR) && row.contains('❯'))
+                == Some(prompt_row_before);
+            // `segment_row_matches` asks whether the row above this prompt holds the masked account and region.
+            let segment_row_matches: bool = screen
+                .rows
+                .get(prompt_row_before - 1)
+                .is_some_and(|row| {
+                    return row.contains(&expected_stars) && row.contains(region);
+                });
+            return prompt_is_current && segment_row_matches;
         },
     );
     // `shown` is the whole screen text, including configuration notices.

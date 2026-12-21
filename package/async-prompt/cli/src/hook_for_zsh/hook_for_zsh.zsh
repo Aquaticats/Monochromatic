@@ -5,6 +5,8 @@
 # The worker writes one result notification line to a pipe the shell watches
 # with `zle -F`; the handler runs `async-prompt render`, sets `PROMPT` from it
 # and calls `zle reset-prompt`.
+# After drawing a result the handler writes one newline through the liveness
+# pipe, which tells the worker the results folder was read before it ends.
 # `__async_prompt_liveness_fd` is the shell's open end of the current worker's
 # liveness pipe, or empty when no worker is held.
 # `__async_prompt_results_fd` is the shell's open end of the current worker's
@@ -90,12 +92,16 @@ __async_prompt_result_arrived() {
     return 0
   fi
   local rendered
-  if ! rendered=$(__async_prompt_render_rows); then
-    return 0
+  if rendered=$(__async_prompt_render_rows); then
+    PROMPT=$rendered
+    if zle; then
+      zle reset-prompt
+    fi
   fi
-  PROMPT=$rendered
-  if zle; then
-    zle reset-prompt
+  # Acknowledge this notification after `render` has read the results folder,
+  # so the worker keeps the folder until the result has been drawn.
+  if [[ -n ${__async_prompt_liveness_fd-} && -e /proc/$$/fd/$__async_prompt_liveness_fd ]]; then
+    printf '\n' >&"$__async_prompt_liveness_fd" 2>/dev/null
   fi
   return 0
 }

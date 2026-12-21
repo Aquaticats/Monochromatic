@@ -3,8 +3,9 @@
 //! starts every slow segment at once,
 //! writes each result as it arrives,
 //! ends the whole process group when the shell's liveness pipe closes or the
-//! hook writes a byte through it,
-//! and ends by itself when every segment has its result.
+//! hook writes a stop byte through it,
+//! and ends by itself when every segment has its result and a shell watching a
+//! result pipe has drawn each notified result.
 //! Why:
 //! The design keeps slow prompt work out of the shell's hot path,
 //! ends it with the prompt through a pipe rather than a stored process number,
@@ -447,6 +448,20 @@ use crate::running_a_prompt_worker::painting_the_reserved_rows::{
 const RESULT_NOTIFICATION_LINE: &[u8] = b"\n";
 
 /// What:
+/// The one byte zsh writes back through the liveness pipe after it has drawn a result.
+/// `u8` is one raw byte (siblings: `char`, which is a Unicode scalar value, and `usize`, a count).
+/// Why:
+/// The worker keeps the results folder until the shell finishes rendering each notified result,
+/// while another shell's stop byte (`b'.'`) or a closed pipe still ends the worker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RESULT_ACKNOWLEDGED_BYTE = 0x0a;
+/// ```
+#[cfg(unix)]
+const RESULT_ACKNOWLEDGED_BYTE: u8 = b'\n';
+
+/// What:
 /// Owns the fish liveness named-pipe path and removes it when the worker ends.
 /// Why:
 /// Fish writes one byte to that path to end the worker;
@@ -510,6 +525,7 @@ impl Drop for LivenessPathToRemove {
 /// ```ts
 /// type WorkerEvent =
 ///   | { kind: 'segment'; segmentName: string; text: string | undefined }
+///   | { kind: 'result-acknowledged' }
 ///   | { kind: 'pipe-closed' };
 /// ```
 enum WorkerEvent {
@@ -520,13 +536,17 @@ enum WorkerEvent {
         /// The rewritten, visible text to show, or `None` when the segment has no result.
         text: Option<String>,
     },
+    /// The shell finished drawing one result it was notified of.
+    #[cfg(unix)]
+    ResultAcknowledged,
     /// The shell's end of the liveness pipe closed.
     #[cfg(unix)]
     PipeClosed,
 }
 
 /// What:
-/// Runs one prompt's slow segments until every one has a result or the liveness pipe closes.
+/// Runs one prompt's slow segments until every one has a result and any
+/// shell watching a result pipe has drawn each notification, or the liveness pipe closes.
 /// `liveness_path` is the optional named-pipe path fish passed and the worker removes when it ends.
 /// `result_pipe_fd` is the optional descriptor of the pipe the shell watches for results.
 /// `shell_pid` is the optional fish shell process number the worker signals after each stored result.
@@ -858,30 +878,68 @@ pub fn run_the_worker(
             let read_result: std::io::Result<usize> = liveness_file.read(&mut buf);
             match read_result {
                 // What:
-                // `Ok(0)` is the end of the pipe; `Ok(_)` means bytes arrived.
+                // `Ok(0)` is the end of the pipe.
                 // Why:
-                // End of file ends the worker's group, as the design says;
-                // one byte sent by the hook ends it too, because a command
-                // substitution in `PS0` or `PS2` runs in a subshell that cannot
-                // close the shell's own descriptor.
+                // End of file ends the worker's group, as the design says,
+                // because the shell closed its end of the liveness pipe.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (read >= 0) break;
+                // if (read === 0) { sender.send({ kind: 'pipe-closed' }); return; }
                 // ```
-                Ok(_bytes) => {
-                    // What:
+                Ok(0) => {
                     // `liveness_sender.send(WorkerEvent::PipeClosed)` hands the closure event to the main loop.
-                    // `let _ = ...` discards a send failure because the main loop already ended.
+                    let _send_result = liveness_sender.send(WorkerEvent::PipeClosed);
+                    return;
+                }
+                // What:
+                // `Ok(bytes_read)` means some bytes arrived on the pipe;
+                // newlines acknowledge notifications and any other byte stops the worker.
+                // Why:
+                // zsh writes an acknowledge newline after drawing a result,
+                // while a bash hook's stop byte must still end the whole group at once.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const bytes = buf.slice(0, bytes_read);
+                // for (const byte of bytes) sender.send(byte === 0x0a ? { kind: 'result-acknowledged' } : { kind: 'pipe-closed' });
+                // ```
+                Ok(bytes_read) => {
+                    // What:
+                    // `saw_stop_byte` records whether any byte other than the acknowledgement arrived.
                     // Why:
-                    // The main loop then removes the folder and ends the whole group.
+                    // A stop byte still has to end the whole process group after any acknowledgements.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // sender.send({ kind: 'pipe-closed' });
+                    // let sawStopByte = false;
                     // ```
-                    let _send_result = liveness_sender.send(WorkerEvent::PipeClosed);
-                    return;
+                    let mut saw_stop_byte: bool = false;
+                    // What:
+                    // `buf.iter().take(bytes_read)` borrows the received bytes as an iterator ending after this read;
+                    // `received_byte_ref` borrows one byte and `*received_byte_ref` reads its value.
+                    // Why:
+                    // Walking each received byte lets a newline acknowledge a notification and any other byte stop the worker.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // for (const byte of buf.slice(0, bytesRead)) { ... }
+                    // ```
+                    for received_byte_ref in buf.iter().take(bytes_read) {
+                        // `*received_byte_ref` copies out the one byte behind the borrowed reference.
+                        let received_byte: u8 = *received_byte_ref;
+                        if received_byte == RESULT_ACKNOWLEDGED_BYTE {
+                            // `liveness_sender.send(WorkerEvent::ResultAcknowledged)` tells the main loop one result was drawn.
+                            let _send_result = liveness_sender.send(WorkerEvent::ResultAcknowledged);
+                        } else {
+                            saw_stop_byte = true;
+                        }
+                    }
+                    if saw_stop_byte {
+                        // `liveness_sender.send(WorkerEvent::PipeClosed)` hands the stop event to the main loop.
+                        let _send_result = liveness_sender.send(WorkerEvent::PipeClosed);
+                        return;
+                    }
                 }
                 // What:
                 // `Err(error) if error.kind() == std::io::ErrorKind::Interrupted` matches a signal-interrupted read.
@@ -959,6 +1017,18 @@ pub fn run_the_worker(
     // let remaining = 0;
     // ```
     let mut remaining: usize = 0;
+    // What:
+    // `pending_result_acknowledgements` counts zsh notifications the shell has not yet rendered.
+    // `usize` matches the other segment and notification counts here
+    // (its siblings `u32` and `i64` would need casts).
+    // Why:
+    // The worker keeps the results folder until the shell finishes reading each notified result.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let pendingResultAcknowledgements = 0;
+    // ```
+    let mut pending_result_acknowledgements: usize = 0;
     // What:
     // `configuration.segments.get("git-status")` borrows the optional settings for the built-in `git-status` segment.
     // Why:
@@ -1394,15 +1464,44 @@ pub fn run_the_worker(
             Err(_closed) => break,
         };
         // What:
-        // `match event` handles the two kinds: a segment result or the pipe's closure.
+        // `match event` handles the three kinds: a segment result,
+        // one result acknowledged by the shell, or the pipe's closure.
         // Why:
-        // A result is written and counted, while closure removes the folder and ends the group.
+        // A result is written and counted,
+        // an acknowledgement lets the worker end after the shell has drawn the last result,
+        // and closure removes the folder and ends the group.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // switch (event.kind) { ... }
         // ```
         match event {
+            #[cfg(unix)]
+            WorkerEvent::ResultAcknowledged => {
+                // What:
+                // `pending_result_acknowledgements.saturating_sub(1)` subtracts one and stops at zero.
+                // Why:
+                // One notification line was drawn by zsh, so the folder can be removed once all are.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // pendingResultAcknowledgements = Math.max(0, pendingResultAcknowledgements - 1);
+                // ```
+                pending_result_acknowledgements = pending_result_acknowledgements.saturating_sub(1);
+                // What:
+                // `if remaining == 0 && pending_result_acknowledgements == 0` asks whether every segment
+                // finished and the shell drew every notified result.
+                // Why:
+                // Only then can the worker end by itself and remove the results folder safely.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (remaining === 0 && pendingResultAcknowledgements === 0) break;
+                // ```
+                if remaining == 0 && pending_result_acknowledgements == 0 {
+                    break;
+                }
+            }
             #[cfg(unix)]
             WorkerEvent::PipeClosed => {
                 // What:
@@ -1497,10 +1596,22 @@ pub fn run_the_worker(
                         // try { resultPipeFile?.write(RESULT_NOTIFICATION_LINE); } catch {}
                         // ```
                         if let Some(result_pipe) = result_pipe_file.as_mut() {
-                            // `write_all` writes the whole notification line, and `flush` pushes it into the pipe now.
-                            let _notified: std::io::Result<()> =
-                                result_pipe.write_all(RESULT_NOTIFICATION_LINE);
-                            let _flushed: std::io::Result<()> = result_pipe.flush();
+                            // What:
+                            // `write_all` writes the whole notification line and `flush` pushes it into the pipe now;
+                            // `.and_then(...)` runs the flush only after the write succeeds and `.is_ok()` asks whether both did.
+                            // Why:
+                            // Only a notification the shell can receive gets a pending acknowledgement to wait for.
+                            //
+                            // In TS you'd write (pseudocode):
+                            // ```ts
+                            // const notified = (() => { try { resultPipe.write(line); resultPipe.flush(); return true; } catch { return false; } })();
+                            // ```
+                            let notified: std::io::Result<()> = result_pipe
+                                .write_all(RESULT_NOTIFICATION_LINE)
+                                .and_then(|_written| return result_pipe.flush());
+                            if notified.is_ok() {
+                                pending_result_acknowledgements += 1;
+                            }
                         }
                         // What:
                         // `if let Some(pid) = shell_process` sends fish `SIGUSR1` while its liveness pipe has no stop pending.
@@ -1586,16 +1697,17 @@ pub fn run_the_worker(
                 // ```
                 remaining = remaining.saturating_sub(1);
                 // What:
-                // `if remaining == 0` tests whether every started segment reported.
+                // `remaining == 0 && pending_result_acknowledgements == 0` asks whether every started segment
+                // reported and no zsh result is still waiting to be drawn.
                 // `break` leaves the receive loop.
                 // Why:
-                // The worker ends by itself when every segment has its result.
+                // The worker ends by itself when every segment has its result and the shell drew it.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (remaining === 0) break;
+                // if (remaining === 0 && pendingResultAcknowledgements === 0) break;
                 // ```
-                if remaining == 0 {
+                if remaining == 0 && pending_result_acknowledgements == 0 {
                     break;
                 }
             }

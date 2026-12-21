@@ -307,6 +307,18 @@ use alacritty_terminal::term::{
     Term,
 };
 
+/// Import the cell flag set.
+/// What:
+/// `Flags` is the bit set on each terminal cell for attributes such as bold, dim and underline.
+/// Why:
+/// A test can tell a fresh result from a dimmed old value by reading the `DIM` flag on a row's cells.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No standard TS terminal emulator; cell attributes live on xterm.js cells.
+/// ```
+use alacritty_terminal::term::cell::Flags;
+
 /// Import the terminal size value used by the terminal's constructor.
 /// What:
 /// `TermSize` is a small dimensions record living in the crate's public test module.
@@ -501,8 +513,7 @@ const WAITING_COMMAND: &str = include_str!("command_that_waits_for_release.sh");
 static NEXT_FOLDER_NUMBER: AtomicU64 = AtomicU64::new(0);
 
 /// What:
-/// `ShellOnScreen` names the shell the screen tests run: bash, fish and PowerShell now,
-/// with zsh added later.
+/// `ShellOnScreen` names the shell the screen tests run: bash, zsh, fish or PowerShell.
 /// `enum` is a closed set of values (siblings: a string name, which accepts any word,
 /// or a trait object, which accepts any shell implementation).
 /// Why:
@@ -510,12 +521,14 @@ static NEXT_FOLDER_NUMBER: AtomicU64 = AtomicU64::new(0);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ShellOnScreen = 'bash' | 'fish' | 'pwsh';
+/// type ShellOnScreen = 'bash' | 'zsh' | 'fish' | 'pwsh';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ShellOnScreen {
     /// The bash shell.
     Bash,
+    /// The zsh shell.
+    Zsh,
     /// The fish shell.
     Fish,
     /// PowerShell on Linux.
@@ -537,6 +550,7 @@ impl ShellOnScreen {
         // `match` maps the enum variant to its fixed command-line word.
         return match self {
             ShellOnScreen::Bash => "bash",
+            ShellOnScreen::Zsh => "zsh",
             ShellOnScreen::Fish => "fish",
             ShellOnScreen::Pwsh => "pwsh",
         };
@@ -556,6 +570,7 @@ impl ShellOnScreen {
         // `match` picks the file extension each shell's dot-source accepts.
         return match self {
             ShellOnScreen::Bash => "bash",
+            ShellOnScreen::Zsh => "zsh",
             ShellOnScreen::Fish => "fish",
             ShellOnScreen::Pwsh => "ps1",
         };
@@ -577,6 +592,7 @@ impl ShellOnScreen {
         // `match` picks the program for each shell variant.
         return match self {
             ShellOnScreen::Bash => PathBuf::from("bash"),
+            ShellOnScreen::Zsh => PathBuf::from("zsh"),
             ShellOnScreen::Fish => PathBuf::from("fish"),
             ShellOnScreen::Pwsh => find_pwsh(),
         };
@@ -598,6 +614,8 @@ impl ShellOnScreen {
         // `match` picks the startup arguments for each shell variant.
         return match self {
             ShellOnScreen::Bash => &["--norc", "--noprofile", "-i"],
+            // `-d` skips global start files and `-i` starts an interactive zsh.
+            ShellOnScreen::Zsh => &["-d", "-i"],
             ShellOnScreen::Fish => &["--interactive"],
             ShellOnScreen::Pwsh => &["-NoLogo"],
         };
@@ -621,6 +639,8 @@ impl ShellOnScreen {
         return match self {
             // Bash sources a file with `.` and receives the quoted path as one word.
             ShellOnScreen::Bash => format!(". {}", quote_path(hook_file)),
+            // Zsh sources a file with `.` and receives the quoted path as one word too.
+            ShellOnScreen::Zsh => format!(". {}", quote_path(hook_file)),
             // Fish sources a file with `source` and receives the quoted path as one word.
             ShellOnScreen::Fish => format!("source {}", quote_path(hook_file)),
             // PowerShell sources a file with `.` and doubles any single quote in the path.
@@ -642,6 +662,52 @@ impl ShellOnScreen {
 pub fn quote_path(path: &Path) -> String {
     // `format!` puts single quotes around the borrowed path's displayed text.
     return format!("'{}'", path.display());
+}
+
+/// What:
+/// Finds an installed `before-enter` program for a test that loads its zsh hook beside ours.
+/// `Option<PathBuf>` is the program path or nothing when it is not installed.
+/// Why:
+/// The question screen test runs the real `before-enter` hook and its hold question beside ours.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function beforeEnterBinary(): string | undefined {
+///   for (const dir of process.env.PATH!.split(':')) {
+///     if (existsSync(join(dir, 'before-enter'))) return join(dir, 'before-enter');
+///   }
+///   return undefined;
+/// }
+/// ```
+pub fn before_enter_binary() -> Option<PathBuf> {
+    // `std::env::var_os("PATH")` reads the search path, or `None` when unset.
+    let path_value: OsString = std::env::var_os("PATH")?;
+    // `std::env::split_paths` visits each folder in the search path.
+    for directory in std::env::split_paths(&path_value) {
+        // `directory.join("before-enter")` is the candidate in that folder.
+        let candidate: PathBuf = directory.join("before-enter");
+        // `fs::metadata(&candidate)` asks whether a file exists there.
+        if let Ok(metadata) = fs::metadata(&candidate) {
+            // A regular file with an execute bit is the program we need.
+            if metadata.is_file() && (metadata.permissions().mode() & 0o111) != 0 {
+                return Some(candidate);
+            }
+        }
+    }
+    // The sibling package's release binary is tried when PATH has none.
+    let sibling: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("before-enter")
+        .join("cli")
+        .join("target")
+        .join("release")
+        .join("before-enter");
+    // `sibling.exists()` reports whether that built binary is present.
+    if sibling.exists() {
+        return Some(sibling);
+    }
+    return None;
 }
 
 /// What:
@@ -830,6 +896,12 @@ impl ScreenReadingScratch {
         // The runtime folder is private like `$XDG_RUNTIME_DIR`.
         fs::set_permissions(&runtime, fs::Permissions::from_mode(PRIVATE_FOLDER_MODE))
             .expect("keep fixture runtime folder private");
+        // The fixture zsh start file gives zsh the plain prompt and no history before the hook is sourced.
+        fs::write(
+            home.join(".zshrc"),
+            format!("PROMPT='{INITIAL_PROMPT}'\nunsetopt PROMPT_SUBST BANG_HIST\nHISTSIZE=0\nSAVEHIST=0\n"),
+        )
+        .expect("write fixture zshrc");
         // The fixture fish config gives fish the plain initial prompt and no greeting or autosuggestions.
         let fish_config_folder: PathBuf = config_home.join("fish");
         fs::create_dir_all(&fish_config_folder).expect("make screen reading fish config folder");
@@ -855,6 +927,10 @@ impl ScreenReadingScratch {
         environment.remove(&OsString::from("DBUS_SESSION_BUS_ADDRESS"));
         environment.remove(&OsString::from("PS0"));
         environment.remove(&OsString::from("PROMPT_COMMAND"));
+        // Inherited zsh startup and prompt variables must not change zsh's first prompt.
+        for zsh_variable in ["ZDOTDIR", "PROMPT", "PROMPT2", "RPROMPT"] {
+            environment.remove(&OsString::from(zsh_variable));
+        }
         // Inherited fish variables must not change fish's greeting, prompt or history.
         for fish_variable in [
             "fish_greeting",
@@ -873,6 +949,8 @@ impl ScreenReadingScratch {
             environment.remove(&OsString::from(cloud_variable));
         }
         environment.insert(OsString::from("HOME"), home.clone().into_os_string());
+        // Zsh reads its start file from this folder, so it finds the fixture `.zshrc`.
+        environment.insert(OsString::from("ZDOTDIR"), home.clone().into_os_string());
         environment.insert(
             OsString::from("XDG_RUNTIME_DIR"),
             runtime.clone().into_os_string(),
@@ -1048,6 +1126,46 @@ impl ScreenReadingScratch {
             .join("monochromatic-dev")
             .join("async-prompt");
         self.write_file(&folder.join("prompt.jsonc"), content);
+    }
+
+    /// What:
+    /// Installs `before-enter`, its rules and its generated zsh hook into this fixture.
+    /// `before_binary` and `rules` are borrowed; the returned value owns the hook file path.
+    /// Why:
+    /// The question screen test loads both hooks so a held line shows `before-enter`'s question.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function enableBeforeEnter(beforeBinary: string, rules: string): string
+    /// ```
+    pub fn enable_before_enter(
+        &self,
+        before_binary: &Path,
+        rules: &str,
+    ) -> PathBuf {
+        // A link in the fixture `bin` folder lets the hook find `before-enter` on `PATH`.
+        let link: PathBuf = self.bin.join("before-enter");
+        symlink(before_binary, &link).expect("link before-enter binary");
+        // The rule file goes where before-enter reads its configuration.
+        let rule_folder: PathBuf = self
+            .config_home
+            .join("monochromatic-dev")
+            .join("before-enter");
+        self.write_file(&rule_folder.join("rules.jsonc"), rules);
+        // The hook text comes from the installed program itself.
+        let output: Output = Command::new(before_binary)
+            .args(["init", "zsh"])
+            .output()
+            .expect("run before-enter init zsh");
+        assert!(
+            output.status.success(),
+            "before-enter init zsh failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        // The generated hook is written into the fixture for zsh to source.
+        let hook_path: PathBuf = self.root.join("before-enter-hook.zsh");
+        fs::write(&hook_path, &output.stdout).expect("write before-enter hook");
+        return hook_path;
     }
 
     /// What:
@@ -1586,6 +1704,37 @@ impl ScreenSession {
             cursor_row,
             cursor_column,
         };
+    }
+
+    /// What:
+    /// Says whether any cell in one screen row carries the terminal's dim attribute.
+    /// `row` is the zero-based screen row; `bool` is true when at least one cell is dim.
+    /// Why:
+    /// A slow segment's old value is drawn dimmed while a fresh result is not,
+    /// so tests can tell a fresh result from a fallback to the state file.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function rowIsDimmed(self: ScreenSession, row: number): boolean {
+    ///   const line = self.terminal.grid()[row];
+    ///   return line.some((cell) => cell.dim);
+    /// }
+    /// ```
+    pub fn row_is_dimmed(
+        &self,
+        row: usize,
+    ) -> bool {
+        // `self.terminal.grid()` borrows the terminal's cell grid.
+        let grid = self.terminal.grid();
+        for column in 0..self.columns {
+            // `Point::new` names one cell on the given row and column.
+            let point: Point = Point::new(Line(row as i32), Column(column));
+            // `grid[point]` borrows that cell; `flags.contains(Flags::DIM)` asks for its dim attribute.
+            if grid[point].flags.contains(Flags::DIM) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// What:

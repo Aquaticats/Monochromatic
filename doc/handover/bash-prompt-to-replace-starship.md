@@ -143,19 +143,24 @@ the Windows folders for configuration and state,
 the worker's job object on Windows
 (the crate builds for Windows; a guest test ended a child and a grandchild both ways),
 and the screen tests on `alacritty_terminal` for bash,
-fish and PowerShell on Linux,
-which found and fixed three hook defects:
+fish,
+PowerShell on Linux
+and zsh,
+which found and fixed four defects:
 bash and PowerShell told the worker one reserved row too many,
-and fish hid `start`'s notices.
+fish hid `start`'s notices,
+and the worker ended and dropped a fresh result while a `before-enter` question was open in zsh.
+The PowerShell hook now shows `start`'s notices too,
+and `release.wait` refuses a run that is not a release run.
 
-`0.1.0-alpha.3` is published (<https://github.com/Aquaticats/Monochromatic/actions/runs/50861031315>)
-and installed the way `before-enter` is:
+`0.1.0-alpha.4` is published and installed the way `before-enter` is:
 `cargo:monochromatic-async-prompt` in the machine-global `chromapm` plan,
-`~/.local/bin/async-prompt --version` prints `async-prompt 0.1.0-alpha.3`,
-and the hooks `init` prints for bash,
-zsh and fish parse.
-It carries the bash and fish fixes,
-not the PowerShell one.
+and `~/.local/bin/async-prompt --version` prints `async-prompt 0.1.0-alpha.4`;
+the hooks it prints for bash,
+zsh,
+fish and PowerShell parse.
+It carries every fix the screen tests found,
+and the PowerShell hook shows `start`'s notices.
 No `0.1.0-alpha.1` was built:
 the push that wired the release changed no version,
 so the publish run released nothing.
@@ -167,18 +172,11 @@ merges into async-prompt wait until a publish run has checked out its commit.
 Pi runs going,
 each a writer started 2026-12-21 with its run folder under `~/temp/agent/pi-runs/`:
 
-- `pi-async-prompt-screen-tests-in-zsh-2`:
-  its zsh screen tests found and fixed a worker that ended,
-  and dropped a fresh result,
-  while a `before-enter` question was open;
-  after the merge with `main` one zsh test passes alone and fails in the full suite,
-  and the run is finding why.
 - `pi-async-prompt-worker-starts-and-ends-on-windows-1`:
   the worker on Windows reports results on standard output and ends when its pipe closes.
-- `pi-async-prompt-powershell-hook-shows-starts-notices-1`:
-  the PowerShell hook shows `start`'s notices as bash does.
-- `pi-release-wait-refuses-a-run-of-another-workflow-1`:
-  `release.wait` refuses a run that is not a release run.
+- `pi-async-prompt-tests-ignore-an-installed-async-prompt-1`:
+  the tests' `PATH` holds no `async-prompt` but the one a fixture links,
+  since the installed copy made the "program missing" tests fail on this machine.
 
 ## Incomplete Git worktree
 
@@ -200,8 +198,8 @@ Keep system services running.
 
 - The owner adds the `init` line to their own shell start file,
   then checks it by hand in OdyTTY (piece 6).
-- When the zsh fix and the PowerShell notices land:
-  merge them and release the next alpha.
+- When the `PATH` fix lands:
+  merge it.
 - When the Windows worker lands:
   merge it,
   then the PowerShell hook on Windows (piece 4) and its screen tests in a Windows guest.
