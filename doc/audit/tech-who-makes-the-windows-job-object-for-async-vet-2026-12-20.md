@@ -9,6 +9,23 @@ Only the project declares work complete (rule `SGO`).
 
 ## Status and lifecycle phase
 
+The recommendation in section `Weighted scoring` is suspended as of 2026-12-21T03:50:00-05:00,
+pending the owner's preference:
+of the frozen weights,
+only C1 and C2 name a source (the owner's requirement);
+the skill gives every other criterion weight 1 and has each raised from 1 to 5.
+The coordinating session ran that matrix over the published ratings,
+which reproduce this report's totals.
+At weight 1 for C3 to C7 the baseline order is unchanged,
+with `win-custody` at 86.7,
+`windows-sys` and `windows` at 85.0;
+raising C5 alone to 3 or more puts `windows-sys` first,
+raising C6 alone to 3 or more puts `windows` first,
+and under the frozen weights lowering C3 alone to 1 puts `windows-sys` first.
+By the skill's section `Sensitivity`,
+the controlling preference goes to the owner;
+it was asked on 2026-12-21.
+
 - Status:
   report created 2026-12-20 with context,
   frozen criteria,
