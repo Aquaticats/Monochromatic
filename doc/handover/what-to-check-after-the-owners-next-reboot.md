@@ -26,55 +26,6 @@ finish what section "The coordinating session's open work" of
 [the coordinating handover](cli-git-rust-implementation.md) still lists,
 then start the held issues (task 1126).
 
-## Unit files changed by hand on 2026-12-19 from 20:12:05
-
-chromapm `0.3.0-alpha.10` makes no link for a tool it takes from the distribution
-and removes the links that exist,
-and installed user units named such a link.
-The coordinating session changed each installed file's `ExecStart` line by hand,
-without a manager reload,
-so the change takes effect at the boot.
-The originals,
-with the home folder written as `%h`:
-
-- `toolchain-daily-update.service`:
-  `ExecStart=%h/Monochromatic/.cache/chromapm-bin/node %h/Monochromatic/package/environment/launcher/src/bin/launcher.ts exec -- node %h/Monochromatic/package/monorepo-task/core-exec/src/daily-update.ts`,
-  now `/usr/bin/node` in place of the link.
-  Its installer,
-  `package/monorepo-task/core-exec/src/daily-update-timer-install-logic.ts`,
-  writes the `node` the installing `PATH` names,
-  which is now `/usr/bin/node`,
-  and it reloads the manager,
-  so it was not run.
-- `pi-plugins-refresh.service`:
-  `ExecStart=%h/Monochromatic/.cache/chromapm-bin/node %h/Monochromatic/package/pi-shared/subagent-driver/src/refresh-the-built-files-while-main-moves.ts --repository %h/Monochromatic`,
-  now `/usr/bin/node` in place of the link;
-  its installer (`package/pi-shared/subagent-driver/src/the-pi-plugins-rebuild-unit.ts`) picks `node` the same way.
-  Until the boot each move of `main` fails it with status 203,
-  and Pi's rebuild before load covers that.
-- `claude-cpu-watch.service`:
-  `ExecStart=%h/.local/share/monochromatic-dev/toolchain-global/exposure/node %h/.local/share/claude-cpu-cap/daemon/current/cpu-watch.mjs`,
-  now `ExecStart=node …`,
-  the line of its source on `main` (`package/claude-cpu-cap/daemon/systemd/claude-cpu-watch.service`).
-- `kopia-snapshot-all.service`:
-  `ExecStart=%h/.local/share/monochromatic-dev/toolchain-global/exposure/kopia snapshot create --all`,
-  now `/usr/bin/kopia`;
-  no generator writes this unit
-  (`doc/handover/file-enforcer-rust-rewrite.md` records the line set by hand during the Mise removal).
-
-Checked after the boot of 20:51:57:
-`claude-cpu-watch.service` runs `/usr/bin/node`;
-`kopia-snapshot-all.service` failed its first start at 20:53:32 because `/mnt/pcloud` was not mounted yet,
-and its retry ended `success` once pCloud had mounted;
-`pi-plugins-refresh.service` ran at 20:58:20 and ended `success`.
-Still to check:
-the daily update,
-whose timer next fires at 01:29:56 on 2026-12-20,
-runs `chromapm:install:global`,
-which removes the global links of the tools the distribution supplies;
-afterwards `chromapm list -g` shows no drift and the next backup still ends `success`.
-Delete this section once that holds.
-
 ## The journal stores from the boot's start, and keeps the kernel's first lines
 
 At the boots of 2026-12-15 and 2026-12-19,
