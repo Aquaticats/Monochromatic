@@ -183,13 +183,105 @@ pub enum Command {
 }
 
 /// What:
-/// The options of `async-prompt start`.
+/// The values a shell hook gives `start` and the worker for painting the prompt's reserved rows.
 /// Why:
-/// The shell passes the reading end of the prompt's liveness pipe as a descriptor number.
+/// The worker draws the same rows `render` would draw at that moment,
+/// so it needs the shell, width, reserved row count and the values `render` takes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StartArguments = { livenessFd: number };
+/// type PaintingOptions = {
+///   shell?: PromptShell;
+///   windowWidth?: number;
+///   reservedRows?: number;
+///   exitStatus: number;
+///   commandStartedAt?: string;
+///   backgroundJobs: number;
+/// };
+/// ```
+#[derive(Args)]
+pub struct PaintingOptions {
+    /// What:
+    /// The shell whose prompt the worker may paint.
+    /// `Option<PromptShell>` is absent when a caller passes no painting options.
+    /// Why:
+    /// It picks whether the worker paints at all and which rows a render encodes.
+    #[arg(
+        long = "shell",
+        value_name = "shell",
+        value_parser = parse_prompt_shell,
+        help = "Shell whose prompt the worker may paint: bash, zsh, fish or powershell"
+    )]
+    pub shell: Option<PromptShell>,
+    /// What:
+    /// The terminal width in screen columns when the prompt appeared.
+    /// `Option<usize>` is absent when no painting options were passed.
+    /// Why:
+    /// The layout wraps segments and cuts over-wide ones to this column count.
+    #[arg(
+        long = "window-width",
+        value_name = "columns",
+        help = "Terminal width in columns for painting the reserved rows"
+    )]
+    pub window_width: Option<usize>,
+    /// What:
+    /// The number of rows the shell reserved when the prompt appeared.
+    /// `Option<usize>` is absent when no painting options were passed.
+    /// Why:
+    /// The worker never paints more rows than were reserved.
+    #[arg(
+        long = "reserved-rows",
+        value_name = "rows",
+        help = "Rows the shell reserved above the prompt row"
+    )]
+    pub reserved_rows: Option<usize>,
+    /// What:
+    /// The last command's exit status for the prompt character's colour.
+    /// `i32` matches the signed status shells report (siblings: `u8`, `i64`).
+    /// Why:
+    /// The painted character has a different colour after a failure.
+    #[arg(
+        long = "exit-status",
+        value_name = "status",
+        allow_hyphen_values = true,
+        default_value_t = 0,
+        help = "Exit status of the last command"
+    )]
+    pub exit_status: i32,
+    /// What:
+    /// When the last command started, in Unix epoch seconds, with an optional decimal fraction.
+    /// `Option<String>` is owned command-line text (siblings: `Option<i64>`, parsed later).
+    /// Why:
+    /// The duration segment subtracts this start time from the current time.
+    #[arg(
+        long = "command-started-at",
+        value_name = "unix-seconds",
+        help = "When the last command started, in Unix epoch seconds (fractional allowed)"
+    )]
+    pub command_started_at: Option<String>,
+    /// What:
+    /// How many background jobs the shell held when the prompt appeared.
+    /// `usize` is the unsigned count type the jobs segment uses (siblings: `u16`, `u32`).
+    /// Why:
+    /// Starship's default jobs segment shows once at least one background job exists.
+    #[arg(
+        long = "background-jobs",
+        value_name = "count",
+        default_value_t = 0,
+        help = "Number of background jobs the shell holds"
+    )]
+    pub background_jobs: usize,
+}
+
+/// What:
+/// The options of `async-prompt start`.
+/// Why:
+/// The shell passes the reading end of the prompt's liveness pipe as a descriptor number,
+/// and the painting values the worker needs alongside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StartArguments = { livenessFd: number; painting: PaintingOptions };
 /// ```
 #[derive(Args)]
 pub struct StartArguments {
@@ -206,6 +298,12 @@ pub struct StartArguments {
         long_help = None
     )]
     pub liveness_fd: i32,
+    /// What:
+    /// The shell, width, reserved row count and render values the worker paints with.
+    /// Why:
+    /// The shell hook knows these only at prompt time and passes them through `start` to the detached worker.
+    #[command(flatten)]
+    pub painting: PaintingOptions,
 }
 
 /// What:
@@ -302,11 +400,13 @@ pub struct RenderArguments {
 /// What:
 /// The options of the hidden `worker` command.
 /// Why:
-/// `start` gives the worker its liveness descriptor and the two folders it writes and reads.
+/// `start` gives the worker its liveness descriptor,
+/// the two folders it writes and reads,
+/// and the painting values for the prompt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WorkerArguments = { livenessFd: number; resultsFolder: string; folder: string };
+/// type WorkerArguments = { livenessFd: number; resultsFolder: string; folder: string; painting: PaintingOptions };
 /// ```
 #[derive(Args)]
 pub struct WorkerArguments {
@@ -341,4 +441,10 @@ pub struct WorkerArguments {
         help = "Working folder whose slow segments the worker reads"
     )]
     pub folder: PathBuf,
+    /// What:
+    /// The shell, width, reserved row count and render values the worker paints with.
+    /// Why:
+    /// `start` passes the prompt's painting values to the detached worker through these options.
+    #[command(flatten)]
+    pub painting: PaintingOptions,
 }

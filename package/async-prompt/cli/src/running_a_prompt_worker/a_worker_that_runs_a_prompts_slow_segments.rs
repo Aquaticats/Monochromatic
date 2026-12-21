@@ -361,6 +361,22 @@ use crate::running_a_prompt_worker::a_segment_result_after_its_rewrites::{
 /// ```
 use crate::running_a_prompt_worker::writing_a_result_and_its_last_value::write_a_result;
 
+/// Import the reserved-row painter and its settings.
+/// What:
+/// `ReservedRowsPainter` writes the rows bash or PowerShell on Linux reserved on the prompt's terminal;
+/// `PaintingSettings` holds the shell, width, reserved count and render values for that paint.
+/// Why:
+/// The worker repaints the reserved rows each time a result arrives when `start` gave it painting settings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ReservedRowsPainter, type PaintingSettings } from './painting_the_reserved_rows.ts';
+/// ```
+use crate::running_a_prompt_worker::painting_the_reserved_rows::{
+    PaintingSettings,
+    ReservedRowsPainter,
+};
+
 /// What:
 /// The events the worker's main loop waits for.
 /// Why:
@@ -389,6 +405,7 @@ enum WorkerEvent {
 /// Runs one prompt's slow segments until every one has a result or the liveness pipe closes.
 /// `results_folder_path` is adopted as the folder the worker owns and removes when it ends.
 /// `working_folder` is the folder whose Git status, tool switches and state file the worker reads.
+/// `painting` is the optional settings for painting the reserved rows, or `None` when the shell redraws itself.
 /// `Result<(), String>` is success or a message; `Result` carries failure as a value
 /// and its sibling `Option` could not say why.
 /// Why:
@@ -396,12 +413,13 @@ enum WorkerEvent {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runTheWorker(livenessFd: number, resultsFolder: string, workingFolder: string): void | Error
+/// function runTheWorker(livenessFd: number, resultsFolder: string, workingFolder: string, painting: PaintingSettings | undefined): void | Error
 /// ```
 pub fn run_the_worker(
     liveness_fd: i32,
     results_folder_path: PathBuf,
     working_folder: PathBuf,
+    painting: Option<PaintingSettings>,
 ) -> Result<(), String> {
     // What:
     // The `if` checks that the descriptor number names an entry this process holds before taking ownership of it.
@@ -492,6 +510,18 @@ pub fn run_the_worker(
     // const machine = MachineThePromptRunsOn.asItIs();
     // ```
     let machine: MachineThePromptRunsOn = MachineThePromptRunsOn::as_it_is();
+    // What:
+    // `painting.map(ReservedRowsPainter::for_settings)` builds an optional painter from the settings `start` passed.
+    // `Option::map` runs the constructor only when settings are present and keeps `None` otherwise.
+    // Why:
+    // Only bash and PowerShell on Linux get a painter; zsh, fish and PowerShell on Windows get `None`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const painter = painting === undefined ? undefined : new ReservedRowsPainter(painting);
+    // ```
+    let mut reserved_rows_painter: Option<ReservedRowsPainter> =
+        painting.map(ReservedRowsPainter::for_settings);
     // What:
     // `mpsc::channel::<WorkerEvent>()` makes a queue and its two ends.
     // Why:
@@ -1135,6 +1165,25 @@ pub fn run_the_worker(
                             &segment_name,
                             &result_text,
                         );
+                        // What:
+                        // `if let Some(painter) = reserved_rows_painter.as_mut()` paints when this prompt belongs to bash or PowerShell on Linux.
+                        // Why:
+                        // Each result that arrives repaints the reserved rows with the rows `render` would draw at that moment.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // painter?.paint(configuration, workingFolder, machine, resultsFolder.path(), stateFolder);
+                        // ```
+                        if let Some(painter) = reserved_rows_painter.as_mut() {
+                            // `painter.paint(...)` draws through the shared render and writes to the shell's terminal.
+                            painter.paint(
+                                &configuration,
+                                &working_folder,
+                                &machine,
+                                results_folder.path(),
+                                state_folder.as_deref(),
+                            );
+                        }
                     }
                 }
                 // What:

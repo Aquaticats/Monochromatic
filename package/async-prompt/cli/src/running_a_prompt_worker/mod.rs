@@ -21,6 +21,8 @@
 //!   reads the rust, python, c, java, gradle, terraform and package values through their code.
 //! - `writing_a_result_and_its_last_value.rs`:
 //!   writes one result into the prompt's folder and records it in the folder's state file.
+//! - `painting_the_reserved_rows.rs`:
+//!   paints the rows bash or PowerShell on Linux reserved from the rows `render` would draw now.
 //! - `a_worker_that_runs_a_prompts_slow_segments.rs`:
 //!   starts every slow segment at once, writes each result as it arrives,
 //!   ends the group on pipe closure and ends when every result is in.
@@ -34,6 +36,7 @@
 //! export * from './a_segment_result_after_its_rewrites';
 //! export * from './reading_a_code_backed_tool_version';
 //! export * from './writing_a_result_and_its_last_value';
+//! export * from './painting_the_reserved_rows';
 //! export * from './a_worker_that_runs_a_prompts_slow_segments';
 //! export * from './starting_the_worker_and_returning_at_once';
 //! ```
@@ -46,6 +49,9 @@ pub mod reading_a_code_backed_tool_version;
 
 /// Writes one result into the prompt's results folder and records its last value.
 pub mod writing_a_result_and_its_last_value;
+
+/// Paints the prompt's reserved rows for bash or PowerShell on Linux.
+pub mod painting_the_reserved_rows;
 
 /// Runs the worker's slow segments at once and ends its group or itself as the design says.
 pub mod a_worker_that_runs_a_prompts_slow_segments;

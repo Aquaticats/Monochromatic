@@ -191,9 +191,22 @@ use crate::keeping_results_for_a_prompt::where_the_results_folder_of_a_prompt_li
 /// ```
 use crate::reading_the_configuration::reading_the_configuration_folder::load_configuration;
 
+/// Import the painting settings type.
+/// What:
+/// `PaintingSettings` holds the shell, width, reserved row count and render values the worker paints with.
+/// Why:
+/// `start` receives these from the shell hook and passes them to the hidden worker subcommand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PaintingSettings } from './painting_the_reserved_rows.ts';
+/// ```
+use crate::running_a_prompt_worker::painting_the_reserved_rows::PaintingSettings;
+
 /// What:
 /// Starts one prompt's worker and prints the results folder path it will write into.
 /// `liveness_fd` is the descriptor number the shell passed for the pipe's reading end.
+/// `painting` is the optional settings the worker paints reserved rows with, or `None` when the shell redraws itself.
 /// `Result<(), String>` is success or a message; `Result` carries failure as a value
 /// and its sibling `Option` could not say why.
 /// Why:
@@ -206,9 +219,12 @@ use crate::reading_the_configuration::reading_the_configuration_folder::load_con
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function startTheWorker(livenessFd: number): void | Error
+/// function startTheWorker(livenessFd: number, painting: PaintingSettings | undefined): void | Error
 /// ```
-pub fn start_the_worker(liveness_fd: i32) -> Result<(), String> {
+pub fn start_the_worker(
+    liveness_fd: i32,
+    painting: Option<PaintingSettings>,
+) -> Result<(), String> {
     // What:
     // `load_configuration()?` reads the configuration folder and returns any folder-listing failure early.
     // Why:
@@ -278,7 +294,7 @@ pub fn start_the_worker(liveness_fd: i32) -> Result<(), String> {
     // ```ts
     // try { spawnTheWorker(folder, livenessFd); } catch (error) { removeResultsFolder(folder); throw error; }
     // ```
-    match spawn_the_worker(&results_folder_path, liveness_fd) {
+    match spawn_the_worker(&results_folder_path, liveness_fd, painting.as_ref()) {
         Ok(()) => {
             // What:
             // `std::io::stdout()` borrows this process's standard output, and `writeln!` writes the folder path line.
@@ -347,16 +363,18 @@ pub fn start_the_worker(liveness_fd: i32) -> Result<(), String> {
 
 /// What:
 /// Starts the detached worker for one prompt and returns once the child has started.
+/// `painting` is borrowed so the spawn passes its settings to the worker when present.
 /// Why:
 /// Starting is kept apart from the folder's creation so a spawn failure cleans that folder up in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function spawnTheWorker(resultsFolder: string, livenessFd: number): void
+/// function spawnTheWorker(resultsFolder: string, livenessFd: number, painting: PaintingSettings | undefined): void
 /// ```
 fn spawn_the_worker(
     results_folder: &Path,
     liveness_fd: i32,
+    painting: Option<&PaintingSettings>,
 ) -> Result<(), String> {
     // What:
     // `format!` builds the `/proc/self/fd` path of the descriptor number the shell passed.
@@ -459,6 +477,42 @@ fn spawn_the_worker(
         .arg(results_folder)
         .arg("--folder")
         .arg(&working_folder);
+    // What:
+    // `if let Some(settings) = painting` adds the worker's painting arguments only when this prompt has settings.
+    // Why:
+    // An older hook that passes no shell keeps the worker unpainted and its arguments as they were.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (painting) command.args(['--shell', painting.shell, '--window-width', String(painting.windowWidth), '--reserved-rows', String(painting.reservedRows), '--exit-status', String(painting.exitStatus), '--background-jobs', String(painting.backgroundJobs)]);
+    // ```
+    if let Some(settings) = painting {
+        // `command.arg(...)` adds each option and value the worker's command line expects.
+        command
+            .arg("--shell")
+            .arg(settings.shell.command_line_word())
+            .arg("--window-width")
+            .arg(settings.window_width.to_string())
+            .arg("--reserved-rows")
+            .arg(settings.reserved_rows.to_string())
+            .arg("--exit-status")
+            .arg(settings.exit_status.to_string())
+            .arg("--background-jobs")
+            .arg(settings.background_jobs.to_string());
+        // What:
+        // `if let Some(started_at) = &settings.command_started_at` adds the optional command start time.
+        // Why:
+        // The duration segment needs it only when a command ran since the last prompt.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (settings.commandStartedAt !== undefined) command.args(['--command-started-at', settings.commandStartedAt]);
+        // ```
+        if let Some(started_at) = &settings.command_started_at {
+            // `command.arg("--command-started-at").arg(started_at)` passes the epoch seconds text.
+            command.arg("--command-started-at").arg(started_at);
+        }
+    }
     // What:
     // `.current_dir(&working_folder)` makes the child start in the prompt's folder.
     // Why:

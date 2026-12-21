@@ -143,6 +143,18 @@ use crate::keeping_results_for_a_prompt::reading_writing_and_removing_results::r
 /// ```
 use crate::reading_the_configuration::reading_the_configuration_folder::load_configuration;
 
+/// Import the prepared configuration type.
+/// What:
+/// `Configuration` holds the checked lines, compiled segment settings and account masking.
+/// Why:
+/// The worker keeps the configuration `start` loaded and hands it to the shared render without reading the files again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Configuration } from '../reading_the_configuration/configuration_ready_to_use.ts';
+/// ```
+use crate::reading_the_configuration::configuration_ready_to_use::Configuration;
+
 /// Import the known-at-once reader and machine view.
 /// What:
 /// `read_segments_known_at_once` gathers folder, branch, operation, user/host and container values,
@@ -170,7 +182,10 @@ use crate::reading_what_is_known_at_once::the_segments_known_at_once::read_segme
 /// import type { PromptRenderInput } from './what_render_is_given_and_gives.ts';
 /// ```
 use crate::rendering_the_prompt::drawing_the_rows_from_the_parts::render_the_prompt;
-use crate::rendering_the_prompt::what_render_is_given_and_gives::PromptRenderInput;
+use crate::rendering_the_prompt::what_render_is_given_and_gives::{
+    PromptRenderAnswer,
+    PromptRenderInput,
+};
 
 /// What:
 /// The number of rows a shell reserves when the state file has no count for this width.
@@ -417,65 +432,73 @@ pub fn reserved_rows_for(
 }
 
 /// What:
-/// Runs one render from this process's folder, environment, configuration and state,
-/// then prints the encoded rows.
-/// `shell`, `window_width`, `exit_status`, `background_jobs` are copied inputs;
-/// `command_started_at` is optional borrowed Unix epoch seconds;
-/// `results_folder` is an optional borrowed results-folder path;
-/// `Result<(), String>` is success or a message printed to standard error by the command line runner.
+/// Says where one render takes its reserved row limit from.
+/// `FromFolderState` reads the count the folder's state file kept,
+/// while `Fixed` uses the count the current prompt reserved.
 /// Why:
-/// This is the whole `async-prompt render` command.
+/// `render` lets the shell state decide while the worker paints only the rows bash or PowerShell reserved for this prompt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runRender(shell, width, status, startedAt, resultsFolder, jobs): void | Error {
+/// type ReservedRowsForRender = { kind: 'from-folder-state' } | { kind: 'fixed'; rows: number };
+/// ```
+pub enum ReservedRowsForRender {
+    /// What:
+    /// Take the row count from the folder's kept state, as the `render` command does.
+    /// Why:
+    /// The next prompt in the same folder at the same width reserves what the last one needed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'from-folder-state' }
+    /// ```
+    FromFolderState,
+    /// What:
+    /// Use this fixed row count.
+    /// `usize` is the row-count type the layout uses (siblings: `u32`, `u64`).
+    /// Why:
+    /// The worker must never paint past the rows the shell reserved when this prompt appeared.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'fixed'; rows: number }
+    /// ```
+    Fixed(
+        /// The number of rows the prompt reserved.
+        usize,
+    ),
+}
+
+/// What:
+/// Gathers the files, state, clock and at-once values one render reads,
+/// draws the rows and records a larger row need in the folder's state file.
+/// `configuration`, `working_folder`, `machine` and `state_folder` are borrowed inputs;
+/// the shell, width, status, start time, results folder and jobs are the values one prompt passes;
+/// `Result<PromptRenderAnswer, String>` is the drawn rows and needed count or a message.
+/// Why:
+/// Both the `render` command and the worker's late painting draw the prompt through this same code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function renderFromFiles(configuration, workingFolder, machine, stateFolder, shell, width, status, startedAt, resultsFolder, jobs, reservedRowsChoice): PromptRenderAnswer | Error {
 ///   ...
 /// }
 /// ```
-pub fn run_render(
+pub fn render_from_files(
+    configuration: &Configuration,
+    working_folder: &Path,
+    machine: &MachineThePromptRunsOn,
+    state_folder: Option<&Path>,
     shell: PromptShell,
     window_width: usize,
     exit_status: i32,
     command_started_at: Option<&str>,
     results_folder: Option<&Path>,
     background_jobs: usize,
-) -> Result<(), String> {
+    reserved_rows_choice: ReservedRowsForRender,
+) -> Result<PromptRenderAnswer, String> {
     // What:
-    // `load_configuration()?` reads the configuration files and returns any folder-listing failure early.
-    // Why:
-    // Render draws the lines and segment cuts from the same prepared configuration `start` read.
-    let loaded = load_configuration()?;
-    // What:
-    // The struct destructuring moves the prepared configuration out; `loaded.notices` is dropped.
-    // Why:
-    // The `start` command already prints configuration notices once for each prompt,
-    // and a repaint must not write over the prompt row with a repeat notice.
-    let configuration = loaded.configuration;
-    // What:
-    // `env::current_dir()` reads this process's working folder.
-    // `.map_err(|error| ...)` turns a failure into a message; `?` returns it.
-    // Why:
-    // The prompt shows the folder the shell runs in, and its Git and state files belong to that folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const workingFolder = process.cwd();
-    // ```
-    let working_folder: PathBuf = env::current_dir().map_err(|error| {
-        return format!("cannot read the working folder: {error}");
-    })?;
-    // What:
-    // `MachineThePromptRunsOn::as_it_is()` copies the environment and `/` root for the known-at-once readers.
-    // Why:
-    // The readers check user, host, container and Git files through that view.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const machine = createMachineView();
-    // ```
-    let machine: MachineThePromptRunsOn = MachineThePromptRunsOn::as_it_is();
-    // What:
-    // `read_segments_known_at_once(&working_folder, &machine)` reads every at-once value for this folder.
+    // `read_segments_known_at_once(working_folder, machine)` reads every at-once value for this folder.
     // Why:
     // Render draws folder, branch, operation, user, host and container markers at once.
     //
@@ -483,51 +506,39 @@ pub fn run_render(
     // ```ts
     // const knownAtOnce = readSegmentsKnownAtOnce(workingFolder, machine);
     // ```
-    let known_at_once = read_segments_known_at_once(&working_folder, &machine);
+    let known_at_once = read_segments_known_at_once(working_folder, machine);
     // What:
-    // `match results_folder` reads the results folder when one was passed,
-    // and starts an empty map when none was given.
+    // `match results_folder` reads the results folder when one was passed, or starts an empty map.
     // Why:
-    // `render` accepts an optional results folder;
-    // without one, slow segments show only kept last values.
+    // A fresh result present in that folder replaces its slow segment's kept last value.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const results = resultsFolder === undefined ? new Map() : readResults(resultsFolder);
     // ```
     let results: BTreeMap<String, String> = match results_folder {
-        // `Some(folder)` borrows the results path; `read_results(folder)` reads every result present.
+        // `Some(folder)` reads every result present in that folder.
         Some(folder) => read_results(folder),
         // `None` means no results folder; the map starts empty.
         None => BTreeMap::new(),
     };
     // What:
-    // `state_directory()` reads the XDG state folder as an `Option<PathBuf>`.
+    // `match state_folder` reads the folder's state or starts the empty state.
     // Why:
-    // Without a usable state folder, the folder's kept state is simply empty.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const stateFolder = stateDirectory();
-    // ```
-    let state_folder: Option<PathBuf> = state_directory();
-    // What:
-    // `match state_folder.as_deref()` reads the folder's state or starts the empty state.
-    // Why:
-    // Reserved rows and kept last values come from the folder's state file when one is usable.
+    // Reserved rows and kept last values come from the state file when one is usable.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const kept = stateFolder === undefined ? emptyKept() : readKeptState(workingFolder, stateFolder);
     // ```
-    let kept: KeptForFolder = match state_folder.as_deref() {
-        // `Some(directory)` lends the state folder; `read_kept_state` returns a missing file as empty.
-        Some(directory) => read_kept_state(&working_folder, directory),
+    let kept: KeptForFolder = match state_folder {
+        // `Some(directory)` reads the kept state for this working folder.
+        Some(directory) => read_kept_state(working_folder, directory),
         // `None` means no state folder can be named.
         None => KeptForFolder::default(),
     };
     // What:
-    // `match command_started_at` parses the optional shell-provided epoch seconds into milliseconds.
+    // `match command_started_at` parses optional shell-provided epoch seconds into milliseconds.
     // Why:
     // The duration segment subtracts the start time from now; an invalid value is an ordinary failure.
     //
@@ -536,7 +547,7 @@ pub fn run_render(
     // const startedMs = startedAt === undefined ? undefined : parseUnixSecondsToMilliseconds(startedAt);
     // ```
     let command_started_at_ms: Option<i64> = match command_started_at {
-        // `Some(text)` parses the borrowed epoch seconds; `?` returns a parse failure early.
+        // `Some(text)` parses the borrowed epoch seconds and propagates a parse failure.
         Some(text) => Some(parse_unix_seconds_to_milliseconds(text)?),
         // `None` means no command start time was passed.
         None => None,
@@ -572,18 +583,22 @@ pub fn run_render(
     // ```
     let user_is_root: bool = rustix::process::geteuid().is_root();
     // What:
-    // `reserved_rows_for(shell, &kept, window_width)` chooses the reserved row limit or `None`.
+    // `match reserved_rows_choice` picks the row limit the caller asked for.
     // Why:
-    // Bash and PowerShell cut a layout to their reserved rows; zsh and fish let it grow.
+    // The render command reads the folder's stored count while the worker uses the prompt's fixed reservation.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const reservedRows = reservedRowsFor(shell, kept, windowWidth);
+    // const reservedRows = choice.kind === 'fixed' ? choice.rows : reservedRowsFor(shell, kept, width);
     // ```
-    let reserved_rows: Option<usize> = reserved_rows_for(shell, &kept, window_width);
+    let reserved_rows: Option<usize> = match reserved_rows_choice {
+        // `FromFolderState` lets the shell and stored row count choose the limit.
+        ReservedRowsForRender::FromFolderState => reserved_rows_for(shell, &kept, window_width),
+        // `Fixed(count)` uses exactly the count the current prompt reserved.
+        ReservedRowsForRender::Fixed(count) => Some(count),
+    };
     // What:
-    // The struct literal builds the complete `PromptRenderInput` from all gathered values;
-    // `kept.last_values.clone()` copies the last slow values while keeping `kept` for the state update.
+    // The struct literal builds the complete `PromptRenderInput` from all gathered values.
     // Why:
     // The pure render takes one record with every input.
     //
@@ -598,10 +613,10 @@ pub fn run_render(
         command_started_at_ms,
         now_ms,
         background_jobs,
-        working_folder: working_folder.clone(),
+        working_folder: working_folder.to_path_buf(),
         home_folder,
         user_is_root,
-        configuration,
+        configuration: configuration.clone(),
         known_at_once,
         results,
         last_values: kept.last_values.clone(),
@@ -610,16 +625,16 @@ pub fn run_render(
     // What:
     // `render_the_prompt(&render_input)` produces the encoded rows and the needed row count.
     // Why:
-    // Those rows are printed and that count decides whether the folder's reserved rows grow.
+    // Those rows are painted or printed, and that count decides whether the folder's reserved rows grow.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const answer = renderThePrompt(render_input);
     // ```
-    let answer = render_the_prompt(&render_input);
+    let answer: PromptRenderAnswer = render_the_prompt(&render_input);
     // What:
-    // `if let Some(directory) = state_folder.as_deref()` updates the state only when one exists;
-    // `answer.needed_rows > kept.rows_by_width.get(&window_width).copied().unwrap_or(0)` checks for a larger need.
+    // `if let Some(directory) = state_folder` updates the state only when one exists;
+    // `answer.needed_rows > previous_rows` checks for a larger need at this width.
     // Why:
     // The owner chose that "the state file records the larger count for the next prompt in that folder";
     // a layout that needs no more rows leaves the file untouched.
@@ -631,39 +646,115 @@ pub fn run_render(
     //   try { writeKeptState(workingFolder, stateFolder, kept); } catch {}
     // }
     // ```
-    if let Some(directory) = state_folder.as_deref() {
+    if let Some(directory) = state_folder {
         // `previous_rows` is the stored count for this width or 0 when absent.
         let previous_rows: usize = kept.rows_by_width.get(&window_width).copied().unwrap_or(0);
         if answer.needed_rows > previous_rows {
-            // What:
-            // `let mut updated = kept.clone()` copies the state so the original stays unchanged on write failure.
-            // Why:
-            // Only the row count for this width changes in the new state file.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const updated = { ...kept, rowsByWidth: new Map(kept.rowsByWidth) };
-            // ```
+            // `let mut updated = kept.clone()` copies the state so the old file stays whole on a write failure.
             let mut updated: KeptForFolder = kept.clone();
-            // What:
-            // `updated.rows_by_width.insert(window_width, answer.needed_rows)` stores the larger row count,
-            // and `write_kept_state` replaces the state file whole by rename.
-            // `let _save_result` discards a failure because the prompt still prints.
-            // Why:
-            // A failed state write must not hide the prompt rows.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // updated.rowsByWidth.set(width, answer.neededRows);
-            // try { writeKeptState(workingFolder, directory, updated); } catch {}
-            // ```
+            // `insert` stores the larger row count for this width.
             updated
                 .rows_by_width
                 .insert(window_width, answer.needed_rows);
+            // `write_kept_state` replaces the state file whole by rename; a failure is ignored so the prompt still draws.
             let _save_result: Result<(), String> =
-                write_kept_state(&working_folder, directory, &updated);
+                write_kept_state(working_folder, directory, &updated);
         }
     }
+    // `Ok(answer)` returns the drawn rows and needed count to the caller.
+    return Ok(answer);
+}
+
+/// What:
+/// Runs one render from this process's folder, environment, configuration and state,
+/// then prints the encoded rows.
+/// `shell`, `window_width`, `exit_status`, `background_jobs` are copied inputs;
+/// `command_started_at` is optional borrowed Unix epoch seconds;
+/// `results_folder` is an optional borrowed results-folder path;
+/// `Result<(), String>` is success or a message printed to standard error by the command line runner.
+/// Why:
+/// This is the whole `async-prompt render` command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runRender(shell, width, status, startedAt, resultsFolder, jobs): void | Error {
+///   ...
+/// }
+/// ```
+pub fn run_render(
+    shell: PromptShell,
+    window_width: usize,
+    exit_status: i32,
+    command_started_at: Option<&str>,
+    results_folder: Option<&Path>,
+    background_jobs: usize,
+) -> Result<(), String> {
+    // What:
+    // `load_configuration()?` reads the configuration files and returns any folder-listing failure early.
+    // Why:
+    // Render draws the lines and segment cuts from the same prepared configuration `start` read.
+    let loaded = load_configuration()?;
+    // What:
+    // The struct destructuring moves the prepared configuration out; `loaded.notices` is dropped.
+    // Why:
+    // The `start` command already prints configuration notices once for each prompt,
+    // and a repaint must not write over the prompt row with a repeat notice.
+    let configuration: Configuration = loaded.configuration;
+    // What:
+    // `env::current_dir()` reads this process's working folder.
+    // `.map_err(|error| ...)` turns a failure into a message; `?` returns it.
+    // Why:
+    // The prompt shows the folder the shell runs in, and its Git and state files belong to that folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const workingFolder = process.cwd();
+    // ```
+    let working_folder: PathBuf = env::current_dir().map_err(|error| {
+        return format!("cannot read the working folder: {error}");
+    })?;
+    // What:
+    // `MachineThePromptRunsOn::as_it_is()` copies the environment and `/` root for the known-at-once readers.
+    // Why:
+    // The readers check user, host, container and Git files through that view.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const machine = createMachineView();
+    // ```
+    let machine: MachineThePromptRunsOn = MachineThePromptRunsOn::as_it_is();
+    // What:
+    // `state_directory()` reads the XDG state folder as an `Option<PathBuf>`.
+    // Why:
+    // Without a usable state folder, the folder's kept state is simply empty.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stateFolder = stateDirectory();
+    // ```
+    let state_folder: Option<PathBuf> = state_directory();
+    // What:
+    // `render_from_files(...)` gathers values, draws the rows and records a larger row need.
+    // Why:
+    // The command line wrapper shares this one drawing path with the worker's late painting.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = renderFromFiles(configuration, workingFolder, machine, stateFolder, shell, width, status, startedAt, resultsFolder, jobs, { kind: 'from-folder-state' });
+    // ```
+    let answer: PromptRenderAnswer = render_from_files(
+        &configuration,
+        &working_folder,
+        &machine,
+        state_folder.as_deref(),
+        shell,
+        window_width,
+        exit_status,
+        command_started_at,
+        results_folder,
+        background_jobs,
+        ReservedRowsForRender::FromFolderState,
+    )?;
     // What:
     // `let mut stdout = std::io::stdout();` borrows this process's standard output for writing.
     // Why:

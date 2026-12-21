@@ -1,0 +1,425 @@
+//! What:
+//! Checks the worker's painting of a prompt's reserved rows for bash and PowerShell on Linux:
+//! a late result paints the reserved row and restores the cursor,
+//! a layout needing more rows than reserved is cut with `…` and records the larger need,
+//! and nothing is painted after the shell's liveness pipe closes.
+//! Why:
+//! These are the painting promises in the accepted design,
+//! and only real worker bytes through a pseudo-terminal show them.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // tests/painting_the_reserved_rows.test.ts
+//! ```
+
+mod painting_the_reserved_rows_fixtures;
+
+/// Import the borrowed and owned path types.
+/// What:
+/// `Path` is a borrowed file path;
+/// its sibling `PathBuf` owns its text and can grow.
+/// Why:
+/// Tests build paths inside the fixture and quote them into the sourced shell command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// Import the time span type.
+/// What:
+/// `Duration` is a span of time used for bounded waits and quiet collection.
+/// Why:
+/// Every wait in these tests has a deadline and the quiet span proves no late paint arrives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: setTimeout uses milliseconds.
+/// ```
+use std::time::Duration;
+
+/// Import the state reader.
+/// What:
+/// `read_kept_state` reads one folder's row counts and kept last values.
+/// Why:
+/// The cut test checks the worker recorded the larger row need in the folder's state file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readKeptState } from '../src/keeping_what_a_folder_needed/reading_and_writing_a_folders_state.ts';
+/// ```
+use async_prompt::keeping_what_a_folder_needed::reading_and_writing_a_folders_state::read_kept_state;
+
+/// Import the shell enum.
+/// What:
+/// `PromptShell` names bash,
+/// zsh,
+/// fish and PowerShell.
+/// Why:
+/// One test checks which shells the worker paints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PromptShell } from '../src/making_text_safe_for_a_shell_and_a_terminal/shell_whose_prompt_receives_text.ts';
+/// ```
+use async_prompt::making_text_safe_for_a_shell_and_a_terminal::shell_whose_prompt_receives_text::PromptShell;
+
+/// Import the paint byte builder and the shell choice.
+/// What:
+/// `paint_bytes` turns rendered rows into the cursor-save-to-restore bytes,
+/// and `worker_paints_the_prompt` says which shells receive them.
+/// Why:
+/// Unit tests check the sequence never paints past the reserved rows and leaves other shells unpainted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { paintBytes, workerPaintsThePrompt } from '../src/running_a_prompt_worker/painting_the_reserved_rows.ts';
+/// ```
+use async_prompt::running_a_prompt_worker::painting_the_reserved_rows::{
+    paint_bytes,
+    worker_paints_the_prompt,
+};
+
+/// Import the fixture types and helpers.
+/// What:
+/// `PaintedPromptScratch` makes disposable folders and a real bash pty session;
+/// `paint_sequences`,
+/// `find_bytes`,
+/// `contains_bytes_after` and `wait_until` read bytes and bound waits.
+/// Why:
+/// Every test uses disposable folders and real terminal bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PaintedPromptScratch, PROMPT_TEXT, paintSequences, findBytes, containsBytesAfter, waitUntil } from './painting_the_reserved_rows_fixtures/mod.ts';
+/// ```
+use crate::painting_the_reserved_rows_fixtures::{
+    PROMPT_TEXT,
+    PaintedPromptScratch,
+    contains_bytes_after,
+    find_bytes,
+    paint_sequences,
+    wait_until,
+};
+
+/// What:
+/// Wraps one path in single quotes for a bash command line.
+/// `Path` is borrowed;
+/// `String` is the owned quoted text (sibling:
+/// `&str`,
+/// borrowed).
+/// Why:
+/// The sourced start script and its output file paths must reach bash as whole arguments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function quotePath(path: string): string { return `'${path}'`; }
+/// ```
+fn quote_path(path: &Path) -> String {
+    // `format!` wraps the displayed path in single quotes.
+    return format!("'{}'", path.display());
+}
+
+/// What:
+/// Builds the sourced command that starts a painted worker in the interactive shell.
+/// Why:
+/// The shell must keep the liveness pipe open and give the worker the painting values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startCommand(script: string, binary: string, outputFile: string, width: number, rows: number): string
+/// ```
+fn start_command(
+    scratch: &PaintedPromptScratch,
+    output_file: &Path,
+    window_width: usize,
+    reserved_rows: usize,
+) -> String {
+    // `binary` is the built async-prompt program Cargo made for tests.
+    let binary: &str = env!("CARGO_BIN_EXE_async-prompt");
+    // `format!` builds the `source` line with positional values and options for `start`.
+    let command: String = format!(
+        ". {} {} {} --shell bash --window-width {window_width} --reserved-rows {reserved_rows} --exit-status 0 --background-jobs 0",
+        quote_path(scratch.start_script()),
+        quote_path(Path::new(binary)),
+        quote_path(output_file),
+    );
+    return command;
+}
+
+/// What:
+/// Waits for the start output file and returns the results folder path it names.
+/// Why:
+/// A test checks the worker removed that folder after the liveness pipe closed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function resultsFolderFromStartOutput(path: string): string
+/// ```
+fn results_folder_from_start_output(path: &Path) -> PathBuf {
+    wait_until("start output file", Duration::from_secs(5), || {
+        return path.exists()
+            && path
+                .metadata()
+                .map(|metadata| return metadata.len() > 0)
+                .unwrap_or(false);
+    });
+    let text: String = std::fs::read_to_string(path).expect("read start output");
+    return PathBuf::from(text.trim());
+}
+
+/// A late result reaches the reserved row and the cursor returns to where it was.
+#[test]
+fn a_late_result_is_painted_on_the_reserved_row_and_restores_the_cursor() {
+    // `scratch` owns this test's disposable folders.
+    let scratch: PaintedPromptScratch = PaintedPromptScratch::new("paint-late-result");
+    let work: PathBuf = scratch.dir("work");
+    // The marker file switches the slow segment on in the fixture folder.
+    scratch.write_file(&work.join("slow-marker"), "");
+    // The stand-in prints the one slow result text.
+    scratch.write_stand_in("slow-tool", "printf 'LATE-RESULT'");
+    scratch.write_configuration(
+        r#"{
+  "lines": [{"start": ["slow"], "end": []}],
+  "segments": {
+    "slow": {
+      "when-folder-has": ["slow-marker"],
+      "run": ["slow-tool"]
+    }
+  }
+}"#,
+    );
+    let mut bash = scratch.start_bash(&work, 40);
+    bash.wait_for_bytes(
+        "initial prompt",
+        PROMPT_TEXT.as_bytes(),
+        Duration::from_secs(5),
+    );
+    let start_output: PathBuf = scratch.path().join("start-output");
+    let command: String = start_command(&scratch, &start_output, 40, 1);
+    bash.send_line(&command);
+    // Wait for the worker's paint sequence to start arriving, then let it finish.
+    bash.wait_for_bytes(
+        "first paint sequence",
+        b"\x1b7\x1b[1A",
+        Duration::from_secs(5),
+    );
+    bash.collect_for(Duration::from_millis(200));
+    let paints = paint_sequences(bash.collected());
+    assert!(
+        !paints.is_empty(),
+        "the worker wrote no paint sequence; collected: {}",
+        String::from_utf8_lossy(bash.collected())
+    );
+    let paint = &paints[0];
+    assert_eq!(
+        paint.reserved_rows, 1,
+        "the paint moved up to the one reserved row"
+    );
+    assert_eq!(
+        paint.rows.len(),
+        1,
+        "the worker painted exactly the reserved row count"
+    );
+    assert!(
+        paint.rows[0].contains("LATE-RESULT"),
+        "the painted reserved row must hold the late result, got {:?}",
+        paint.rows[0]
+    );
+    assert!(
+        paint.raw.starts_with(b"\x1b7\x1b[1A\r"),
+        "the paint must save the cursor and move up to the reserved row"
+    );
+    assert!(
+        paint.raw.ends_with(b"\x1b8"),
+        "the paint must end with the cursor restore"
+    );
+    assert!(
+        !paint.raw.contains(&0x01) && !paint.raw.contains(&0x02),
+        "a direct terminal paint must not carry Readline marker bytes"
+    );
+    let _output: Vec<u8> = bash.finish();
+}
+
+/// A layout needing more rows than reserved is cut with `…` and the state records the larger need.
+#[test]
+fn a_layout_needing_more_rows_is_cut_with_the_ellipsis_and_records_the_larger_need() {
+    let scratch: PaintedPromptScratch = PaintedPromptScratch::new("paint-cut-row");
+    let work: PathBuf = scratch.dir("work");
+    scratch.write_file(&work.join("slow-marker"), "");
+    scratch.write_stand_in("slow-tool", "printf 'LATE-RESULT'");
+    // Two configured lines always need two rows, while this prompt reserves only one.
+    scratch.write_configuration(
+        r#"{
+  "lines": [
+    {"start": ["slow"], "end": []},
+    {"start": ["shell"], "end": []}
+  ],
+  "segments": {
+    "slow": {
+      "when-folder-has": ["slow-marker"],
+      "run": ["slow-tool"]
+    }
+  }
+}"#,
+    );
+    let mut bash = scratch.start_bash(&work, 40);
+    bash.wait_for_bytes(
+        "initial prompt",
+        PROMPT_TEXT.as_bytes(),
+        Duration::from_secs(5),
+    );
+    let start_output: PathBuf = scratch.path().join("start-output");
+    let command: String = start_command(&scratch, &start_output, 40, 1);
+    bash.send_line(&command);
+    bash.wait_for_bytes(
+        "cut paint sequence",
+        b"\x1b7\x1b[1A",
+        Duration::from_secs(5),
+    );
+    bash.collect_for(Duration::from_millis(200));
+    let paints = paint_sequences(bash.collected());
+    assert!(!paints.is_empty(), "the worker wrote no paint sequence");
+    let paint = &paints[0];
+    assert_eq!(
+        paint.reserved_rows, 1,
+        "the worker published no more than the reserved row"
+    );
+    assert_eq!(paint.rows.len(), 1);
+    assert!(
+        paint.rows[0].ends_with('…'),
+        "the last reserved row must end with the cut mark, got {:?}",
+        paint.rows[0]
+    );
+    assert!(
+        paint.rows[0].contains("LATE-RESULT"),
+        "the kept row must hold the slow result, got {:?}",
+        paint.rows[0]
+    );
+    // The shared render records the two rows the layout needed at width 40.
+    wait_until(
+        "state records the larger row need",
+        Duration::from_secs(5),
+        || {
+            let kept = read_kept_state(&work, &scratch.state_directory());
+            return kept.rows_by_width.get(&40).copied() == Some(2);
+        },
+    );
+    let _output: Vec<u8> = bash.finish();
+}
+
+/// Nothing is painted after the shell closes the liveness pipe.
+#[test]
+fn nothing_is_painted_after_the_liveness_pipe_closes() {
+    let mut scratch: PaintedPromptScratch = PaintedPromptScratch::new("paint-after-pipe-close");
+    let work: PathBuf = scratch.dir("work");
+    scratch.write_file(&work.join("slow-marker"), "");
+    let slow_started: PathBuf = scratch.path().join("slow-started");
+    let slow_trigger: PathBuf = scratch.path().join("slow-trigger");
+    scratch.set_variable(
+        "ASYNC_PROMPT_TEST_SLOW_STARTED",
+        slow_started.to_str().expect("started path is UTF-8"),
+    );
+    scratch.set_variable(
+        "ASYNC_PROMPT_TEST_SLOW_TRIGGER",
+        slow_trigger.to_str().expect("trigger path is UTF-8"),
+    );
+    // The slow stand-in writes its started marker and waits for a trigger before printing a result.
+    scratch.write_stand_in(
+        "slow-tool",
+        "printf started > \"$ASYNC_PROMPT_TEST_SLOW_STARTED\"\nwhile [ ! -e \"$ASYNC_PROMPT_TEST_SLOW_TRIGGER\" ]; do sleep 0.01; done\nprintf 'AFTER-CLOSE-RESULT'",
+    );
+    scratch.write_configuration(
+        r#"{
+  "lines": [{"start": ["slow"], "end": []}],
+  "segments": {
+    "slow": {
+      "when-folder-has": ["slow-marker"],
+      "run": ["slow-tool"]
+    }
+  }
+}"#,
+    );
+    let mut bash = scratch.start_bash(&work, 40);
+    let prompt_start: usize = bash.wait_for_bytes(
+        "initial prompt",
+        PROMPT_TEXT.as_bytes(),
+        Duration::from_secs(5),
+    );
+    let start_output: PathBuf = scratch.path().join("start-output");
+    let command: String = start_command(&scratch, &start_output, 40, 1);
+    bash.send_line(&command);
+    wait_until("slow stand-in started", Duration::from_secs(5), || {
+        return slow_started.exists();
+    });
+    let results_folder: PathBuf = results_folder_from_start_output(&start_output);
+    bash.wait_for_bytes_after(
+        "prompt after start",
+        prompt_start,
+        PROMPT_TEXT.as_bytes(),
+        Duration::from_secs(5),
+    );
+    let close_start: usize = bash.collected().len();
+    bash.send_line("exec {holder}>&-");
+    bash.wait_for_bytes_after(
+        "prompt after closing the pipe",
+        close_start,
+        PROMPT_TEXT.as_bytes(),
+        Duration::from_secs(5),
+    );
+    let closed_position: usize = bash.collected().len();
+    // Trigger the slow child after the close; a dead worker cannot paint its result.
+    scratch.write_file(&slow_trigger, "go");
+    bash.collect_for(Duration::from_millis(500));
+    assert!(
+        !contains_bytes_after(bash.collected(), closed_position, b"\x1b7"),
+        "the worker painted after the liveness pipe closed; collected after close: {}",
+        String::from_utf8_lossy(&bash.collected()[closed_position..])
+    );
+    wait_until(
+        "results folder removed after pipe close",
+        Duration::from_secs(5),
+        || {
+            return !results_folder.exists();
+        },
+    );
+    let _output: Vec<u8> = bash.finish();
+}
+
+/// The paint bytes never exceed the reserved row count and strip Readline markers.
+#[test]
+fn paint_bytes_cuts_to_the_reserved_count_and_restores_the_cursor() {
+    let rows: Vec<String> = vec![
+        String::from("\u{1}\x1b[31mfirst\u{2}"),
+        String::from("second"),
+        String::from("third"),
+    ];
+    let bytes: Vec<u8> = paint_bytes(&rows, 2);
+    let paints = paint_sequences(&bytes);
+    assert_eq!(paints.len(), 1, "one paint sequence is expected");
+    let paint = &paints[0];
+    assert_eq!(paint.reserved_rows, 2);
+    assert_eq!(
+        paint.rows,
+        vec![String::from("first"), String::from("second")]
+    );
+    assert_eq!(paint.raw, bytes);
+    assert!(bytes.starts_with(b"\x1b7\x1b[2A\r"));
+    assert!(find_bytes(&bytes, b"\x1b[1B").is_some());
+    assert!(bytes.ends_with(b"\x1b8"));
+    assert!(!bytes.contains(&0x01) && !bytes.contains(&0x02));
+}
+
+/// Only bash and PowerShell on Linux are painted by the worker.
+#[test]
+fn only_bash_and_powershell_on_linux_are_painted() {
+    let linux: bool = cfg!(target_os = "linux");
+    assert_eq!(worker_paints_the_prompt(PromptShell::Bash), linux);
+    assert_eq!(worker_paints_the_prompt(PromptShell::PowerShell), linux);
+    assert!(!worker_paints_the_prompt(PromptShell::Zsh));
+    assert!(!worker_paints_the_prompt(PromptShell::Fish));
+}

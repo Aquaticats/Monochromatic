@@ -70,6 +70,30 @@ use crate::reading_the_command_line::command_line::CommandLine;
 /// ```
 use crate::reading_the_command_line::command_line::Command;
 
+/// Import the flattened painting options from the command line description.
+/// What:
+/// `PaintingOptions` holds the optional shell, width and reserved rows plus the render values.
+/// Why:
+/// `start` and the hidden worker share these options and this file turns them into settings once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PaintingOptions } from './command_line.ts';
+/// ```
+use crate::reading_the_command_line::command_line::PaintingOptions;
+
+/// Import the painting settings type.
+/// What:
+/// `PaintingSettings` is the checked set of values the worker paints a prompt with.
+/// Why:
+/// `start` and the worker both receive the same settings from one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PaintingSettings } from '../running_a_prompt_worker/painting_the_reserved_rows.ts';
+/// ```
+use crate::running_a_prompt_worker::painting_the_reserved_rows::PaintingSettings;
+
 /// Import the start function.
 /// What:
 /// `start_the_worker` reads configuration, makes the results folder, starts the detached worker, and prints the folder path.
@@ -104,6 +128,82 @@ use crate::running_a_prompt_worker::a_worker_that_runs_a_prompts_slow_segments::
 /// import { runRender } from '../rendering_the_prompt/rendering_the_prompt_from_the_command_line.ts';
 /// ```
 use crate::rendering_the_prompt::rendering_the_prompt_from_the_command_line::run_render;
+
+/// What:
+/// Turns parsed painting options into checked painting settings, or `None` when no shell was given.
+/// `options` is borrowed; `Result<Option<PaintingSettings>, String>` is the optional settings or a message.
+/// Why:
+/// A shell without a width or reserved row count cannot paint the rows safely,
+/// while a caller that passes no shell keeps the worker unpainted as before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function paintingSettings(options: PaintingOptions): PaintingSettings | undefined | Error {
+///   if (options.shell === undefined) return undefined;
+///   if (options.windowWidth === undefined || options.reservedRows === undefined) throw new Error('...');
+///   return { ... };
+/// }
+/// ```
+fn painting_settings(options: &PaintingOptions) -> Result<Option<PaintingSettings>, String> {
+    // What:
+    // `let Some(shell) = options.shell` takes the copied shell or returns `Ok(None)`.
+    // Why:
+    // An older hook or existing test that gives no shell wants the worker to paint nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shell = options.shell;
+    // if (shell === undefined) return undefined;
+    // ```
+    let Some(shell) = options.shell else {
+        return Ok(None);
+    };
+    // What:
+    // `let Some(window_width) = options.window_width` takes the copied width or fails with a message.
+    // Why:
+    // The layout cannot wrap or cut rows without the shell's window width.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (options.windowWidth === undefined) throw new Error('--shell needs --window-width');
+    // ```
+    let Some(window_width) = options.window_width else {
+        return Err(String::from(
+            "--shell needs --window-width so the worker can paint the reserved rows",
+        ));
+    };
+    // What:
+    // `let Some(reserved_rows) = options.reserved_rows` takes the copied count or fails with a message.
+    // Why:
+    // The worker must never paint past the rows the shell reserved.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (options.reservedRows === undefined) throw new Error('--shell needs --reserved-rows');
+    // ```
+    let Some(reserved_rows) = options.reserved_rows else {
+        return Err(String::from(
+            "--shell needs --reserved-rows so the worker never paints past them",
+        ));
+    };
+    // What:
+    // `Ok(Some(PaintingSettings { ... }))` builds the checked settings from the options.
+    // Why:
+    // Both `start` and the hidden worker hand these exact values to the worker.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { shell, windowWidth, reservedRows: options.reservedRows, exitStatus: options.exitStatus, commandStartedAt: options.commandStartedAt, backgroundJobs: options.backgroundJobs };
+    // ```
+    return Ok(Some(PaintingSettings {
+        shell,
+        window_width,
+        reserved_rows,
+        exit_status: options.exit_status,
+        command_started_at: options.command_started_at.clone(),
+        background_jobs: options.background_jobs,
+    }));
+}
 
 /// What:
 /// Reads the arguments and answers the exit code the program ends with.
@@ -141,13 +241,32 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
     // In TS you'd write (pseudocode):
     // ```ts
     // const result = commandLine.command.kind === 'start'
-    //   ? startTheWorker(commandLine.command.livenessFd)
+    //   ? startTheWorker(commandLine.command.livenessFd, paintingSettings(commandLine.command.painting))
     //   : commandLine.command.kind === 'render'
     //     ? runRender(...)
-    //     : runTheWorker(...);
+    //     : runTheWorker(..., paintingSettings(commandLine.command.painting));
     // ```
     let result: Result<(), String> = match command_line.command {
-        Command::Start(start_arguments) => start_the_worker(start_arguments.liveness_fd),
+        Command::Start(start_arguments) => {
+            // What:
+            // `painting_settings(&start_arguments.painting)` checks the painting options before starting anything.
+            // `match` passes the settings on or returns the message early.
+            // Why:
+            // A missing width or reserved count must fail `start` before a folder or worker is made.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const settings = paintingSettings(startArguments.painting);
+            // if (settings instanceof Error) return settings;
+            // return startTheWorker(startArguments.livenessFd, settings);
+            // ```
+            match painting_settings(&start_arguments.painting) {
+                // `Ok(painting)` hands the optional settings to `start`.
+                Ok(painting) => start_the_worker(start_arguments.liveness_fd, painting),
+                // `Err(error)` returns the option validation failure.
+                Err(error) => Err(error),
+            }
+        }
         Command::Render(render_arguments) => run_render(
             render_arguments.shell,
             render_arguments.window_width,
@@ -156,11 +275,30 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
             render_arguments.results_folder.as_deref(),
             render_arguments.background_jobs,
         ),
-        Command::Worker(worker_arguments) => run_the_worker(
-            worker_arguments.liveness_fd,
-            worker_arguments.results_folder,
-            worker_arguments.folder,
-        ),
+        Command::Worker(worker_arguments) => {
+            // What:
+            // `painting_settings(&worker_arguments.painting)` checks the worker's painting options.
+            // Why:
+            // The worker starts the same painting path as `start` described, and fails before work if options are incomplete.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const settings = paintingSettings(workerArguments.painting);
+            // if (settings instanceof Error) return settings;
+            // return runTheWorker(workerArguments.livenessFd, workerArguments.resultsFolder, workerArguments.folder, settings);
+            // ```
+            match painting_settings(&worker_arguments.painting) {
+                // `Ok(painting)` starts the worker with the optional painting settings.
+                Ok(painting) => run_the_worker(
+                    worker_arguments.liveness_fd,
+                    worker_arguments.results_folder,
+                    worker_arguments.folder,
+                    painting,
+                ),
+                // `Err(error)` returns the option validation failure.
+                Err(error) => Err(error),
+            }
+        }
     };
     // What:
     // `match result` turns success into exit code zero and a failure into a stderr line and exit code one.
