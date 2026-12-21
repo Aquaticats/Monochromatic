@@ -719,6 +719,25 @@ All still listed 0.33.0 as their latest version.
 `git tag --contains 2e66b4d8` found no tagged release with the change.
 Keep the catalog entries together on the fork until a published release includes the setting.
 
+### Final checks on 2026-12-21T13:19:13-05:00
+
+Codex checked the commit statuses with `gh api` and in the browser.
+All [five checks on the squashed commit][squash-ci] and [six on the merged commit][merged-ci] passed.
+Both ran Rust formatting,
+documentation lint,
+Clippy and the Rust and foreign language suites on the standard and minimum supported Rust versions.
+The merged commit also deployed the website.
+The merge event showed only the checks that had passed at merge time.
+
+After verifying that `refs/pull/3130/head` still held the squashed commit
+and the [archive tag][loader-archive] preserved the app's pin,
+Codex removed the merged `feat/kotlin-jni-loader-function` branch from the fork.
+With a fresh Cargo Git cache after deletion,
+`cargo metadata --locked --format-version=1` again resolved `5e58bb004` for the music player's generator.
+The lockfile still matched byte for byte.
+
+[squash-ci]: https://api.github.com/repos/mozilla/uniffi-rs/commits/bf933b7a10e601a8af4977f215d209c1916e12a4/status
+[merged-ci]: https://api.github.com/repos/mozilla/uniffi-rs/commits/2e66b4d8e031838acb67b9b3f0c60dab97d9055f/status
 [loader-merge]: https://github.com/mozilla/uniffi-rs/pull/3130#event-40151262931
 [merged-loader]: https://github.com/mozilla/uniffi-rs/commit/2e66b4d8e031838acb67b9b3f0c60dab97d9055f
 [merged-initializer]: https://github.com/mozilla/uniffi-rs/blob/2e66b4d8e031838acb67b9b3f0c60dab97d9055f/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt#L22-L30
