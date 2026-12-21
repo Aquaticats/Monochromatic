@@ -201,8 +201,9 @@ The post-merge driver check and a [real archive check][cargo-pass] closed issues
   merged over the same day's failed-step and patch-hold change with both kept;
   its checks are green on `main` run alone.
   It reaches merges with wrapper `0.6.1-alpha.123`.
-  Close the issue after a merge is seen landing during a daily update
-  (the next run is 2026-12-21 00:14:26).
+  Close the issue after a merge is seen landing during a daily update.
+  Read `systemctl --user list-timers toolchain-daily-update.timer` for the next run.
+  The timer has a randomized delay.
 - **New worktrees whose package links were not made (issue 7122,
   at 2026-12-20T17:42:34-05:00)**:
   both parts are on `main`;
