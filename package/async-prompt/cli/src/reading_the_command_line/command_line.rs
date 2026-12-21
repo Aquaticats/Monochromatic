@@ -340,6 +340,18 @@ pub struct StartArguments {
     )]
     pub liveness_fd: i32,
     /// What:
+    /// The open descriptor number of the pipe the shell watches for arriving results.
+    /// `Option<i32>` is the descriptor number or `None` when this shell learns of results another way.
+    /// Why:
+    /// zsh watches this pipe with `zle -F` and redraws its prompt when the worker writes a notification.
+    #[arg(
+        long = "result-pipe-fd",
+        value_name = "descriptor",
+        help = "Open descriptor of the pipe the shell watches for arriving results",
+        long_help = None
+    )]
+    pub result_pipe_fd: Option<i32>,
+    /// What:
     /// The shell, width, reserved row count and render values the worker paints with.
     /// Why:
     /// The shell hook knows these only at prompt time and passes them through `start` to the detached worker.
@@ -461,6 +473,17 @@ pub struct WorkerArguments {
         help = "Inherited descriptor of the liveness pipe's reading end"
     )]
     pub liveness_fd: i32,
+    /// What:
+    /// The inherited descriptor number of the pipe the shell watches for arriving results.
+    /// `Option<i32>` is the descriptor number or `None` when this shell learns of results another way.
+    /// Why:
+    /// The worker writes one notification line to this pipe after each result it stores.
+    #[arg(
+        long = "result-pipe-fd",
+        value_name = "descriptor",
+        help = "Inherited descriptor of the pipe the shell watches for arriving results"
+    )]
+    pub result_pipe_fd: Option<i32>,
     /// What:
     /// The private results folder `start` made for this prompt.
     /// `PathBuf` owns the path because the worker adopts the folder for its lifetime.

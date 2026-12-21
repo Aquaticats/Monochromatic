@@ -13,7 +13,7 @@
 /// `HOOK_TEXT_FOR_ZSH` is the hook file's whole text,
 /// copied in while the program is built by `include_str!`.
 /// Why:
-/// `async-prompt init zsh` prints this text until zsh's hook is built.
+/// `async-prompt init zsh` prints this text for a zsh start file to source.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

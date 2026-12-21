@@ -1,11 +1,11 @@
 //! What:
 //! Checks the `async-prompt init` command:
-//! bash's hook is valid shell,
-//! each other shell gets its own one-line placeholder,
+//! bash's and zsh's hooks are valid shell,
+//! each unbuilt shell gets its own one-line placeholder,
 //! and an unknown shell is refused.
 //! Why:
 //! A person adds the printed hook to a shell's start file,
-//! and a later piece fills zsh's, fish's and PowerShell's hook separately.
+//! and a later piece fills fish's and PowerShell's hook separately.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -126,14 +126,69 @@ fn init_bash_prints_a_hook_bash_parses() {
 }
 
 /// What:
+/// `init zsh` prints a non-empty hook that zsh's own parser accepts.
+/// Why:
+/// The hook is sourced as shell code, so a syntax error would break every prompt.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('init zsh prints valid zsh', () => {
+///   const output = spawnSync(BINARY, ['init', 'zsh']);
+///   expect(output.status).toBe(0);
+///   const checked = spawnSync('zsh', ['-n'], { input: output.stdout });
+///   expect(checked.status).toBe(0);
+/// });
+/// ```
+#[test]
+fn init_zsh_prints_a_hook_zsh_parses() {
+    // `output` holds the built program's status and output.
+    let output = run(&["init", "zsh"]);
+    // A failed `init` must not be mistaken for a hook.
+    assert!(
+        output.status.success(),
+        "init zsh failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // An empty hook would pass `zsh -n` while doing nothing.
+    assert!(
+        !output.stdout.is_empty(),
+        "init zsh printed an empty hook"
+    );
+    // `zsh -n` reads the hook from standard input and checks its syntax.
+    let mut checker: std::process::Child = Command::new("zsh")
+        .arg("-n")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("start zsh -n");
+    // `stdin.take()` moves the pipe out so the test can write the whole hook and close it.
+    let mut stdin = checker.stdin.take().expect("zsh -n stdin pipe");
+    // `write_all` sends the printed hook bytes into the syntax checker.
+    stdin
+        .write_all(&output.stdout)
+        .expect("write hook to zsh -n");
+    // Dropping the pipe sends end-of-input so zsh finishes checking.
+    std::mem::drop(stdin);
+    // `wait_with_output` reads the checked status and stderr.
+    let checked = checker.wait_with_output().expect("wait for zsh -n");
+    // A syntax error fails the status and names the line on stderr.
+    assert!(
+        checked.status.success(),
+        "zsh -n refused the hook: {}",
+        String::from_utf8_lossy(&checked.stderr)
+    );
+}
+
+/// What:
 /// Each not-built shell gets its own one-line hook saying it is not built yet.
 /// Why:
-/// Three later pieces fill zsh, fish and PowerShell separately without touching the others.
+/// Two later pieces fill fish and PowerShell separately without touching the others.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('other shells have one-line placeholders', () => {
-///   for (const shell of ['zsh', 'fish', 'pwsh']) {
+///   for (const shell of ['fish', 'pwsh']) {
 ///     const output = spawnSync(BINARY, ['init', shell]);
 ///     expect(output.stdout.split('\\n').filter(Boolean)).toHaveLength(1);
 ///     expect(output.stdout).toContain('not built yet');
@@ -143,8 +198,8 @@ fn init_bash_prints_a_hook_bash_parses() {
 #[test]
 fn init_prints_own_not_built_yet_text_for_other_shells() {
     // `names` lists the shell words each later piece will fill.
-    let names: [&str; 3] = ["zsh", "fish", "pwsh"];
-    // `texts` collects each output to prove the three are different files' texts.
+    let names: [&str; 2] = ["fish", "pwsh"];
+    // `texts` collects each output to prove the two are different files' texts.
     let mut texts: Vec<String> = Vec::new();
     for name in names {
         // `output` is the built program's answer for this shell word.
@@ -172,9 +227,13 @@ fn init_prints_own_not_built_yet_text_for_other_shells() {
         texts.push(text);
     }
     // Each shell's text names its own shell, so no two placeholders are the same copy.
-    assert_ne!(texts[0], texts[1], "zsh and fish placeholders must differ");
-    assert_ne!(texts[1], texts[2], "fish and pwsh placeholders must differ");
-    assert_ne!(texts[0], texts[2], "zsh and pwsh placeholders must differ");
+    assert_ne!(texts[0], texts[1], "fish and pwsh placeholders must differ");
+    // The built zsh hook is not either placeholder.
+    let zsh_output = run(&["init", "zsh"]);
+    let zsh_text: String = String::from_utf8(zsh_output.stdout).expect("zsh output is UTF-8");
+    assert!(!zsh_text.contains("not built yet"), "zsh hook must be built");
+    assert_ne!(zsh_text, texts[0], "zsh and fish hooks must differ");
+    assert_ne!(zsh_text, texts[1], "zsh and pwsh hooks must differ");
     // `powershell` is the other accepted spelling of `pwsh` and prints the same hook.
     let powershell = run(&["init", "powershell"]);
     assert!(
@@ -184,7 +243,7 @@ fn init_prints_own_not_built_yet_text_for_other_shells() {
     );
     assert_eq!(
         String::from_utf8(powershell.stdout).expect("powershell output is UTF-8"),
-        texts[2],
+        texts[1],
         "pwsh and powershell must print the same hook"
     );
 }

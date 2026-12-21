@@ -293,8 +293,12 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
             // return startTheWorker(startArguments.livenessFd, settings);
             // ```
             match painting_settings(&start_arguments.painting) {
-                // `Ok(painting)` hands the optional settings to `start`.
-                Ok(painting) => start_the_worker(start_arguments.liveness_fd, painting),
+                // `Ok(painting)` hands the optional settings and result pipe descriptor to `start`.
+                Ok(painting) => start_the_worker(
+                    start_arguments.liveness_fd,
+                    start_arguments.result_pipe_fd,
+                    painting,
+                ),
                 // `Err(error)` returns the option validation failure.
                 Err(error) => Err(error),
             }
@@ -323,6 +327,7 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
                 // `Ok(painting)` starts the worker with the optional painting settings.
                 Ok(painting) => run_the_worker(
                     worker_arguments.liveness_fd,
+                    worker_arguments.result_pipe_fd,
                     worker_arguments.results_folder,
                     worker_arguments.folder,
                     painting,
