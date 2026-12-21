@@ -235,19 +235,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * What: Show the inspected track in a modal window with a scrolling body.
+ * What: A Compose content lambda draws the inspected track in a modal window with a scrolling body.
  * Why: The listener can keep reading while playback advances and dismiss even during a slow read.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * function FileDetailsDialog({ track, measure, onDismiss }) {
+ * const fileDetailsDialog = (track, measure, onDismiss) => {
  *   const info = useFileInfo(track);
  *   return <Dialog onClose={onDismiss} rows={fileDetailRows(info, measure)} />;
  * }
  * ```
  */
-@Composable
-internal fun FileDetailsDialog(track: Track, measure: TrackMeasure?, onDismiss: () -> Unit) {
+internal val fileDetailsDialog: @Composable (Track, TrackMeasure?, () -> Unit) -> Unit = { track, measure, onDismiss ->
     /** Context holding the existing library grant. */
     val context = LocalContext.current
     /** File facts for this row only, initially pending even if a different row just finished loading. */

@@ -1911,11 +1911,7 @@ fun playerHost(
                         }
                         // Key the live measure by the inspected URI even after playback advances.
                         detailsTrack?.let { track ->
-                            FileDetailsDialog(
-                                track = track,
-                                measure = state.measures[track.uri],
-                                onDismiss = { detailsTrack = null },
-                            )
+                            fileDetailsDialog(track, state.measures[track.uri]) { detailsTrack = null }
                         }
                         /** Track whose context menu is open in this frame, or null when no menu is shown. */
                         val openTarget: TrackMenuTarget? = menuTarget
