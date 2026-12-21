@@ -324,32 +324,38 @@ const SLOW_CONFIGURATION: &str = r#"{
 static NEXT_FOLDER_NUMBER: AtomicU64 = AtomicU64::new(0);
 
 /// What:
-/// Finds an installed `pwsh` program on `PATH` or fails with the repository install step.
+/// Finds an installed `pwsh` program: on `PATH` first,
+/// then in this checkout's own toolchain folder `.cache/chromapm-bin`,
+/// where `pants --no-pantsd run //:chromapm.install` links it;
+/// fails with that install step when neither has it.
 /// `PathBuf` owns the program path (sibling: `&Path`, borrowed).
 /// Why:
-/// The hook tests run a real PowerShell, and a missing program must fail every test instead of passing without checking anything.
+/// The hook tests run a real PowerShell, and a missing program must fail every test instead of passing without checking anything;
+/// the package's test task does not put the toolchain folder on `PATH`, so the checkout's folder is looked at too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function pwshBinary(): string {
-///   for (const dir of process.env.PATH!.split(':')) {
-///     if (existsSync(join(dir, 'pwsh'))) return join(dir, 'pwsh');
+///   for (const dir of [...(process.env.PATH ?? '').split(':'), join(repoRoot, '.cache/chromapm-bin')]) {
+///     if (isExecutableFile(join(dir, 'pwsh'))) return join(dir, 'pwsh');
 ///   }
-///   throw new Error('pwsh is not on PATH; install it with ...');
+///   throw new Error('pwsh is not installed; install it with ...');
 /// }
 /// ```
 pub fn pwsh_binary() -> PathBuf {
-    // `PATH` is the list of folders to search.
-    let Some(path_value): Option<OsString> = std::env::var_os("PATH") else {
-        // `panic!` fails the test with the install instruction when the search list is missing.
-        panic!(
-            "pwsh is not on PATH; install it with `pants --no-pantsd run //:chromapm.install` in the repository root and run the tests with `.cache/chromapm-bin` on PATH"
-        );
-    };
-    for directory in std::env::split_paths(&path_value) {
+    // `folders` lists where to look: every `PATH` folder, then the checkout's toolchain folder.
+    let mut folders: Vec<PathBuf> = Vec::new();
+    if let Some(path_value) = std::env::var_os("PATH") {
+        folders.extend(std::env::split_paths(&path_value));
+    }
+    // `CARGO_MANIFEST_DIR` is `package/async-prompt/cli`; three folders up is the checkout root.
+    if let Some(checkout_root) = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3) {
+        folders.push(checkout_root.join(".cache").join("chromapm-bin"));
+    }
+    for directory in folders {
         // `candidate` is this folder's `pwsh` path.
         let candidate: PathBuf = directory.join("pwsh");
-        // `metadata` asks whether the path exists.
+        // `metadata` follows a link and asks whether the path is there.
         if let Ok(metadata) = fs::metadata(&candidate) {
             // A regular file with an execute bit is the program we need.
             if metadata.is_file() && (metadata.permissions().mode() & 0o111) != 0 {
@@ -366,7 +372,7 @@ pub fn pwsh_binary() -> PathBuf {
     }
     // `panic!` fails the test with the install instruction instead of returning a pass without PowerShell.
     panic!(
-        "pwsh is not on PATH; install it with `pants --no-pantsd run //:chromapm.install` in the repository root and run the tests with `.cache/chromapm-bin` on PATH"
+        "pwsh is not installed: it is on neither PATH nor this checkout's .cache/chromapm-bin; install it with `pants --no-pantsd run //:chromapm.install` in the repository root"
     );
 }
 
