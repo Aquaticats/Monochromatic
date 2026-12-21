@@ -91,7 +91,7 @@ Only the project declares work complete (rule `SGO`).
 - Started:
   2026-12-20T19:16:46-05:00.
 - Last updated:
-  2026-12-20T19:40:44-05:00.
+  2026-12-20T19:47:13-05:00.
 - Governing skill:
   [`.agents/skills/choosing-technology/SKILL.md`](../../.agents/skills/choosing-technology/SKILL.md)
   at commit `9524be5311bee11b7bde87592be71d759f64db14`,
@@ -417,12 +417,153 @@ No criterion is removed from any denominator.
 
 ## Query schedule and discovery records
 
-The brief fixed the candidates from memory and repository precedent,
-so the skill's check-in before broad discovery does not apply.
-No broad registry enumeration or web peer search was run by owner decision.
-The candidate set is the candidates named in the brief,
-plus the names that repository sources and the candidates' own source and issue text name.
-One exploratory crates.io search was run to check for missed names and is recorded below.
+The owner chose on 2026-12-21 that a Pi run does the broad search
+([`doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md`](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+section `Who runs the broad search for the Windows job object`).
+The frozen schedule in the next subsection was written into this report before its first query.
+The 2026-12-20 targeted-evidence discovery and its exploratory crates.io query follow as precedent;
+they are not counted as a saturated class.
+
+### Frozen query schedule as of 2026-12-20T19:47:13-05:00
+
+Context fixed before the schedule:
+the subject,
+scope,
+hard constraints H1 to H5,
+base category,
+overlays and open preferences in the sections above;
+no incumbent;
+Windows x86-64 only;
+`LGPL-3.0-or-later` license compatibility;
+a Rust `async-prompt` worker started by the PowerShell 7 hook;
+one worker per prompt;
+no process kept between prompts;
+inspectable source and prebuilt artifacts mapped to source.
+No candidate is scored or recommended by discovery.
+
+Literal query set for round 1,
+frozen:
+
+- `job object`
+- `JobObject`
+- `kill on job close`
+- `AssignProcessToJobObject`
+- `process tree kill windows`
+- `process group windows`
+
+Source class:
+crates.io API.
+For each round 1 term,
+`q` is the literal term,
+URL-encoded;
+the request is `GET https://crates.io/api/v1/crates` with `sort=relevance`,
+`per_page=100`,
+`page=<n>` and header `User-Agent: monochromatic-vet (discovery)`;
+no category,
+keyword,
+`include_yanked` or other filter is set.
+The API default excludes yanked crates and yanked versions,
+which can hide yanked-only hits.
+Category-scoped queries frozen with round 1:
+`q=job object` with `category=os::windows-apis`,
+and `keyword=job-object`;
+both use `sort=relevance`,
+`per_page=100`,
+`page=<n>` and no other filter.
+Continue pages until two consecutive complete pages add no new screening survivor,
+or the response has no `meta.next_page`.
+Record the result count as `meta.total` and each page's item count.
+
+Source class:
+GitHub through `gh`.
+Repository search:
+for each round 1 term,
+`gh api --method GET search/repositories` with `q=<literal term>`,
+`per_page=100`,
+`page=<n>`;
+no qualifier,
+include or exclude filter;
+GitHub best-match sort and descending order as the API defaults.
+Topic search:
+`gh api --method GET search/repositories` with
+`q=topic:job-object`,
+`topic:jobobject`,
+`topic:windows-job-object`,
+`topic:process-tree`,
+`topic:process-group` and `topic:windows-process`,
+each with `per_page=100`,
+`page=<n>` and API default sort and order.
+Code search:
+for each round 1 term,
+`gh api --method GET search/code` with
+`q=<literal term>`,
+`per_page=100`,
+`page=<n>`;
+no qualifier or filter;
+API default sort and order.
+Follow each query's pages until two consecutive complete pages add no new screening survivor,
+or `page * 100 >= total_count`,
+or the provider cap of 1000 search results is reached.
+A cap reached first marks that query blocked unless an alternative uncapped enumeration
+completes the class.
+Releases:
+for each new repository candidate read
+`gh api repos/<owner>/<repo>/releases` with `per_page=100`,
+`page=<n>`.
+Organization-owned projects are covered by the same repository search,
+which is not owner-limited.
+
+Source class:
+web search.
+For each round 1 term,
+one Pi `web_search` call with `query=<literal term>`,
+no date filters and no domain include list;
+provider default order is DeepSeek first,
+Exa fast fallback,
+Linkup standard fallback;
+one response page per query because the tool exposes no page cursor;
+if a response reports a next cursor it is followed.
+Record `resolvedSearchType`,
+result count and provider metadata.
+Provider exhaustion is the response end when no cursor is returned.
+
+Source class:
+this repository's records.
+For each round 1 term,
+`rg -n -i --fixed-strings '<term>' doc package` with
+`--glob '!**/node_modules/**'` and `--glob '!**/Cargo.lock'`;
+default file order,
+no pagination,
+count of matching lines recorded.
+For every new candidate name found,
+`rg -n -i --fixed-strings '<name>' doc package` with the same globs;
+every verdict found becomes counterevidence on that candidate.
+Prior vet reports were checked with `ls doc/audit` at the start.
+
+Screening and expansion rules:
+
+- Every new candidate is screened by metadata and source against the skill's screening hard gates
+  and this report's H1 to H5 before further work.
+- Every serious candidate is cloned under the run scratch folder with
+  `gh repo clone <owner>/<repo> <scratch>/<name> -- --depth 1`.
+- After round 1,
+  collect every new term or name the results introduce,
+  remove duplicates against round 1 (case-insensitive) and within the round,
+  append one expansion round across each applicable source class with the same per-class rules,
+  then freeze it before running it.
+  No later term is appended.
+- A screening survivor has no known hard-gate failure,
+  each screening gate pass or pending targeted evidence,
+  plausible category fit,
+  and apparently inspectable source and execution where required.
+- A source class is saturated only when its frozen schedule and page rule finish.
+  Discovery is saturated only when every required source class is saturated.
+- The terminal result is saturated with at least two survivors,
+  saturated with one survivor,
+  saturated with zero survivors,
+  or blocked by an unenumerable required source.
+
+### Earlier discovery records from 2026-12-20
 
 Literal commands and reads run for discovery and precedent on 2026-12-20,
 with working directory `~/Monochromatic` unless noted:
@@ -489,13 +630,12 @@ with working directory `~/Monochromatic` unless noted:
   which is incompatible with the repository licence if it were a candidate.
   No screening survivor was added from this query.
 
-Discovery result:
-saturated only within the brief's fixed candidate source classes,
+The 2026-12-20 discovery result covered only the brief's fixed candidate source classes,
 memory,
 repository precedent,
 and names in the sources read;
-no broad registry or web discovery saturation is claimed.
-The registry source class is blocked by owner decision and is not counted as saturated.
+no broad registry or web discovery saturation was claimed there.
+The owner's 2026-12-21 decision supersedes that limit with the frozen schedule above.
 
 ## Candidate ledger
 
