@@ -18,11 +18,26 @@ import { join, } from 'node:path';
  Bind the disposable listener used by this test's virsh.
 
  @param home - runtime directory private to one CLI test
+
  @returns listener for the sandbox to close
+
+ @example
+ ```ts
+ /**
+  The harness owns the listening socket through the test's lifetime.
+  */
+ await using server = await listenForFixtureGuest(sandbox.home,);
+ ```
  */
 export async function listenForFixtureGuest(home: string,): Promise<Server> {
+  /**
+   The fake daemon uses the same relative socket path as virtqemud.
+   */
   const folder = join(home, 'libvirt',);
   await mkdir(folder, { recursive: true, },);
+  /**
+   The harness owns the listening socket through the test's lifetime.
+   */
   const server = createServer();
   server.listen(join(folder, 'virtqemud-sock',),);
   await once(server, 'listening',);
@@ -37,7 +52,7 @@ export const fixtureSocketListing: string = [
   'const path = process.env.XDG_RUNTIME_DIR + "/libvirt/virtqemud-sock";',
   'const placement = process.env.MVM_FIXTURE_PLACEMENT;',
   'const pid = process.ppid;',
-  'const owner = placement === "no-owner" ? "" : "users:((\\"virtqemud\\",pid=" + pid + ",fd=9))";',
+  String.raw`const owner = placement === "no-owner" ? "" : "users:((\"virtqemud\",pid=" + pid + ",fd=9))";`,
   'const row = "u_str LISTEN 0 1000 " + path + " 345357338 * 0 " + owner + " <-> ino:" + statSync(path).ino + " dev:0/59 peers:";',
   'console.log(row);',
   'if (placement === "ambiguous") console.log(row);',
@@ -50,7 +65,7 @@ export const fixtureUnitProperties: string = [
   'const { readFileSync } = require("node:fs");',
   'const placement = process.env.MVM_FIXTURE_PLACEMENT;',
   'const pid = process.ppid;',
-  'const row = readFileSync("/proc/" + pid + "/cgroup", "utf8").split("\\n").find(line => line.startsWith("0::"));',
+  String.raw`const row = readFileSync("/proc/" + pid + "/cgroup", "utf8").split("\n").find(line => line.startsWith("0::"));`,
   'const group = placement === "another-scope" ? "/other.service" : row.slice("0::".length);',
   'const replaced = placement === "changed" && readFileSync(process.env.MVM_FAKE_VIRSH_DIR + "/calls.jsonl", "utf8").includes(\'"define"\');',
   'const main = placement === "no-main-pid" || replaced ? 0 : placement === "another-listener" ? process.pid : pid;',

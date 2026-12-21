@@ -123,7 +123,9 @@ async function runVirsh({
    Executable and the arguments that precede virsh's own.
    */
   const [command, ...leading] = tool.argv;
-  // Keep the check inside the retry boundary. A new daemon may answer on the next attempt.
+  /**
+   Pin a fresh listener inside the retry boundary so a new daemon must pass the same checks.
+   */
   await using listener = ((args[0] === 'define') || (args[0] === 'start') || (args[0] === 'create'))
     ? await pinGuestListener()
     : undefined;

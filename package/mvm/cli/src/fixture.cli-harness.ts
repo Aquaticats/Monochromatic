@@ -143,6 +143,9 @@ export async function writeExecutable({
 
  @example
  ```ts
+ /**
+  All state shared by this test's stand-in commands.
+  */
  await using sandbox = await createSandbox({ domains: [{ name: 'mvm-dev', state: 'running' }] });
  ```
  */
@@ -208,7 +211,13 @@ export async function createSandbox(
     ),
     JSON.stringify(scenario,),
   );
+  /**
+   Listener closed with the rest of the sandbox.
+   */
   const listener = await listenForFixtureGuest(home,);
+  /**
+   All state shared by this test's stand-in commands.
+   */
   const sandbox: Sandbox = {
     bin,
     async calls(): Promise<SandboxCalls> {

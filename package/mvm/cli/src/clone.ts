@@ -323,11 +323,12 @@ async function discardAfterFailedClone({
   readonly name: string;
   readonly rl: {
     readonly debug: (message: string,) => void;
+    readonly warn: (message: string,) => void;
     readonly info: (message: string,) => void;
   };
 },): Promise<void> {
   if (defined) {
-    rl.info(
+    rl.warn(
       `the failed clone left VM ${name} defined and its folder on disk; \`mvm --backend libvirt destroy ${name}\` removes both`,
     );
     return;
@@ -341,7 +342,7 @@ async function discardAfterFailedClone({
   catch (error) {
     // The clone's own failure is the one a person has to read, so a folder that
     // could not be removed is reported instead of replacing that failure.
-    rl.info(
+    rl.warn(
       `the failed clone could not remove its folder: ${String(error,)}`,
     );
   }
