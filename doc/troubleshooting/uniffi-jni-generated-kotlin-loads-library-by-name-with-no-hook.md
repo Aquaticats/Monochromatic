@@ -528,6 +528,50 @@ Robolectric sandbox should be a link."
 Codex added direct links and checked their targets in `agent-browser`.
 The owner then approved the revised text for publication.
 
+### Interface file without a library name on 2026-12-20T19:49:25-05:00
+
+[The automated review][udl-comment] identified another input path.
+The app uses Rust source input.
+For a UniFFI Definition Language file,
+[the loader][udl-source] supplies no library name.
+
+```rust
+// uniffi_bindgen/src/loader.rs:316-317 at v0.33.0
+if self.is_udl(source_path) {
+    None // We can't do this for UDL sources
+```
+
+The [initial fork change][udl-early] required a name before reaching the template.
+
+```rust
+// uniffi-bindgen-kotlin-jni/src/bindings/mod.rs:63-64 in the first fork commit
+cdylib: root.cdylib_name()?,
+loader_function: root.loader_function()?,
+```
+
+Codex reproduced the error in a disposable Rust crate with `src/lib.rs`,
+`src/greeting.udl` containing `namespace greeting { string hello(); };`
+and a `uniffi.toml` containing only `loader_function = "demo.loadPrivateCopy"` under `[bindings.kotlin]`.
+Running the project's generator with `bindings src/greeting.udl before` failed with
+`Unknown cdylib name`.
+Adding `cdylib_name = "greeting"` beside the loader made the original fork emit
+`demo.loadPrivateCopy()`.
+That workaround requires naming a library the custom loader does not use.
+
+The [follow-up patch](uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook-udl.patch) moves name resolution
+inside the template's default loading branch.
+The new `custom_loader_works_without_a_cdylib_name` test failed before the change.
+Afterwards `cargo nextest run --locked --package uniffi-bindgen-kotlin-jni --lib` passed all five tests.
+The actual generator emitted the same shared Kotlin with and without a library name for the custom loader.
+With only a name it emitted `System.loadLibrary("greeting")`.
+With neither setting it still refused the missing name.
+For `bindings src:musicplayer-native`,
+a recursive file comparison against the pinned generator found identical output.
+
+[udl-comment]: https://github.com/mozilla/uniffi-rs/pull/3130#discussion_r4995864286
+[udl-source]: https://github.com/mozilla/uniffi-rs/blob/39baae76c21fc47603f890d702072254592f7dd8/uniffi_bindgen/src/loader.rs#L315-L323
+[udl-early]: https://github.com/Aquaticat/uniffi-rs/blob/5e58bb004d0b8bf822142bc5d42d85568d8e268d/uniffi-bindgen-kotlin-jni/src/bindings/mod.rs#L59-L68
+
 ### Approved pull request text
 
 ~~~md
