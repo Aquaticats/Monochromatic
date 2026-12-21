@@ -4,11 +4,12 @@
  @module
  */
 
-import type {
-  ExtensionAPI,
-  ExtensionContext,
-  MessageRenderer,
-  Theme,
+import {
+  createEventBus,
+  type ExtensionAPI,
+  type ExtensionContext,
+  type MessageRenderer,
+  type Theme,
 } from '@earendil-works/pi-coding-agent';
 
 //region Types
@@ -154,8 +155,9 @@ function createFakePi(
   /**
    Fake API exposing only the surface this package touches.
    */
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the fake implements the three members this package calls; the full ExtensionAPI surface is Pi-owned and irrelevant to these cases.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the fake implements the members this package calls; the full ExtensionAPI surface is Pi-owned and irrelevant to these cases.
   const api = {
+    events: createEventBus(),
     on(
       event: string,
       handler: EventHandler,

@@ -5039,6 +5039,10 @@
         "kind": "workspace",
         "path": "package/ownership-marker/foreign-borrowed"
       },
+      "@monochromatic-dev/pi-plugin-bash-poke": {
+        "kind": "workspace",
+        "path": "package/pi-plugin/bash-poke"
+      },
       "@monochromatic-dev/pi-shared-extension-verification": {
         "kind": "workspace",
         "path": "package/pi-shared/extension-verification"
