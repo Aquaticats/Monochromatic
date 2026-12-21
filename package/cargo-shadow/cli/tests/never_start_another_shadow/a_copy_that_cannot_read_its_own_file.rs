@@ -191,6 +191,12 @@ fn keyed_marker_for_a_child_of_this_process(tool: &str) -> String {
 fn shared_line_of_a_copy_a_wrapper_reached(copy_mode: u32) -> (Output, String) {
     // The folder is held for the run: it goes away with this binding, and not before the child has ended.
     let (_root, _link, copy_folder, copy, real_folder) = fixture(copy_mode);
+    // What: a copy whose mode grants no read is probed on its own path before it is run.
+    // Why: this account, as root, reads it anyway and the copy then prints the guard message instead of the shared line
+    // (issue 7132).
+    if copy_mode & 0o444 == 0 {
+        only_when_this_account_cannot_read_the_copy(&copy);
+    }
     let mut command: std::process::Command =
         command_for(&copy_folder.join(TOOL), &[&copy_folder, &real_folder]);
     command.env(
@@ -315,7 +321,6 @@ fn the_guard_message_of_a_chosen_copy_says_cargo_shadow_chose_it_and_could_not_r
 fn the_shared_line_of_an_unreadable_copy_a_wrapper_reached_says_so_and_claims_no_search() {
     let (output, copy_path): (Output, String) =
         shared_line_of_a_copy_a_wrapper_reached(OWNER_EXECUTE_ONLY);
-    only_when_this_account_cannot_read_the_copy(std::path::Path::new(&copy_path));
 
     let stderr: String = standard_error_of(&output);
     assert_eq!(output.status.code(), Some(2), "stderr: {stderr}");
