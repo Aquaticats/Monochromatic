@@ -88,6 +88,25 @@ fn add_entry(
     if tag == DIRECTORY_TAG {
         return Ok(());
     }
+    if tag == REGULAR_TAG && path.as_slice() == b".git/index" {
+        // What: bind this entry to the staged state or, for an unknown format,
+        // to the exact bytes. The format byte keeps those cases distinct.
+        // Why: an index refresh changes timestamps and size, but dropping the
+        // index would discard evidence of a staged change with no other writes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const { normalized, digest } = readCopiedIndexAt(folder, name);
+        // ```
+        let (normalized, digest) = crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::copied_index_proof(
+            folder,
+            Path::new(name),
+        )
+        .map_err(|error| format!("the copied index could not be checked ({error})"))?;
+        hasher.update([u8::from(normalized), u8::from(metadata.mode() & 0o100 != 0)]);
+        hasher.update(digest);
+        return Ok(());
+    }
     hasher.update(metadata.len().to_le_bytes());
     hasher.update(metadata.mtime().to_le_bytes());
     hasher.update(metadata.mtime_nsec().to_le_bytes());
@@ -143,11 +162,6 @@ pub(crate) fn digest_of_the_tree(root_path: &Path) -> Result<String, String> {
         };
         names.sort_unstable_by(os_string_bytes_order);
         for name in names {
-            // Git refreshes the copied index's statistic data on a plain read-only status,
-            // which is not a change of the worktree; objects, refs and every other entry stay covered.
-            if relative.as_os_str().as_bytes() == b".git" && name.as_bytes() == b"index" {
-                continue;
-            }
             let metadata: std::fs::Metadata = match entry_metadata_at(&folder, name.as_os_str()) {
                 Ok(metadata) => metadata,
                 Err(error) => {
