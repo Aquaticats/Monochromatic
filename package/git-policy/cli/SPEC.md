@@ -6161,12 +6161,17 @@ a missing or different tree digest,
 and a person's edit in the mounted tree keep the tree,
 clone,
 snapshot and records.
-The digest walks every entry of the mounted worktree,
-ignored files included,
-including staged data in `.git/index`,
-when the mount is verified,
-after the leave-outs and after the restore,
-so an ordinary add makes those three whole-tree walks.
+At mount the wrapper reads every entry,
+including ignored files and the staged state in `.git/index`.
+It saves a separate digest for the contents of the top-level `.git` folder.
+The fill uses a private index outside the clone.
+After leave-outs and after restore it scans the working files again,
+keeping the original digest of the copied Git files.
+Before retrying an unfinished fill or rolling back a mounted clone,
+the wrapper rereads both parts of the live tree.
+It can still check an older record with a single digest.
+Missing evidence or a changed file stops the retry before it writes.
+A prepared exchange can finish publishing the pointer.
 For a recognized index it keeps paths,
 modes,
 object names,
