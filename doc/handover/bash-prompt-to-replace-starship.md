@@ -142,7 +142,8 @@ Step 2 of the build order is done.
 - `async-prompt-cli-the-package-and-its-version`,
   `async-prompt-cli-tool-versions-from-entries`,
   `async-prompt-cli-reading-git-status`,
-  `async-prompt-cli-tool-versions-of-c-gradle-terraform-and-package` and `async-prompt-cli-tool-versions-of-rust-python-and-java`:
+  `async-prompt-cli-tool-versions-of-c-gradle-terraform-and-package`,
+  `async-prompt-cli-tool-versions-of-rust-python-and-java` and `async-prompt-cli-the-worker-on-linux`:
   their branches are merged;
   system services' mount namespaces hold their clones mounted
   (issue 7135;
