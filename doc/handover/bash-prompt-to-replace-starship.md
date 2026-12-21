@@ -104,8 +104,6 @@ not in OdyTTY.
 
 ## State on 2026-12-21
 
-No run is going.
-
 Merged into `main`:
 every piece of the design's section "How it is built" up to the hooks on Linux:
 the package,
@@ -126,6 +124,38 @@ which `chromapm` installs into the checkout;
 the test that loads `before-enter` beside the PowerShell hook is ignored until `before-enter` has a PowerShell hook
 (`package/async-prompt/cli/tests/pwsh_hook.rs`).
 
+The owner answered on 2026-12-21
+([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+sections "How the owner tries async-prompt, and the two libraries it builds on"
+and "Where async-prompt keeps its files on Windows, and what a slow segment shows"):
+an alpha release installed as `before-enter` is,
+`windows` for the job object,
+`alacritty_terminal` for the screen tests,
+the Windows folders with a set XDG variable winning,
+and no give-up limit for a slow segment.
+The design record says the same.
+[Issue 7146](https://github.com/Aquaticats/Monochromatic/issues/7146) asks every other tool to use the Windows folders.
+
+Pi runs going,
+each a writer started 2026-12-21 with its run folder under `~/temp/agent/pi-runs/`:
+
+- `pi-wire-async-prompt-into-the-release-like-before-enter-1`:
+  branch `ci/async-prompt-release-like-before-enter`,
+  worktree `.claude/worktrees/wire-async-prompt-into-the-release-like-before-enter-1`.
+- `pi-async-prompt-screen-tests-in-bash-with-alacritty-terminal-1`:
+  branch `test/async-prompt-cli-screen-tests-in-bash`,
+  worktree `.claude/worktrees/async-prompt-screen-tests-in-bash-with-alacritty-terminal-1`.
+- `pi-async-prompt-keeps-its-files-in-the-windows-folders-on-windows-1`:
+  branch `feat/async-prompt-cli-windows-folders`,
+  worktree `.claude/worktrees/async-prompt-keeps-its-files-in-the-windows-folders-on-windows-1`.
+- `pi-async-prompt-worker-holds-its-own-job-object-on-windows-1`:
+  branch `feat/async-prompt-cli-windows-job-object`,
+  worktree `.claude/worktrees/async-prompt-worker-holds-its-own-job-object-on-windows-1`.
+- `pi-adopt-windows-for-async-prompts-job-object-1`:
+  writes in the main checkout.
+- `pi-adopt-alacritty-terminal-for-async-prompts-screen-tests-1`:
+  writes in the main checkout.
+
 ## Incomplete Git worktree
 
 The [test service investigation][holders] identified open test logs in issue 7135.
@@ -144,34 +174,21 @@ Keep system services running.
 
 ## Next
 
-Three decisions wait on the owner.
-Each went out through the question tool on 2026-12-21,
-and each wait ended after two hours unanswered:
-
-- How to try async-prompt:
-  release an alpha and install it the way `before-enter` is (recommended),
-  build and copy it here,
-  or wait.
-  Then piece 6,
-  installing and the OdyTTY check;
-  the owner's shell start files stay the owner's to edit.
-- Which library makes the Windows job object,
-  for pieces 3 and 4 on Windows
-  (the owner chose that the worker holds its own job object:
-  `doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md`,
-  "The worker holds its own job object on Windows").
-  The vet's recommendation is suspended because weights with no source flip the winner
-  (`doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md`,
-  "Status and lifecycle phase");
-  the session recommends `windows`,
-  then `windows-sys`,
-  then `win-custody`.
-- Which library reads the shell's screen in the tests,
-  for piece 5.
-  The vet ends without a recommendation:
-  at equal weights `alacritty_terminal` leads (78.1) over `vt100` (75.0) and `wezterm-term` (62.5),
-  and weighing dependency surface at 2 or more puts `vt100` first
-  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md`,
-  "Conditional rankings and terminal outcome");
-  the session recommends `alacritty_terminal`,
-  since the library runs only in tests.
+- When the release wiring lands:
+  merge it,
+  release `monochromatic-async-prompt` as an alpha,
+  add `cargo:monochromatic-async-prompt` to the machine-global `chromapm` plan shaped like `cargo:monochromatic-before-enter`,
+  install it,
+  and run `async-prompt --version` from `~/.local/bin`.
+  The owner adds the `init` line to their own shell start file,
+  then checks it by hand in OdyTTY (piece 6).
+- When the bash screen tests land:
+  merge them,
+  then one run each for zsh,
+  fish and PowerShell on Linux on the same harness.
+- When the Windows folders and the job object land:
+  merge them,
+  then the PowerShell hook on Windows (piece 4) and its screen tests in a Windows guest.
+  How the program reaches `PATH` on Windows is still undecided (the design's section "Not decided").
+- When the two adoption records land:
+  read them against their vet reports.
