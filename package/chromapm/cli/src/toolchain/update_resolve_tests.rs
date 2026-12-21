@@ -1306,7 +1306,10 @@ fn glibc_variant_of_cargo_binstall_keeps_every_linux_target_and_respects_hints()
     let x64_musl = "cargo-binstall-x86_64-unknown-linux-musl.tgz";
     let names = [arm_plain, arm, x64, x64_plain, arm_musl, x64_musl];
     assert_eq!(chosen(&names, None), [arm, arm_musl, x64, x64_musl]);
-    assert_eq!(chosen(&names, Some("*-gnu.tgz")), [arm_plain, "-", x64_plain, "-"]);
+    assert_eq!(
+        chosen(&names, Some("*-gnu.tgz")),
+        [arm_plain, "-", x64_plain, "-"]
+    );
 }
 
 /// The lock must still work on the oldest supported glibc, even on a newer resolver host.
@@ -1316,9 +1319,15 @@ fn glibc_variant_uses_the_repository_floor_in_numeric_order() {
     let oldest = "tool-x86_64-unknown-linux-gnu-glibc2.9.tar.gz";
     let limit = "tool-x86_64-unknown-linux-gnu-glibc2.39.tar.gz";
     let newer = "tool-x86_64-unknown-linux-gnu-glibc2.40.tar.gz";
-    assert_eq!(chosen(&[newer, oldest, limit, plain], None), ["-", "-", limit, "-"]);
+    assert_eq!(
+        chosen(&[newer, oldest, limit, plain], None),
+        ["-", "-", limit, "-"]
+    );
     assert_eq!(chosen(&[newer, plain], None), ["-", "-", plain, "-"]);
-    assert_eq!(chosen(&[newer], Some("*glibc*")), ["-"; LINUX_PLATFORMS.len()]);
+    assert_eq!(
+        chosen(&[newer], Some("*glibc*")),
+        ["-"; LINUX_PLATFORMS.len()]
+    );
 }
 
 /// A glibc choice must never settle a tie between different programs.
@@ -1330,6 +1339,22 @@ fn glibc_variant_does_not_choose_between_programs() {
     ]);
     let error = pick_asset(&assets, "linux-x64", None, "o/r", "v1").expect_err("a tie");
     assert!(error.message().contains("equally good assets"));
+}
+
+/// The floor applies only to a stated numeric requirement on a Linux GNU build.
+#[test]
+fn glibc_variant_keeps_unversioned_names_and_rejects_incomplete_versions() {
+    let plain = "tool-x86_64-linux-glibc.tgz";
+    let bad = "tool-x86_64-linux-gnu-glibc2.x.tgz";
+    let bare = "tool-x86_64-linux-gnu-glibc2.36";
+    assert_eq!(chosen(&[bad, plain], None), ["-", "-", plain, "-"]);
+    assert_eq!(chosen(&[bare], None), ["-", "-", bare, "-"]);
+    let apple = "cargo-binstall-aarch64-apple-darwin.zip";
+    let assets = assets_of(&[apple, bare]);
+    let mac = pick_asset(&assets, "macos-arm64", None, "o/r", "v1")
+        .expect("no tie")
+        .expect("Apple arm64 still present");
+    assert_eq!(mac["name"], apple);
 }
 
 #[test]

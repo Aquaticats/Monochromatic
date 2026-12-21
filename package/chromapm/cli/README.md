@@ -602,6 +602,13 @@ or a Java major line such as `21`).
   `.zip`,
   `.gz`,
   and a bare file.
+- Linux GNU archives can declare a minimum glibc version in the file name,
+  as in `cargo-binstall-aarch64-unknown-linux-gnu-glibc2.36.tgz`.
+  A minimum higher than the [repository baseline](../../../doc/decision/container-base-distro.md)
+  of 2.39 rules a file out even on a newer host.
+  Among otherwise identical names the highest compatible version wins,
+  with the plain archive as a fallback.
+  An explicit `options.asset` filter still narrows the candidates first.
 - Two equally good assets are an error that names both.
   `options.asset` (a glob with `*`) settles it,
   for example `"asset": "harper-cli-*"` for a release that ships two programs.

@@ -18,6 +18,8 @@
 //! export function pickAsset(assets: Asset[], platform: string, hint?: string, repo: string, tag: string): Asset | undefined
 //! ```
 
+mod glibc_variants;
+
 /// Imports `Value` from `serde_json`.
 use serde_json::Value;
 
@@ -390,7 +392,7 @@ pub fn pick_asset<'a>(
     repo: &str,
     tag: &str,
 ) -> Result<Option<&'a Value>, ResolveError> {
-    let mut best: Vec<&Value> = Vec::new();
+    let mut best = Vec::new();
     let mut best_score: u32 = 0;
     let filter = hint.map(star_pattern).transpose().map_err(|error| {
         return ResolveError::Failed(format!("cannot match the archive pattern: {error}"));
@@ -407,17 +409,21 @@ pub fn pick_asset<'a>(
         let Some(points) = score(name, platform, hint.is_some()) else {
             continue;
         };
+        let Some(variant) = glibc_variants::compatible(name, platform) else {
+            continue;
+        };
         if points > best_score {
             best_score = points;
             best.clear();
         }
         if points == best_score {
-            best.push(asset);
+            best.push((variant, asset));
         }
     }
+    glibc_variants::prefer_compatible(&mut best);
     if best.len() > 1 {
         let mut names: Vec<&str> = Vec::new();
-        for asset in &best {
+        for (_, asset) in &best {
             names.push(text_at(asset, &["name"]).unwrap_or(""));
         }
         return Err(ResolveError::Failed(format!(
@@ -426,5 +432,5 @@ pub fn pick_asset<'a>(
             names.join(", ")
         )));
     }
-    return Ok(best.first().copied());
+    return Ok(best.first().map(|(_, asset)| *asset));
 }
