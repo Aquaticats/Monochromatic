@@ -749,3 +749,54 @@ Cons:
 a truly hung command leaves a dimmed value,
 and its process,
 for as long as you sit at the prompt."
+
+## What the prompt says for each shell, the clock and durations, and how the masked account reads
+
+On 2026-12-21,
+trying `0.1.0-alpha.4` in bash,
+the owner wrote:
+"it should read "ba" for "bash",
+"fi" for "fish",
+and so on."
+Their `~/.config/starship.toml` sets `bash_indicator = "ba"`,
+`zsh_indicator = "z"` and `fish_indicator = "fi"`,
+the clock's format as `[$time]($style)` and the duration's as `[$duration]($style) `.
+Asked whether async-prompt's built-in look takes all of those or only the shell names,
+the owner answered in the question's own words field:
+"The shell names,
+pw for pwsh.
+Duration and clock doesn't keep at or took."
+So the shell segment reads `ba`,
+`z`,
+`fi` and `pw`,
+the clock shows the time alone,
+and a duration shows the number alone.
+
+The owner also wrote:
+"And I want to make the masking be like b*(x20)m or something."
+Asked how the masked account reads,
+with "b*(x20)m (Recommended)" and "b*20*m" offered,
+the owner chose "b*(x20)m (Recommended)":
+the first character,
+one star,
+the count of hidden characters in parentheses after `x`,
+and the last character.
+
+The question on how the configuration says that count began
+"A regular-expression replacement cannot write a count";
+the owner answered "that's not necessarily true?",
+and the session agreed the claim was too wide:
+one replacement with the `regex` crate's template syntax can only place literal text and captured text,
+but a chain of rewrites,
+or one rule for each length,
+can write a count.
+The owner's answer to that question:
+"Pending further investigation.
+I am thinking another regex engine might be able to do this."
+Both async-prompt and `before-enter` use the `regex` crate
+(`package/async-prompt/cli/Cargo.toml`, `package/before-enter/cli/Cargo.toml`),
+and a segment holds one `rewrite`.
+
+Asked whether a mask that cannot run should shorten the same way,
+the owner answered "N/A";
+that case stays one star per character.
