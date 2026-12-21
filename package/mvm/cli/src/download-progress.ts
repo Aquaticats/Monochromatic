@@ -108,6 +108,8 @@ async function pollProgress({
  
  @param savedPath - Path the saved-file line names when it differs from destPath; defaults to destPath
  
+ @param onChunk - feed the verifier the bytes being saved without buffering the image
+
  @param response - Fetch response with a body to stream
  
  @param rl - Logger for status messages
@@ -121,11 +123,13 @@ async function pollProgress({
  */
 export async function writeWithProgress({
   destPath,
+  onChunk,
   savedPath = destPath,
   response,
   rl,
 }: {
   readonly destPath: string;
+  readonly onChunk?: (bytes: Uint8Array,) => void;
   readonly savedPath?: string;
   readonly response: Response;
   readonly rl: { readonly info: (msg: string,) => void; };
@@ -185,6 +189,12 @@ export async function writeWithProgress({
     };
     await pipeline(
       Readable.from(body,),
+      async function* observe(source: AsyncIterable<Uint8Array>,): AsyncGenerator<Uint8Array> {
+        for await (const chunk of source) {
+          onChunk?.(chunk,);
+          yield chunk;
+        }
+      },
       createWriteStream(destPath,),
     );
   }

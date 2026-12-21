@@ -1,110 +1,182 @@
 /**
- Image download and caching for cloud images and ISOs.
- 
+ Downloads for cloud images, guest installers and ReactOS nightlies.
+ Only a successful check of the received bytes may replace a cache entry.
+
  @module
  */
 
-import { writeFile as fsWriteFile, } from 'node:fs/promises';
+import { createHash, } from 'node:crypto';
 import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-
 import { IMAGES_DIR, } from './config.ts';
-import { pathExists, } from './path-exists.ts';
 import { writeWithProgress, } from './download-progress.ts';
+import { pathExists, } from './path-exists.ts';
+import {
+  currentUbuntuImage,
+  currentWinFspInstaller,
+  downloadResponse,
+  ImageVerificationError,
+  WINFSP_RELEASE,
+} from './published-image-digests.ts';
 import {
   type FixedImageSpec,
+  type ImageDigest,
+  VIRTIO_WIN_DIGEST,
   VIRTIO_WIN_FILENAME,
   VIRTIO_WIN_URL,
   WINFSP_FILENAME,
 } from './registry.ts';
+import {
+  fileDigest,
+  type MovingSource,
+  NIGHTLY,
+  previousDigest,
+  rememberDigest,
+  requireDigest,
+} from './verify-image-download.ts';
 import { writeCacheFileIntoPlace, } from './write-cache-file-into-place.ts';
 
-/**
- Logger root for mvm after removing the package log shim.
- 
- @example
- ```ts
- const rl = tagged({ tag: someFunction.name, l, },);
- ```
- */
+//region Checking downloads and existing cache entries
+
+/** Image download diagnostics. */
 const l = tagged({ tag: 'mvm', },);
 
+/** The expected digest is absent only on a nightly's first observation. */
+type SelectedDownload = {
+  /** Actual asset URL for this release. */
+  readonly url: string;
+  /** Fingerprint independent of the untrusted response body. */
+  readonly digest?: ImageDigest;
+};
+
 /**
- Downloads a file from a URL to a destination path if not already cached, or
- beside any cached file and over it when a refresh asks for a replacement.
- Shows download progress on stderr when fetching.
- 
- @param destPath - Destination file path
- 
- @param refresh - whether to download a replacement even when the destination exists
- 
- @param tag - Logger tag for status messages
- 
- @param url - URL to download from
- 
- @returns Absolute path to the downloaded file
- 
- @throws Error when the download fails; a cached file at `destPath` stays whole
- 
+ Only consult moving publishers on a cache miss or explicit refresh.
+
+ @param integrity - evidence available for this source
+
+ @param previous - retained digest, which a nightly must keep across retries
+
+ @param url - location of the file or latest release metadata
+
+ @returns source and digest that must agree before publication
+ */
+async function selectDownload({ integrity, previous, url, }: {
+  readonly integrity: ImageDigest | MovingSource;
+  readonly previous: { readonly digest?: ImageDigest };
+  readonly url: string;
+},): Promise<SelectedDownload> {
+  if (typeof integrity !== 'string')
+    return { url, digest: integrity, };
+  switch (integrity) {
+    case 'ubuntu-sha256sums':
+      return await currentUbuntuImage(url,);
+    case 'winfsp-release':
+      return await currentWinFspInstaller();
+    case NIGHTLY:
+      return { url, ...previous, };
+    default:
+      throw new ImageVerificationError(`Unknown verification method for ${url}.`,);
+  }
+}
+
+/**
+ Check a cached download, refreshing when the existing bytes cannot be verified.
+ Keep replacements at a temporary path until their complete digest agrees.
+ A first ReactOS nightly is explicitly unverified and establishes only a local comparison.
+
+ @param destPath - final cache or bake path
+
+ @param integrity - fixed digest or publisher lookup
+
+ @param refresh - whether to request new bytes even for an intact cache entry
+
+ @param tag - operation that requested the file
+
+ @param url - registry source or stable URL of the release metadata
+
+ @returns path of checked file, or a first-observed nightly
+
+ @throws ImageVerificationError on missing evidence or a mismatched replacement
+
  @example
  ```ts
- const path = await downloadIfMissing({
-   url: 'https://example.com/image.qcow2',
-   destPath: '~/.cache/mvm/images/image.qcow2',
-   refresh: false,
-   tag: 'ensureImage',
- });
+ const path = await downloadIfMissing({ destPath, integrity, refresh: false, tag, url });
  ```
  */
 export async function downloadIfMissing({
   destPath,
+  integrity,
   refresh,
   tag,
   url,
 }: {
   readonly destPath: string;
+  readonly integrity: ImageDigest | MovingSource;
   readonly refresh: boolean;
   readonly tag: string;
   readonly url: string;
 },): Promise<string> {
-  /**
-   Logger scoped to the caller's tag so download progress is attributed to the right caller.
-   */
-  const rl = tagged({
-    tag,
-    l,
-  },);
-
-  if ((!refresh) && (await pathExists(destPath,))) {
-    rl.info(`using cached file ${destPath}`,);
+  /** Identify each source check in the calling operation's diagnostics. */
+  const rl = tagged({ tag, l, },);
+  if (integrity === undefined)
+    throw new ImageVerificationError(`No verification method for ${url}. Supply the publisher digest before downloading.`,);
+  /** A moving source has to remember what matched the last successful transfer. */
+  const previous = typeof integrity === 'string'
+    ? await previousDigest({ url, integrity, },)
+    : { digest: integrity, };
+  /** Moving sources use SHA-256. Fixed files can specify another publisher algorithm. */
+  const algorithm = previous.digest?.algorithm ?? 'sha256';
+  /** Checking the bytes also catches a modified file whose name and size stayed the same. */
+  const cached = ((!refresh) && (await pathExists(destPath,)))
+    ? await fileDigest({ path: destPath, algorithm, },)
+    : undefined;
+  if ((cached !== undefined) && (cached === previous.digest?.hex)) {
+    rl.info(`using ${destPath} after matching its ${algorithm} digest`,);
     return destPath;
   }
-
-  rl.info(`downloading to ${destPath}`,);
-
-  /**
-   HTTP response for the source URL; consumed by {@link writeWithProgress} to stream the body to disk.
-   */
-  const response = await fetch(url,);
-  if (!response.ok) {
-    throw new Error(
-      `failed to download from ${url}: ${response.status} ${response.statusText}`,
-    );
+  /** Resolve a replacement only after giving a checked offline cache entry a chance. */
+  const selected = await selectDownload({ integrity, previous, url, },);
+  if (
+    (cached !== undefined) && (cached === selected.digest?.hex)
+      && (typeof integrity === 'string')
+  ) {
+    await rememberDigest({ source: { url, integrity, }, hex: cached, },);
+    rl.info(`the existing file ${destPath} matches the published digest`,);
+    return destPath;
   }
-
+  if (cached !== undefined)
+    rl.warn(`The cached file ${destPath} could not be verified. Fetching a replacement before use.`,);
+  if ((integrity === NIGHTLY) && (selected.digest === undefined))
+    rl.warn(`Unverified first download of ReactOS nightly ${url}. No publisher checksum is available. Recording a local digest for subsequent checks.`,);
+  rl.info(`downloading ${selected.url} for ${destPath}`,);
+  /** Accumulate the same chunks the progress writer sends to disk. */
+  const hash = createHash(algorithm,);
   await writeCacheFileIntoPlace({
     destPath,
     write: async function download(temporaryPath,) {
       await writeWithProgress({
         destPath: temporaryPath,
-        savedPath: destPath,
-        response,
+        response: await downloadResponse(selected.url,),
         rl,
+        onChunk: function feedDigest(bytes,) {
+          hash.update(bytes,);
+        },
       },);
+      /** Compare before renaming, including on an explicit update. */
+      const actual = hash.digest('hex',);
+      if (selected.digest !== undefined)
+        requireDigest({ actual, expected: selected.digest, source: selected.url, },);
+      else if (integrity !== NIGHTLY)
+        throw new ImageVerificationError(`Missing publisher digest for ${selected.url}.`,);
+      if (typeof integrity === 'string')
+        await rememberDigest({ source: { url, integrity, }, hex: actual, },);
     },
   },);
+  rl.info(`saved to ${destPath}`,);
   return destPath;
 }
+
+//endregion Checking downloads and existing cache entries
 
 /**
  Ensures a cloud image or evaluation ISO is cached locally, downloading it if missing.
@@ -133,6 +205,7 @@ export function ensureImage(spec: FixedImageSpec,): Promise<string> {
     ),
     refresh: false,
     tag: ensureImage.name,
+    integrity: spec.integrity,
     url: spec.url,
   },);
 }
@@ -161,6 +234,7 @@ export function refreshImage(spec: FixedImageSpec,): Promise<string> {
     ),
     refresh: true,
     tag: refreshImage.name,
+    integrity: spec.integrity,
     url: spec.url,
   },);
 }
@@ -188,6 +262,7 @@ export function ensureVirtioWin(): Promise<string> {
     ),
     refresh: false,
     tag: ensureVirtioWin.name,
+    integrity: VIRTIO_WIN_DIGEST,
     url: VIRTIO_WIN_URL,
   },);
 }
@@ -214,131 +289,29 @@ export function refreshVirtioWin(): Promise<string> {
     ),
     refresh: true,
     tag: refreshVirtioWin.name,
+    integrity: VIRTIO_WIN_DIGEST,
     url: VIRTIO_WIN_URL,
   },);
 }
 
 /**
- Ensures the WinFsp MSI is cached locally, downloading it if missing.
- WinFsp (Windows File System Proxy) is required by VirtioFsSvc to mount
- virtiofs shares as drive letters on Windows guests.
- 
- @returns Absolute path to the cached WinFsp MSI
- 
- @throws Error when the download fails or the latest version cannot be resolved
- 
+ Check the cached WinFsp installer or resolve a release asset and its digest together.
+
+ @returns installer ready for the Windows provisioning step
+
+ @throws ImageVerificationError if the release does not provide verifiable installer bytes
+
  @example
  ```ts
- const winfspPath = await ensureWinFsp();
- // => ~/.cache/mvm/images/winfsp.msi
+ const path = await ensureWinFsp();
  ```
  */
-export async function ensureWinFsp(): Promise<string> {
-  /**
-   Logger scoped to this call so the multi-step WinFsp fetch is namespaced.
-   */
-  const rl = tagged({
+export function ensureWinFsp(): Promise<string> {
+  return downloadIfMissing({
+    destPath: join(IMAGES_DIR, WINFSP_FILENAME,),
+    integrity: 'winfsp-release',
+    refresh: false,
     tag: ensureWinFsp.name,
-    l,
+    url: WINFSP_RELEASE,
   },);
-
-  /**
-   Cached MSI location; the early-exit short-circuit uses it before any network IO.
-   */
-  const destPath = join(
-    IMAGES_DIR,
-    WINFSP_FILENAME,
-  );
-
-  if (await pathExists(destPath,)) {
-    rl.info(`using cached WinFsp MSI at ${destPath}`,);
-    return destPath;
-  }
-
-  rl.info('resolving latest WinFsp release...',);
-
-  /**
-   Resolve the latest version tag via GitHub redirect.
-   */
-  const redirectResponse = await fetch(
-    'https://github.com/winfsp/winfsp/releases/latest',
-    { redirect: 'manual', },
-  );
-  /**
-   Redirect target carrying the resolved version in its `/tag/<version>` suffix.
-   */
-  const location = redirectResponse.headers
-    .get('location',);
-  if (location === null)
-    throw new Error('failed to resolve latest WinFsp release',);
-  /**
-   Version tag from the redirect URL (e.g. "v2.1").
-   */
-  const [, version,] = location.split('/tag/',);
-  if (version === undefined)
-    throw new Error(`unexpected redirect URL: ${location}`,);
-
-  /**
-   Fetch release metadata to find the actual MSI asset name (includes build number).
-   */
-  const releaseResponse = await fetch(
-    `https://api.github.com/repos/winfsp/winfsp/releases/tags/${version}`,
-    { headers: { Accept: 'application/vnd.github+json', }, },
-  );
-  if (!releaseResponse.ok) {
-    throw new Error(
-      `failed to fetch WinFsp release metadata: ${releaseResponse.status}`,
-    );
-  }
-  /**
-   Parsed release payload narrowed to the asset list; only `assets` is read.
-   */
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- GitHub API response
-  const release = await releaseResponse.json() as {
-    readonly assets: readonly {
-      readonly name: string;
-      readonly browser_download_url: string;
-    }[];
-  };
-  /**
-   Matching MSI asset; the released zip carries a per-build filename so it cannot be hard-coded.
-   */
-  const msiAsset = release.assets
-    .find(function findMsi(a,) {
-      return (a.name
-        .endsWith('.msi',))
-        && (!a.name
-          .includes('tests',));
-    },);
-  if (msiAsset === undefined)
-    throw new Error(`no MSI asset found in WinFsp release ${version}`,);
-
-  rl.info(`downloading ${msiAsset.browser_download_url}`,);
-
-  /**
-   HTTP response for the MSI asset; body is buffered into memory then written to disk.
-   */
-  const msiResponse = await fetch(msiAsset.browser_download_url,);
-  if (!msiResponse.ok) {
-    throw new Error(
-      `failed to download WinFsp: ${msiResponse.status} ${msiResponse.statusText}`,
-    );
-  }
-
-  /**
-   Whole MSI held in memory until it is written, so the file published under the
-   cached name is whole or absent.
-   */
-  const msiBytes = new Uint8Array(await msiResponse.arrayBuffer(),);
-  await writeCacheFileIntoPlace({
-    destPath,
-    write: async function saveInstaller(temporaryPath,) {
-      await fsWriteFile(
-        temporaryPath,
-        msiBytes,
-      );
-    },
-  },);
-  rl.info(`WinFsp MSI cached at ${destPath}`,);
-  return destPath;
 }

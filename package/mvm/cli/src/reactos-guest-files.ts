@@ -195,12 +195,8 @@ export async function ensureReactosAgentPackage(): Promise<string> {
     ),
     refresh: false,
     tag: ensureReactosAgentPackage.name,
+    integrity: { algorithm: 'sha256', hex: REACTOS_AGENT_PACKAGE.sha256, },
     url: REACTOS_AGENT_PACKAGE.url,
-  },);
-  refuseUnlessFingerprint({
-    bytes: await readFile(path,),
-    expected: REACTOS_AGENT_PACKAGE.sha256,
-    what: path,
   },);
   return path;
 }

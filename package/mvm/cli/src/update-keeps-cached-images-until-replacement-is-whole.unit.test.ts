@@ -14,6 +14,7 @@
  @module
  */
 
+import { createHash, } from 'node:crypto';
 import {
   chmod,
   mkdir,
@@ -156,6 +157,12 @@ const WINDOWS_INSTALL_COMMANDS_SUCCEED = [
 const REFRESH_SPEC = {
   defaultUser: 'ubuntu',
   fileName: 'refresh-base.qcow2',
+  integrity: {
+    algorithm: 'sha256',
+    hex: createHash('sha256',)
+      .update(oldBytesOf('refresh-base.qcow2',),)
+      .digest('hex',),
+  },
   initSystem: 'systemd',
   osFamily: 'linux',
   shell: '/bin/bash',

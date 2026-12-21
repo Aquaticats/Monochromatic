@@ -213,7 +213,9 @@ function probeSpec({ url, }: { readonly url: string; },): {
     fileName: IMAGE_FILE_NAME,
     integrity: {
       algorithm: 'sha256',
-      hex: createHash('sha256',).update(WHOLE_BODY,).digest('hex',),
+      hex: createHash('sha256',)
+        .update(WHOLE_BODY,)
+        .digest('hex',),
     },
     initSystem: 'systemd',
     osFamily: 'linux',

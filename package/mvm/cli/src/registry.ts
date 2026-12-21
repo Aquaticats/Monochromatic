@@ -166,6 +166,8 @@ export type GuestConfig = LinuxGuestConfig | ReactosGuestConfig | WindowsGuestCo
  ```
  */
 export type LinuxImageSpec = LinuxGuestConfig & {
+  /** Match a fixed release or the exact filename in Ubuntu's current SHA256SUMS. */
+  readonly integrity: ImageDigest | 'ubuntu-sha256sums';
   /**
    Cached qcow2 cloud image filename under the images folder of the account's
    cache.
@@ -194,6 +196,8 @@ export type LinuxImageSpec = LinuxGuestConfig & {
  ```
  */
 export type WindowsImageSpec = WindowsGuestConfig & {
+  /** Approved digest of the evaluation image, independent of any download redirect. */
+  readonly integrity: ImageDigest;
   /**
    Cached ISO filename under the images folder of the account's cache.
    */
@@ -275,7 +279,24 @@ export type FixedImageSpec = LinuxImageSpec | WindowsImageSpec;
  for Windows guests. Redirects to the latest versioned filename on download.
  */
 export const VIRTIO_WIN_URL =
-  'https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso';
+  'https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.302-1/virtio-win-0.1.302.iso';
+
+/** Lowercase digest of the exact bytes passed to a guest or unpacker. */
+export type ImageDigest = {
+  /** Digest algorithm published for the artifact. */
+  readonly algorithm: 'sha256' | 'sha512';
+  /** Complete hexadecimal fingerprint. */
+  readonly hex: string;
+};
+
+/**
+ The 2026-12-21 HTTPS download matched the cached 0.1.302 ISO byte for byte.
+ Changing this image also calls for checking the serial driver fingerprints in reactos-guest-files.ts.
+ */
+export const VIRTIO_WIN_DIGEST: ImageDigest = {
+  algorithm: 'sha256',
+  hex: '303f7ae40dad495d6ae474fdc571df58958a4dbc5c37a522d80f9a203867949d',
+};
 
 /**
  Cached filename for the virtio-win ISO under the images folder of the account's
@@ -323,6 +344,12 @@ export const IMAGES: Readonly<Record<string, ImageSpec>> = {
     osFamily: 'linux',
     defaultUser: 'alpine',
     fileName: 'nocloud_alpine-3.23.3-x86_64-bios-cloudinit-r0.qcow2',
+    // Alpine's .sha512 beside this exact filename, verified against the cache on 2026-12-21.
+    integrity: {
+      algorithm: 'sha512',
+      hex:
+        'b2cd698c8a10cff0886f181551585b0428fee916d28bf16fd37178f68d84c19d06b30a50e2ad0ecdfbe7b401cc125ec446e8b7ed893cb828e50e324ee1dff850',
+    },
     initSystem: 'openrc',
     shell: '/bin/ash',
     templateFileName: 'template-alpine.qcow2',
@@ -333,6 +360,11 @@ export const IMAGES: Readonly<Record<string, ImageSpec>> = {
     osFamily: 'linux',
     defaultUser: 'fedora',
     fileName: 'Fedora-Cloud-Base-Generic-43-1.6.x86_64.qcow2',
+    // Fedora-Cloud-43-1.6-x86_64-CHECKSUM, compared with the cached image on 2026-12-21.
+    integrity: {
+      algorithm: 'sha256',
+      hex: '846574c8a97cd2d8dc1f231062d73107cc85cbbbda56335e264a46e3a6c8ab2f',
+    },
     guestAgentIsSelinuxConfined: true,
     initSystem: 'systemd',
     shell: '/bin/bash',
@@ -345,6 +377,7 @@ export const IMAGES: Readonly<Record<string, ImageSpec>> = {
     osFamily: 'linux',
     defaultUser: 'ubuntu',
     fileName: 'noble-server-cloudimg-amd64.img',
+    integrity: 'ubuntu-sha256sums',
     initSystem: 'systemd',
     shell: '/bin/bash',
     templateFileName: 'template-ubuntu.qcow2',
@@ -354,11 +387,16 @@ export const IMAGES: Readonly<Record<string, ImageSpec>> = {
     osFamily: 'windows',
     defaultUser: 'Administrator',
     fileName: 'windows-server-2025-eval.iso',
+    // The HTTPS evaluation ISO at this URL matched the cached copy byte for byte on 2026-12-21.
+    integrity: {
+      algorithm: 'sha256',
+      hex: 'd0ef4502e350e3c6c53c15b1b3020d38a5ded011bf04998e950720ac8579b23d',
+    },
     imageIndex: 1,
     shell: 'powershell.exe',
     templateFileName: 'template-windows.qcow2',
     url:
-      'https://go.microsoft.com/fwlink/?linkid=2293312&clcid=0x409&culture=en-us&country=us',
+      'https://software-static.download.prss.microsoft.com/dbazure/888969d5-f34g-4e03-ac9d-1f9786c66749/26100.1742.240906-0331.ge_release_svc_refresh_SERVER_EVAL_x64FRE_en-us.iso',
   },
 };
 
