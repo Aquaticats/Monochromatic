@@ -73,3 +73,26 @@ It does not settle the remaining [rollback review and concurrent write windows][
 
 [test-root]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md#git-on-the-btrfs-test-mount-at-2026-12-12t0528330000
 [migration]: ../../../../doc/audit/eight-issues-that-wait-for-the-owners-sign-off-checked-against-main-2026-12-15.md#issue-6420
+
+## Recognizing add evidence in doctor at 2026-12-21T00:53:58-05:00
+
+Codex filed issue 7139 when the installed `0.6.1-alpha.125` doctor marked the wrapper's own capture and settle files
+as unrecognized during a real add.
+That made the listing incomplete for unrelated slots.
+The test at `7e26a5eb7f5` reproduced the refusal on `topic.claim.7.capture`.
+The doctor now uses the add writer's suffixes,
+validates the slot and preserves the evidence without treating it as a binding.
+The listing still reports a record whose binding is missing.
+Unknown files and unsafe names still mark the listing incomplete.
+No cleanup or recovery decision changed.
+
+Codex compared the installed program with a fresh `native.build` from `main` after removing the test worktree.
+The installed report counted 13 records and marked 14 capture and four settle files unrecognized.
+The fresh report counted 31 records and no longer marked those names unrecognized.
+Both reported 1,395 claims,
+the copied administration at the retained layout slot and a passing handler installation.
+The fresh report named the individual records without a binding.
+The 35 selected route tests,
+Clippy and the repository linter passed.
+The fix in `43771db6eb2` and the folder link in `a92d0ca1bd7` postdate the installed release.
+This record cites no owner sign-off on the reporting change.

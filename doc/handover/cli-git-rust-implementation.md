@@ -40,7 +40,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### Coordination at 2026-12-21T00:38:16-05:00
+### Coordination at 2026-12-21T00:53:58-05:00
 
 The [assignment][ownership] includes relevant older issues.
 The Pi investigations from this pass have ended.
@@ -65,6 +65,11 @@ Codex closed issue 7030.
   Its `.git` is a directory.
   Do not run Git inside it.
   Older records can still refuse recovery.
+- **Check doctor record names on delivery.**
+  The [issue 7139 comparison][repairs] distinguishes partial add records from unfamiliar files.
+  The correction in `43771db6eb2` follows `0.6.1-alpha.125`.
+  It changes reporting alone.
+  Check the published command and ordinary use before closure.
 - **Check Windows guest use.**
   Codex merged the VirtIO driver binding change for issue 1109 and the transfer fix for issue 7137.
   The CLI and MCP suites passed.
@@ -179,7 +184,7 @@ Codex closed issue 7030.
 - **Interrupted ZFS adds (issue 7133).**
   Pi corrected the claim and clone identity checks.
   Codex verified the [guest and landing results][recovery-checks] and merged the fix at 2026-12-20T21:07:10-05:00.
-  The installed `0.6.1-alpha.124` includes this fix.
+  The installed `0.6.1-alpha.125` includes this fix and bounds open directories during a scan.
   Check the next ordinary interrupted add for issue 7133.
   The merged code walks the mounted tree at mount, after leave-outs and after restore.
   Codex [timed ordinary adds][recovery-timing] on the same revision with the same root handler.
@@ -280,8 +285,9 @@ Codex closed issue 7030.
   never to be merged.
   Its worktree is removed after `0.6.1-alpha.120` (see "The Git wrapper").
 - **The Git wrapper.**
-  Codex installed [published `0.6.1-alpha.124`][holders] through `native.install`.
+  Codex installed [published `0.6.1-alpha.125`][cheaper-proof] through `native.install`.
   Both locks and the root handler moved.
+  A detached ZFS worktree add under a 1,024-descriptor limit and normal removal passed.
   The [standing handler authorization][handler] covers future replacements without a manual backup.
   Use [the release procedure][handler-steps] for the temporary file and comparisons.
   The [guest controls][interrupted-adds] and the installed open-file refusal and retry passed.
