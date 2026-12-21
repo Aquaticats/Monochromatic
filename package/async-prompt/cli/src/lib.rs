@@ -45,5 +45,8 @@ pub mod reading_what_is_known_at_once;
 /// Reads the Google Cloud account and compute region that `gcloud` would resolve.
 pub mod reading_the_google_cloud_account_and_region;
 
+/// Reads the C compiler, Gradle, Terraform and package versions Starship shows.
+pub mod reading_the_versions_of_c_gradle_terraform_and_package;
+
 /// Lays out each configured line's segments into rows that fit the window.
 pub mod laying_out_the_lines;
