@@ -57,7 +57,7 @@ const { templateSession, } = await import('./fixture.cli-harness.ts');
 /**
  The private session socket and user unit used when the bake starts a guest.
  */
-await using _session = await templateSession();
+await using _session = await templateSession(home,);
 
 /**
  Stand-in `virsh` this package ships for its tests.

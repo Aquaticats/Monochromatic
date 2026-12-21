@@ -19,6 +19,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   delimiter,
+  dirname,
   join,
 } from 'node:path';
 import { pathToFileURL, } from 'node:url';
@@ -138,25 +139,27 @@ export async function writeExecutable({
 }
 
 /**
- Creates a sandbox and writes the fake virsh's scenario into it.
+ Keep the socket beside a disposable home when that home already contains
+ the process's cache. Nesting a second test root can exceed Unix socket limits.
 
- @param scenario - What the fake virsh is asked to do; see `fixture.fake-virsh.ts`
+ @param parent - original test scratch directory
 
- @returns Sandbox removed when its scope ends
+ @param scenario - answers for the fake virsh
 
- @example
- ```ts
- await using sandbox = await createSandbox({ domains: [{ name: 'mvm-dev', state: 'running' }] });
- ```
+ @returns isolated host tools and state
  */
-export async function createSandbox(
-  scenario: Readonly<Record<string, unknown>>,
-): Promise<Sandbox> {
+async function sandboxUnder({
+  parent,
+  scenario,
+}: {
+  readonly parent: string;
+  readonly scenario: Readonly<Record<string, unknown>>;
+},): Promise<Sandbox> {
   /**
    Root of everything this sandbox creates.
    */
   const root = await mkdtemp(join(
-    scratchRoot(),
+    parent,
     'mvm-cli-test-',
   ),);
   /**
@@ -278,21 +281,47 @@ export async function createSandbox(
 }
 
 /**
+ Creates a sandbox and writes the fake virsh's scenario into it.
+
+ @param scenario - What the fake virsh is asked to do; see `fixture.fake-virsh.ts`
+
+ @returns Sandbox removed when its scope ends
+
+ @example
+ ```ts
+ await using sandbox = await createSandbox({ domains: [{ name: 'mvm-dev', state: 'running' }] });
+ ```
+ */
+export async function createSandbox(
+  scenario: Readonly<Record<string, unknown>>,
+): Promise<Sandbox> {
+  return sandboxUnder({
+    parent: scratchRoot(),
+    scenario,
+  },);
+}
+
+/**
  Give a template test running in this process the same listener and manager as a CLI test.
  The test keeps its own home, disk and fake virsh state.
+
+ @param home - home created directly under the original scratch directory
 
  @returns disposable tools and listener for this test process
 
  @example
  ```ts
- await using host = await templateSession();
+ await using host = await templateSession(home,);
  ```
  */
-export async function templateSession(): Promise<Sandbox> {
+export async function templateSession(home: string,): Promise<Sandbox> {
   /**
    Session tools isolated from the caller's actual user manager.
    */
-  const tools = await createSandbox({},);
+  const tools = await sandboxUnder({
+    parent: dirname(home,),
+    scenario: {},
+  },);
   process.env.XDG_RUNTIME_DIR = tools.home;
   process.env.PATH = [
     tools.bin,
