@@ -58,6 +58,34 @@ use crate::shadow_path_fixtures::{
 const OWNER_EXECUTE_ONLY: u32 = 0o100;
 
 /// What:
+/// `fn only_when_this_account_cannot_read_the_copy(copy: &std::path::Path)` ends the test where this account reads
+/// a copy of mode 0o100,
+/// as a run as root does,
+/// with the line the package's `test` task reads as a test that did not run.
+/// Why:
+/// The fixture is a copy the account that starts it cannot read,
+/// and a run that reads it anyway exercises another message (issue 7132).
+fn only_when_this_account_cannot_read_the_copy(copy: &std::path::Path) {
+    if fs::File::open(copy).is_err() {
+        return;
+    }
+    // What: the copy's mode is given back so the scratch folder can be removed when the test ends.
+    // Why: a mode of 0o100 is one a plain account may not rewrite.
+    fs::set_permissions(copy, fs::Permissions::from_mode(0o700)).expect("set the copy's mode");
+    // What: the test's name is the name the runner gave its thread.
+    // Why: the task leaves a test out of its run by that name.
+    let test: String = std::thread::current()
+        .name()
+        .map(str::to_string)
+        .unwrap_or_else(|| {
+            return "a_copy_that_cannot_read_its_own_file".to_string();
+        });
+    panic!(
+        "cargo-shadow tests: not run [{test}]: this account may read a copy of mode 0o100, as a test run as root does, so a copy that cannot read its own file cannot be built"
+    );
+}
+
+/// What:
 /// `const CANNOT_BE_READ: &str = "cannot be read by the account that ran it";` is the middle of the sentence the
 /// shared one line adds when the account that ran the copy cannot read its own file.
 /// Why:
@@ -218,6 +246,7 @@ fn standard_error_of(output: &Output) -> String {
 fn the_guard_message_of_a_chosen_copy_says_cargo_shadow_chose_it_and_could_not_read_it() {
     for arguments in [&["fmt", "--check"][..], &["--version"][..]] {
         let (root, link, copy_folder, copy, real_folder) = fixture(OWNER_EXECUTE_ONLY);
+        only_when_this_account_cannot_read_the_copy(&copy);
         let output: Output = finished(run_bounded(command_with_arguments(
             &link,
             &[
@@ -286,6 +315,7 @@ fn the_guard_message_of_a_chosen_copy_says_cargo_shadow_chose_it_and_could_not_r
 fn the_shared_line_of_an_unreadable_copy_a_wrapper_reached_says_so_and_claims_no_search() {
     let (output, copy_path): (Output, String) =
         shared_line_of_a_copy_a_wrapper_reached(OWNER_EXECUTE_ONLY);
+    only_when_this_account_cannot_read_the_copy(std::path::Path::new(&copy_path));
 
     let stderr: String = standard_error_of(&output);
     assert_eq!(output.status.code(), Some(2), "stderr: {stderr}");

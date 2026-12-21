@@ -309,6 +309,8 @@ fn shadow_command(world: &World) -> Command {
 /// Why:
 /// The real-namespace test must fail as not run on a host without user namespaces rather than look like a defect.
 fn require_user_namespace() {
+    // What: the script inside the fresh namespace succeeds only where inside id 0 maps to another outside id.
+    // Why: this account's own id 0, as root on the machine, maps 0 to 0 and a mount would be made on the machine (issue 7132).
     let checked = Command::new("unshare")
         .args([
             "--user",
@@ -317,14 +319,26 @@ fn require_user_namespace() {
             "--propagation",
             "private",
             "--",
-            "/bin/true",
+            "/bin/sh",
+            "-c",
+            "read inside outside rest < /proc/self/uid_map && [ \"$outside\" != 0 ] || { echo \"the fresh user namespace maps inside id $inside to outside id $outside\"; exit 1; }",
         ])
         .output();
-    if let Ok(output) = checked
-        && output.status.success()
+    if checked
+        .as_ref()
+        .is_ok_and(|output| {
+            return output.status.success();
+        })
     {
         return;
     }
+    // What: what the probe said, as text, so the not-run line gives what the machine lacks.
+    // Why: a host without user namespaces and a root account that maps 0 to 0 answer differently.
+    let said: String = checked
+        .map(|output| {
+            return String::from_utf8_lossy(&output.stderr).trim().to_string();
+        })
+        .unwrap_or_default();
     let test: String = std::thread::current()
         .name()
         .map(str::to_string)
@@ -334,7 +348,7 @@ fn require_user_namespace() {
             );
         });
     panic!(
-        "{NOT_RUN_PREFIX}{test}]: this host lets no unprivileged user and mount namespace for the private Cargo test"
+        "{NOT_RUN_PREFIX}{test}]: this host lets no unprivileged user and mount namespace for the private Cargo test ({said})"
     );
 }
 

@@ -243,6 +243,7 @@ const runContained = (notRun) => {
     }
     let passed = 0
     let failed = 0
+    let leftOut = 0
     const failures = []
     let index = 0
     for (const [binary, names] of groups) {
@@ -266,14 +267,21 @@ const runContained = (notRun) => {
           insideBinary, '--exact', '--test-threads=1', name,
         ], { timeout: CONTAINER_TEST_TIMEOUT_MS })
         if (result.error || result.status !== 0) {
-          failed += 1
-          failures.push(`=== ${name} (status ${result.status ?? result.error}) ===\n${text(result)}`)
+          // What: whether the contained test named itself as one this host cannot give its fixture.
+          // Why: a container without strace or file modes must count it skipped for the reason, not as a failure (issue 7132).
+          const saidNotRun = [...text(result).matchAll(NOT_RUN_EVERYWHERE)].some((found) => { return found[1] === name; })
+          if (saidNotRun) {
+            leftOut += 1
+          } else {
+            failed += 1
+            failures.push(`=== ${name} (status ${result.status ?? result.error}) ===\n${text(result)}`)
+          }
         } else {
           passed += 1
         }
       }
     }
-    return { ran: passed + failed, passed, failed, failures: failures.join('\n') }
+    return { ran: passed + failed, passed, failed, leftOut, failures: failures.join('\n') }
   } catch (error) {
     return fail(`the contained run threw (${error})`)
   } finally {
@@ -316,42 +324,54 @@ const main = async () => {
     return refuse(`the question failed (status ${asked.status}) without saying that this host cannot give it a delegated control group; nothing was left out`, asked.status)
   }
 
+  // The output of the run that found the tests this host cannot run, and their names.
+  let learnedText = ''
+  let notRun: string[] = []
   if (asked.status === 0) {
-    // The gate as it always was: every test runs, and a test that cannot get the scope it needs fails the run.
+    // The gate as it always was: every test runs; a test that cannot get the fixture it needs names itself and what is missing.
     const ran = await streamed(['--no-fail-fast'])
+    const ranText = text(ran)
     const status = ran.status ?? 1
-    if (status !== 0) {
-      console.error(`\ncargo-shadow tests: the whole output of this failing run is in ${keep(text(ran), 'full')}`)
-      ending(status, 'every test this host can run ran here, and at least one of them failed')
-    } else {
+    if (status === 0) {
       ending(status, 'every test this host can run ran here, and all of them passed')
+      return status
     }
-    return status
-  }
-
-  // This host has none. Which tests need one cannot be known without running them, and a run that lets them into its totals counts
-  // them as passed, so the first run finds them and only its output is not reported. `cargo nextest list` knows their names but not
-  // which of them needs a scope, so there is nothing cheaper to ask.
-  console.error(`The reason, as the tests put it: ${answered[2].trim()}`)
-  console.error('Looking for the tests that cannot run here, so this run can leave them out of its totals ...')
-  const learned = nextest(['--no-fail-fast', '--failure-output=final'])
-  const learnedText = text(learned)
-  const notRun = [...new Set([...learnedText.matchAll(NOT_RUN_EVERYWHERE)].map((found) => { return found[1]; }))].sort()
-  if (notRun.length === 0) {
-    process.stderr.write(learnedText)
-    console.error(`the question said this host cannot give a delegated control group, but no test said it did not run (status ${learned.status}); nothing was left out`)
-    const status = learned.status === 0 || learned.status === null ? 1 : learned.status
-    if (status !== 0) {
-      console.error(`cargo-shadow tests: the whole output of this failing run is in ${keep(learnedText, 'discovery')}`)
+    // What: the tests this run named as not run, which a second run leaves out of its totals.
+    // Why: a host can give a delegated scope and still lack strace, file modes or a file system feature (issue 7132).
+    const named = [...new Set([...ranText.matchAll(NOT_RUN_EVERYWHERE)].map((found) => { return found[1]; }))].sort()
+    if (named.length === 0) {
+      console.error(`\ncargo-shadow tests: the whole output of this failing run is in ${keep(ranText, 'full')}`)
+      ending(status, 'every test this host can run ran here, and at least one of them failed')
+      return status
     }
-    ending(status, 'the tests this host cannot run were not found, so this run cannot say what it left out')
-    return status
+    console.error('Looking for the tests that cannot run here, so this run can leave them out of its totals ...')
+    learnedText = ranText
+    notRun = named
+  } else {
+    // This host has none. Which tests need one cannot be known without running them, and a run that lets them into its totals counts
+    // them as passed, so the first run finds them and only its output is not reported. `cargo nextest list` knows their names but not
+    // which of them needs a scope, so there is nothing cheaper to ask.
+    console.error(`The reason, as the tests put it: ${answered[2].trim()}`)
+    console.error('Looking for the tests that cannot run here, so this run can leave them out of its totals ...')
+    const learned = nextest(['--no-fail-fast', '--failure-output=final'])
+    learnedText = text(learned)
+    notRun = [...new Set([...learnedText.matchAll(NOT_RUN_EVERYWHERE)].map((found) => { return found[1]; }))].sort()
+    if (notRun.length === 0) {
+      process.stderr.write(learnedText)
+      console.error(`the question said this host cannot give a delegated control group, but no test said it did not run (status ${learned.status}); nothing was left out`)
+      const status = learned.status === 0 || learned.status === null ? 1 : learned.status
+      if (status !== 0) {
+        console.error(`cargo-shadow tests: the whole output of this failing run is in ${keep(learnedText, 'discovery')}`)
+      }
+      ending(status, 'the tests this host cannot run were not found, so this run cannot say what it left out')
+      return status
+    }
   }
 
   // The report run: the same suite with those tests left out by nextest's own filter, so its total counts the tests that ran.
   const filter = `not (${notRun.map((name) => { return `test(=${name})`; }).join(' | ')})`
   if (OWN_RUNTIME) {
-    console.error(`${notRun.length} tests need a user manager this task does not give the host, so they will run in a container with one:`)
+    console.error(`${notRun.length} tests will not run on the host, and a container with its own user manager will run them:`)
   } else {
     console.error(`${notRun.length} tests will not run here, and this run's totals are of the tests that ran:`)
   }
@@ -415,7 +435,7 @@ const main = async () => {
       }
       const combinedRan = reportedTotals.ran + contained.ran
       const combinedPassed = reportedTotals.passed + contained.passed
-      const combinedSkipped = reportedTotals.skipped - notRun.length
+      const combinedSkipped = reportedTotals.skipped - notRun.length + contained.leftOut
       console.error(
         [
           '',
@@ -423,6 +443,13 @@ const main = async () => {
           '',
         ].join('\n'),
       )
+      if (contained.leftOut > 0) {
+        ending(
+          acceptsLeftOut ? 0 : TESTS_LEFT_OUT_STATUS,
+          'the tests named above were left out on the host, and some of them in the container said what they lack too; nothing that ran failed',
+        )
+        return acceptsLeftOut ? 0 : TESTS_LEFT_OUT_STATUS
+      }
       ending(0, 'every test this host can run ran here or in a container with its own user manager, and all of them passed')
       return 0
     }

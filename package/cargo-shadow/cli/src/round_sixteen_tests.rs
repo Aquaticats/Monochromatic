@@ -349,7 +349,6 @@ fn moved_wrapper_fixture() {
         Err(reason) => {
             fs::write(directory.join("skip-reason"), &reason).expect("write the skip reason");
             crate::test_scratch::skip_or_fail(&reason);
-            return;
         }
     };
     fs::write(

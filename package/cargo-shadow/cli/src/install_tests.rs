@@ -554,7 +554,6 @@ fn real_cargo_finds_the_path_workspace_stale_updates_it_offline_and_then_finds_i
             crate::test_scratch::skip_or_fail(
                 "no cargo on PATH, so the real-cargo install case cannot run",
             );
-            return;
         }
     };
     let root = scratch();

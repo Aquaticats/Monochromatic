@@ -1106,6 +1106,29 @@ fn a_start_of_a_program_this_program_may_not_read_says_which_mode_to_change() {
     let world = make_world();
     write_a_cargo_whose_loader_is_not_there(&world, RUNNABLE_BUT_UNREADABLE_MODE);
     let fake: PathBuf = world.fake_directory.join("cargo");
+    // What: whether this account reads the mode-0o111 stand-in anyway occupies this control.
+    // Why: a run as root does, and the start then names the missing loader instead of the mode (issue 7132).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (readFileSync(fake)) skipOrFail('this account may read a file of mode 0o111...')
+    // ```
+    if std::fs::File::open(&fake).is_ok() {
+        std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755))
+            .expect("make the file readable");
+        // What: the test's name is the name the runner gave its thread.
+        // Why: the task leaves a test out of its run by that name.
+        let test: String = std::thread::current()
+            .name()
+            .map(str::to_string)
+            .unwrap_or_else(|| {
+                return "a_start_of_a_program_this_program_may_not_read_says_which_mode_to_change"
+                    .to_string();
+            });
+        panic!(
+            "cargo-shadow tests: not run [{test}]: this account may read a file of mode 0o111, as a test run as root does, so the arm for a program this account may not read cannot be shown here"
+        );
+    }
 
     // What:     The exec path, which replaces the shadow's process with the program it found.
     // Why:      A program of mode `0o111` is one the lookup accepts and the start cannot make.
@@ -2856,21 +2879,29 @@ fn a_compiled_real_cargo_is_started_by_the_child_branch_with_its_arguments() {
     );
 }
 
-/// Whether the real cargo of the world really cannot be read by this process:
+/// What:
+/// `fn cannot_read_real_cargo(world: &World)` asserts that the real cargo of the world really cannot be read by this process:
 /// as the superuser (or with a capability that bypasses permissions) a file of mode `0o111` can still be opened,
 /// and a test of the execute-only case would pass without exercising it.
-/// Then the test fails unless `CARGO_SHADOW_ALLOW_SKIPS` is set,
-/// which makes it skip with a printed reason.
-fn cannot_read_real_cargo(world: &World) -> bool {
+/// Then the test fails with the line the package's `test` task reads as a test that did not run.
+/// Why:
+/// A runner counts a test that returns early as passed,
+/// so the account that can read the file has to say what it lacks (issue 7132).
+fn cannot_read_real_cargo(world: &World) {
     if std::fs::File::open(world.fake_directory.join("cargo")).is_err() {
-        return true;
+        return;
     }
-    assert!(
-        std::env::var_os("CARGO_SHADOW_ALLOW_SKIPS").is_some(),
-        "this process can read a file of mode 0o111, so the execute-only case is not exercised; set CARGO_SHADOW_ALLOW_SKIPS=1 to skip the test"
+    // What: the test's name is the name the runner gave its thread.
+    // Why: the task leaves a test out of its run by that name.
+    let test: String = std::thread::current()
+        .name()
+        .map(str::to_string)
+        .unwrap_or_else(|| {
+            return "an_execute_only_control".to_string();
+        });
+    panic!(
+        "cargo-shadow tests: not run [{test}]: this process can read a file of mode 0o111, so the execute-only case is not exercised"
     );
-    eprintln!("SKIPPED: this process can read a file of mode 0o111");
-    return false;
 }
 
 /// A compiled program that can be executed and not read is still the real cargo:
@@ -2881,9 +2912,7 @@ fn cannot_read_real_cargo(world: &World) -> bool {
 fn an_execute_only_compiled_real_cargo_is_started_like_any_other() {
     let world = make_world();
     use_compiled_real_cargo(&world, 0o111);
-    if !cannot_read_real_cargo(&world) {
-        return;
-    }
+    cannot_read_real_cargo(&world);
 
     let output = run_shadow(&world, &["fmt", "--check"], "", 0);
 
@@ -2916,9 +2945,7 @@ fn an_execute_only_script_real_cargo_is_given_its_own_path_by_the_kernel() {
     std::fs::write(&real, format!("#!{}\n", interpreter.display())).expect("write the script");
     std::fs::set_permissions(&real, std::fs::Permissions::from_mode(0o111))
         .expect("make it execute-only");
-    if !cannot_read_real_cargo(&world) {
-        return;
-    }
+    cannot_read_real_cargo(&world);
 
     let output = run_shadow(&world, &["fmt", "--check"], "", 0);
 

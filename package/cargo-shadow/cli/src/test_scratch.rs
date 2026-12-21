@@ -130,6 +130,10 @@ use std::path::{
     PathBuf,
 };
 
+/// Imports the text this package prints before a test that could not run on this host,
+/// which the `test` task reads to leave that test out of its totals.
+use crate::cgroup_test_support::NOT_RUN_PREFIX;
+
 /// What:
 /// `crate_folder()` locates the package whose source and tasks the tests should read.
 /// Why:
@@ -232,29 +236,39 @@ pub(crate) fn scratch() -> tempfile::TempDir {
     return tempfile::tempdir_in(scratch_root()).expect("make a scratch directory");
 }
 
-/// The variable that lets a test whose schedule cannot be built on this host end as a printed skip instead of a failure.
-pub(crate) const ALLOW_SKIPS: &str = "CARGO_SHADOW_ALLOW_SKIPS";
-
 /// What:
-/// `pub(crate) fn skip_or_fail(reason: &str)` ends a test whose schedule cannot be built on this host:
-/// it fails the test,
-/// unless `CARGO_SHADOW_ALLOW_SKIPS` is set,
-/// when it prints the skip.
+/// `pub(crate) fn skip_or_fail(reason: &str) -> !` ends a test whose schedule cannot be built on this host:
+/// it fails the test with the line the package's `test` task reads as a test that did not run,
+/// naming the test and what the host lacks.
 /// Why:
-/// A test that returns green without running its schedule is evidence of nothing (sixth pass);
-/// a certification run therefore fails on such a host instead of counting the test as passed,
-/// and a host that cannot build the schedule says so explicitly.
+/// A runner counts a test that returns early as passed,
+/// so the reason has to be the test's own failure;
+/// the task reads those lines and leaves the tests out of its totals,
+/// counting them skipped for the stated reason (issue 7132).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function skipOrFail(reason: string): void  // throws unless CARGO_SHADOW_ALLOW_SKIPS is set
+/// export function skipOrFail(reason: string): never  // throws `cargo-shadow tests: not run [<test>]: <reason>`
 /// ```
-pub(crate) fn skip_or_fail(reason: &str) {
-    assert!(
-        std::env::var_os(ALLOW_SKIPS).is_some(),
-        "this host cannot build the schedule ({reason}); set {ALLOW_SKIPS}=1 to skip the test"
+pub(crate) fn skip_or_fail(reason: &str) -> ! {
+    // What: the test's own name is the name the runner gave its thread.
+    // Why: the task leaves a test out of its run by that name,
+    //      and no caller repeats its own name by hand.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const test = currentThreadName()
+    // throw new Error(`cargo-shadow tests: not run [${test}]: this host cannot build the schedule (${reason})`)
+    // ```
+    let test: String = std::thread::current()
+        .name()
+        .map(str::to_string)
+        .unwrap_or_else(|| {
+            return "<a test the runner did not name>".to_string();
+        });
+    panic!(
+        "{NOT_RUN_PREFIX}{test}]: this host cannot build the schedule ({reason})"
     );
-    eprintln!("skipped: {reason}");
 }
 
 /// What:

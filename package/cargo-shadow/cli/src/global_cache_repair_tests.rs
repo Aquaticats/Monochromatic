@@ -319,17 +319,16 @@ fn ignores_permissions() -> bool {
 }
 
 /// What:
-/// `fn skip_if_permissions_are_ignored(what: &str) -> bool` skips a control that needs a non-root account.
+/// `fn skip_if_permissions_are_ignored(what: &str)` ends a control that needs a non-root account where this account ignores file modes.
 /// Why:
-/// A test that cannot refuse an operation to root proves nothing there and reports the skip instead.
-fn skip_if_permissions_are_ignored(what: &str) -> bool {
+/// A test that cannot refuse an operation to root proves nothing there,
+/// so it fails with the line the package's `test` task reads as a test that did not run.
+fn skip_if_permissions_are_ignored(what: &str) {
     if ignores_permissions() {
         crate::test_scratch::skip_or_fail(&format!(
             "{what} needs a non-root account that obeys file modes; this account ignores them"
         ));
-        return true;
     }
-    return false;
 }
 
 /// What:
@@ -608,9 +607,7 @@ fn leaves_a_busy_database_alone_and_reports_it_busy() {
 
 #[test]
 fn leaves_a_database_it_cannot_open_in_place() {
-    if skip_if_permissions_are_ignored("the unreadable database control") {
-        return;
-    }
+    skip_if_permissions_are_ignored("the unreadable database control");
     let root = scratch();
     let cargo_home: &Path = root.path();
     let database_path = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
