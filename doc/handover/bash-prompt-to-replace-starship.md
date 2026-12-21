@@ -216,7 +216,8 @@ Keep system services running.
   rows inserted for late results,
   the worker erasing a row before writing it,
   and `❯ ` keeping its space.
-  Not yet seen by the owner in OdyTTY.
+  The owner confirmed in OdyTTY on 2026-12-21:
+  "The clock works now."
 - How async-prompt reaches `PATH` on Windows waits off the priority path in
   [questions for the owner](questions-for-the-owner.md).
 - The owner checks the prompt by hand in OdyTTY (piece 6).
