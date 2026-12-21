@@ -616,7 +616,11 @@ fn retry_remembered(
             forget_kept(place.common_dir, remembered.worktree.as_path());
             continue;
         };
-        if place.current_root == Some(one.worktree.as_path()) {
+        // Another landing can write this record after the queued merge took
+        // its registration list. Only a merge that saw the worktree can retry it.
+        if place.current_root == Some(one.worktree.as_path())
+            || !place.registered_before.holds(one.admin.as_path())
+        {
             continue;
         }
         if !one.worktree.exists() {

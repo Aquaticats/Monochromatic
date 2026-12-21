@@ -322,9 +322,12 @@ fn text_field(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const record = decode(text); // throws when the value or a field is not this version's
+/// const record = decode(path, text); // throws when the value or a field is not this version's
 /// ```
-fn decode(text: &str) -> Result<RememberedKept, String> {
+fn decode(
+    path: &Path,
+    text: &str,
+) -> Result<RememberedKept, String> {
     let value: Value = match serde_json::from_str(text) {
         Ok(parsed) => parsed,
         Err(error) => {
@@ -345,6 +348,12 @@ fn decode(text: &str) -> Result<RememberedKept, String> {
             None
         };
     let worktree: PathBuf = path_bytes::read_field(&value, "worktree")?;
+    // A copied or misplaced record is no request at this path.
+    if path.file_name().and_then(|name| return name.to_str()) != Some(record_name(&worktree).as_str()) {
+        return Err(String::from(
+            "the record name does not belong to the worktree it describes",
+        ));
+    }
     let registration: PathBuf = path_bytes::read_field(&value, "registration")?;
     let identity: String = text_field(&value, "identity")?;
     let branch: String = text_field(&value, "branch")?;
@@ -406,7 +415,7 @@ pub(crate) fn remember_kept(
                     ));
                 }
             };
-            let parsed: RememberedKept = match decode(standing.as_str()) {
+            let parsed: RememberedKept = match decode(path.as_path(), standing.as_str()) {
                 Ok(found) => found,
                 Err(reason) => {
                     return Err(format!(
@@ -415,6 +424,12 @@ pub(crate) fn remember_kept(
                     ));
                 }
             };
+            if parsed.worktree != record.worktree {
+                return Err(format!(
+                    "the record at {} names a different worktree and was left in place",
+                    path.display()
+                ));
+            }
             if parsed == *record {
                 return Ok(());
             }
@@ -480,7 +495,7 @@ pub(crate) fn remembered_kept(common_dir: &Path) -> Vec<RememberedKept> {
         let Ok(text) = read_plain_text(path.as_path()) else {
             continue;
         };
-        if let Ok(record) = decode(text.as_str()) {
+        if let Ok(record) = decode(path.as_path(), text.as_str()) {
             found.push(record);
         }
     }
@@ -506,6 +521,17 @@ pub(crate) fn forget_kept(
     worktree: &Path,
 ) {
     let path: PathBuf = kept_retry_directory(common_dir).join(record_name(worktree));
+    // The service can finish even when the original sweep could not write a
+    // record. A foreign file at that name belongs to neither operation.
+    let Ok(text) = read_plain_text(path.as_path()) else {
+        return;
+    };
+    let Ok(record) = decode(path.as_path(), text.as_str()) else {
+        return;
+    };
+    if record.worktree != worktree {
+        return;
+    }
     match std::fs::remove_file(path.as_path()) {
         Ok(()) => {}
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
