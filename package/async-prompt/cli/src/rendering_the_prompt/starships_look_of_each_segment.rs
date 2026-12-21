@@ -1194,19 +1194,29 @@ pub fn text_from_stored_value(
         // What:
         // `"git-status"` uses Starship 1.28.0 `src/configs/git_status.rs:43-44`:
         // `format: "([\\[$all_status$ahead_behind\\]]($style) )"`, `style: "red bold"`.
-        // The worker result is placed in the styled status slot between unstyled brackets and a trailing space.
+        // The worker result fills the status slot inside the styled bracket group, followed by a trailing space.
         // Why:
-        // The look wraps the status result in Starship's default brackets and red bold style.
+        // The look wraps the status result and its brackets in Starship's red bold style.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // case 'git-status': return `[${paint(shown, styleFromStarship('red bold'), dimmed)}] `;
+        // case 'git-status': return `${paint(`[${shown}]`, styleFromStarship('red bold'), dimmed)} `;
         // ```
         "git-status" => {
-            // `painted` is the status text in red bold, dimmed when old.
-            let painted: String = paint(&shown, style_from_starship("red bold"), dimmed);
-            // `format!("[{painted}] ")` adds the unstyled brackets and trailing space.
-            format!("[{painted}] ")
+            // What:
+            // `format!("[{shown}]")` puts Starship's brackets around the status result before styling.
+            // Why:
+            // Starship's `[` and `]` sit inside the `($style)` group, so the whole bracket text shares one style.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const bracketed = `[${shown}]`;
+            // ```
+            let bracketed: String = format!("[{shown}]");
+            // `painted` is the bracketed status in red bold, dimmed when old.
+            let painted: String = paint(&bracketed, style_from_starship("red bold"), dimmed);
+            // `format!("{painted} ")` adds Starship's trailing space outside the style.
+            format!("{painted} ")
         }
         // What:
         // `"gcloud"` uses Starship 1.28.0 `src/configs/gcloud.rs:24-26`:

@@ -145,17 +145,33 @@ use async_prompt::reading_what_is_known_at_once::reading_the_container_or_networ
 /// ```
 use async_prompt::rendering_the_prompt::what_render_is_given_and_gives::PromptRenderInput;
 
-/// Import the state reader.
+/// Import the state reader and writer.
 /// What:
-/// `read_kept_state` reads a folder's row counts and kept last values from its state file.
+/// `read_kept_state` reads a folder's row counts and kept last values from its state file,
+/// and `write_kept_state` replaces that file whole.
 /// Why:
-/// The command line test checks the larger row count was recorded.
+/// The command line tests check the recorded row count and seed an older remembered count before rendering.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readKeptState } from '../src/keeping_what_a_folder_needed/reading_and_writing_a_folders_state.ts';
+/// import { readKeptState, writeKeptState } from '../src/keeping_what_a_folder_needed/reading_and_writing_a_folders_state.ts';
 /// ```
-use async_prompt::keeping_what_a_folder_needed::reading_and_writing_a_folders_state::read_kept_state;
+use async_prompt::keeping_what_a_folder_needed::reading_and_writing_a_folders_state::{
+    read_kept_state,
+    write_kept_state,
+};
+
+/// Import the folder's kept state type.
+/// What:
+/// `KeptForFolder` holds the row counts by width and the last shown slow segment values.
+/// Why:
+/// A test seeds remembered rows and a kept slow value to check which row count a render reserves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { KeptForFolder } from '../src/keeping_what_a_folder_needed/kept_for_a_folder.ts';
+/// ```
+use async_prompt::keeping_what_a_folder_needed::kept_for_a_folder::KeptForFolder;
 
 /// Import the fixture helpers.
 /// What:
@@ -577,9 +593,9 @@ fn real_bash_counts_the_prompt_width_as_the_visible_text() {
     );
 }
 
-/// The command line renders both configured lines, records the larger row need, and next time shows both rows.
+/// The command line shows both configured rows on the first prompt and records the row count.
 #[test]
-fn render_command_line_records_a_larger_row_need() {
+fn render_command_line_shows_known_rows_and_records_their_count() {
     // `scratch` owns this test's disposable folder.
     let scratch: RenderScratch = RenderScratch::new("render-command-line");
     // `folder` is the stand-in working folder the command runs in.
@@ -651,7 +667,7 @@ fn render_command_line_records_a_larger_row_need() {
     // What:
     // `first_lines` splits the output into its printed row lines, dropping one trailing empty piece.
     // Why:
-    // The first prompt reserved one row and the layout needed two, so only one marked row prints.
+    // The first prompt in a new folder reserves the rows known at once, so both configured rows print uncut.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -660,15 +676,20 @@ fn render_command_line_records_a_larger_row_need() {
     let first_lines: Vec<&str> = first_stdout.trim_end_matches('\n').split('\n').collect();
     assert_eq!(
         first_lines.len(),
-        1,
-        "first render in a new folder cuts to one reserved row: {first_stdout:?}"
+        2,
+        "first render in a new folder shows both known rows: {first_stdout:?}"
     );
     assert!(
-        visible_text_of_row(PromptShell::Bash, first_lines[0]).ends_with('…'),
-        "the cut row must end with the ellipsis mark: {:?}",
+        !visible_text_of_row(PromptShell::Bash, first_lines[0]).ends_with('…'),
+        "the first known row must not be cut: {:?}",
         visible_text_of_row(PromptShell::Bash, first_lines[0])
     );
-    // `kept` is the state file read after the first render recorded the larger need.
+    assert!(
+        !visible_text_of_row(PromptShell::Bash, first_lines[1]).ends_with('…'),
+        "the character row must not be cut: {:?}",
+        visible_text_of_row(PromptShell::Bash, first_lines[1])
+    );
+    // `kept` is the state file read after the first render recorded the rows it needed.
     let kept = read_kept_state(&folder, &state_folder);
     assert_eq!(
         kept.rows_by_width.get(&40).copied(),
@@ -693,6 +714,170 @@ fn render_command_line_records_a_larger_row_need() {
     assert!(
         !visible_text_of_row(PromptShell::Bash, second_lines[1]).ends_with('…'),
         "the fitting layout must not be cut: {second_stdout:?}"
+    );
+}
+
+/// A render raises a smaller remembered row count to the rows the current prompt draws.
+#[test]
+fn render_command_line_raises_a_smaller_remembered_row_count() {
+    // `scratch` owns this test's disposable folder.
+    let scratch: RenderScratch = RenderScratch::new("render-command-line-smaller-remembered");
+    // `folder` is the stand-in working folder the command runs in.
+    let folder: PathBuf = scratch.dir("work");
+    // `home` is the disposable home folder.
+    let home: PathBuf = scratch.dir("home");
+    // `config_root` is the XDG config folder root.
+    let config_root: PathBuf = scratch.dir("config-root");
+    // `config_folder` is the configuration folder `async-prompt` reads under `config_root`.
+    let config_folder: PathBuf = config_root.join("monochromatic-dev").join("async-prompt");
+    fs::create_dir_all(&config_folder).expect("make configuration folder");
+    // Two configured lines always need two rows at once.
+    fs::write(
+        config_folder.join("prompt.jsonc"),
+        r#"{"lines": [{"start": ["character"]}, {"start": ["shell"]}]}"#,
+    )
+    .expect("write configuration");
+    // `state_root` is the XDG state folder root.
+    let state_root: PathBuf = scratch.dir("state-root");
+    // `state_folder` is the state folder `async-prompt` reads and writes under `state_root`.
+    let state_folder: PathBuf = state_root.join("monochromatic-dev").join("async-prompt");
+    // What:
+    // `remembered` is the old folder state with only one row remembered at width 40.
+    // Its sibling from disk is read by `read_kept_state`; this owned record is handed back to its writer.
+    // Why:
+    // A shell whose state remembers fewer rows than the prompt knows must reserve the rows known now.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const remembered = { rowsByWidth: new Map([[40, 1]]), lastValues: new Map() };
+    // ```
+    let mut remembered: KeptForFolder = KeptForFolder::default();
+    remembered.rows_by_width.insert(40, 1);
+    write_kept_state(&folder, &state_folder, &remembered).expect("write remembered state");
+    // `binary` is the built program's path Cargo chose for this test.
+    let binary: &str = env!("CARGO_BIN_EXE_async-prompt");
+    // `command` describes starting the built `async-prompt` program for one render.
+    let mut command: Command = Command::new(binary);
+    command.args([
+        "render",
+        "--shell",
+        "bash",
+        "--window-width",
+        "40",
+        "--exit-status",
+        "0",
+    ]);
+    command.env_clear();
+    command.env("HOME", &home);
+    command.env("XDG_CONFIG_HOME", &config_root);
+    command.env("XDG_STATE_HOME", &state_root);
+    command.env("PATH", "/usr/bin:/bin");
+    command.current_dir(&folder);
+    // `output` is the first render's finished streams.
+    let output: Output = command.output().expect("start async-prompt render");
+    assert!(
+        output.status.success(),
+        "render failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // `stdout` is the render's printed rows as text.
+    let stdout: String = String::from_utf8_lossy(&output.stdout).into_owned();
+    // `lines` splits the output into its printed row lines.
+    let lines: Vec<&str> = stdout.trim_end_matches('\n').split('\n').collect();
+    assert_eq!(
+        lines.len(),
+        2,
+        "a smaller remembered count still shows both rows known at once: {stdout:?}"
+    );
+    assert!(
+        !visible_text_of_row(PromptShell::Bash, lines[0]).ends_with('…'),
+        "the character row must not be cut when remembered rows are fewer: {stdout:?}"
+    );
+    // `kept` is the state file after the render raised the remembered count to the two rows drawn.
+    let kept = read_kept_state(&folder, &state_folder);
+    assert_eq!(
+        kept.rows_by_width.get(&40).copied(),
+        Some(2),
+        "the state file must record the two rows drawn at width 40"
+    );
+}
+
+/// A render keeps a remembered row count larger than the rows known at once.
+#[test]
+fn render_command_line_keeps_a_larger_remembered_row_count() {
+    // `scratch` owns this test's disposable folder.
+    let scratch: RenderScratch = RenderScratch::new("render-command-line-larger-remembered");
+    // `folder` is the stand-in working folder the command runs in.
+    let folder: PathBuf = scratch.dir("work");
+    // `home` is the disposable home folder.
+    let home: PathBuf = scratch.dir("home");
+    // `config_root` is the XDG config folder root.
+    let config_root: PathBuf = scratch.dir("config-root");
+    // `config_folder` is the configuration folder `async-prompt` reads under `config_root`.
+    let config_folder: PathBuf = config_root.join("monochromatic-dev").join("async-prompt");
+    fs::create_dir_all(&config_folder).expect("make configuration folder");
+    // The slow status value wraps beside the folder into a second segment row.
+    fs::write(
+        config_folder.join("prompt.jsonc"),
+        r#"{"lines": [{"start": ["folder", "git-status"]}, {"start": ["shell", "character"]}]}"#,
+    )
+    .expect("write configuration");
+    // `state_root` is the XDG state folder root.
+    let state_root: PathBuf = scratch.dir("state-root");
+    // `state_folder` is the state folder `async-prompt` reads and writes under `state_root`.
+    let state_folder: PathBuf = state_root.join("monochromatic-dev").join("async-prompt");
+    // `remembered` is the old folder state that remembered three rows and an old status value.
+    let mut remembered: KeptForFolder = KeptForFolder::default();
+    remembered.rows_by_width.insert(40, 3);
+    remembered.last_values.insert(
+        String::from("git-status"),
+        String::from("main staged 2 changed 3 untracked 4"),
+    );
+    write_kept_state(&folder, &state_folder, &remembered).expect("write remembered state");
+    // `binary` is the built program's path Cargo chose for this test.
+    let binary: &str = env!("CARGO_BIN_EXE_async-prompt");
+    // `command` describes starting the built `async-prompt` program for one render.
+    let mut command: Command = Command::new(binary);
+    command.args([
+        "render",
+        "--shell",
+        "bash",
+        "--window-width",
+        "40",
+        "--exit-status",
+        "0",
+    ]);
+    command.env_clear();
+    command.env("HOME", &home);
+    command.env("XDG_CONFIG_HOME", &config_root);
+    command.env("XDG_STATE_HOME", &state_root);
+    command.env("PATH", "/usr/bin:/bin");
+    command.current_dir(&folder);
+    // `output` is the render's finished streams.
+    let output: Output = command.output().expect("start async-prompt render");
+    assert!(
+        output.status.success(),
+        "render failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // `stdout` is the render's printed rows as text.
+    let stdout: String = String::from_utf8_lossy(&output.stdout).into_owned();
+    // `lines` splits the output into its printed row lines.
+    let lines: Vec<&str> = stdout.trim_end_matches('\n').split('\n').collect();
+    assert_eq!(
+        lines.len(),
+        3,
+        "the remembered three rows leave room for the wrapped status and character rows: {stdout:?}"
+    );
+    assert!(
+        visible_text_of_row(PromptShell::Bash, lines[1]).contains("main staged 2 changed 3 untracked 4")
+            && !visible_text_of_row(PromptShell::Bash, lines[1]).ends_with('…'),
+        "the old status row must not be cut: {stdout:?}"
+    );
+    assert!(
+        visible_text_of_row(PromptShell::Bash, lines[2]).contains("ba")
+            && !visible_text_of_row(PromptShell::Bash, lines[2]).ends_with('…'),
+        "the character row must not be cut when the remembered count fits: {stdout:?}"
     );
 }
 

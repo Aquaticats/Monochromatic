@@ -46,6 +46,19 @@ use std::fs;
 /// ```
 use std::path::Path;
 
+/// Import the symbolic-link function.
+/// What:
+/// `symlink` creates a filesystem link whose target is text,
+/// which replaces a tracked regular file with another file type.
+/// Why:
+/// The type-change fixtures need a working-tree entry Git reports as `T`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { symlinkSync } from 'node:fs';
+/// ```
+use std::os::unix::fs::symlink;
+
 /// Import the way to start another program.
 /// What:
 /// `Command` describes a program and its arguments.
@@ -142,30 +155,32 @@ const MID_RUN_DELAY: Duration = Duration::from_millis(50);
 const REFTABLE_HEAD_PLACEHOLDER: &str = "ref: refs/heads/.invalid";
 
 /// What:
-/// Checks the six entry counts of one status together.
+/// Checks the seven entry counts of one status together.
 /// Why:
 /// Every fixture test asserts its own kind of entry and that the others stayed zero.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function assertEntryCounts(status: GitStatus, staged: number, changed: number, renamed: number, deleted: number, conflicted: number, untracked: number): void
+/// function assertEntryCounts(status: GitStatus, staged: number, modified: number, renamed: number, deleted: number, conflicted: number, untracked: number, typeChanged: number): void
 /// ```
 fn assert_entry_counts(
     status: &GitStatus,
     staged: usize,
-    changed: usize,
+    modified: usize,
     renamed: usize,
     deleted: usize,
     conflicted: usize,
     untracked: usize,
+    type_changed: usize,
 ) {
     // Each assertion names the field it checks so a failure says which count disagreed.
     assert_eq!(status.staged, staged, "staged count");
-    assert_eq!(status.changed, changed, "changed count");
+    assert_eq!(status.modified, modified, "modified count");
     assert_eq!(status.renamed, renamed, "renamed count");
     assert_eq!(status.deleted, deleted, "deleted count");
     assert_eq!(status.conflicted, conflicted, "conflicted count");
     assert_eq!(status.untracked, untracked, "untracked count");
+    assert_eq!(status.type_changed, type_changed, "type_changed count");
 }
 
 /// What:
@@ -185,11 +200,12 @@ fn clean_status_with_head(head: GitBranchHead) -> GitStatus {
         },
         stash_count: 0,
         staged: 0,
-        changed: 0,
+        modified: 0,
         renamed: 0,
         deleted: 0,
         conflicted: 0,
         untracked: 0,
+        type_changed: 0,
     };
 }
 
@@ -222,12 +238,12 @@ fn staged_change_counts_as_staged() {
         GitBranchHead::OnBranch(String::from("main"))
     );
     assert_eq!(status.stash_count, 0);
-    assert_entry_counts(&status, 1, 0, 0, 0, 0, 0);
+    assert_entry_counts(&status, 1, 0, 0, 0, 0, 0, 0);
 }
 
-/// A working-tree modification counts as changed and not as staged.
+/// A working-tree modification counts as modified and not as staged.
 #[test]
-fn worktree_modification_counts_as_changed() {
+fn worktree_modification_counts_as_modified() {
     let scratch = GitStatusScratch::new("worktree-change");
     let repository = scratch.repository("repo", &["--initial-branch=main"]);
     scratch.write_file(&repository.join("file.txt"), "changed\n");
@@ -239,7 +255,7 @@ fn worktree_modification_counts_as_changed() {
         GitBranchHead::OnBranch(String::from("main"))
     );
     assert_eq!(status.stash_count, 0);
-    assert_entry_counts(&status, 0, 1, 0, 0, 0, 0);
+    assert_entry_counts(&status, 0, 1, 0, 0, 0, 0, 0);
 }
 
 /// One entry staged and then changed again counts in both counts.
@@ -253,7 +269,7 @@ fn staged_and_worktree_modifications_count_in_both() {
     let status = scratch
         .git_status(&repository)
         .expect("git status gives a result");
-    assert_entry_counts(&status, 1, 1, 0, 0, 0, 0);
+    assert_entry_counts(&status, 1, 1, 0, 0, 0, 0, 0);
 }
 
 /// A staged new file counts as staged.
@@ -266,19 +282,19 @@ fn staged_addition_counts_as_staged() {
     let status = scratch
         .git_status(&repository)
         .expect("git status gives a result");
-    assert_entry_counts(&status, 1, 0, 0, 0, 0, 0);
+    assert_entry_counts(&status, 1, 0, 0, 0, 0, 0, 0);
 }
 
-/// A staged deletion counts as staged and deleted.
+/// A staged deletion counts as deleted without also counting as staged.
 #[test]
-fn staged_deletion_counts_as_staged_and_deleted() {
+fn staged_deletion_counts_as_deleted() {
     let scratch = GitStatusScratch::new("staged-delete");
     let repository = scratch.repository("repo", &["--initial-branch=main"]);
     scratch.git(&repository, &["rm", "--quiet", "file.txt"]);
     let status = scratch
         .git_status(&repository)
         .expect("git status gives a result");
-    assert_entry_counts(&status, 1, 0, 0, 1, 0, 0);
+    assert_entry_counts(&status, 0, 0, 0, 1, 0, 0, 0);
 }
 
 /// A working-tree deletion counts as deleted and not as staged.
@@ -290,19 +306,46 @@ fn worktree_deletion_counts_as_deleted() {
     let status = scratch
         .git_status(&repository)
         .expect("git status gives a result");
-    assert_entry_counts(&status, 0, 1, 0, 1, 0, 0);
+    assert_entry_counts(&status, 0, 0, 0, 1, 0, 0, 0);
 }
 
-/// A staged rename counts as renamed and staged.
+/// A staged rename counts as renamed without also counting as staged.
 #[test]
-fn staged_rename_counts_as_renamed_and_staged() {
+fn staged_rename_counts_as_renamed() {
     let scratch = GitStatusScratch::new("staged-rename");
     let repository = scratch.repository("repo", &["--initial-branch=main"]);
     scratch.git(&repository, &["mv", "file.txt", "moved.txt"]);
     let status = scratch
         .git_status(&repository)
         .expect("git status gives a result");
-    assert_entry_counts(&status, 1, 0, 1, 0, 0, 0);
+    assert_entry_counts(&status, 0, 0, 1, 0, 0, 0, 0);
+}
+
+/// A working-tree type change counts as type changed and not as modified.
+#[test]
+fn worktree_type_change_counts_as_type_changed() {
+    let scratch = GitStatusScratch::new("typechanged-worktree");
+    let repository = scratch.repository("repo", &["--initial-branch=main"]);
+    fs::remove_file(repository.join("file.txt")).expect("remove tracked file");
+    symlink("/dev/null", repository.join("file.txt")).expect("make symbolic link");
+    let status = scratch
+        .git_status(&repository)
+        .expect("git status gives a result");
+    assert_entry_counts(&status, 0, 0, 0, 0, 0, 0, 1);
+}
+
+/// A staged type change counts as staged, as Starship counts an index-side type change.
+#[test]
+fn staged_type_change_counts_as_staged() {
+    let scratch = GitStatusScratch::new("typechanged-index");
+    let repository = scratch.repository("repo", &["--initial-branch=main"]);
+    fs::remove_file(repository.join("file.txt")).expect("remove tracked file");
+    symlink("/dev/null", repository.join("file.txt")).expect("make symbolic link");
+    scratch.git(&repository, &["add", "file.txt"]);
+    let status = scratch
+        .git_status(&repository)
+        .expect("git status gives a result");
+    assert_entry_counts(&status, 1, 0, 0, 0, 0, 0, 0);
 }
 
 /// Two untracked entries count as untracked.
@@ -315,7 +358,7 @@ fn untracked_entries_count_as_untracked() {
     let status = scratch
         .git_status(&repository)
         .expect("git status gives a result");
-    assert_entry_counts(&status, 0, 0, 0, 0, 0, 2);
+    assert_entry_counts(&status, 0, 0, 0, 0, 0, 2, 0);
 }
 
 /// An unmerged conflict in a linked worktree counts as conflicted.
@@ -348,7 +391,7 @@ fn conflict_counts_as_conflicted() {
         status.branch.head,
         GitBranchHead::OnBranch(String::from("left"))
     );
-    assert_entry_counts(&status, 0, 0, 0, 0, 1, 0);
+    assert_entry_counts(&status, 0, 0, 0, 0, 1, 0, 0);
 }
 
 /// Stashes count in the stash header and leave a clean tree.
@@ -365,7 +408,7 @@ fn stash_entries_count_in_stash_count() {
         .git_status(&repository)
         .expect("git status gives a result");
     assert_eq!(first.stash_count, 1);
-    assert_entry_counts(&first, 0, 0, 0, 0, 0, 0);
+    assert_entry_counts(&first, 0, 0, 0, 0, 0, 0, 0);
     scratch.write_file(&repository.join("file.txt"), "second stash\n");
     scratch.git(
         &repository,
@@ -375,7 +418,7 @@ fn stash_entries_count_in_stash_count() {
         .git_status(&repository)
         .expect("git status gives a result");
     assert_eq!(second.stash_count, 2);
-    assert_entry_counts(&second, 0, 0, 0, 0, 0, 0);
+    assert_entry_counts(&second, 0, 0, 0, 0, 0, 0, 0);
 }
 
 /// An upstream is reported with its name and ahead and behind counts.
@@ -462,7 +505,7 @@ fn detached_head_is_reported_as_detached() {
             upstream: None,
         }
     );
-    assert_entry_counts(&status, 0, 0, 0, 0, 0, 0);
+    assert_entry_counts(&status, 0, 0, 0, 0, 0, 0, 0);
 }
 
 /// A reftable repository gets its branch from the status line when `HEAD` holds the placeholder.
@@ -484,7 +527,7 @@ fn reftable_repository_reports_branch_from_status() {
         status.branch.head,
         GitBranchHead::OnBranch(String::from("main"))
     );
-    assert_entry_counts(&status, 0, 0, 0, 0, 0, 0);
+    assert_entry_counts(&status, 0, 0, 0, 0, 0, 0, 0);
 }
 
 /// An empty repository still names its branch in the status headers.
@@ -499,10 +542,10 @@ fn empty_repository_reports_its_branch() {
         status.branch.head,
         GitBranchHead::OnBranch(String::from("main"))
     );
-    assert_entry_counts(&status, 0, 0, 0, 0, 0, 0);
+    assert_entry_counts(&status, 0, 0, 0, 0, 0, 0, 0);
 }
 
-/// A dirty submodule is counted as a changed entry.
+/// A dirty submodule is counted as a modified entry.
 #[test]
 fn submodule_change_is_counted() {
     let scratch = GitStatusScratch::new("submodule");
@@ -536,12 +579,12 @@ fn submodule_change_is_counted() {
     let clean = scratch
         .git_status(&superproject)
         .expect("git status gives a result");
-    assert_entry_counts(&clean, 0, 0, 0, 0, 0, 0);
+    assert_entry_counts(&clean, 0, 0, 0, 0, 0, 0, 0);
     scratch.write_file(&superproject.join("child/file.txt"), "changed inside\n");
     let dirty = scratch
         .git_status(&superproject)
         .expect("git status gives a result");
-    assert_entry_counts(&dirty, 0, 1, 0, 0, 0, 0);
+    assert_entry_counts(&dirty, 0, 1, 0, 0, 0, 0, 0);
 }
 
 /// Branch names with quotes and shell punctuation stay one literal name from Git's status line.
@@ -607,7 +650,7 @@ fn ignored_entries_are_not_counted() {
     // so this line is a boundary input rather than a capture.
     let porcelain = "# branch.oid (initial)\n# branch.head main\n! ignored.txt\n";
     let status = parse_git_status_porcelain_v2(porcelain).expect("ignored line parses");
-    assert_entry_counts(&status, 0, 0, 0, 0, 0, 0);
+    assert_entry_counts(&status, 0, 0, 0, 0, 0, 0, 0);
 }
 
 /// An unknown entry line or a missing branch head is a parser mistake.

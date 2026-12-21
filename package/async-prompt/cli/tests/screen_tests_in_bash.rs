@@ -17,6 +17,7 @@
 //! ```
 
 mod screen_reading_fixtures;
+mod first_prompt_keeps_known_rows_fixtures;
 
 /// Import the file functions.
 /// What:
@@ -97,8 +98,21 @@ use crate::screen_reading_fixtures::{
     ShellOnScreen,
     WAITING_COMMAND_PROGRAM,
     WORK_FOLDER_NAME,
+    quote_path,
     slow_segment_run_json,
 };
+
+/// Import the shared first-prompt assertion.
+/// What:
+/// `wait_for_first_prompt_with_typing` types the test line and checks the folder and character rows.
+/// Why:
+/// The first prompt of a new shell and after `cd` must show both known rows with typing on the character row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitForFirstPromptWithTyping } from './first_prompt_keeps_known_rows_fixtures/mod.ts';
+/// ```
+use crate::first_prompt_keeps_known_rows_fixtures::wait_for_first_prompt_with_typing;
 
 /// What:
 /// The limit on every screen and shell wait in these tests.
@@ -152,12 +166,12 @@ fn start_bash_with_hook(
 }
 
 /// What:
-/// Switches slow segments on and asks bash for the next prompt,
-/// whose reserved row count now includes both configured prompt lines.
+/// Switches slow segments on and asks bash for the next prompt below the current one.
 /// `session` is borrowed mutably; `scratch` is borrowed.
 /// Why:
-/// The first prompt in a new folder reserves one row and cuts a two-line prompt;
-/// an empty Enter asks again after the state records the two rows the layout needed.
+/// The first prompt already shows both configured rows;
+/// an empty Enter starts a fresh worker with the slow segments switched on,
+/// and waiting below the earlier prompt row avoids matching that older prompt on the screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -167,17 +181,41 @@ fn get_two_row_prompt(
     session: &mut ScreenSession,
     scratch: &ScreenReadingScratch,
 ) {
+    // Wait for the complete first prompt frame before finding the row the next prompt must follow.
+    let before_screen: ScreenSnapshot = session.wait_for_screen(
+        "complete first prompt before empty Enter",
+        WAIT_LIMIT,
+        |screen| {
+            // `prompt_row` is the lowest row holding bash's prompt markers, the current prompt.
+            let prompt_row: Option<usize> = screen
+                .rows
+                .iter()
+                .rposition(|row| return row.contains("ba") && row.contains('❯'));
+            // `folder_above` asks whether the row directly above it holds the fixture folder.
+            let folder_above: bool = prompt_row
+                .and_then(|index| return index.checked_sub(1))
+                .and_then(|index| return screen.rows.get(index))
+                .is_some_and(|row| return row.contains(WORK_FOLDER_NAME));
+            // `cursor_on_prompt` asks whether bash placed the cursor on that prompt row.
+            let cursor_on_prompt: bool = prompt_row == Some(screen.cursor_row);
+            return folder_above && cursor_on_prompt;
+        },
+    );
+    // `before_prompt_row` is the current prompt row before the empty Enter draws the next one.
+    let before_prompt_row: usize = bash_prompt_row(&before_screen);
     // The marker switches slow segments on in the working folder.
     scratch.write_file(&scratch.work().join("slow-marker"), "");
     // An empty Enter ends the first prompt's worker and draws the next prompt.
     session.send_line("");
-    // The next prompt shows the folder row directly above the current prompt row.
+    // The next prompt lies below the old prompt row, with its folder row directly above it.
     session.wait_for_screen("two-row hook prompt", WAIT_LIMIT, |screen| {
-        // `prompt_row` is the row holding bash's prompt markers.
+        // `prompt_row` is the lowest row holding bash's prompt markers, the current prompt.
         let prompt_row: Option<usize> = screen
             .rows
             .iter()
-            .position(|row| return row.contains("ba") && row.contains('❯'));
+            .rposition(|row| return row.contains("ba") && row.contains('❯'));
+        // `new_prompt` asks whether that current prompt lies below the prompt before the empty Enter.
+        let new_prompt: bool = prompt_row.is_some_and(|index| return index > before_prompt_row);
         // `folder_above` asks whether the row directly above it holds the fixture folder.
         let folder_above: bool = prompt_row
             .and_then(|index| return index.checked_sub(1))
@@ -185,7 +223,7 @@ fn get_two_row_prompt(
             .is_some_and(|row| return row.contains(WORK_FOLDER_NAME));
         // `cursor_on_prompt` asks whether bash placed the cursor on that prompt row.
         let cursor_on_prompt: bool = prompt_row == Some(screen.cursor_row);
-        return folder_above && cursor_on_prompt;
+        return new_prompt && folder_above && cursor_on_prompt;
     });
 }
 
@@ -214,10 +252,10 @@ fn wait_for_file(
 }
 
 /// What:
-/// Finds the row holding bash's prompt marker and prompt character.
+/// Finds the lowest row holding bash's prompt marker and prompt character, the current prompt.
 /// `snapshot` is borrowed; `usize` is its zero-based row index.
 /// Why:
-/// Several tests check that painting a result leaves this row and typed text unchanged.
+/// Older prompt rows stay on the screen, and painting a result must keep the current row and typed text unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -229,7 +267,7 @@ fn bash_prompt_row(snapshot: &ScreenSnapshot) -> usize {
     let found: Option<usize> = snapshot
         .rows
         .iter()
-        .position(|row| return row.contains("ba") && row.contains('❯'));
+        .rposition(|row| return row.contains("ba") && row.contains('❯'));
     // `match` takes the prompt row index or reports the whole screen.
     match found {
         Some(index) => return index,
@@ -304,7 +342,7 @@ fn segments_land_in_their_places_as_their_results_arrive() {
             let prompt_row_is_current: bool = screen
                 .rows
                 .iter()
-                .position(|row| return row.contains("ba") && row.contains('❯'))
+                .rposition(|row| return row.contains("ba") && row.contains('❯'))
                 == Some(prompt_row);
             // `prompt_text_matches` asks whether the prompt row again holds its pre-result text.
             let prompt_text_matches: bool = screen
@@ -354,7 +392,7 @@ fn segments_land_in_their_places_as_their_results_arrive() {
             let prompt_row_is_current: bool = screen
                 .rows
                 .iter()
-                .position(|row| return row.contains("ba") && row.contains('❯'))
+                .rposition(|row| return row.contains("ba") && row.contains('❯'))
                 == Some(prompt_row);
             // `prompt_text_matches` asks whether the prompt row again holds its pre-result text.
             let prompt_text_matches: bool = screen
@@ -470,7 +508,7 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
             let prompt_row_is_current: bool = screen
                 .rows
                 .iter()
-                .position(|row| return row.contains("ba") && row.contains('❯'))
+                .rposition(|row| return row.contains("ba") && row.contains('❯'))
                 == Some(prompt_row);
             // `prompt_text_matches` asks whether the prompt row again holds the typed text.
             let prompt_text_matches: bool = screen
@@ -690,7 +728,7 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
             let prompt_is_current: bool = screen
                 .rows
                 .iter()
-                .position(|row| return row.contains("ba") && row.contains('❯'))
+                .rposition(|row| return row.contains("ba") && row.contains('❯'))
                 == Some(prompt_row);
             // `segment_row_matches` asks whether the hostile value landed on the segment row.
             let segment_row_matches: bool = screen.rows.get(folder_row).is_some_and(|row| {
@@ -788,14 +826,14 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
             let prompt_row: Option<usize> = screen
                 .rows
                 .iter()
-                .position(|row| return row.contains("ba") && row.contains('❯'));
-            // `one_prompt_row` asks whether exactly one prompt row is on the screen.
-            let one_prompt_row: bool = screen
+                .rposition(|row| return row.contains("ba") && row.contains('❯'));
+            // `old_and_current_prompt_rows` asks whether the earlier prompt row and the current prompt row are both on the screen.
+            let old_and_current_prompt_rows: bool = screen
                 .rows
                 .iter()
                 .filter(|row| return row.contains("ba") && row.contains('❯'))
                 .count()
-                == 1;
+                == 2;
             // `prompt_intact` asks whether that prompt row still holds bash's markers.
             let prompt_intact: bool = prompt_row.is_some_and(|index| {
                 return screen.rows.get(index).is_some_and(|row| {
@@ -803,6 +841,7 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
                 });
             });
             // `segment_row_matches` asks whether the row directly above it holds the stars and region.
+            // The current prompt is the lowest row with bash's markers, so an older prompt row does not hide it.
             let segment_row_matches: bool = prompt_row
                 .and_then(|index| return index.checked_sub(1))
                 .and_then(|index| return screen.rows.get(index))
@@ -812,7 +851,10 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
             // `shown_notice` asks whether the configuration notice is on the screen.
             let shown_notice: bool = screen.text().contains("prompt.jsonc")
                 && screen.text().contains("gcloud");
-            return one_prompt_row && prompt_intact && segment_row_matches && shown_notice;
+            return old_and_current_prompt_rows
+                && prompt_intact
+                && segment_row_matches
+                && shown_notice;
         },
     );
     // `shown` is the whole screen text, including configuration notices.
@@ -828,8 +870,8 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
             .iter()
             .filter(|row| return row.contains("ba") && row.contains('❯'))
             .count(),
-        1,
-        "there must be one prompt row in its place; screen:\n{}",
+        2,
+        "there must be the old prompt row and one current prompt row; screen:\n{}",
         after_result.text()
     );
     let gcloud_row: usize = prompt_row - 1;
@@ -853,5 +895,51 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
         "the prompt row must stay intact: {:?}",
         after_result.rows[prompt_row]
     );
+    let _output: Vec<u8> = session.finish();
+}
+
+/// The first prompt of a new shell in a folder with nothing remembered keeps every known row.
+#[test]
+fn first_prompt_of_a_new_shell_keeps_every_known_row() {
+    // `scratch` owns this test's disposable home, folders and fresh state for a new shell.
+    let scratch: ScreenReadingScratch = ScreenReadingScratch::new("bash-first-prompt-rows");
+    // `session` is a new interactive bash whose first prompt is in a folder with nothing remembered.
+    let mut session: ScreenSession = start_bash_with_hook(&scratch, 200);
+    // `first_prompt` is the checked screen after typing `ls` on that first prompt.
+    let _first_prompt: ScreenSnapshot =
+        wait_for_first_prompt_with_typing(&mut session, "ba", WORK_FOLDER_NAME, WAIT_LIMIT);
+    // Ctrl+C cancels the typed line before ending the shell cleanly.
+    session.send("\u{3}");
+    let _output: Vec<u8> = session.finish();
+}
+
+/// The first prompt after `cd` into a folder with nothing remembered keeps every known row.
+#[test]
+fn first_prompt_after_cd_keeps_every_known_row() {
+    // `scratch` owns this test's disposable home, folders and state.
+    let scratch: ScreenReadingScratch = ScreenReadingScratch::new("bash-after-cd-first-prompt-rows");
+    // `session` is a new interactive bash whose first prompt is in the fixture working folder.
+    let mut session: ScreenSession = start_bash_with_hook(&scratch, 200);
+    // `second_folder_name` is a folder this shell has not shown yet, so nothing is remembered for it.
+    let second_folder_name: &str = "second-screen-work-folder";
+    // `second_folder` is that folder's path under the fixture root.
+    let second_folder: PathBuf = scratch.root().join(second_folder_name);
+    // `scratch.write_file(...)` makes the folder and one child file so `cd` can enter it.
+    scratch.write_file(&second_folder.join("keep"), "");
+    // `cd_command` changes into the new folder with the path quoted as one bash word.
+    let cd_command: String = format!("cd -- {}", quote_path(&second_folder));
+    session.send_line(&cd_command);
+    // Wait for the new folder's prompt row, which carries the clock, rather than the typed cd line.
+    session.wait_for_screen("first prompt in the second folder", WAIT_LIMIT, |screen| {
+        return screen
+            .rows
+            .iter()
+            .any(|row| return row.contains(second_folder_name) && row.contains(":"));
+    });
+    // `second_prompt` is the checked screen after typing `ls` on the first prompt in that new folder.
+    let _second_prompt: ScreenSnapshot =
+        wait_for_first_prompt_with_typing(&mut session, "ba", second_folder_name, WAIT_LIMIT);
+    // Ctrl+C cancels the typed line before ending the shell cleanly.
+    session.send("\u{3}");
     let _output: Vec<u8> = session.finish();
 }

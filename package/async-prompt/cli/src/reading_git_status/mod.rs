@@ -4,7 +4,6 @@
 //! Why:
 //! The owner chose running plain `git` for this segment,
 //! with optional locks off,
-//! and left the segment's text undecided,
 //! so this folder returns branch,
 //! upstream,
 //! stash and entry counts and writes no prompt text.
@@ -37,7 +36,7 @@
 /// What:
 /// The values the `git-status` segment takes from one completed status call.
 /// Why:
-/// The parser builds this record and later layout code reads it without parsing Git's format again.
+/// The parser builds this record and result text code reads it without parsing Git's format again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

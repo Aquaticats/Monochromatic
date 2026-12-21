@@ -340,7 +340,7 @@ fn a_git_status_result_arrives_from_a_repository() {
     let mut scratch = WorkerScratch::new("git-status-result");
     // `scratch.repository` makes a throwaway repository with one commit using plain `git`.
     let repository: PathBuf = scratch.repository("repo");
-    // `write_file` adds one untracked file so the status has a count to report.
+    // `write_file` adds one untracked file so the status has Starship's untracked mark to report.
     scratch.write_file(&repository.join("untracked.txt"), "new\n");
     // `scratch.path().join` names the slow segment's start marker.
     let slow_marker: PathBuf = scratch.path().join("slow-started");
@@ -386,7 +386,7 @@ fn a_git_status_result_arrives_from_a_repository() {
         .get("git-status")
         .expect("the git-status result is present")
         .as_str();
-    assert_eq!(status_text, "main untracked 1");
+    assert_eq!(status_text, "?");
     // `close_input` and `wait` clean up the fixture and worker group.
     shell.close_input();
     wait_for(
