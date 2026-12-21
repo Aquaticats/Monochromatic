@@ -33,6 +33,7 @@ const asRoot = [
   'a_wrapper_command_inside_a_copied_slot_finishes_the_exchange_before_git_runs',
   'a_changed_clone_identity_survives_a_recovery',
   'a_persons_edit_in_an_interrupted_mounted_slot_is_kept',
+  'a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept',
   'a_full_pool_at_the_snapshot_leaves_the_claim_the_slot_and_the_registration',
   'a_dirty_checkout_is_restored_to_the_commit_the_add_asks_for',
   'a_write_between_the_capture_and_the_snapshot_still_makes_a_clone',

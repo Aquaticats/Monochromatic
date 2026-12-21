@@ -1852,6 +1852,72 @@ fn a_persons_edit_in_an_interrupted_mounted_slot_is_kept() {
     fixture.clear_the_slot(name);
 }
 
+/// What:
+///  A same-sized overwrite of a file the fill wrote keeps the tree,
+///  clone,
+///  snapshot and records until the person restores the file,
+///  and then the next command rolls the add back.
+/// Why:
+///  Equal dataset byte totals do not prove a tree unchanged:
+///  a same-sized rewrite inside the open transaction group leaves them unchanged,
+///  and only the tree digest the fill wrote catches it.
+#[test]
+fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name: &str = "recover-same-size";
+    fixture.clear_the_slot(name);
+    let mut command: Command = fixture.add_command(name, Some("index"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(killed.status.signal(), Some(libc::SIGKILL));
+    let slot: PathBuf = fixture.slot(name);
+    let tracked: PathBuf = slot.join("plain.txt");
+    let original: Vec<u8> = std::fs::read(tracked.as_path()).expect("the fill's file reads");
+    let replacement: Vec<u8> = b"PLAIN\n".to_vec();
+    assert_eq!(
+        replacement.len(),
+        original.len(),
+        "the overwrite has the same length as the fill's file"
+    );
+    std::fs::write(tracked.as_path(), replacement.as_slice()).expect("the same-sized overwrite");
+    let refused: Output =
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
+    assert!(
+        !refused.status.success(),
+        "the overwritten tree refuses: {said}"
+    );
+    assert!(said.contains("holds a tree"), "{said}");
+    assert!(said.contains("are kept"), "{said}");
+    assert_eq!(
+        std::fs::read(tracked.as_path()).expect("the overwritten file stands"),
+        replacement
+    );
+    let record: BindingRecord = fixture.binding(name).expect("the binding stands");
+    assert!(fixture.dataset_stands(fixture.clone(name).as_str()));
+    assert!(fixture.snapshot_stands(record.origin_snapshot.as_str()));
+    assert!(fixture.common().join("worktrees").join(name).exists());
+    assert!(fixture.mounted_at(slot.as_path()));
+    std::fs::write(tracked.as_path(), original.as_slice()).expect("the person restores the file");
+    let next: Output =
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let next_said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
+    assert!(
+        next.status.success(),
+        "the next command rolls the add back after the file is restored: {next_said}"
+    );
+    assert!(
+        next_said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
+        "{next_said}"
+    );
+    fixture.clear_the_slot(name);
+}
+
 #[test]
 fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
     if !guest() {
