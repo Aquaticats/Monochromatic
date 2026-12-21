@@ -289,6 +289,11 @@ mise watch flag forwarding bugs and dev-mode restart suppression:
 - Server restart generates fresh auth token,
    breaking client reconnection
 
+### [DSH 0.3.0-rc.4 web plugin activation](dsh-0-3-0-rc-4-web-plugins.md)
+
+Check skipped bundles,
+the Advisor session store import and missing `zod` dependencies in the installed host.
+
 ### [dsh fixture-profile plugin verification](dsh-fixture-profile-plugin-verification.md)
 
 Disposable dsh fixture profiles for plugin verification
