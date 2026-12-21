@@ -66,10 +66,9 @@ checks and measurements live in the round's report.
   A query of two characters or more scans the parts on several threads when the work of all parts together
   reaches the whole index's threshold,
   sharing the candidate work among the threads by splitting a large part and grouping small parts.
-- `ffi::SharedSearchIndex` (feature `uniffi`):
+- `ffi::SharedSearchIndex` (feature `uniffi`) holds one `SearchIndexParts` with no concurrency lock.
   Android's `replaceLibrary` also refuses a generation at or below the live one.
   This keeps the index aligned with the newest table of track URIs even if writers reach JNI out of order.
-  the exported object holding one `SearchIndexParts` with no concurrency lock.
   `new(generation)`,
   `append(expected_generation, paths)`,
   `replace_paths(expected_generation, paths)`,
