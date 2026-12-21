@@ -86,3 +86,15 @@ at the cost of the newest-build behavior.
 [writes]: ../../package/mvm/cli/src/image.ts
 [react]: ../../package/mvm/cli/src/reactos-guest-files.ts
 [nightly]: mvm-creates-reactos-guests-from-nightly-builds.md
+
+## Implementation checked at 2026-12-21T15:56:43-05:00
+
+Codex implemented the [owner's answers](../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md).
+The package [records the checks and their limits][results].
+The verification shipped at `db0f89486d6`.
+A clean installation of `0.0.171` and a fresh Windows bake from the checked media passed.
+The linked GitHub alerts 241 and 223 had already been marked fixed at 2026-07-15T23:09:07+00:00
+against the historical `packages/cli/mvm/src/image.ts` path.
+Their state did not verify the current downloader.
+
+[results]: ../../package/mvm/cli/doc/how-mvm-checks-guest-downloads.md

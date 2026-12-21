@@ -59,19 +59,11 @@ Use a fresh run for verification because a running guard retains the source it c
   Its `.git` is a directory.
   Do not run Git inside it.
   Older records can still refuse recovery.
-- **Check Windows guest use.**
-  Codex merged the VirtIO driver binding change for issue 1109 and the transfer fix for issue 7137.
-  The CLI and MCP suites passed.
-  A real Windows guest passed drive and share transfers using a cached template.
-  Check the next ordinary bake and transfers before closure.
-- **Verify downloads before using them.**
-  The owner [chose the verification policy][ownership] for issue 194.
-  The fresh Windows and VirtIO downloads matched the cache byte for byte.
-  Check interrupted updates, offline use, nightly builds and a clean guest bake before shipping.
-- **Verify guest names and transfers.**
-  Issue 645 now checks OVH clone sources before contacting the provider.
-  Verify the shipped CLI and the Beam name diagnostic for issue 7150.
-  Issue 7045 closed after real Beam failures and cleanup.
+- **Finish guest naming checks.**
+  The [registry checks][mvm-guest] exercised OVHcloud validation for issue 645
+  and the response to the Beam name limit for issue 7150.
+  Check the remaining shared validation cases and the next real provider refusal.
+  Do not rent a machine just for a refusal.
 - **Finish Pi configuration checks.**
   Compare the path and error handling of the remaining readers for issue 624.
   Keep the owner decisions about the decryption and response deadlines separate from issue 6556.
@@ -85,6 +77,7 @@ Use a fresh run for verification because a running guard retains the source it c
 - **Keep the separate sign-off hold on issue 6376.**
   Codex checked the [scheduled passes][cargo-pass] on the installed release.
 
+[mvm-guest]: ../../package/mvm/cli/doc/how-mvm-checks-guest-downloads.md
 [daemon]: ../../package/pi-shared/subagent-driver/doc/how-ending-a-run-stopped-another-clients-libvirt-guest.md
 [first-night]: https://github.com/Aquaticats/Monochromatic/issues/7117#issuecomment-7920149555
 [gnu-archives]: ../../package/chromapm/cli/doc/choosing-linux-archives-for-the-supported-glibc-2026-12-21.md

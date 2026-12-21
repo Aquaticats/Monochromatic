@@ -81,3 +81,62 @@ Its cases passed with that guard.
 [drivers]: ../src/reactos-guest-files.ts
 [issue]: https://github.com/Aquaticats/Monochromatic/issues/194
 [sources]: ../../../../doc/planning/mvm-verifying-images-and-guest-installers.md
+
+## Windows bake and transfers at 2026-12-21T15:56:43-05:00
+
+Codex checked [issue 194][issue], [the boot failure][boot] and [drive-letter transfers][paths].
+The [private registry publication][release] succeeded.
+The checkout ran the merged implementation at `db0f89486d6`.
+Codex installed `@monochromatic-dev/mvm-cli@0.0.171` in a separate consumer
+and tested its `mvm` command with no package source directory.
+The owner requested the single installed command and [subcommand][answers].
+This record cites no separate acceptance of the fixes.
+
+### Boot from the verified installation media
+
+The disposable `HOME` and `XDG_CACHE_HOME` held the checked images and no Windows template.
+The normal user libvirt session had no matching domain.
+Codex ran `mvm --backend libvirt create --image windows v194bdec21` from the checkout.
+The output confirmed matching digests for Windows Server, VirtIO and WinFsp.
+The installer reached the agent on SATA.
+The binding boot reached it again on SATA with an extra VirtIO disk.
+After the switch the verification boot waited from 15:50:04 to 15:51:04 Toronto time for the agent.
+It answered.
+The command captured a dated template and started the requested guest from it.
+The installed command read `viostor` with `Start=0` and reported the VirtIO file sharing service running.
+
+### Use the installed command in the consumer
+
+The guest used `virtiofs` by default.
+Codex pushed different files to `C:\setup-tools.ps1` and `Z:\setup-tools.ps1`.
+The guest's SHA-256 values matched their respective sources and differed from each other.
+The drive transfer left no drive-letter filename in the host share.
+Pulling from `C:\setup-tools.ps1` and `z:/setup-tools.ps1` reproduced each source with `cmp`.
+A guest command wrote eight binary fixture bytes,
+including zero and non-ASCII values,
+to `C:\validate\logs\all-logs.zip`.
+The guest agent returned those exact bytes.
+This checks binary transport at the reported path.
+It does not require a valid zip archive.
+
+The installed command destroyed the guest.
+The prefix listing was empty.
+Codex found neither test domain in the libvirt list or QEMU process list.
+The guest and template setup folders were gone.
+The shared daemon remained under its own idle policy.
+
+### Other checks of the same release
+
+- `mvm scan-a-branch` returned 0 for clean input, 1 for a finding and 2 for invalid input.
+  The standalone command was absent.
+- An isolated Beam stand-in gave the installed command the provider's observed 24-character refusal.
+  It explained the `mvm-` prefix and 20 available characters.
+  A simulated 28-character refusal yielded 24.
+  Each case made one creation attempt on the spot tier.
+  Neither case rented a machine.
+- The installed OVHcloud backend rejected `create --from dev_01 dev-2` before provider use.
+  The lifecycle test also checked the stand-in received no call.
+
+[boot]: https://github.com/Aquaticats/Monochromatic/issues/1109
+[paths]: https://github.com/Aquaticats/Monochromatic/issues/7137
+[release]: https://github.com/Aquaticats/Monochromatic/actions/runs/50894987059
