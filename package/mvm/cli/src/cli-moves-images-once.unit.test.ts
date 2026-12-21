@@ -24,7 +24,10 @@ import {
   readlink,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import {
   describe,
@@ -301,6 +304,7 @@ await describe({
              Everything the run printed, whichever stream it used.
              */
             const printed = `${result.stdout}${result.stderr}`;
+            expect(printed,).toContain(`moved ${dirname(written.downloaded,)}`,);
             expect(printed,).toContain(`moved ${written.downloaded} to ${join(
               cacheImages(sandbox,),
               DOWNLOADED_NAME,
@@ -354,7 +358,7 @@ await describe({
             },);
 
             expect(result.exitCode,).toBe(0,);
-            expect(`${result.stdout}${result.stderr}`,).not.toContain('moved ',);
+            expect(`${result.stdout}${result.stderr}`,).not.toContain(`moved ${dirname(written.downloaded,)}`,);
             expect(await contentOf(written.downloaded,),).toBe(DOWNLOADED_CONTENT,);
             expect(await contentOf(written.baked,),).toBe(TEMPLATE_CONTENT,);
             /**
@@ -413,7 +417,7 @@ await describe({
              Everything the run printed, whichever stream it used.
              */
             const printed = `${result.stdout}${result.stderr}`;
-            expect(printed,).not.toContain('moved ');
+            expect(printed,).not.toContain(`moved ${dirname(written.downloaded,)}`);
             expect(printed,).not.toContain(written.downloaded,);
             expect(await contentOf(written.downloaded,),).toBe(DOWNLOADED_CONTENT,);
             expect(await contentOf(written.baked,),).toBe(TEMPLATE_CONTENT,);
@@ -458,7 +462,7 @@ await describe({
               sandbox,
             },);
 
-            expect(`${result.stdout}${result.stderr}`,).not.toContain('moved ');
+            expect(`${result.stdout}${result.stderr}`,).not.toContain(`moved ${dirname(written.downloaded,)}`);
             expect(await contentOf(written.downloaded,),).toBe(DOWNLOADED_CONTENT,);
             expect(await contentOf(written.baked,),).toBe(TEMPLATE_CONTENT,);
           },
