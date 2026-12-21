@@ -84,13 +84,23 @@ function stopLaunch(state: LaunchState,): void {
   /**
    The wrapper and the command share this fresh child's process group only in streaming mode.
    */
-  const { child, launch, } = state;
-  if ((child.exitCode !== null) || (child.signalCode !== null) || (child.pid === undefined)) return;
+  const {
+    child,
+    launch,
+  } = state;
+  if ((child.exitCode !== null) || (child.signalCode !== null)
+    || (child.pid === undefined)) return;
   try {
-    if (launch.invocation.onData !== undefined) process.kill(-child.pid, 'SIGKILL',);
+    if (launch.invocation
+      .onData
+      !== undefined) process.kill(
+        -child.pid,
+        'SIGKILL',
+      );
     else child.kill('SIGTERM',);
   } catch (error) {
-    tagged({ tag: stopLaunch.name, },).debug(String(error,),);
+    tagged({ tag: stopLaunch.name, },)
+      .debug(String(error,),);
   }
 }
 
@@ -116,7 +126,11 @@ async function accept({
   /**
    Node's generic event bridge does not type the emitted socket.
    */
-  const incoming: readonly unknown[] = await once(server, 'connection', { signal, },);
+  const incoming: readonly unknown[] = await once(
+    server,
+    'connection',
+    { signal, },
+  );
   /**
    Only a Unix stream carries this protocol.
    */
@@ -134,10 +148,18 @@ async function accept({
   /**
    A silent monitor must not hold the request past the setup deadline.
    */
-  using cancelRead = addAbortListener(signal, function disconnect() {
-    socket.destroy();
-  },);
-  await state.reply.exchange({ launch: state.launch, socket, signal, },);
+  using cancelRead = addAbortListener(
+    signal,
+    function disconnect() {
+      socket.destroy();
+    },
+  );
+  await state.reply
+    .exchange({
+      launch: state.launch,
+      socket,
+      signal,
+    },);
 }
 
 /**
@@ -153,10 +175,15 @@ async function waitForExit(state: LaunchState,): Promise<number> {
    */
   using endStartup = {
     [Symbol.dispose](): void {
-      if (!state.reply.approved()) state.startup.abort();
+      if (!state.reply
+        .approved()) state.startup
+          .abort();
     },
   };
-  await once(state.child, 'close',);
+  await once(
+    state.child,
+    'close',
+  );
   return exitStatus(state.child,);
 }
 
@@ -176,7 +203,10 @@ function start(launch: ScopeLaunch,): ChildProcess {
   /**
    Both stream types are sent to the Pi Bash consumer when present.
    */
-  const { onData, cwd, } = launch.invocation;
+  const {
+    onData,
+    cwd,
+  } = launch.invocation;
   /**
    Only streamed jobs are detached from the controlling process group.
    */
@@ -184,15 +214,31 @@ function start(launch: ScopeLaunch,): ChildProcess {
   /**
    No command is turned into shell syntax here.
    */
-  const child = spawn('systemd-run', launch.args, {
-    cwd,
-    detached: streamed,
-    env: launch.env,
-    stdio: streamed ? ['ignore', 'pipe', 'pipe',] : 'inherit',
-  },);
+  const child = spawn(
+    'systemd-run',
+    launch.args,
+    {
+      cwd,
+      detached: streamed,
+      env: launch.env,
+      stdio: streamed ? [
+        'ignore',
+        'pipe',
+        'pipe',
+      ] : 'inherit',
+    },
+  );
   if (onData !== undefined) {
-    child.stdout?.on('data', onData,);
-    child.stderr?.on('data', onData,);
+    child.stdout
+      ?.on(
+      'data',
+      onData,
+      );
+    child.stderr
+      ?.on(
+      'data',
+      onData,
+      );
   }
   return child;
 }
@@ -213,7 +259,8 @@ function start(launch: ScopeLaunch,): ChildProcess {
  ```
  */
 export async function runInScope(invocation: Invocation,): Promise<Execution> {
-  invocation.signal?.throwIfAborted();
+  invocation.signal
+    ?.throwIfAborted();
   /**
    Expected controller identity, constructed without parsing user arguments.
    */
@@ -224,8 +271,12 @@ export async function runInScope(invocation: Invocation,): Promise<Execution> {
   await using server = createServer();
   server.maxConnections = 1;
   server.listen(launch.endpoint,);
-  await once(server, 'listening',);
-  invocation.signal?.throwIfAborted();
+  await once(
+    server,
+    'listening',
+  );
+  invocation.signal
+    ?.throwIfAborted();
   /**
    There is only one approval decision for this operation.
    */
@@ -238,38 +289,57 @@ export async function runInScope(invocation: Invocation,): Promise<Execution> {
   /**
    Clean up the setup timer even on early rejection.
    */
-  using deadline = setTimeout(function expireStartup() {
-    if (state.reply.approved()) return;
-    state.startup.abort();
-    stopLaunch(state,);
-  }, STARTUP_MS,);
+  using deadline = setTimeout(
+    function expireStartup() {
+      if (state.reply
+        .approved()) return;
+      state.startup
+        .abort();
+      stopLaunch(state,);
+    },
+    STARTUP_MS,
+  );
   /**
    An explicit caller deadline or cancellation always targets this same child.
    */
-  using cancellation = addAbortListener(invocation.signal ?? new AbortController().signal, function cancel() {
-    if (!state.reply.approved()) state.startup.abort();
-    stopLaunch(state,);
-  },);
+  using cancellation = addAbortListener(
+    invocation.signal ?? new AbortController().signal,
+    function cancel() {
+      if (!state.reply
+        .approved()) state.startup
+          .abort();
+      stopLaunch(state,);
+    },
+  );
   /**
    Wait for final memory evidence as well as process completion.
    */
   const [exit, acknowledgement,] = await Promise.allSettled([
     waitForExit(state,),
-    accept({ server, state, },),
+    accept({
+      server,
+      state,
+    },),
   ],);
-  if (!state.reply.approved()) {
-    invocation.signal?.throwIfAborted();
+  if (!state.reply
+    .approved()) {
+    invocation.signal
+      ?.throwIfAborted();
     if (exit.status === 'rejected') throw exit.reason;
     if (acknowledgement.status === 'rejected') throw acknowledgement.reason;
     throw new ResourceSetupError(`The Pi monitor did not approve ${launch.unit} before the launcher exited.`,);
   }
   if (acknowledgement.status === 'rejected')
-    tagged({ tag: runInScope.name, },).warn(`The command started but its final report failed (${String(acknowledgement.reason,)}).`,);
+    tagged({ tag: runInScope.name, },)
+      .warn(`The command started but its final report failed (${String(acknowledgement.reason,)}).`,);
   if (exit.status === 'rejected')
-    tagged({ tag: runInScope.name, },).warn(`The command started but waiting for its launcher failed (${String(exit.reason,)}).`,);
+    tagged({ tag: runInScope.name, },)
+      .warn(`The command started but waiting for its launcher failed (${String(exit.reason,)}).`,);
   return {
-    exitCode: state.reply.status((exit.status === 'fulfilled') ? exit.value : 1,),
-    diagnostic: state.reply.diagnostic(),
+    exitCode: state.reply
+      .status((exit.status === 'fulfilled') ? exit.value : 1,),
+    diagnostic: state.reply
+      .diagnostic(),
   };
 }
 
