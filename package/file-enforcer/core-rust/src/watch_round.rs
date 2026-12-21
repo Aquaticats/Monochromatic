@@ -358,6 +358,15 @@ pub(crate) fn cycle(
     cache: &Mutex<WatchCache>,
 ) {
     notifier.finish();
+    if !changed.is_empty() {
+        // What: Lock the shared watch cache and drop the facts a changed path may have invalidated.
+        // Why: A same-tick write can keep its metadata stamp, so an event is what proves the path needs a fresh read.
+        let mut cache_guard = match cache.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        cache_guard.invalidate_paths(changed);
+    }
     let mut collected = CollectingSink::default();
     let check = RunRequest {
         mode: RunMode::Check {

@@ -367,6 +367,38 @@ impl WatchCache {
     }
 
     /// What:
+    ///  Drop cached copies and directory listings that a changed path may have invalidated.
+    /// Why:
+    ///  A watch event names a path whose metadata stamp can still match a same-tick write,
+    /// so the changed path and its parent listing are read fresh before a cached rule replays.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// invalidatePaths(changed: Set<string>): void {
+    ///   for (const path of changed) {
+    ///     this.files.delete(path);
+    ///     this.dirs.delete(path);
+    ///     const parent = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+    ///     this.dirs.delete(parent);
+    ///   }
+    /// }
+    /// ```
+    pub fn invalidate_paths(
+        &mut self,
+        changed: &BTreeSet<String>,
+    ) {
+        for path in changed {
+            self.files.remove(path);
+            self.dirs.remove(path);
+            let parent = match path.rsplit_once('/') {
+                Some((head, _)) => head,
+                None => "",
+            };
+            self.dirs.remove(parent);
+        }
+    }
+
+    /// What:
     ///  Make room for exactly `len` rule slots.
     /// Why:
     ///  A config with fewer or more rules must line up with indices.

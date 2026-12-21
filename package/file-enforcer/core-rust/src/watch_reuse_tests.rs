@@ -34,10 +34,20 @@ use crate::test_support::{
 };
 /// Imports `View` from `crate::view`.
 use crate::view::View;
-/// Imports `Planned` from `crate::view_types`.
-use crate::view_types::Planned;
-/// Imports `WatchCache` from `crate::watch_cache`.
-use crate::watch_cache::WatchCache;
+/// Imports `Observed`,
+/// `Planned` from `crate::view_types`.
+use crate::view_types::{
+    Observed,
+    Planned,
+};
+/// Imports `CachedDir`,
+/// `CachedFile`,
+/// `WatchCache` from `crate::watch_cache`.
+use crate::watch_cache::{
+    CachedDir,
+    CachedFile,
+    WatchCache,
+};
 /// Imports `changed_watched_directories`,
 /// `events_lost`,
 /// `needs_full_rescan` from `crate::watch_changes`.
@@ -307,6 +317,44 @@ fn lost_events_require_a_full_rescan() {
     assert!(cache.dirs.is_empty());
     assert!(cache.rules.is_empty());
     assert!(cache.config_digest.is_none());
+}
+
+/// What:
+///  A changed nested path drops its cached copy and its own directory's listing while an unrelated file stays.
+/// Why:
+///  A watch event invalidates the changed path and parent listing even when the metadata stamp still matches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('drops the changed path and its parent listing', () => { ... });
+/// ```
+#[test]
+fn changed_paths_invalidate_their_copies_and_parent_listings() {
+    let mut cache = WatchCache::default();
+    let absent = CachedFile {
+        stamp: None,
+        observed: Observed::Absent,
+        content: None,
+        has_markers: false,
+    };
+    cache
+        .files
+        .insert("pkg/a.txt".to_string(), absent.clone());
+    cache.files.insert("other.txt".to_string(), absent);
+    let listing = CachedDir {
+        stamp: None,
+        entries: Vec::new(),
+        digest: String::new(),
+    };
+    cache.dirs.insert("pkg".to_string(), listing.clone());
+    cache.dirs.insert(String::new(), listing);
+    let mut changed: BTreeSet<String> = BTreeSet::new();
+    changed.insert("pkg/a.txt".to_string());
+    cache.invalidate_paths(&changed);
+    assert!(!cache.files.contains_key("pkg/a.txt"));
+    assert!(cache.files.contains_key("other.txt"));
+    assert!(!cache.dirs.contains_key("pkg"));
+    assert!(cache.dirs.contains_key(""));
 }
 
 /// What:

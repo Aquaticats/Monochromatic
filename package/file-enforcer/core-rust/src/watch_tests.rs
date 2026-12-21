@@ -37,13 +37,21 @@ use crate::server::{
 /// Imports `read_text`,
 /// `scratch_dir`,
 /// `write_files` from `crate::test_support`.
+use crate::real_fs_stamp::stamp_of;
+/// Imports `read_text`,
+/// `scratch_dir`,
+/// `write_files` from `crate::test_support`.
 use crate::test_support::{
     read_text,
     scratch_dir,
     write_files,
 };
-/// Imports `WatchCache` from `crate::watch_cache`.
-use crate::watch_cache::WatchCache;
+/// Imports `DependencyStamp`,
+/// `WatchCache` from `crate::watch_cache`.
+use crate::watch_cache::{
+    DependencyStamp,
+    WatchCache,
+};
 /// Imports `WatchNotifier` from `crate::watch_notification`.
 use crate::watch_notification::WatchNotifier;
 /// Imports `Observed` from `crate::view_types`.
@@ -197,6 +205,36 @@ impl CycleHarness {
         );
         return emitted_events(&mut self.peer);
     }
+
+    /// What:
+    ///  Give the cache's copies of `path` the file's current metadata stamp while keeping old bytes and plans.
+    /// Why:
+    ///  A same-size write inside the filesystem's timestamp tick keeps the same stamp,
+    /// so pinning the cached stamp reproduces that timing without racing the clock.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// forceStampCollision(path: string): void { ... }
+    /// ```
+    fn force_stamp_collision(
+        &mut self,
+        path: &str,
+    ) {
+        let metadata = std::fs::symlink_metadata(self.dir.path().join(path))
+            .expect("the changed file exists");
+        let stamp = stamp_of(&metadata);
+        let mut cache = self.cache.lock().expect("the watch cache is not poisoned");
+        if let Some(entry) = cache.files.get_mut(path) {
+            entry.stamp = Some(stamp);
+        }
+        for rule in cache.rules.iter_mut().flatten() {
+            for (dependency_path, dependency) in rule.files.iter_mut() {
+                if dependency_path == path {
+                    *dependency = DependencyStamp::Known(Some(stamp));
+                }
+            }
+        }
+    }
 }
 
 /// What:
@@ -321,6 +359,7 @@ fn a_hand_edit_beside_a_source_change_in_one_round_is_still_reported() {
         .expect("the source is writable");
     std::fs::write(harness.dir.path().join("CLAUDE.md"), "edited by hand\n")
         .expect("the generated file is writable");
+    harness.force_stamp_collision("AGENTS.md");
     let mut changed: BTreeSet<String> = BTreeSet::new();
     changed.insert("AGENTS.md".to_string());
     changed.insert("CLAUDE.md".to_string());

@@ -543,6 +543,9 @@ and `write` revalidates every recorded stamp before publishing,
 so a watch round never publishes from a stale copy.
 
 A changed metadata stamp invalidates its copy and rule dependency.
+A path named by a watch event also drops its cached copy,
+its own listing and its parent directory listing,
+because a same-size write inside the filesystem's timestamp tick can keep the same stamp.
 The notify queue overflow flag (`Flag::Rescan`,
 `Event::need_rescan`)
 clears the whole cache and forgets every watch registration,
