@@ -13,8 +13,8 @@ The prototype round ran no reproduction.
 The Step 6 Android round built the app's release APK twice with R8 9.5.29,
 without and with the keep rules,
 and read both dex files with `dexdump` from build-tools 37.0.0.
-Open:
-the first Search call on the device in step 8 has not been run.
+Codex exercised the minified app on a private Fold emulator on 2026-12-20T19:18:06-05:00.
+The Pixel 6 timing comparison remains open.
 
 ## Symptom
 
@@ -242,9 +242,20 @@ and the first search panicked at `caching.rs:343`.
 
 ### Step 8 device check
 
+The [integration run][integration] used the release APK on an x86_64 Fold emulator.
+Search opened,
+indexed 12 generated WAV files and returned both Kestrel tracks for `kestrel` in light and dark mode.
+It also returned Émilie for `emilie`.
+The app logged `search service uses the shared index` and answers with `known=12`.
+These calls exercise the generated code in the shrunk application.
+Both APKs passed the 16 KB archive and ELF alignment checks.
+The phone and the real library remain untested.
+
+[integration]: ../planning/music-player-shared-search-on-uniffis-jni-backend.md#9-documentation-and-verification-on-2026-12-20t191806-0500
+
 The step 8 device run must build and install the minified release APK from
 `pants --no-pantsd export-codegen //package/music-player/android-app:build.release`
-on the Pixel 6 after step 7 switches Android Search to the shared index.
+on the Pixel 6.
 It must run a search that calls the generated `SharedSearchIndex` constructor,
 `append` and `search` (and `searchTerms` for an empty-query path),
 confirm the search returns the expected rows,
