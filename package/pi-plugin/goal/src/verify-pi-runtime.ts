@@ -12,6 +12,7 @@ import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scr
 import { join, } from 'node:path';
 
 import { verifyDefaultCompletionExhaustion, } from './pi-runtime-verifier-completion.ts';
+import { verifyGoalEventValidation, } from './pi-runtime-verifier-event-validation.ts';
 import { verifyDiscoveredGoalFlow, } from './pi-runtime-verifier-goal-flow.ts';
 import { verifyInjectedReviewerOutcomes, } from './pi-runtime-verifier-review.ts';
 import { verifyOrdinaryToolsAfterAbort, } from './pi-runtime-verifier-tools.ts';
@@ -88,6 +89,10 @@ async function verifyPiGoalRuntime(): Promise<string> {
     sessionDirectory,
   },);
   /**
+   Canonical private-event validation regression result.
+   */
+  const eventValidation = verifyGoalEventValidation();
+  /**
    Default registered noninteractive exhaustion result.
    */
   const exhaustion = await verifyDefaultCompletionExhaustion(flow.harness,);
@@ -107,7 +112,7 @@ async function verifyPiGoalRuntime(): Promise<string> {
       'tool-sessions',
     ),
   },);
-  return `pi-goal Pi runtime verified: ${flow.summary}; ${exhaustion}; ${reviews}; tools ${tools.join(', ')}`;
+  return `pi-goal Pi runtime verified: ${flow.summary}; ${eventValidation}; ${exhaustion}; ${reviews}; tools ${tools.join(', ')}`;
 }
 
 //endregion Verification

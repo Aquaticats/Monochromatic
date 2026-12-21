@@ -7,6 +7,12 @@
 import type { SessionManager, } from '@earendil-works/pi-coding-agent';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
+import {
+  GOAL_MESSAGE_TYPE,
+  GOAL_STATE_ENTRY_TYPE,
+} from './constants.ts';
+import { goalEventsFromBranch, } from './events.ts';
+
 //region Recorded goal event queries
 
 /**
@@ -32,19 +38,10 @@ function goalEventCount(
     readonly kind: string;
   },
 ): number {
-  return sessionManager
-    .getBranch()
-    .filter(function matchesGoalEvent(
-      entry: ForeignBorrowed<ReturnType<SessionManager['getBranch']>[number]>,
-    ): boolean {
-      if ((entry.type !== 'custom') || (entry.customType !== 'goal:state'))
-        return false;
-      return (entry.data !== null)
-        && ((typeof entry.data) === 'object')
-        && ('kind' in entry.data)
-        && (entry.data
-          .kind
-          === kind);
+  return goalEventsFromBranch(sessionManager
+    .getBranch(),)
+    .filter(function matchesGoalEvent(event,) {
+      return event.kind === kind;
     },)
     .length;
 }
@@ -64,17 +61,10 @@ function goalEventCount(
 function goalEventKinds(
   entries: ForeignBorrowed<ReturnType<SessionManager['getEntries']>>,
 ): readonly string[] {
-  return entries.flatMap(function goalEventKind(entry,) {
-    if ((entry.type !== 'custom') || (entry.customType !== 'goal:state'))
-      return [];
-    if ((entry.data === null)
-      || ((typeof entry.data) !== 'object')
-      || (!('kind' in entry.data))) {
-      return [];
-    }
-    return [String(entry.data
-      .kind,),];
-  },);
+  return goalEventsFromBranch(entries,)
+    .map(function goalEventKind(event,) {
+      return event.kind;
+    },);
 }
 
 /**
@@ -95,7 +85,7 @@ function goalContinuationMessageCount(sessionManager: SessionManager,): number {
     .filter(function matchesContinuation(
       entry: ForeignBorrowed<ReturnType<SessionManager['getBranch']>[number]>,
     ): boolean {
-      if ((entry.type !== 'custom_message') || (entry.customType !== 'goal'))
+      if ((entry.type !== 'custom_message') || (entry.customType !== GOAL_MESSAGE_TYPE))
         return false;
       return (entry.details !== null)
         && ((typeof entry.details) === 'object')

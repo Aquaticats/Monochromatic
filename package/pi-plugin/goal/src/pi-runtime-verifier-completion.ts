@@ -6,11 +6,49 @@
 
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
+import { GOAL_STATE_ENTRY_TYPE, } from './constants.ts';
+import { isGoalEvent, } from './events.ts';
 import {
   requireCondition,
   settleGoalRun,
 } from './pi-runtime-verifier-access.ts';
 import type { GoalRuntimeHarness, } from './pi-runtime-verifier-harness.ts';
+
+//region Persisted goal-state inspection
+
+/**
+ Check whether latest private goal-state entry records valid reviewer exhaustion.
+ 
+ @param entries - selected active-branch entries
+ 
+ @returns whether latest goal-state entry is valid review-unavailable terminal state
+ 
+ @example
+ ```ts
+ latestGoalStateEventIsReviewUnavailable(sessionManager.getBranch());
+ ```
+ */
+function latestGoalStateEventIsReviewUnavailable(
+  entries: ForeignBorrowed<ReturnType<GoalRuntimeHarness['sessionManager']['getBranch']>>,
+): boolean {
+  /**
+   Latest persisted private goal-state entry, even when its payload is malformed.
+   */
+  const latestGoalEntry = entries
+    .toReversed()
+    .find(function isGoalStateEntry(
+      entry: ForeignBorrowed<ReturnType<GoalRuntimeHarness['sessionManager']['getBranch']>[number]>,
+    ) {
+      return (entry.type === 'custom') && (entry.customType === GOAL_STATE_ENTRY_TYPE);
+    },);
+  return (latestGoalEntry?.type === 'custom')
+    && isGoalEvent(latestGoalEntry.data,)
+    && (latestGoalEntry.data
+      .kind
+      === 'review_unavailable');
+}
+
+//endregion Persisted goal-state inspection
 
 /**
  Verify discovered settlement review terminates when reviewers are unavailable.
@@ -40,25 +78,9 @@ async function verifyDefaultCompletionExhaustion(
     harness,
     stopReason: 'stop',
   },);
-  /**
-   Latest persisted private goal-state event.
-   */
-  const latestGoalEvent = harness.sessionManager
-    .getBranch()
-    .toReversed()
-    .find(function isGoalStateEntry(
-      entry: ForeignBorrowed<ReturnType<GoalRuntimeHarness['sessionManager']['getBranch']>[number]>,
-    ) {
-      return (entry.type === 'custom') && (entry.customType === 'goal:state');
-    },);
   requireCondition({
-    condition: (latestGoalEvent?.type === 'custom')
-      && (latestGoalEvent.data !== null)
-      && ((typeof latestGoalEvent.data) === 'object')
-      && ('kind' in latestGoalEvent.data)
-      && (latestGoalEvent.data
-        .kind
-        === 'review_unavailable'),
+    condition: latestGoalStateEventIsReviewUnavailable(harness.sessionManager
+      .getBranch(),),
     message: 'reviewer exhaustion did not persist terminal state',
   },);
   requireCondition({
@@ -70,4 +92,7 @@ async function verifyDefaultCompletionExhaustion(
   return 'noninteractive settlement-review exhaustion with zero primary tools';
 }
 
-export { verifyDefaultCompletionExhaustion, };
+export {
+  latestGoalStateEventIsReviewUnavailable,
+  verifyDefaultCompletionExhaustion,
+};
