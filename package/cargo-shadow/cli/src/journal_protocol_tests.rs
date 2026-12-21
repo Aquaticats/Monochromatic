@@ -2789,7 +2789,6 @@ fn the_output_barrier_syncs_the_file_and_then_its_directory_as_the_kernel_sees_i
         crate::test_scratch::skip_or_fail(
             "strace is not installed, so the system calls of the barrier cannot be observed here",
         );
-        return;
     }
     let root = repository("final output");
     let file: PathBuf = root.path().join(CRATE_DIR).join("Cargo.lock");
@@ -3015,7 +3014,6 @@ fn the_completion_parent_barrier_is_synchronized_by_the_kernel_before_the_journa
         crate::test_scratch::skip_or_fail(
             "strace is not installed, so the system calls of the completion barrier cannot be observed here",
         );
-        return;
     }
     let root = repository("final output");
     let journals: PathBuf = root.path().join(".cache/cargo-shadow/journal");

@@ -36,7 +36,10 @@ use crate::lean_test_support::{
     a_descriptor_limit_nothing_may_open_past,
     make_pipe,
 };
-use crate::test_scratch::scratch;
+use crate::test_scratch::{
+    scratch,
+    skip_or_fail,
+};
 
 /// The most bytes of a record any read of it takes.
 /// Why:
@@ -224,6 +227,18 @@ fn a_read_a_mode_or_a_kind_refuses_cannot_pass() {
     let mut permissions = fs::metadata(&record).expect("the record").permissions();
     std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o000);
     fs::set_permissions(&record, permissions).expect("a mode that refuses the read");
+    // What: whether this account reads the mode-000 file anyway occupies this control.
+    // Why: a run as root does, and the open then answers a file instead of the kernel's refusal (issue 7132).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (readFileSync(record)) skipOrFail('this account may read a file of mode 0o000...')
+    // ```
+    if fs::read(&record).is_ok() {
+        skip_or_fail(
+            "this account may read a file of mode 0o000, as a test run as root does, so a mode cannot be shown to refuse the open",
+        );
+    }
     // What: `refused_by_mode` is the kernel's answer to the open of that file.
     // Why: the kind the line rests on is read from a real failure.
     //

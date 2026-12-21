@@ -75,7 +75,10 @@ use crate::lean_test_support::{
     set_time,
     within,
 };
-use crate::test_scratch::scratch;
+use crate::test_scratch::{
+    scratch,
+    skip_or_fail,
+};
 
 /// The idle period of these tests for a tree whose workspace is gone.
 const IDLE: i64 = 3 * DAY;
@@ -1056,6 +1059,19 @@ fn a_real_pass_keeps_a_tree_whose_deps_folder_cannot_be_listed() {
         let deps: PathBuf = profile.join("deps");
         if *closed {
             close(&deps, 0o000);
+            // What: whether this account lists the mode-000 folder anyway occupies this control.
+            // Why: a run as root does, and the folder's contents are then seen instead of hidden (issue 7132).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (readdirSync(deps)) skipOrFail('this account may list a folder of mode 0o000...')
+            // ```
+            if fs::read_dir(&deps).is_ok() {
+                close(&deps, 0o700);
+                skip_or_fail(
+                    "this account may list a folder of mode 0o000, as a test run as root does, so the folder cannot be shown unlistable",
+                );
+            }
         }
         let outcomes: Vec<TreeOutcome> = collect(&base, &[], false);
         if *closed {
@@ -1658,6 +1674,19 @@ fn a_keyed_folder_whose_ledger_cannot_be_read_is_kept_before_the_retired_toolcha
     // ```
     let ledger: PathBuf = tree.join(LEDGER_FILE);
     fs::set_permissions(&ledger, fs::Permissions::from_mode(0o000)).expect("mode");
+    // What: whether this account reads the mode-000 ledger anyway occupies this control.
+    // Why: a run as root does, and the ledger is then read instead of refused (issue 7132).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (readFileSync(ledger)) skipOrFail('this account may read a file of mode 0o000...')
+    // ```
+    if fs::read(&ledger).is_ok() {
+        fs::set_permissions(&ledger, fs::Permissions::from_mode(0o600)).expect("mode");
+        skip_or_fail(
+            "this account may read a file of mode 0o000, as a test run as root does, so the ledger cannot be shown unreadable",
+        );
+    }
     let outcomes: Vec<TreeOutcome> = collect(&base, &["nightly-2026-11-16"], true);
     fs::set_permissions(&ledger, fs::Permissions::from_mode(0o600)).expect("mode");
     match verdict_of(&outcomes, &tree) {
@@ -2293,6 +2322,19 @@ fn a_unit_folder_nothing_can_list_keeps_a_young_tree_from_its_directories_and_an
         fs::create_dir_all(&unit).expect("the unit folder");
         age_everything(tree, NOW - idle);
         close(&unit, 0o000);
+        // What: whether this account lists the mode-000 folder anyway occupies this control.
+        // Why: a run as root does, and the folder cannot be shown unlistable (issue 7132).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (readdirSync(unit)) skipOrFail('this account may list a folder of mode 0o000...')
+        // ```
+        if fs::read_dir(&unit).is_ok() {
+            close(&unit, 0o700);
+            skip_or_fail(
+                "this account may list a folder of mode 0o000, as a test run as root does, so the folder cannot be shown unlistable",
+            );
+        }
         closed.push(unit);
     }
     let (collection, _log) = collect_reporting(&base, &[], true);

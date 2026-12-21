@@ -139,10 +139,17 @@ Step 2 of the build order is done.
 
 ## Worktrees the Git wrapper could not remove
 
-- `async-prompt-cli-the-package-and-its-version`:
-  its branch is merged;
-  system services' mount namespaces hold its clone mounted
-  (issue 7135).
+- `async-prompt-cli-the-package-and-its-version`,
+  `async-prompt-cli-tool-versions-from-entries`,
+  `async-prompt-cli-reading-git-status`,
+  `async-prompt-cli-tool-versions-of-c-gradle-terraform-and-package` and `async-prompt-cli-tool-versions-of-rust-python-and-java`:
+  their branches are merged;
+  system services' mount namespaces hold their clones mounted
+  (issue 7135;
+  `systemd-userdbd` held the last four through 15 tries a minute apart on 2026-12-21,
+  as the issue's comment records).
+  Every async-prompt worktree made since about 2026-12-21T00:40Z has stayed held,
+  so expect the same of the next until the issue is fixed.
 - `async-prompt-cli-layout`:
   the add failed twice because the clone's copied index could not be read (`TooLarge`,
   issue 7134),
@@ -155,13 +162,26 @@ Step 2 of the build order is done.
 
 - Piece 3 of the design's section `How it is built`,
   the worker,
-  on Linux,
-  split into one task per agent:
-  the `git status` call and its parser,
-  tool versions from entries and from code,
-  and the results folder first,
-  then the worker process that runs them,
+  on Linux:
+  the `git status` call and parser,
+  the tool-version runner,
+  the code-backed tool versions (`rust`,
+  `python`,
+  `java`,
+  `c`,
+  `gradle`,
+  `terraform`,
+  `package`) and the results folder are merged.
+  `pi-build-async-prompt-worker-1` in `.claude/worktrees/async-prompt-cli-the-worker-on-linux` builds `async-prompt start` and the worker;
+  it started before the code-backed tool versions merged,
+  so wiring them into the worker is the next change after it lands,
   then painting the reserved rows for bash and PowerShell on Linux.
+  The code-backed parts added `quick-xml` (locked at 0.42.0,
+  Starship 1.28.0's own pin),
+  `rust-ini`,
+  `semver`,
+  `versions` and `yaml-rust2`,
+  the crates Starship 1.28.0 reads those files with.
 - Before piece 3 on Windows:
   choose who makes the job object,
   the PowerShell hook or the program through a Windows library.
@@ -174,12 +194,12 @@ Step 2 of the build order is done.
   `command-group` and `processkit`.
   `pi-discover-ways-to-make-the-windows-job-object-1` completes its discovery,
   as the owner chose a Pi run for it.
-  When that run ends,
-  start one Windows-guest validation per finalist:
-  Windows guests run only on the local `libvirt` backend,
-  and on 2026-12-20T19:44-05:00 the host had 15 of 61 GiB free with three guests running,
-  so start them as memory allows rather than all at once
-  (`doc/troubleshooting/systemd-oomd-reaps-terminal-scope-with-the-agent-in-it.md`).
+  One validation per finalist runs now,
+  each in its own local Windows guest,
+  as the owner chose on 2026-12-21 ("Use Win vm locally anyway"):
+  the units `pi-validate-windows-job-object-<finalist>-1`,
+  each writing `doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.finalist-validation/<finalist>.md`.
+  A finalist the discovery run adds gets its own validation.
   Then score them and put the choice to the owner.
 - When the three finalist validations end:
   score them and put the choice of library to the owner.

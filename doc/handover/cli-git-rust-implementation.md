@@ -173,8 +173,13 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   Run 2 passed the guest's 20 checkout tests.
   Its recovery still used a binding read before taking the slot claim
   and could replace a recorded clone identity with a different live one.
-  Check the controls for an intervening completed add, changed identity, copied Git directory and user writes
-  before merging the wrapper branch.
+  Run 3 rechecks the record and clone identities under the slot claim.
+  A guest overwrite kept `written` and `used` at 51712 bytes before and after the write,
+  even after sync.
+  The proposed shortcut using byte totals was discarded.
+  The branch instead walks the entire mounted tree at mount, after leave-outs and after restore.
+  Check the cost on ordinary adds and the controls for a completed add, changed identity,
+  copied Git directory and user writes before release.
   If a caller stopped waiting for an add,
   check that the slot's `.git` is a file before working in it.
   The driver now checks the branch in `git worktree list --porcelain` after an add
@@ -239,9 +244,11 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   Keep reducing the [repeat-build cost](https://github.com/Aquaticats/Monochromatic/issues/7129)
   while keeping builds effective in every checkout.
 - **Beam test results (issue 7132).**
-  Codex resumed `three-packages-tests-give-a-true-result-on-beam-issue-7132` as run 2 after the turn limit.
-  Check the results for the Git wrapper, Cargo wrapper and process watcher separately,
-  verify machine teardown and read the report before landing.
+  Pi's second run finished.
+  Codex verified the named tests and machine teardown and merged the branch at 2026-12-20T20:06:15-05:00.
+  [The issue records the results](https://github.com/Aquaticats/Monochromatic/issues/7132#issuecomment-7898365741).
+  The full Cargo test task reports incomplete coverage on Beam.
+  The push check accepts that result and lists the unavailable tests.
   Leave the issue open until a subsequent Beam run gives a result for each package.
 - **Queueing a brief**:
   the helper every `queue-*.py` script read,

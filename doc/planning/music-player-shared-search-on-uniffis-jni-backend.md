@@ -2,7 +2,7 @@
 
 The desktop and Android now share Search.
 Steps 1 to 7 and the folder ordering follow-up are implemented.
-The physical Pixel 6 check in step 8 is open.
+The [Pixel 6 check](#8-verify-on-the-device) passed on the minified arm64 build.
 The verification record in step 9 covers the merged code,
 the emulator and the scope of the remaining checks.
 This document records the order of work and the owner decisions of
@@ -68,7 +68,7 @@ which covers this implementation and the proposed engine work.
 
 [Pull request 3130](https://github.com/mozilla/uniffi-rs/pull/3130) offers the loader setting upstream.
 Keep the fork pin until a published release contains it.
-The [handover](../handover/music-player-shared-search-on-uniffis-jni-backend.md) tracks the physical device check.
+The [handover](../handover/music-player-shared-search-on-uniffis-jni-backend.md) tracks the fork pin.
 
 [loader]: ../troubleshooting/uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook.md
 [order]: ../decision/owner-answers-of-2026-12-20-the-order-of-names-the-rail-matching-text-and-the-uniffi-fork.md
@@ -488,27 +488,98 @@ covers the changes from using the crate's Unicode tables.
 
 ## 8. Verify on the device
 
-None of this was possible in the prototype's sandbox
-(no NDK,
-no Android SDK,
-no device):
+### Pixel 6 on 2026-12-20T20:22:33-05:00
 
-- Build the release with `pants --no-pantsd export-codegen //package/music-player/android-app:build.release`,
-  install on the Pixel 6,
-  and search once;
-  the release build is the one that applies the keep rules.
-- Open the real library and read `SearchAnswer.elapsedMillis` in logcat for a few queries,
-  before and after the switch.
-  The host JVM numbers in
-  [prototype results](music-player-shared-search-on-uniffis-jni-backend/prototype-results-of-2026-12-20.md)
-  are only a guide:
-  on HotSpot the shared index searched 2 to 8 ms against today's Kotlin index's 2 to 17 ms,
-  and appended slower (1.09 s against 0.84 s for a million paths,
-  most of it the index's own preparation).
-- Check the library's 16 KB page alignment as today.
+Codex built and tested the release after the owner connected the phone.
+The phone ran Android 17 (API 37) on arm64,
+with 4,096-byte pages,
+dark mode and a font scale of 1.5.
+No owner acceptance of the results is recorded.
 
-Step 8 waits for the Pixel 6,
-whose `adb devices` listing was empty on 2026-12-20.
+The [individual observations](music-player-shared-search-on-uniffis-jni-backend/pixel-6-search-timings-2026-12-20.csv)
+contain test inputs,
+counts and timings.
+For the real library,
+both versions indexed 4,561 tracks from 4,564 MediaStore audio rows.
+Each recorded hit showed 11 to 13 visible track or folder rows.
+The deliberate miss showed the no-results state.
+These checks cover visible outcomes and service latency,
+not equality of every ranked row or time to the last painted frame.
+
+### Builds and isolation
+
+The Kotlin control was `322cfc7d435`,
+the parent of the Android Search switch.
+The shared build used `b1a44b0f33e` on `main`.
+The main release came from `pants --no-pantsd export-codegen //package/music-player/android-app:build.release`.
+The control used `build.native` from its own worktree.
+A disposable Gradle init script set a separate output folder and release application ID suffix for each
+`:app:assembleRelease` run.
+Both test packages used the local debug signing key with release optimization and R8 enabled.
+Neither was debuggable.
+The shared test APK contained the same native library byte for byte as the ordinary arm64 release.
+Both test APKs and the ordinary release passed `zipalign -c -P 16 -v 4`.
+`readelf --wide --program-headers` showed `0x4000` alignment for every native load segment.
+This phone exercised 4 KB pages.
+The Fold run in step 9 exercised 16 KB pages.
+
+The test apps could read audio on the current Android user only.
+No notification permission was granted.
+A separately signed test package using the same debug certificate drove each isolated app through Android
+instrumentation.
+The runner and both test apps were removed.
+The original player retained version 0.1.20,
+its update timestamp and its audio and notification grants.
+MediaStore still reported 4,564 audio rows.
+
+### Timing method and limits
+
+The runner opened Search and set its editable field through Android's accessibility action.
+The first misses during discovery still had `complete=false` even with 4,561 tracks.
+Waiting for the first completed no-results screen excluded partial scans.
+Each measured field change had its own non-refresh `MusicPlayerSearch` answer with `complete=true`,
+`known=4561` and a following screen check.
+The shared build logged `search service uses the shared index`.
+The control did not.
+
+The blocks ran Kotlin,
+shared,
+shared,
+Kotlin.
+Each used a fresh process with the same sequence repeated three times.
+The queries were `k`,
+`ka`,
+`the` and the miss `qxzxqvzz`,
+each followed by the control `a` in that build.
+All 96 samples include `SearchAnswer.elapsedMillis` and visible row counts.
+The CSV's `next_control_ms` is the time of the immediately following `a` query.
+Each ratio here is a query time divided by that paired control.
+Ratios are summarized by their median and range.
+
+- `k` had a median of 71.74 ms in Kotlin and 43.43 ms shared.
+  The block medians were 84.10 and 57.65 ms in Kotlin,
+  48.28 and 38.57 ms shared.
+  The ratios were 2.27 (1.33 to 3.77) and 1.46 (1.09 to 2.96).
+- `ka` had a median of 17.07 ms in Kotlin and 14.30 ms shared.
+  The block medians were 28.31 and 17.01 ms in Kotlin,
+  13.81 and 14.78 ms shared.
+  The ratios were 0.42 (0.25 to 1.03) and 0.44 (0.38 to 0.66).
+- `the` had a median of 52.25 ms in Kotlin and 34.19 ms shared.
+  The block medians were 53.26 and 51.92 ms in Kotlin,
+  32.93 and 35.45 ms shared.
+  The ratios were 1.38 (0.63 to 1.51) and 1.17 (1.07 to 3.19).
+- The miss had a median of 0.297 ms in Kotlin and 0.099 ms shared.
+  The ratios were 0.0071 (0.0061 to 0.0101) and 0.0034 (0.0023 to 0.0049).
+- The control itself varied from 21.35 to 113.49 ms in Kotlin (median 37.96 ms)
+  and 23.63 to 38.64 ms shared (median 29.71 ms).
+
+The observed medians favor the shared build.
+Only the miss separated the full ranges of paired ratios.
+The control exercises each build's own search code and can change with the implementation.
+The background peak sweep could overlap a query.
+These measurements do not establish a general speedup or isolate the cost of crossing JNI.
+
+The [cache run](music-player-peak-cache-repo-plan.md#pixel-6-cache-checks) used disposable tracks.
 
 ## 9. Documentation and verification on 2026-12-20T19:18:06-05:00
 
@@ -544,7 +615,7 @@ No owner acceptance of the implementation is recorded.
   In dark mode `emilie` found Émilie.
   Logcat reported `known=12`.
   This checks loading and results.
-  The Pixel 6 timing comparison remains open.
+  The physical phone comparison is recorded in [step 8](#8-verify-on-the-device).
 
 ### Measurement limits
 

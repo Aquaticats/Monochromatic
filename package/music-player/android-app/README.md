@@ -318,9 +318,11 @@ The page request carries one unit taken from its first row,
 so a read ahead whose rows span more than one unit is
 refused and logged instead of reading under that first row's unit.
 
-Unapproved and non-final:
-an agent round wrote this section,
-and it stays open until a device run and the owner have checked it.
+On the [Pixel 6](../../../doc/planning/music-player-peak-cache-repo-plan.md#pixel-6-cache-checks)
+the minified release returned the 10 screen rows of a 24,000-row test page,
+then the 30 rows around them.
+The device test checked the native replies.
+The owner's visual check remains open.
 
 ## Lint and clean
 
