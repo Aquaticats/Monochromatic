@@ -1120,6 +1120,12 @@ fn file_details_stay_open_on_the_requested_row_and_follow_its_measurements() {
     advance(20_000);
     assert!(app.get_details_open());
     assert!(toast_texts(&app).is_empty());
+    // A centered header would draw over the duration row instead of preceding the file name.
+    let header = elements(&app, "FileDetailsDialog::header").pop().expect("heading");
+    let name = elements(&app, "FileDetailsDialog::file-name").pop().expect("name");
+    let (_, top, _, height) = box_of(&header);
+    let (_, name_top, _, _) = box_of(&name);
+    assert!(top + height <= name_top, "the heading overlaps the file details");
     // The playing track is Fernando. The menu belongs to Waterloo.
     let path = read_state(|state| return state.paths[0].clone());
     let details = app.get_file_details();
