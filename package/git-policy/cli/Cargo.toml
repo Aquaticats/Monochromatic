@@ -365,7 +365,7 @@ hyper-rustls = { version = ">=0.27.11", default-features = false }
 hyper-util = { version = ">=0.1.22", default-features = false }
 ignore = ">=0.4.35"
 jiff = { version = ">=1.1.1", default-features = false }
-libc = ">=0.2.191"
+libc = ">=0.2.192"
 miniz_oxide = { version = ">=0.9.1", default-features = false }
 rustix = ">=1.1.6"
 rustls = { version = ">=0.23.49", default-features = false }
@@ -378,7 +378,7 @@ tokio = ">=1.54.2"
 tower-service = ">=0.3.3"
 tracing = ">=0.1.45"
 webpki-roots = ">=1.0.12"
-zbus = { version = ">=6.7.0", default-features = false }
+zbus = { version = ">=6.8.0", default-features = false }
 
 # Declares the cfg name of `#[cfg_attr(dylint_lib = ..)]` suppressions, enforced by file-enforcer.
 [lints.rust.unexpected_cfgs]

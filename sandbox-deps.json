@@ -119,7 +119,7 @@
       },
       "@playwright/test": {
         "kind": "store",
-        "version": "1.66.0"
+        "version": "1.66.1"
       },
       "@types/node": {
         "kind": "store",
@@ -135,7 +135,7 @@
       },
       "h3": {
         "kind": "store",
-        "version": "2.1.1"
+        "version": "2.1.2"
       },
       "nano-spawn": {
         "kind": "store",
@@ -287,7 +287,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.9"
+        "version": "1.4.10"
       },
       "valibot": {
         "kind": "store",
@@ -457,7 +457,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.9"
+        "version": "1.4.10"
       }
     },
     "package/advisor/evidence-size": {
@@ -549,7 +549,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.9"
+        "version": "1.4.10"
       },
       "valibot": {
         "kind": "store",
@@ -1521,7 +1521,7 @@
       },
       "rolldown-plugin-dts": {
         "kind": "store",
-        "version": "0.31.2(rolldown@1.5.1)(tsrs@7.1.0)(typescript@7.1.2)"
+        "version": "0.31.3(rolldown@1.5.1)(tsrs@7.1.0)(typescript@7.1.2)"
       }
     },
     "package/config/tofu": {
@@ -1751,7 +1751,7 @@
       },
       "fast-check": {
         "kind": "store",
-        "version": "5.0.0"
+        "version": "5.0.1"
       }
     },
     "package/css/core-edit.fuzz": {
@@ -1781,7 +1781,7 @@
       },
       "fast-check": {
         "kind": "store",
-        "version": "5.0.0"
+        "version": "5.0.1"
       },
       "postcss": {
         "kind": "store",
@@ -2019,7 +2019,7 @@
       },
       "@playwright/test": {
         "kind": "store",
-        "version": "1.66.0"
+        "version": "1.66.1"
       }
     },
     "package/done/app": {
@@ -2053,7 +2053,7 @@
       },
       "@playwright/test": {
         "kind": "store",
-        "version": "1.66.0"
+        "version": "1.66.1"
       },
       "@tursodatabase/database": {
         "kind": "store",
@@ -2065,7 +2065,7 @@
       },
       "h3": {
         "kind": "store",
-        "version": "2.1.1"
+        "version": "2.1.2"
       }
     },
     "package/done/variant-postcss": {
@@ -2111,7 +2111,7 @@
       },
       "h3": {
         "kind": "store",
-        "version": "2.1.1"
+        "version": "2.1.2"
       }
     },
     "package/doodle-widget/app": {
@@ -2285,7 +2285,7 @@
       },
       "electron": {
         "kind": "store",
-        "version": "45.8.1"
+        "version": "45.8.2"
       },
       "rolldown": {
         "kind": "store",
@@ -2319,7 +2319,7 @@
       },
       "electron": {
         "kind": "store",
-        "version": "45.8.1"
+        "version": "45.8.2"
       }
     },
     "package/env-local-json/core": {
@@ -2497,7 +2497,7 @@
       },
       "electron": {
         "kind": "store",
-        "version": "45.8.1"
+        "version": "45.8.2"
       },
       "rolldown": {
         "kind": "store",
@@ -2629,7 +2629,7 @@
       },
       "@playwright/test": {
         "kind": "store",
-        "version": "1.66.0"
+        "version": "1.66.1"
       },
       "@types/node": {
         "kind": "store",
@@ -3043,7 +3043,7 @@
       },
       "fast-check": {
         "kind": "store",
-        "version": "5.0.0"
+        "version": "5.0.1"
       }
     },
     "package/kv-store/core": {
@@ -3247,7 +3247,7 @@
     "package/llm/token-count": {
       "@anthropic-ai/sdk": {
         "kind": "store",
-        "version": "1.22.0(zod@4.6.7)"
+        "version": "1.23.0(zod@4.6.7)"
       },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -3309,7 +3309,7 @@
       },
       "@playwright/test": {
         "kind": "store",
-        "version": "1.66.0"
+        "version": "1.66.1"
       },
       "@types/node": {
         "kind": "store",
@@ -3347,7 +3347,7 @@
       },
       "@playwright/test": {
         "kind": "store",
-        "version": "1.66.0"
+        "version": "1.66.1"
       },
       "@types/node": {
         "kind": "store",
@@ -3355,7 +3355,7 @@
       },
       "fast-check": {
         "kind": "store",
-        "version": "5.0.0"
+        "version": "5.0.1"
       }
     },
     "package/mcp/mvm": {
@@ -3891,11 +3891,11 @@
     "package/open-code-review-issue/cli": {
       "@inquirer/checkbox": {
         "kind": "store",
-        "version": "7.0.0(@types/node@26.6.12)"
+        "version": "7.0.1(@types/node@26.6.12)"
       },
       "@inquirer/input": {
         "kind": "store",
-        "version": "7.0.0(@types/node@26.6.12)"
+        "version": "7.0.1(@types/node@26.6.12)"
       },
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
@@ -4079,7 +4079,7 @@
       },
       "rolldown-plugin-dts": {
         "kind": "store",
-        "version": "0.31.2(rolldown@1.5.1)(tsrs@7.1.0)(typescript@7.1.2)"
+        "version": "0.31.3(rolldown@1.5.1)(tsrs@7.1.0)(typescript@7.1.2)"
       },
       "tsrs": {
         "kind": "store",
@@ -4391,7 +4391,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.9"
+        "version": "1.4.10"
       }
     },
     "package/pi-plugin/auto-mode": {
@@ -4425,7 +4425,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.9"
+        "version": "1.4.10"
       }
     },
     "package/pi-plugin/bash-poke": {
@@ -4621,7 +4621,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.9"
+        "version": "1.4.10"
       }
     },
     "package/pi-plugin/guardrail": {
@@ -4829,7 +4829,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.9"
+        "version": "1.4.10"
       }
     },
     "package/pi-plugin/qwen-token-plan-individual": {
@@ -5527,7 +5527,7 @@
       },
       "h3": {
         "kind": "store",
-        "version": "2.1.1"
+        "version": "2.1.2"
       },
       "type-fest": {
         "kind": "store",
@@ -5683,7 +5683,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.9"
+        "version": "1.4.10"
       },
       "valibot": {
         "kind": "store",
@@ -5725,7 +5725,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.9"
+        "version": "1.4.10"
       },
       "valibot": {
         "kind": "store",
@@ -5775,7 +5775,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.9"
+        "version": "1.4.10"
       },
       "valibot": {
         "kind": "store",
@@ -5991,7 +5991,7 @@
       },
       "@playwright/test": {
         "kind": "store",
-        "version": "1.66.0"
+        "version": "1.66.1"
       },
       "@types/hyphen": {
         "kind": "store",
@@ -6115,7 +6115,7 @@
       },
       "@playwright/test": {
         "kind": "store",
-        "version": "1.66.0"
+        "version": "1.66.1"
       },
       "@types/chai": {
         "kind": "store",
@@ -6189,7 +6189,7 @@
       },
       "fast-check": {
         "kind": "store",
-        "version": "5.0.0"
+        "version": "5.0.1"
       }
     },
     "package/test-harness/core-expect": {
@@ -6443,7 +6443,7 @@
       },
       "fast-check": {
         "kind": "store",
-        "version": "5.0.0"
+        "version": "5.0.1"
       },
       "toml-eslint-parser": {
         "kind": "store",
@@ -6611,7 +6611,7 @@
       },
       "fast-check": {
         "kind": "store",
-        "version": "5.0.0"
+        "version": "5.0.1"
       },
       "json-schema-typed": {
         "kind": "store",
@@ -6645,11 +6645,11 @@
       },
       "deepmerge-ts": {
         "kind": "store",
-        "version": "8.0.2"
+        "version": "8.0.3"
       },
       "fast-check": {
         "kind": "store",
-        "version": "5.0.0"
+        "version": "5.0.1"
       }
     },
     "package/upstream-fork/make-asynchronous": {
@@ -6693,7 +6693,7 @@
       },
       "fast-check": {
         "kind": "store",
-        "version": "5.0.0"
+        "version": "5.0.1"
       },
       "make-asynchronous": {
         "kind": "store",
@@ -6741,7 +6741,7 @@
       },
       "fast-check": {
         "kind": "store",
-        "version": "5.0.0"
+        "version": "5.0.1"
       },
       "matcher": {
         "kind": "store",
@@ -6801,7 +6801,7 @@
       },
       "fast-check": {
         "kind": "store",
-        "version": "5.0.0"
+        "version": "5.0.1"
       },
       "p-limit": {
         "kind": "store",
@@ -6885,7 +6885,7 @@
       },
       "fast-check": {
         "kind": "store",
-        "version": "5.0.0"
+        "version": "5.0.1"
       },
       "p-map": {
         "kind": "store",
@@ -6941,7 +6941,7 @@
       },
       "fast-check": {
         "kind": "store",
-        "version": "5.0.0"
+        "version": "5.0.1"
       },
       "p-memoize": {
         "kind": "store",
@@ -6993,7 +6993,7 @@
       },
       "fast-check": {
         "kind": "store",
-        "version": "5.0.0"
+        "version": "5.0.1"
       },
       "pify": {
         "kind": "store",
@@ -7045,7 +7045,7 @@
       },
       "fast-check": {
         "kind": "store",
-        "version": "5.0.0"
+        "version": "5.0.1"
       },
       "quick-lru": {
         "kind": "store",
@@ -7237,7 +7237,7 @@
       },
       "@playwright/test": {
         "kind": "store",
-        "version": "1.66.0"
+        "version": "1.66.1"
       },
       "@types/node": {
         "kind": "store",
