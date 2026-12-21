@@ -28,6 +28,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import { join, } from 'node:path';
 
 import {
+  type TestContext,
   describe,
   expect,
   it,
@@ -78,6 +79,7 @@ const {
   refreshTemplate,
   update,
   VIRTIO_WIN_FILENAME,
+  VIRTIO_WIN_DIGEST,
   VIRTIO_WIN_URL,
   WINFSP_FILENAME,
 } = await import('../dist/final/node/index.mjs');
@@ -281,7 +283,19 @@ async function writeScenario(state: string,): Promise<void> {
 
  @returns nothing; overwrites the images folder rebuilt for one case
  */
-async function seedOldCache(): Promise<void> {
+async function seedOldCache(ctx: TestContext,): Promise<void> {
+  // Each synthetic response has its own fingerprint. The production pins stay
+  // intact outside this sandbox and every real verifier still runs.
+  for (const spec of FIXED_IMAGES) {
+    const hex = createHash('sha256',)
+      .update(newBytesOf(spec.fileName,),)
+      .digest('hex',);
+    ctx.sinon.stub(spec, 'integrity',).value({ algorithm: 'sha256', hex, },);
+  }
+  const driverHex = createHash('sha256',)
+    .update(newBytesOf(VIRTIO_WIN_FILENAME,),)
+    .digest('hex',);
+  ctx.sinon.stub(VIRTIO_WIN_DIGEST, 'hex',).value(driverHex,);
   await rm(
     IMAGES_DIR,
     {
@@ -406,6 +420,18 @@ function registryFetch({
    */
   const bodies = new Map<string, string>([
     [
+      'https://api.github.com/repos/winfsp/winfsp/releases/latest',
+      JSON.stringify({
+        assets: [{
+          name: 'winfsp-stand-in.msi',
+          browser_download_url: 'https://github.com/winfsp/winfsp/releases/download/test/winfsp-stand-in.msi',
+          digest: `sha256:${createHash('sha256',)
+            .update(oldBytesOf(WINFSP_FILENAME,),)
+            .digest('hex',)}`,
+        },],
+      },),
+    ],
+    [
       VIRTIO_WIN_URL,
       newBytesOf(VIRTIO_WIN_FILENAME,),
     ],
@@ -474,7 +500,7 @@ await describe({
         it({
           name: 'leaves every cached template it found when the first replacement bake fails',
           fn: async ctx => {
-            await seedOldCache();
+            await seedOldCache(ctx,);
             await writeScenario(join(
               home,
               'virsh-state-bake-fails',
@@ -549,7 +575,7 @@ await describe({
         it({
           name: 'leaves every cached template and base image it found when the first replacement download fails',
           fn: async ctx => {
-            await seedOldCache();
+            await seedOldCache(ctx,);
             /**
              The entry whose base image download fails, which is the first update
              reaches.
@@ -603,7 +629,7 @@ await describe({
         it({
           name: 'renews every fixed-image template under a new dated name and keeps an old one a guest holds',
           fn: async ctx => {
-            await seedOldCache();
+            await seedOldCache(ctx,);
             await writeScenario(join(
               home,
               'virsh-state-dated-templates',
@@ -704,7 +730,7 @@ await describe({
         it({
           name: 'renews only the images the hook names, leaving the rest of the cache as it was',
           fn: async ctx => {
-            await seedOldCache();
+            await seedOldCache(ctx,);
             await writeScenario(join(
               home,
               'virsh-state-hook-one-image',

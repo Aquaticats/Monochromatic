@@ -207,5 +207,8 @@ export async function writeWithProgress({
     .write(
     `\r  downloaded: ${formatBytes(size,)} total${' '.repeat(PROGRESS_LINE_PAD,)}\n`,
     );
-  rl.info(`saved to ${savedPath}`,);
+  if (onChunk === undefined)
+    rl.info(`saved to ${savedPath}`,);
+  else
+    rl.info('download received, checking its digest before publication',);
 }
