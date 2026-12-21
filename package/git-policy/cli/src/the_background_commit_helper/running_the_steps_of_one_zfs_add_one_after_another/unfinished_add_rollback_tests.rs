@@ -47,8 +47,8 @@ fn the_fill_must_not_adopt_an_edit_in_the_copied_git_folder() {
     std::fs::create_dir_all(&admin).expect("copied administration");
     std::fs::create_dir_all(&registration).expect("registration");
     let record = the_record(Phase::Mounted, &slot, &registration);
-    let checkpoint = || record_the_mounted_tree(&home, "topic", &record.nonce, &slot);
-    let check = || keep_only_the_fills_tree(&home, "topic", &record, &slot);
+    let checkpoint = || return record_the_mounted_tree(&home, "topic", &record.nonce, &slot);
+    let check = || return keep_only_the_fills_tree(&home, "topic", &record, &slot);
     checkpoint().expect("the verified mount");
     check().expect("the untouched mounted clone can be rolled back");
     std::fs::write(slot.join("restored"), b"by the fill").expect("a restored file");
@@ -80,7 +80,7 @@ fn a_legacy_fill_digest_still_checks_both_the_checkout_and_its_copied_git_files(
     let record = the_record(Phase::Mounted, &slot, &registration);
     let digest = digest_of_the_tree(&slot).expect("the original format");
     publish_fill_tree(&home, "topic", &record.nonce, &digest).expect("a legacy record");
-    let check = || keep_only_the_fills_tree(&home, "topic", &record, &slot);
+    let check = || return keep_only_the_fills_tree(&home, "topic", &record, &slot);
     check().expect("untouched legacy tree");
     std::fs::write(admin.join("draft"), b"new").expect("a draft");
     check().expect_err("a new draft must survive");
