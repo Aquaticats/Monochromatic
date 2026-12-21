@@ -320,7 +320,7 @@ await describe({
         },),
 
         it({
-          name: 'push to a Windows VM reports the drive of the shared mount',
+          name: 'push to a Windows VM reports the drive of the shared mount and accepts it for pull',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             await writeMeta({
@@ -349,6 +349,50 @@ await describe({
             },);
             expect(result.exitCode,).toBe(0,);
             expect(result.stdout,).toContain(String.raw`Z:\tool.zip`,);
+            const hostCopy = join(sandbox.home, 'tool.back',);
+            const pulled = await runCli({
+              args: ['pull', 'win', String.raw`z:\tool.zip`, hostCopy,],
+              env: fakeVirshEnv(sandbox,),
+              sandbox,
+            },);
+            expect(pulled.exitCode,).toBe(0,);
+            expect(await readFile(hostCopy,),).toEqual(source.content,);
+            expect(await readdir(sandbox.state,),).not.toContain('calls.jsonl',);
+          },
+        },),
+
+        it({
+          name: 'explicit Windows drive paths outside the share use the guest agent in both directions',
+          fn: async () => {
+            await using sandbox = await createSandbox({ readEof: 'windows', },);
+            const vmDirectory = await writeMeta({
+              meta: { fileTransfer: 'virtiofs', osFamily: 'windows', shell: 'powershell.exe', },
+              name: 'win',
+              sandbox,
+            },);
+            const directory = await guestDirectory({ sandbox, segments: ['C', 'my tools',], },);
+            const source = await hostFile({ name: 'setup.ps1', sandbox, size: WRITE_CHUNK + 1, },);
+            const guestPath = String.raw`C:\my tools\renamed.ps1`;
+            const pushed = await runCli({
+              args: ['push', 'win', source.path, guestPath,],
+              env: fakeVirshEnv(sandbox,),
+              sandbox,
+            },);
+            expect(pushed.exitCode,).toBe(0,);
+            expect(pushed.stdout,).toContain(guestPath,);
+            const guestCopy = join(directory, 'renamed.ps1',);
+            expect(digest(await readFile(guestCopy,),),).toBe(digest(source.content,),);
+            const changed = Buffer.from('written inside the guest',);
+            await writeFile(guestCopy, changed,);
+            const destination = join(sandbox.home, 'received.ps1',);
+            const pulled = await runCli({
+              args: ['pull', 'win', guestPath, destination,],
+              env: fakeVirshEnv(sandbox,),
+              sandbox,
+            },);
+            expect(pulled.exitCode,).toBe(0,);
+            expect(await readFile(destination,),).toEqual(changed,);
+            expect(await readdir(vmDirectory,),).not.toContain('shared',);
           },
         },),
 
