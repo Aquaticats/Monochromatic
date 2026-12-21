@@ -90,7 +90,7 @@ src/
   apply-thinking-default.unit.test.ts         # Sets and holds each level for GPT and non-GPT models
   global-settings.unit.test.ts                # Rewrites a persisted xhigh scalar back to high
   index.unit.test.ts                          # Extension registration and handler tests
-  mise.verify-extension.ts                    # Built extension smoke verification
+  verify-extension.ts                    # Built extension smoke verification
 ```
 
 ## Validation

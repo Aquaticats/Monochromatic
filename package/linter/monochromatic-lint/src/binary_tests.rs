@@ -59,12 +59,12 @@ use monochromatic_lint::run_finish::PROGRAM;
 /// The shipped rule registry the listing controls compare against.
 use monochromatic_lint::run_modes::RULES as REGISTRY;
 /// The lockfile name,
-/// table header and diagnostic codes the controls expect,
+/// tool key and diagnostic codes the controls expect,
 ///  re-exported by the library for its executable tests.
 use monochromatic_lint::{
     LOCK_NAME,
     NON_SUPPRESSIBLE,
-    TOOL_TABLE,
+    TOOL_ID,
     UNUSED,
 };
 
@@ -648,6 +648,11 @@ fn a_configuration_naming_the_removed_anonymous_function_rule_is_a_setup_error()
     );
 }
 
+/// A chromapm lock containing the linter pin for an isolated checkout.
+fn lock_with_pin(version: &str) -> String {
+    return serde_json::json!({ "tools": { (TOOL_ID): { "version": version } } }).to_string();
+}
+
 /// Every configuration rejection diagnostic names the running binary,
 ///  so which binary refused the configuration is readable from the failure itself.
 /// A lockfile pinning exactly the running version measures no staleness,
@@ -658,14 +663,7 @@ fn configuration_rejection_diagnostics_identify_the_running_binary() {
     let identity: String = format!("({PROGRAM} {})", env!("CARGO_PKG_VERSION"));
     let fixture: Fixture = Fixture::new();
     fixture.write("a.rs", "fn main() {}\n");
-    fixture.write(
-        LOCK_NAME,
-        format!(
-            "{TOOL_TABLE}\nversion = \"{}\"\n",
-            env!("CARGO_PKG_VERSION")
-        )
-        .as_str(),
-    );
+    fixture.write(LOCK_NAME, lock_with_pin(env!("CARGO_PKG_VERSION")).as_str());
     fixture.write(
         CONFIG,
         r#"[{ "files": ["**/*.rs"], "rules": { "rust/no-anonymous-functions": { "severity": "off" } } }]"#,
@@ -740,18 +738,11 @@ fn a_newer_repository_pin_adds_the_stale_binary_hint() {
     ] {
         let fixture: Fixture = Fixture::new();
         fixture.write("a.rs", "fn main() {}\n");
-        fixture.write(
-            LOCK_NAME,
-            format!("{TOOL_TABLE}\nversion = \"{pin}\"\n").as_str(),
-        );
+        fixture.write(LOCK_NAME, lock_with_pin(&pin).as_str());
         fixture.write(
             CONFIG,
             r#"[{ "files": ["**/*.rs"], "rules": { "rust/no-anonymous-functions": { "severity": "off" } } }]"#,
         );
-        let tool_id: &str = TOOL_TABLE
-            .strip_prefix("[[tools.\"")
-            .and_then(|rest| return rest.strip_suffix("\"]]"))
-            .expect("the tool table header wraps the tool identity");
         let stale: Run = run(&fixture.path, &[], b"");
         assert_eq!((stale.status, stale.stdout.as_str()), (2, ""));
         assert_eq!(
@@ -762,7 +753,7 @@ fn a_newer_repository_pin_adds_the_stale_binary_hint() {
                 CONFIG,
                 env!("CARGO_PKG_VERSION"),
                 LOCK_NAME,
-                tool_id
+                TOOL_ID
             )
         );
     }
@@ -779,10 +770,7 @@ fn an_older_repository_pin_adds_no_stale_binary_hint() {
     );
     let fixture: Fixture = Fixture::new();
     fixture.write("a.rs", "fn main() {}\n");
-    fixture.write(
-        LOCK_NAME,
-        format!("{TOOL_TABLE}\nversion = \"0.0.0\"\n").as_str(),
-    );
+    fixture.write(LOCK_NAME, lock_with_pin("0.0.0").as_str());
     fixture.write(
         CONFIG,
         r#"[{ "files": ["**/*.rs"], "rules": { "rust/no-anonymous-functions": { "severity": "off" } } }]"#,

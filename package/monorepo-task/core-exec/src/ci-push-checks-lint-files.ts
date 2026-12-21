@@ -13,9 +13,8 @@
 
  - The whole tree is linted with no path argument, so the linter walks the checkout and applies its own configuration's
    ignore sources, and no list of paths is built at all.
- - The linter is started by name, as the drift checks start `file-enforcer`, never through a task runner. A task runner
-   joins the paths it is given into one string before the child starts: mise appends them past the end of the task's
-   inline script, and this repository's task CLI hands them in one `usage_args` variable. The kernel refuses one argument
+ - The linter is started by name, as the drift checks start `file-enforcer`, with each path in its own argument.
+   The old task runners joined the paths into one string. The kernel refuses one argument
    longer than its own limit, and a whole-tree range of this checkout on 2026-12-06 was 11,914 paths and 814,151 bytes,
    which ended run 47677572586 on `Error: spawn E2BIG`
    (`doc/troubleshooting/`, the forwarded-path page the package README names). Started directly, each path is an

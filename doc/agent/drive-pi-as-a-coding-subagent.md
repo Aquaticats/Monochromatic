@@ -294,12 +294,12 @@ and the test cases.
 
 Both the type check and the unit tests failed on the model's correct edit before a rebuild.
 The test files import the built artifact (`../dist/final/node/index.mjs`),
-so until `mise run //package/pi-plugin/goal:build` runs,
+so until `pants --no-pantsd export-codegen //package/pi-plugin/goal:build` runs,
 the type check reports the old signature (TS2353 on the new field)
 and the tests see the old prompt (assertion failures that look like logic errors).
 This was the lead's verification mistake,
 not the model's.
-Run `build` before `lint:types` and `test:unit` in this package,
+Run `build` before `lint.types` and `test.unit` in this package,
 and check that the new test names appear in the output.
 
 ## The unassisted run

@@ -74,6 +74,7 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_
     CloneFolderIdentity,
     SLOT_IDENTITY_STORE_PATH,
     publish_parent_identity_under_root_control,
+    replace_parent_identity_under_root_control,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
@@ -351,13 +352,25 @@ impl Fixture {
         std::fs::create_dir_all(container).expect("the store's container folder");
         std::fs::set_permissions(container, std::fs::Permissions::from_mode(0o755))
             .expect("the store container's mode");
+        let identity: CloneFolderIdentity = self.worktrees_parent_identity();
+        publish_parent_identity_under_root_control(store, &identity, &identity)
+            .expect("the parent identity publishes");
+    }
+
+    /// Record an explicit fixture handover through the root adoption operation.
+    /// Initial publication refuses to replace an existing record with a different owner.
+    fn adopt_the_changed_worktrees_parent(&self) {
+        let store: &Path = Path::new(SLOT_IDENTITY_STORE_PATH);
+        replace_parent_identity_under_root_control(store, &self.worktrees_parent_identity())
+            .expect("the root store adopts the fixture's new owner");
+    }
+
+    /// Read the identity from the open directory after the guest has set its owner.
+    fn worktrees_parent_identity(&self) -> CloneFolderIdentity {
         let parent: PathBuf = self.root.join(".claude").join("worktrees");
         let folder: std::fs::File =
             std::fs::File::open(parent.as_path()).expect("the worktrees parent opens");
-        let identity: CloneFolderIdentity =
-            CloneFolderIdentity::capture(&folder).expect("the worktrees parent identity");
-        publish_parent_identity_under_root_control(store, &identity, &identity)
-            .expect("the parent identity publishes");
+        return CloneFolderIdentity::capture(&folder).expect("the worktrees parent identity");
     }
 
     /// What:
@@ -1429,6 +1442,534 @@ impl Fixture {
             )
         });
     }
+}
+
+impl Fixture {
+    /// One wrapper command in a chosen directory,
+    /// with the harness's hermetic environment and its streams captured.
+    fn wrapper_command_at(
+        &self,
+        directory: &Path,
+        arguments: &[&str],
+    ) -> Command {
+        let mut command: Command = self.add_command_runner();
+        command.current_dir(directory);
+        command.args(arguments);
+        return command;
+    }
+
+    /// Run one wrapper command in a chosen directory without serving the handler.
+    fn run_wrapper_at_without_handler(
+        &self,
+        directory: &Path,
+        arguments: &[&str],
+    ) -> Output {
+        let mut command: Command = self.wrapper_command_at(directory, arguments);
+        return output_of_within_bound(&mut command, COMMAND_CEILING)
+            .expect("the wrapper command runs and answers within the arm's ceiling");
+    }
+
+    /// Run one wrapper command in a chosen directory while the built root handler serves its requests.
+    fn run_wrapper_at_with_handler(
+        &self,
+        directory: &Path,
+        arguments: &[&str],
+    ) -> Output {
+        let mut command: Command = self.wrapper_command_at(directory, arguments);
+        let child: Child = spawn_owned(&mut command).expect("the wrapper command starts");
+        self.serve_the_real_handler_until_end(&child);
+        return output_of_the_started_child(child);
+    }
+
+    /// The doctor report of this fixture's repository as one text.
+    fn doctor_report(&self) -> String {
+        let output: Output = self.run_wrapper_at_without_handler(
+            self.root.as_path(),
+            &["monochromatic-git-policy-cli", "doctor"],
+        );
+        let mut text: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+        text.push_str(String::from_utf8_lossy(output.stderr.as_slice()).as_ref());
+        return text;
+    }
+
+    /// Whether one snapshot name still stands on the checkout dataset.
+    fn snapshot_stands(
+        &self,
+        snapshot: &str,
+    ) -> bool {
+        let listed: Output = self.zfs(&[
+            "list",
+            "-H",
+            "-o",
+            "name",
+            "-t",
+            "snapshot",
+            self.checkout().as_str(),
+        ]);
+        return String::from_utf8_lossy(listed.stdout.as_slice()).contains(snapshot);
+    }
+}
+
+/// What:
+///  Issue 7133's guest controls:
+///  an add ended at each step after its clone was made is settled by the next wrapper command,
+///  which either finishes the exchange or rolls the add back and says which,
+///  `doctor` fails a slot whose `.git` is the copied administration,
+///  and no Git command runs against that copy.
+/// Why:
+///  The incident of 2026-12-20 left a mounted worktree whose `.git` was a copy of the checkout's administration,
+///  `doctor` passed its registration,
+///  and a Git command there would have committed into the copy.
+///  Each arm kills the add at one step's own boundary,
+///  asserts the state that kill leaves,
+///  runs the next wrapper command through the built root handler,
+///  and asserts the clone,
+///  registration,
+///  snapshot and records that ending leaves.
+#[test]
+fn an_add_ended_before_its_exchange_is_settled_by_the_next_wrapper_command() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    // The step,
+    // whether its slot holds the copied administration,
+    // and whether the fill is ready for the exchange.
+    let arms: [(&str, Option<bool>, bool); 11] = [
+        ("clone", Some(false), false),
+        ("clone-inventory", Some(false), false),
+        ("mount-intent", None, false),
+        ("mount", Some(true), false),
+        ("proof", Some(true), false),
+        ("leave-outs", Some(true), false),
+        ("index", Some(true), false),
+        ("restore", Some(true), false),
+        ("trash-entry", Some(true), true),
+        ("publish", Some(true), true),
+        ("exchange", Some(false), true),
+    ];
+    for (step, expected_copied_admin, ready_to_exchange) in arms {
+        let name: String = format!("recover-{step}");
+        fixture.clear_the_slot(name.as_str());
+        let mut command: Command = fixture.add_command(name.as_str(), Some(step));
+        let child: Child = spawn_owned(&mut command).expect("the add starts");
+        if step != "mount-intent" {
+            fixture.serve_the_real_handler_until_end(&child);
+        }
+        let killed: Output = output_of_the_started_child(child);
+        assert_eq!(
+            killed.status.signal(),
+            Some(libc::SIGKILL),
+            "the switch killed the add at {step}: {}",
+            String::from_utf8_lossy(killed.stderr.as_slice())
+        );
+        let record: BindingRecord = fixture
+            .binding(name.as_str())
+            .unwrap_or_else(|| panic!("the {step} kill left a binding"));
+        let slot: PathBuf = fixture.slot(name.as_str());
+        let dot_git: PathBuf = slot.join(".git");
+        let metadata: std::fs::Metadata = std::fs::symlink_metadata(dot_git.as_path())
+            .unwrap_or_else(|error| panic!("the {step} slot's .git cannot be examined: {error}"));
+        let copied_admin: bool = metadata.is_dir();
+        if let Some(expected) = expected_copied_admin {
+            assert_eq!(
+                copied_admin, expected,
+                "the {step} slot holds the copied administration exactly when expected"
+            );
+        }
+        if copied_admin {
+            let report: String = fixture.doctor_report();
+            assert!(
+                report.contains("zfs: registration: finding:"),
+                "doctor fails the copied administration at {step}: {report}"
+            );
+            assert!(
+                report.contains("copied Git administration"),
+                "doctor names the copied administration at {step}: {report}"
+            );
+            assert!(
+                report.contains("finishes the exchange or rolls the unfinished add back"),
+                "doctor names the repair at {step}: {report}"
+            );
+        }
+        let next: Output = if step == "mount-intent" {
+            fixture
+                .run_wrapper_at_without_handler(fixture.root.as_path(), &["status", "--porcelain"])
+        } else {
+            fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"])
+        };
+        let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
+        assert!(
+            next.status.success(),
+            "the next wrapper command succeeds after the {step} kill: {said}"
+        );
+        if ready_to_exchange {
+            assert!(
+                said.contains(&format!(
+                    "finished the exchange for the unfinished ZFS add at `{name}`"
+                )),
+                "the next command says it finished the exchange at {step}: {said}"
+            );
+            let finished: BindingRecord = fixture
+                .binding(name.as_str())
+                .unwrap_or_else(|| panic!("the finished add left its record after {step}"));
+            assert_eq!(
+                finished.phase,
+                Phase::Filled,
+                "the {step} recovery filled the record"
+            );
+            assert!(
+                std::fs::symlink_metadata(slot.join(".git").as_path())
+                    .expect("the finished slot's .git")
+                    .is_file(),
+                "the finished slot holds the pointer after {step}"
+            );
+            assert!(
+                fixture.dataset_stands(fixture.clone(name.as_str()).as_str()),
+                "the clone stands after finishing the exchange at {step}"
+            );
+            assert!(
+                fixture.mounted_at(slot.as_path()),
+                "the clone stays mounted at {step}"
+            );
+            assert_eq!(
+                fixture.porcelain(name.as_str()),
+                "",
+                "the finished worktree is clean at {step}"
+            );
+        } else {
+            assert!(
+                said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
+                "the next command says it rolled the add back at {step}: {said}"
+            );
+            assert!(
+                fixture.binding(name.as_str()).is_none(),
+                "the rollback removed the binding at {step}"
+            );
+            assert!(
+                !fixture.dataset_stands(fixture.clone(name.as_str()).as_str()),
+                "the rollback destroyed the clone at {step}"
+            );
+            assert!(
+                !fixture.snapshot_stands(record.origin_snapshot.as_str()),
+                "the rollback destroyed the origin snapshot at {step}"
+            );
+            assert!(
+                !fixture
+                    .common()
+                    .join("worktrees")
+                    .join(name.as_str())
+                    .exists(),
+                "the rollback removed the registration at {step}"
+            );
+            assert!(
+                !fixture.mounted_at(slot.as_path()),
+                "the rollback unmounted the clone at {step}"
+            );
+            assert!(
+                std::fs::symlink_metadata(slot.join(".git").as_path()).is_err(),
+                "the rolled-back slot holds no .git at {step}"
+            );
+        }
+        fixture.clear_the_slot(name.as_str());
+    }
+}
+
+/// What:
+///  A wrapper command started inside a slot whose `.git` is the copied administration:
+///  it never hands that folder to Git,
+///  and it finishes the prepared exchange first,
+///  and its Git then reads the registration through the pointer.
+/// Why:
+///  The incident's loss begins when a person or agent runs Git in that folder;
+///  the built wrapper must settle the slot before Git runs there.
+#[test]
+fn a_wrapper_command_inside_a_copied_slot_finishes_the_exchange_before_git_runs() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name: &str = "recover-inside";
+    fixture.clear_the_slot(name);
+    let mut command: Command = fixture.add_command(name, Some("trash-entry"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.mount_when_the_clone_appears(name, &child);
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the add was killed"
+    );
+    let slot: PathBuf = fixture.slot(name);
+    assert!(
+        slot.join(".git").is_dir(),
+        "the slot holds the copied administration"
+    );
+    let ran: Output =
+        fixture.run_wrapper_at_with_handler(slot.as_path(), &["status", "--porcelain"]);
+    let said: String = String::from_utf8_lossy(ran.stderr.as_slice()).into_owned();
+    assert!(
+        ran.status.success(),
+        "the wrapper command run inside the slot succeeds after finishing the exchange: {said}"
+    );
+    assert!(
+        said.contains(&format!(
+            "finished the exchange for the unfinished ZFS add at `{name}`"
+        )),
+        "the command says it finished the exchange: {said}"
+    );
+    assert!(
+        slot.join(".git").is_file(),
+        "the slot holds the pointer before Git runs"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(ran.stdout.as_slice()).trim(),
+        "",
+        "Git read the worktree through its registration pointer"
+    );
+    fixture.clear_the_slot(name);
+}
+
+/// What:
+///  A record whose clone GUID names another live dataset keeps the changed clone,
+///  its snapshot,
+///  its registration,
+///  its records and its mount instead of destroying them.
+/// Why:
+///  A name reused by another clone answers another GUID,
+///  and a rollback that replaced the recorded GUID with the live one would destroy what this add did not make.
+#[test]
+fn a_changed_clone_identity_survives_a_recovery() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name: &str = "recover-changed-identity";
+    fixture.clear_the_slot(name);
+    let mut command: Command = fixture.add_command(name, Some("mount"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(killed.status.signal(), Some(libc::SIGKILL));
+    let record: BindingRecord = fixture.binding(name).expect("the kill left a binding");
+    let binding_path: PathBuf = fixture.home().join(format!("{name}.binding"));
+    let text: String = std::fs::read_to_string(binding_path.as_path()).expect("the binding reads");
+    let mut changed: String = String::new();
+    for line in text.lines() {
+        if let Some(_value) = line.strip_prefix("cloneGuid=") {
+            changed.push_str("cloneGuid=1234567890123456789\n");
+        } else {
+            changed.push_str(line);
+            changed.push('\n');
+        }
+    }
+    std::fs::write(binding_path.as_path(), changed.as_bytes()).expect("the altered binding");
+    std::fs::set_permissions(
+        binding_path.as_path(),
+        std::fs::Permissions::from_mode(0o600),
+    )
+    .expect("the binding mode");
+    let refused: Output =
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
+    assert!(
+        !refused.status.success(),
+        "a changed clone identity refuses the command: {said}"
+    );
+    assert!(said.contains("answers GUID"), "{said}");
+    assert!(said.contains("its records stay"), "{said}");
+    let slot: PathBuf = fixture.slot(name);
+    assert!(
+        fixture.dataset_stands(fixture.clone(name).as_str()),
+        "the changed clone stands"
+    );
+    assert!(
+        fixture.snapshot_stands(record.origin_snapshot.as_str()),
+        "the origin snapshot stands"
+    );
+    assert!(
+        fixture.common().join("worktrees").join(name).exists(),
+        "the registration stands"
+    );
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the clone stays mounted"
+    );
+    assert!(
+        slot.join(".git").is_dir(),
+        "the copied administration stays at the slot"
+    );
+    let after: BindingRecord = fixture.binding(name).expect("the changed binding stands");
+    assert_eq!(
+        after.clone_guid,
+        Some(DatasetGuid::parse("1234567890123456789").expect("the changed GUID parses"))
+    );
+    fixture.clear_the_slot(name);
+}
+
+/// What:
+///  A person's file written into an interrupted mounted slot keeps the tree,
+///  clone,
+///  snapshot and records until the person removes it,
+///  and then the next command rolls the add back.
+/// Why:
+///  The fill's last digest does not match a tree a person wrote into,
+///  and the wrapper must refuse to destroy work it cannot prove is its own.
+#[test]
+fn a_persons_edit_in_an_interrupted_mounted_slot_is_kept() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name: &str = "recover-person-edit";
+    fixture.clear_the_slot(name);
+    let mut command: Command = fixture.add_command(name, Some("index"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(killed.status.signal(), Some(libc::SIGKILL));
+    let slot: PathBuf = fixture.slot(name);
+    let note: PathBuf = slot.join("person-note.txt");
+    std::fs::write(note.as_path(), b"kept\n").expect("the person's file");
+    let refused: Output =
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
+    assert!(!refused.status.success(), "the edited tree refuses: {said}");
+    assert!(said.contains("holds a tree"), "{said}");
+    assert!(said.contains("are kept"), "{said}");
+    assert_eq!(
+        std::fs::read(note.as_path()).expect("the person's file stands"),
+        b"kept\n"
+    );
+    let record: BindingRecord = fixture.binding(name).expect("the binding stands");
+    assert!(fixture.dataset_stands(fixture.clone(name).as_str()));
+    assert!(fixture.snapshot_stands(record.origin_snapshot.as_str()));
+    assert!(fixture.common().join("worktrees").join(name).exists());
+    assert!(fixture.mounted_at(slot.as_path()));
+    std::fs::remove_file(note.as_path()).expect("the person removes the file");
+    let next: Output =
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let next_said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
+    assert!(
+        next.status.success(),
+        "the next command rolls the add back after the file goes: {next_said}"
+    );
+    assert!(
+        next_said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
+        "{next_said}"
+    );
+    fixture.clear_the_slot(name);
+}
+
+/// What:
+///  A same-sized overwrite of a file the fill wrote keeps the tree,
+///  clone,
+///  snapshot and records,
+///  writing the old bytes back still keeps them,
+///  and the supported removal command clears the slot while the saved work stays.
+/// Why:
+///  Equal dataset byte totals do not prove a tree unchanged:
+///  a same-sized rewrite inside the open transaction group leaves them unchanged,
+///  and only the tree digest the fill wrote catches it.
+///  The digest records modification and change times,
+///  so writing the old bytes back does not restore the digest;
+///  after a real edit a person saves the work elsewhere and removes the worktree.
+#[test]
+fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name: &str = "recover-same-size";
+    fixture.clear_the_slot(name);
+    let mut command: Command = fixture.add_command(name, Some("index"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(killed.status.signal(), Some(libc::SIGKILL));
+    let slot: PathBuf = fixture.slot(name);
+    let tracked: PathBuf = slot.join("plain.txt");
+    let original: Vec<u8> = std::fs::read(tracked.as_path()).expect("the fill's file reads");
+    let replacement: Vec<u8> = b"PLAIN\n".to_vec();
+    assert_eq!(
+        replacement.len(),
+        original.len(),
+        "the overwrite has the same length as the fill's file"
+    );
+    std::fs::write(tracked.as_path(), replacement.as_slice()).expect("the same-sized overwrite");
+    let refused: Output =
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
+    assert!(
+        !refused.status.success(),
+        "the overwritten tree refuses: {said}"
+    );
+    assert!(said.contains("holds a tree"), "{said}");
+    assert!(said.contains("are kept"), "{said}");
+    assert!(
+        said.contains("modification time and change time"),
+        "the refusal says why writing the old bytes back does not clear it: {said}"
+    );
+    assert_eq!(
+        std::fs::read(tracked.as_path()).expect("the overwritten file stands"),
+        replacement
+    );
+    let record: BindingRecord = fixture.binding(name).expect("the binding stands");
+    assert!(fixture.dataset_stands(fixture.clone(name).as_str()));
+    assert!(fixture.snapshot_stands(record.origin_snapshot.as_str()));
+    assert!(fixture.common().join("worktrees").join(name).exists());
+    assert!(fixture.mounted_at(slot.as_path()));
+    std::fs::write(tracked.as_path(), original.as_slice())
+        .expect("the person writes the old bytes back");
+    let still_refused: Output =
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let still_said: String = String::from_utf8_lossy(still_refused.stderr.as_slice()).into_owned();
+    assert!(
+        !still_refused.status.success(),
+        "writing the old bytes back does not clear the digest: {still_said}"
+    );
+    assert!(still_said.contains("holds a tree"), "{still_said}");
+    let saved: PathBuf = fixture.home_folder().join("saved-overwrite.txt");
+    std::fs::write(saved.as_path(), replacement.as_slice()).expect("the work is saved elsewhere");
+    let mut removal: Command = fixture.remove_command(name);
+    let removal_child: Child = spawn_owned(&mut removal).expect("the removal starts");
+    fixture.serve_the_real_handler_until_end(&removal_child);
+    let removed: Output = output_of_the_started_child(removal_child);
+    let removed_said: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(removed.stdout.as_slice()),
+        String::from_utf8_lossy(removed.stderr.as_slice())
+    );
+    assert!(
+        removed.status.success(),
+        "the supported removal clears the edited slot: {removed_said}"
+    );
+    assert!(
+        !fixture.dataset_stands(fixture.clone(name).as_str()),
+        "the removal destroyed the clone: {removed_said}"
+    );
+    assert!(
+        !fixture.mounted_at(slot.as_path()),
+        "the removal left no clone mount: {removed_said}"
+    );
+    assert!(
+        !fixture.common().join("worktrees").join(name).exists(),
+        "the removal cleared the registration: {removed_said}"
+    );
+    assert!(
+        fixture.binding(name).is_none(),
+        "the removal closed the binding: {removed_said}"
+    );
+    assert_eq!(
+        std::fs::read(saved.as_path()).expect("the saved work stands"),
+        replacement
+    );
+    fixture.clear_the_slot(name);
 }
 
 #[test]
@@ -2663,7 +3204,7 @@ impl Fixture {
             "the refusal names the next add: {said}"
         );
         assert!(
-            said.contains(&format!("git worktree remove -- {slot}")),
+            said.contains(&format!("git worktree remove --force -- {slot}")),
             "the refusal names the removal: {said}"
         );
         let record: BindingRecord = self.binding(slot).expect("the add's binding");

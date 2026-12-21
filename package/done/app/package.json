@@ -39,9 +39,6 @@
         "workspace": true,
         "session": true,
         "manual": true,
-        "binaries": [
-          "mise"
-        ],
         "env": [
           "FORBIDDEN_STRINGS_RULES",
           "PNPM_CONFIG_STORE_DIR",

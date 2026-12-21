@@ -25,6 +25,16 @@
 //! ```
 
 /// What:
+/// `use crate::lean_identity::Deadline;` imports the run's deadline.
+/// Why:
+/// A pin scan stops when the deadline passed and marks its evidence incomplete.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Deadline } from '../lean_identity.ts'
+/// ```
+use crate::lean_identity::Deadline;
+/// What:
 /// `use crate::lean_mounts::{Absence, absence_of};` imports the answer to whether a pin file that is not there may be inside a folder
 /// whose file system is not mounted.
 /// Why:
@@ -179,6 +189,20 @@ mod pin_sources;
 mod pin_scan;
 /// Share the scanner with the pin readers and their private tests.
 pub(super) use self::pin_scan::PinScan;
+/// What:
+/// `use self::pin_scan::{arm_pin_scan_deadline_after_checks, disarm_pin_scan_deadline};` shares the pin scan's test deadline switch.
+/// Why:
+/// A control of a scan cut midway through a fixture arms the check count and later disarms it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { armPinScanDeadlineAfterChecks, disarmPinScanDeadline } from './pins/pin_scan.ts'
+/// ```
+#[cfg(test)]
+pub(crate) use self::pin_scan::{
+    arm_pin_scan_deadline_after_checks,
+    disarm_pin_scan_deadline,
+};
 /// Imports the three walks the pin set is built with,
 /// and the reading of rustup's own settings files.
 use self::pin_sources::{
@@ -249,7 +273,8 @@ pub struct Pins {
     /// in the order they were read.
     pub sources: HashMap<String, Vec<PathBuf>>,
     /// One line for each pin file that is there and could not be read,
-    /// naming the file and why.
+    /// naming the file and why,
+    /// and one line when the deadline stopped the scan.
     pub files_not_read: Vec<String>,
 }
 
@@ -292,6 +317,11 @@ pub(super) fn pin_file_text(
     path: &Path,
     scan: &mut PinScan,
 ) -> PinText {
+    if scan.out_of_time() {
+        return PinText::NotRead(String::from(
+            "the run's deadline passed before this pin file was read",
+        ));
+    }
     return match read_small_text(path, pin_file_bytes(path)) {
         Ok(text) => PinText::Text(text),
         // What: `absence_of(path)` asks whether a file that is not there may be inside a folder that is not confirmed gone.
@@ -592,7 +622,7 @@ impl Pins {
             count => format!(" (and {} more such file(s))", count - 1),
         };
         return Some(format!(
-            "a pin file or a ledger this pass could not read may name any dated nightly, so every dated nightly is kept until that file is read: {first}{more}"
+            "the pins were not read whole, so every dated nightly is kept: {first}{more}"
         ));
     }
 
@@ -630,7 +660,7 @@ pub fn pinned_by(
     base: Option<&Path>,
     fallback_settings: &Path,
 ) -> Pins {
-    return pins_and_blocked_folders(checkouts, settings, base, fallback_settings).0;
+    return pins_and_blocked_folders(checkouts, settings, base, fallback_settings, None).0;
 }
 
 /// What:
@@ -649,10 +679,20 @@ pub(crate) fn pins_and_blocked_folders(
     settings: &Path,
     base: Option<&Path>,
     fallback_settings: &Path,
+    deadline: Option<&Deadline>,
 ) -> (Pins, Vec<String>) {
-    let mut pins: PinScan = PinScan::new();
+    let mut pins: PinScan = match deadline {
+        Some(limit) => PinScan::bounded(*limit),
+        None => PinScan::new(),
+    };
     for checkout in checkouts {
+        if pins.out_of_time() {
+            return pins.finish();
+        }
         pins_in(checkout, &mut pins);
+        if pins.out_of_time() {
+            return pins.finish();
+        }
         // What: `pins_in_member_directories(checkout, &mut pins)` reads the pin files of every member directory of a registered
         // checkout.
         // Why: a build of a member runs in the member's directory, where rustup reads a pin file, and the pass reached that
@@ -674,6 +714,9 @@ pub(crate) fn pins_and_blocked_folders(
     // if (base !== undefined) pinsInWorkspacesOf(base, pins);
     // ```
     if let Some(found) = base {
+        if pins.out_of_time() {
+            return pins.finish();
+        }
         pins_in_workspaces_of(found, &mut pins);
     }
     // What: every registered checkout's ancestors are read for the pin files rustup's walk reaches above it.
@@ -685,7 +728,13 @@ pub(crate) fn pins_and_blocked_folders(
     // for (const checkout of checkouts) pinsInAncestorsOf(checkout, pins);
     // ```
     for checkout in checkouts {
+        if pins.out_of_time() {
+            return pins.finish();
+        }
         pins_in_ancestors_of(checkout, &mut pins);
+    }
+    if pins.out_of_time() {
+        return pins.finish();
     }
     match pin_file_text(settings, &mut pins) {
         PinText::Absent => {}
@@ -701,6 +750,9 @@ pub(crate) fn pins_and_blocked_folders(
     // ```ts
     // const read = pinFileText(fallbackSettings); if ('text' in read) pinsOfSettings(read.text, pins, fallbackSettings); else if ('notRead' in read) pins.notRead(fallbackSettings, read.notRead);
     // ```
+    if pins.out_of_time() {
+        return pins.finish();
+    }
     match pin_file_text(fallback_settings, &mut pins) {
         PinText::Absent => {}
         PinText::NotRead(why) => pins.result.not_read(fallback_settings, &why),

@@ -19,7 +19,10 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
     RequireRootDecision,
     decide_require_root,
 };
-use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::Action;
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::{
+    Action,
+    with_leading_notice,
+};
 use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::announced_query::{
     WRAPPER_VERSION,
     announced_query,
@@ -36,6 +39,11 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
+};
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_operands::operands_after_options;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::worktree_add_arguments::{
+    copy_add_operands,
+    copy_start_directory,
 };
 /// The command Git will run,
 /// and where that command acts.
@@ -190,6 +198,15 @@ fn home_directory(environment: &[(OsString, OsString)]) -> Option<PathBuf> {
     return None;
 }
 
+/// Join one relative destination operand under the directory the command starts in.
+fn destination_under(
+    current: &std::path::Path,
+    operands: &[&OsString],
+) -> Option<PathBuf> {
+    let first = operands.first()?;
+    return Some(current.join(first.as_os_str()));
+}
+
 /// What:
 ///  Plan an invocation that is not a management command,
 ///  once the real Git is known.
@@ -235,6 +252,69 @@ pub(super) fn plan_with_real_git(
             stderr: String::new(),
         };
     }
+    // What: an unfinished ZFS add the command meets is settled before any Git query of this command starts,
+    //  so no Git command runs against a slot whose `.git` is the clone's copied administration.
+    // Why:  The directory Git starts in and a direct add's destination are read from the words here,
+    //  and the records are read without starting Git.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const start = copyStartDirectory(prefix, cwd); const addDest = directAddDestination(args, layout, start);
+    // const lines = recoverUnfinishedAdds(realGit, overlay, start, addDest);
+    // ```
+    let command_start: Option<PathBuf> = match start.path() {
+        Some(current) => copy_start_directory(&global_clean[..layout.prefix_len], current),
+        None => None,
+    };
+    let direct_add_destination: Option<PathBuf> = if layout.outcome == GlobalOutcome::Command
+        && global_clean[layout.prefix_len].as_encoded_bytes() == b"worktree"
+        && matches!(
+            global_clean.get(layout.prefix_len + 1),
+            Some(word) if word.as_encoded_bytes() == b"add"
+        ) {
+        match (
+            copy_add_operands(&global_clean[layout.prefix_len + 2..]),
+            command_start.as_ref(),
+        ) {
+            (Some(operands), Some(current)) => destination_under(current, operands.as_slice()),
+            _missing => None,
+        }
+    } else {
+        None
+    };
+    let direct_removal_destination: Option<PathBuf> = if layout.outcome == GlobalOutcome::Command
+        && global_clean[layout.prefix_len].as_encoded_bytes() == b"worktree"
+        && matches!(
+            global_clean.get(layout.prefix_len + 1),
+            Some(word) if word.as_encoded_bytes() == b"remove"
+        ) {
+        let operands: Vec<&std::ffi::OsString> =
+            operands_after_options(&global_clean[layout.prefix_len + 2..]);
+        match (operands.first(), command_start.as_ref()) {
+            (Some(first), Some(current)) => Some(current.join(first)),
+            _missing => None,
+        }
+    } else {
+        None
+    };
+    let recovery_notice: Option<String> =
+        match crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::unfinished_add_recovery::recover_unfinished_adds_before_a_command(
+            real_git.as_path(),
+            overlay.as_slice(),
+            command_start.as_deref(),
+            direct_add_destination.as_deref(),
+            direct_removal_destination.as_deref(),
+        ) {
+            Ok(lines) if !lines.is_empty() => Some(lines.concat()),
+            Ok(_none) => None,
+            Err(reason) => {
+                return Action::Exit {
+                    code: crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE,
+                    stdout: String::new(),
+                    stderr: format!("monochromatic-git-policy-cli: {reason}\n"),
+                };
+            }
+        };
     let stripped: StrippedInvocation = strip_wrapper_controls(arguments);
     // The global options before the subcommand select the repository for every fact query.
     let facts: GitFacts = git_facts(
@@ -297,18 +377,28 @@ pub(super) fn plan_with_real_git(
                 copy_bypassed,
                 &mut checks,
             );
-            return stack_if_push(action, environment, checks.push_destination.clone(), start);
+            let action_with_notice: Action =
+                with_leading_notice(action, recovery_notice.as_deref());
+            return stack_if_push(
+                action_with_notice,
+                environment,
+                checks.push_destination.clone(),
+                start,
+            );
         }
         WrappedOutcome::Exit {
             code,
             stderr,
         } => {
-            return Action::Exit {
-                code,
-                // `String::new()` is empty owned text: wrapped commands report on standard error.
-                stdout: String::new(),
-                stderr,
-            };
+            return with_leading_notice(
+                Action::Exit {
+                    code,
+                    // `String::new()` is empty owned text: wrapped commands report on standard error.
+                    stdout: String::new(),
+                    stderr,
+                },
+                recovery_notice.as_deref(),
+            );
         }
     }
 }

@@ -26,9 +26,9 @@ use super::add_proof_fallback::{
     FallbackEnd,
     finish_with_gits_own_checkout,
 };
-use super::add_proof_objects::{
+use super::add_proof_objects::keep_a_tree_the_add_did_not_write;
+use super::add_proof_unmount::{
     AddedCloneUnmount,
-    keep_a_tree_the_add_did_not_write,
     unmount_the_added_clone,
 };
 use super::add_proof_kept_clone::{

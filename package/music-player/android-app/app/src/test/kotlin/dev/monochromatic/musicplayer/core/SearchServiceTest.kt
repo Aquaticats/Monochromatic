@@ -96,6 +96,64 @@ class SearchServiceTest {
         }
     }
 
+    /** A stale path swap is refused, and a changed title rebuilds the library while keeping each track's URI. */
+    @Test
+    fun replacingPathsRefusesStaleGenerationAndRebuildsAChangedTitle() {
+        val inbox = Inbox()
+        SearchService(deliver = { inbox.answers.put(it) }).use { service ->
+            val generation = service.generation
+            service.append(generation, listOf("Old/one.flac", "Old/two.flac"), listOf("u1", "u2"))
+            assertFalse("a stale path swap is refused", service.replacePaths(generation + 1, listOf("New/one.flac", "New/two.flac")))
+            assertTrue(
+                "a changed title rebuilds the library",
+                service.replacePaths(generation, listOf("New/renamed.flac", "New/two.flac")),
+            )
+            assertTrue("the rebuilt library has a newer generation", service.generation > generation)
+            assertFalse("the old generation can no longer append", service.append(generation, listOf("Old/late.flac"), null))
+            val sequence = service.query("renamed")
+            val answer = inbox.until { !it.refresh && it.sequence == sequence }
+            val row = (answer.state as SearchState.Results).items.single { item -> item.kind == SearchResultKind.TRACK }
+            assertEquals("renamed", row.name)
+            assertEquals("u1", row.trackUri)
+            assertEquals(2, answer.knownTracks)
+        }
+    }
+
+    /** Two concurrent library replacements both publish, and the newer generation owns the final URIs. */
+    @Test
+    fun concurrentLibraryReplacementsRetryAndKeepTheNewestUris() {
+        val inbox = Inbox()
+        SearchService(deliver = { inbox.answers.put(it) }).use { service ->
+            val start = CountDownLatch(1)
+            val returned = LongArray(2)
+            val first = Thread {
+                start.await()
+                returned[0] = service.replaceLibrary(listOf("One/alpha.flac"), listOf("u1"))
+            }
+            val second = Thread {
+                start.await()
+                returned[1] = service.replaceLibrary(listOf("Two/beta.flac"), listOf("u2"))
+            }
+            first.start()
+            second.start()
+            start.countDown()
+            first.join(ANSWER_WAIT_SECONDS * 1_000L)
+            second.join(ANSWER_WAIT_SECONDS * 1_000L)
+            assertFalse("the first replacement finished", first.isAlive)
+            assertFalse("the second replacement finished", second.isAlive)
+            assertFalse("both replacements got distinct generations", returned[0] == returned[1])
+            val newest = maxOf(returned[0], returned[1])
+            assertEquals("the newest published generation is current", newest, service.generation)
+            val winningQuery = if (returned[0] == newest) "alpha" else "beta"
+            val winningUri = if (returned[0] == newest) "u1" else "u2"
+            val sequence = service.query(winningQuery)
+            val answer = inbox.until { it.sequence == sequence && !it.refresh }
+            val row = (answer.state as SearchState.Results).items.single { item -> item.kind == SearchResultKind.TRACK }
+            assertEquals(newest, answer.generation)
+            assertEquals(winningUri, row.trackUri)
+        }
+    }
+
     /** New display paths replace the folder table and keep the titles searchable. */
     @Test
     fun replacingPathsKeepsTitlesAndUpdatesFolders() {
@@ -228,7 +286,7 @@ class SearchServiceTest {
                 val answer = inbox.until { it.sequence == sequence && !it.refresh }
                 assertEquals(tracks.size, answer.knownTracks)
                 assertTrue(answer.complete)
-                assertEquals("final answer for $query", referenceSearchLibrary(query, tracks, true), answer.state)
+                assertEquals("final answer for $query", searchLibrary(query, tracks, true), answer.state)
             }
         }
     }

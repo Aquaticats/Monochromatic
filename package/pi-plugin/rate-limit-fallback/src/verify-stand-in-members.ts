@@ -13,6 +13,7 @@ import type {
 } from '@earendil-works/pi-ai';
 import type { ModelRuntime, } from '@earendil-works/pi-coding-agent';
 import { estimateRequestTokens, } from '../dist/final/node/index.mjs';
+import { emberModelFromPiCatalog, } from './ember-model-fixture.ts';
 import { WRITER_TARGETS, } from './member-order-fixture.ts';
 import {
   immediate,
@@ -216,7 +217,10 @@ export async function registerWriterProvider({
    member to answer or refuse must hold all of them.
    */
   const standIns: Model<Api>[] = [];
-  for (const target of WRITER_TARGETS) {
+  for (const target of [
+    ...WRITER_TARGETS,
+    emberModelFromPiCatalog(),
+  ]) {
     standIns.push({
       ...target,
       baseUrl: STAND_IN_ORIGIN,
@@ -226,7 +230,7 @@ export async function registerWriterProvider({
   }
   // A Pi provider holds only the models that carry its own id, so each provider the writer order
   // asks is registered on its own.
-  for (const providerId of new Set(WRITER_TARGETS.map(function providerOf(target: ModelIdentity,) {
+  for (const providerId of new Set(standIns.map(function providerOf(target: ModelIdentity,) {
     return target.provider;
   },),)) {
     /**

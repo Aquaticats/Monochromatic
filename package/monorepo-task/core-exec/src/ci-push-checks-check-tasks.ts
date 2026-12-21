@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- One check of `.github/workflows/push-checks.yml` whose work is several `mise` tasks, run as one step.
+ One check of `.github/workflows/push-checks.yml` whose work is several Pants tasks, run as one step.
 
  The list and its running are `ci-push-checks-task-list-logic.ts` beside this file; this entry reads the workflow's own
  `TASKS` variable and ends the step with the list's status. Imports only `node:` modules and sibling files that do,

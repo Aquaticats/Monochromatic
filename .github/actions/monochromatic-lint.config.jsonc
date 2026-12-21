@@ -25,8 +25,8 @@
     },
   },
   {
-    "name": "shell-ratchet-task-cli-setup-action-yml",
-    "files": ["task-cli-setup/action.yml/*"],
+    "name": "shell-ratchet-pants-setup-action-yml",
+    "files": ["pants-setup/action.yml/*"],
     "rules": {
       "shell/max-lines": { "severity": "error", "max": 22 },
       "shell/no-dollar-paren": { "severity": "error", "max": 2 },

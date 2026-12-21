@@ -1164,7 +1164,7 @@ const REPO_TOOLS_ACTION = './.github/actions/repo-tools-setup';
 /**
  The step that installs the Node and pnpm the lock names, as the workflow spells it.
  */
-const TASK_CLI_ACTION = './.github/actions/task-cli-setup';
+const PANTS_SETUP_ACTION = './.github/actions/pants-setup';
 
 /**
  The dots a pnpm filter selector carries before or after a package name to take in its dependents or dependencies.
@@ -1765,12 +1765,12 @@ await describe({
                */
               const setup = steps.find(function isSetupOfTheJob(step,) {
                 return (step.job === job) && step.lines.some(function usesSetup(line,) {
-                  return line.trim() === `uses: ${TASK_CLI_ACTION}`;
+                  return line.trim() === `uses: ${PANTS_SETUP_ACTION}`;
                 },);
               },);
               requireTrue({
                 condition: setup !== undefined,
-                message: `the ${job} job runs publish:fastly, so it must set up Node and pnpm with ${TASK_CLI_ACTION}`,
+                message: `the ${job} job runs publish:fastly, so it must set up Node and pnpm with ${PANTS_SETUP_ACTION}`,
               },);
               /**
                That step's inputs.
@@ -1957,10 +1957,10 @@ await describe({
                 requireTrue({
                   condition: actionRunsBefore({
                     job: step.job,
-                    action: TASK_CLI_ACTION,
+                    action: PANTS_SETUP_ACTION,
                     before: stepIndex,
                   },),
-                  message: `the ${step.job} job installs ${tool} with npm, which the Node that ${TASK_CLI_ACTION} installs carries, so that step must come before the install step`,
+                  message: `the ${step.job} job installs ${tool} with npm, which the Node that ${PANTS_SETUP_ACTION} installs carries, so that step must come before the install step`,
                 },);
               }
             }

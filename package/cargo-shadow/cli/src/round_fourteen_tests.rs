@@ -992,9 +992,10 @@ fn recycled_attempt(route: &crate::control_group::Route) -> Attempt {
     );
 
     // The writer's time namespace loses its last process: its processes are killed (the launcher is in another namespace and lives).
+    // `--` ends the options before the process number, so a tool reading it as an option cannot turn it into another signal target.
     for member in processes_in_time_namespace(time_namespace) {
         let _ = Command::new("kill")
-            .args(["-KILL", &member.to_string()])
+            .args(["-KILL", "--", &member.to_string()])
             .status();
     }
     crate::cgroup_test_support::wait_until(

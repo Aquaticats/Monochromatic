@@ -256,7 +256,14 @@ pub(crate) fn run_mechanism(
             );
             // The position notes come before the notes of what was skipped or left alone.
             if let (true, Some(last)) = (judged < chosen.len(), last_judged) {
-                lines.insert(1, format!("  the deadline passed after {judged} of {} profile directories, at {}; the next run continues after it", chosen.len(), last.0.display()));
+                lines.insert(
+                    1,
+                    format!(
+                        "  the deadline passed after {judged} of {} profile directories, at {}",
+                        chosen.len(),
+                        last.0.display()
+                    ),
+                );
             }
             if start > 0 {
                 lines.insert(1, format!("  this pass started after {}, the profile directory the last run stopped at", profiles[start - 1].0.display()));

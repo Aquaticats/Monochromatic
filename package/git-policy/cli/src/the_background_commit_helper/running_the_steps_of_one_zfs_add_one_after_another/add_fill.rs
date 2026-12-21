@@ -51,6 +51,7 @@ use super::add_fill_restore::{
     restore_the_clone,
     the_restore_still_runs,
 };
+use super::add_proof_tree::record_the_mounted_tree;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_frozen_proof::prove_the_clone;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_index::{
     index_for_the_fill,
@@ -183,6 +184,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
         false => {
             let left_out: Option<TrashManifest> =
                 end_step_with(begin_step("zfsLeaveOuts"), leave_out_the_clone(input))?;
+            record_the_mounted_tree(input.home, input.slot, input.nonce, input.clone_root)?;
             input.stops.after("leave-outs");
             left_out
         }
@@ -239,6 +241,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     }
     if the_restore_still_runs(input.admin_path, input.clone_root, already_exchanged) {
         restore_the_clone(input)?;
+        record_the_mounted_tree(input.home, input.slot, input.nonce, input.clone_root)?;
         input.stops.after("restore");
     }
     let prepared: PreparedExchange = end_step_with(
@@ -258,6 +261,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     if !published_stands(input.admin_path) {
         publish_the_private_index(&admin, input.admin_path)?;
     }
+    input.stops.after("publish");
     exchange_the_git_entry(input.clone_root, &prepared)?;
     input.stops.after("exchange");
     check_the_result(input)?;

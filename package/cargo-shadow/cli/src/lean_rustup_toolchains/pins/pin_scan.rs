@@ -21,6 +21,16 @@
 /// import { Absence, WhyNotConfirmed } from '../../lean_mounts.ts'
 /// ```
 use super::Pins;
+/// What:
+/// `use crate::lean_identity::Deadline;` imports the run's deadline.
+/// Why:
+/// Every walk of the pin scan stops when the deadline passed and marks its evidence incomplete.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Deadline } from '../lean_identity.ts'
+/// ```
+use crate::lean_identity::Deadline;
 /// Read the typed mount observation that kept the pin.
 use crate::lean_mounts::{
     Absence,
@@ -45,6 +55,72 @@ use std::path::PathBuf;
 /// ```
 const ROW_LIMIT: usize = 8;
 
+// What: The number of deadline checks a control's pin scan lets pass before the deadline reads as past.
+// Why: A scan cut midway through a fixture cannot be timed from outside the test, so a control states the step it cuts at.
+#[cfg(test)]
+thread_local! {
+    /// How many deadline checks the next bounded pin scan answers as unpassed,
+    /// when a control armed one.
+    static PIN_SCAN_DEADLINE_CHECKS: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+}
+
+/// What:
+/// `arm_pin_scan_deadline_after_checks(checks: usize)` makes the next bounded pin scan read its deadline as passed after this many checks.
+/// Why:
+/// A pin scan long enough to pass a real deadline needs thousands of files,
+/// and a check-count switch reaches the cut with a tiny fixture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function armPinScanDeadlineAfterChecks(checks: number): void { pinScanDeadlineChecks = checks; }
+/// ```
+#[cfg(test)]
+pub(crate) fn arm_pin_scan_deadline_after_checks(checks: usize) {
+    PIN_SCAN_DEADLINE_CHECKS.with(|slot| {
+        slot.set(Some(checks));
+    });
+}
+
+/// What:
+/// `disarm_pin_scan_deadline()` puts the pin scan's clock back to the run's deadline.
+/// Why:
+/// An armed clock reads as passed for the rest of the thread,
+/// so a control that runs a second scan must disarm it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function disarmPinScanDeadline(): void { pinScanDeadlineChecks = undefined; }
+/// ```
+#[cfg(test)]
+pub(crate) fn disarm_pin_scan_deadline() {
+    PIN_SCAN_DEADLINE_CHECKS.with(|slot| {
+        slot.set(None);
+    });
+}
+
+/// What:
+/// `pin_scan_deadline_passed_by_control() -> bool` says whether an armed control's check count has run out.
+/// Why:
+/// The test switch counts deadline checks rather than file reads so the cut does not depend on which files exist first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const passedByControl = (): boolean => { if (state === undefined) return false; if (state === 0) return true; state -= 1; return false; };
+/// ```
+#[cfg(test)]
+fn pin_scan_deadline_passed_by_control() -> bool {
+    return PIN_SCAN_DEADLINE_CHECKS.with(|slot| {
+        let Some(remaining) = slot.get() else {
+            return false;
+        };
+        if remaining == 0 {
+            return true;
+        }
+        slot.set(Some(remaining - 1));
+        return false;
+    });
+}
+
 /// What:
 /// Collect the raw paths before rendering a pin error.
 /// Why:
@@ -61,6 +137,11 @@ pub(in crate::lean_rustup_toolchains) struct PinScan {
     pub(super) result: Pins,
     /// The number of pin checks held for each pair of folder and cause.
     blocked: BTreeMap<(PathBuf, &'static str), usize>,
+    /// The deadline the run gave this scan,
+    /// or none for a caller with no bound.
+    deadline: Option<Deadline>,
+    /// Whether the deadline marker was already added to the pin set.
+    deadline_reported: bool,
 }
 
 /// Keep one set of observations for all pin sources checked in this pass.
@@ -78,7 +159,60 @@ impl PinScan {
         return Self {
             result: Pins::from_names(&HashSet::new()),
             blocked: BTreeMap::new(),
+            deadline: None,
+            deadline_reported: false,
         };
+    }
+
+    /// What:
+    /// `bounded(deadline: Deadline)` starts a scan whose every walk asks this deadline.
+    /// Why:
+    /// A pass stops reading pin files at its bound and keeps every nightly on the evidence it did not finish.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const bounded = (deadline: Deadline): PinScan => ({ ...new(), deadline });
+    /// ```
+    pub(in crate::lean_rustup_toolchains) fn bounded(deadline: Deadline) -> Self {
+        return Self {
+            result: Pins::from_names(&HashSet::new()),
+            blocked: BTreeMap::new(),
+            deadline: Some(deadline),
+            deadline_reported: false,
+        };
+    }
+
+    /// What:
+    /// `out_of_time()` says whether this scan must stop and records why the pin evidence is incomplete.
+    /// Why:
+    /// A partial pin read may miss a nightly any checkout or workspace pins,
+    /// so it keeps every dated nightly and retires no tree for a retired one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const outOfTime = (): boolean => { if (!deadline?.passed()) return false; if (!reported) { result.filesNotRead.push(deadlineReason); reported = true; } return true; };
+    /// ```
+    pub(super) fn out_of_time(&mut self) -> bool {
+        let Some(deadline) = self.deadline else {
+            return false;
+        };
+        #[cfg(test)]
+        let passed_by_control: bool = pin_scan_deadline_passed_by_control();
+        #[cfg(not(test))]
+        let passed_by_control: bool = false;
+        if !passed_by_control && !deadline.passed() {
+            return false;
+        }
+        if !self.deadline_reported {
+            self.deadline_reported = true;
+            self.result.files_not_read.insert(
+                0,
+                String::from(
+                    "the run's deadline passed while reading pin files and ledgers, so the pins and blocked folders are incomplete; the next run reads them",
+                ),
+            );
+        }
+        return true;
     }
 
     /// What:

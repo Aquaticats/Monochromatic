@@ -141,8 +141,8 @@ await describe({
               ownUnit: OWN_UNIT,
               unitName: SERVICE_UNIT,
               podman: ACCOUNT_PODMAN,
-              startsAContainer: true,
-              runsAContainer: true,
+              bindsToOwningUnit: true,
+              removesItsContainer: true,
             },),).toStrictEqual([
               `--property=RuntimeMaxSec=${String(CONTAINER_SERVICE_SECONDS,)}`,
               ...CAP_WORDS,
@@ -162,8 +162,27 @@ await describe({
               ownUnit: OWN_UNIT,
               unitName: SERVICE_UNIT,
               podman: ACCOUNT_PODMAN,
-              startsAContainer: true,
-              runsAContainer: false,
+              bindsToOwningUnit: true,
+              removesItsContainer: false,
+            },),).toStrictEqual([
+              `--property=RuntimeMaxSec=${String(CONTAINER_SERVICE_SECONDS,)}`,
+              ...CAP_WORDS,
+              '--property=Type=exec',
+              `--property=KillMode=${KILL_MODE_OF_A_CONTAINER_SERVICE}`,
+              `--property=BindsTo=${OWN_UNIT}`,
+              `--property=After=${OWN_UNIT}`,
+            ],);
+          },
+        },),
+        it({
+          name: 'binds a start service to its owning unit without removing the container when the attached start exits',
+          fn: async () => {
+            expect(containerServicePropertiesOf({
+              ownUnit: OWN_UNIT,
+              unitName: SERVICE_UNIT,
+              podman: ACCOUNT_PODMAN,
+              bindsToOwningUnit: true,
+              removesItsContainer: false,
             },),).toStrictEqual([
               `--property=RuntimeMaxSec=${String(CONTAINER_SERVICE_SECONDS,)}`,
               ...CAP_WORDS,
@@ -181,8 +200,8 @@ await describe({
               ownUnit: OWN_UNIT,
               unitName: SERVICE_UNIT,
               podman: ACCOUNT_PODMAN,
-              startsAContainer: false,
-              runsAContainer: false,
+              bindsToOwningUnit: false,
+              removesItsContainer: false,
             },),).toStrictEqual([
               `--property=RuntimeMaxSec=${String(CONTAINER_SERVICE_SECONDS,)}`,
               ...CAP_WORDS,

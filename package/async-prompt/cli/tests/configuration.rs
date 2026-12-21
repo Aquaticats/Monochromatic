@@ -561,10 +561,13 @@ fn shipped_default_has_lines_the_account_mask_and_tool_entries() {
         .segments
         .get("rust")
         .expect("rust segment");
-    let rust_pattern = rust.output_pattern.as_ref().expect("rust output pattern");
-    assert_eq!(
-        rust_pattern.value_in("rustc 1.103.0-nightly").as_deref(),
-        Some("1.103.0-nightly")
+    assert!(rust.run.is_none());
+    assert!(rust.output_pattern.is_none());
+    assert!(
+        rust.switches
+            .files
+            .iter()
+            .any(|entry| return entry.name == "Cargo.toml")
     );
     let zig = loaded
         .configuration

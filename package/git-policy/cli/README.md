@@ -931,7 +931,8 @@ run the real Git unchanged.
   through the same protocol a removal uses,
   and cleans that folder and claim after it;
   the handler unmounts the clone at its slot;
-  its marker records a digest of the mounted clone's tree,
+  its marker records a digest of the mounted clone's worktree,
+  preserving staged data in `.git/index` across a refresh of Git's file statistics,
   so a later resume keeps the tree,
   the clone and its snapshot when a person wrote into the half-filled worktree,
   and names them.
@@ -967,6 +968,50 @@ run the real Git unchanged.
   A kill at any step leaves the claim,
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
+  A wrapped Git command other than a management command that meets a slot whose unfinished add already made its clone settles it before Git runs:
+  an add at that slot and a removal of it go to their own routes instead;
+  it takes the slot's claim and re-reads the binding under it,
+  so a completed add or a removed record between scan and claim is left alone;
+  when the record reached the mounted phase and the fill prepared the exchange,
+  or the exchange already ran,
+  it finishes the exchange,
+  verifies the worktree and marks the record filled;
+  before that it rolls the add back,
+  checking the live clone's GUID,
+  creation transaction group and origin snapshot against the record,
+  unmounting the clone when it stands at the slot only while the mounted tree matches the digest the fill last wrote,
+  destroying the clone and its origin snapshot by the identities the record carries,
+  clearing the lock,
+  the registration and the empty underlay,
+  and removing the add's records.
+  A changed clone,
+  a missing or different tree digest,
+  and a person's edit in the mounted tree keep the tree,
+  clone,
+  snapshot and records.
+  The digest walks every entry of the mounted worktree,
+  ignored files included,
+  including staged entries in `.git/index`,
+  when the mount is verified,
+  after the leave-outs and after the restore,
+  so an ordinary add makes those three whole-tree walks.
+  It compares the index by staged entries,
+  modes,
+  flags and extensions other than rebuildable caches.
+  It compares unrecognized index formats byte for byte.
+  For other files it records each file's length,
+  mode,
+  modification time and change time,
+  so writing the old bytes back after an in-place edit still differs;
+  moving out an added file restores the tree,
+  and after an edit a person saves the work elsewhere and removes the worktree with `git worktree remove --force -- <slot>`.
+  One line on standard error says which ending happened.
+  A command started inside such a slot is settled before Git runs there,
+  and refuses when the slot still holds a copied administration after its record is missing or unreadable;
+  a command that meets a live claim neither waits nor runs Git against the copy.
+  `doctor` reports a slot whose `.git` is a directory,
+  the clone's copied administration,
+  as a registration finding and names the repair.
   Any unmount the handler serves ends the slot's record after the unmount,
   whether a removal or the account asked for it,
   because root cannot tell the two apart;
@@ -8453,9 +8498,6 @@ After the task ends another line names the files it built and how long it took.
 The same line and rebuild happen when a later git command tries a parked merge again and only built files are left in conflict;
 that command starts the build without the person asking for it then,
 and the line says which files are being built and why.
-The task runs with its own mise state folder beside the build folder,
-removed with it,
-so no trusted-config entry for the build folder is written into the person's list.
 A task that fails,
 runs past a bound,
 writes a file outside its pattern,
@@ -12046,10 +12088,8 @@ pants --no-pantsd run //package/git-policy/cli:test.git-image -- --memory 4g
 - `native:test:container` also takes `--test-filter <name>` after the `--`,
   which is not a bound:
   the `native:test:container` bullet under "Development" describes what it narrows and what it leaves running.
-- `native:mutation` runs the gate and then the mutation step,
-  and mise passes the options to the mutation step only,
-  so the gate runs at the defaults.
-  Run `native:test:container` with its own options first when both need changing.
+- `pants --no-pantsd export-codegen //package/git-policy/cli:native.mutation`
+  runs the gate and then the mutation step with their default options.
 - `test:e2e:concurrent:native` takes `--memory` and `--cpus` as task flags and applies them to the run.
   The image build it depends on uses the defaults,
   and `test:e2e:concurrent:native:image` and `test:e2e:concurrent:image` take the same options after the `--`.
@@ -12926,13 +12966,13 @@ and a commit that ends there names the journal command.
   and whether the batch it held waits in the journal for the next commit.
   The next commit starts a fresh service at the same address,
   and recovers that batch before it lands.
-  One worktree's state is outside its reach:
-  a service listening at an abstract name writes no note,
-  because an abstract name has no path for a note to sit beside,
-  and the command answers that the note names no process that is still running and changes nothing else.
+  A service listening at an abstract address can answer the request and leave normally.
+  That address has no path for a process note to sit beside.
+  If the service fails to answer or stays after the request,
+  the command has no note to prove which process to signal and leaves it running.
   `git monochromatic-git-policy-cli service status` still says whether that service answers.
-  An abstract name arrives where the runtime directory leaves no room for a socket path,
-  which is a session of the person's own choosing and never the ordinary one.
+  An abstract address is used when the runtime directory leaves no room for a socket path.
+  This can happen in a [test repository under a long path](doc/why-git-test-services-held-merged-zfs-worktrees-2026-12-20.md).
 - `git monochromatic-git-policy-cli service status` says whether the service of this worktree answers,
   and names its address;
   it is a diagnostic only.

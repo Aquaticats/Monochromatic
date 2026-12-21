@@ -22,9 +22,13 @@ use std::path::{
     PathBuf,
 };
 
-/// The lockfile table header as it appears in a real mise lockfile,
-///  written out here so the extraction controls pin the format rather than this module's constant.
-const REAL_HEADER: &str = "[[tools.\"cargo:monochromatic-lint\"]]";
+/// The tool key and lockfile shape match chromapm.lock.json independently of the reader.
+fn lock_with_pin(version: &str) -> String {
+    return serde_json::json!({
+        "tools": { "cargo:monochromatic-lint": { "version": version, "route": "archive" } }
+    })
+    .to_string();
+}
 
 /// The running version every control compares against.
 /// It is fixed here,
@@ -70,31 +74,24 @@ fn reader(entries: &[(&Path, &str)]) -> Box<dyn Fn(&Path) -> Option<String>> {
     });
 }
 
-/// Only a plain version key inside this tool's exact lockfile table reads as a pin.
+/// A pin must belong to this tool, even if a sibling or the lock itself has a version.
 #[test]
-fn the_pin_comes_only_from_the_tools_own_table() {
-    let measured: String =
-        format!("{REAL_HEADER}\nversion = \"0.3.0\"\nbackend = \"cargo:monochromatic-lint\"\n");
+fn the_pin_comes_only_from_the_chromapm_tool_entry() {
     assert_eq!(
-        pinned_tool_version(measured.as_str()),
-        Some(String::from("0.3.0"))
+        pinned_tool_version(lock_with_pin(RUNNING_VERSION).as_str()),
+        Some(String::from(RUNNING_VERSION))
     );
-    assert_eq!(pinned_tool_version(""), None);
-    assert_eq!(
-        pinned_tool_version("[[tools.\"cargo:fd-find\"]]\nversion = \"0.3.0\"\n"),
-        None
-    );
-    let without_version: String = format!("{REAL_HEADER}\nspecifiers = [\"latest\"]\n");
-    assert_eq!(pinned_tool_version(without_version.as_str()), None);
-    let version_before_table: String = format!("version = \"0.3.0\"\n{REAL_HEADER}\n");
-    assert_eq!(pinned_tool_version(version_before_table.as_str()), None);
-    let unquoted: String = format!("{REAL_HEADER}\nversion = 0.3.0\n");
-    assert_eq!(pinned_tool_version(unquoted.as_str()), None);
-    let padded: String = format!("{REAL_HEADER}\nversion = \" 0.3.0 \"\n");
-    assert_eq!(pinned_tool_version(padded.as_str()), None);
-    let other_table: String =
-        format!("{REAL_HEADER}\nname = \"x\"\n[[tools.\"other\"]]\nversion = \"0.3.0\"\n");
-    assert_eq!(pinned_tool_version(other_table.as_str()), None);
+    for unmeasured in [
+        "",
+        r#"{"tools": {"cargo:monochromatic-lint": {"version": "1.2.3"}}"#,
+        r#"{"tools": {"cargo:fd-find": {"version": "1.2.3"}}}"#,
+        r#"{"version":"1.2.3","tools":{"cargo:monochromatic-lint":{}}}"#,
+        r#"{"tools":{"cargo:monochromatic-lint":{"version":123}}}"#,
+        r#"{"tools":{"cargo:monochromatic-lint":{"version":" 1.2.3 "}}}"#,
+        r#"{"tools":{"cargo:monochromatic-lint":[{"version":"1.2.3"}]}}"#,
+    ] {
+        assert_eq!(pinned_tool_version(unmeasured), None, "{unmeasured}");
+    }
 }
 
 /// Version ordering is numeric and directional,
@@ -149,9 +146,9 @@ fn a_pre_release_orders_by_semantic_versioning() {
 #[test]
 fn the_hint_names_a_measured_newer_pin_and_nothing_else() {
     let root: &Path = Path::new("/repo");
-    let lock: PathBuf = root.join("mise.lock");
+    let lock: PathBuf = root.join("chromapm.lock.json");
     let newer: String = newer_pin();
-    let stale_text: String = format!("{REAL_HEADER}\nversion = \"{newer}\"\n");
+    let stale_text: String = lock_with_pin(&newer);
     let hint = hint_for_running_version(root, &reader(&[(lock.as_path(), stale_text.as_str())]))
         .expect("a measured newer pin produces a hint");
     assert!(hint.contains("may be stale"), "{hint}");
@@ -166,7 +163,7 @@ fn the_hint_names_a_measured_newer_pin_and_nothing_else() {
     assert_eq!(nested, hint);
     // A pre-release running version is measured against a pre-release or a release pin.
     for pin in ["0.5.2-alpha.4", "0.5.2", "0.6.0-alpha.1"] {
-        let text: String = format!("{REAL_HEADER}\nversion = \"{pin}\"\n");
+        let text: String = lock_with_pin(pin);
         let found = stale_binary_hint_with(
             root,
             "0.5.2-alpha.3",
@@ -186,19 +183,18 @@ fn unmeasured_pins_and_farther_lockfiles_produce_no_hint() {
         "the older-pin control needs a strictly older pin"
     );
     let root: &Path = Path::new("/repo");
-    let lock: PathBuf = root.join("mise.lock");
-    let equal: String = format!("{REAL_HEADER}\nversion = \"{RUNNING_VERSION}\"\n");
+    let lock: PathBuf = root.join("chromapm.lock.json");
+    let equal: String = lock_with_pin(RUNNING_VERSION);
     assert_eq!(
         hint_for_running_version(root, &reader(&[(lock.as_path(), equal.as_str())])),
         None
     );
-    let older: String = format!("{REAL_HEADER}\nversion = \"0.0.0\"\n");
+    let older: String = lock_with_pin("0.0.0");
     assert_eq!(
         hint_for_running_version(root, &reader(&[(lock.as_path(), older.as_str())])),
         None
     );
-    let earlier_pre_release: String =
-        format!("{REAL_HEADER}\nversion = \"{RUNNING_VERSION}-alpha.1\"\n");
+    let earlier_pre_release: String = lock_with_pin(&format!("{RUNNING_VERSION}-alpha.1"));
     assert_eq!(
         hint_for_running_version(
             root,
@@ -206,14 +202,14 @@ fn unmeasured_pins_and_farther_lockfiles_produce_no_hint() {
         ),
         None
     );
-    let unorderable: String = format!("{REAL_HEADER}\nversion = \"{RUNNING_VERSION}-\"\n");
+    let unorderable: String = lock_with_pin(&format!("{RUNNING_VERSION}-"));
     assert_eq!(
         hint_for_running_version(root, &reader(&[(lock.as_path(), unorderable.as_str())])),
         None
     );
     // A pre-release pin that is not newer than a pre-release running version measures no staleness.
     for pin in ["0.5.2-alpha.3", "0.5.2-alpha.2", "0.5.1"] {
-        let text: String = format!("{REAL_HEADER}\nversion = \"{pin}\"\n");
+        let text: String = lock_with_pin(pin);
         assert_eq!(
             stale_binary_hint_with(
                 root,
@@ -224,17 +220,17 @@ fn unmeasured_pins_and_farther_lockfiles_produce_no_hint() {
             "{pin}"
         );
     }
-    let not_this_tool: String = String::from("[[tools.\"cargo:fd-find\"]]\nversion = \"9.9.9\"\n");
+    let not_this_tool: String = String::from(r#"{"tools":{}}"#);
     assert_eq!(
         hint_for_running_version(root, &reader(&[(lock.as_path(), not_this_tool.as_str())])),
         None
     );
     // Positive control: the same probe hints when the nearest lockfile pins a newer version.
-    let near: String = format!("{REAL_HEADER}\nversion = \"{}\"\n", newer_pin());
+    let near: String = lock_with_pin(&newer_pin());
     assert!(hint_for_running_version(root, &reader(&[(lock.as_path(), near.as_str())])).is_some());
     // The nearest lockfile governs: this tool's absence there is measured silence, not a hint.
-    let farther: PathBuf = Path::new("/").join("mise.lock");
-    let no_tool: String = String::from("[[tools.\"cargo:fd-find\"]]\nversion = \"1.0.0\"\n");
+    let farther: PathBuf = Path::new("/").join("chromapm.lock.json");
+    let no_tool: String = String::from(r#"{"tools":{}}"#);
     assert_eq!(
         hint_for_running_version(
             &root.join("src"),

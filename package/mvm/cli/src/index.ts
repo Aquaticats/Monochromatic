@@ -342,6 +342,7 @@ export {
   REACTOS_MEMORY_MIB,
   SESSION_DAEMON_IDLE_TIMEOUT_SECONDS,
   SESSION_DAEMON_UNIT,
+  WINDOWS_VIRTIO_BIND_DISK_SIZE,
 } from './config.ts';
 export * from './create.ts';
 export * from './destroy.ts';
@@ -494,7 +495,6 @@ export * from './template-definition.ts';
  */
 export {
   ensureImage,
-  ensureMiseWindows,
   ensureWinFsp,
   refreshImage,
   refreshVirtioWin,
@@ -511,6 +511,14 @@ export { ensureLinuxTemplate, } from './template-linux.ts';
  @internal
  */
 export { installVirtioFs, } from './template-windows.ts';
+/**
+ The Windows template VirtIO verification phase, exposed for built-artifact
+ verification: it boots the guest once with a throwaway VirtIO disk before moving
+ the boot disk to VirtIO.
+
+ @internal
+ */
+export { verifyVirtioBoot, } from './template-windows-virtio.ts';
 export * from './update.ts';
 /**
  Guest agent readiness and shutdown waits, exposed for built-artifact verification.

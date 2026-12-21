@@ -180,6 +180,10 @@ pub(crate) fn healthy_clone() -> CloneFacts {
             },
             gitdir: Some(slot_path.join(".git")),
             slot_git: slot_path.join(".git"),
+            slot_git_state: PathState::File {
+                owner: ACCOUNT,
+                mode: 0o644,
+            },
         },
         lock,
         plan: RemovalPlanFacts {

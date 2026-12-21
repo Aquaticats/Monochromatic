@@ -86,7 +86,10 @@ use crate::lean_test_support::{
     make_tree,
     real_environment,
 };
-use crate::test_scratch::scratch;
+use crate::test_scratch::{
+    scratch,
+    skip_or_fail,
+};
 
 /// What:
 /// `fn trees_of(base: &Path) -> Vec<Tree>` is every tree of a fixture base,
@@ -1061,6 +1064,16 @@ fn a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged() {
         );
     };
     let stopped: MechanismReport = report(Some(1));
+    // A dry run calculates a position for this pass but never saves it.
+    // Only the run summary knows whether a later pass can use that position.
+    assert!(
+        !stopped
+            .lines
+            .iter()
+            .any(|line| return line.contains("the next run continues")),
+        "a dry run must not promise to resume from an unsaved position: {:?}",
+        stopped.lines
+    );
     assert_eq!(
         stopped.resume_after.as_ref(),
         Some(&first),
@@ -1309,6 +1322,19 @@ fn a_folder_under_the_base_that_cannot_be_listed_is_named_and_its_trees_are_not_
     // chmodSync(shard, 0o000); const lines = report(base, []);
     // ```
     fs::set_permissions(&shard, fs::Permissions::from_mode(0o000)).expect("mode");
+    // What: whether this account lists the mode-000 shard anyway occupies this control.
+    // Why: a run as root does, and the hidden tree is then counted instead of left out (issue 7132).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (readdirSync(shard)) skipOrFail('this account may list a folder of mode 0o000...')
+    // ```
+    if fs::read_dir(&shard).is_ok() {
+        fs::set_permissions(&shard, fs::Permissions::from_mode(0o700)).expect("mode");
+        skip_or_fail(
+            "this account may list a folder of mode 0o000, as a test run as root does, so the shard cannot be shown unlistable",
+        );
+    }
     let denied: Vec<String> = report(&base, Vec::new());
     fs::set_permissions(&shard, fs::Permissions::from_mode(0o700)).expect("mode");
     assert!(
@@ -1851,4 +1877,95 @@ fn a_cachedir_tag_that_is_a_symbolic_link_counts_as_no_tag() {
         "only the tree holding Cargo's tag is judged and removed: {:?}",
         report.lines
     );
+}
+
+/// A run that selects no mechanism consulting pins reads no pin file.
+/// The malformed lock is the positive control that a scan which runs names it as unread.
+#[test]
+fn a_run_whose_mechanisms_do_not_use_pins_reads_none_of_them() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let root = scratch();
+    let checkout: PathBuf = root.path().join("checkout");
+    fs::create_dir_all(&checkout).expect("checkout");
+    let lock: PathBuf = checkout.join(crate::constants::TOOLCHAIN_LOCK_NAME);
+    fs::write(&lock, "{").expect("malformed lock");
+    let settings: PathBuf = root.path().join("settings.toml");
+    let fallback: PathBuf = root.path().join("fallback.toml");
+    let deadline: Deadline = Deadline::after(Duration::from_secs(60));
+    for mechanism in [Mechanism::Records, Mechanism::Podman, Mechanism::Units] {
+        let (pins, blocked): (Pins, Vec<String>) = super::pins_for_run(
+            &[mechanism],
+            std::slice::from_ref(&checkout),
+            &settings,
+            None,
+            &fallback,
+            &deadline,
+        );
+        assert!(
+            pins.files_not_read.is_empty() && pins.unread_reason().is_none() && blocked.is_empty(),
+            "{mechanism:?} read pin files: {:?} {blocked:?}",
+            pins.files_not_read
+        );
+    }
+    for mechanism in [Mechanism::Toolchains, Mechanism::Trees] {
+        let (pins, _): (Pins, Vec<String>) = super::pins_for_run(
+            &[mechanism],
+            std::slice::from_ref(&checkout),
+            &settings,
+            None,
+            &fallback,
+            &deadline,
+        );
+        assert!(
+            pins.unread_reason().is_some(),
+            "{mechanism:?} did not read the malformed lock: {:?}",
+            pins.names
+        );
+    }
+}
+
+/// A pin scan whose deadline has passed stops before reading a pin file and marks its evidence incomplete.
+/// The same fixture with time left reads the malformed lock and names it.
+#[test]
+fn pins_and_blocked_folders_stops_at_a_deadline_and_keeps_every_pin_incomplete() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let root = scratch();
+    let checkout: PathBuf = root.path().join("checkout");
+    fs::create_dir_all(&checkout).expect("checkout");
+    let lock: PathBuf = checkout.join(crate::constants::TOOLCHAIN_LOCK_NAME);
+    fs::write(&lock, "{").expect("malformed lock");
+    let settings: PathBuf = root.path().join("settings.toml");
+    let fallback: PathBuf = root.path().join("fallback.toml");
+    let (stopped, _): (Pins, Vec<String>) = crate::lean_rustup_toolchains::pins_and_blocked_folders(
+        std::slice::from_ref(&checkout),
+        &settings,
+        None,
+        &fallback,
+        Some(&Deadline::after(Duration::from_secs(0))),
+    );
+    let why: String = stopped
+        .unread_reason()
+        .expect("a scan cut by the deadline keeps every dated nightly");
+    assert!(why.contains("deadline passed"), "{why}");
+    assert!(
+        !stopped
+            .files_not_read
+            .iter()
+            .any(|line| return line.contains(&lock.display().to_string())),
+        "a scan past its deadline read a pin file: {:?}",
+        stopped.files_not_read
+    );
+    let (complete, _): (Pins, Vec<String>) =
+        crate::lean_rustup_toolchains::pins_and_blocked_folders(
+            &[checkout],
+            &settings,
+            None,
+            &fallback,
+            Some(&Deadline::after(Duration::from_secs(60))),
+        );
+    let read_why: String = complete
+        .unread_reason()
+        .expect("the malformed lock is read when time is left");
+    assert!(read_why.contains(&lock.display().to_string()), "{read_why}");
+    assert!(!read_why.contains("deadline passed"), "{read_why}");
 }

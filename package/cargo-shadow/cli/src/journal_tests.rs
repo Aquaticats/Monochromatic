@@ -24,7 +24,10 @@ use crate::journal_support::{
 };
 // Imports `crate::manifest_edit::ManifestEdit`.
 use crate::manifest_edit::ManifestEdit;
-use crate::test_scratch::scratch;
+use crate::test_scratch::{
+    scratch,
+    skip_or_fail,
+};
 
 const CRATE_DIR: &str = "package/j/one";
 
@@ -428,6 +431,21 @@ fn a_recovery_that_fails_keeps_the_journal() {
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     fs::set_permissions(&crate_dir, fs::Permissions::from_mode(0o555))
         .expect("make the directory read-only");
+    // What: whether this account writes into the mode-0o555 folder anyway occupies this control.
+    // Why: a run as root does, and the recovery then succeeds instead of failing on the refused write (issue 7132).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (writeFileSync(join(crateDir, '.probe'), 'x') succeeds) skipOrFail('this account may write into a folder of mode 0o555...')
+    // ```
+    if fs::write(crate_dir.join(".probe"), b"x").is_ok() {
+        fs::set_permissions(&crate_dir, fs::Permissions::from_mode(0o755))
+            .expect("make the directory writable again");
+        let _ = fs::remove_file(crate_dir.join(".probe"));
+        skip_or_fail(
+            "this account may write into a folder of mode 0o555, as a test run as root does, so the recovery cannot be made to fail this way",
+        );
+    }
 
     // Closure `|_pid|`: an anonymous function, like a TS arrow function.
     // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
@@ -1270,6 +1288,20 @@ fn an_unreadable_or_truncated_manifest_index_keeps_the_journal() {
     // Borrow `&index`: lends the value without copying or giving it away.
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     fs::set_permissions(&index, fs::Permissions::from_mode(0o000)).expect("remove all permissions");
+    // What: whether this account reads the mode-000 file anyway occupies this control.
+    // Why: a run as root does, and the manifest index is then read instead of refused (issue 7132).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (readFileSync(index)) skipOrFail('this account may read a file of mode 0o000...')
+    // ```
+    if fs::read_to_string(&index).is_ok() {
+        fs::set_permissions(&index, fs::Permissions::from_mode(0o644))
+            .expect("give the permissions back");
+        skip_or_fail(
+            "this account may read a file of mode 0o000, as a test run as root does, so the manifest index cannot be shown unreadable",
+        );
+    }
     // Closure `|_pid, _identity|`: an anonymous function, like a TS arrow function.
     // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
     // Macro `vec!`: builds or prints text (or a list) from a template.

@@ -484,7 +484,7 @@ pub(crate) fn tree_report_with_the_folders_not_listed(
         ));
     } else if unfinished && let Some(last) = &collection.resume_after {
         lines.push(format!(
-            "  the deadline passed after {} of {} trees, at {}; the next run continues after it",
+            "  the deadline passed after {} of {} trees, at {}",
             collection.judged,
             chosen.len(),
             last.display()

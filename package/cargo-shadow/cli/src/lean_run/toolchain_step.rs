@@ -255,9 +255,7 @@ pub fn run_toolchains(
     // if (pinned.unreadReason() !== undefined) lines.push(`  no dated nightly is retired: ${pinned.unreadReason()}`);
     // ```
     if let Some(why) = pinned.unread_reason() {
-        lines.push(format!(
-            "  no dated nightly is retired until that file is read: {why}"
-        ));
+        lines.push(format!("  no dated nightly is retired: {why}"));
     }
     return lines;
 }

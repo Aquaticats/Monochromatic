@@ -19,6 +19,52 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt;
 
+/// A live add can leave evidence alongside the binding or before publication.
+/// Its absence from the binding list must still be visible for that slot.
+#[test]
+fn add_evidence_names_only_its_own_slot_and_never_counts_as_a_binding() {
+    use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
+        capture_name,
+        capture_staging_name,
+        marker_name,
+        settle_name,
+    };
+    use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::fill_tree_name;
+    let fixture = TheFixturesReaders::made("doctor-add-evidence");
+    let common = common_directory_in(&fixture.checkout);
+    let home = home_folder(&common);
+    std::fs::create_dir_all(&home).expect("a disposable record folder");
+    let slot = "topic.claim.7";
+    for name in [
+        capture_name(slot),
+        capture_staging_name(slot),
+        marker_name(slot),
+        settle_name(slot),
+        fill_tree_name(slot),
+    ] {
+        let path = home.join(name);
+        std::fs::write(&path, []).expect("plant an add record");
+        let listed = names_in(&fixture.checkout, &common);
+        assert!(!listed.incomplete, "{:?}", listed.notes);
+        assert!(listed.bindings.is_empty());
+        assert!(listed.other_records.iter().map(String::as_str).eq([slot]));
+        std::fs::remove_file(path).expect("remove only this fixture entry");
+    }
+    for name in [
+        capture_name(".."),
+        settle_name("bad\nname"),
+        String::from("topic.foreign"),
+    ] {
+        let path = home.join(name);
+        std::fs::write(&path, []).expect("plant an invalid record");
+        let listed = names_in(&fixture.checkout, &common);
+        assert!(listed.incomplete);
+        assert!(listed.bindings.is_empty() && listed.other_records.is_empty());
+        assert!(!listed.notes.join("").contains('\n'));
+        std::fs::remove_file(path).expect("remove only this fixture entry");
+    }
+}
+
 /// Count a binding and its inventories as distinct files for one slot.
 /// A released claim keeps its file and loses its live owner.
 #[test]

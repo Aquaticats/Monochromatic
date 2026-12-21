@@ -24,8 +24,7 @@
 use crate::test_scratch::scratch;
 /// What:
 /// `skip_or_fail` ends a control whose schedule this host cannot build:
-/// it fails the test,
-/// unless `CARGO_SHADOW_ALLOW_SKIPS` is set.
+/// it fails the test with the line the package's `test` task reads as a test that did not run.
 /// Why:
 /// A control that returned green without asking its question would be evidence of nothing.
 use crate::test_scratch::skip_or_fail;
@@ -131,7 +130,6 @@ fn a_folder_that_cannot_be_read_is_an_error_and_not_an_empty_listing() {
         skip_or_fail(
             "this user reads a folder that grants no permission, so the walk cannot be shown to refuse it",
         );
-        return;
     }
     assert!(
         walked.is_err(),

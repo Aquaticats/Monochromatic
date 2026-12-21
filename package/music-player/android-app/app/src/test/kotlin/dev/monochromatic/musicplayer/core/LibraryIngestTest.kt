@@ -203,7 +203,7 @@ class LibraryIngestTest {
                 val sequence = rig.service.query(query)
                 var answer = rig.answers.nextAnswer()
                 while (answer.sequence != sequence || !answer.complete) answer = rig.answers.nextAnswer()
-                val expected = referenceSearchLibrary(query, oracleTracks, true)
+                val expected = searchLibrary(query, oracleTracks, true)
                 val got = answer.state
                 assertEquals(query, expected::class, got::class)
                 if (expected is SearchState.Results && got is SearchState.Results) {

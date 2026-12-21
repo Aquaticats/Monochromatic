@@ -1,0 +1,823 @@
+//! What:
+//! Checks `async-prompt start` and the worker it leaves behind on Linux:
+//! results arriving while slower segments still run,
+//! a failing Git status giving no result,
+//! the account reaching the results folder only masked,
+//! the worker group ending when the shell closes its pipe or exits with Git's children included,
+//! and the worker ending by itself when every segment has a result.
+//! Why:
+//! These are the worker's promises in the accepted design,
+//! and only real processes, a real bash session and real Git children show them.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // tests/running_a_prompt_worker.test.ts
+//! ```
+
+mod worker_fixtures;
+
+/// Import the sorted results map.
+/// What:
+/// `BTreeMap` owns its keys and keeps them sorted;
+/// its siblings `HashMap` has no order and `Vec<(K, V)>` allows repeated keys.
+/// Why:
+/// `read_results` returns each segment's result mapped by segment name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const results = new Map<string, string>();
+/// ```
+use std::collections::BTreeMap;
+
+/// Import the file functions.
+/// What:
+/// `fs` makes folders and sets a hook script's mode.
+/// Why:
+/// The Git fsmonitor hook needs an executable script inside the repository's `.git/hooks` folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { chmodSync, createDirSync } from 'node:fs';
+/// ```
+use std::fs;
+
+/// Import the Unix permission constructor.
+/// What:
+/// `PermissionsExt` adds `from_mode` to file permissions.
+/// Why:
+/// The fsmonitor hook script must carry execute bits for Git to run it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node's chmodSync sets the same permission bits.
+/// ```
+use std::os::unix::fs::PermissionsExt;
+
+/// Import the borrowed and owned path types.
+/// What:
+/// `Path` is a borrowed file path;
+/// its sibling `PathBuf` owns its text and can grow.
+/// Why:
+/// Tests keep marker paths and hand borrowed folders and files to helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// // A path is a plain string in TS.
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// Import the time spans.
+/// What:
+/// `Duration` is a span of time, used here for bounded waits.
+/// Why:
+/// Every wait for processes or results has a deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: setTimeout takes milliseconds in TS.
+/// ```
+use std::time::Duration;
+
+/// Import the results reader.
+/// What:
+/// `read_results` reads every result present in a prompt's results folder into a map by segment name.
+/// Why:
+/// Tests inspect which segments have written results and what text each holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readResults } from '../src/keeping_results_for_a_prompt/reading_writing_and_removing_results.ts';
+/// ```
+use async_prompt::keeping_results_for_a_prompt::reading_writing_and_removing_results::read_results;
+
+/// Import the state reader.
+/// What:
+/// `read_kept_state` reads one folder's last shown values and row counts.
+/// Why:
+/// A natural-end test checks the last value stored in the state file after the worker removed its results folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readKeptState } from '../src/keeping_what_a_folder_needed/reading_and_writing_a_folders_state.ts';
+/// ```
+use async_prompt::keeping_what_a_folder_needed::reading_and_writing_a_folders_state::read_kept_state;
+
+/// Import the fixture types and process helpers.
+/// What:
+/// `WorkerScratch` makes disposable folders and a real bash session;
+/// `wait_for`, `wait_for_marker`, `processes_in_group` and `group_has_process_named` observe processes.
+/// Why:
+/// Every test uses disposable folders, stand-in commands and bounded waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WorkerScratch, waitFor, waitForMarker, processesInGroup, groupHasProcessNamed } from './worker_fixtures/mod.ts';
+/// ```
+use crate::worker_fixtures::{
+    EXECUTABLE_MODE,
+    WorkerScratch,
+    group_has_process_named,
+    processes_in_group,
+    wait_for,
+    wait_for_marker,
+};
+
+/// What:
+/// Parses a marker line holding a process number and its process group.
+/// `(i32, i32)` is a pair of Linux process and group numbers;
+/// its siblings `(u32, u32)` and a named struct would need conversions or extra fields.
+/// Why:
+/// Stand-in commands write their own process number and group so the test can check the whole group ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseProcessAndGroup(markerText: string): [number, number]
+/// ```
+fn parse_process_and_group(marker_text: &str) -> (i32, i32) {
+    // `.split_whitespace()` yields the marker's fields; `.next()` takes the first token.
+    let mut fields = marker_text.split_whitespace();
+    // `expect` takes the first token out or ends the test with a message.
+    let pid: i32 = fields
+        .next()
+        .expect("marker holds a process number")
+        .parse()
+        .expect("process number is an integer");
+    // `expect` takes the second token out or ends the test with a message.
+    let group: i32 = fields
+        .next()
+        .expect("marker holds a process group")
+        .parse()
+        .expect("process group is an integer");
+    // `(pid, group)` is the pair returned to the test.
+    return (pid, group);
+}
+
+/// The marker path variable the slow stand-in reads.
+const SLOW_MARKER_VARIABLE: &str = "ASYNC_PROMPT_TEST_SLOW_MARKER";
+
+/// The marker path variable the Git hook reads.
+const HOOK_MARKER_VARIABLE: &str = "ASYNC_PROMPT_TEST_HOOK_MARKER";
+
+/// The marker path variable the fast stand-in reads.
+const FAST_MARKER_VARIABLE: &str = "ASYNC_PROMPT_TEST_FAST_MARKER";
+
+/// What:
+/// The slow stand-in command body:
+/// writes its process number and group to the marker and sleeps so the worker keeps it.
+/// Why:
+/// A segment that is still running proves results arrive while others are pending
+/// and its process can be checked for ending with the group.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SLOW_STAND_IN = `
+/// printf '%s %s\\n' "$$" "$(cut -d' ' -f5 "/proc/$$/stat")" > "$ASYNC_PROMPT_TEST_SLOW_MARKER"
+/// exec sleep 30
+/// `;
+/// ```
+const SLOW_STAND_IN: &str = "printf '%s %s\\n' \"$$\" \"$(cut -d' ' -f5 \"/proc/$$/stat\")\" > \"$ASYNC_PROMPT_TEST_SLOW_MARKER\"\nexec sleep 30";
+
+/// What:
+/// Configuration for a fast rewritten segment and a slow still-running segment.
+/// Why:
+/// One test checks the fast result arrives rewritten while the slow command is still alive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FAST_AND_SLOW_CONFIGURATION = JSON.stringify({
+///   lines: [{ start: ['fast', 'slow'], end: [] }],
+///   segments: {
+///     fast: {
+///       'when-folder-has': ['fast-marker'],
+///       run: ['fast-tool'],
+///       rewrite: { replace: 'fast (\\d+)', with: 'F$1' },
+///     },
+///     slow: { 'when-folder-has': ['slow-marker'], run: ['slow-tool'] },
+///   },
+/// });
+/// ```
+const FAST_AND_SLOW_CONFIGURATION: &str = r#"{
+  "lines": [{"start": ["fast", "slow"], "end": []}],
+  "segments": {
+    "fast": {
+      "when-folder-has": ["fast-marker"],
+      "run": ["fast-tool"],
+      "rewrite": {"replace": "fast (\\d+)", "with": "F$1"}
+    },
+    "slow": {
+      "when-folder-has": ["slow-marker"],
+      "run": ["slow-tool"]
+    }
+  }
+}"#;
+
+/// What:
+/// Configuration for the slow stand-in tested while Git status fails or the shell exits.
+/// Why:
+/// A running slow command keeps the worker alive while a failing Git status writes no result
+/// and later proves the group ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SLOW_ONLY_CONFIGURATION = JSON.stringify({
+///   lines: [{ start: ['slow'], end: [] }],
+///   segments: { slow: { 'when-folder-has': ['slow-marker'], run: ['slow-tool'] } },
+/// });
+/// ```
+const SLOW_ONLY_CONFIGURATION: &str = r#"{
+  "lines": [{"start": ["slow"], "end": []}],
+  "segments": {
+    "slow": {
+      "when-folder-has": ["slow-marker"],
+      "run": ["slow-tool"]
+    }
+  }
+}"#;
+
+/// What:
+/// Configuration for one fast stand-in whose result lets the worker end by itself.
+/// Why:
+/// With every segment finished and the pipe still open, the worker must exit and remove its folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FAST_ONLY_CONFIGURATION = JSON.stringify({
+///   lines: [{ start: ['fast'], end: [] }],
+///   segments: { fast: { 'when-folder-has': ['fast-marker'], run: ['fast-tool'] } },
+/// });
+/// ```
+const FAST_ONLY_CONFIGURATION: &str = r#"{
+  "lines": [{"start": ["fast"], "end": []}],
+  "segments": {
+    "fast": {
+      "when-folder-has": ["fast-marker"],
+      "run": ["fast-tool"]
+    }
+  }
+}"#;
+
+/// A fast result arrives while a slower segment is still running.
+#[test]
+fn results_arrive_while_a_slower_segment_is_still_running() {
+    // `WorkerScratch::new` makes the disposable folders and environment.
+    let mut scratch = WorkerScratch::new("results-arrive");
+    // `scratch.dir` makes the working folder the prompt shows.
+    let folder: PathBuf = scratch.dir("project");
+    // `write_file` puts the two switch marker files in the working folder.
+    scratch.write_file(&folder.join("fast-marker"), "");
+    scratch.write_file(&folder.join("slow-marker"), "");
+    // `scratch.path().join` names the slow marker inside the fixture.
+    let slow_marker: PathBuf = scratch.path().join("slow-started");
+    // `to_str().expect(...)` lends the path as text for an environment value.
+    let slow_marker_text: &str = slow_marker.to_str().expect("slow marker path is UTF-8");
+    scratch.set_variable(SLOW_MARKER_VARIABLE, slow_marker_text);
+    // `write_stand_in` writes the two shell stand-in commands first on `PATH`.
+    scratch.write_stand_in("fast-tool", "printf 'fast 1\\n'");
+    scratch.write_stand_in("slow-tool", SLOW_STAND_IN);
+    // `write_configuration` writes the fixture's `.jsonc` settings.
+    scratch.write_configuration(FAST_AND_SLOW_CONFIGURATION);
+    // `start_in_bash` starts real bash, which starts the worker while holding the pipe.
+    let mut shell = scratch.start_in_bash(&folder, "hold", Some(&slow_marker));
+    // `.to_path_buf()` copies the printed results folder path into an owned path.
+    let results_folder: PathBuf = shell.results_folder().to_path_buf();
+    // `wait_for` waits for the fast segment's rewritten result to appear.
+    wait_for(
+        "fast result in the results folder",
+        Duration::from_secs(10),
+        || {
+            let results: BTreeMap<String, String> = read_results(&results_folder);
+            return results.get("fast").map(String::as_str) == Some("F1");
+        },
+    );
+    // `read_results` reads the results present while the slow segment still runs.
+    let results: BTreeMap<String, String> = read_results(&results_folder);
+    assert_eq!(
+        results.get("fast").map(String::as_str),
+        Some("F1"),
+        "the fast segment's rewrite applies to its result"
+    );
+    assert!(
+        !results.contains_key("slow"),
+        "the slow segment has no result while its command still runs"
+    );
+    // `wait_for_marker` reads the slow stand-in's process number and group.
+    let marker_text: String = wait_for_marker(&slow_marker);
+    let (slow_pid, group): (i32, i32) = parse_process_and_group(&marker_text);
+    // `Path::exists` checks the slow process is alive while the fast result is already written.
+    assert!(
+        Path::new(&format!("/proc/{slow_pid}")).exists(),
+        "the slow process is still running when the fast result is present"
+    );
+    assert!(
+        !processes_in_group(group).is_empty(),
+        "the worker's group still holds the slow process"
+    );
+    // `close_input` closes the test's end of bash's input pipe, so bash closes the liveness pipe.
+    shell.close_input();
+    // `wait_for` waits for the worker's whole group to disappear.
+    wait_for(
+        "worker group ended after pipe close",
+        Duration::from_secs(10),
+        || {
+            return processes_in_group(group).is_empty();
+        },
+    );
+    // `wait` reaps bash and returns its status.
+    let status = shell.wait();
+    assert!(status.success(), "bash fixture ended cleanly: {status}");
+}
+
+/// A clean repository with one untracked file gives a Git status result.
+#[test]
+fn a_git_status_result_arrives_from_a_repository() {
+    // `WorkerScratch::new` makes disposable folders and environment.
+    let mut scratch = WorkerScratch::new("git-status-result");
+    // `scratch.repository` makes a throwaway repository with one commit using plain `git`.
+    let repository: PathBuf = scratch.repository("repo");
+    // `write_file` adds one untracked file so the status has a count to report.
+    scratch.write_file(&repository.join("untracked.txt"), "new\n");
+    // `scratch.path().join` names the slow segment's start marker.
+    let slow_marker: PathBuf = scratch.path().join("slow-started");
+    // `scratch.set_variable` gives the slow stand-in its marker path and switches the slow segment on by environment.
+    scratch.set_variable(
+        SLOW_MARKER_VARIABLE,
+        slow_marker.to_str().expect("slow marker path is UTF-8"),
+    );
+    scratch.set_variable("ASYNC_PROMPT_TEST_SLOW", "1");
+    // `write_stand_in` writes the slow stand-in command.
+    scratch.write_stand_in("slow-tool", SLOW_STAND_IN);
+    // `write_configuration` configures the slow segment by environment switch while the shipped default lines ask for git-status.
+    scratch.write_configuration(
+        r#"{
+  "lines": [{"start": ["slow"], "end": []}],
+  "segments": {
+    "slow": {
+      "when-env": ["ASYNC_PROMPT_TEST_SLOW"],
+      "run": ["slow-tool"]
+    }
+  }
+}"#,
+    );
+    // `start_in_bash` starts bash holding the liveness pipe until the test closes its input.
+    let mut shell = scratch.start_in_bash(&repository, "hold", Some(&slow_marker));
+    // `shell.results_folder().to_path_buf()` copies the results folder path.
+    let results_folder: PathBuf = shell.results_folder().to_path_buf();
+    // `wait_for_marker` reads the slow process's group for cleanup.
+    let marker_text: String = wait_for_marker(&slow_marker);
+    let (_slow_pid, group): (i32, i32) = parse_process_and_group(&marker_text);
+    // `wait_for` waits for the git-status segment's result to reach the folder.
+    wait_for(
+        "git-status result in the results folder",
+        Duration::from_secs(10),
+        || {
+            let results: BTreeMap<String, String> = read_results(&results_folder);
+            return results.contains_key("git-status");
+        },
+    );
+    // `read_results` reads the git-status result text.
+    let results: BTreeMap<String, String> = read_results(&results_folder);
+    let status_text: &str = results
+        .get("git-status")
+        .expect("the git-status result is present")
+        .as_str();
+    assert_eq!(status_text, "main untracked 1");
+    // `close_input` and `wait` clean up the fixture and worker group.
+    shell.close_input();
+    wait_for(
+        "worker group ended after pipe close",
+        Duration::from_secs(10),
+        || {
+            return processes_in_group(group).is_empty();
+        },
+    );
+    let status = shell.wait();
+    assert!(status.success(), "bash fixture ended cleanly: {status}");
+}
+
+/// A failing Git status gives no result in the results folder.
+#[test]
+fn a_failing_git_status_gives_no_result() {
+    // `WorkerScratch::new` makes disposable folders and environment.
+    let mut scratch = WorkerScratch::new("failing-git-status");
+    // `scratch.dir` makes a plain folder that is in no repository.
+    let folder: PathBuf = scratch.dir("plain");
+    // `write_file` writes the slow segment's switch marker.
+    scratch.write_file(&folder.join("slow-marker"), "");
+    // `scratch.path().join` names the slow marker file.
+    let slow_marker: PathBuf = scratch.path().join("slow-started");
+    // `scratch.set_variable` tells the slow stand-in where to write its process and group.
+    scratch.set_variable(
+        SLOW_MARKER_VARIABLE,
+        slow_marker.to_str().expect("slow marker path is UTF-8"),
+    );
+    // `write_stand_in` makes the slow stand-in command.
+    scratch.write_stand_in("slow-tool", SLOW_STAND_IN);
+    // `write_configuration` configures the slow segment while the shipped default keeps git-status.
+    scratch.write_configuration(SLOW_ONLY_CONFIGURATION);
+    // `start_in_bash` starts bash holding the liveness pipe until the test closes its input.
+    let mut shell = scratch.start_in_bash(&folder, "hold", Some(&slow_marker));
+    // `shell.results_folder().to_path_buf()` copies the results folder path start printed.
+    let results_folder: PathBuf = shell.results_folder().to_path_buf();
+    // `wait_for_marker` reads the slow process's number and group.
+    let marker_text: String = wait_for_marker(&slow_marker);
+    let (_slow_pid, group): (i32, i32) = parse_process_and_group(&marker_text);
+    // `wait_for` waits until the Git child has left the worker's group, so its exit status is known.
+    wait_for(
+        "git child left the worker group",
+        Duration::from_secs(10),
+        || {
+            return !group_has_process_named(group, "git");
+        },
+    );
+    // `read_results` reads the results present after Git exited with a failure.
+    let results: BTreeMap<String, String> = read_results(&results_folder);
+    assert!(
+        !results.contains_key("git-status"),
+        "a failing git status gives no result: {results:?}"
+    );
+    // `close_input` and `wait` end the fixture cleanly.
+    shell.close_input();
+    wait_for(
+        "worker group ended after pipe close",
+        Duration::from_secs(10),
+        || {
+            return processes_in_group(group).is_empty();
+        },
+    );
+    let status = shell.wait();
+    assert!(status.success(), "bash fixture ended cleanly: {status}");
+}
+
+/// The Google Cloud account reaches the results folder only in its masked form.
+#[test]
+fn the_account_reaches_the_results_folder_only_masked() {
+    // `WorkerScratch::new` makes disposable folders and environment.
+    let mut scratch = WorkerScratch::new("account-masked");
+    // `scratch.dir` makes the working folder.
+    let folder: PathBuf = scratch.dir("project");
+    // `write_file` writes the slow segment's switch marker.
+    scratch.write_file(&folder.join("slow-marker"), "");
+    // `scratch.path().join` names the slow marker.
+    let slow_marker: PathBuf = scratch.path().join("slow-started");
+    // `scratch.set_variable` points the slow stand-in at that marker.
+    scratch.set_variable(
+        SLOW_MARKER_VARIABLE,
+        slow_marker.to_str().expect("slow marker path is UTF-8"),
+    );
+    // `write_stand_in` writes the slow stand-in command.
+    scratch.write_stand_in("slow-tool", SLOW_STAND_IN);
+    // `write_configuration` configures the slow segment; the shipped default keeps the account mask.
+    scratch.write_configuration(SLOW_ONLY_CONFIGURATION);
+    // `write_gcloud_configuration` writes the active configuration with an account and a region.
+    let account: &str = "person@example.com";
+    let region: &str = "example-region";
+    scratch.write_gcloud_configuration(account, region);
+    // `start_in_bash` starts bash holding the liveness pipe.
+    let mut shell = scratch.start_in_bash(&folder, "hold", Some(&slow_marker));
+    // `shell.results_folder().to_path_buf()` copies the printed results folder path.
+    let results_folder: PathBuf = shell.results_folder().to_path_buf();
+    // `wait_for_marker` reads the slow process's group for cleanup.
+    let marker_text: String = wait_for_marker(&slow_marker);
+    let (_slow_pid, group): (i32, i32) = parse_process_and_group(&marker_text);
+    // `wait_for` waits for the gcloud segment's result to reach the folder.
+    wait_for(
+        "gcloud result in the results folder",
+        Duration::from_secs(10),
+        || {
+            let results: BTreeMap<String, String> = read_results(&results_folder);
+            return results.contains_key("gcloud");
+        },
+    );
+    // `read_results` reads the gcloud result text.
+    let results: BTreeMap<String, String> = read_results(&results_folder);
+    let gcloud_text: &str = results
+        .get("gcloud")
+        .expect("the gcloud result is present")
+        .as_str();
+    // What:
+    // The expected mask keeps the account's first and last characters and stars the middle,
+    // matching the shipped default rewrite used by the configuration tests.
+    // Why:
+    // The test asserts the exact masked text and not only the absence of the raw address.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const chars = [...account];
+    // const masked = chars[0] + '*'.repeat(chars.length - 2) + chars[chars.length - 1];
+    // ```
+    let characters: Vec<char> = account.chars().collect();
+    let masked_account: String = format!(
+        "{}{}{}",
+        characters[0],
+        "*".repeat(characters.len() - 2),
+        characters[characters.len() - 1]
+    );
+    let expected: String = format!("{masked_account} {region}");
+    assert_eq!(gcloud_text, expected);
+    assert!(
+        !gcloud_text.contains(account),
+        "the raw account never reaches the results folder"
+    );
+    // `close_input` and `wait` clean up the fixture and the worker group.
+    shell.close_input();
+    wait_for(
+        "worker group ended after pipe close",
+        Duration::from_secs(10),
+        || {
+            return processes_in_group(group).is_empty();
+        },
+    );
+    let status = shell.wait();
+    assert!(status.success(), "bash fixture ended cleanly: {status}");
+}
+
+/// A broken account mask still reaches the folder as stars of the account's length.
+#[test]
+fn a_broken_account_mask_reaches_the_folder_as_stars() {
+    // `WorkerScratch::new` makes disposable folders and environment.
+    let mut scratch = WorkerScratch::new("account-stars");
+    // `scratch.dir` makes the working folder.
+    let folder: PathBuf = scratch.dir("project");
+    // `write_file` writes the slow segment's switch marker.
+    scratch.write_file(&folder.join("slow-marker"), "");
+    // `scratch.path().join` names the slow marker.
+    let slow_marker: PathBuf = scratch.path().join("slow-started");
+    // `scratch.set_variable` points the slow stand-in at that marker.
+    scratch.set_variable(
+        SLOW_MARKER_VARIABLE,
+        slow_marker.to_str().expect("slow marker path is UTF-8"),
+    );
+    // `write_stand_in` writes the slow stand-in command.
+    scratch.write_stand_in("slow-tool", SLOW_STAND_IN);
+    // `write_configuration` sets a broken account rewrite while keeping the slow segment.
+    scratch.write_configuration(
+        r#"{
+  "lines": [{"start": ["slow"], "end": []}],
+  "segments": {
+    "slow": {
+      "when-folder-has": ["slow-marker"],
+      "run": ["slow-tool"]
+    },
+    "gcloud": {
+      "rewrite": {"value": "account", "replace": "(", "with": "*"}
+    }
+  }
+}"#,
+    );
+    // `write_gcloud_configuration` writes the account and region files.
+    let account: &str = "person@example.com";
+    let region: &str = "example-region";
+    scratch.write_gcloud_configuration(account, region);
+    // `start_in_bash` starts bash holding the liveness pipe.
+    let mut shell = scratch.start_in_bash(&folder, "hold", Some(&slow_marker));
+    // `shell.results_folder().to_path_buf()` copies the results folder path.
+    let results_folder: PathBuf = shell.results_folder().to_path_buf();
+    // `wait_for_marker` reads the slow process's group for cleanup.
+    let marker_text: String = wait_for_marker(&slow_marker);
+    let (_slow_pid, group): (i32, i32) = parse_process_and_group(&marker_text);
+    // `wait_for` waits for the gcloud result to reach the folder.
+    wait_for(
+        "gcloud result in the results folder",
+        Duration::from_secs(10),
+        || {
+            let results: BTreeMap<String, String> = read_results(&results_folder);
+            return results.contains_key("gcloud");
+        },
+    );
+    // `read_results` reads the gcloud result text.
+    let results: BTreeMap<String, String> = read_results(&results_folder);
+    let gcloud_text: &str = results
+        .get("gcloud")
+        .expect("the gcloud result is present")
+        .as_str();
+    // `account.chars().count()` counts whole characters, the length the owner chose for the stars.
+    let expected_account: String = "*".repeat(account.chars().count());
+    let expected: String = format!("{expected_account} {region}");
+    assert_eq!(gcloud_text, expected);
+    assert!(
+        !gcloud_text.contains(account),
+        "a broken mask still hides the raw account"
+    );
+    // `close_input` and `wait` clean up the fixture and worker group.
+    shell.close_input();
+    wait_for(
+        "worker group ended after pipe close",
+        Duration::from_secs(10),
+        || {
+            return processes_in_group(group).is_empty();
+        },
+    );
+    let status = shell.wait();
+    assert!(status.success(), "bash fixture ended cleanly: {status}");
+}
+
+/// Closing the shell's end of the liveness pipe ends the worker group, Git's own children included.
+#[test]
+fn closing_the_pipe_ends_the_group_with_gits_children() {
+    // `WorkerScratch::new` makes disposable folders and environment.
+    let mut scratch = WorkerScratch::new("pipe-close-git-children");
+    // `scratch.repository` makes a throwaway repository with one commit using plain `git`.
+    let repository: PathBuf = scratch.repository("repo");
+    // `repository.join(".git").join("hooks")` names the folder Git runs hooks from.
+    let hooks_folder: PathBuf = repository.join(".git").join("hooks");
+    fs::create_dir_all(&hooks_folder).expect("make repository hooks folder");
+    // `hooks_folder.join("fsmonitor-worker-fixture")` names this fixture's fsmonitor hook.
+    let hook_path: PathBuf = hooks_folder.join("fsmonitor-worker-fixture");
+    // What:
+    // The hook starts a sleep child, writes both process numbers and its process group in one write,
+    // and waits so Git keeps running while the child lives.
+    // Why:
+    // Git's own child and grandchild must both end with the worker's group when the pipe closes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hook = `#!/bin/sh
+    // sleep 30 &
+    // child=$!
+    // printf '%s %s %s\n' "$$" "$child" "$(cut -d' ' -f5 "/proc/$$/stat")" > "$ASYNC_PROMPT_TEST_HOOK_MARKER"
+    // wait`;
+    // ```
+    let hook_script: &str = "#!/bin/sh\nset -C\nsleep 30 &\nchild=$!\nprintf '%s %s %s\\n' \"$$\" \"$child\" \"$(cut -d' ' -f5 \"/proc/$$/stat\")\" > \"$ASYNC_PROMPT_TEST_HOOK_MARKER\" || true\nwait\n";
+    // `scratch.write_file` writes the hook script inside the repository.
+    scratch.write_file(&hook_path, hook_script);
+    // `fs::set_permissions` gives the hook script execute bits.
+    fs::set_permissions(&hook_path, fs::Permissions::from_mode(EXECUTABLE_MODE))
+        .expect("make fsmonitor hook executable");
+    // `hook_path.to_str().expect(...)` lends the absolute hook path to Git's config command.
+    let hook_text: &str = hook_path.to_str().expect("hook path is UTF-8");
+    // `scratch.git` sets the repository's fsmonitor hook to this script.
+    scratch.git(&repository, &["config", "core.fsmonitor", hook_text]);
+    // `scratch.path().join` names the marker the hook writes.
+    let hook_marker: PathBuf = scratch.path().join("hook-started");
+    // `scratch.set_variable` gives the hook its marker path through the worker's environment.
+    scratch.set_variable(
+        HOOK_MARKER_VARIABLE,
+        hook_marker.to_str().expect("hook marker path is UTF-8"),
+    );
+    // `start_in_bash` with `close` closes the shell's pipe explicitly after the hook marker appears,
+    // then keeps the shell alive until the test closes its input.
+    let mut shell = scratch.start_in_bash(&repository, "close", Some(&hook_marker));
+    // `wait_for_marker` reads the hook's process, child process and process group.
+    let marker_text: String = wait_for_marker(&hook_marker);
+    let fields: Vec<&str> = marker_text.split_whitespace().collect();
+    assert_eq!(
+        fields.len(),
+        3,
+        "hook marker holds hook, child and group: {marker_text}"
+    );
+    // `parse()` reads the three process numbers from the marker text.
+    let hook_pid: i32 = fields[0].parse().expect("hook process number");
+    let child_pid: i32 = fields[1].parse().expect("hook child process number");
+    let group: i32 = fields[2].parse().expect("hook process group");
+    // `wait_for` waits until no process of the worker's group remains after the pipe closed.
+    wait_for(
+        "worker group with Git children ended",
+        Duration::from_secs(10),
+        || {
+            return processes_in_group(group).is_empty();
+        },
+    );
+    // `shell_is_running` proves the pipe closed while the shell itself was still alive.
+    assert!(
+        shell.shell_is_running(),
+        "the shell stays alive after closing its pipe"
+    );
+    assert!(
+        !Path::new(&format!("/proc/{hook_pid}")).exists(),
+        "the git hook child ended with the group"
+    );
+    assert!(
+        !Path::new(&format!("/proc/{child_pid}")).exists(),
+        "the hook's sleep child ended with the group"
+    );
+    // `close_input` lets the shell finish after the group check, and `wait` reaps it.
+    shell.close_input();
+    let status = shell.wait();
+    assert!(status.success(), "bash fixture ended cleanly: {status}");
+}
+
+/// The shell exiting ends the pipe and the worker group by itself.
+#[test]
+fn the_shell_exit_ends_the_worker_group() {
+    // `WorkerScratch::new` makes disposable folders and environment.
+    let mut scratch = WorkerScratch::new("shell-exit");
+    // `scratch.dir` makes the working folder.
+    let folder: PathBuf = scratch.dir("project");
+    // `write_file` writes the slow segment's switch marker.
+    scratch.write_file(&folder.join("slow-marker"), "");
+    // `scratch.path().join` names the slow stand-in's marker.
+    let slow_marker: PathBuf = scratch.path().join("slow-started");
+    // `scratch.set_variable` points the slow stand-in at that marker.
+    scratch.set_variable(
+        SLOW_MARKER_VARIABLE,
+        slow_marker.to_str().expect("slow marker path is UTF-8"),
+    );
+    // `write_stand_in` writes the slow stand-in command.
+    scratch.write_stand_in("slow-tool", SLOW_STAND_IN);
+    // `write_configuration` configures the slow segment.
+    scratch.write_configuration(SLOW_ONLY_CONFIGURATION);
+    // `start_in_bash` with `exit` waits for the slow marker and then exits,
+    // closing every descriptor the shell held including the liveness pipe.
+    let mut shell = scratch.start_in_bash(&folder, "exit", Some(&slow_marker));
+    // `wait_for_marker` reads the slow process's process number and group.
+    let marker_text: String = wait_for_marker(&slow_marker);
+    let (slow_pid, group): (i32, i32) = parse_process_and_group(&marker_text);
+    // `wait` waits for the shell itself to exit.
+    let status = shell.wait();
+    assert!(status.success(), "bash fixture ended cleanly: {status}");
+    // `wait_for` waits until every process of the worker's group is gone.
+    wait_for(
+        "worker group ended after shell exit",
+        Duration::from_secs(10),
+        || {
+            return processes_in_group(group).is_empty();
+        },
+    );
+    assert!(
+        !Path::new(&format!("/proc/{slow_pid}")).exists(),
+        "the slow segment process ended with the group"
+    );
+}
+
+/// The worker ends by itself when every segment has a result, removing its folder and keeping the last value.
+#[test]
+fn the_worker_ends_by_itself_when_every_segment_has_a_result() {
+    // `WorkerScratch::new` makes disposable folders and environment.
+    let mut scratch = WorkerScratch::new("natural-end");
+    // `scratch.dir` makes the working folder.
+    let folder: PathBuf = scratch.dir("project");
+    // `write_file` writes the fast segment's switch marker.
+    scratch.write_file(&folder.join("fast-marker"), "");
+    // `scratch.path().join` names the fast stand-in's marker.
+    let fast_marker: PathBuf = scratch.path().join("fast-started");
+    // `scratch.set_variable` points the fast stand-in at that marker.
+    scratch.set_variable(
+        FAST_MARKER_VARIABLE,
+        fast_marker.to_str().expect("fast marker path is UTF-8"),
+    );
+    // What:
+    // The fast stand-in writes its process number and group, then prints the segment's version text.
+    // Why:
+    // After the worker ends by itself, the persisted marker shows its group is gone
+    // and its result had reached the state file before the results folder was removed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fastStandIn = `printf '%s %s\n' "$$" "$(cut -d' ' -f5 "/proc/$$/stat")" > "$ASYNC_PROMPT_TEST_FAST_MARKER"
+    // printf 'fast\n'`;
+    // ```
+    let fast_stand_in: &str = "printf '%s %s\\n' \"$$\" \"$(cut -d' ' -f5 \"/proc/$$/stat\")\" > \"$ASYNC_PROMPT_TEST_FAST_MARKER\"\nprintf 'fast\\n'";
+    // `write_stand_in` writes the fast stand-in command.
+    scratch.write_stand_in("fast-tool", fast_stand_in);
+    // `write_configuration` configures the fast segment.
+    scratch.write_configuration(FAST_ONLY_CONFIGURATION);
+    // `start_in_bash` in `hold` mode keeps the shell's liveness pipe open until the test closes its input.
+    let mut shell = scratch.start_in_bash(&folder, "hold", Some(&fast_marker));
+    // `shell.results_folder().to_path_buf()` copies the results folder path start printed.
+    let results_folder: PathBuf = shell.results_folder().to_path_buf();
+    // `wait_for_marker` reads the fast stand-in's process and group.
+    let marker_text: String = wait_for_marker(&fast_marker);
+    let (_fast_pid, group): (i32, i32) = parse_process_and_group(&marker_text);
+    // `wait_for` waits for the worker to remove its results folder while the shell still holds the pipe.
+    wait_for(
+        "worker removed its results folder by itself",
+        Duration::from_secs(10),
+        || {
+            return !results_folder.exists();
+        },
+    );
+    // `shell_is_running` proves the pipe is still open and the worker ended by itself.
+    assert!(
+        shell.shell_is_running(),
+        "the shell holds the pipe open while the worker ends by itself"
+    );
+    // `processes_in_group` checks no process of the worker's group remains.
+    assert!(
+        processes_in_group(group).is_empty(),
+        "the worker group is gone after the natural end"
+    );
+    // What:
+    // `read_kept_state(&folder, &scratch.state_directory())` reads the state file written by the worker's last result.
+    // Why:
+    // The results folder was removed at the worker's end, so the state file proves the result text was stored.
+    // `&folder` and `&scratch.state_directory()` borrow the working folder and the fixture's state folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kept = readKeptState(folder, scratch.stateDirectory());
+    // ```
+    let state_directory: PathBuf = scratch.state_directory();
+    let kept = read_kept_state(&folder, &state_directory);
+    assert_eq!(
+        kept.last_values.get("fast").map(String::as_str),
+        Some("fast")
+    );
+    // `close_input` lets the waiting shell finish, and `wait` reaps it.
+    shell.close_input();
+    let status = shell.wait();
+    assert!(status.success(), "bash fixture ended cleanly: {status}");
+}

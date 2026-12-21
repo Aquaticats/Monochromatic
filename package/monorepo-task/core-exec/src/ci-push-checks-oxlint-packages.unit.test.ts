@@ -920,7 +920,7 @@ await describe({
           },
         },),
         it({
-          name: 'names a package whose needed build cannot run on a mise-free runner as not looked at, with no lint finding, and fails the check',
+          name: 'names a package whose needed build cannot run on a CI runner as not looked at, with no lint finding, and fails the check',
           fn: async () => {
             const { run: runGit } = recordingGit({
               listing: 'package/a/core/src/x.ts\0',

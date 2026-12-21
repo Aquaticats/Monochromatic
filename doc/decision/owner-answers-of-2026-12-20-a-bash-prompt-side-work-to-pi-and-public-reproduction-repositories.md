@@ -571,3 +571,69 @@ so the watcher leaves it alone until its own deadline;
 every other hook that decides nothing keeps the old rule.
 Letting every hook claim its deadline is the broader reading,
 not built.
+
+## Who runs the broad search for the Windows job object
+
+The vet `doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md` found seven finalists from memory and repository precedent,
+and its crates.io search stopped at the first page.
+Asked who runs the broad search the `choosing-technology` skill checks in about,
+the owner chose "A Pi run (Recommended)" on 2026-12-21.
+The option's text:
+"This session starts one Pi writer run that runs the queries above to the end of each result list and adds what it finds to the vet report.
+Pros:
+cheap,
+starts now,
+same record format.
+Cons:
+a cheap model may miss a candidate a human would spot."
+The run is `pi-discover-ways-to-make-the-windows-job-object-1`.
+
+## How the segments look, and how an old value is marked
+
+Asked on 2026-12-21 how the segments should look,
+with "Your Starship look (Recommended)",
+"Colour,
+no symbols" and "Plain text" offered,
+the owner wrote:
+"<https://starship.rs/presets/no-nerd-font> ,
+because it's the future default of starship."
+At Starship 1.28.0 and on its default branch on 2026-12-21 the preset's file,
+`docs/public/presets/toml/no-nerd-font.toml`,
+is the same 328 bytes:
+it changes the symbols of `azure`,
+`battery`,
+`erlang`,
+`nodejs` and `pulumi`,
+and every other module keeps Starship 1.28.0's default style,
+symbol and format.
+
+Asked how a slow segment's last value looks while its fresh value is still coming,
+the owner chose "Dimmed (Recommended)".
+The option's text:
+"The old value in its own colour,
+made faint (the terminal's dim attribute).
+Pros:
+same width,
+so nothing moves when the fresh value replaces it.
+Cons:
+on a terminal that ignores dim it looks like a fresh value."
+
+## The worker holds its own job object on Windows
+
+Asked on 2026-12-21 whether async-prompt's worker on Windows may run under a small launcher process that owns the job object,
+or must hold its own job,
+the owner chose "Worker holds its job (Recommended)".
+The option's text:
+"The worker creates the job and assigns itself before starting children;
+candidates that can only contain children they start exit.
+Pros:
+same shape as Linux,
+no extra process per prompt,
+three validated libraries already pass.
+Cons:
+rules out libraries with supervisor features (restart,
+async runtime) the design does not use."
+The session reads the text's "The worker creates the job" as also ruling out the PowerShell hook making it,
+and the .NET libraries that route would load;
+the owner may say otherwise.
+The vet applying it is `doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md`.

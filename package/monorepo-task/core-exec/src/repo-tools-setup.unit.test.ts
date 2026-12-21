@@ -1154,7 +1154,7 @@ await describe({
         expect(run.status,).toBe(127,);
         expect(run.stderr,).toContain('::error::The program npm could not be started (',);
         expect(run.stderr,).toContain('npm is not on PATH, so no npm-route tool could be installed.');
-        expect(run.stderr,).toContain('Run ./.github/actions/task-cli-setup before this step in the same job');
+        expect(run.stderr,).toContain('Run ./.github/actions/pants-setup before this step in the same job');
         expect(run.githubPath,).toBe('',);
       },
     },),

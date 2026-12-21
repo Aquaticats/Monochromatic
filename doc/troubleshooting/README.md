@@ -56,6 +56,7 @@ Package management and dependency resolution problems:
 - [Pi update allowScripts warnings](pi-update-allow-scripts.md)
 - [Rootless Podman 6.2.1 reports `invalid internal status` when it cannot join or create its pause process](rootless-podman-invalid-internal-status-when-pause-process-status-is-read.md),
   and `podman system migrate` replaces the pause process
+- [Buildah context mounts can keep a ZFS worktree busy](buildah-context-overlay-keeps-a-zfs-worktree-busy.md).
 
 ### [Performance Optimization](performance.md)
 
@@ -287,6 +288,11 @@ mise watch flag forwarding bugs and dev-mode restart suppression:
 - Unnecessary restarts on metadata-only or same-content file writes
 - Server restart generates fresh auth token,
    breaking client reconnection
+
+### [DSH 0.3.0-rc.4 web plugin activation](dsh-0-3-0-rc-4-web-plugins.md)
+
+Check skipped bundles,
+the Advisor session store import and missing `zod` dependencies in the installed host.
 
 ### [dsh fixture-profile plugin verification](dsh-fixture-profile-plugin-verification.md)
 

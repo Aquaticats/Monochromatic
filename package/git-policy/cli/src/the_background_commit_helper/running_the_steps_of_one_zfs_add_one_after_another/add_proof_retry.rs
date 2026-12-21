@@ -419,7 +419,7 @@ pub(crate) fn settle_refused_line(
     reason: &str,
 ) -> String {
     return format!(
-        "the settle of `{slot}` stopped: {reason}. The add left its settle marker and records for the same slot. Ways forward: run the add again at `{slot}`, which continues this settle, or remove the worktree with `git worktree remove -- {slot}` (adding `--force` if Git refuses it)"
+        "the settle of `{slot}` stopped: {reason}. The add left its settle marker and records for the same slot. Ways forward: run the add again at `{slot}`, which continues this settle, or remove the worktree with `git worktree remove --force -- {slot}`"
     );
 }
 
@@ -440,7 +440,7 @@ pub(crate) fn fallback_failed_line(
     reason: &str,
 ) -> String {
     return format!(
-        "the settle of `{slot}` stopped: {reason}. The add left its settle marker and records for the same slot. Ways forward: run the add again at `{slot}`, which continues this settle, or remove the worktree with `git worktree remove -- {slot}` (adding `--force` if Git refuses it)"
+        "the settle of `{slot}` stopped: {reason}. The add left its settle marker and records for the same slot. Ways forward: run the add again at `{slot}`, which continues this settle, or remove the worktree with `git worktree remove --force -- {slot}`"
     );
 }
 

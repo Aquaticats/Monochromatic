@@ -135,14 +135,10 @@ and the web profile then booted with no `skipping profile bundle` line.
 ## Open queue
 
 1.  Make the `engines.dsh` field stop pinning one exact version.
-    Both plugin manifests declare a single version,
+    Advisor, NeuralWatt and Qwen Token Plan Individual each declare a single version,
     so every DSH upgrade makes DSH skip the bundles again,
-    as `doc/troubleshooting/dsh-rc5-profile-startup.md` records.
+    as the [DSH web activation check](../troubleshooting/dsh-0-3-0-rc-4-web-plugins.md) records.
     Whether a range is safe for plugins that call host APIs is the owner's call.
-    Also open:
-    the comments at `pnpm-workspace.yaml` about `@deepseek-ai/dsh-llm-pi-ai` and
-    `@deepseek-ai/dsh-config-editor` still describe their 0.2.1-rc.2 behavior,
-    and were not re-checked against 0.2.2-rc.1.
     Test sessions `trial-real-home-2` and `trial-real-home-3` remain in the real session list,
     along with the backup `~/.dsh/cordis.patch.yml.bak-20261107T214942-0500`,
     until the owner says to remove them.

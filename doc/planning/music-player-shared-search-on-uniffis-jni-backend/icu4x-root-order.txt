@@ -1,0 +1,37 @@
+keygen: pairs=10 before_median=219.717 ms after_median=772.462 ms ratio_min=3.0771 ratio_median=3.5193 ratio_max=3.7323 before_spread=1.1723 (17.23%) after_spread=1.2325 (23.25%) verdict=clears the before-arm spread (after is slower at every end)
+  pairs (before_ms, after_ms, ratio):
+    222.440 ms, 684.471 ms, 3.0771
+    216.549 ms, 749.871 ms, 3.4628
+    242.241 ms, 776.935 ms, 3.2073
+    225.273 ms, 719.059 ms, 3.1919
+    206.632 ms, 670.980 ms, 3.2472
+    214.777 ms, 767.988 ms, 3.5758
+    224.148 ms, 813.192 ms, 3.6279
+    221.575 ms, 826.987 ms, 3.7323
+    217.859 ms, 790.306 ms, 3.6276
+    216.956 ms, 783.713 ms, 3.6123
+sort500: pairs=10 before_median=0.025370 ms/call after_median=0.184398 ms/call ratio_min=6.2287 ratio_median=7.0751 ratio_max=7.7678 before_spread=1.0910 (9.10%) after_spread=1.2380 (23.80%) verdict=clears the before-arm spread (after is slower at every end)
+  pairs (before_ms, after_ms, ratio):
+    0.026652 ms/call, 0.179072 ms/call, 6.7188
+    0.026093 ms/call, 0.162525 ms/call, 6.2287
+    0.025000 ms/call, 0.158450 ms/call, 6.3380
+    0.024549 ms/call, 0.159025 ms/call, 6.4777
+    0.026784 ms/call, 0.167926 ms/call, 6.2697
+    0.025055 ms/call, 0.192874 ms/call, 7.6981
+    0.024881 ms/call, 0.189724 ms/call, 7.6254
+    0.026034 ms/call, 0.193467 ms/call, 7.4314
+    0.025254 ms/call, 0.196166 ms/call, 7.7678
+    0.025487 ms/call, 0.194645 ms/call, 7.6371
+load: pairs=10 before_median=823.176 ms after_median=1220.761 ms ratio_min=1.3444 ratio_median=1.4782 ratio_max=1.5963 before_spread=1.1856 (18.56%) after_spread=1.2022 (20.22%) verdict=clears the before-arm spread (after is slower at every end)
+  pairs (before_ms, after_ms, ratio):
+    778.718 ms, 1228.618 ms, 1.5777
+    842.479 ms, 1132.586 ms, 1.3444
+    812.487 ms, 1114.635 ms, 1.3719
+    760.193 ms, 1212.904 ms, 1.5955
+    817.596 ms, 1156.053 ms, 1.4140
+    798.734 ms, 1183.784 ms, 1.4821
+    839.446 ms, 1340.015 ms, 1.5963
+    901.321 ms, 1267.325 ms, 1.4061
+    846.342 ms, 1247.823 ms, 1.4744
+    828.756 ms, 1272.929 ms, 1.5360
+size: before=33502008 after=33728696 difference=226688 percent=0.6766% spread=0 bytes verdict=clears the zero spread

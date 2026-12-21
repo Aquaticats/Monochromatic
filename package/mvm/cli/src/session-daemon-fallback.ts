@@ -5,7 +5,7 @@
  mvm starts the daemon in a unit of its own whenever it can. Two cases leave it
  no unit: no `systemd-run` on `PATH`, and `systemd-run --user` reporting that it
  cannot reach the user manager, which a caller whose `XDG_RUNTIME_DIR` is not the
- user manager's gets. There mvm falls back to letting `virsh` start the daemon the
+ user manager's gets. For inspection and cleanup mvm lets `virsh` start the daemon the
  way it did before the unit existed, and warns about the cgroup defect that
  leaves, naming `doc/troubleshooting/libvirt-session-daemon-runs-in-the-capped-scope-of-whichever-command-starts-it.md`.
 
@@ -80,6 +80,7 @@ function fallbackWarning(reason: SessionDaemonFallbackReason,): string {
     cause,
     'For the rest of this process, libvirt\'s session daemon starts on demand inside the cgroup of the mvm command that asks for it, where that command\'s memory cap, time limit or cleanup kills the daemon and every guest of every session when that command ends.',
     'The unit\'s three-quarters-of-memory cap and its separation from that cgroup are not in place for those calls.',
+    'You can inspect or clean up machines. Starting a guest still requires a verified listener in the user unit.',
     `Why that cgroup matters: ${TROUBLESHOOTING_DOC}`,
   ].join('\n',);
 }

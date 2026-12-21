@@ -88,7 +88,7 @@ adhoc_tool(
 adhoc_tool(
     name="verify.hook-deadline",
     runnable="//:node",
-    args=["src/runtime/mise.verify-hook-deadline.ts"],
+    args=["src/runtime/verify-hook-deadline.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     runnable_dependencies=["//:claude"],
@@ -102,29 +102,33 @@ adhoc_tool(
 )
 
 # task //package/claude-code-plugin/source:verify:guardrail-hook-deadline
+# The probe must resolve the host binary itself on PATH to run it as probe-host in its disposable home.
 adhoc_tool(
     name="verify.guardrail-hook-deadline",
     runnable="//:node",
-    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "src/runtime/mise.verify-guardrail-hook-deadline.ts"],
-    execution_dependencies=[":sources", "//:gitignore", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_claude-code-plugin_source", "//:external_inputs_package_claude-code-plugin_source"],
+    args=["src/runtime/verify-guardrail-hook-deadline.ts"],
+    execution_dependencies=[":sources", "//:gitignore", "//:workspace_sources_package_claude-code-plugin_source", "//:external_inputs_package_claude-code-plugin_source", "//package/claude-code-plugin/guardrail:bundle"],
     workdir=".",
-    cache_scope="success",
+    environment="workspace",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "XDG_RUNTIME_DIR"],
     timeout=900,
     log_output=True,
 )
 
 # task //package/claude-code-plugin/source:verify:guardrail-watcher
+# The probe must resolve the host binary itself on PATH to run it as probe-host in its disposable home.
 adhoc_tool(
     name="verify.guardrail-watcher",
     runnable="//:node",
-    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "src/runtime/mise.verify-guardrail-watcher.ts"],
-    execution_dependencies=[":sources", "//:gitignore", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_claude-code-plugin_source", "//:external_inputs_package_claude-code-plugin_source"],
+    args=["src/runtime/verify-guardrail-watcher.ts"],
+    execution_dependencies=[":sources", "//:gitignore", "//:workspace_sources_package_claude-code-plugin_source", "//:external_inputs_package_claude-code-plugin_source", "//package/claude-code-plugin/guardrail:bundle", "//package/claude-cpu-cap/daemon:sources", "//:workspace_sources_package_claude-cpu-cap_daemon"],
     workdir=".",
-    cache_scope="success",
+    environment="workspace",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "XDG_RUNTIME_DIR"],
     timeout=900,
     log_output=True,
 )

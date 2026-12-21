@@ -909,6 +909,9 @@ fn hand_to_the_account(path: &std::path::Path) {
 ///  and a `git` the account may execute.
 fn hand_the_fixture_to_the_account(fixture: &Fixture) {
     hand_to_the_account(fixture.root.as_path());
+    // The parent identity includes its owner. Adopt it after the handover so
+    // preflight sees the delegated checkout that this guest is exercising.
+    fixture.adopt_the_changed_worktrees_parent();
     let home: PathBuf = PathBuf::from(format!("{}/zfs-add-home", account_home()));
     let runtime: PathBuf = PathBuf::from(format!("{}/zfs-add-runtime", account_home()));
     std::fs::create_dir_all(home.as_path()).expect("the account's home folder");
@@ -1394,6 +1397,8 @@ fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
     // The filled slot is cleared last, because Git's own ownership rule refuses a
     // `worktree remove` run as root while the checkout belongs to the account.
     hand_to_the_account_from_root(fixture.root.as_path());
+    // Restore the parent identity as well as the directory's ownership.
+    fixture.adopt_the_changed_worktrees_parent();
     fixture.clear_the_slot("account-legacy");
     for grant in DECIDED {
         withhold_from_the_account(&fixture, grant);

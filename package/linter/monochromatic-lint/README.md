@@ -49,7 +49,7 @@ A configuration rejection is one prefixed line,
 and it ends with `(monochromatic-lint <version>)`:
 the running binary's version,
 the same one `--version` prints.
-When the nearest `mise.lock` at or above the rejected configuration pins `cargo:monochromatic-lint`
+When the nearest `chromapm.lock.json` at or above the rejected configuration pins `cargo:monochromatic-lint`
 to a version newer than the running one,
 the line adds that the resolved binary may be stale,
 quoting the measured pin.

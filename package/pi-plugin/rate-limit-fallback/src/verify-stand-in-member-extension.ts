@@ -12,6 +12,7 @@ import type {
   SimpleStreamOptions,
   TranscriptContext,
 } from '@earendil-works/pi-ai';
+import { WRITER_AND_REVIEWER_MODELS, } from '@monochromatic-dev/pi-shared-model-pool/ts';
 import { WRITER_TARGETS, } from './member-order-fixture.ts';
 import {
   answerStream,
@@ -202,7 +203,7 @@ const HEAD_LABEL = `${HEAD_TARGET.provider}/${HEAD_TARGET.id}`;
  this stand-in does not play carries no model, so the pool skips that member as it skips an unregistered
  one.
  */
-const MEMBER_PROVIDERS: readonly string[] = [...new Set(WRITER_TARGETS.map(function providerOf(target: MemberIdentity,) {
+const MEMBER_PROVIDERS: readonly string[] = [...new Set(WRITER_AND_REVIEWER_MODELS.map(function providerOf(target,) {
   return target.provider;
 },)),];
 

@@ -46,7 +46,7 @@ jobs:
           fetch-depth: 0
 
       - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
+        uses: ./.github/actions/pants-setup
 
       # Deciding takes a second and needs what the steps after it need, so it is no job of its own: that job checked the
       # repository out and set node up once more, for over a minute on every run.

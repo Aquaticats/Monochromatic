@@ -46,3 +46,52 @@ pub enum PromptShell {
     /// whose prompt function returns the text and evaluates nothing in it.
     PowerShell,
 }
+
+/// What:
+/// The shell enum's command-line words.
+/// Why:
+/// `start` writes the word the shell parser accepts into the worker's arguments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// namespace PromptShell { /* commandLineWord */ }
+/// ```
+impl PromptShell {
+    /// What:
+    /// `command_line_word` returns the word `async-prompt` accepts for this shell.
+    /// `&'static str` is a borrowed slice of text in the program's own data;
+    /// its sibling `String` would allocate a copy on each call.
+    /// Why:
+    /// `start` spells the shell into the worker's arguments and `render` parses the same words back.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function commandLineWord(shell: PromptShell): string {
+    ///   if (shell === 'bash') return 'bash';
+    ///   if (shell === 'zsh') return 'zsh';
+    ///   if (shell === 'fish') return 'fish';
+    ///   return 'powershell';
+    /// }
+    /// ```
+    pub fn command_line_word(self) -> &'static str {
+        // What:
+        // `match self` picks the word for each closed shell value.
+        // Why:
+        // Adding a shell makes the compiler point here so its word cannot be forgotten.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // switch (self) { ... }
+        // ```
+        return match self {
+            // Bash's word is its program name.
+            PromptShell::Bash => "bash",
+            // Zsh's word is its program name.
+            PromptShell::Zsh => "zsh",
+            // Fish's word is its program name.
+            PromptShell::Fish => "fish",
+            // PowerShell's word is the long name `parse_prompt_shell` accepts beside `pwsh`.
+            PromptShell::PowerShell => "powershell",
+        };
+    }
+}

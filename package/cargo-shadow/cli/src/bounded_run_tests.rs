@@ -605,7 +605,6 @@ fn the_record_sync_is_given_to_the_kernel_after_the_write() {
         crate::test_scratch::skip_or_fail(
             "strace is not installed, so the system calls of the record cannot be observed here",
         );
-        return;
     }
     let directory = crate::test_scratch::scratch();
     let record: std::path::PathBuf = directory.path().join("groups");

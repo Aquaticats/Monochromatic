@@ -113,29 +113,32 @@ a single watched Source Root and broad codec coverage.
    and a quiet track is never boosted (which would risk a sudden loud level).
    A hard clamp to the valid range backstops measurement error and any residual overshoot.
 - Peak cache:
-   an exact true-peak measurement means decoding the whole file,
-   so each result is memoized on disk in a Turso database,
-   `decisions.db` under the config directory (`src/peakcache_service.rs`),
-   keyed by an opaque fingerprint (a hash of path,
-   size,
-   and modified-time).
-   The database stores only `fingerprint -> peak` rows;
-   no filename,
-   path,
-   or tag is ever written,
-   so it reveals nothing about the library.
-   On every queue load (an Open or the launch-time auto-load),
-   a background sweep reads each track's cached result and header length at once,
-   then measures the queue's non-current tracks into the cache with one worker per logical core at idle scheduling
+   true-peak decisions are kept in an encrypted cache under `config_dir/peak-cache/`,
+   sealed by the operating system keystore and by time and Opus locks built from the music files.
+   The cache stores no readable track names,
+   paths or tags.
+   When the cache actor starts it deletes legacy unencrypted `decisions.db` and `peaks.db` files and their sidecars.
+   During a folder listing each finished folder's time locks are tried.
+   At the end of the listing the keystore answer and then Opus locks are tried when none opened.
+   A restore asks the keystore alongside the walk and opens the saved track from whichever secret arrives first.
+   Rows load a page's cached peaks together when its records fit one read of 512 KiB.
+   On a wider page they read the folders on screen,
+   with read-ahead two screens in the scroll direction and one behind.
+   Writes save about two seconds after the last change and at most ten seconds after the first.
+   The current track never makes playback wait.
+   On a cache miss it starts at once with the safe -1 dBTP ceiling gain while a dedicated worker measures it
+   (`src/peak_swap.rs`).
+   When the measured gain lands,
+   future decoded samples swap to it,
+   and already-buffered fallback-gain samples are not flushed.
+   The background sweep measures the queue's non-current tracks with one worker per logical core at idle scheduling
   priority,
-   skipping any already cached,
-   so re-opening a known folder does little work.
-  The current track never makes playback wait.
-   On a cache miss it starts playing at once with the safe -1 dBTP ceiling gain while a dedicated worker measures it
-  (`src/peak_swap.rs`).
-  When the measured gain lands,
-   future decoded samples swap to it;
-   already-buffered fallback-gain samples are not flushed.
+   skips exact cached results,
+   reports each page's cached decisions and header lengths first,
+   and rebuilds the folder locks for the swept tracks after measuring.
+   When the keystore cannot open the cache the app keeps running,
+   rows show their peaks after unlocking,
+   and the shared keystore notices explain the state.
 
 ## Alpine Linux
 
@@ -223,7 +226,7 @@ music-player path/to/music-folder
 - Notifications and the appearance setting need a D-Bus session bus.
   Without one the player logs a warning and runs.
 - Settings,
-  the session and the true-peak cache are written under `$XDG_CONFIG_HOME/musicplayer`
+  the session and the encrypted peak cache are written under `$XDG_CONFIG_HOME/musicplayer`
   (`~/.config/musicplayer` by default).
 
 ### Build from source on Alpine
@@ -369,7 +372,8 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   `src/session_file_replacement.rs`:
    save and restore of the last session under the platform config directory
   (the Source Root,
-   the selected track path,
+   the selected track as a sealed relative path in `selected_sealed` when a cache secret is open,
+   with legacy plaintext `selected` still read,
    the position,
    the playback mode,
   the two template texts,
@@ -384,7 +388,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   each at its default when its field is missing or wrong;
    it keeps no queue,
    so nothing is pruned or remapped:
-  the launch rescan rebuilds the queue).
+  the launch restore rebuilds the queue).
    The record shapes and their defaults are in `session_record.rs`,
    the atomic replacement of the file is in `session_file_replacement.rs`,
    and `session.rs` reads,
@@ -436,22 +440,38 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the desktop adapter over the shared `truepeak-core` crate,
    which owns the Catmull-Rom oversampling meter,
    the measurement policy,
-   the attenuate-only normalization gain and the decision cache.
+   the attenuate-only normalization gain and the encrypted peak-cache store.
    This file hands the desktop decoder to its two resolvers:
    `resolve_current` for the track about to play and `resolve_full` for the background sweep's exact full scan.
 - `src/peakcache.rs`,
-   `src/peakcache_service.rs` and `src/peakcache_handle.rs`:
-   the persistent peak cache.
-   `peakcache.rs` computes the opaque fingerprint (through the shared XXH3-64 `track_fingerprint` of `truepeak-core`)
-    and decides where `decisions.db` lives;
-   the Turso-backed actor in `peakcache_service.rs` owns the database,
-   and the synchronous `CacheHandle` in `peakcache_handle.rs` is what the controller and the sweep call.
+   `src/peakcache_service.rs`,
+   `src/peakcache_service/`,
+   `src/peakcache_keystore.rs` and `src/peakcache_handle.rs`:
+   the encrypted peak cache.
+   `peakcache.rs` holds the `config_dir/peak-cache` folder,
+   the decoder-stack cache identity,
+   the in-memory file-version token used by reload and sweep checks,
+   and the deletion of legacy plain cache files.
+   The actor in `peakcache_service.rs` and its modules owns `truepeak_core::PrivacyCacheLibrary`,
+   the page catalog,
+   read-ahead,
+   keystore retries and listing-time folder-lock attempts.
+   `peakcache_keystore.rs` adapts Linux Secret Service,
+   macOS Keychain and Windows DPAPI.
+   The synchronous `CacheHandle` in `peakcache_handle.rs` is what the controller,
+   sweep and restore workers call.
+- `src/keystore_notices.rs` and `src/keystore_notices_model.rs`:
+   the window side of the shared keystore notice decision,
+   which feeds the shared decider from actor and engine events,
+   starts the system unlock prompt on a worker,
+   and draws the overlay and Settings wording.
 - `src/measure.rs`:
    background measurement orchestration.
    `spawn_queue_measurement` runs the detached background sweep over a queue's non-current tracks:
-   it first reports each track's cached decision and header length,
-   then fans out one worker per logical core,
-   and it is never cancelled (a newer queue load makes the controller drop the older sweep's reports).
+   it first peeks cached decisions and header lengths page by page in display order,
+   then fans out one worker per logical core that skips exact cached results,
+   rebuilds the folder locks for the swept tracks after measuring,
+   and is never cancelled (a newer queue load makes the controller drop the older sweep's reports).
    Every sweep thread first drops itself to the platform's
   lowest scheduling tier so its CPU-bound decoding never competes with the audio thread or the UI:
    Linux `SCHED_IDLE`,
@@ -523,6 +543,16 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    audio pumping,
   position reporting),
    split out to keep each file within the line budget.
+- `src/controller_restore.rs`,
+  `src/controller_restore_finish.rs`,
+  `src/restore_walk.rs`,
+  `src/restore_folder_walk.rs` and `src/restore_page_plan.rs`:
+   restore of the saved session before the whole folder is walked.
+   `controller_restore.rs` starts the folder walk and the keystore and lock waiters together.
+   `restore_page_plan.rs` lists the saved track's page first,
+   `restore_folder_walk.rs` reports each folder's listing and time locks as its subtree finishes,
+   and `controller_restore_finish.rs` swaps the saved track's page into the queue
+   and fills the rest in walk order while the walk continues.
 - `src/engine.rs`:
    the worker-thread front door.
    `Engine::spawn` starts the background thread;
@@ -1123,54 +1153,57 @@ The result list's scrollbar track starts where the rounded shape ends.
 
 ### The Search index
 
-The index,
-matcher,
-ranking and results live in the shared [`search-core`](../search-core) crate,
+The matcher,
+ranking,
+results and indexes live in the shared [`search-core`](../search-core) crate,
 which the desktop app depends on by path.
-`search_index.rs` holds one entry per track:
-the display path and the normalized title,
-each in one shared text buffer with end offsets (`search_index_text.rs`),
-and the title's length in UTF-16 units.
-Two buckets,
-by first character and by first two characters of every word,
-list the tracks a term can match.
+The shared crate holds the whole-index `search_index.rs` and the immutable-parts `search_index_parts.rs`.
+The desktop service uses `SearchIndexParts`.
+Each part stores display paths and normalized titles in one shared text buffer with end offsets
+(`search_index_text.rs`),
+the normalized title length in UTF-16 units,
+and buckets by the first character and first two characters of every word.
+A snapshot holds the ordered parts,
+the merged folder table and one map of one-character answers.
+An append builds one part from a prepared batch,
+merges the trailing parts smaller than `MERGE_SET_SIZE` (10,000 names) once they and the batch reach that size,
+and publishes the new snapshot with `arc-swap`.
+Readers load one snapshot and never wait for a writer,
+and the index has no concurrency lock.
+
 A query takes the smallest bucket among its terms,
 tiers each member with an allocation-free byte search at word starts,
-keeps the best five hundred in the order the replaced matcher used (tier,
+and keeps the best five hundred (tier,
 length,
 collation key,
 path,
-folder
-before track,
-position),
-and only then builds rows with highlights and parent context.
-`search_index_rank.rs` computes collation keys lazily,
-only for the entries tied at the cut.
-A bucket of 32,768 members or more is tiered by four threads and joined in order,
-which returns the same list.
-The top five hundred of every first character is cached per character,
-and the cache is merged with the tracks appended since,
-so it is exact at every moment (`search_index_top.rs`);
-an answer is never stale.
-Normalization is unchanged:
-NFKD,
+folder before track,
+position).
+`search_index_rank.rs` computes collation keys only for candidates the integer tier and length keys cannot separate.
+The collation key is ICU4X's root-order primary key from `folder_rail::collation_key`,
+shared with the folder rail and folder index,
+with case and accents ignored.
+A query of two characters or more scans on four threads when its candidate work reaches 32,768 members,
+splitting a large part and joining slices in library order.
+A one-character query reads the snapshot's answer map and ranks no track.
+Normalization is NFKD,
 combining marks removed,
 lowercase,
 trimmed by the Kotlin whitespace rule.
 
-`search_service.rs` owns the index behind a read-write lock and three threads.
-The query thread answers the newest query and drops the ones typed over,
+`search_service.rs` owns the shared `SearchIndexParts`.
+`SearchService::start` spawns a query thread and a stream thread.
+The query thread answers the newest query,
+drops older queued queries and stale answers,
 and never runs on the window thread.
-The stream thread appends scan batches,
-and the warmer thread refreshes the one-character caches after a quiet moment.
-Batches are normalized and bucketed outside the lock,
-and only the push runs under the write lock,
-which waits for readers in short polls instead of blocking a keystroke.
-Every batch signals a refresh,
+The stream thread prepares and appends scan batches in order.
+A complete library feed (`search_feed.rs`) prepares batches in parallel,
+fills an empty index in place and builds a replacement beside the live index before installing it in one swap.
+Every append signals a refresh,
 throttled to one answer every 120 ms,
 so an open Search page updates in place.
 
-The old matcher is kept as `search_results_oracle.rs` (test builds only) and is the oracle for the index.
+The replaced matcher lives in `search-core` as `search_results::oracle` under its `testing` feature.
 Tests compare tier,
 kind,
 name,
@@ -1196,8 +1229,10 @@ inserted above it.
 A tap resolves its row in the list last shown,
 not in a new search.
 A query that matches nothing says the library is still being scanned until the scan completes (D69).
-Browse rows still wait for the whole walk,
+On an ordinary open,
+browse rows wait for the whole walk,
 because pages need every name.
+A restore lists the saved track's page first.
 
 The walk uses the file type of each directory entry and calls `is_file` only for symlinks.
 A `stat` per file made the walk of 1,000,000 files take 10.6 seconds instead of 1.4 on a warm cache,
@@ -1220,36 +1255,18 @@ The sweep reports measures in chunks that are written in place;
 a projection is requested only when a chunk touches the selected page,
 and at most four times a second.
 
-### Numbers
-
-All numbers are release builds on a shared 16-core host whose load average stayed near 40,
-so they are upper bounds.
-At 1,000,000 tracks the index builds in about 0.2 seconds from the names and holds 136 MiB,
-the slowest push under the write lock is about 4 ms,
-and a query of one letter takes about 2 ms.
-Queries of two to eight characters take 5 to 8 ms on the generated library,
-and 4 to 8 ms on 1,000,000 realistic names.
-Typed into the running app at 1,000,000 tracks while the scan was still running,
-a keystroke took 4 to 9 ms from the key to the applied rows (compute 4 to 7 ms,
-apply under 1 ms).
-The window projection of a page of 970 tracks takes about 3 ms.
-A page of 30,000 loose tracks takes about 80 ms,
-because a projection is linear in the selected page,
-at about 2.8 microseconds per row;
-the row template is parsed once per template and not once per row.
-
 ### Tests at scale
 
 The scale tests run in the normal `pants --no-pantsd run //package/music-player/desktop-app:test` suite,
 including 1,000,000 tracks.
-`scale_library_tests.rs` generates the library;
-debug builds repeat a 100,000-track base so the suite stays short.
-`search_scale_tests.rs` times the index and `scale_tests.rs` times the window stages,
-each at 1,000,
+`scale_library_tests.rs` generates the library,
+and debug builds repeat a 100,000-track base so the suite stays short.
+`search_scale_tests.rs` times the parts-backed index at 1,000,
 10,000,
-100,000
-and 1,000,000 tracks,
-and both print the median with the minimum and maximum of five runs in release builds.
+100,000 and 1,000,000 tracks.
+`search_service_scale_tests.rs` times queries and a library replacement during a large feed.
+`scale_tests.rs` times the window stages at the same four sizes.
+The timing tests print the median with the minimum and maximum of five runs in release builds.
 Run them with `--release` and `--no-capture` to read the numbers.
 
 ## Keyboard
@@ -1433,7 +1450,7 @@ they are drawn from `Theme` roles.
 ### End-to-end run
 
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:test.e2e` builds the release binary,
-then hosts it in the nested compositor that mise has installed,
+then hosts it in the nested compositor,
 headless unless a person asks for a window (0.6.0 or newer for the headless default,
 0.4.0 or newer for a visible window;
 an older one is refused before the run starts),
@@ -1638,8 +1655,10 @@ A change in path,
 file size or modification time,
 or a successful recovery,
 allows a new warning.
-The player stores hashes in `unplayable-notices.json` next to `session.json`.
-They contain no names or tags.
+The player stores keyed hashes in `unplayable-notices.json` next to `session.json`,
+keyed with the OS-keystore peak-cache secret when one is available.
+Without that secret deduplication stays in memory and any legacy unkeyed file is removed.
+The entries contain no names or tags.
 If the file's metadata is unavailable or the record cannot be written,
 the memory lasts only until exit.
 Replacing content without changing any of those attributes can go unnoticed until a successful decode.
@@ -1803,7 +1822,8 @@ and it stands open until the owner has checked it against the running app.
 ## Session
 
 On exit the engine saves the Source Root path,
-the Selected Track path (if one was selected),
+the selected track as a sealed relative path in `selected_sealed` when a cache secret is open,
+with legacy plaintext `selected` still read,
 the playback position,
 the playback mode,
 and the two saved template texts to a JSON file under the platform config directory (`$XDG_CONFIG_HOME/musicplayer`
@@ -1826,11 +1846,14 @@ this is the real `~/.config/musicplayer`,
 persisting naturally across runs.
 On launch,
 when no path argument is given,
-the saved session is restored by re-scanning the saved Source Root to rebuild the queue from what is on disk now,
-reselecting the saved track by path when it still exists,
-and loading paused at the saved position.
-That launch rescan is the restore auto-correction:
-files added,
+the saved Source Root is walked while the keystore and the finished folders' time locks are tried.
+The cache opens from the keystore or a lock,
+the sealed saved track is resolved,
+and it loads paused at its saved position while the rest of the folder fills in.
+Without an opened cache the walk still rebuilds the queue,
+and a legacy plain selected path is restored after it.
+The walk rebuilds the queue from what is on disk now,
+so files added,
 removed,
 or renamed since the last run self-correct without a stale entry surviving.
 A command-line path takes precedence over a saved session.

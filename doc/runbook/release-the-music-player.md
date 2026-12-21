@@ -50,8 +50,11 @@ check the installed application and keep the issue open until a user exercises t
 ### Restore
 
 For a failure before publication use [When a job fails](#when-a-job-fails).
-After publication the release is immutable.
-Correct it by releasing a higher version.
+After publication the tag and files are immutable.
+Correct a file by releasing a higher version.
+For a correction to the notes alone,
+preserve the rest of the release body and use `gh release edit <tag> --notes-file <file> --verify-tag`.
+Check the public text and compare the tag and asset digests with the published ones.
 
 ## What a release is
 
@@ -109,7 +112,14 @@ and fails loudly on:
 
 ## Cut a release
 
-1.  Pick the new version and edit both manifests by hand:
+1.  Pick the new version.
+    Write the user-visible changes since the previous release in `package/music-player/changelog/<version>.md`.
+    Start with a second-level heading naming the previous version.
+    Use the [0.1.21 entry](../../package/music-player/changelog/0.1.21.md) as an example.
+    Commit the entry with the bump.
+    Production checks for a nonempty entry before building and inserts it before Downloads.
+    A dry run can proceed without one.
+    Edit both manifests by hand:
     the `version` line in `package/music-player/desktop-app/Cargo.toml`
     and the one in `package/music-player/android-app/rust/Cargo.toml`.
     Both files are managed by `file-enforcer`,
@@ -123,7 +133,7 @@ and fails loudly on:
     homepage and profiles,
     and `rust-catalog` renders the shared dependencies;
     with both versions bumped `file-enforcer write` leaves the bumps in place (it sets only the keys its rules name).
-    Run `mise run sync:files` after the edit anyway,
+    Run `pants --no-pantsd export-codegen //:sync.files` after the edit,
     as for any manifest change,
     and commit whatever it rewrites.
 2.  Refresh both lock files without touching any dependency,
@@ -191,10 +201,14 @@ and fails loudly on:
     and check that every file listed above and `SHA256SUMS` are attached and that it is marked as a pre-release.
 7.  Verify one file as a user would (see the section on verifying attestations).
 8.  Update the [Music Player README](../../package/music-player/README.md) on `main`.
-    Point the download link and its version label at the verified public tag.
+    Describe current behavior,
+    settings,
+    shared libraries and platform limits in the README.
+    Keep the download link current.
+    Put changes by version in the release notes and verification history in the release record.
+    Point the version label at the verified public tag.
     Compare the install instructions with the assets and check the feature descriptions against both apps.
-    Include changes to settings,
-    shared libraries and the limits of platform testing.
+    Check that the release page shows the changelog before Downloads.
     If the interface changed,
     use the [gallery tasks](../../package/music-player/readme-gallery/README.md) to update affected views
     in both colour schemes with the invented library.
@@ -362,12 +376,15 @@ Check the license notices of a dry run:
 Every release carries the license notices of everything built into its programs
 (decision:
 `doc/decision/music-player-third-party-licenses.md`).
-The desktop notice action writes the desktop file with `task-run //package/music-player/desktop-app:notices`;
-the Android job writes the APK's file with `task-run //package/music-player/android-app:notices`
-(`task-run` is the task CLI `.github/actions/task-cli-setup` exposes in place of `mise run`).
-Both run locally the same way through `mise run`,
-with network for `cargo fetch` and the repository's toolchain
-(`pants --no-pantsd run //:chromapm.install` installs `cargo:cargo-about` from `chromapm.lock.json`).
+Use the same tasks locally as in the desktop notice action and the Android job.
+They need network access for `cargo fetch` and the repository toolchain.
+`pants --no-pantsd run //:chromapm.install` installs `cargo:cargo-about` from `chromapm.lock.json`.
+
+```bash
+# Repository root
+pants --no-pantsd export-codegen //package/music-player/desktop-app:notices
+pants --no-pantsd export-codegen //package/music-player/android-app:notices
+```
 
 When one of them fails,
 nothing is released.
@@ -515,7 +532,7 @@ Codex checked the failed jobs in dry run 49954181870 and fixed the test inputs i
   The fixture also needs the parser and accepted licenses supplied in `f11f76a426e`.
 - Every Alpine and Windows test job reported `tasks with no env field: ["lint:types"]`.
   Each task in `package/music-player/desktop-app/task.ts` needs the Slint environment from `mise.toml`.
-  Include that field when adding a task.
+  New tasks now live in `package/music-player/desktop-app/BUILD`.
 
 The TypeScript check and all 19 selected license and task tests passed locally,
 including both failing cases.
@@ -636,53 +653,12 @@ To invalidate every entry at once,
 change `v1` in the `key` and `restore-keys` of the cache steps of the workflow.
 The log of each build job prints a notice titled `cache` with `exact_hit` and the matched key.
 
-## The mise version pin
+## Release tool versions
 
-Two steps of the workflow install mise with `jdx/mise-action`
-(the macOS step "Install node (runs the repository's bundle:macos task)" and the Android step
-"Set up mise (skip auto-install of all tools)").
-Both set `version: 2026.10.9`.
-The pin exists because,
-without it,
-`minimum_release_age` made every job list mise releases through the GitHub API with the workflow token,
-and one `403 Forbidden` from that call failed the job with no retry
-(run 38688512043,
-attempt 1,
-two jobs;
-the rerun passed).
-With `version` set the action skips the call and ignores `minimum_release_age`,
-so the workflow does not set it.
-The evidence and the source lines are in `doc/troubleshooting/mise-action-version-ahead-of-release.md`.
-
-Who owns it:
-the maintainer who owns `.github/workflows/music-player-release.yml` (today the project owner).
-No bot bumps action inputs in this repository,
-so nothing updates the pin unless a person does.
-An old pin keeps working as long as GitHub serves that release's assets;
-it is a maintenance item,
-not a deadline.
-
-When to update it:
-when a release run needs a newer mise (a `mise.toml` change that an older mise rejects),
-or at the latest when you next touch the workflow after a few months.
-(`mise.lock` named the tool pins here until 2026-10-26;
-the pin record moved to `chromapm.lock.json` with `doc/decision/chromapm-adoption.md`.)
-
-How to update it:
-
-1.  Pick a published stable release with
-    `gh release list --repo jdx/mise --exclude-drafts --exclude-pre-releases --limit 5`,
-    and pick one at least a day old (the repository's release-age rule for npm packages is one day).
-    Check its assets with `gh release view <tag> --repo jdx/mise --json assets --jq '.assets[].name'`:
-    `mise-<tag>-linux-x64.tar.zst`,
-     `mise-<tag>-macos-arm64.tar.zst` and `SHASUMS256.txt` must be listed.
-2.  Replace the version in both steps,
-     without the leading `v`.
-    Do not add `minimum_release_age` back:
-     the action ignores it while `version` is set.
-3.  Check the two setup steps on the next run that uses them.
-    In both setup steps' logs the line `Selected mise` must be absent,
-    and `mise --version` must print the new version.
+The [shared setup action](../../.github/actions/pants-setup/action.yml) reads `chromapm.lock.json`.
+Check the Node and pnpm versions in its setup log.
+On Linux and Apple silicon the action verifies the Pants archive and runs `pants --version`.
+Compare that output with `tools.pants.version` in the lock.
 
 ## The Android signing key
 
@@ -702,7 +678,8 @@ Where it lives:
   so the two password secrets hold the same value.
   Secrets cannot be read back from GitHub.
 - A backup outside GitHub,
-  encrypted with sops to the age identity at `~/.config/mise/age.txt`:
+  encrypted with sops to the signing backup identity,
+  originally stored at `~/.config/mise/age.txt`:
   `music-player-release.p12.sops.json` (the keystore) and `credentials.txt.sops.json` (its alias and password),
   in `~/.local/share/music-player-release-keys` on the maintainer's primary machine
   (directory mode 700,
@@ -710,8 +687,10 @@ Where it lives:
   made on 2026-10-14,
   encrypted on 2026-10-15 with the plaintext deleted).
   Restore the keystore with
-  `SOPS_AGE_KEY_FILE=~/.config/mise/age.txt sops --decrypt --input-type json --output-type binary <file>.sops.json`
+  `SOPS_AGE_KEY_FILE=~/.config/monochromatic-dev/age.txt sops --decrypt --input-type json --output-type binary FILE`
   and write the output to the file name without the `.sops.json` suffix.
+  Substitute the encrypted file path for `FILE`.
+  Use the original identity path if it has not been migrated.
   The backup is only as safe as that age identity:
   keep a copy of `age.txt` outside the machine,
   or the signing key is lost with the machine.
@@ -993,6 +972,150 @@ The [measurements](../troubleshooting/music-player-deck-heading-cuts-a-folder-wi
 wrapping,
 tap targets and the one-pixel difference between the first strokes on the phone.
 No owner assessment of the installed 0.1.20 change is recorded.
+
+### Music Player 0.1.21 release request (2026-12-20T20:37:15-05:00)
+
+The owner asked "Release and upgrade everything."
+and "Upgrade the music player on my desktop too."
+They approved reopening the running desktop player once,
+with playback paused.
+Codex prepared `5e197ae64c2` and merged it in `641394e52a6`.
+The [production run](https://github.com/Aquaticats/Monochromatic/actions/runs/50708692187) started on that merge.
+The [Search and cache checks][shared-search-checks] include 195 Search tests,
+1,680 desktop tests,
+113 true-peak tests and 1,559 Android host tests that passed.
+The 98 affected host tests passed again after the generation fix.
+The [Pixel 6 comparison][pixel-comparison] used isolated packages.
+The version change affected only the two manifests and their own entries in the Cargo lockfiles.
+Both resolved offline with `--locked`.
+The Alpine tag and index digest matched the newest stable version,
+3.25.1.
+
+[shared-search-checks]: ../planning/music-player-shared-search-on-uniffis-jni-backend.md#9-documentation-and-verification-on-2026-12-20t191806-0500
+[pixel-comparison]: ../planning/music-player-shared-search-on-uniffis-jni-backend.md#8-verify-on-the-device
+
+### Recovery of the 0.1.21 release (2026-12-20T20:58:57-05:00)
+
+The first production run stopped before publication.
+Codex checked the failed job logs,
+fixed the following causes and merged the repairs in `f6fbe4a22d9`.
+
+- Both Linux architectures and macOS printed the correct version and the full notice file.
+  The smoke test still asked for `turso_core`,
+  which the encrypted cache replaced.
+  The same rule also appeared in the Alpine check.
+  Codex reproduced four failures with the current dependencies in `3b0652e32d5`.
+  The shared check in `f7375228293` passed the desktop,
+  Alpine and line ending suites.
+  It accepted the notice file from this run for every platform.
+  Removing the entry for `aes-gcm`,
+  `icu_collator`,
+  `windows` or `alsa` made the corresponding check reject the file.
+- Each Windows runner passed 1,624 tests and failed both early restore tests during setup.
+  Creating 5,001 names for one file raised Windows error 1142 (`TooManyLinks`).
+  In `324e6f60b55` each name gets its own file.
+  All nine restore tests then passed on Linux with the same track count and timing checks.
+- Android setup stopped at `chromapm install` with HTTP 403 from GitHub for OpenTofu,
+  hcloud and Betterleaks.
+  The `prepare.android` task omitted the workflow's `GITHUB_TOKEN` from the installer's environment.
+  Codex reproduced the omission with a dummy value and a stand-in installer in a disposable Pants workspace.
+  The command in `c46a1b6c013` passed the marker directly to the stand-in.
+  The workflow uses the binary verified by `.github/actions/repo-tools-setup`
+  and requires the frozen lockfile.
+
+Codex confirmed the tag was absent and dispatched the [next production run][retry-0121] on `main` at `33ad4f827c2`.
+The intervening commit changed no player or release task files.
+No owner assessment of the repairs is recorded.
+
+[retry-0121]: https://github.com/Aquaticats/Monochromatic/actions/runs/50711098286
+
+### Android compiler selection and macOS packaging (2026-12-20T21:14:56-05:00)
+
+The next run installed all the Android tools.
+Both Windows architectures passed all 1,626 enabled tests with two skipped,
+including successful runs of both restore cases.
+Both Linux architectures uploaded their glibc archives.
+The macOS executable passed the revised license checks.
+Codex stopped this run after the following failures prevented publication.
+
+- Rust emitted `E0463` for `core` on `aarch64-linux-android` after the installer added both Android targets.
+  The Android Pants tasks passed `RUSTUP_HOME` and dropped `RUSTUP_TOOLCHAIN`.
+  Codex reproduced `E0463` for `std` by running the same native task with a disposable Rust library.
+  The default nightly compiler had only the Linux target.
+  With `446568b2b53` the task selected the nightly from the lockfile and produced both Android libraries.
+  Codex checked the architectures with `file`.
+- The macOS packaging action reported `spawn pants ENOENT`.
+  Only Linux received Pants from the shared setup action.
+  Codex updated the action in `91a4f6c18bc` to use the locked Apple silicon binary.
+  The action selected the matching lock entries on Linux x64,
+  Linux ARM64 and macOS ARM64 in a local check.
+  The macOS checksum command accepted the downloaded ARM64 executable and rejected an altered digest.
+
+Codex confirmed the release was absent and started [a new production run][platforms-0121] on `c8bbdfd0d7e`.
+No owner assessment of these changes is recorded.
+
+[platforms-0121]: https://github.com/Aquaticats/Monochromatic/actions/runs/50713146799
+
+### Published Music Player 0.1.21 (2026-12-20T21:54:09-05:00)
+
+The [production workflow][platforms-0121] published [0.1.21][release-0121] from `c8bbdfd0d7e`.
+All nine required jobs passed.
+The Android recovery job skipped.
+Each Windows test run passed 1,626 tests and each Alpine run passed 1,681,
+with two skipped in each run.
+The restore cases passed on every test runner.
+On macOS `hdiutil` verified the disk image and the mounted player reported `0.1.21`.
+
+Codex verified the tag and all 13 downloads against the signed release and the workflow attestations,
+including the source commit and run attempt.
+All 12 file entries in `SHA256SUMS` matched.
+The four Linux archives carried the desktop notices,
+and the Linux x64 binary printed them byte for byte.
+Both APKs passed certificate,
+version code 121,
+ABI,
+alignment and embedded notice checks.
+
+Codex updated the Pixel 6 in place.
+The installed APK matched the public ARM64 download.
+The original installation date and audio and notification permissions remained intact.
+The app opened paused with the shared index and encrypted cache active.
+The visible window contained Search,
+Settings and playback controls.
+
+Codex replaced the desktop executable and closed the existing window through KDE.
+The process started with `gtk-launch` exited before the window check.
+Starting the same desktop entry with `kioclient exec` left one KDE window.
+Its process matched the public Linux x64 executable.
+The player reported the saved nonzero position and text sizes,
+paused playback and an active cache.
+Codex did not start playback on either device.
+No owner assessment of the installed version is recorded.
+
+### Changelog in release notes (2026-12-20T22:17:49-05:00)
+
+The owner said "Changelog doesn't belong in README" and "A,
+and make releases carry changelog somehow."
+Codex implemented the accepted checklist change in `bbe6ee5d509`.
+Pi updated the feature and library descriptions.
+Codex checked the package documentation,
+moved version history out of the READMEs and followed the updated download link signed out.
+All 109 images loaded.
+The gallery keeps its existing images of the normal player states.
+It has no capture of the new key store warnings.
+
+Codex added the [0.1.21 changelog](../../package/music-player/changelog/0.1.21.md) to the published release body.
+The public page showed the changes before Downloads.
+The tag,
+publication time and all asset IDs and digests were unchanged.
+The workflow change in `397e1248dfa` applies to future releases.
+Codex ran its detection and release notes steps in a disposable workspace.
+Missing and blank entries stopped production,
+a populated entry passed and a dry run could omit it.
+With the published archives the resulting text matched the original body plus the entry.
+The automatic insertion has yet to run on a new production version.
+
+[release-0121]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.21
 
 ## Limits of platform testing
 

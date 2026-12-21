@@ -238,7 +238,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.container",
     runnable="//:node",
-    args=["src/mise.container-test.ts"],
+    args=["src/container-test.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     runnable_dependencies=["//:podman"],

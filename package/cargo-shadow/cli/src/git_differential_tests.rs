@@ -39,7 +39,10 @@ use crate::git_refs::{
     current_user_id,
 };
 // Imports `crate::test_scratch::scratch`.
-use crate::test_scratch::scratch;
+use crate::test_scratch::{
+    scratch,
+    skip_or_fail,
+};
 
 /// The real Git binary;
 /// the `git` on the search path may be a policy wrapper.
@@ -1509,6 +1512,20 @@ fn a_config_worktree_that_cannot_be_read_or_parsed_is_named_and_left_to_git() {
     );
 
     fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o000)).expect("chmod");
+    // What: whether this account reads the mode-000 config.worktree anyway occupies this control.
+    // Why: a run as root does, and the file is then parsed and refused as malformed instead of shown unreadable (issue 7132).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (readFileSync(file)) skipOrFail('this account may read a file of mode 0o000...')
+    // ```
+    if fs::read(&file).is_ok() {
+        fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o644))
+            .expect("chmod back");
+        skip_or_fail(
+            "this account may read a file of mode 0o000, as a test run as root does, so the config.worktree cannot be shown unreadable",
+        );
+    }
     // Borrow `&fixture.work`: lends the value without copying or giving it away.
     let unreadable: String = native_base(&fixture.work, false, &environment(fixture.root.path()))
         .expect_err("a file that cannot be read is Git's to read");

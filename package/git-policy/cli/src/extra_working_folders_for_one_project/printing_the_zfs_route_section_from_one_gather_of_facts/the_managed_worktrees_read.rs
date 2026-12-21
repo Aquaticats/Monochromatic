@@ -146,7 +146,7 @@ fn inspect_unbound(
 ) {
     for slot in slots.other_records.difference(&slots.bindings) {
         slots.notes.push(format!(
-            "clone records: unknown: an inventory or claim stands for `{slot}` without a binding"
+            "clone records: unknown: an inventory, claim or add record stands for `{slot}` without a binding"
         ));
     }
     let mut mounted: BTreeSet<&Path> = BTreeSet::new();

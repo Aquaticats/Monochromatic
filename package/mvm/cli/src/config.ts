@@ -47,7 +47,7 @@ export const CACHE_DIR: string = join(
 
 /**
  Directory for the images mvm downloads and the templates it bakes: cloud
- images, installer ISOs, the WinFsp installer, mise for Windows guests, and one
+ images, installer ISOs, the WinFsp installer, and one
  `template-*.qcow2` per baked image.
 
  Everything here can be made again by mvm, so it sits where a cache wipe
@@ -197,6 +197,16 @@ export const WINDOWS_TEMPLATE_AGENT_TIMEOUT_MS = 2_400_000;
  disk controller and load the viostor driver on boot.
  */
 export const VIRTIO_VERIFY_AGENT_TIMEOUT_MS = 300_000;
+
+/**
+ Size of the throwaway VirtIO disk a Windows bake attaches beside the SATA boot
+ disk, so Windows Plug and Play binds the viostor storage driver to a real device
+ before the boot disk moves to VirtIO.
+
+ One gibibyte is the size the published two-stage switch recipe gives the disk; the
+ guest never writes to it.
+ */
+export const WINDOWS_VIRTIO_BIND_DISK_SIZE = '1G';
 
 /**
  Checks whether `c` is an ASCII alphanumeric character.

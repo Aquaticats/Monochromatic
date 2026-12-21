@@ -271,7 +271,7 @@ jobs:
     # The task bodies are node scripts; node comes from the shared task CLI setup.
     # The Rust toolchain is not installed here: it lives in the build container image.
     - name: Set up node and the task CLI
-      uses: ./.github/actions/task-cli-setup
+      uses: ./.github/actions/pants-setup
       with:
         install-dependencies: 'false'
         # The image tasks run package/test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts, which imports

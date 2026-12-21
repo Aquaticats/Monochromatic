@@ -1,19 +1,20 @@
-# cli-git implementation handover
+# Handover for mvm, Git, Pi, chromapm and the shadows
 
-## Scope of the work: the Git wrapper, and the driver, mpm and Cargo it is worked on with
+## Scope and priority
 
-The owner has said more than once that this session focuses on the Git wrapper
-(`package/git-policy/cli`) and what it directly depends on to be fast and correct:
-the btrfs volume it runs on,
-LFS through the wrapper,
-its release and install.
-On 2026-11-13 the owner made the session responsible for the driver
-(`package/pi-shared/subagent-driver`),
-the wrapper,
-mpm and Cargo,
-and said that an issue found there is fixed by the session or by a run it starts,
-not parked as a filed issue or as a question
-(`doc/decision/cli-git-wrapper-owner-answers-2026-11-05-to-2026-11-14.md`).
+Codex owns the [assigned areas and their relevant older issues][ownership].
+Prioritize active breakage and risk to work.
+Cover `package/mvm` and its MCP integration,
+the Git wrapper and its dependencies,
+the Pi driver and plugins,
+`chromapm` and the Cargo, pnpm and search shadows.
+Include Windows guests.
+Native Windows and Mac work and separate owner holds stay outside the assignment.
+The [original wrapper responsibility][original-scope] continues.
+
+[ownership]: ../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md
+[original-scope]: ../decision/cli-git-wrapper-owner-answers-2026-11-05-to-2026-11-14.md
+
 What stays the owner's is what the rules reserve whatever the package:
 anything sent outside this repository,
 anything destructive,
@@ -24,17 +25,7 @@ the owner wrote on 2026-11-10,
 "Prioritize fixing the jams and release jam fixes asap.",
 and a release carrying a jam fix goes out on its own as soon as its gate passes.
 
-On 2026-12-18 the owner held every issue filed before 2026-12-18T22:51:20-05:00
-until Mise is gone from the repository,
-this workstation and the Mac;
-on 2026-12-19 at about 16:16 the owner added that open work outside the held issues is handled first
-(`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
-sections "When the held old issues may start" and "Other open work goes before the held issues";
-`doc/planning/the-end-of-mise.md`,
-"When the old issues may start").
-
-This page holds only open work and current state of the Git wrapper effort (`package/git-policy/cli`),
-per rule H0P.
+This page holds open work and current state.
 Landed and superseded work is recorded in the package docs (`SPEC.md`,
 `README.md`,
 `DESIGN.md`),
@@ -49,25 +40,63 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T19:13:07-05:00)
+### Coordination at 2026-12-21T00:53:58-05:00
 
-This section supersedes the open-work sections written at 15:58:27,
-16:35:52,
-18:24:28 and 18:48:58.
-The state folder is `~/temp/agent/small-code-repairs-2026-12-15`.
-There is no agent count,
-and where work runs follows `AGENTS.md` rule `LXO`:
-the starter unit `start-each-waiting-brief-without-a-count-20261219-1925.service` starts queued briefs as soon as they are queued.
-The driver's commands run without Mise as section "Running the driver's commands without Mise" says.
+The [assignment][ownership] includes relevant older issues.
+The Pi investigations from this pass have ended.
+The [worktree cleanup record][holders] distinguishes open service files from propagated mounts.
+Issue 7136 and issue 6785 closed after separate production runs exercised the fixes.
+The [guest run][interrupted-adds] closed issue 7130.
+The post-merge driver check and a [real archive check][cargo-pass] closed issues 6747 and 7052.
+Codex verified the [incoming package merges][repairs] and closed issue 7034.
+The normal `chromapm` package run passed all three issue 7030 prune controls,
+with 1,572 tests passed and eight skipped.
+Codex closed issue 7030.
 
-#### The old-issue hold has ended
+#### Check delivery and ordinary use
 
-The hold the owner set on 2026-12-18 over every issue filed before 2026-12-18T22:51:20-05:00
-ended with the reboot of 2026-12-19T20:51:57-05:00,
-as the owner directed ("Reboot before starting all the held issues.");
-issue 7038 started first at 21:36,
-and issues 7025 and 1109 followed.
-Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
+- **Keep edits during recovery.**
+  Issue 7134 landed in `90c2be26eca`.
+  A recognized copied index can refresh its cached file statistics without losing proof of staged content.
+  Codex reproduced a staged mode change that skipping the index would lose.
+  It survives with this fix.
+  The combined removal and recovery selection passed 44 tests.
+  Keep the original `async-prompt-cli-layout` clone and its copy of another session's draft intact.
+  Its `.git` is a directory.
+  Do not run Git inside it.
+  Older records can still refuse recovery.
+- **Check doctor record names on delivery.**
+  The [issue 7139 comparison][repairs] distinguishes partial add records from unfamiliar files.
+  The correction in `43771db6eb2` follows `0.6.1-alpha.125`.
+  It changes reporting alone.
+  Check the published command and ordinary use before closure.
+- **Check Windows guest use.**
+  Codex merged the VirtIO driver binding change for issue 1109 and the transfer fix for issue 7137.
+  The CLI and MCP suites passed.
+  A real Windows guest passed drive and share transfers using a cached template.
+  Check the next ordinary bake and transfers before closure.
+- **Check Beam cleanup.**
+  Pi verified issue 7045 with the Beam stand-ins,
+  including refusal, unreadable creation result and timeout.
+  Confirm a real failure's cleanup in ordinary use.
+- **Check Pi use after the router change.**
+  The live `auto` refusal and reply for issue 6966 are [recorded with the Qwen decision][router].
+  Keep using the [post-merge start][pi-start] after driver changes.
+- **Check the scheduled Cargo cleanup.**
+  The scheduled job started `0.1.5-alpha.59` without intervention.
+  The [installed dry run][cargo-pass] under `0.1.5-alpha.60` ended in 60.009 seconds.
+  Check the scheduled pass's own ending before relying on it for issue 6376.
+- **Keep registry commands separate from checkout launchers.**
+  Issue 6660 has an owner question about the private registry's explicit exception for
+  `mvm` and `mvm-scan-a-branch`.
+  Checkout commands continue to use the TypeScript source.
+
+[repairs]: ../../package/git-policy/cli/doc/checks-of-the-installed-merge-and-worktree-repairs-2026-12-21.md
+[holders]: ../../package/git-policy/cli/doc/why-git-test-services-held-merged-zfs-worktrees-2026-12-20.md
+[router]: ../decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md#live-router-refusal-at-2026-12-20t223239-0500
+[interrupted-adds]: ../../package/git-policy/cli/doc/checking-interrupted-zfs-adds-on-a-real-guest-2026-12-20.md
+[cargo-pass]: ../../package/cargo-shadow/cli/doc/lean-deadline-on-the-installed-command-2026-12-21.md
+[pi-start]: ../../package/pi-shared/subagent-driver/README.md#check-a-start-after-a-merge-to-the-drivers-source
 
 #### Open work and what clears it
 
@@ -79,13 +108,6 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   Left:
   issue 7038 closes after the next real-ZFS guest run at Beam from `main` passes,
   and no Beam run is started only to close it.
-- **Issue 1109** (Windows guest-agent check after the VirtIO switch) is fixed on branch
-  `fix/mvm-windows-guest-agent-check-after-virtio-switch-issue-1109` and not landed:
-  the owner's "Ignore Win and mac until I say so."
-  covers mvm's Windows guests
-  (decision record of 2026-11-29),
-  and the round was started without checking it.
-  The issue carries a comment and stays open until the owner lifts the word.
 - **A rented machine outlived its round:**
   a Beam machine whose name began `fg-` (8 vCPUs,
   16 GiB) stood paused from 2026-12-18 at the latest,
@@ -158,64 +180,33 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   Issue 7118 closes after a night shows a failed step as an issue with a failing status.
   Issue 7119's cause is open;
   the next failure keeps its error text.
-- **The rest of the tsrs move (issue 6965,
-  at 2026-12-20T16:21:11-05:00)**:
-  every step of the decided order is on `main`,
-  the IDE's language server last (16:09:07).
-  The round `tsrs-move-ends-with-a-sweep-of-what-still-names-typescript-issue-6965` removes what nothing needs any more,
-  keeps what a real consumer needs with the reason beside it,
-  adds a guard against new callers of TypeScript's own compiler,
-  and writes the closing summary.
-  When it ends:
-  read,
-  land,
-  post the summary on the issue and close it.
-  No tool row provides `rust-analyzer` for the IDE's Rust inspections when an agent runs them.
-- **Two real-ZFS guest controls fail by their place in the order (issue 7130,
-  at 2026-12-20T16:21:11-05:00)**:
-  on `main` since 16:14:54:
-  the guest recipe and fixture make the checkout's mount shared,
-  as the real setup does,
-  and a whole guest run passed 18 of 18;
-  the same landing made the wrapper's install task move the machine-global lock row.
-  Its landing and the relink landing beside it reported their wave red without naming the check:
-  it was the wrapper's document lint (one broken line in the README and the specification),
-  mended on `main` at 16:19:59.
-  Close the issue after a whole guest run from `main` is green;
-  issue 7038 waits for the same run.
-- **An add ended before its exchange (issue 7133,
-  at 2026-12-20T17:42:34-05:00)**:
-  the driver's part is on `main` since 2026-12-20 17:26:49:
-  no command of the driver ends a running `git worktree add`.
-  The wrapper's part,
-  the next command finishing or rolling back an add ended before its exchange and `doctor` failing such a slot,
-  is the round `wrapper-an-add-ended-before-its-exchange-is-finished-or-rolled-back-issue-7133`.
-  Until it lands:
-  after any add a caller gave up on,
-  check that the slot's `.git` is a file before anything runs there.
-- **The agent runs' units are held to caps and a deadline (at 2026-12-20T17:42:34-05:00)**:
-  on 2026-12-20 from 16:30 an agent run's probe grew about 44,000 processes in an uncapped scope,
-  the desktop froze until 16:43,
-  and the out-of-memory killer ended the owner's browser processes
-  (the session that traced it recorded it in
-  `doc/troubleshooting/opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.md`;
-  its open work is `doc/handover/desktop-freeze-of-2026-12-20-and-the-firewall-question.md`).
-  The round `driver-guard-holds-every-scope-an-agent-starts-to-caps-and-a-deadline` makes the run's guard refuse a
-  `systemd-run --user` unit without `TasksMax`,
-  `MemoryMax`,
-  `CPUQuota` and `RuntimeMaxSec`,
-  and the driver end every unit its run started through `cgroup.kill`;
-  it is landing.
-  When it lands,
-  tell the session "Freeze lasting 10+ minutes" through `SendMessage`.
+- **IDE inspections.** No tool row provides `rust-analyzer` when an agent runs the IDE's Rust inspections.
+- **Interrupted ZFS adds (issue 7133).**
+  Pi corrected the claim and clone identity checks.
+  Codex verified the [guest and landing results][recovery-checks] and merged the fix at 2026-12-20T21:07:10-05:00.
+  The installed `0.6.1-alpha.125` includes this fix and bounds open directories during a scan.
+  Check the next ordinary interrupted add for issue 7133.
+  The merged code walks the mounted tree at mount, after leave-outs and after restore.
+  Codex [timed ordinary adds][recovery-timing] on the same revision with the same root handler.
+  The optimized build took 2.03 to 6.02 times as long as the adjacent installed controls.
+  After compilation ended the ratios were 4.26 and 4.46.
+  These times cover the whole add.
+  [Issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138) tracks the cost.
+  The [owner chose automatic rollback][early-stop] and accepted the scans during the search for a cheaper proof.
+  [The lookup trial and OpenZFS investigation][cheaper-proof] found no verified replacement.
+  Keep the overwrite checks and remeasure any replacement against interleaved controls.
+  A guest overwrite kept `written` and `used` at 51712 bytes even after sync.
+  Equal byte totals are unsafe as proof of an unchanged tree.
+  After an interruption check that the slot's `.git` is a file before working in it.
 - **Merges land while the daily update runs (issue 7116,
   at 2026-12-20T17:42:34-05:00)**:
   on `main` since 2026-12-20 about 16:58,
   merged over the same day's failed-step and patch-hold change with both kept;
   its checks are green on `main` run alone.
   It reaches merges with wrapper `0.6.1-alpha.123`.
-  Close the issue after a merge is seen landing during a daily update
-  (the next run is 2026-12-21 00:14:26).
+  Close the issue after a merge is seen landing during a daily update.
+  Read `systemctl --user list-timers toolchain-daily-update.timer` for the next run.
+  The timer has a randomized delay.
 - **New worktrees whose package links were not made (issue 7122,
   at 2026-12-20T17:42:34-05:00)**:
   both parts are on `main`;
@@ -235,24 +226,10 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   the send-back resumes the newest attempt that has a session,
   the agent watch survives a slow read of its own files and says why it ended,
   and a landing waits until no process works in its checks worktree.
-- **No old issue is started for now (at 2026-12-20T11:10:29-05:00)**:
-  asked "Can we parallelize better?",
-  this session measured that every round on the day's work ran,
-  that the day's 48 finished runs met no rate-limit refusal,
-  and that 246 issues marked ready for an agent were idle;
-  the owner chose to start none of them
-  (decision record of 2026-12-19,
-  section "No old issue is started for now").
-  The starter that launches queued briefs runs as the user unit named in `the-starter-unit-now.txt` of the state folder,
-  for twelve hours from 09:18.
-- **A closing word in a commit message gets a warning (issue 7124,
-  at 2026-12-20T17:42:34-05:00)**:
-  the owner chose "B:
-  Warn only";
-  the warning is on `main` since 2026-12-20 17:25:59 and goes out in wrapper `0.6.1-alpha.123`.
-  Close the issue after the installed wrapper warned on a real message.
-  Until it is installed,
-  quote no sentence in a commit message in which a closing word stands before an issue's number.
+- **Commit warnings (issue 7124).**
+  The installed wrapper warned once on a closing word and accepted both commits in a disposable repository.
+  The [check on the published version](https://github.com/Aquaticats/Monochromatic/issues/7124#issuecomment-7897416171)
+  still needs an observation in ordinary use.
 - **Kept,
   and no work of its own (at 2026-12-20T11:15:13-05:00)**:
   three reminders the task list held are kept here instead.
@@ -265,31 +242,19 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   what remains is the owner's question of 2026-12-07 in that file,
   whether the bound for a commit that corrects 20,000 files stands,
   which waits for the owner's review of the wrapper's split.
-- **Two tests of the driver package that failed once in a whole run (issue 7126,
-  at 2026-12-20T16:21:11-05:00)**:
-  both were mended on `main` at 12:32:48 though not met again;
-  the issue closes after the suite has run whole on `main` a few more times without either.
-- **A landing leaves its checks worktree standing (at 2026-12-20T17:42:34-05:00)**:
-  since 2026-12-20 17:26:49 a landing waits until no process works inside its checks worktree before removing it.
-  After a landing,
-  list `landing-checks-` worktrees and remove what stands through the wrapper.
-- **A build answered from Pants' cache wrote no built files (issue 7129,
-  at 2026-12-20T16:21:11-05:00)**:
-  mended on `main` at 16:09:41:
-  every target that writes into the checkout runs in every Pants run,
-  and the read-only checks are keyed on the built files they read.
-  Two plain builds in a row on `main` each wrote their files.
-  The cost measured:
-  an unchanged TypeScript build repeats at 2 to 3 times its earlier time,
-  a long chain at about 4 times,
-  Rust unchanged;
-  keep lowering it.
-  Close the issue after a landing's build and a fresh worktree's build are each seen to write.
-- **Two more defects every round met (issues 7131 and 7132,
-  at 2026-12-20T17:42:34-05:00)**:
-  `//:check.files` judges only committed generated files since 2026-12-20 16:43:45,
-  so a merge in a worktree leaves it green (issue 7131 closes after a round's report shows that);
-  three packages' tests on a rented Beam machine are the round on issue 7132.
+- **Worktrees left after a landing.**
+  After a landing check `git worktree list` for leftover `landing-checks-` worktrees.
+  A busy clone can be held by a [Buildah overlay][build-context] with its mount outside the checkout.
+- **Build cost.**
+  Keep reducing the [repeat-build cost](https://github.com/Aquaticats/Monochromatic/issues/7129)
+  while keeping builds effective in every checkout.
+- **Beam test results (issue 7132).**
+  Pi's second run finished.
+  Codex verified the named tests and machine teardown and merged the branch at 2026-12-20T20:06:15-05:00.
+  [The issue records the results](https://github.com/Aquaticats/Monochromatic/issues/7132#issuecomment-7898365741).
+  The full Cargo test task reports incomplete coverage on Beam.
+  The push check accepts that result and lists the unavailable tests.
+  Leave the issue open until a subsequent Beam run gives a result for each package.
 - **Queueing a brief**:
   the helper every `queue-*.py` script read,
   `queue-cargo-shadow-reload-free-install.py`,
@@ -319,23 +284,17 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   which rule `CLG` forbids),
   never to be merged.
   Its worktree is removed after `0.6.1-alpha.120` (see "The Git wrapper").
-- **The Git wrapper:**
-  `0.6.1-alpha.123` is releasing (at 2026-12-20T17:42:34-05:00),
-  carrying issues 7116,
-  7122,
-  7124 and 7130's install step;
-  `0.6.1-alpha.122` is installed for the account and for root until it publishes.
-  Install with `pants --no-pantsd run //package/git-policy/cli:native.install -- <version>`
-  (it now moves the machine-global lock's row itself),
-  then replace root's copy by step 2 alone of the runbook's section "The release that unmounts at the slot",
-  and remove one throwaway worktree through it before trusting removals.
+- **The Git wrapper.**
+  Codex installed [published `0.6.1-alpha.125`][cheaper-proof] through `native.install`.
+  Both locks and the root handler moved.
+  A detached ZFS worktree add under a 1,024-descriptor limit and normal removal passed.
+  The [standing handler authorization][handler] covers future replacements without a manual backup.
+  Use [the release procedure][handler-steps] for the temporary file and comparisons.
+  The [guest controls][interrupted-adds] and the installed open-file refusal and retry passed.
+  The next whole guest run from `main` still needs to exercise the Beam setup.
   A release note is at most 200 characters.
-  Branch `chore/november-fixes-tried-together` holds 21 commits that are not on `main`:
-  merges that tried November's fix branches beside each other,
-  and fixes of November for old issues (the web demos' stylesheets,
-  raw console logging in two packages).
-  It stays as it is,
-  because the owner starts no old issue for now.
+  Check the original branches before using `chore/november-fixes-tried-together`.
+  It combines older work across packages and is not the source for a release.
 - **Dependabot**:
   alerts 109 and 110 (`tokio` 0.2 in `package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml`) were dismissed as tolerable risk:
   that crate only prefetches a test fixture's `tokio` 0.2 for offline tests,
@@ -356,31 +315,25 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
 
 #### Running the driver's commands without Mise
 
-Step 12 deletes the `mise.toml` files that define the driver's Mise tasks,
-so from 15:12 on 2026-12-19 the coordinating session runs them directly:
-`PATH` is the launcher's declared entries
-(`package/environment/launcher/repository-declaration.json` without the old `toolchain-bin`)
-plus the 53 folders of `.cache/package-bin-dirs.json`,
-the system folders and `~/.local/bin` (where `beam` lives),
-written to `mise-free-path.txt` in the state folder;
-`pi` resolves only through those package folders.
 From `package/pi-shared/subagent-driver`,
-`env PATH="$(cat <state folder>/mise-free-path.txt)" ../../../.cache/chromapm-bin/node src/<command>.ts <arguments>`
-runs the landing (`land-a-finished-branch-onto-main-one-at-a-time.ts`),
-the watch,
-the send-back and the report printer
-(`print-the-whole-final-message-of-a-run.ts`,
-whose output matched the Mise route's at 15:10).
-The launcher replaces this once `launcher` is a command.
+use `../../../node_modules/.bin/launcher exec -- node src/<command>.ts <arguments>`.
+Codex verified the launcher's `node` and `pi` selection,
+delivered notes through it and landed the ZFS recovery branch.
+The old `mise-free-path.txt` expired with scratch.
 
-### Issues filed before 2026-12-18T22:51:20-05:00
+[recovery-checks]: https://github.com/Aquaticats/Monochromatic/issues/7133#issuecomment-7899422794
+[recovery-timing]: https://github.com/Aquaticats/Monochromatic/issues/7133#issuecomment-7899639124
+[early-stop]: ../decision/cli-git-automatic-rollback-of-an-untouched-mounted-clone.md
+[cheaper-proof]: ../planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md
+[build-context]: ../troubleshooting/buildah-context-overlay-keeps-a-zfs-worktree-busy.md
+[handler]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
+[handler-steps]: ../runbook/zfs-checkout-migration-and-boot-setup.md#the-release-that-unmounts-at-the-slot
 
-The owner held every issue filed before 2026-12-18T22:51:20-05:00,
-first until Mise was gone,
-as `doc/planning/the-end-of-mise.md` says in "When the old issues may start",
-and then until the reboot of 2026-12-19T20:51:57-05:00;
-all of them are open to work since that reboot.
-Each line below names its issue and any owner's words recorded for it.
+### Older issue references
+
+The list includes other projects for historical context.
+Apply the [assignment][ownership] and each separate decision before acting.
+The old Mise hold quoted in these entries is historical.
 
 - 96 docs:
   integrate PlantUML rendering pipeline for architecture diagrams.
@@ -469,21 +422,15 @@ Each line below names its issue and any owner's words recorded for it.
 - 6358 Hold a wrapped Git commit to the larger of five seconds and twice real Git's time.
   The owner's question of 2026-12-07 still waits in the owner list;
   open to work since the hold ended.
-- 6383 Review and merge the Git wrapper's guard against discarding work (held).
-  Owner chose "Only warn" for a file overwritten outside the worktree;
-  branch `fix/a-discard-that-writes-outside-the-worktree-is-seen` is merged,
-  and three states remain missing
-  (`package/git-policy/cli/doc/what-the-branches-held-for-the-zfs-switch-still-hold.md`);
-  open to work since the hold ended.
-- 6426 git-policy-cli:
-  held branches for a push of an unchecked-out branch,
-  the relink wake,
-  the landing,
-  the retiring service and the stopped push,
-  with their review state.
-  A package repair's clone can still delete another command's file that stands at the destination
-  (`package/git-policy/cli/doc/what-the-branches-held-for-the-zfs-switch-still-hold.md`);
-  open to work since the hold ended.
+- 6383 Git discard guards.
+  The warning for an overwrite outside the worktree landed in `cf852f4a510`.
+  Compare the other states with current code and the [branch report][kept-branches].
+- 6426 Git branch and package repair findings.
+  Commit `758c9d636d0` addressed the destination removal identified by the [branch report][kept-branches].
+  Do not implement the same repair again.
+
+[kept-branches]: ../../package/git-policy/cli/doc/what-the-branches-held-for-the-zfs-switch-still-hold.md
+
 - 6996 git-policy-cli:
   every command tries to remove a held worktree and prints a line
   for each leftover staging record.
@@ -494,40 +441,17 @@ Each line below names its issue and any owner's words recorded for it.
   then goes the way that was open at once.
   Fix on `main` since 2026-12-16;
   open to work since the hold ended.
-- 7010 git-policy-cli:
-  the package links of a new worktree lead nowhere for minutes,
-  because the repair waits for a service that is not there.
-  Fix carried by `0.6.1-alpha.118`;
-  open to work since the hold ended.
-- 7019 git-policy-cli:
-  a push that could not ask Git says the branch names no commit,
-  and hides the reason.
-  Fix carried by `0.6.1-alpha.118`;
-  open to work since the hold ended.
+- 7010 Git link repair.
+  The [service measurement][repairs] covers successful calls.
+  Check a real handover where no service claimed the request.
+- 7019 Git branch query.
+  The [retry controls][repairs] passed.
+  Check the report on an actual failed query through the installed version.
 - 7022 ssg-aquati.cat:
   a commit that only moves line breaks marks posts as updated
   and reorders the front page.
   Fix landed 2026-12-19 and stays:
   owner chose "Keep both (Recommended)";
-  open to work since the hold ended.
-- 7025 chromapm:
-  the folders .cache/toolchain-* take its name,
-  and nothing is left of the old one.
-  Owner:
-  "We should eliminate .cache/toolchain-* .
-  Because it should be called chromapm."
-  Step one landed 2026-12-17;
-  step two is committed on branch `fix/chromapm-toolchain-folders-keep-their-own-names-issue-7025` on 2026-12-19 and removes the links and the code that knew the old names;
-  open until that branch lands and a chromapm release carries it;
-  open to work since the hold ended.
-- 7030 chromapm:
-  three prune tests count the unreadable processes of the whole machine.
-  Fix landed 2026-12-19 and stays:
-  owner chose "Keep both (Recommended)";
-  open to work since the hold ended.
-- 7034 git-policy-cli:
-  mono/dependent-version-bump never settles on a merge of main that brings a new package.
-  Fix carried by `0.6.1-alpha.118`;
   open to work since the hold ended.
 - 7038 git-policy-cli:
   the real-ZFS guest recipe cannot prepare on Beam's current image,
@@ -592,7 +516,8 @@ and each stays in force until the owner changes it.
   and no gate,
   pass,
   review or mutation run holds a merge;
-  one whole container gate runs on `main` per batch of merges;
+  one whole container gate runs on `main` per batch of merges,
+  with the [alpha gate exception][alpha-checks] at the coordinating session's discretion;
   a design branch merges as a proposal and stays one until accepted;
   Sonnet passes run only at a release,
   over everything merged since the last one
@@ -600,10 +525,7 @@ and each stays in force until the owner changes it.
 - Authorization to dispatch an alpha still follows [the release timing rule](../../AGENTS.md#when-to-release).
   The [dispatch decision][judgment] permits alpha releases without a new request.
   Ask before other releases.
-- This session covers the Git wrapper,
-  `chromapm`,
-  Cargo,
-  pnpm and search.
+- The [assigned areas][ownership] include `mvm`, the Git wrapper, Pi, `chromapm` and the shadows.
 - Every run is kept moving:
   when one ends,
   its result is read,
@@ -633,6 +555,7 @@ and each stays in force until the owner changes it.
   ("How work is run side by side").
 
 [deployed-git]: ../runbook/zfs-checkout-migration-and-boot-setup.md#git-alpha106-after-the-reboot
+[alpha-checks]: ../decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md
 [judgment]: ../decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md
 [split-result]: the-split-of-the-git-wrapper-handed-to-another-model-for-three-days.md
 [compute]: ../decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md

@@ -17,6 +17,34 @@ and the upstream filing decision:
 do not file as written,
 because the target's contribution policy requires the poster to write issues in their own words.
 
+## Scope collection on current managers at 2026-12-20T23:32:21-05:00
+
+The [systemd backport][empty-scope] of `cf04b37fb289bd3defe9b0c15ad6da8d6b59a349`
+checks for an empty control group in `scope_enter_running` in `src/core/scope.c`.
+An accepted bus call can now end in collection before the caller observes an active unit.
+The zombie can still exist at that point.
+
+Codex checked Cargo shadow on `262.3-1-arch`.
+The manager collected the empty scopes in the user manager tests.
+The updated fixture in `c26d1eb4e5b` reports the missing state explicitly.
+It still fails on an unexpected unit state.
+The Pants `test` target reported status 69 with 1,735 passes across the host and container,
+zero failures and 33 skips.
+Only three of those skips depended on this state.
+
+Codex ran the missing tests through nextest with the package's `test.archive` output
+under the user manager of a disposable `mvm` guest running `262.2-1-arch`.
+Each ran and passed.
+
+- `a_recovery_reads_a_loaded_empty_scope_as_gone` checked membership while the unit was still active.
+- `a_scope_that_never_held_a_process_is_retired` checked retirement after measuring a zero process peak.
+- `a_real_scope_under_this_account_s_manager_is_stopped_by_the_recovery` checked journal recovery.
+
+The production cleanup path still handles a manager that leaves the scope active.
+This record cites no owner review of the test change.
+
+[empty-scope]: https://github.com/systemd/systemd/commit/70c98797845cf1ab60df659354bb88612b7fba27
+
 ## Symptom
 
 The call under test has the same shape as `adopt_arguments` builds:

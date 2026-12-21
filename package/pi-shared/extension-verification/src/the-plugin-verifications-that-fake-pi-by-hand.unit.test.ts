@@ -58,11 +58,11 @@ const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),
  It must still import this package, which it does through the registration
  comparison that now runs first in its task.
  */
-const A_REAL_SESSIONS_VERIFICATION = 'package/pi-plugin/rate-limit-fallback/src/mise.verify-extension.ts';
+const A_REAL_SESSIONS_VERIFICATION = 'package/pi-plugin/rate-limit-fallback/src/verify-extension.ts';
 
 /* oxlint-disable no-restricted-syntax/no-regex -- the check is a shape of one short path: anchored at both ends, `[^/]+` and two literals, no nested quantifier, and the input is a path this walk built. */
 const A_PLUGIN_VERIFICATION_PATH
-  = /^(?:package\/pi-plugin\/[^/]+|package\/search-fetch\/pi-plugin)\/src\/mise\.verify-extension\.ts$/u;
+  = /^(?:package\/pi-plugin\/[^/]+|package\/search-fetch\/pi-plugin)\/src\/verify-extension\.ts$/u;
 /* oxlint-enable no-restricted-syntax/no-regex */
 
 //endregion Where this test looks
@@ -72,7 +72,7 @@ const A_PLUGIN_VERIFICATION_PATH
 /**
  Name the plugin verifications are written under, as every plugin's task runs it.
  */
-const VERIFICATION_FILE_NAME = 'mise.verify-extension.ts';
+const VERIFICATION_FILE_NAME = 'verify-extension.ts';
 
 /**
  The sign a file that casts a partial fake carries, as twenty-two of the fakes of
@@ -158,7 +158,7 @@ const FIXTURE_FILES = new Map<string, string>([
     A_FILE_THAT_FAKES_NOTHING,
   ],
   [
-    posix.join('package/pi-plugin/a-plugin-with-another-file', 'src', 'verify-extension.ts',),
+    posix.join('package/pi-plugin/a-plugin-with-another-file', 'src', 'build-extension.ts',),
     A_FILE_THAT_IS_NOT_A_VERIFICATION,
   ],
   [

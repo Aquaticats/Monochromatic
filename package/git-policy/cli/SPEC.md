@@ -5934,10 +5934,11 @@ and every step reads the state a kill at the step before it leaves:
   the refusal's words on one line,
   and `tree=<64 hex>`,
   a SHA-256 digest of the mounted clone's tree when its mount stands:
-  every path's kind,
+  every worktree path's kind,
   file size,
   times,
   execute bit and link target,
+  comparing the copied index by staged data so a refresh of cached statistics leaves its proof unchanged,
   with directory times left out so a file added and then removed restores the digest.
   The settle enters `zfsProofRetrySettle` or `zfsProofFallback` before it checks for a holder
   and before it digests the mounted tree,
@@ -6128,6 +6129,7 @@ one `key=value` line per field,
 flushed on every write,
 with the two inventories beside it,
 the capture under its own name,
+the fill tree's digest at `<slot>.fill-tree` while the mounted clone is filled,
 and the proof settle's `<slot>.settle` marker beside them while a settle is running,
 whose `next=fill` names a clone kept mounted for the worktree after another mount namespace held its unmount.
 A record this release cannot read,
@@ -6137,6 +6139,51 @@ and a record whose phase is ahead of the live facts all refuse and change nothin
 A kill at any step leaves the claim,
 the slot and whatever Git registered,
 and the record's phase names the last step that wrote.
+Every wrapped Git command other than a management command meets unfinished adds at phases `snapshotted`,
+`cloned` and `mounted` before any Git query starts:
+an add at that slot and a removal of it go to their own routes;
+the command takes the slot's claim and re-reads the binding under it,
+so a completed add or a removed record between scan and claim is left alone;
+when the record is `mounted` and either the trash's manifest records the copied administration and its pointer entry,
+or the slot's `.git` already is the saved pointer,
+it finishes the exchange,
+checks the result and marks the record `filled`;
+otherwise it rolls the add back,
+after checking the live clone's GUID,
+creation transaction group and origin snapshot against the record,
+unmounting a clone at the slot through the handler only when the mounted tree matches the digest the fill last wrote,
+destroying the clone and its origin snapshot by the identities the record names,
+clearing the managed lock,
+the registration and the empty underlay,
+and removing the add's records and claim.
+A changed clone,
+a missing or different tree digest,
+and a person's edit in the mounted tree keep the tree,
+clone,
+snapshot and records.
+The digest walks every entry of the mounted worktree,
+ignored files included,
+including staged data in `.git/index`,
+when the mount is verified,
+after the leave-outs and after the restore,
+so an ordinary add makes those three whole-tree walks.
+For a recognized index it keeps paths,
+modes,
+object names,
+merge stages,
+flags and non-cache extensions.
+It compares unrecognized index formats byte for byte.
+For other files it records each file's length,
+mode,
+modification time and change time,
+so writing the old bytes back after an in-place edit still differs;
+moving out an added file restores the tree,
+and after an edit a person saves the work elsewhere and removes the worktree with `git worktree remove --force -- <slot>`.
+It says which ending happened in one line on standard error.
+A command started inside a slot finds its real repository by the slot's path,
+refuses when the slot still holds a copied administration after its record is missing or unreadable,
+and a command that meets a live claim neither waits nor hands the slot to Git.
+`doctor` reports a slot whose `.git` is a directory as a registration finding and names the repair.
 The next add at the same slot takes the next claim generation,
 proves it is the same request,
 and continues from that phase:
@@ -23251,14 +23298,14 @@ and whether the batch it held waits in the journal for the next commit.
 The next commit of that worktree starts a fresh service at the same address,
 and a batch the ended service held is recovered before it lands.
 
-The command ends a service only through that note,
-so one worktree's state is outside its reach:
-a service listening at an abstract name writes no note,
-because an abstract name has no path for a note to sit beside
-(`service_server_pid_note_of_an_instance.rs`),
-and the command answers that no note stands beside the address,
-naming the address and the path the note would have had,
-and it changes nothing else.
+The request to leave needs no process note.
+`stop_at_the_address` asks a responsive service to retire and checks that its address becomes free.
+This works for both socket paths and abstract addresses.
+Only the fallback that signals a process needs the note.
+An abstract address has no path for a note to sit beside
+(`service_server_pid_note_of_an_instance.rs`).
+If that service fails to answer or stays after the request,
+the command cannot prove which process to signal and leaves it running.
 A note that carries no boot identity this host can match is the other state it cannot end,
 which is what a note an earlier release wrote and what a note of a host that cannot read its own boot identity look like,
 and the command names that cause rather than calling the file unprovable.
@@ -23273,7 +23320,9 @@ Such a service is still not silent about itself:
 `git monochromatic-git-policy-cli service status` says whether it answers,
 and a commit whose service is frozen starts a fresh one in its place.
 An abstract name arrives where the runtime directory leaves no room for a socket path,
-which is a session of the person's own choosing and never the ordinary one.
+including in [disposable repositories under a long worktree path][test-holders].
+
+[test-holders]: doc/why-git-test-services-held-merged-zfs-worktrees-2026-12-20.md
 
 ### Machines with no way to reach the service
 

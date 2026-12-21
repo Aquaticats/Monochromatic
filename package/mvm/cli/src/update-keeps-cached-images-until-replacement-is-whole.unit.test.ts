@@ -51,6 +51,14 @@ process.env.XDG_CACHE_HOME = join(
   'cache',
 );
 
+// The CLI harness also imports the built package, which reads the home on first load.
+const { templateSession, } = await import('./fixture.cli-harness.ts');
+
+/**
+ The private session socket and user unit used when the bake starts a guest.
+ */
+await using _session = await templateSession(home,);
+
 /**
  Stand-in `virsh` this package ships for its tests.
  */
@@ -131,10 +139,12 @@ const PARTIAL_TEMPLATE = 'half of a replacement template';
 const WHOLE_TEMPLATE = 'a whole replacement template\n';
 
 /**
- Exit statuses the Windows installer's three guest commands report when they
- succeed, one per command.
+ Exit statuses the Windows bake's guest commands report when they succeed: the
+ installer's three commands, then the check that the guest has a boot-start
+ viostor service before the VirtIO verification boot.
  */
 const WINDOWS_INSTALL_COMMANDS_SUCCEED = [
+  0,
   0,
   0,
   0,

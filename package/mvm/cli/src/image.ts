@@ -4,13 +4,7 @@
  @module
  */
 
-import { randomUUID, } from 'node:crypto';
-import {
-  mkdir,
-  rename,
-  rm,
-  writeFile as fsWriteFile,
-} from 'node:fs/promises';
+import { writeFile as fsWriteFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -19,12 +13,10 @@ import { pathExists, } from './path-exists.ts';
 import { writeWithProgress, } from './download-progress.ts';
 import {
   type FixedImageSpec,
-  WINDOWS_TOOL_RUNNER_FILENAME,
   VIRTIO_WIN_FILENAME,
   VIRTIO_WIN_URL,
   WINFSP_FILENAME,
 } from './registry.ts';
-import { spawn, } from './spawn.ts';
 import { writeCacheFileIntoPlace, } from './write-cache-file-into-place.ts';
 
 /**
@@ -348,172 +340,5 @@ export async function ensureWinFsp(): Promise<string> {
     },
   },);
   rl.info(`WinFsp MSI cached at ${destPath}`,);
-  return destPath;
-}
-
-/**
- Ensures the mise Windows exe is cached locally.
- Downloads the zip from the latest GitHub release, extracts mise.exe,
- and caches it in the images directory.
- 
- Current template creation does not embed this file in Autounattend;
- Windows lifecycle tests install mise at runtime instead.
- 
- @returns Absolute path to the cached mise.exe
- 
- @throws Error when the download or extraction fails
- 
- @example
- ```ts
- const misePath = await ensureMiseWindows();
- // => ~/.cache/mvm/images/mise.exe
- ```
- */
-export async function ensureMiseWindows(): Promise<string> {
-  /**
-   Logger scoped to this call so the multi-step mise fetch is namespaced.
-   */
-  const rl = tagged({
-    tag: ensureMiseWindows.name,
-    l,
-  },);
-
-  /**
-   Cached mise.exe location; the early-exit short-circuit uses it before any network IO.
-   */
-  const destPath = join(
-    IMAGES_DIR,
-    WINDOWS_TOOL_RUNNER_FILENAME,
-  );
-
-  if (await pathExists(destPath,)) {
-    rl.info(`using cached mise.exe at ${destPath}`,);
-    return destPath;
-  }
-
-  await mkdir(
-    IMAGES_DIR,
-    { recursive: true, },
-  );
-
-  rl.info('resolving latest mise release...',);
-
-  /**
-   Resolve the latest version tag via GitHub redirect.
-   */
-  const redirectResponse = await fetch(
-    'https://github.com/jdx/mise/releases/latest',
-    { redirect: 'manual', },
-  );
-  /**
-   Redirect target carrying the resolved version in its `/tag/<version>` suffix.
-   */
-  const location = redirectResponse.headers
-    .get('location',);
-  if (location === null)
-    throw new Error('failed to resolve latest mise release',);
-  /**
-   Version tag from the redirect URL (e.g. "v2026.3.17").
-   */
-  const [, version,] = location.split('/tag/',);
-  if (version === undefined)
-    throw new Error(`unexpected redirect URL: ${location}`,);
-
-  /**
-   Download URL for the Windows x64 zip.
-   */
-  const zipUrl =
-    `https://github.com/jdx/mise/releases/download/${version}/mise-${version}-windows-x64.zip`;
-  rl.info(`downloading ${zipUrl}`,);
-
-  /**
-   HTTP response for the mise zip; body is buffered into memory then written to disk for unzip.
-   */
-  const zipResponse = await fetch(zipUrl,);
-  if (!zipResponse.ok) {
-    throw new Error(
-      `failed to download mise: ${zipResponse.status} ${zipResponse.statusText}`,
-    );
-  }
-
-  /**
-   Write zip to disk, extract mise.exe, clean up the zip.
-   */
-  const zipPath = join(
-    IMAGES_DIR,
-    'mise-windows-x64.zip',
-  );
-  await mkdir(
-    IMAGES_DIR,
-    { recursive: true, },
-  );
-  await fsWriteFile(
-    zipPath,
-    new Uint8Array(await zipResponse.arrayBuffer(),),
-  );
-
-  /**
-   Removes the downloaded zip whether the unpack succeeded or failed.
-   */
-  await using _zipCleanup = {
-    async [Symbol.asyncDispose](): Promise<void> {
-      await rm(
-        zipPath,
-        { force: true, },
-      );
-    },
-  };
-  await writeCacheFileIntoPlace({
-    destPath,
-    write: async function unpackExecutable(temporaryPath,) {
-      /**
-       Folder `unzip` extracts into, so the cached name is only written after the
-       extraction succeeded and one rename publishes the executable.
-       */
-      const unpackDir = join(
-        IMAGES_DIR,
-        `.unpacking-${randomUUID()}`,
-      );
-      await mkdir(
-        unpackDir,
-        { recursive: true, },
-      );
-      /**
-       Removes the folder `unzip` extracted into, whether it succeeded or failed.
-       */
-      await using _unpackCleanup = {
-        async [Symbol.asyncDispose](): Promise<void> {
-          await rm(
-            unpackDir,
-            {
-              force: true,
-              recursive: true,
-            },
-          );
-        },
-      };
-      await spawn({
-        command: 'unzip',
-        args: [
-          '-o',
-          '-j',
-          zipPath,
-          'mise/bin/mise.exe',
-          '-d',
-          unpackDir,
-        ],
-        notFoundRemedy:
-          'mvm unpacks mise for the Windows template with `unzip`; install the host package that provides it.',
-      },);
-      await rename(
-        join(
-          unpackDir,
-          WINDOWS_TOOL_RUNNER_FILENAME,
-        ),
-        temporaryPath,
-      );
-    },
-  },);
-  rl.info(`mise.exe cached at ${destPath}`,);
   return destPath;
 }

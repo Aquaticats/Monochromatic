@@ -17,7 +17,11 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { join, } from 'node:path';
+import {
+  delimiter,
+  dirname,
+  join,
+} from 'node:path';
 import { pathToFileURL, } from 'node:url';
 
 import spawn, { SubprocessError, } from 'nano-spawn';
@@ -29,6 +33,11 @@ import {
   type SystemdRunOutcome,
   systemdRunBody,
 } from './fixture.fake-systemd-run.ts';
+import {
+  fixtureSocketListing,
+  fixtureUnitProperties,
+  listenForFixtureGuest,
+} from './fixture.session-listener.ts';
 
 //region Paths
 
@@ -89,25 +98,68 @@ export type Sandbox = AsyncDisposable & {
 };
 
 /**
- Creates a sandbox and writes the fake virsh's scenario into it.
+ Writes a stand-in executable into the sandbox's `bin` directory.
+ The file starts with a line naming this Node executable, so it runs without `env` or `node` on `PATH`.
 
- @param scenario - What the fake virsh is asked to do; see `fixture.fake-virsh.ts`
+ @param body - JavaScript the executable runs
 
- @returns Sandbox removed when its scope ends
+ @param name - File name, the command name tests invoke
+
+ @param sandbox - Sandbox receiving the executable
 
  @example
  ```ts
- await using sandbox = await createSandbox({ domains: [{ name: 'mvm-dev', state: 'running' }] });
+ await writeExecutable({ body: 'process.exitCode = 3;', name: 'qemu-img', sandbox });
  ```
  */
-export async function createSandbox(
-  scenario: Readonly<Record<string, unknown>>,
-): Promise<Sandbox> {
+export async function writeExecutable({
+  body,
+  name,
+  sandbox,
+}: {
+  readonly body: string;
+  readonly name: string;
+  readonly sandbox: Sandbox;
+},): Promise<void> {
+  /**
+   Path of the new executable.
+   */
+  const path = join(
+    sandbox.bin,
+    name,
+  );
+  await writeFile(
+    path,
+    `#!${process.execPath}\n${body}\n`,
+  );
+  await chmod(
+    path,
+    0o700,
+  );
+}
+
+/**
+ Keep the socket beside a disposable home when that home already contains
+ the process's cache. Nesting a second test root can exceed Unix socket limits.
+
+ @param parent - original test scratch directory
+
+ @param scenario - answers for the fake virsh
+
+ @returns isolated host tools and state
+ */
+async function sandboxUnder({
+  parent,
+  scenario,
+}: {
+  readonly parent: string;
+  readonly scenario: Readonly<Record<string, unknown>>;
+},): Promise<Sandbox> {
   /**
    Root of everything this sandbox creates.
    */
   const root = await mkdtemp(join(
-    scratchRoot(),
+    parent,
     'mvm-cli-test-',
   ),);
   /**
@@ -162,7 +214,14 @@ export async function createSandbox(
     ),
     JSON.stringify(scenario,),
   );
-  return {
+  /**
+   Listener closed with the rest of the sandbox.
+   */
+  const listener = await listenForFixtureGuest(home,);
+  /**
+   All state shared by this test's stand-in commands.
+   */
+  const sandbox: Sandbox = {
     bin,
     async calls(): Promise<SandboxCalls> {
       /**
@@ -196,6 +255,7 @@ export async function createSandbox(
     state,
     vms,
     async [Symbol.asyncDispose](): Promise<void> {
+      await listener[Symbol.asyncDispose]();
       await rm(
         root,
         {
@@ -205,6 +265,73 @@ export async function createSandbox(
       );
     },
   };
+  await Promise.all([
+    writeExecutable({
+      body: fixtureSocketListing,
+      name: 'ss',
+      sandbox,
+    },),
+    writeExecutable({
+      body: fixtureUnitProperties,
+      name: 'systemctl',
+      sandbox,
+    },),
+  ],);
+  return sandbox;
+}
+
+/**
+ Creates a sandbox and writes the fake virsh's scenario into it.
+
+ @param scenario - What the fake virsh is asked to do; see `fixture.fake-virsh.ts`
+
+ @returns Sandbox removed when its scope ends
+
+ @example
+ ```ts
+ await using sandbox = await createSandbox({ domains: [{ name: 'mvm-dev', state: 'running' }] });
+ ```
+ */
+export async function createSandbox(
+  scenario: Readonly<Record<string, unknown>>,
+): Promise<Sandbox> {
+  return await sandboxUnder({
+    parent: scratchRoot(),
+    scenario,
+  },);
+}
+
+/**
+ Give a template test running in this process the same listener and manager as a CLI test.
+ The test keeps its own home, disk and fake virsh state.
+
+ @param home - home created directly under the original scratch directory
+
+ @returns disposable tools and listener for this test process
+
+ @example
+ ```ts
+ await using host = await templateSession(home,);
+ ```
+ */
+export async function templateSession(home: string,): Promise<Sandbox> {
+  /**
+   Session tools isolated from the caller's actual user manager.
+   */
+  const tools = await sandboxUnder({
+    parent: dirname(home,),
+    scenario: {},
+  },);
+  /**
+   This process runs a template bake directly from the built library.
+   */
+  const { env, } = process;
+  env.XDG_RUNTIME_DIR = tools.home;
+  env.PATH = [
+    tools.bin,
+    env.PATH,
+  ].join(delimiter,);
+  return tools;
 }
 
 /**
@@ -222,52 +349,12 @@ export async function createSandbox(
 export function fakeVirshEnv(sandbox: Sandbox,): Readonly<Record<string, string>> {
   return {
     MVM_FAKE_VIRSH_DIR: sandbox.state,
+    XDG_RUNTIME_DIR: sandbox.home,
     MVM_VIRSH_COMMAND: JSON.stringify([
       process.execPath,
       FAKE_VIRSH_PATH,
     ],),
   };
-}
-
-/**
- Writes a stand-in executable into the sandbox's `bin` directory.
- The file starts with a line naming this Node executable, so it runs without `env` or `node` on `PATH`.
-
- @param body - JavaScript the executable runs
-
- @param name - File name, the command name tests invoke
-
- @param sandbox - Sandbox receiving the executable
-
- @example
- ```ts
- await writeExecutable({ body: 'process.exitCode = 3;', name: 'qemu-img', sandbox });
- ```
- */
-export async function writeExecutable({
-  body,
-  name,
-  sandbox,
-}: {
-  readonly body: string;
-  readonly name: string;
-  readonly sandbox: Sandbox;
-},): Promise<void> {
-  /**
-   Path of the new executable.
-   */
-  const path = join(
-    sandbox.bin,
-    name,
-  );
-  await writeFile(
-    path,
-    `#!${process.execPath}\n${body}\n`,
-  );
-  await chmod(
-    path,
-    0o700,
-  );
 }
 
 /**
@@ -496,6 +583,7 @@ export async function runCli({
           MVM_QEMU_IMG_COMMAND: '',
           MVM_VIRSH_COMMAND: '',
           PATH: sandbox.bin,
+          XDG_RUNTIME_DIR: sandbox.home,
           ...env,
         },
       },

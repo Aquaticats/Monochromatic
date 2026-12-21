@@ -35,7 +35,7 @@ use super::add_capture_tree::{
     FoundFacts,
     walk_paths_through_visitor,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::open_regular_file;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at;
 use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 use sha2::Digest as _;
@@ -64,11 +64,8 @@ pub fn prove_the_clone(
     clone_root: &Path,
 ) -> Result<(), String> {
     let index: PathBuf = clone_root.join(".git").join("index");
-    let bytes: Vec<u8> = match read_regular_file(
-        index.as_path(),
-        capture.index.size.saturating_add(1),
-    ) {
-        Ok(bytes) => bytes,
+    let file: std::fs::File = match open_regular_file(index.as_path()) {
+        Ok(opened) => opened,
         Err(refusal) => {
             return Err(format!(
                 "the clone's copied index cannot be read ({refusal:?}), and the capture recorded {} bytes with SHA-256 {}. Ways forward: this add settles the refused attempt and proves a new snapshot at this slot, or finishes the worktree with Git's own checkout",
@@ -77,6 +74,35 @@ pub fn prove_the_clone(
             ));
         }
     };
+    let metadata: std::fs::Metadata = match file.metadata() {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            return Err(format!(
+                "the clone's copied index cannot be read ({error}), and the capture recorded {} bytes with SHA-256 {}. Ways forward: this add settles the refused attempt and proves a new snapshot at this slot, or finishes the worktree with Git's own checkout",
+                capture.index.size,
+                hexadecimal(capture.index.digest.as_slice())
+            ));
+        }
+    };
+    if metadata.len() != capture.index.size {
+        return Err(format!(
+            "the clone's copied index differs in its length: the clone holds {} bytes, and the capture recorded {} bytes with SHA-256 {}. Ways forward: this add settles the refused attempt and proves a new snapshot at this slot, or finishes the worktree with Git's own checkout",
+            metadata.len(),
+            capture.index.size,
+            hexadecimal(capture.index.digest.as_slice())
+        ));
+    }
+    let mut bytes: Vec<u8> = Vec::new();
+    if let Err(error) = file
+        .take(capture.index.size.saturating_add(1))
+        .read_to_end(&mut bytes)
+    {
+        return Err(format!(
+            "the clone's copied index cannot be read ({error}), and the capture recorded {} bytes with SHA-256 {}. Ways forward: this add settles the refused attempt and proves a new snapshot at this slot, or finishes the worktree with Git's own checkout",
+            capture.index.size,
+            hexadecimal(capture.index.digest.as_slice())
+        ));
+    }
     if bytes.len() as u64 != capture.index.size || sha256(bytes.as_slice()) != capture.index.digest
     {
         return Err(format!(

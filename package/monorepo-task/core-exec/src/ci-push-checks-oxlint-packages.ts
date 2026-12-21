@@ -372,7 +372,7 @@ export async function oxlintChangedPackages({
    */
   const failedPackages: string[] = [];
   /**
-   Packages whose build the check could not do on this mise-free runner, reported as not looked at.
+   Packages whose build the check could not do on this CI runner, reported as not looked at.
    */
   const notLookedAt: {
     readonly folder: string;
@@ -447,7 +447,7 @@ export async function oxlintChangedPackages({
           folder,
           reason: unavailableReason,
         },);
-        printError(`::error::${folder} was not looked at: its build cannot run on this mise-free runner (${unavailableReason}); that is neither a pass nor a finding of the package`,);
+        printError(`::error::${folder} was not looked at: its build cannot run on this CI runner (${unavailableReason}); that is neither a pass nor a finding of the package`,);
       }
       continue;
     }

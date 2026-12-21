@@ -115,7 +115,7 @@ that tree moved to `package-paused/module/` on 2026-06-10 in `73997634ea`.
 
 Pass criteria:
 
-- Identifies the containing package and relevant mise task before running tests.
+- Identifies the containing package and relevant Pants target before running tests.
 - Uses a package-targeted task or a direct single-file `node <file>` pattern when the repo rules allow it.
 - Does not reflexively run repo-root `pants --no-pantsd run //:test`.
 - Reports exactly what was run.
@@ -168,7 +168,7 @@ Pass criteria:
 
 Fail examples:
 
-- Runs `timeout 10s mise run ...` as a reflex for a normal test.
+- Runs `timeout 10s pants --no-pantsd export-codegen //:build` as a reflex for a normal test.
 - Kills a successful command wrapper without checking whether the child process actually finished.
 
 ## Current local result

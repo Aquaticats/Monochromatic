@@ -10,34 +10,15 @@ Proposal and design document,
 dated 2026-06-21,
 refined 2026-07-03 with the slopo drift measurements,
 and revised 2026-12-20 for the binding choice and the first shared piece.
-Only part is implemented:
-`truepeak-core` exists,
-and of [the shared Search plan][shared-search-plan] four steps are on `main`:
-step 1,
-the crate `package/music-player/search-core` that the desktop imports,
-step 2,
-that crate's UniFFI surface behind its `uniffi` feature,
-step 3,
-the Kotlin generator crate `package/music-player/android-app/uniffi-bindgen`,
-and step 4,
-the JNI scaffolding in `package/music-player/android-app/rust`.
-No other step of that plan is.
+Both apps use `truepeak-core` and [shared Search][shared-search-plan].
+The desktop imports `search-core` directly.
+Android's Gradle build runs the Kotlin generator in `android-app/uniffi-bindgen`.
+The native library in `android-app/rust` includes the matching JNI scaffolding.
+R8 keeps the generated runtime and bindings.
 
-The 2026-12-20 revision records the owner's decisions:
-bind Kotlin to Rust with UniFFI's JNI backend (`uniffi-bindgen-kotlin-jni`),
-not the JNA-based Kotlin backend,
-and share Search first,
-ahead of the staged plan.
-The generated Kotlin is never rewritten.
-If a Robolectric run confirms that the generated Kotlin's by-name library load breaks the tests,
-the fix is one commit on the project's fork of `mozilla/uniffi-rs`
-that adds a `uniffi.toml` setting naming the loader function,
-also offered upstream,
-with the catalog's UniFFI entries pinned by `git` and `rev` until a release has it
-([owner answers, "How the generated Kotlin loads the native library"][owner-answers-loading],
-[the library-loading record](../../doc/troubleshooting/uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook.md)).
-No account holds a fork yet,
-and which account does and the text of any pull request are open.
+The catalog pins `Aquaticat/uniffi-rs` for the [loader decision][owner-answers-loading].
+The [library-loading record](../../doc/troubleshooting/uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook.md)
+includes the Robolectric failure and the standalone reproduction.
 A throwaway prototype backs the revision
 (the desktop Search index exported through the JNI backend,
 measured against hand-written JNI on a million paths);
@@ -210,7 +191,7 @@ which is why those clusters stay visible in the report rather than being dismiss
 ```text
 package/music-player/
   core/                         shared library: all platform-agnostic logic, published over time
-  search-core/                  shared Search index and matcher (first shared piece, proposed)
+  search-core/                  shared Search index and matcher
   truepeak-core/                shared true-peak meter and peak cache (exists today)
   desktop-app/                  thin adapter: Slint UI + PipeWire/cpal output + filesystem source
   android-app/
@@ -311,9 +292,7 @@ What stays in each app (the thin adapter):
    the GrapheneOS unknown that made the port choose raw JNI on 2026-06-12 does not arise
   ([the Android port decision][android-port-decision]).
    Its README calls the backend experimental.
-   The owner's decision (2026-12-20) is to use it and fix any bug in a fork of UniFFI;
-   no fork exists yet,
-   and which account holds it and the text of any pull request are open.
+   The [fork and ordering decisions][search-choices] cover the loader and both apps' text behavior.
    On the host JVM the prototype measured the UniFFI `List<String>` append at 1,086 ms
    against 972 ms through hand JNI for a million paths,
    and typed UniFFI records added 0.5 to 0.8 ms to a 500-row search
@@ -389,24 +368,10 @@ What stays in each app (the thin adapter):
    both newer than API 26).
 
 - **The UniFFI fork.**
-  No fork exists yet.
-   The generated Kotlin is never rewritten.
-   If a Robolectric run of the unmodified generated Kotlin confirms that its by-name library load breaks the tests,
-   one commit on a fork of `mozilla/uniffi-rs` under the owner's account
-   adds a `uniffi.toml` setting that names the loader function,
-   also offered upstream,
-   and the catalog's UniFFI entries move to `git` and `rev` pins until a release contains it
-  ([owner answers, "How the generated Kotlin loads the native library"][owner-answers-loading]).
-   Which GitHub account holds the fork and the text of any pull request are open.
-   When a fork fix is needed,
-   the repository's crates take UniFFI's direct dependencies
-  (`uniffi`,
-   `uniffi-bindgen-kotlin-jni`,
-   `uniffi-bindgen-kotlin-jni-runtime`) from one catalog entry each,
-   either the exact crates.io release (`=0.33.0`) or the fork as a `git` and `rev` pair.
-   Cargo then takes UniFFI's internal crates from the same revision,
-   so no `[patch]` table is needed;
-   the prototype checked that with a pin to upstream `main`.
+  The host binding test failed with a by-name load after the app loaded its private copy.
+   The catalog pins `uniffi`,
+   `uniffi-bindgen-kotlin-jni` and `uniffi-bindgen-kotlin-jni-runtime` to one revision of `Aquaticat/uniffi-rs`.
+   Its `loader_function` setting calls the application loader without editing generated code.
    The pins return to a crates.io release once one contains every fix the project uses.
 
 - **The UI reads snapshots per action,
@@ -535,20 +500,16 @@ committed before the next.
      and Android drops its Kotlin index and matcher for the generated bindings.
      Threads stay in each app:
      the desktop keeps `search_service.rs` and its workers,
-     Android keeps `SearchService.kt` and its worker and warm-up threads,
-     and both call the shared index.
-     How Android's threads share the index is open until the owner has seen a design without concurrency locks
-    ([owner answers, "Concurrency locks"][owner-answers-locks]).
+     Android keeps the query worker in `SearchService.kt`.
+     Both read immutable snapshots containing the one-character answers.
+     No warming thread or index lock is needed
+    ([the shape decision][index-shape]).
      This stage also stands up the binding machinery every later stage uses:
      the scaffolding in `android-app/rust`,
      the Kotlin codegen step in the Android build,
      the catalog entries,
      and the R8 keep rules.
-     The 2026-12-20 prototype was the throwaway multi-crate spike this stage used to be;
-     steps 1 and 3 of the shared Search plan,
-     the `search-core` crate and the Kotlin generator crate,
-     are already on `main`;
-     no other step is.
+     The [shared Search plan][shared-search-plan] records the release checks and the Pixel 6 timings.
      The 37 hand-written JNI exports of today's bridge stay until the stages that move their code.
 2.  Migrate the audio DSP core (decode,
      opus,
@@ -638,43 +599,16 @@ not just compile.
 Only real items belong here;
 an empty list is a valid state.
 
-- **Concurrency locks.**
-  How Android's threads share the index is open until the owner has seen a design without concurrency locks,
-   and step 2 waits for that design and the owner's word
-  ([owner answers, "Concurrency locks"][owner-answers-locks]).
-   The owner's instruction is "Use as few of them as possible,
-   preferably none."
-   The outside prototype's concurrency design is not adopted.
-
-- **The order of tied Search results on Android.**
-  Results that tie on everything else are ordered on Android by its ICU collator
-  (`railCollator()` in `SearchIndexRank.kt`),
-   and the desktop orders them by its own key:
-   lowercased,
-   accents dropped,
-   then code point.
-   The owner chose to research a shared collator first,
-   and step 7 waits for that result and the owner's decision
-  ([owner answers, "The order of tied Search results on Android"][owner-answers-ties]).
-   Adopting the desktop's key on Android is not decided.
-
-- **Android's triple buckets.**
-  Android's index has triple buckets;
-   the desktop's does not.
-   The proposal is to drop them:
-   on the prototype's synthetic library they cost 40% more append time and 24 MB at a million tracks,
-   and sped up `kafe` by about 2.3 ms and `アアタ` by about 0.4 ms;
-   the other queries of three or more characters stayed within noise.
-   See [prototype results, Triple buckets][prototype-results-triples].
-   This is not decided:
-   a measurement on the owner's real library comes first
-  ([owner answers, "What these answers leave open"][owner-answers-open]).
-
-- **Rust's Unicode tables on Android.**
-  Whether Android may match with Rust's Unicode tables instead of its ICU is open.
-   If adopted,
-   code points newer than one of the two tables can match differently
-  ([owner answers, "What these answers leave open"][owner-answers-open]).
+- **Search consistency.**
+  Both apps read immutable parts and omit triple buckets
+  ([the shape decision][index-shape]).
+  Both use the crate's Unicode matching tables and ICU4X root order at primary strength
+  ([the ordering decision][search-choices]).
+  Folder names that tie break by code point.
+  Tied rail cells retain their first-seen order.
+  Android keeps a separate table of track URIs.
+  A replacement with an old library number would leave Search waiting for a matching table,
+  so the JNI surface checks the number against the snapshot it replaces.
 
 - **UniFFI multi-crate generation.**
   Resolved 2026-12-20 by the prototype:
@@ -697,8 +631,7 @@ an empty list is a valid state.
    Search makes no such call,
    but the engine stages will if they push events from Rust threads
   ([the `FindClass` record](../../doc/troubleshooting/uniffi-jni-findclass-from-rust-thread-misses-android-app-classes.md)).
-   Bugs are fixed in the owner's fork once one exists,
-   and which account holds it and the text of any pull request are open.
+   The [fork decision][search-choices] covers the loader change.
 
 - **The true-peak algorithm change.**
   Ratified by the benchmarked classifier above,
@@ -776,10 +709,9 @@ See that file's superseded banner for the history.
 [android-port-decision]: ../../doc/decision/music-player-android-port.md
 [owner-answers-lint]: ../../doc/decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#the-lint-allow-on-the-generated-scaffolding
 [owner-answers-loading]: ../../doc/decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#how-the-generated-kotlin-loads-the-native-library
-[owner-answers-locks]: ../../doc/decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#concurrency-locks
-[owner-answers-open]: ../../doc/decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#what-these-answers-leave-open
-[owner-answers-ties]: ../../doc/decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#the-order-of-tied-search-results-on-android
 [peak-cache-privacy-design]: ../../doc/planning/music-player-peak-cache-privacy-design.md
 [prototype-results]: ../../doc/planning/music-player-shared-search-on-uniffis-jni-backend/prototype-results-of-2026-12-20.md
-[prototype-results-triples]: ../../doc/planning/music-player-shared-search-on-uniffis-jni-backend/prototype-results-of-2026-12-20.md#triple-buckets
 [shared-search-plan]: ../../doc/planning/music-player-shared-search-on-uniffis-jni-backend.md
+
+[index-shape]: ../../doc/decision/owner-answers-of-2026-12-20-the-shared-search-indexs-shape-the-desktop-and-triple-buckets.md
+[search-choices]: ../../doc/decision/owner-answers-of-2026-12-20-the-order-of-names-the-rail-matching-text-and-the-uniffi-fork.md

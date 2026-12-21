@@ -1,5 +1,52 @@
 # The end of Mise
 
+## Active checkout verification on 2026-12-20T21:53:37-05:00
+
+The owner requested “Eliminate any task-cli or mise still in use; migrate to what we are supposed to be using.”
+The owner also requested “Coordinate with other sessions.”
+Codex implemented and checked the migration and queued notices for the other active Codex sessions.
+This record cites no owner acceptance of the implementation or independent review.
+The proposal and its questions are preserved as planning history.
+The [decisions](../decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md)
+and the [Pants runbook](../runbook/pants.md) describe the current division of work.
+
+- `13cfca9e2a2` moved the shared CI action to [`pants-setup`](../../.github/actions/pants-setup/action.yml).
+  All 28 uses in the workflows and composite actions resolve.
+  Comparing the action text with `91a4f6c18bc` after substituting its names preserved the Apple silicon changes.
+- The linter tests in `dcb9a97bab9` failed against the retired lock reader.
+  After `c06bfbd5e58`,
+  `pants --no-pantsd export-codegen //package/linter/monochromatic-lint:test` passed 1,418 tests and skipped 3.
+  The package's `lint.rustfmt` check still reported differences in five untouched files.
+  A diff from the parent of `13cfca9e2a2` confirmed those files had not changed.
+- `9bc33599900` removed the unused Windows downloader from `mvm`.
+  The interrupted-download and cache migration tests passed.
+  The migration leaves files it no longer recognizes in place.
+- `0a262f4bbc8` renamed 27 scripts and updated plugin discovery.
+  `65e00bdc140` aligned the binary lists with the committed targets.
+  The scan read 278 `BUILD` files and decoded 144 forwarded commands.
+  No task invoked either retired runner.
+  The `TROUBLESHOOTING.mise-sources.md` input is a historical document.
+- The installed host probes needed the guardrail bundle and watcher in the workspace.
+  With the Pants launcher for `claude` in the way,
+  the workstation watcher logged `HOOK-RUN-ENDED` for the probes before their own deadline.
+  With the probes resolving the host on `PATH`,
+  both reported the expected refusal and the watcher reported `markerExists: false`.
+  The Pi check also failed with the old script name.
+  Its offline registry omitted the final pool member and reported `Provider is not configured: vercel-ai-gateway`.
+  After `611142d4408` the SDK and CLI checks passed with all providers represented locally.
+- The affected package type checks passed.
+  The targeted TypeScript runs reported 198 passing cases for CI,
+  13 for VM images,
+  18 for verification discovery and registration,
+  and 246 for task helpers and session checks.
+  The container reader passed as root and an ordinary user.
+  `ffe7be5d5a7` and `9b332b58230` updated the operating instructions.
+
+The checks did not publish a release or run the hosted jobs.
+Paused packages, recorded fixtures and the encrypted store's legacy identity fallback keep their original paths.
+
+## Original proposal
+
 Status:
 unapproved and non-final proposal,
 written 2026-12-18T23:05:00-05:00 by the Pi session on branch `docs/plan-the-end-of-mise-after-task-run`.

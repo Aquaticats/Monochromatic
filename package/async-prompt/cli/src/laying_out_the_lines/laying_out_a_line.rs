@@ -31,17 +31,18 @@ use std::collections::{
     BTreeSet,
 };
 
-/// Import the width of whole texts.
+/// Import the visible-column width of styled text.
 /// What:
-/// `UnicodeWidthStr` adds the character widths of a text.
+/// `visible_width` counts the screen columns of text while skipping ANSI SGR style bytes.
+/// Its sibling `UnicodeWidthStr` would also count escape bytes as columns.
 /// Why:
-/// The layout must know how many columns a segment and a finished row take.
+/// The layout must know how many columns a styled segment and a finished row take.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import stringWidth from 'string-width';
+/// import { visibleWidth } from './visible_width_of_styled_text.ts';
 /// ```
-use unicode_width::UnicodeWidthStr;
+use crate::laying_out_the_lines::visible_width_of_styled_text::visible_width;
 
 /// Import the segment cut function.
 /// What:
@@ -351,7 +352,7 @@ fn resolve_side(
             continue;
         };
         // What:
-        // `text.width()` needs `UnicodeWidthStr`, giving the text's columns.
+        // `visible_width(text)` counts screen columns while skipping style bytes.
         // `== 0` compares that count with zero.
         // Why:
         // An empty or zero-width text would take no columns but would still add a gap,
@@ -359,9 +360,9 @@ fn resolve_side(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (stringWidth(text) === 0) continue;
+        // if (visibleWidth(text) === 0) continue;
         // ```
-        if text.width() == 0 {
+        if visible_width(text) == 0 {
             continue;
         }
         // What:
@@ -376,16 +377,16 @@ fn resolve_side(
         // ```
         let cut_text: String = cut_segment(text, window_width, segment.cut);
         // What:
-        // `cut_text.width() == 0` asks whether the cut left nothing visible,
+        // `visible_width(&cut_text) == 0` asks whether the cut left nothing visible,
         // as at a window width of zero.
         // Why:
         // A result with no columns takes no room and adds no empty row.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (stringWidth(cutText) === 0) continue;
+        // if (visibleWidth(cutText) === 0) continue;
         // ```
-        if cut_text.width() == 0 {
+        if visible_width(&cut_text) == 0 {
             continue;
         }
         // What:
@@ -586,7 +587,7 @@ pub(crate) fn lay_out_resolved_line(
         // `if let Some(last) = rows.last_mut() && ...` is a let-chain:
         // `rows.last_mut()` gives `Option<&mut String>`, the last row as a mutable loan;
         // `Some(last)` binds it;
-        // and `last.width() + SEGMENT_GAP.width() + end_width <= window_width`
+        // and `visible_width(last) + visible_width(SEGMENT_GAP) + end_width <= window_width`
         // checks that the gap and the end group still fit that row.
         // Why:
         // The end group joins the last start row when the row exists and has room,
@@ -597,22 +598,22 @@ pub(crate) fn lay_out_resolved_line(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (rows.length > 0 && stringWidth(rows[rows.length - 1]) + gapWidth + endWidth <= windowWidth) { ... }
+        // if (rows.length > 0 && visibleWidth(rows[rows.length - 1]) + gapWidth + endWidth <= windowWidth) { ... }
         // ```
         if let Some(last) = rows.last_mut()
-            && last.width() + SEGMENT_GAP.width() + end_width <= window_width
+            && visible_width(last) + visible_width(SEGMENT_GAP) + end_width <= window_width
         {
             // What:
-            // `window_width - last.width() - end_width` is the number of columns between
+            // `window_width - visible_width(last) - end_width` is the number of columns between
             // the end of the last row's start content and the start of the right group.
             // Why:
             // Filling that space with the gap puts the end group against the right edge.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const missing: number = windowWidth - stringWidth(last) - endWidth;
+            // const missing: number = windowWidth - visibleWidth(last) - endWidth;
             // ```
-            let missing: usize = window_width - last.width() - end_width;
+            let missing: usize = window_width - visible_width(last) - end_width;
             // What:
             // `0..missing` is a half-open range of that many counts;
             // `for _ in 0..missing` repeats the block and discards each count.
@@ -781,15 +782,15 @@ fn wrap_pieces(
     // ```
     for piece in pieces {
         // What:
-        // `piece.width()` counts this borrowed piece's columns.
+        // `visible_width(piece)` counts this borrowed piece's screen columns.
         // Why:
         // Whether the piece joins the current row depends on its own width.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const pieceWidth: number = stringWidth(piece);
+        // const pieceWidth: number = visibleWidth(piece);
         // ```
-        let piece_width: usize = piece.width();
+        let piece_width: usize = visible_width(piece);
         // What:
         // `current.is_empty()` asks whether the row being built holds no text yet.
         // Why:
@@ -832,7 +833,7 @@ fn wrap_pieces(
             continue;
         }
         // What:
-        // `current_width + SEGMENT_GAP.width() + piece_width <= window_width`
+        // `current_width + visible_width(SEGMENT_GAP) + piece_width <= window_width`
         // adds the current row, the one-column gap and the next piece and compares with the window.
         // Why:
         // A piece joins the row only when the gap and the whole piece fit.
@@ -841,7 +842,7 @@ fn wrap_pieces(
         // ```ts
         // if (currentWidth + stringWidth(SEGMENT_GAP) + pieceWidth <= windowWidth) { ... }
         // ```
-        if current_width + SEGMENT_GAP.width() + piece_width <= window_width {
+        if current_width + visible_width(SEGMENT_GAP) + piece_width <= window_width {
             // What:
             // `current.push_str(SEGMENT_GAP)` adds the space between the two pieces.
             // Why:
@@ -863,7 +864,7 @@ fn wrap_pieces(
             // ```
             current.push_str(piece);
             // What:
-            // `current_width += SEGMENT_GAP.width() + piece_width` adds the gap and the piece's columns.
+            // `current_width += visible_width(SEGMENT_GAP) + piece_width` adds the gap and the piece's columns.
             // Why:
             // The next piece must be measured against the row's new width.
             //
@@ -871,7 +872,7 @@ fn wrap_pieces(
             // ```ts
             // currentWidth += stringWidth(SEGMENT_GAP) + pieceWidth;
             // ```
-            current_width += SEGMENT_GAP.width() + piece_width;
+            current_width += visible_width(SEGMENT_GAP) + piece_width;
             // What:
             // `continue` moves to the next piece.
             // Why:
@@ -998,7 +999,7 @@ fn width_of_pieces(pieces: &[&str]) -> usize {
         // ```
         if place > 0 {
             // What:
-            // `total += SEGMENT_GAP.width()` adds the gap's columns.
+            // `total += visible_width(SEGMENT_GAP)` adds the gap's columns.
             // Why:
             // The group's width includes the space between two pieces.
             //
@@ -1006,10 +1007,10 @@ fn width_of_pieces(pieces: &[&str]) -> usize {
             // ```ts
             // total += stringWidth(SEGMENT_GAP);
             // ```
-            total += SEGMENT_GAP.width();
+            total += visible_width(SEGMENT_GAP);
         }
         // What:
-        // `total += piece.width()` adds this borrowed piece's columns.
+        // `total += visible_width(piece)` adds this borrowed piece's screen columns.
         // Why:
         // The group's width is the sum of every piece and gap.
         //
@@ -1017,7 +1018,7 @@ fn width_of_pieces(pieces: &[&str]) -> usize {
         // ```ts
         // total += stringWidth(piece);
         // ```
-        total += piece.width();
+        total += visible_width(piece);
     }
     // What:
     // `return total;` hands the count back explicitly.
@@ -1111,16 +1112,16 @@ fn right_aligned(
     window_width: usize,
 ) -> String {
     // What:
-    // `row.width()` counts the borrowed row's columns, and
+    // `visible_width(row)` counts the borrowed row's screen columns, and
     // `window_width.saturating_sub(...)` subtracts them without going below zero.
     // Why:
     // The difference is the number of blank columns to put before the row.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const padding: number = Math.max(0, windowWidth - stringWidth(row));
+    // const padding: number = Math.max(0, windowWidth - visibleWidth(row));
     // ```
-    let padding: usize = window_width.saturating_sub(row.width());
+    let padding: usize = window_width.saturating_sub(visible_width(row));
     // What:
     // `String::new()` starts the padded row as an owned empty text.
     // Why:

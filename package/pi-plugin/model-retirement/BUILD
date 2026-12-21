@@ -236,7 +236,7 @@ adhoc_tool(
 adhoc_tool(
     name="verify.extension",
     runnable="//:node",
-    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "src/mise.verify-extension.ts"],
+    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "src/verify-extension.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":build", ":build_outputs", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_pi-plugin_model-retirement"],
     workdir=".",
     cache_scope="success",

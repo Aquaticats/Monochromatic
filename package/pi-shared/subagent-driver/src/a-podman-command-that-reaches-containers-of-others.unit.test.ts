@@ -33,6 +33,7 @@ import {
   CONTAINER_SERVICE_SECONDS,
   handTheCommandToTheManager,
   PODMAN_GUARD_REFUSAL_EXIT_STATUS,
+  unitNameOfGiven,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -44,6 +45,16 @@ const OWN_UNIT = 'pi-copy-route.service';
  The run name that unit gives.
  */
 const OWN_RUN = 'copy-route';
+
+/**
+ The process number of a command running in a scope the run started.
+ */
+const A_SCOPE_COMMAND_PROCESS_NUMBER = 4_101;
+
+/**
+ The process number of the run's own shell, which started that scope.
+ */
+const THE_RUNS_SHELL_PROCESS_NUMBER = 4_100;
 
 /**
  Another run's unit, whose value that run's containers carry as their label.
@@ -205,12 +216,14 @@ async function runGuarded({
   files,
   unreadable = false,
   notJson = false,
+  scopeUnit,
 }: {
   readonly words: readonly string[];
   readonly containers: readonly StatedContainer[];
   readonly files?: Readonly<Record<string, string>>;
   readonly unreadable?: boolean;
   readonly notJson?: boolean;
+  readonly scopeUnit?: string;
 }): Promise<GuardedCall> {
   /**
    The fixture folder this call owns, removed however the call ends.
@@ -261,6 +274,35 @@ async function runGuarded({
     chmod(join(tools, 'podman',), 0o700,),
     chmod(join(tools, 'systemd-run',), 0o700,),
   ],);
+  /**
+   The folder a fixture process tree is written under, when this call runs in a scope.
+   */
+  const processFolder = (scopeUnit === undefined) ? undefined : join(folder, 'process-folder',);
+  /**
+   The control group text the hand-over reads as its own, which names the scope when a scope is given.
+   */
+  const ownCgroup = (scopeUnit === undefined)
+    ? `0::/user.slice/user-1000.slice/user@1000.service/agent-work.slice/${OWN_UNIT}`
+    : `0::/user.slice/user-1000.slice/user@1000.service/agent.slice/agent-work.slice/${scopeUnit}`;
+  if (processFolder !== undefined) {
+    /**
+     One process record folder of the fixture tree.
+     */
+    const scopeProcessFolder = join(processFolder, String(A_SCOPE_COMMAND_PROCESS_NUMBER,),);
+    /**
+     The record folder of the run's shell, which started that scope.
+     */
+    const runShellFolder = join(processFolder, String(THE_RUNS_SHELL_PROCESS_NUMBER,),);
+    await Promise.all([scopeProcessFolder, runShellFolder,].map(async function makeProcessFolder(directory,) {
+      await mkdir(directory, { recursive: true, },);
+    },),);
+    await Promise.all([
+      writeFile(join(scopeProcessFolder, 'stat',), `${String(A_SCOPE_COMMAND_PROCESS_NUMBER,)} (node) S ${String(THE_RUNS_SHELL_PROCESS_NUMBER,)} 1 1 0 -1 4194560\n`,),
+      writeFile(join(scopeProcessFolder, 'cgroup',), `${ownCgroup}\n`,),
+      writeFile(join(runShellFolder, 'stat',), `${String(THE_RUNS_SHELL_PROCESS_NUMBER,)} (bash) S 1 1 1 0 -1 4194560\n`,),
+      writeFile(join(runShellFolder, 'cgroup',), `0::/user.slice/user-1000.slice/user@1000.service/agent.slice/agent-work.slice/${OWN_UNIT}\n`,),
+    ],);
+  }
     /**
      What the guard answered.
      */
@@ -281,7 +323,11 @@ async function runGuarded({
       ...(notJson ? { PODMAN_STAND_IN_NOT_JSON: '1', } : {}),
     },
     workingFolder: worktree,
-    cgroup: `0::/user.slice/user-1000.slice/user@1000.service/agent-work.slice/${OWN_UNIT}`,
+    cgroup: ownCgroup,
+    ...((processFolder === undefined) ? {} : {
+      processFolder,
+      processNumber: A_SCOPE_COMMAND_PROCESS_NUMBER,
+    }),
   },);
     /**
      What the stand-in `podman` was asked.
@@ -577,6 +623,104 @@ await describe({
         },),
 
         //endregion The selectors
+
+        //region A command in a scope the run started
+
+        it({
+          name: 'lets `podman stop own-container` through when the command runs in a scope started under this run\'s unit',
+          fn: async () => {
+            /**
+             What the guard answered with.
+             */
+            const called = await runGuarded({
+              words: ['stop', 'own-container',],
+              containers: [OWN_CONTAINER, OTHER_CONTAINER,],
+              scopeUnit: 'pi-copy-route-77-abcdef01.scope',
+            },);
+            expect(called.status,).toBe(0,);
+            expect(called.refusal,).toBeUndefined();
+            expect(asked(called, ['stop', 'own-container',],),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'refuses `podman stop other-container` when the command runs in a scope started under this run\'s unit',
+          fn: async () => {
+            /**
+             What the guard answered with.
+             */
+            const called = await runGuarded({
+              words: ['stop', 'other-container',],
+              containers: [OWN_CONTAINER, OTHER_CONTAINER,],
+              scopeUnit: 'pi-copy-route-77-abcdef01.scope',
+            },);
+            expect(called.status,).toBe(PODMAN_GUARD_REFUSAL_EXIT_STATUS,);
+            expect(called.refusal,).toContain('other-container',);
+            expect(called.refusal,).toContain(OTHER_RUN,);
+            expect(onlyListed(called,),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'labels a create from a scope with the run\'s own unit, which the launcher\'s cleanup queries, and binds the service to it',
+          fn: async () => {
+            /**
+             The unit name the launcher's cleanup reads from the run's name.
+             */
+            const cleanupUnit = unitNameOfGiven({ name: OWN_RUN, },);
+            expect(cleanupUnit,).toBe(OWN_UNIT,);
+            /**
+             What the guard answered with.
+             */
+            const called = await runGuarded({
+              words: ['create', '--name=own-created', 'alpine',],
+              containers: [],
+              scopeUnit: 'pi-copy-route-77-abcdef01.scope',
+            },);
+            expect(called.status,).toBe(0,);
+            expect(called.refusal,).toBeUndefined();
+            expect(called.podmanCalls,).toHaveLength(1,);
+            /**
+             The one podman call's words, split into its leading options and the created image.
+             */
+            const [subcommand, runLabel, timeout, ...createWords] = called.podmanCalls[0] ?? [];
+            expect(subcommand,).toBe('create',);
+            expect(runLabel,).toBe(`--label=${CONTAINER_LABEL_OF_A_RUN}=${cleanupUnit}`,);
+            expect(timeout,).toBe(`--timeout=${String(CONTAINER_SERVICE_SECONDS,)}`,);
+            expect(createWords,).toEqual([
+              '--name=own-created',
+              'alpine',
+            ],);
+            expect(called.systemdRunCalls,).toHaveLength(1,);
+            expect(called.systemdRunCalls[0],).toContain(`--property=BindsTo=${cleanupUnit}`,);
+            expect(called.systemdRunCalls[0],).toContain(`--property=After=${cleanupUnit}`,);
+            expect(called.systemdRunCalls[0],).toContain('--unit=container-of-copy-route-',);
+            expect(called.systemdRunCalls[0],).not.toContain('--unit=container-of-pi-copy-route-77-abcdef01-',);
+          },
+        },),
+        it({
+          name: 'binds a start --attach from a scope to the run\'s own unit without removing the container when the attached start exits',
+          fn: async () => {
+            /**
+             What the guard answered with.
+             */
+            const called = await runGuarded({
+              words: ['start', '--attach', 'own-created',],
+              containers: [OWN_CONTAINER,],
+              scopeUnit: 'pi-copy-route-77-abcdef01.scope',
+            },);
+            expect(called.status,).toBe(0,);
+            expect(called.refusal,).toBeUndefined();
+            expect(called.podmanCalls,).toEqual([
+              ['start', '--attach', 'own-created',],
+            ],);
+            expect(called.systemdRunCalls,).toHaveLength(1,);
+            expect(called.systemdRunCalls[0],).toContain(`--property=BindsTo=${OWN_UNIT}`,);
+            expect(called.systemdRunCalls[0],).toContain(`--property=After=${OWN_UNIT}`,);
+            expect(called.systemdRunCalls[0],).not.toContain('--property=ExecStop=',);
+            expect(called.systemdRunCalls[0],).toContain('--unit=container-of-copy-route-',);
+          },
+        },),
+
+        //endregion A command in a scope the run started
 
         //region Containers that are not named and cannot be listed
 

@@ -160,29 +160,13 @@ no review by another vendor has read it.
 
 ## Orchestration regression tests
 
-`src/build-and-test.unit.test.ts` verifies the generated root `buildAndTest` task
-through real mise subprocesses with disposable build and test fixtures.
-It checks that tests still run after build failure,
-that either phase failing makes the aggregate fail,
-and that explicitly tolerant tasks remain tolerant.
-It also checks that every named package is built once in either argument order,
-that repository-relative,
-dot-prefixed,
-absolute and Windows-separator paths resolve alike,
-and that a file outside active `package/*/*` roots is refused before either phase runs.
-
-`src/root-test-aggregate.unit.test.ts` verifies the root `test` aggregate over a disposable repository.
-It checks that a package declaring its own `test` task is reached without an edit to the root configuration,
-that root unit discovery leaves that package's `*.unit.test.ts` files to that package,
-that the ownership reads `BUILD` for every Starlark spelling of the test target,
-that a `[tasks.test]` line inside a string claims no ownership,
-that an unparsable package `BUILD` fails naming the package,
-that it keeps the files of a package that declares no `test` task,
-that a failing package suite is named while every other suite still runs,
-and that a failing root suite does not stop the package phase.
-Both suites consume the hand-written root `BUILD` rather than a bundled TypeScript function:
-the configuration is the artifact under test.
-Relative imports supply test-only fixture helpers.
+The root [`BUILD`](../../../BUILD) defines `buildAndTest`.
+With explicit test paths,
+it builds each owning package that has a `build` target
+and runs the requested files through `src/root-unit-test-discovery.ts`.
+For example,
+`pants --no-pantsd run //:buildAndTest -- package/monorepo-task/core-exec/src/depends-exec.unit.test.ts`
+exercises the command executor.
 
 `src/dprint-toml-inline-table.unit.test.ts` runs the shared dprint configuration
 through the real `dprint` binary on a multi-line TOML 1.1 inline table and on a
@@ -414,7 +398,7 @@ task-tsrs
 When set to a truthy value,
 the wrapper injects `--singleThreaded` unless the caller already passed it.
 The root `pants --no-pantsd export-codegen //:lint` fanout sets this env var beside `OXLINT_THREADS`,
-so package-local `lint:types` tasks do not stack TypeScript 7 worker pools on top of mise's package-level parallelism.
+so package-local `lint:types` tasks do not stack TypeScript 7 worker pools on top of the packages Pants runs in parallel.
 Values `0`,
 `false`,
 `no`,
@@ -958,11 +942,11 @@ and each unread answer is said rather than guessed:
 
 Wrapper for `oxlint` that augments diagnostics with extra guidance from `oxlint-augment.ts`.
 The repository runs lint through this wrapper,
-so the mise `lint:oxlint` task is the consumer boundary that matters.
+so the Pants `lint.oxlint` target is the consumer boundary that matters.
 The wrapper never removes diagnostics or converts Oxlint failures to success.
 
 ```sh
-# Type-aware lint from the shared config (what the mise lint:oxlint task runs)
+# Type-aware lint from the shared config (what the Pants lint.oxlint target runs)
 task-oxlint
 
 # Auto-fix
@@ -1092,7 +1076,7 @@ and each one starts the programs it needs through `src/github-actions-step-suppo
 as the shell steps it replaced did.
 On Windows,
 `spawn` without `shell` starts only a `.exe` or `.com` image,
-so a `.cmd` or `.bat` shim on `PATH` such as a launcher `.github/actions/task-cli-setup` writes
+so a `.cmd` or `.bat` shim on `PATH` such as `pnpm.cmd`
 ended the step with `spawn <program> ENOENT`
 (`doc/troubleshooting/node-spawn-cannot-start-a-windows-cmd-shim.md`).
 `src/github-actions-step-support-windows-program.ts` therefore resolves the program along `PATH` and `PATHEXT`,
@@ -1420,7 +1404,7 @@ no reviewer from another vendor has read it.
   `fs-id-linux` and `semantic-bridge-linux`,
   share one job,
   `host-evidence-linux`,
-  with one checkout and one task-cli setup,
+  with one checkout and one `pants-setup` step,
   conditional age,
   sops and podman setup,
   and one step and one record step per check.
@@ -1886,7 +1870,7 @@ an unresolved alias,
 malformed YAML,
 or a permission access the parser does not know is a violation,
 never read as no write access.
-The quick job of `push-checks.yml` runs the `task-cli-setup` action before the lint step;
+The quick job of `push-checks.yml` runs the `pants-setup` action before the lint step;
 that action installs the workspace dependencies by default,
 so `yaml` is present when the step starts the checked-in source on the runner's Node,
 and the built testing seam leaves declared dependencies external.

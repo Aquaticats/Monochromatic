@@ -13,6 +13,9 @@
 //!
 //! - `add_route_report.rs`:
 //!   time the phases and report only the route that answers.
+//! - `add_proof_tree.rs`:
+//!   the digest of a mounted copy's tree,
+//!   and the refusal that keeps a tree holding what the add did not write.
 //! - `add_fill_conversion_write.rs`:
 //!   the paths a `.gitattributes` rule reaches,
 //!   written through Git's own conversion.
@@ -41,13 +44,12 @@
 //!   repairing the new worktree and handing its trash over.
 //! - `a_slot_that_already_has_a_root_record.rs`:
 //!   exclude a fresh clone that the recorded identities would prevent mounting.
-//! - `add_proof_tree.rs`:
-//!   the digest of a mounted copy's tree,
-//!   and the refusal that keeps a tree holding what the add did not write.
 //! - `add_proof_mount_request_back.rs`:
 //!   putting the clone's durable request back to `mount` after a refused unmount.
+//! - `add_proof_unmount.rs`:
+//!   unmounting the clone an add recorded through the handler and its receipt.
 //! - `add_proof_objects.rs`:
-//!   unmounting and destroying the clone and origin snapshot an add itself recorded.
+//!   destroying the clone and origin snapshot an add itself recorded.
 //! - `add_proof_retry.rs`:
 //!   the proof attempt bound,
 //!   the settle marker and the retry's lines.
@@ -71,6 +73,22 @@
 //! - `add_route_run.rs`:
 //!   the entry point,
 //!   the claim and the phase machine.
+//! - `unfinished_add_finish.rs`:
+//!   finishing the exchange of an unfinished add whose restore already ran.
+//! - `clearing_the_registration_and_underlay_an_unfinished_add_leaves.rs`:
+//!   removing the pointer and registration when the registration directory is gone,
+//!   and the empty underlay folder whose identity the record holds.
+//! - `unfinished_add_rollback_checks.rs`:
+//!   the identity and tree proofs the rollback makes under the slot's claim.
+//! - `unfinished_add_rollback.rs`:
+//!   rolling an unfinished add back:
+//!   unmount,
+//!   destroy,
+//!   clear and remove records.
+//! - `unfinished_add_recovery_slots.rs`:
+//!   finding the slots whose records a command meets and naming one by two spellings.
+//! - `unfinished_add_recovery.rs`:
+//!   the scan a wrapper command runs before Git when it meets an unfinished add.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -102,7 +120,10 @@ pub(crate) mod add_proof_tree;
 /// Putting the clone's durable request back to `mount` after a refused unmount.
 pub(crate) mod add_proof_mount_request_back;
 
-/// Unmounting and destroying the clone and snapshot an add itself recorded.
+/// Unmounting the clone an add recorded through the handler and its receipt.
+pub(crate) mod add_proof_unmount;
+
+/// Destroying the clone and snapshot an add itself recorded.
 pub(crate) mod add_proof_objects;
 
 /// The proof attempt bound,
@@ -135,6 +156,28 @@ pub mod add_route_run_chosen_route;
 
 /// The route's entry point and runner.
 pub mod add_route_run;
+
+/// Finishing the exchange of an unfinished add whose restore already ran.
+mod unfinished_add_finish;
+
+/// Removing the pointer and registration when the registration directory is gone,
+/// and removing the empty underlay folder whose identity the record holds.
+mod clearing_the_registration_and_underlay_an_unfinished_add_leaves;
+
+/// The identity and tree proofs the unfinished-add rollback makes.
+mod unfinished_add_rollback_checks;
+
+/// Rolling an unfinished add back:
+/// unmount,
+/// destroy,
+/// clear and remove records.
+mod unfinished_add_rollback;
+
+/// Finding the slots whose records a command meets and naming one by two spellings.
+mod unfinished_add_recovery_slots;
+
+/// The scan a wrapper command runs before Git when it meets an unfinished add.
+pub(crate) mod unfinished_add_recovery;
 
 /// The end of one add,
 /// after the fill.

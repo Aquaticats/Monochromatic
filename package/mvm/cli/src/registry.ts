@@ -293,12 +293,6 @@ export const VIRTIO_WIN_FILENAME = 'virtio-win.iso';
  */
 export const WINFSP_FILENAME = 'winfsp.msi';
 
-/**
- Cached filename for `mise.exe`, which the Windows guest images carry for the
- lifecycle tests.
- */
-export const WINDOWS_TOOL_RUNNER_FILENAME = 'mise.exe';
-
 //region Built-in image registry
 
 /**
@@ -440,9 +434,8 @@ function templateFileNameOf(spec: ImageSpec,): readonly string[] {
  images and installer ISOs of the registry, the undated template each registry
  image had before dated names, and the installers it caches beside them.
 
- A file in an images folder whose name is not one of these was neither downloaded
- nor baked by mvm, so it can only be a template a person made, and nothing mvm
- does may remove it (`move-images-into-the-cache-folder.ts`).
+ Files outside this set can be templates a person made or artifacts that mvm
+ no longer downloads. The migration leaves those files in place (`move-images-into-the-cache-folder.ts`).
 
  The ReactOS image adds no name here: its files are named by build, and the files
  `reactos-templates.ts` removes from the cache folder are only those whose names
@@ -454,7 +447,6 @@ export const IMAGE_FILE_NAMES_MVM_MADE: ReadonlySet<string> = new Set([
     .flatMap(imageFileNamesOf),
   VIRTIO_WIN_FILENAME,
   WINFSP_FILENAME,
-  WINDOWS_TOOL_RUNNER_FILENAME,
 ],);
 
 /**

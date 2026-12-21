@@ -505,7 +505,7 @@ files(name="external_inputs_package_config_pnpr", sources=[".github/workflows/pn
 
 files(name="external_inputs_package_container-limit_core", sources=[".github/workflows/ide-release.yml", ".github/workflows/music-player-release.yml", ".github/workflows/pnpr-publish.yml", ".github/workflows/push-checks.yml", ".github/workflows/site-publish.yml"])
 
-files(name="external_inputs_package_crate-release_cli", sources=[".github/actions/task-cli-setup/**", ".github/workflows/**", ".github/workflows/cargo-publish.yml"])
+files(name="external_inputs_package_crate-release_cli", sources=[".github/actions/pants-setup/**", ".github/workflows/**", ".github/workflows/cargo-publish.yml"])
 
 files(name="external_inputs_package_css_cli", sources=["package/test-fixture/css-imported-no-exports/**", "package/test-fixture/css-imported/**", "package/test-fixture/css-importing-filepath/**", "package/test-fixture/css-importing/**"])
 
@@ -527,7 +527,7 @@ files(name="external_inputs_package_ide_app", sources=["rustfmt.toml"])
 
 files(name="external_inputs_package_linter_monochromatic-lint", sources=[".github/actions/**", ".github/actions/**/action.yml/*.sh", ".github/workflows/**", ".github/workflows/*.yml", ".github/workflows/*.yml/*.cmd", ".github/workflows/*.yml/*.fish", ".github/workflows/*.yml/*.ps1", ".github/workflows/*.yml/*.sh", ".github/workflows/music-player-release.yml"])
 
-files(name="external_inputs_package_monorepo-task_core-exec", sources=[".github/actions/**", ".github/actions/**/action.yaml", ".github/actions/**/action.yml", ".github/actions/music-player-alpine/action.yml", ".github/actions/music-player-desktop/action.yml", ".github/actions/music-player-notices/action.yml", ".github/actions/music-player-windows-tests/action.yml", ".github/actions/repo-tools-setup/**", ".github/actions/repo-tools-setup/action.yml", ".github/actions/rust-toolchain-setup/**", ".github/actions/rust-toolchain-setup/action.yml", ".github/actions/task-cli-setup/**", ".github/actions/task-cli-setup/action.yml", ".github/workflows/**", ".github/workflows/*.yaml", ".github/workflows/*.yml", ".github/workflows/cargo-publish.yml", ".github/workflows/music-player-release.yml", ".github/workflows/npm-release.yml", ".github/workflows/playwright-image.yml", ".github/workflows/push-checks.yml", "package/*/*/package.json", "package/test-fixture/**", "package/test-fixture/oxlint-no-restricted-syntax/**", "package/test-fixture/toml-edit/**"])
+files(name="external_inputs_package_monorepo-task_core-exec", sources=[".github/actions/**", ".github/actions/**/action.yaml", ".github/actions/**/action.yml", ".github/actions/music-player-alpine/action.yml", ".github/actions/music-player-desktop/action.yml", ".github/actions/music-player-notices/action.yml", ".github/actions/music-player-windows-tests/action.yml", ".github/actions/repo-tools-setup/**", ".github/actions/repo-tools-setup/action.yml", ".github/actions/rust-toolchain-setup/**", ".github/actions/rust-toolchain-setup/action.yml", ".github/actions/pants-setup/**", ".github/actions/pants-setup/action.yml", ".github/workflows/**", ".github/workflows/*.yaml", ".github/workflows/*.yml", ".github/workflows/cargo-publish.yml", ".github/workflows/music-player-release.yml", ".github/workflows/npm-release.yml", ".github/workflows/playwright-image.yml", ".github/workflows/push-checks.yml", "package/*/*/package.json", "package/test-fixture/**", "package/test-fixture/oxlint-no-restricted-syntax/**", "package/test-fixture/toml-edit/**"])
 
 files(name="external_inputs_package_monorepo-task_pants-build", sources=[".github/**", "package/*/*/package.json", "package/test-fixture/**"])
 
@@ -555,7 +555,7 @@ files(name="external_inputs_package_repository-link_check", sources=["package/gi
 
 files(name="external_inputs_package_search-shadow_cli", sources=[".github/workflows/cargo-publish.yml"])
 
-files(name="external_inputs_package_ssg_aquati.cat", sources=[".github/actions/repo-tools-setup/**", ".github/actions/task-cli-setup/**", ".github/workflows/site-publish.yml"])
+files(name="external_inputs_package_ssg_aquati.cat", sources=[".github/actions/repo-tools-setup/**", ".github/actions/pants-setup/**", ".github/workflows/site-publish.yml"])
 
 files(name="external_inputs_package_test-harness_core-matrix", sources=[".github/actions/repo-tools-setup/action.yml"])
 

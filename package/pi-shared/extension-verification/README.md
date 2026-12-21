@@ -142,7 +142,7 @@ so a round that moves one of them reads its answer off that file.
 ## How a plugin's verification calls it
 
 ```ts
-// package/advisor/pi-plugin/src/mise.verify-extension.ts
+// package/advisor/pi-plugin/src/verify-extension.ts
 import { verifyBuiltExtension } from '@monochromatic-dev/pi-shared-extension-verification/ts';
 
 const { message } = await verifyBuiltExtension({
@@ -279,7 +279,7 @@ with the slopo re-run that shows no cluster pairing two plugins' fake-host membe
   and that an event must carry exactly one handler for a verification to read it.
 - Every plugin verification the check walks calls this package,
   and the check that holds that state refuses a hand-written fake:
-  `pluginVerificationsThatFakePiByHand` walks every `mise.verify-extension.ts`
+  `pluginVerificationsThatFakePiByHand` walks every `verify-extension.ts`
   under `package/pi-plugin` and `package/search-fetch/pi-plugin`.
   One verification starts real processes:
   `rate-limit-fallback`'s runs a real session through Pi's SDK
@@ -302,7 +302,7 @@ with the slopo re-run that shows no cluster pairing two plugins' fake-host membe
   and its verification calls this package now too,
   stating the companion count Pi's own catalog gives and
   `unexpectedRegistrations: 'refused'` for a registration its list does not name
-  (`package/pi-plugin/openai-fast/src/mise.verify-extension.ts`).
+  (`package/pi-plugin/openai-fast/src/verify-extension.ts`).
   `cost-dismissal`'s named `src/mise.verify-extension.ts` from `094f868e2b`
   (2026-10-29) until 2026-12-06,
   a file no round had written,
@@ -329,7 +329,7 @@ with the slopo re-run that shows no cluster pairing two plugins' fake-host membe
   and fourteen files whose names end `.test.ts` under `package/pi-plugin` and `package/search-fetch`,
   which the report does not index at all.
   The check that holds the verifications walks neither:
-  `pluginVerificationsThatFakePiByHand` reads `mise.verify-extension.ts` alone,
+  `pluginVerificationsThatFakePiByHand` reads `verify-extension.ts` alone,
   so nothing refuses a new hand-written fake in a fixture file yet.
   The page named here states the re-run's numbers and answers what that report left open:
   [the four plugins' unit tests move onto the shared host](doc/the-four-plugins-unit-tests-move-onto-the-shared-host-2026-12-06.md).

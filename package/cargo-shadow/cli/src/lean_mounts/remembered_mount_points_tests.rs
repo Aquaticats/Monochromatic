@@ -28,7 +28,10 @@ use crate::lean_test_support::{
     a_descriptor_limit_nothing_may_open_past,
     make_pipe,
 };
-use crate::test_scratch::scratch;
+use crate::test_scratch::{
+    scratch,
+    skip_or_fail,
+};
 
 /// What:
 /// `mod the_parser_of_0_1_5_alpha_29` is the record's reader exactly as the last published release has it:
@@ -1309,6 +1312,21 @@ fn a_mode_a_text_that_is_not_text_and_a_moment_each_say_what_a_person_can_do_abo
     let mut permissions: fs::Permissions = fs::metadata(&record).expect("the record").permissions();
     std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o000);
     fs::set_permissions(&record, permissions).expect("a mode that refuses the read");
+    // What: whether this account reads the mode-000 record anyway occupies this control.
+    // Why: a run as root does, and the line about the mode is then built from a file it could read (issue 7132).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (readFileSync(record)) skipOrFail('this account may read a file of mode 0o000...')
+    // ```
+    if fs::read(&record).is_ok() {
+        let mut readable: fs::Permissions = fs::metadata(&record).expect("the record").permissions();
+        std::os::unix::fs::PermissionsExt::set_mode(&mut readable, 0o600);
+        fs::set_permissions(&record, readable).expect("a mode this user can read");
+        skip_or_fail(
+            "this account may read a file of mode 0o000, as a test run as root does, so a record cannot be shown to be refused by its mode",
+        );
+    }
     // What: `the_mode` is the line the pass prints about that mode.
     // Why: the old clause sent a person to a place this account's own record cannot be read in, and the line now names the mode.
     //

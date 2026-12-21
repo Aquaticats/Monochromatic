@@ -442,9 +442,7 @@ fn keeps_a_replaced_database_file_in_place() {
 
 #[test]
 fn reports_a_failed_journal_removal_and_keeps_the_database() {
-    if skip_if_permissions_are_ignored("the failed journal removal control") {
-        return;
-    }
+    skip_if_permissions_are_ignored("the failed journal removal control");
     let root = scratch();
     let cargo_home: &Path = root.path();
     let database_path = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
@@ -529,9 +527,7 @@ fn skips_a_repeated_check_until_the_database_changes() {
 
 #[test]
 fn leaves_a_read_only_lock_file_or_cargo_home_without_a_lock_warning() {
-    if skip_if_permissions_are_ignored("the read-only lock control") {
-        return;
-    }
+    skip_if_permissions_are_ignored("the read-only lock control");
     let lock_root = scratch();
     let lock_home: &Path = lock_root.path();
     let lock_database = lock_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
@@ -567,9 +563,7 @@ fn leaves_a_read_only_lock_file_or_cargo_home_without_a_lock_warning() {
 
 #[test]
 fn leaves_a_damaged_database_in_place_when_cargo_lock_is_skipped() {
-    if skip_if_permissions_are_ignored("the skipped lock deletion control") {
-        return;
-    }
+    skip_if_permissions_are_ignored("the skipped lock deletion control");
     let root = scratch();
     let cargo_home: &Path = root.path();
     let database_path = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);

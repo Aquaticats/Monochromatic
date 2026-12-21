@@ -117,7 +117,8 @@ export const QWEN_TOKEN_PLAN_COMPAT_PINS_WITH_EFFORTS: QwenTokenPlanCompatPins =
 /**
  Wire-compat pins for a model with no selectable efforts: identical to the
  builtin's pins for `qwen3.6-flash`, `qwen3.7-max`, and `qwen3.7-plus`, and what
- a sibling-walked or default-served id that inherits no efforts is served with.
+ an id inheriting from older siblings with no efforts is served with.
+ An id with neither a facts row nor a sibling omits the budget field.
  */
 export const QWEN_TOKEN_PLAN_COMPAT_PINS_WITHOUT_EFFORTS: QwenTokenPlanCompatPins = {
   supportsStrictMode: true,

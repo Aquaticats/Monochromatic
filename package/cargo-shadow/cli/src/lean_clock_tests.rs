@@ -24,7 +24,10 @@ use crate::lean_test_support::{
     DescriptorLimit,
     a_descriptor_limit_nothing_may_open_past,
 };
-use crate::test_scratch::scratch;
+use crate::test_scratch::{
+    scratch,
+    skip_or_fail,
+};
 
 /// The clock's own second in this fixture,
 /// so an expected sentence and an expected now are the same number.
@@ -839,6 +842,18 @@ fn a_record_no_later_pass_reads_is_told_to_be_removed() {
     let mut permissions = fs::metadata(&path).expect("the record").permissions();
     std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o000);
     fs::set_permissions(&path, permissions).expect("a mode that refuses the read");
+    // What: whether this account reads the mode-000 file anyway occupies this control.
+    // Why: a run as root does, and the pass then reads the record instead of refusing its mode (issue 7132).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (readFileSync(path)) skipOrFail('this account may read a file of mode 0o000...')
+    // ```
+    if fs::read(&path).is_ok() {
+        skip_or_fail(
+            "this account may read a file of mode 0o000, as a test run as root does, so a record cannot be shown to be refused by its mode",
+        );
+    }
     // What: `refused` is the pass's answer for that state.
     // Why: the refusal is a property of the file and not of the moment.
     //

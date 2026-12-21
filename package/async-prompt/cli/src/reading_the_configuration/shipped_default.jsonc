@@ -65,9 +65,7 @@
     },
     "rust": {
       "when-folder-has": ["Cargo.toml"],
-      "when-folder-has-extension": ["rs"],
-      "run": ["rustc", "--version"],
-      "output-pattern": "^rustc\\s+(\\S+)"
+      "when-folder-has-extension": ["rs"]
     },
     "python": {
       "when-folder-has": [
@@ -80,9 +78,7 @@
         "__init__.py"
       ],
       "when-folder-has-extension": ["py", "ipynb"],
-      "when-env": ["VIRTUAL_ENV"],
-      "run": ["python", "--version"],
-      "output-pattern": "^Python\\s+(\\S+)"
+      "when-env": ["VIRTUAL_ENV"]
     },
     "kotlin": {
       "when-folder-has-extension": ["kt", "kts"],
@@ -90,9 +86,7 @@
       "output-pattern": "(\\d+\\.\\d+\\.\\d+)"
     },
     "c": {
-      "when-folder-has-extension": ["c", "h"],
-      "run": ["cc", "--version"],
-      "output-pattern": "(\\d+\\.\\d+\\.\\d+)"
+      "when-folder-has-extension": ["c", "h"]
     },
     "java": {
       "when-folder-has": [
@@ -105,9 +99,7 @@
         "build.boot",
         ".sdkmanrc"
       ],
-      "when-folder-has-extension": ["java", "class", "jar", "gradle", "clj", "cljc"],
-      "run": ["java", "-version"],
-      "output-pattern": "(?:java|openjdk) version \"([^\"]+)\""
+      "when-folder-has-extension": ["java", "class", "jar", "gradle", "clj", "cljc"]
     },
     "gradle": {
       "when-folder-has-extension": ["gradle", "gradle.kts"],

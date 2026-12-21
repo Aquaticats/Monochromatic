@@ -59,7 +59,7 @@ No runtime package resolution is required.
 
 ## Development
 
-Run package tasks through mise:
+Run the package targets through Pants from the checkout root.
 
 ```console
 pants --no-pantsd export-codegen //package/wg/core-allowedips:buildAndTest

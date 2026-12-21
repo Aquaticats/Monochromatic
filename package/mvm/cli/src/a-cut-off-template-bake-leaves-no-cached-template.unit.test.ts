@@ -50,6 +50,14 @@ process.env.XDG_CACHE_HOME = join(
   'cache',
 );
 
+// The CLI harness also imports the built package, which reads the home on first load.
+const { templateSession, } = await import('./fixture.cli-harness.ts');
+
+/**
+ The private session socket and user unit used when the bake starts a guest.
+ */
+await using _session = await templateSession(home,);
+
 /**
  Stand-in `virsh` this package ships for its tests.
  */

@@ -44,7 +44,7 @@ const FOLDERS_THAT_HOLD_PI_PLUGINS = [
 /**
  Name of the file a plugin's `verify:extension` task runs.
  */
-const VERIFICATION_FILE_NAME = 'mise.verify-extension.ts';
+const VERIFICATION_FILE_NAME = 'verify-extension.ts';
 
 /**
  The package every plugin's verification calls.
@@ -77,7 +77,7 @@ const FAKE_SIGNS = [
  reported, because the moved files hold neither and a mention is the copy that
  comes back.
 
- @param source - whole text of one `mise.verify-extension.ts`
+ @param source - whole text of one `verify-extension.ts`
 
  @returns the signs the text holds, in the order above, or none
 
@@ -105,7 +105,7 @@ export function fakingSignsInVerificationSource(
  package in backticks is not an import, and the `/ts` subpath counts, which is the
  form every moved file uses.
 
- @param source - whole text of one `mise.verify-extension.ts`
+ @param source - whole text of one `verify-extension.ts`
 
  @returns whether it imports this package
 
@@ -128,7 +128,7 @@ function callsThisPackage(source: string,): boolean {
 
  @example
  ```ts
- const file: PluginVerificationFile = { path: 'package/pi-plugin/goal/src/mise.verify-extension.ts', source };
+ const file: PluginVerificationFile = { path: 'package/pi-plugin/goal/src/verify-extension.ts', source };
  ```
  */
 type PluginVerificationFile = {
@@ -284,7 +284,7 @@ export async function pluginVerificationFiles(
  @example
  ```ts
  const refused: RefusedVerificationFile = {
-   path: 'package/advisor/pi-plugin/src/mise.verify-extension.ts',
+   path: 'package/advisor/pi-plugin/src/verify-extension.ts',
    reasons: ['holds a hand-written fake (`as unknown as ExtensionAPI`)'],
  };
  ```

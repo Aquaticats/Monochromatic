@@ -51,7 +51,8 @@
       "package/linter/monochromatic-lint/Cargo.toml",
       "package/linter/monochromatic-lint.fuzz/Cargo.toml",
       "package/chromapm/cli/Cargo.toml",
-      "package/before-enter/cli/Cargo.toml"
+      "package/before-enter/cli/Cargo.toml",
+      "package/async-prompt/cli/Cargo.toml"
     ],
     "checkBins": [],
     "lockDirs": [
@@ -67,7 +68,8 @@
       "package/linter/monochromatic-lint.fuzz",
       "package/chromapm/cli",
       "package/pnpm-shadow/cli",
-      "package/before-enter/cli"
+      "package/before-enter/cli",
+      "package/async-prompt/cli"
     ]
   },
   "monochromatic-dependency-catalog": {

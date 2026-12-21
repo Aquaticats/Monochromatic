@@ -223,7 +223,7 @@ Each plugin keeps its own `rolldown.node.config.ts` (a few lines,
 spreading the shared `@monochromatic-dev/config-rolldown/.node.ts` with the committed `bundle/node` outDir override).
 The source package is source-only;
 it does not own a build orchestrator.
-A full build runs N rolldown invocations in parallel via `mise`'s task fanout.
+Pants runs the plugin builds in parallel.
 
 ### Context
 

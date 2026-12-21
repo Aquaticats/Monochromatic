@@ -6,6 +6,222 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
+/// What:
+///  The capability ABI version whose data holds 64 capabilities in two 32-bit words (`linux/capability.h`).
+/// Why:
+///  `capget(2)` and `capset(2)` reject another version,
+///  and this one is the kernel's current 64-bit layout.
+const LINUX_CAPABILITY_VERSION_3: u32 = 0x2008_0522;
+
+/// What:
+///  `CAP_DAC_OVERRIDE` in `linux/capability.h` (capability number 1):
+///  bypass file read,
+///  write and search permission checks.
+/// Why:
+///  It lets root read a mode-000 directory,
+///  and this file clears it to let the kernel refuse a link for a root reader as it does for a plain account.
+const CAP_DAC_OVERRIDE: u32 = 1;
+
+/// What:
+///  `CAP_DAC_READ_SEARCH` in `linux/capability.h` (capability number 2):
+///  bypass directory search and read permission checks.
+/// Why:
+///  Root holds both it and `CAP_DAC_OVERRIDE`,
+///  and either one alone lets a root reader search a mode-000 directory,
+///  so both are cleared for the read under test.
+const CAP_DAC_READ_SEARCH: u32 = 2;
+
+/// What:
+///  The header `capget(2)` and `capset(2)` take:
+///  the capability ABI version and the thread number,
+///  zero for the calling thread.
+/// Why:
+///  The kernel reads both fields and `pid = 0` changes the calling thread alone,
+///  so another thread of a test binary is never touched.
+#[derive(Clone, Copy)]
+#[repr(C)]
+struct CapabilityHeader {
+    /// The capability ABI version the data words follow.
+    version: u32,
+    /// The thread whose capabilities are read or written,
+    /// zero for the calling thread.
+    pid: i32,
+}
+
+/// What:
+///  One 32-bit word of a thread's effective,
+///  permitted and inheritable capability sets.
+/// Why:
+///  `linux/capability.h` lays out three `u32` words per capability word,
+///  and a 64-bit kernel takes an array of two of them.
+#[derive(Clone, Copy)]
+#[repr(C)]
+struct CapabilityData {
+    /// The capabilities this thread may use now.
+    effective: u32,
+    /// The capabilities this thread may add to its effective set.
+    permitted: u32,
+    /// The capabilities this thread hands to a program it executes.
+    inheritable: u32,
+}
+
+/// What:
+///  The capability words a thread had before this file cleared one effective bit,
+///  put back when the guard drops.
+/// Why:
+///  A test that wants a root reader treated as a plain account clears `CAP_DAC_OVERRIDE` for one read,
+///  and restoring the original words keeps a panic from leaving the test process with another capability set.
+struct EffectiveCapabilityRestored {
+    /// The header `capset(2)` reads its version and thread number from.
+    header: CapabilityHeader,
+    /// The original data words copied before one effective bit was cleared.
+    data: [CapabilityData; 2],
+}
+
+/// How the guard puts the thread's capability sets back.
+impl Drop for EffectiveCapabilityRestored {
+    /// What:
+    ///  `fn drop(&mut self)` writes the saved capability data words back through `capset(2)`.
+    /// Why:
+    ///  The read under test must not leave the test process without the capability it cleared.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// [Symbol.dispose](): void { capset(this.header, this.data); }
+    /// ```
+    fn drop(&mut self) {
+        // SAFETY: `header` and `data` are valid for the call and the kernel copies them before returning.
+        let answer: libc::c_long = unsafe {
+            libc::syscall(
+                libc::SYS_capset,
+                &raw mut self.header,
+                self.data.as_ptr(),
+            )
+        };
+        assert_eq!(
+            answer,
+            0,
+            "the capability words this control saved are put back: {}",
+            std::io::Error::last_os_error()
+        );
+    }
+}
+
+/// What:
+///  Clears every capability in `capabilities` from the calling thread's effective capability set and answers a guard that restores the original sets.
+/// Why:
+///  A thread running as root holds both `CAP_DAC_OVERRIDE` and `CAP_DAC_READ_SEARCH` and reads a mode-000 directory,
+///  so a control of the kernel's permission refusal cannot plant that refusal for root without reading as an account that lacks both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function clearCapabilitiesEffectively(capabilities: readonly number[]): EffectiveCapabilityRestored {
+///   const original = capget();
+///   const cleared = clearEffectiveBits(original, capabilities);
+///   capset(cleared);
+///   return guardRestoring(original);
+/// }
+/// ```
+fn clear_capabilities_effectively(capabilities: &[u32]) -> EffectiveCapabilityRestored {
+    // What: the header naming the 64-capability layout and the calling thread.
+    // Why:  `capget` fills its data words for that version and thread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const header = { version: 0x20080522, pid: 0 };
+    // ```
+    let mut header: CapabilityHeader = CapabilityHeader {
+        version: LINUX_CAPABILITY_VERSION_3,
+        pid: 0,
+    };
+    // What: two zeroed 32-bit capability words, one for capabilities 0 to 31 and one for 32 to 63.
+    // Why:  `capget(2)` writes the thread's effective, permitted and inheritable sets into this array.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const data = [{ effective: 0, permitted: 0, inheritable: 0 }, { effective: 0, permitted: 0, inheritable: 0 }];
+    // ```
+    let mut data: [CapabilityData; 2] = [
+        CapabilityData {
+            effective: 0,
+            permitted: 0,
+            inheritable: 0,
+        },
+        CapabilityData {
+            effective: 0,
+            permitted: 0,
+            inheritable: 0,
+        },
+    ];
+    // SAFETY: `header` and `data` are valid for the call and the kernel copies both before returning.
+    let got: libc::c_long = unsafe {
+        libc::syscall(libc::SYS_capget, &raw mut header, data.as_mut_ptr())
+    };
+    assert_eq!(
+        got,
+        0,
+        "the kernel answers this thread's capabilities: {}",
+        std::io::Error::last_os_error()
+    );
+    // What: the capability words as the kernel gave them, kept to restore after the read.
+    // Why:  `data` is changed below, and the guard must write the original sets back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const original = structuredClone(data);
+    // ```
+    let original: [CapabilityData; 2] = data;
+    // What: each named capability's bit cleared from its word of this thread's effective set.
+    // Why:  capabilities above 31 live in the second word of the 64-capability layout,
+    //  and both directory-search capabilities must be gone before the kernel refuses the link.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const capability of capabilities) { const word = Math.floor(capability / 32); const bit = 1 << (capability % 32); data[word].effective &= ~bit; }
+    // ```
+    for &capability in capabilities {
+        // What: the index of the 32-bit word and the bit inside it that name this capability.
+        // Why:  capabilities above 31 live in the second word of the 64-capability layout.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const word = Math.floor(capability / 32); const bit = 1 << (capability % 32);
+        // ```
+        let word: usize = usize::try_from(capability / u32::BITS)
+            .expect("a capability number names one of the two words");
+        // What: the one bit of that word that stands for this capability.
+        // Why:  each capability is one bit, and clearing it removes this capability alone.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const bit = 1 << (capability % 32);
+        // ```
+        let bit: u32 = 1u32 << (capability % u32::BITS);
+        data[word].effective &= !bit;
+    }
+    // SAFETY: `header` and `data` are valid for the call and the kernel copies both before returning.
+    let set: libc::c_long = unsafe {
+        libc::syscall(libc::SYS_capset, &raw mut header, data.as_ptr())
+    };
+    assert_eq!(
+        set,
+        0,
+        "the kernel clears the named capabilities from this thread's effective set: {}",
+        std::io::Error::last_os_error()
+    );
+    // What: the guard holding the saved words and the header that restores them.
+    // Why:  the guard drops after the read and writes the saved sets back even on a panic.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { header, data: original };
+    // ```
+    return EffectiveCapabilityRestored {
+        header,
+        data: original,
+    };
+}
+
 /// A process table directory whose descriptor `fd` is a link to `target` and whose record is `record`.
 /// Why:
 ///  A control's `/proc` is a directory of links,
@@ -199,11 +415,50 @@ fn a_link_the_kernel_refuses_is_a_record_unreadable() {
     let process: PathBuf = table(root.as_path(), "3", "/a/file", None);
     std::fs::set_permissions(process.join("fd"), std::fs::Permissions::from_mode(0o000))
         .expect("hide the descriptor directory");
+    // What: the link the kernel is asked to read, which a mode-000 directory hides from a plain account.
+    // Why:  probing the exact read tells whether this process is refused as a plain account is, or holds CAP_DAC_OVERRIDE.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const link = process.join('fd').join('3');
+    // ```
+    let link: PathBuf = process.join("fd").join("3");
+    // What: the guard that puts `CAP_DAC_OVERRIDE` back where the probe shows this process holds it.
+    // Why:  a root reader holds it and reads the mode-000 directory, so the control clears it for the read under test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let cleared: EffectiveCapabilityRestored | undefined;
+    // if (readlinkSucceeded(link)) { cleared = clearCapabilityEffectively(CAP_DAC_OVERRIDE); }
+    // ```
+    let cleared: Option<EffectiveCapabilityRestored> =
+        if std::fs::read_link(link.as_path()).is_ok() {
+            // What: the guard clearing `CAP_DAC_OVERRIDE` from this thread's effective set for the read below.
+            // Why:  the kernel refuses a mode-000 directory to a reader without that capability, as it does to a plain account.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const guard = clearCapabilityEffectively(CAP_DAC_OVERRIDE);
+            // ```
+            let guard: EffectiveCapabilityRestored = clear_capabilities_effectively(&[
+                CAP_DAC_OVERRIDE,
+                CAP_DAC_READ_SEARCH,
+            ]);
+            match std::fs::read_link(link.as_path()) {
+                Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => Some(guard),
+                other => panic!(
+                    "without CAP_DAC_OVERRIDE and CAP_DAC_READ_SEARCH the kernel refuses the link in a mode-000 directory: {other:?}"
+                ),
+            }
+        } else {
+            None
+        };
     let found: Record = descriptor_record(
         process.as_path(),
         std::ffi::OsStr::new("3"),
         Targeted::RealFile,
     );
+    drop(cleared);
     std::fs::set_permissions(process.join("fd"), std::fs::Permissions::from_mode(0o700))
         .expect("reveal the descriptor directory");
     match found {

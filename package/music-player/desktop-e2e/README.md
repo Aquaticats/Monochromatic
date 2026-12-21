@@ -76,7 +76,7 @@ it refuses to start while another run of this suite is active.
   An older version,
   or output with no version,
   is refused with a plain message that names `pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-nested-wayland-session` and `E2E_COMPOSITOR` as the ways out.
-  Version 0.4.0 added the key names the checks press (Menu,
+  The checks use key names (Menu,
   F10 and the other F keys,
   chords,
   `hold` with the client's key repeat),

@@ -111,11 +111,11 @@ async function installPackage({ arguments_ }: { readonly arguments_: readonly st
     args: arguments_,
     cwd: process.cwd(),
   },);
-  // A step's job gets `npm` from the Node that `.github/actions/task-cli-setup` installs, so a runner that has none ran
+  // A step's job gets `npm` from the Node that `.github/actions/pants-setup` installs, so a runner that has none ran
   // this step first: say which step to move rather than leave the generic missing-program line as the only hint.
   if (status === COMMAND_NOT_FOUND_STATUS) {
     sayOnStandardError(
-      '::error::repo-tools-setup: npm is not on PATH, so no npm-route tool could be installed. Run ./.github/actions/task-cli-setup before this step in the same job: it installs the Node and pnpm versions chromapm.lock.json records, and npm comes with that Node.',
+      '::error::repo-tools-setup: npm is not on PATH, so no npm-route tool could be installed. Run ./.github/actions/pants-setup before this step in the same job: it installs the Node and pnpm versions chromapm.lock.json records, and npm comes with that Node.',
     );
   }
   if (status !== 0)

@@ -3663,6 +3663,13 @@ what that keeps is every dated nightly and every tree the retired-toolchain arm 
 for as long as the record cannot be read,
 and a folder the pass may not search is the same freeze through the pin files inside it
 (Medium 4 of the same read).
+The pin reading runs only when a run selects the trees or toolchains pass.
+Its walk stops at the run's deadline and reads no pin file after it,
+and the incomplete pins keep every dated nightly and remove no tree for a retired toolchain,
+with the line naming the deadline.
+A run that selects only the records,
+Podman or units mechanisms reads no pin file,
+and lists no blocked folder.
 The line that counts the nightlies says how many files froze them,
 `toolchains: 4 dated nightlies judged; would retire 0 (0.00 GiB); retirement frozen by 1232 pin file(s) or ledger(s) this pass could not read`,
 so a pass that retired nothing because it could not read a file is not read as a pass with nothing to retire.
@@ -5554,13 +5561,14 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   and `test.push-check` forwards both variables.
   With that manager the 172 tests that need a delegated control group run on the hosted runner;
   164 of them pass,
-  and the other 8 print a `skipped:` line with their reason to the job log and return:
+  and the other 8 fail with a `cargo-shadow tests: not run [<name>]: <reason>` line,
+  which the task reads to leave them out of its totals and count them skipped for the stated reason:
   seven controls cannot move a process into the scope's `cgroup.procs`
   (the six controls in `control_group_stop::leftover_tests` and
   `round_sixteen_tests::a_wrapper_moved_before_the_spawn_puts_the_launcher_in_the_wrong_group_which_the_boundary_test_sees`,
-  each printing `this host refuses writing a member's process number into the scope's cgroup.procs (Permission denied (os error 13))`),
+  each naming `this host refuses writing a member's process number into the scope's cgroup.procs (Permission denied (os error 13))`),
   and `inherited_limits::inherited_limits_tests::a_real_scope_carries_the_limits_of_its_route`
-  skips because its scope's `io.weight` file is empty,
+  says its scope's `io.weight` file is empty,
   so the runner's cgroup subtree does not enable the io controller.
   The remaining 30 skipped tests are marked `#[ignore]`;
   none of them is run on any host.
@@ -5599,11 +5607,12 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   so running any of them alone does nothing.
   The last is the manual measurement `the_listing_of_a_scope_with_this_many_threads_takes`,
   which starts thousands of threads and is run by hand.
-  The push-check task also sets `CARGO_SHADOW_ALLOW_SKIPS=1` and `CARGO_SHADOW_PUSH_CHECK=1`,
+  The push-check task also sets `CARGO_SHADOW_PUSH_CHECK=1`,
   and nextest runs with `--success-output=final`,
-  so a control whose schedule the runner cannot build prints its `skipped:` reason to the job log instead of failing or hiding it;
+  so a control whose schedule the runner cannot build fails with the line `cargo-shadow tests: not run [<name>]: <reason>`,
+  which the task reads to leave that test out of its totals and count it skipped for the stated reason;
   on the hosted runner `acceptance_rows_tests::kept_entries_with_huge_sparse_lengths_are_summed_exactly_and_never_refuse`
-  prints `skipped: this file system refuses a length of 9223372036854775807 bytes (File too large (os error 27))`.
+  says `this host cannot build the schedule (this file system refuses a length of 9223372036854775807 bytes (File too large (os error 27)), so the overflow schedule cannot be built here)`.
   The private Cargo namespace tests in `tests/private_cargo_namespace.rs` need `strace`,
   `sqlite3` and an unprivileged user and mount namespace;
   the workflow keeps both programs installed (the Ubuntu 26.04 image already ships them)

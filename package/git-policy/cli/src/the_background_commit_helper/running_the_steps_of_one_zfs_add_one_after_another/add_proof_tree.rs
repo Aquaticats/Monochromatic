@@ -10,6 +10,9 @@
 //!  its snapshot and the tree when they differ,
 //!  naming the slot and the objects kept.
 //!  Directory times are left out of the digest so a file added and then removed leaves the tree the add made.
+//!  The copied index contributes its staged data,
+//!  including a staged mode change.
+//!  Refreshing only its cached file times leaves this evidence unchanged.
 //! Gotcha:
 //!  The walk is descriptor-relative and follows no link,
 //!  so a name swapped for a link cannot redirect it.
@@ -24,10 +27,10 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     entry_metadata_at,
     read_link_at,
 };
-use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
-    open_directory_at,
-    open_root,
-};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::publish_fill_tree;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_directory_chain::DirectoryChain;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
 use sha2::Digest as _;
 use std::ffi::OsString;
@@ -64,12 +67,8 @@ fn add_entry(
     name: &OsString,
     metadata: &std::fs::Metadata,
 ) -> Result<(), String> {
-    let mut path: Vec<u8> = relative.as_os_str().as_bytes().to_vec();
-    if !path.is_empty() {
-        path.push(b'/');
-    }
-    path.extend_from_slice(name.as_bytes());
-    add_bytes(hasher, path.as_slice());
+    let path = relative.as_os_str().as_bytes();
+    add_bytes(hasher, path);
     let tag: u8 = if metadata.is_dir() {
         DIRECTORY_TAG
     } else if metadata.is_symlink() {
@@ -81,6 +80,28 @@ fn add_entry(
     };
     hasher.update([tag]);
     if tag == DIRECTORY_TAG {
+        return Ok(());
+    }
+    if tag == REGULAR_TAG && path == b".git/index" {
+        // What: bind this entry to the staged state or, for an unknown format,
+        // to the exact bytes. The format byte keeps those cases distinct.
+        // Why: an index refresh changes timestamps and size, but dropping the
+        // index would discard evidence of a staged change with no other writes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const { normalized, digest } = readCopiedIndexAt(folder, name);
+        // ```
+        let proof = crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::copied_index_proof(
+            folder,
+            Path::new(name),
+        );
+        let (normalized, digest) = match proof {
+            Ok(checked) => checked,
+            Err(error) => return Err(format!("the copied index could not be checked ({error})")),
+        };
+        hasher.update([u8::from(normalized), u8::from(metadata.mode() & 0o100 != 0)]);
+        hasher.update(digest);
         return Ok(());
     }
     hasher.update(metadata.len().to_le_bytes());
@@ -95,6 +116,32 @@ fn add_entry(
             Err(error) => return Err(format!("the link {name:?} cannot be read ({error})")),
         };
         add_bytes(hasher, target.as_os_str().as_bytes());
+    }
+    return Ok(());
+}
+
+/// A directory queued by name must still be the one seen through its parent.
+/// A replacement must never stand in for the tree the add meant to check.
+fn check_queued_directory(
+    folder: &std::fs::File,
+    expected: (u64, u64),
+    root: &Path,
+    relative: &Path,
+) -> Result<(), String> {
+    let opened = match folder.metadata() {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            return Err(format!(
+                "cannot inspect {} ({error})",
+                root.join(relative).display()
+            ));
+        }
+    };
+    if (opened.dev(), opened.ino()) != expected {
+        return Err(format!(
+            "the folder {} changed while the tree was being checked",
+            root.join(relative).display()
+        ));
     }
     return Ok(());
 }
@@ -125,9 +172,33 @@ pub(crate) fn digest_of_the_tree(root_path: &Path) -> Result<String, String> {
         }
     };
     let mut hasher: sha2::Sha256 = sha2::Sha256::new();
-    let mut pending: Vec<(PathBuf, std::fs::File)> = vec![(PathBuf::new(), root)];
-    while let Some((relative, folder)) = pending.pop() {
-        let mut names: Vec<OsString> = match entry_names(&folder) {
+    // The digest visits the sorted entries of each folder before descending into
+    // the last sibling first. Keep that order without holding every sibling open.
+    let mut chain = match DirectoryChain::new(&root) {
+        Ok(chain) => chain,
+        Err(error) => {
+            return Err(format!(
+                "cannot inspect the tree at {} ({error})",
+                root_path.display()
+            ));
+        }
+    };
+    let mut pending = vec![(PathBuf::new(), None)];
+    while let Some((mut relative, expected)) = pending.pop() {
+        let components: Vec<OsString> = relative.iter().map(OsString::from).collect();
+        let folder = match chain.directory(&components) {
+            Ok(held) => held,
+            Err(error) => {
+                return Err(format!(
+                    "the folder {} of the tree cannot be opened without a link ({error})",
+                    root_path.join(&relative).display()
+                ));
+            }
+        };
+        if let Some(identity) = expected {
+            check_queued_directory(folder, identity, root_path, &relative)?;
+        }
+        let mut names: Vec<OsString> = match entry_names(folder) {
             Ok(names) => names,
             Err(error) => {
                 return Err(format!(
@@ -138,7 +209,7 @@ pub(crate) fn digest_of_the_tree(root_path: &Path) -> Result<String, String> {
         };
         names.sort_unstable_by(os_string_bytes_order);
         for name in names {
-            let metadata: std::fs::Metadata = match entry_metadata_at(&folder, name.as_os_str()) {
+            let metadata: std::fs::Metadata = match entry_metadata_at(folder, name.as_os_str()) {
                 Ok(metadata) => metadata,
                 Err(error) => {
                     return Err(format!(
@@ -147,22 +218,36 @@ pub(crate) fn digest_of_the_tree(root_path: &Path) -> Result<String, String> {
                     ));
                 }
             };
-            add_entry(&mut hasher, relative.as_path(), &folder, &name, &metadata)?;
+            // Reuse the folder's path allocation across its entries.
+            relative.push(&name);
+            add_entry(&mut hasher, relative.as_path(), folder, &name, &metadata)?;
             if metadata.is_dir() {
-                let child: std::fs::File = match open_directory_at(&folder, name.as_os_str()) {
-                    Ok(child) => child,
-                    Err(error) => {
-                        return Err(format!(
-                            "the folder {} of the tree cannot be opened without a link ({error})",
-                            root_path.join(relative.join(name.as_os_str())).display()
-                        ));
-                    }
-                };
-                pending.push((relative.join(name.as_os_str()), child));
+                pending.push((relative.clone(), Some((metadata.dev(), metadata.ino()))));
             }
+            relative.pop();
         }
     }
     return Ok(hexadecimal(sha256_digest(hasher)));
+}
+
+/// What:
+///  Digest the mounted clone's tree and publish it as this add's fill tree record.
+/// Why:
+///  The fill changes the tree in steps,
+///  and each step publishes the tree it left
+///  so a killed fill can be rolled back only while the tree still matches.
+///
+/// # Errors
+/// The tree cannot be read,
+/// or its record cannot be written.
+pub(crate) fn record_the_mounted_tree(
+    home: &Path,
+    slot: &str,
+    nonce: &RequestNonce,
+    clone_root: &Path,
+) -> Result<(), String> {
+    let digest: String = digest_of_the_tree(clone_root)?;
+    return publish_fill_tree(home, slot, nonce, digest.as_str());
 }
 
 /// Finish the hasher's digest.
@@ -195,7 +280,7 @@ pub(crate) fn the_tree_is_kept_line(
     why: &str,
 ) -> String {
     return format!(
-        "the worktree at `{slot}` ({}) holds a tree the refused add did not put there ({why}), so the tree, the clone `{clone_dataset}` and its snapshot `{origin_snapshot}` are kept. Ways forward: save or move anything you wrote there, then run the add again at `{slot}` to continue this settle, or remove the worktree with `git worktree remove -- {slot}` (adding `--force` if Git refuses it)",
+        "the worktree at `{slot}` ({}) holds a tree the refused add did not put there ({why}), so the tree, the clone `{clone_dataset}` and its snapshot `{origin_snapshot}` are kept. The digest records each file's length, mode, modification time and change time, so a file rewritten in place stays different even when its old bytes are written back. Ways forward: move out any new file you added and run the add again at `{slot}` to continue this settle, or save the work you wrote elsewhere and remove the worktree with `git worktree remove --force -- {slot}`",
         slot_path.display()
     );
 }

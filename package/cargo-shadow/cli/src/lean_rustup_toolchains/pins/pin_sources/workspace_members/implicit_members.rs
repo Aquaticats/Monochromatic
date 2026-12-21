@@ -26,16 +26,29 @@
 //! ```
 
 /// What:
-/// `use super::member_paths::stopped_reason;` imports the words a reading that passed the cap leaves.
+/// `use super::super::super::PinScan;` imports the pin scan whose deadline bounds this walk.
 /// Why:
-/// The walk of path dependencies counts the same folders the pattern walk counts,
-/// so both stop on the same number and say the same thing about it.
+/// A path dependency walk that passes the deadline stops and marks the pins incomplete.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { stoppedReason } from './member_paths.ts'
+/// import { PinScan } from '../pins.ts'
 /// ```
-use super::member_paths::stopped_reason;
+use super::super::super::PinScan;
+/// What:
+/// `use super::member_paths::{deadline_stopped, stopped_reason};` imports the words a reading that passed the cap or the deadline leaves.
+/// Why:
+/// The walk of path dependencies counts the same folders the pattern walk counts,
+/// so both stop on the same number or deadline and say the same thing about it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { deadlineStopped, stoppedReason } from './member_paths.ts'
+/// ```
+use super::member_paths::{
+    deadline_stopped,
+    stopped_reason,
+};
 /// What:
 /// `use super::{MANIFEST_BYTES, MEMBER_DIRECTORY_CAP};` imports the bound on one manifest and the most folders one reading visits.
 /// Why:
@@ -144,16 +157,39 @@ const DEPENDENCY_TABLES: [&str; 5] = [
 /// ```ts
 /// const implicitMemberDirectories = (root: string, named: string[], visited: { count: number }): string[] => { const pending = [root, ...named]; const seen = new Set<string>(); const found: string[] = []; while (pending.length > 0) { const directory = pending.pop()!; if (seen.has(directory)) continue; seen.add(directory); visited.count += 1; if (visited.count > MEMBER_DIRECTORY_CAP) throw stoppedReason(); ... } return found }
 /// ```
+#[cfg(test)]
 pub(super) fn implicit_member_directories(
     root: &Path,
     named: &[PathBuf],
     visited: &mut usize,
+) -> Result<Vec<PathBuf>, String> {
+    let mut pins: PinScan = PinScan::new();
+    return implicit_member_directories_checked(root, named, visited, &mut pins);
+}
+
+/// What:
+/// `pub(super) fn implicit_member_directories_checked(root, named, visited, pins) -> Result<Vec<PathBuf>, String>` is the same walk with the pass deadline.
+/// Why:
+/// A walk that passes the deadline stops and returns that reason so the pin evidence stays incomplete.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function implicitMemberDirectoriesChecked(root: string, named: string[], visited: { count: number }, pins: PinScan): string[]
+/// ```
+pub(super) fn implicit_member_directories_checked(
+    root: &Path,
+    named: &[PathBuf],
+    visited: &mut usize,
+    pins: &mut PinScan,
 ) -> Result<Vec<PathBuf>, String> {
     let mut pending: Vec<PathBuf> = vec![root.to_path_buf()];
     pending.extend(named.iter().cloned());
     let mut seen: HashSet<PathBuf> = HashSet::new();
     let mut found: Vec<PathBuf> = Vec::new();
     while let Some(directory) = pending.pop() {
+        if pins.out_of_time() {
+            return Err(deadline_stopped());
+        }
         // What: `lexically_normalized(&directory)` is the same folder with every `.` removed and every `..` taken off the folder
         // before it, which is the form two spellings of one folder agree on.
         // Why: `a/../b` and `b` are one folder, and a set of folders that kept both spellings apart read the same manifests until the
@@ -182,6 +218,9 @@ pub(super) fn implicit_member_directories(
                 ));
             }
         };
+        if pins.out_of_time() {
+            return Err(deadline_stopped());
+        }
         let document: DocumentMut = match text.parse::<DocumentMut>() {
             Ok(read) => read,
             Err(error) => {
@@ -192,6 +231,9 @@ pub(super) fn implicit_member_directories(
             }
         };
         for declared in path_dependencies(&document, &folder) {
+            if pins.out_of_time() {
+                return Err(deadline_stopped());
+            }
             let dependency: PathBuf = lexically_normalized(&declared);
             if dependency.starts_with(root) {
                 found.push(dependency.clone());

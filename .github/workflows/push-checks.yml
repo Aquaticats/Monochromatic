@@ -442,7 +442,7 @@ jobs:
         if: ${{ !cancelled() && steps.plan.outputs.check-forbidden-strings-record == 'on-success' && steps.forbidden-strings.outcome == 'success' }}
         run: echo The forbidden-strings scan passed at this commit
       - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
+        uses: ./.github/actions/pants-setup
       - name: Install the repository tools the quick checks run
         uses: ./.github/actions/repo-tools-setup
         with:
@@ -558,7 +558,7 @@ jobs:
         with:
           fetch-depth: 1
       - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
+        uses: ./.github/actions/pants-setup
       - name: Install the repository tools the Oxlint check runs
         uses: ./.github/actions/repo-tools-setup
         with:
@@ -642,7 +642,7 @@ jobs:
           restore-keys: |
             rust-catalog-trust-
       - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
+        uses: ./.github/actions/pants-setup
       - name: Install the repository tools this job runs
 # The wrapper package's TypeScript unit tests start the repository linter on fixture trees, as the quick job's lint
 # check does, so this job installs it beside the tools its own steps run.
@@ -894,7 +894,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
+        uses: ./.github/actions/pants-setup
       - name: Install age
         if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-host-runs == 'true' }}
         run: |
@@ -975,7 +975,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
+        uses: ./.github/actions/pants-setup
       - name: run the readonly semantic bridge host evidence on macos
         id: semantic-bridge-macos
         continue-on-error: true
@@ -1000,7 +1000,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
+        uses: ./.github/actions/pants-setup
       - name: run the readonly semantic bridge host evidence on windows
         id: semantic-bridge-windows
         continue-on-error: true
@@ -1025,7 +1025,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
+        uses: ./.github/actions/pants-setup
       - name: run the filesystem identity host evidence on macos
         id: fs-id-macos
         continue-on-error: true
@@ -1052,7 +1052,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
+        uses: ./.github/actions/pants-setup
       - name: run the filesystem identity host evidence on windows
         id: fs-id-windows
         continue-on-error: true

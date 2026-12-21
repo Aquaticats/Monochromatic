@@ -101,7 +101,7 @@ jobs:
         fetch-depth: 1
 
     - name: Set up node and the task CLI
-      uses: ./.github/actions/task-cli-setup
+      uses: ./.github/actions/pants-setup
       with:
         install-dependencies: 'false'
     - name: Install the JDK

@@ -1,8 +1,10 @@
 # libvirt 12.9 session daemon runs in the capped scope of whichever command starts it, so one command's memory cap kills every session's guests
 
-Status:
-diagnosis by the coordinator session of 2026-11-21,
-unapproved and non-final.
+For a launch refusal,
+follow the [listener checks and recovery steps][listener-checks].
+Leave the shared service running while any guest uses it.
+
+The coordinator session's diagnosis of 2026-11-21 remains unapproved.
 On 2026-11-21 the project chose that `mvm` starts the daemon itself in a user unit of its own
 ("A:
 mvm starts it",
@@ -15,6 +17,104 @@ guests dying whenever the daemon exits,
 a caller that finds the unit name still loaded and waits thirty seconds for nothing,
 and a cap that rested on an assumed guest count.
 See "Workarounds" for what is built and what is still open.
+
+## Verifying the listener for issue 7136 at 2026-12-20T21:19:13-05:00
+
+The owner requested "Fix #7136 too."
+Codex changed [guest placement][placement] and [the connection for each launch][virsh].
+The listening socket's inode and owner must match the socket held for the call and the unit's live main PID.
+The kernel must put that PID in the active user unit's cgroup.
+The check runs before allocating a new machine's disk and again on each definition and launch attempt.
+An operation connects through a private hard link to the checked socket.
+Replacing the public name cannot redirect that operation to another listener.
+If the listener changes after definition,
+the error names the retained domain and disk and gives the destroy command.
+
+Pi ran the built CLI with real user units,
+`virtqemud` and QEMU in disposable rootless Podman containers.
+Codex compared the launch sources and checked the logs against the PIDs and cgroups.
+With the unmodified CLI,
+QEMU ran in `/agent.slice/agent-work.slice/unrelated-7136.service`,
+the unit of the unrelated listener.
+The changed CLI passed all 31 checks.
+
+- With a listener in another job's unit,
+  `create` exited with status 1 before defining a domain or writing a disk.
+  The listener stayed up and `list` still worked.
+- With `ActiveState=active` and `MainPID=0`,
+  the refusal identified the missing main PID.
+  The guest already in `/app.slice/mvm-libvirt-session.service` survived.
+- Starting from an empty session put QEMU in the managed service.
+  Killing the caller left the guest running.
+  Another launch reused the same daemon and cgroup.
+  `list` showed both guests.
+  Destroying one left the other running.
+  Destroying both left no guest process, domain or VM folder.
+
+The sleeping test image exercised placement and cleanup.
+The image used the guest agent transfer route with the `virtiofsd` descriptor removed from the container.
+This did not exercise a full OS installation or verify shared folders.
+Codex also checked a private listener without a reachable user bus.
+The refusal named the PID and cgroup and `list` worked before and after it.
+The CLI and MCP unit suites passed,
+including the CLI cases for an unsafe clone and a listener replaced after definition.
+Ordinary use of the change is still unverified.
+
+### Control and cleanup at 2026-12-20T21:27:27-05:00
+
+Pi also confirmed the unmodified CLI placed a new guest under the unrelated limit
+while the dedicated unit still had a surviving guest and no main PID.
+The built CLI from `df96acafa8b` passed the same 31 checks with the final diagnostics.
+Codex checked each scenario's result and the container list after teardown.
+Pi removed its test containers and images.
+The [issue report][placement-report] records the limits of the run.
+
+[placement-report]: https://github.com/Aquaticats/Monochromatic/issues/7136#issuecomment-7899517163
+[listener-checks]: ../../package/mvm/cli/README.md#session-daemon
+[placement]: ../../package/mvm/cli/src/session-daemon-placement.ts
+[virsh]: ../../package/mvm/cli/src/virsh.ts
+
+## A TCP attribution guest on 2026-12-20T20:24:36-05:00
+
+Codex ran an [inherited TCP check][tcp-check] in a disposable guest.
+The initial libvirt start returned `fs0-fs.sock: Connection refused`.
+The guest's `virtiofsd` log said `newuidmap: write to uid_map failed: Operation not permitted`.
+Defining just that guest without the optional shared filesystem let it boot.
+Its guest agent accepted the fixture archive and the checksum matched.
+
+A separate failure occurred during package installation.
+The kernel journal for 20:24:36 recorded `Memory cgroup out of memory: Killed process 23840 (qemu-system-x86)`.
+Both the kernel's `oom_memcg` and the guest PID's `/proc/23840/cgroup` named the same scope,
+a different Pi job's scope for issue 7133.
+The listening session daemon also belonged to that scope.
+The scope's `memory.events` showed `oom_kill 1`.
+The presence of `mvm-libvirt-session.service` alone is insufficient evidence of placement.
+The guest had been started with `virsh` after the shared-folder failure,
+so this observation does not show which client first started the daemon.
+
+The kernel had selected the guest for termination,
+but the process remained present with a pending kill signal.
+The sampled kernel stack included `throttle_cfs_rq_work`.
+After Codex verified its guest PID and moved only that PID into a separate capped command scope,
+the process exited.
+That sequence does not establish the reason for the delay.
+
+Codex booted a disposable disk copy under a separate QEMU scope,
+finished the interrupted package setup,
+ran the TCP checks through the guest agent and verified poweroff in the serial console.
+`mvm --backend libvirt destroy` could not reach the session daemon.
+After checking the domain UUID and PIDs,
+the absence of open guest files and the absence of listening guest sockets,
+Codex removed only that test domain's files and both throwaway disks.
+The shared daemon was left untouched.
+The owner then asked "Open issue in our repo about mvm."
+Codex opened and verified [issue #7136](https://github.com/Aquaticats/Monochromatic/issues/7136)
+on 2026-12-20T20:38:29-05:00.
+It covers an existing listener in another command's scope.
+The verification for [issue #6338](https://github.com/Aquaticats/Monochromatic/issues/6338)
+started with no other daemon running.
+
+[tcp-check]: ../planning/nfqueue-executable-attribution-in-a-disposable-guest.md
 
 ## The first client in the new session at 2026-12-13T18:46:54+00:00
 
@@ -66,6 +166,41 @@ Both units reported inactive.
 The normal retry in `package/mvm/cli/src/session-daemon-retry.ts` allows a short overlap while a unit exits.
 A service whose guest keeps the name indefinitely still needs investigation.
 The status here is unapproved.
+
+## The starting run's user namespace stops `virtiofsd`, 2026-12-21
+
+The `newuidmap` refusal in "A TCP attribution guest on 2026-12-20T20:24:36-05:00" has a cause:
+the daemon that answers the session socket runs in the user namespace of the command that started it,
+and a Pi run's commands run in a namespace that maps only uid 1000.
+Read on 2026-12-21:
+
+- A finalist validation found `mvm-libvirt-session.service` active with `MainPID=0`
+  and the socket answered by `virtqemud` pid 3604598,
+  started from another run's scope,
+  whose `/proc/3604598/uid_map` held `1000 1000 1`;
+  its guest's `virtiofsd` then failed with
+  `newuidmap: write to uid_map failed: Operation not permitted`
+  (`doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.finalist-validation/powershell-hook.md`).
+- At 2026-12-21T01:40Z the socket `/run/user/1000/libvirt/virtqemud-sock` belonged to `virtqemud` pid 1450689,
+  45 seconds old,
+  in the cgroup of another session's Pi run unit,
+  with `uid_map` `1000 1000 1`,
+  while the dedicated unit still showed `MainPID=0`.
+  Four private daemons that runs started for themselves under their own runtime folders had `0 0 4294967295`.
+
+So a guest started through a daemon some run started cannot map the subordinate ids its shared folder needs,
+on top of being charged to that run's memory cap.
+
+Workaround the validation runs used:
+start a private `/usr/bin/virtqemud --timeout=<seconds>` as a capped transient user unit,
+with `XDG_RUNTIME_DIR` set to a folder short enough for libvirt's `virtqemud-admin-sock` path,
+a private `virtlogd` beside it,
+and `stdio_handler = "file"` in its `qemu.conf`,
+then run every `mvm` command with that `XDG_RUNTIME_DIR` and without `DBUS_SESSION_BUS_ADDRESS`.
+It costs one daemon per run and skips the dedicated unit's memory cap,
+and the run must stop its daemon when it ends.
+That workaround predates the listener check in issue 7136.
+The changed `mvm` refuses new launches through a private daemon outside its managed service.
 
 ## Symptom
 
@@ -309,8 +444,8 @@ The other candidates are not built.
 Before its first `virsh` call in a process,
 `mvm` runs `virsh list --all` with `LIBVIRT_AUTOSTART=0`,
 which asks libvirt whether a session daemon answers without letting libvirt start one.
-A daemon that answers is used as it is,
-in whatever cgroup it runs.
+An answering daemon can serve inspection and cleanup in any cgroup.
+For launches the [listener checks][listener-checks] also apply.
 When none answers,
 `mvm` starts `virtqemud --timeout=120` itself,
 as the transient user unit `mvm-libvirt-session.service`,
@@ -390,8 +525,9 @@ and `systemctl --user reset-failed mvm-libvirt-session.service` frees that name:
 probed on 2026-11-21,
 a refused start of a failed unit's name was accepted after `reset-failed`.
 The error says both.
-`mvm` also runs every `virsh` call with `LIBVIRT_AUTOSTART=0`,
-so no call ever lets `virsh` start a daemon in `mvm`'s own cgroup.
+With the user manager available,
+`mvm` runs `virsh` with `LIBVIRT_AUTOSTART=0`.
+Definitions and launches always require this setting.
 
 Never stop `mvm-libvirt-session.service` while a guest runs:
 the unit is one for every session,
@@ -414,7 +550,7 @@ a started daemon answered 203 ms after `systemd-run` returned,
 and `systemd-run --user` returned in 8 to 29 ms.
 
 When `mvm` has no user manager to start a unit in,
-it falls back to the old on-demand start and warns,
+it allows on-demand startup for inspection and cleanup and warns,
 naming this defect and this document:
 `systemd-run` missing from `PATH`,
 or `systemd-run --user` unable to reach the user bus,
@@ -422,8 +558,8 @@ which a caller whose `XDG_RUNTIME_DIR` is not the user manager's gets
 (recorded 2026-11-21:
 "Failed to connect to user scope bus via local transport:
 No such file or directory").
-A caller with its own runtime directory also cannot see the daemon a unit would start,
-so an isolated run needs no unit.
+A caller with its own runtime directory may be unable to see the daemon a unit would start.
+That caller needs access to the managed listener before it can launch a guest.
 
 Tradeoffs:
 `mvm` takes over a choice its README leaves to `virsh`;

@@ -81,7 +81,7 @@ type PrintedConfig = {
 /**
  Finds the directory holding the rustup proxies, which is the first `PATH` entry that holds `rustup` itself.
 
- The repository's shadows come earlier on the mise `PATH`, and a shadow restores no toolchain for the children `cargo
+ The repository's shadows come earlier on the checkout `PATH`, and a shadow restores no toolchain for the children `cargo
  dylint` starts; the proxies do, from the library directory's toolchain file.
 
  @param pathValue - a `PATH` value

@@ -1379,6 +1379,32 @@ fn a_pass_keeps_the_mount_points_it_reads_and_prints_the_note_of_a_record_it_cou
         std::fs::Permissions::from_mode(0o000),
     )
     .expect("a record that denies the way");
+    // What: whether this account reads the mode-000 mount record anyway occupies this control.
+    // Why: a run as root does, and the pass then reads the record instead of printing the note (issue 7132).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (readFileSync(theMountRecord(world))) skipOrFail('this account may read a file of mode 0o000...')
+    // ```
+    if std::fs::read(the_mount_record(&world)).is_ok() {
+        std::fs::set_permissions(
+            the_mount_record(&world),
+            std::fs::Permissions::from_mode(0o600),
+        )
+        .expect("the record a person can read again");
+        // What: the test's name is the name the runner gave its thread.
+        // Why: the task leaves a test out of its run by that name.
+        let test: String = std::thread::current()
+            .name()
+            .map(str::to_string)
+            .unwrap_or_else(|| {
+                return "a_pass_keeps_the_mount_points_it_reads_and_prints_the_note_of_a_record_it_could_not_read"
+                    .to_string();
+            });
+        panic!(
+            "cargo-shadow tests: not run [{test}]: this account may read a file of mode 0o000, as a test run as root does, so the record cannot be shown unreadable"
+        );
+    }
     let unreadable: Output = run(
         &world,
         &world.repository,

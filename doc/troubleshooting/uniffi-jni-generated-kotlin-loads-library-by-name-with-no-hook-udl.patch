@@ -1,0 +1,80 @@
+diff --git a/uniffi-bindgen-kotlin-jni/src/bindings/mod.rs b/uniffi-bindgen-kotlin-jni/src/bindings/mod.rs
+index 6c0c0902..3fec92ef 100644
+--- a/uniffi-bindgen-kotlin-jni/src/bindings/mod.rs
++++ b/uniffi-bindgen-kotlin-jni/src/bindings/mod.rs
+@@ -57,14 +57,7 @@ pub fn generate(
+ }
+
+ pub fn render_uniffi_package(root: &Root, out_dir: &Utf8Path) -> Result<()> {
+-    render(
+-        &out_dir.join("uniffi"),
+-        UniffiShared {
+-            cdylib: root.cdylib_name()?,
+-            loader_function: root.loader_function()?,
+-            root,
+-        },
+-    )
++    render(&out_dir.join("uniffi"), UniffiShared { root })
+ }
+
+ pub fn render<T: Template>(package_dir: &Utf8Path, template: T) -> Result<()> {
+@@ -102,8 +95,6 @@ pub struct PackageFfi<'a> {
+ #[derive(Debug, Clone, Template)]
+ #[template(syntax = "kt", escape = "none", path = "ffi/Shared.kt")]
+ pub struct UniffiShared<'a> {
+-    cdylib: String,
+-    loader_function: Option<String>,
+     root: &'a Root,
+ }
+
+@@ -140,13 +131,9 @@ mod tests {
+     }
+
+     fn render_shared(root: &Root) -> String {
+-        UniffiShared {
+-            cdylib: root.cdylib_name().expect("cdylib name"),
+-            loader_function: root.loader_function().expect("loader function"),
+-            root,
+-        }
+-        .render()
+-        .expect("rendered shared template")
++        UniffiShared { root }
++            .render()
++            .expect("rendered shared template")
+     }
+
+     #[test]
+@@ -157,6 +144,16 @@ mod tests {
+         assert!(!rendered.contains("System.loadLibrary"));
+     }
+
++    #[test]
++    fn custom_loader_works_without_a_cdylib_name() {
++        let mut root = root_with_loader(Some("example.loadLibrary"));
++        // UDL inputs don't supply a library name.
++        root.cdylib = None;
++        let rendered = render_shared(&root);
++        assert!(rendered.contains("        example.loadLibrary()\n"));
++        assert!(!rendered.contains("System.loadLibrary"));
++    }
++
+     #[test]
+     fn shared_template_keeps_system_load_library_without_the_setting() {
+         let root = root_with_loader(None);
+diff --git a/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt b/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt
+index 4d75126a..e8eaf097 100644
+--- a/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt
++++ b/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt
+@@ -21,10 +21,10 @@ fun uniffiContinuationResume(continuation: kotlin.coroutines.Continuation<kotlin
+   */
+ object Scaffolding {
+     init {
+-        {%- if let Some(loader_function) = loader_function %}
++        {%- if let Some(loader_function) = root.loader_function()? %}
+         {{ loader_function }}()
+         {%- else %}
+-        System.loadLibrary("{{ cdylib }}")
++        System.loadLibrary("{{ root.cdylib_name()? }}")
+         {%- endif %}
+         Scaffolding.ffiBufferCheckSupport()
+     }

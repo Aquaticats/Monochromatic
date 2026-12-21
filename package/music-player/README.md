@@ -5,13 +5,13 @@ Music Player uses your folder names and filenames as the library.
 It needs no tags,
 server or import step.
 
-[Download Music Player 0.1.20][release] for Windows,
+[Download Music Player 0.1.21][release] for Windows,
 macOS,
 Linux or Android.
 The app is under active development and the downloads are pre-releases.
 See [which file to install](#install) or [build from source](#build-from-source).
 
-[release]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.20
+[release]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.21
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://monochromatic-lfs.aquaticat.workers.dev/65b7f142a27c095ad8be27484e06872c58d251481151b73dafe3828c8e489756/package/music-player/asset/readme/desktop-library-two-pane-dark.avif">
@@ -26,7 +26,7 @@ See [which file to install](#install) or [build from source](#build-from-source)
 
 - The [playback deck](#the-playing-folder-and-track) lets you jump back to the playing folder or track.
   Long names wrap before the player shortens them.
-- [Search](#search) ranks folders and tracks in one list,
+- [Search](#search) ranks folders and tracks in one list the same way in both apps,
   and answers while a scan is still adding tracks.
 - Every track's true peak is measured automatically,
   and [playback](#playback) only ever attenuates,
@@ -520,6 +520,11 @@ Folders sort before the letter folders,
 ignoring case,
 and `#` comes last.
 Directories below a folder appear as subfolder headers with their track counts in that folder's track list.
+Subfolder headers and the folder rail's cells use the same Unicode root order as Search ties,
+which ignores case and accents.
+A folder's own tracks come first,
+then each subfolder header and its tracks.
+Playback follows the queue's walk order.
 Deeper directories remain visible in a track's relative path.
 
 A window 600 pixels wide or wider (600 dp on Android) shows two panes:
@@ -571,8 +576,15 @@ Folders and tracks appear in one list ranked by relevance,
 and the matching text is highlighted.
 Matches start at the beginning of a word in a name.
 
-Search answers from an in-memory index in each app and stays usable while a scan is still adding tracks:
-the open results update in place and keep the query,
+Both apps use the same Search implementation for the index,
+matching,
+ranking and result order.
+Matching ignores case and accents.
+Results that tie follow Unicode's root order,
+so both apps order them the same way on every device.
+
+Search stays usable while a scan is still adding tracks.
+Open results update in place and keep the query,
 the caret,
 and the scroll position.
 
@@ -671,9 +683,18 @@ Shuffle all:
 
 ![Shuffle all selected in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/cb062c5e54c3130b202abddd8436e3a2c9257f613a6ca50399dcaf8bcebed9f2/package/music-player/asset/readme/desktop-mode-shuffle-all-two-pane-dark.avif)
 
-Android keeps playback resumption always on,
-and it is not a setting:
-when the system has stopped the app in the background,
+Desktop can reopen the saved track before the folder scan finishes.
+It stays paused at the saved position.
+This early restore needs the encrypted cache and a selection saved with its key.
+The track's page appears first and the remaining tracks fill in during the scan.
+On the first upgrade from an older session,
+the player can still read the previous selection after the scan.
+An ordinary Android launch restores the saved folder,
+track and position after the library scan finishes.
+
+Android keeps playback resumption always on.
+It is not a setting.
+When the system has stopped the app in the background,
 a Play from the media controls resumes the saved track at the saved position,
 and the app shows that track while it reads the library again.
 
@@ -756,9 +777,28 @@ and with neither it runs without an indicator.
 Android posts a progress notification,
 and runs without one if the notification permission is declined.
 macOS and Windows have no indicator yet.
-Desktop stores opaque peak-cache fingerprints rather than filenames,
-paths,
-or tags.
+Both apps keep measured peaks in an encrypted cache sealed by the operating system keystore
+and by locks built from the music files.
+The cache reveals no track names,
+paths or tags in readable form.
+Desktop tries each folder's time locks as that folder finishes listing.
+Android tries the time and Opus locks of a view when it registers,
+and both apps write time and Opus locks for later launches.
+Both apps read a page's cached peaks together when they fit in one read.
+On a page too wide for that,
+the rows on screen load first,
+and the app reads ahead in the scroll direction and behind as you scroll.
+If the keystore cannot open the cache,
+browsing,
+Search and playback keep working.
+Desktop shows a notice with an Unlock button while true peaks wait for the keyring.
+Both apps show a notice when an older cache could not be opened and rows measure again.
+Android's keystore needs no user unlock,
+so it shows no waiting notice,
+and its Settings shows when no keystore answered.
+When the old cache's key is lost,
+a new cache starts beside it,
+and the old measurements return if its key opens later.
 It measures other tracks in a background sweep.
 For a selected track,
 the desktop normally samples long audio and scans short audio in full.
@@ -838,17 +878,15 @@ The same page provides [checksums](#verify-a-download) and license notices.
    `music-player-<version>-android-third-party-licenses.txt`
   (see [Third-party licenses](#third-party-licenses)).
 
-### What has been tested
+### Platform testing
 
-The published Linux x64 and Android arm64 downloads were installed and checked on a Wayland desktop with PipeWire
-and a Pixel 6 with text at 150%.
-The [release record](../../doc/runbook/release-the-music-player.md) covers the installed apps and build checks.
+The [release record](../../doc/runbook/release-the-music-player.md) lists the devices and checks for each version.
 Windows and Alpine builds run automated tests.
 Alpine also gets a window and sound check in containers.
 The macOS disk image passes a disk image verification step.
 Interactive playback on Windows,
 macOS,
-Linux arm64 and physical Alpine machines remains unverified for this release.
+Linux arm64 and physical Alpine machines is outside these automated checks.
 
 ### Windows
 
@@ -972,8 +1010,6 @@ which binds its exact bytes to the workflow run that built it:
 # Fails if the file was changed after the workflow built it.
 gh attestation verify <file> --repo Aquaticats/Monochromatic
 
-# Releases up to 0.1.4 were attested under the earlier owner name, so verify those with --owner Aquaticat.
-
 # Compare against the checksum file attached to the release.
 sha256sum --check --ignore-missing SHA256SUMS
 ```
@@ -984,7 +1020,7 @@ and [`doc/decision/music-player-releases.md`](../../doc/decision/music-player-re
 
 ## Build from source
 
-[Mise](https://mise.jdx.dev/) owns the supported build,
+[Pants](../../doc/runbook/pants.md) runs the supported build,
 test,
 lint,
 install,
@@ -1012,7 +1048,6 @@ in sync for notifications and the adaptive foreground.
 pants --no-pantsd export-codegen //package/music-player/desktop-app:build
 
 # Run against a folder, which becomes the source root.
-# Pants takes no runtime words, so mise forwards the folder.
 pants --no-pantsd run //package/music-player/desktop-app:run -- path/to/music-folder
 
 # Run desktop unit and UI-binding tests.
@@ -1076,12 +1111,13 @@ Run `pants --no-pantsd export-codegen //package/music-player/paired-text:test` t
 spacing and shortening on both sides of the slash.
 The [paired text library](paired-text/README.md) explains how to supply measurements from a renderer.
 
-### The desktop search core
+### The shared Search core
 
 Run `pants --no-pantsd export-codegen //package/music-player/search-core:test` to check the shared index,
-matcher and result ordering.
-The [search core library](search-core/README.md) explains its public surface and the desktop dependency;
-Android does not depend on it yet.
+matcher,
+result ordering and root-order keys.
+The [Search core library](search-core/README.md) explains its public surface,
+UniFFI bindings and root-order data.
 
 ## Architecture
 
@@ -1099,6 +1135,9 @@ single-consumer ring buffer separates that worker from the audio callback.
 The desktop Source Root is recursive and watched.
 The folders and the rows of the selected one come from a page index that the window state builds once per queue,
 and the queue builds the same index to scope In order and Shuffle the folder to one folder.
+Subfolder headers and the folder rail use the shared Search core's root-order keys.
+The app restores the saved track before the rest of the folder walk finishes,
+and tries folder time locks as each folder finishes listing.
 
 ### Android application
 
@@ -1116,6 +1155,12 @@ decoded audio and realtime buffers stay in Rust.
 so audio can continue when the activity is recreated or backgrounded.
 `LibrarySource` selects a live persisted Storage Access Framework tree before falling back to MediaStore,
 ensuring foreground playback and background peak work see the same library identity.
+Android calls the shared Search core through UniFFI's JNI backend,
+and its folder rail and folder index use the shared root-order keys.
+See [Android Search and folder order](android-app/README.md#shared-search-and-folder-order).
+The cache service registers each view,
+tries its time and Opus locks,
+and reads a page at a time and ahead while scrolling.
 
 ### Shared heading layout
 
@@ -1130,17 +1175,27 @@ and the [Android measurements](android-app/README.md#how-the-heading-fits).
 gain math,
 source contract,
 window-placement math,
-and versioned policy identity.
-The shared core keeps meter and gain calculations aligned while leaving platform source access and higher-level
+versioned policy identity,
+and the encrypted peak-cache store.
+It also holds the shared keystore notice decision and quiet retry schedule,
+and each app keeps its own cache service,
+platform keystore adapter and playback policy.
+The shared core keeps meter,
+gain and cache records aligned and leaves platform source access and higher-level
 playback policy at their appropriate boundaries.
 
-### Desktop search core
+### Shared Search core
 
-[`search-core`](search-core) holds the desktop app's in-memory Search index,
+[`search-core`](search-core) holds the in-memory Search index,
 matcher,
-ranking and results.
-The desktop app depends on it by path;
-Android does not depend on it yet.
+ranking,
+results and ICU4X root-order collation keys shared by both apps.
+The desktop app depends on it by path,
+and Android calls it through UniFFI's JNI backend and the generated Kotlin bindings.
+Search ties,
+subfolder headers and the folder rail sort with its root-order keys.
+See the [Search core library](search-core/README.md) for its public surface,
+UniFFI bindings and root-order data.
 
 ## Design record
 
@@ -1164,8 +1219,12 @@ and this README does not restate them as guarantees.
 
 [`PROPOSAL.shared-core.md`](PROPOSAL.shared-core.md) describes the proposed migration to a shared Rust domain core with
 thin desktop and Android adapters.
-The apps share the true-peak meter,
-gain math and deck heading layout.
+The apps share Search,
+the true-peak meter,
+gain math,
+the encrypted peak-cache store,
+the keystore notice and retry rules,
+and deck heading layout.
 Queueing,
 pagination,
 session handling,
@@ -1176,7 +1235,7 @@ and platform integration still have platform-specific implementations.
 ## Contributing
 
 Start with the child README for the component you are changing,
-then run its narrow test and lint tasks through Mise.
+then run its test and lint targets through Pants.
 The package boundaries are deliberate:
 
 - Change desktop UI,
@@ -1188,8 +1247,15 @@ The package boundaries are deliberate:
    media sources,
    permissions,
    or Kotlin queue behaviour in [`android-app`](android-app).
-- Change shared peak measurement or gain math in [`truepeak-core`](truepeak-core),
+- Change shared peak measurement,
+  gain math,
+  the encrypted peak-cache store or keystore notice rules in [`truepeak-core`](truepeak-core),
   with its tests and corpus evaluation considered together.
+- Change shared Search indexing,
+  matching,
+  ranking,
+  folder order or root-order collation data in [`search-core`](search-core),
+  with its desktop and Android bindings considered together.
 - Change the rules for fitting two names in [`paired-text`](paired-text).
   Check the rendered result in both apps when changing font measurement or positioning.
 - Keep platform behaviour distinct until the shared-core migration explicitly moves ownership.
@@ -1211,6 +1277,10 @@ and [`readme-gallery/doc/captures.md`](readme-gallery/doc/captures.md).
 - [Just-in-time shuffle decision](../../doc/decision/music-player-jit-shuffle.md)
 - [Shared true-peak planning](../../doc/planning/music-player-shared-truepeak-core.md)
 - [True-peak integration handover](../../doc/handover/music-player-truepeak-core-integration.md)
+- [Shared Search plan](../../doc/planning/music-player-shared-search-on-uniffis-jni-backend.md)
+- [Shared Search owner answers](../../doc/decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md)
+- [Peak cache repository plan](../../doc/planning/music-player-peak-cache-repo-plan.md)
+- [Peak cache owner answers](../../doc/decision/owner-answers-of-2026-12-20-the-peak-caches-missing-parts.md)
 - [Shared-core proposal](PROPOSAL.shared-core.md)
 
 ## License

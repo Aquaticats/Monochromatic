@@ -195,26 +195,6 @@ private fun placeTrack(row: FolderTrackRow): PlacedRow {
     return PlacedRow(folder, subfolder, row)
 }
 
-// What:     `private fun folderNameOrder(): Comparator<String>` sorts names case-insensitively and
-//           accent-insensitively, breaking ties by code point.
-// Why:      The rail collator alone leaves names such as `Camellia` and `camellia` tied, and a tie-break keeps
-//           the picker order stable across runs.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const folderNameOrder = (a: string, b: string) => collator.compare(a, b) || (a < b ? -1 : a > b ? 1 : 0);
-// ```
-/** Builds the comparator used to order folder names and subfolder headers. */
-private fun folderNameOrder(): Comparator<String> {
-    /** Collator that compares names case-insensitively and accent-insensitively. */
-    val collator = railCollator()
-    return Comparator<String> { left, right ->
-        /** Collator result, zero when the names tie at primary strength. */
-        val primary = collator.compare(left, right)
-        if (primary != 0) primary else compareByCodePoint(left, right)
-    }
-}
-
 // What:     `private fun headerAndTracks(subfolder: String, rows: List<FolderTrackRow>): List<FolderListItem>`
 //           returns one subfolder's header followed by its tracks in library order.
 // Why:      D5 shows each subfolder as a header row with its count, followed by that subfolder's tracks.
@@ -251,9 +231,16 @@ private fun folderEntry(name: String, placed: List<PlacedRow>): FolderEntry {
     val bySubfolder: Map<String, List<FolderTrackRow>> = placed
         .filter { placedRow -> placedRow.subfolder.isNotEmpty() }
         .groupBy({ placedRow -> placedRow.subfolder }, { placedRow -> placedRow.row })
+    // What:     ::compareByCodePoint passes the comparison function as the tie breaker.
+    // Why:      Distinct names such as Camellia and camellia must have a fixed playback order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const subfolders = inRootOrder([...bySubfolder.keys()], compareByCodePoint);
+    // ```
     /** Subfolder headers and tracks, with subfolders in name order. */
-    val subfolderItems: List<FolderListItem> = bySubfolder.keys
-        .sortedWith(folderNameOrder())
+    val subfolderItems: List<FolderListItem> = bySubfolder.keys.toList()
+        .inRootOrder(::compareByCodePoint)
         .flatMap { subfolder -> headerAndTracks(subfolder, bySubfolder.getValue(subfolder)) }
     return FolderEntry(name, ownTracks + subfolderItems, placed.size)
 }
@@ -279,7 +266,7 @@ fun folderIndex(tracks: List<Track>): List<FolderEntry> {
     /** Folder entries sorted by name, each built from its own placed tracks. */
     val folders: List<FolderEntry> = byFolder.keys
         .filterNotNull()
-        .sortedWith(folderNameOrder())
+        .inRootOrder(::compareByCodePoint)
         .map { name -> folderEntry(name, byFolder.getValue(name)) }
     /** Root-level tracks in library order, grouped under the letter of the page each one sits on. */
     val looseByLabel: Map<String, List<PlacedRow>> = byFolder[null].orEmpty().groupBy { placedRow ->

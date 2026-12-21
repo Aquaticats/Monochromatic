@@ -6,16 +6,14 @@
 import type {
   AdvisorOperationSnapshot,
 } from '@monochromatic-dev/advisor-core/ts';
-import {
-  appendPluginRecord,
-  type Session,
-} from '@deepseek-ai/dsh-session';
+import type { Session, } from '@deepseek-ai/dsh-session';
+import { appendPluginRecord, } from '@deepseek-ai/dsh-session-store';
 
 declare module '@deepseek-ai/dsh-session/types' {
   /* oxlint-disable typescript/consistent-type-definitions -- declaration merging on the dsh-session PluginRecordMap interface is the sanctioned way to declare plugin record payloads, so this augmentation must stay an interface */
   /**
    Plugin record map extension declaring the durable `plugin:advisor/operation`
-   record kind for the dsh-session appendPluginRecord API.
+   record kind for the dsh-session-store appendPluginRecord API.
    */
   interface PluginRecordMap {
     /**
