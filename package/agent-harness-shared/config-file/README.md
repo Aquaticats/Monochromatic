@@ -21,3 +21,19 @@ including in the error's cause.
 
 The [scope decision](../../../doc/decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md)
 keeps this package usable without a Pi installation.
+
+## Consumer checks at 2026-12-21T16:36:08-05:00
+
+The owner chose “Share a lightweight configuration package under `agent-harness-shared`”
+and “Preserve explicit home overrides and project precedence.”
+Pi measured the differing paths and implemented the initial parser diagnostic fixes.
+Codex added this package, moved the consumers and ran the checks.
+
+The built advisor, model selection, guardrail, search, bash-poke and question readers
+matched absolute and tilde profiles selected after import and the empty override fallback.
+A project model selection still won against the selected global settings.
+Invalid JSON in disposable files identified the file without exposing a marker in the rendered error or cause.
+The extension check leaked the caller's synthetic profile before isolation.
+Its regression test now verifies that the check clears the override and restores it afterward.
+The registration checks passed for the extensions and the real Pi guardrail session passed.
+No separate owner acceptance of the implementation is recorded.

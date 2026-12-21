@@ -81,6 +81,13 @@ and HTTP errors all fall through to the next provider.
 - `tool-output.ts` formats model-visible output with truncation and a full-response temp path.
 - `file-mutation-queue.ts` serializes same-path file mutations.
 
+## Pi configuration files
+
+The [shared reader](../../agent-harness-shared/config-file/README.md) looks for
+`extensions/pi-search-fetch.json` in Pi's active agent directory.
+`--agent-dir` and `PI_CODING_AGENT_DIR` also select the folder checked for the legacy `pi-linkup.json`.
+This selection leaves the account home used by the identity resolver unchanged.
+
 ## Schema contract
 
 Valibot is the single source for tool parameters.

@@ -501,7 +501,8 @@ Because matching follows `.gitignore` semantics,
 
 ## Global config
 
-Optional global config lives at:
+A custom `--agent-dir` or `PI_CODING_AGENT_DIR` selects the folder holding `extensions/pi-guardrail.json`.
+By default the optional file is at
 
 ```text
 ~/.pi/agent/extensions/pi-guardrail.json

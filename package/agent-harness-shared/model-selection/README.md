@@ -64,6 +64,13 @@ and the last verified length stands.
 The built-entry regression rejects every Pi package during module resolution,
 then imports the public entry and calls the estimator.
 
+## Selecting global settings
+
+The [configuration reader](../config-file/README.md) resolves `settings.json`
+under the active Pi agent directory when a scope is loaded.
+An explicit home wins over `PI_CODING_AGENT_DIR`.
+An `enabledModels` list in the project's `.pi/settings.json` still overrides the global list.
+
 ## Synchronous live scope
 
 `readLiveScope()` uses the same live-scope precedence as `resolveEffectiveScope()`:

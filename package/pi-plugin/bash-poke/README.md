@@ -121,7 +121,9 @@ and the context's UI and idle state.
 
 ## Settings
 
-Settings live in `~/.pi/agent/extensions/pi-bash-poke.json`.
+Settings default to `~/.pi/agent/extensions/pi-bash-poke.json`.
+With `--agent-dir` or `PI_CODING_AGENT_DIR`,
+the extension reads `extensions/pi-bash-poke.json` under that directory.
 Every key is optional,
 and an unknown key is rejected with a diagnostic rather than ignored.
 

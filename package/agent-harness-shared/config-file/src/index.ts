@@ -274,7 +274,7 @@ export function parseConfigJson({
  @returns absence or the value to validate
 
  @throws ConfigSyntaxError when the file is malformed
- 
+
  @throws Error when a present file cannot be read
 
  @example
