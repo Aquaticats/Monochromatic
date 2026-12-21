@@ -13,8 +13,7 @@ so `$SHELL` alone could not distinguish these cases.
 ## Verified workaround
 
 On the tested 0.9.0 master build,
-save the profile and
-update the modification time on the configuration the daemon loaded.
+save the profile and update the modification time on the configuration the daemon loaded.
 The same command left 0.8.0.9335 using the old shell in a release test.
 
 ```bash
@@ -311,6 +310,54 @@ It printed `After profile edit: shell: /bin/bash` and the main file control also
   A public report or patch still carries moderation and reputation risk for the poster.
   Filing is the poster's decision.
   Recheck upstream activity and policy on the posting date.
+
+## Upstream submissions on 2026-12-21T16:48:35-05:00
+
+The owner chose "Post the issue and open the patch pull request (recommended).
+This also creates a public fork for the fix."
+Codex filed [issue 2446][issue] and opened [pull request 2447][pr] from the [public fork][fork].
+Codex compared the published text with the submissions and checked the rendered pages.
+Both were open.
+GitHub CLI reported that the account lacked permission to execute `UpdateIssueIssueType`.
+The issue already existed with its complete text,
+so it was left without the optional `Bug` type.
+
+The pull request contains the tested patch,
+the daemon documentation and a release note for 0.9.0.
+The C++ sources matched the tested files byte for byte.
+`clang-format --dry-run --Werror` and `git diff --check` passed.
+AppArmor denied `appstreamcli` access to the validation script's temporary XML.
+With the dated XML at the installed metainfo path in a disposable filesystem,
+the project's metadata checks,
+`appstreamcli` and `desktop-file-validate` reported zero errors.
+No host policy changed.
+
+At `9fa3fadfa` the [build][build],
+[docs][docs],
+[spelling][spelling] and [changelog][changelog] runs awaited a Contour maintainer's approval.
+The [label workflow run][label-run] reported
+"GitHub restricts `pull_request_target` on public repositories by default."
+No upstream build result or merge was available.
+The installed executable remains unchanged.
+
+### Proposed guidance
+
+Replace the readiness reminder in [the troubleshooting skill][skill] with this text.
+
+> Run every authorized readiness check before asking about filing,
+> including clean CI in a reproduction repository.
+> Start missing checks this turn.
+> Never ask whether to run them.
+
+[skill]: ../../.agents/skills/troubleshooting-doc/SKILL.md#readiness-check-before-anyone-files
+[issue]: https://github.com/contour-terminal/contour/issues/2446
+[pr]: https://github.com/contour-terminal/contour/pull/2447
+[fork]: https://github.com/Aquaticat/contour
+[build]: https://github.com/contour-terminal/contour/actions/runs/50907139166
+[docs]: https://github.com/contour-terminal/contour/actions/runs/50907139117
+[spelling]: https://github.com/contour-terminal/contour/actions/runs/50907139185
+[changelog]: https://github.com/contour-terminal/contour/actions/runs/50907139085
+[label-run]: https://github.com/contour-terminal/contour/actions/runs/50907138677
 
 [approval]: ../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md#public-reproduction-repositories
 [stable]: https://github.com/contour-terminal/contour/blob/ae6922a9ea79fe1975a0e15bde8312630bc3f23c/src/contour/cli/ContourApp.cpp#L740-L748
