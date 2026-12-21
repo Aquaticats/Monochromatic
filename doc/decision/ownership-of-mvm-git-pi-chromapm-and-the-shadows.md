@@ -146,7 +146,7 @@ Each reader gains a workspace dependency. (Recommended)"
 Resolve the normal Pi directory at use time.
 Keep errors useful without retaining the parser input.
 The probes and existing behavior are in [the comparison][share-plan].
-Codex will check the built consumers.
+Codex checked the built consumers and recorded the results in [the implementation record][share-plan].
 This decision records the scope and cites no acceptance of the implementation.
 
 [commands]: https://github.com/Aquaticats/Monochromatic/issues/645
