@@ -3979,6 +3979,24 @@ fn sweep_with_recorded_candidates(
     // What: the registrations the later merge saw before it started.
     // Why:  the sweep only examines worktrees that existed when its merge did.
     let registered_before: RegisteredBefore = registrations_now(landed);
+    return sweep_with_registrations(landed, candidates, proc_root, &registered_before);
+}
+
+/// What:
+///  Run a queued sweep with the set of registrations its merge actually saw.
+/// Why:
+///  A delayed service may see worktrees added after that merge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const result = sweepWithRegistrations(fixture, branches, processTable, beforeMerge);
+/// ```
+fn sweep_with_registrations(
+    landed: &Landed,
+    candidates: &[(&str, &str)],
+    proc_root: &Path,
+    registered_before: &RegisteredBefore,
+) -> LandedSweep {
     // What: the durable sweep record the service reads.
     // Why:  a later sweep has no merge command to ask for heads or the source worktree.
     let record = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord {
@@ -4002,7 +4020,7 @@ fn sweep_with_recorded_candidates(
     let place: LandedPlace<'_> = place_of(
         landed,
         &context,
-        &registered_before,
+        registered_before,
         proc_root,
         landed.common.as_path(),
     );
@@ -4362,6 +4380,51 @@ fn a_kept_worktree_whose_registration_changed_identity_is_left_alone() {
         )
         .is_empty(),
         "the old record is dropped once the registration changed"
+    );
+    remove(landed.root.as_path());
+}
+
+/// What:
+///  An older sweep that only runs after another merge cannot remove that merge's new worktree.
+/// Why:
+///  A durable retry can be newer than the queued sweep looking at it.
+///  Both new and retried candidates must belong to the set the merge saw before it started.
+#[test]
+fn a_kept_worktree_added_after_the_retrying_merge_stays_for_a_later_sweep() {
+    let landed: Landed =
+        a_repository_with_a_worktree_and_ignore_rules("landed-kept-retry-late-add", ".env\n");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let draft: PathBuf = landed.worktree.join(".env");
+    std::fs::write(draft.as_path(), b"uncommitted draft\n").expect("an ignored draft");
+    let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    let tip: String = head_of(landed.worktree.as_path());
+    let first: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/feature", tip.as_str())],
+        table.as_path(),
+    );
+    assert_eq!(first.kept.len(), 1, "the draft kept the worktree");
+    std::fs::remove_file(draft.as_path()).expect("the draft has been moved elsewhere");
+    let before_add: RegisteredBefore = RegisteredBefore::default();
+    let queued: LandedSweep = sweep_with_registrations(
+        &landed,
+        &[("refs/heads/other", tip.as_str())],
+        table.as_path(),
+        &before_add,
+    );
+    assert!(
+        queued.handed_over.is_empty() && queued.removed.is_empty() && landed.worktree.is_dir(),
+        "the sweep started without this registration: {queued:?}"
+    );
+    let later: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/other", tip.as_str())],
+        table.as_path(),
+    );
+    assert!(
+        !later.handed_over.is_empty() || !later.removed.is_empty(),
+        "a sweep whose merge knew the registration can still retry: {later:?}"
     );
     remove(landed.root.as_path());
 }

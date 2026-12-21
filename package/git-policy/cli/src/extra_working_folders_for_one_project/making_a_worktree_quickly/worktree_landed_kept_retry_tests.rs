@@ -99,10 +99,46 @@ fn a_record_is_replaced_only_when_it_is_this_programs_own() {
         remember_kept(root.as_path(), &other).is_err(),
         "a foreign file is not replaced"
     );
+    // Completion can follow a failed write when the removal runs in a separate service.
+    forget_kept(root.as_path(), other.worktree.as_path());
     assert_eq!(
         std::fs::read(foreign.as_path()).expect("the foreign file is still there"),
         b"another program's note\n",
         "and its bytes stay"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A copied record under the name for another worktree is no request for either worktree.
+/// Why:
+///  Finding a JSON object is insufficient authority to retry a removal or replace the file.
+#[test]
+fn a_record_with_the_wrong_worktree_name_is_neither_used_replaced_nor_removed() {
+    let root: PathBuf = fixture("kept-landed-retry-misplaced");
+    let first: RememberedKept = record_of(root.as_path());
+    let second: RememberedKept = RememberedKept {
+        worktree: root.join("another"),
+        ..first.clone()
+    };
+    let directory: PathBuf = kept_retry_directory(root.as_path());
+    std::fs::create_dir_all(directory.as_path()).expect("the record directory");
+    let path: PathBuf = directory.join(super::record_name(second.worktree.as_path()));
+    let text: String = super::encode(&first);
+    std::fs::write(path.as_path(), text.as_bytes()).expect("the misplaced record");
+    assert!(
+        remembered_kept(root.as_path()).is_empty(),
+        "a misplaced record must never select a worktree for removal"
+    );
+    assert!(
+        remember_kept(root.as_path(), &second).is_err(),
+        "the first worktree's record must not be replaced"
+    );
+    forget_kept(root.as_path(), second.worktree.as_path());
+    assert_eq!(
+        std::fs::read_to_string(path.as_path()).expect("the misplaced record"),
+        text,
+        "the original bytes stay"
     );
     remove(root.as_path());
 }
