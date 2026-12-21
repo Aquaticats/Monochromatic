@@ -18,6 +18,7 @@
 //! export * from './reading_the_configuration';
 //! export * from './reading_what_is_known_at_once';
 //! export * from './reading_the_google_cloud_account_and_region';
+//! export * from './reading_the_tool_versions_of_rust_python_and_java';
 //! export * from './laying_out_the_lines';
 //! ```
 
@@ -44,6 +45,9 @@ pub mod reading_what_is_known_at_once;
 
 /// Reads the Google Cloud account and compute region that `gcloud` would resolve.
 pub mod reading_the_google_cloud_account_and_region;
+
+/// Reads the values Starship shows for the Rust, Python and Java tool versions.
+pub mod reading_the_tool_versions_of_rust_python_and_java;
 
 /// Lays out each configured line's segments into rows that fit the window.
 pub mod laying_out_the_lines;

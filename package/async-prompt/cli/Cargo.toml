@@ -53,8 +53,24 @@ monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.
 # Matches rewrite patterns and output patterns (src/reading_the_configuration/).
 regex = { workspace = true }
 
+# Reads the INI `pyvenv.cfg` a Python virtual environment keeps
+# (src/reading_the_tool_versions_of_rust_python_and_java/reading_the_python_version.rs).
+rust-ini = { workspace = true }
+
+# Starts tool commands as children the caller can end and opens process descriptors
+# (src/reading_the_tool_versions_of_rust_python_and_java/running_a_tool_command.rs),
+# reads the host name from `uname` in the host-triple guess
+# (src/reading_the_tool_versions_of_rust_python_and_java/guessing_the_host_triple.rs),
+# and opens the files this folder reads with `O_NONBLOCK`
+# (src/reading_the_tool_versions_of_rust_python_and_java/reading_a_small_file.rs).
+rustix = { workspace = true, features = ["fs", "process", "system"] }
+
 # Writes the code that fills in the configuration types.
 serde = { workspace = true, features = ["derive"] }
+
+# Parses rustup's settings and toolchain files
+# (src/reading_the_tool_versions_of_rust_python_and_java/reading_rustup_settings.rs).
+toml = { workspace = true }
 
 # Counts the columns of prompt text, wide characters and accents (src/laying_out_the_lines/cutting_a_segment.rs).
 unicode-width = { workspace = true }
@@ -81,8 +97,11 @@ overflow-checks = true
 [workspace.dependencies]
 clap = ">=4.6.10"
 regex = ">=1.13.2"
+rust-ini = ">=0.21.3"
+rustix = ">=1.1.6"
 serde = ">=1.0.230"
 tempfile = ">=3.27.0"
+toml = ">=1.2.3"
 unicode-width = ">=0.2.3"
 
 # cargo-binstall's default release paths probe <version>/ and v<version>/, not this repository's per-crate
