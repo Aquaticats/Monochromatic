@@ -346,7 +346,7 @@ await describe({
           fn: async () => {
             const steps = mainDeviceSteps();
             const shot = steps.findIndex(function isDetails(step,) {
-              return step.does === 'shot' && step.view === 'details';
+              return (step.does === 'shot') && (step.view === 'details');
             },);
             expect(shot,).toBeGreaterThanOrEqual(0,);
             expect(steps[shot + 1],).toEqual({ does: 'tap', label: text('Close',), },);
