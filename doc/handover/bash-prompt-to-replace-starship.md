@@ -161,32 +161,30 @@ section "What the prompt says for each shell, the clock and durations, and how t
 `release.wait` refuses a run that is not a release run.
 `before-enter` templates gained `${len:name}` (commit `1cca181e23f`).
 
-`0.1.0-alpha.4` is installed the way `before-enter` is
+`0.1.0-alpha.6` is installed the way `before-enter` is
 (`cargo:monochromatic-async-prompt` in the machine-global `chromapm` plan),
-and the owner is trying it.
-`0.1.0-alpha.5`,
-with the first-prompt,
-git status and text fixes,
-releases and installs in the user unit `async-prompt-release-0-1-0-alpha-5`;
-`before-enter` `0.1.0-alpha.11` does the same in `before-enter-release-0-1-0-alpha-11`.
+with every fix above and the `b*(xN)m` mask;
+in a real interactive bash with a throwaway home its account showed as `b*(x21)m` for a 23-character address.
+`before-enter` `0.1.0-alpha.11` is installed with `${len:name}`.
 A publish run refuses a commit whose crate changed after the version bump
 (`package/crate-release/cli/README.md`, the paragraph on paths the release depends on),
 so async-prompt merges wait until a publish run has checked out its commit.
 
-The masked account becomes `b*(xN)m` through a new template token `${len:name}`,
+The masked account reads `b*(xN)m` through the template token `${len:name}`,
 in async-prompt and `before-enter` alike
 (owner answers, section "How the configuration writes the count in the masked account";
 research in `doc/planning/a-regex-replacement-that-writes-a-match-length-for-the-account-mask.md`).
-The async-prompt side is on branch `feat/async-prompt-cli-len-token-and-short-account-mask` (commit `71f83681c51`),
-merged automatically once the `0.1.0-alpha.5` publish run has checked out.
+The Windows worker is merged:
+on Windows `start` is the worker,
+writes `result` per fresh result,
+and ends when its standard input closes.
 
 Pi runs going,
 each a writer started 2026-12-21 with its run folder under `~/temp/agent/pi-runs/`:
 
-- `pi-async-prompt-worker-starts-and-ends-on-windows-2`:
-  merging `main` into the Windows worker
-  (on Windows `start` is the worker, writes `result` per fresh result, and ends when its standard input closes;
-  its guest tests passed before the merge).
+- `pi-async-prompt-powershell-hook-on-windows-1`:
+  branch `feat/async-prompt-cli-powershell-hook-on-windows`;
+  the PowerShell hook on Windows (piece 4) with screen tests in a Windows guest.
 
 ## Incomplete Git worktree
 
@@ -212,12 +210,8 @@ Keep system services running.
 
 ## Next
 
-- When the mask merges:
-  release the next alpha with `b*(xN)m` and install it;
-  then the README's sentence that templates expand as in `before-enter` can name `${len:name}` for both.
-- When the Windows worker merges:
-  start `pi-async-prompt-powershell-hook-on-windows-1` (its brief is written)
-  for the PowerShell hook on Windows (piece 4) and its screen tests in a Windows guest.
+- When the PowerShell hook on Windows lands:
+  merge it.
   How the program reaches `PATH` on Windows is still undecided (the design's section "Not decided").
 - The owner checks the prompt by hand in OdyTTY (piece 6).
 - One full test run of the git-status branch failed once in fixture commit-service stops and passed on rerun;
