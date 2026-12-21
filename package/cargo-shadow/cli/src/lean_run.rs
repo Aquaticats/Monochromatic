@@ -342,7 +342,9 @@ pub fn run_lean(options: &RunOptions) -> i32 {
 /// What:
 /// `fn order_uses_pins(order: &[Mechanism]) -> bool` says whether any selected mechanism consults the pin set.
 /// Why:
-/// The records, Podman and units mechanisms do not, so a run that selects only those keeps no pin read before them.
+/// The records,
+/// Podman and units mechanisms do not,
+/// so a run that selects only those keeps no pin read before them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -360,7 +362,8 @@ fn order_uses_pins(order: &[Mechanism]) -> bool {
 /// What:
 /// `fn pins_for_run(order, checkouts, settings, base, fallback_settings, deadline) -> (Pins, Vec<String>)` reads the pin set and the folders that blocked checks for a run.
 /// Why:
-/// Every run that consults pins reads them once, and a run that consults no pins reads no pin file and names no blocked folder.
+/// Every run that consults pins reads them once,
+/// and a run that consults no pins reads no pin file and names no blocked folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -374,14 +377,18 @@ fn pins_for_run(
     fallback_settings: &Path,
     deadline: &Deadline,
 ) -> (Pins, Vec<String>) {
-    let _unused_order: &[Mechanism] = order;
-    let _unused_deadline: &Deadline = deadline;
+    if !order_uses_pins(order) {
+        return (
+            Pins::from_names(&std::collections::HashSet::new()),
+            Vec::new(),
+        );
+    }
     return crate::lean_rustup_toolchains::pins_and_blocked_folders(
         checkouts,
         settings,
         base,
         fallback_settings,
-        Some(_unused_deadline),
+        Some(deadline),
     );
 }
 

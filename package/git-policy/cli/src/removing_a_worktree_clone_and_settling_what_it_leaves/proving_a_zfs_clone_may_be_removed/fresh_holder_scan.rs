@@ -320,8 +320,10 @@ fn the_other_mounts_at_unmount(
         }
     };
     let mut lines = Vec::new();
-    add_other_namespaces(&mut lines, &scan, Path::new(PROC_ROOT));
+    // Put open files and current directories in sight before the list of
+    // propagated mount copies, which can include every system service.
     add_own_namespace_path_holders(&mut lines, &scan, Path::new(PROC_ROOT));
+    add_other_namespaces(&mut lines, &scan, Path::new(PROC_ROOT));
     if lines.is_empty() {
         return Ok(None);
     }

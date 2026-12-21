@@ -22,6 +22,16 @@
 //! ```
 
 /// What:
+/// `use super::super::super::PinScan;` imports the pin scan whose deadline bounds this walk.
+/// Why:
+/// A pattern walk that passes the deadline stops and marks the pins incomplete.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PinScan } from '../pins.ts'
+/// ```
+use super::super::super::PinScan;
+/// What:
 /// `use super::MEMBER_DIRECTORY_CAP;` imports the most folders one member reading visits or matches.
 /// Why:
 /// The walk of a `**` pattern and the count of the directories a pattern names are bounded by the same number,
@@ -109,23 +119,40 @@ pub(super) fn expand(
     root: &Path,
     patterns: &[String],
     visited: &mut usize,
+    pins: &mut PinScan,
 ) -> Result<Vec<PathBuf>, String> {
     let mut found: Vec<PathBuf> = Vec::new();
     for pattern in patterns {
+        if pins.out_of_time() {
+            return Err(deadline_stopped());
+        }
         let mut bases: Vec<PathBuf> = vec![start_directory(root, pattern)];
         for component in rooted_pattern(pattern).split('/') {
+            if pins.out_of_time() {
+                return Err(deadline_stopped());
+            }
             if component.is_empty() || component == "." {
                 continue;
             }
             let mut next: Vec<PathBuf> = Vec::new();
             if component == "**" {
                 for base in &bases {
-                    descend(base, &mut next, visited)?;
+                    if pins.out_of_time() {
+                        return Err(deadline_stopped());
+                    }
+                    descend(base, &mut next, visited, pins)?;
                 }
             } else if holds_a_wildcard(component) {
                 let compiled: ComponentPattern = ComponentPattern::parse(component)?;
                 for base in &bases {
-                    for child in folders_beside(base)? {
+                    if pins.out_of_time() {
+                        return Err(deadline_stopped());
+                    }
+                    let children: Vec<PathBuf> = folders_beside(base)?;
+                    if pins.out_of_time() {
+                        return Err(deadline_stopped());
+                    }
+                    for child in children {
                         let name: Option<&str> = child.file_name().and_then(OsStr::to_str);
                         if let Some(found_name) = name
                             && compiled.matches(found_name)
@@ -136,6 +163,9 @@ pub(super) fn expand(
                 }
             } else {
                 for base in &bases {
+                    if pins.out_of_time() {
+                        return Err(deadline_stopped());
+                    }
                     next.push(base.join(component));
                 }
             }
@@ -167,6 +197,22 @@ pub(super) fn expand(
 pub(super) fn stopped_reason() -> String {
     return format!(
         "its `members` and `default-members` patterns visited or matched more than {MEMBER_DIRECTORY_CAP} folders, so the pin files in the folders they name were not all read; a person ends this by narrowing those patterns in this manifest so they visit and match at most {MEMBER_DIRECTORY_CAP} folders, and the next pass then reads them"
+    );
+}
+
+/// What:
+/// `pub(super) fn deadline_stopped() -> String` is why a member walk that passed the deadline stopped.
+/// Why:
+/// The caller turns it into a pin file that was not read whole,
+/// so every dated nightly is kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const deadlineStopped = (): string => 'the run\'s deadline passed while reading workspace members';
+/// ```
+pub(super) fn deadline_stopped() -> String {
+    return String::from(
+        "the run's deadline passed while reading the workspace member directories, so their pin files were not read",
     );
 }
 
@@ -226,14 +272,22 @@ fn descend(
     directory: &Path,
     into: &mut Vec<PathBuf>,
     visited: &mut usize,
+    pins: &mut PinScan,
 ) -> Result<(), String> {
     let mut pending: Vec<PathBuf> = vec![directory.to_path_buf()];
     while let Some(next) = pending.pop() {
+        if pins.out_of_time() {
+            return Err(deadline_stopped());
+        }
         *visited += 1;
         if *visited > MEMBER_DIRECTORY_CAP {
             return Err(stopped_reason());
         }
-        pending.extend(subdirectories(&next)?);
+        let children: Vec<PathBuf> = subdirectories(&next)?;
+        if pins.out_of_time() {
+            return Err(deadline_stopped());
+        }
+        pending.extend(children);
         into.push(next);
     }
     return Ok(());

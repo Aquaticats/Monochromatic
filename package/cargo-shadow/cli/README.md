@@ -3663,6 +3663,13 @@ what that keeps is every dated nightly and every tree the retired-toolchain arm 
 for as long as the record cannot be read,
 and a folder the pass may not search is the same freeze through the pin files inside it
 (Medium 4 of the same read).
+The pin reading runs only when a run selects the trees or toolchains pass.
+Its walk stops at the run's deadline and reads no pin file after it,
+and the incomplete pins keep every dated nightly and remove no tree for a retired toolchain,
+with the line naming the deadline.
+A run that selects only the records,
+Podman or units mechanisms reads no pin file,
+and lists no blocked folder.
 The line that counts the nightlies says how many files froze them,
 `toolchains: 4 dated nightlies judged; would retire 0 (0.00 GiB); retirement frozen by 1232 pin file(s) or ledger(s) this pass could not read`,
 so a pass that retired nothing because it could not read a file is not read as a pass with nothing to retire.

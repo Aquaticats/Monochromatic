@@ -248,6 +248,22 @@ impl TheSelfCancellationDone {
             ));
         }
         if !self.holders.is_empty() {
+            if self.stop == WhereItStopped::InStaging {
+                // What: distinguish the scan's two kinds of evidence.
+                // Why: the test services in #7135 held log files open. The listed
+                // system services stayed up throughout the successful retry.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // lines.push(explainOpenFilesBeforeMountCopies());
+                // ```
+                lines.push(String::from(
+                    "Check open files and working directories first. A mount copy can follow the host when it unmounts the clone. Seeing a system service in this list alone does not show that it blocked removal. Do not stop it on that evidence.",
+                ));
+                lines.push(String::from(
+                    "If your test started a Git commit service, run git monochromatic-git-policy-cli service stop in that test repository with the same HOME and XDG_RUNTIME_DIR before deleting the fixture.",
+                ));
+            }
             lines.push(format!(
                 "The holder(s) it named:\n{}",
                 self.holders.join("\n")
@@ -259,7 +275,7 @@ impl TheSelfCancellationDone {
                 lines.push(String::from("The removal's staging folder, its record and its claim are gone."));
             }
             StagedSettlement::Retained { step, said } => lines.push(format!(
-                "Staging cleanup stopped ({step}: {said}). Check which of the folder, record and claim remain."
+                "Separate cleanup of the staging folder stopped ({step}: {said}). This cleanup report does not identify what blocked the unmount. Check which of the folder, record and claim remain."
             )),
         }
         match &self.plans {

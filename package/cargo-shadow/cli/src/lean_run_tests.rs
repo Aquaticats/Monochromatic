@@ -1926,14 +1926,13 @@ fn pins_and_blocked_folders_stops_at_a_deadline_and_keeps_every_pin_incomplete()
     fs::write(&lock, "{").expect("malformed lock");
     let settings: PathBuf = root.path().join("settings.toml");
     let fallback: PathBuf = root.path().join("fallback.toml");
-    let (stopped, _): (Pins, Vec<String>) =
-        crate::lean_rustup_toolchains::pins_and_blocked_folders(
-            std::slice::from_ref(&checkout),
-            &settings,
-            None,
-            &fallback,
-            Some(&Deadline::after(Duration::from_secs(0))),
-        );
+    let (stopped, _): (Pins, Vec<String>) = crate::lean_rustup_toolchains::pins_and_blocked_folders(
+        std::slice::from_ref(&checkout),
+        &settings,
+        None,
+        &fallback,
+        Some(&Deadline::after(Duration::from_secs(0))),
+    );
     let why: String = stopped
         .unread_reason()
         .expect("a scan cut by the deadline keeps every dated nightly");
@@ -1957,9 +1956,6 @@ fn pins_and_blocked_folders_stops_at_a_deadline_and_keeps_every_pin_incomplete()
     let read_why: String = complete
         .unread_reason()
         .expect("the malformed lock is read when time is left");
-    assert!(
-        read_why.contains(&lock.display().to_string()),
-        "{read_why}"
-    );
+    assert!(read_why.contains(&lock.display().to_string()), "{read_why}");
     assert!(!read_why.contains("deadline passed"), "{read_why}");
 }
