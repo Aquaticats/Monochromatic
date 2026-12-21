@@ -103,7 +103,7 @@ The judge picks one of the following situations.
   answered by a virtual user record with `toolUseResult.sections`);
   the shape of a direct `ListAgents` call outside Code Mode was not captured and is not recognized.
   A peer message counts from its queued `<cross-session-message>` record in the current turn.
-- `pauses_for_handoff` and `work_closed` release the turn.
+- `pauses_for_handoff` and confident `work_closed` answers release the turn.
 
 A stop with a running subagent skips the call and is released,
 because the subagent reports back on its own;
@@ -149,6 +149,16 @@ Neither pair changes a user question,
 a deliberate handoff,
 a closed task or a block based on the combined probability.
 The [additional question comparison](doc/additional-stop-questions.md) describes the measured tradeoffs.
+
+A separate check handles a low-confidence `work_closed` winner.
+It continues when `pending_duty` selects `active`,
+`job_state` selects `owed` at 0.60 or higher,
+`surrounding_report` selects `remaining` at 0.60 or higher,
+and `status_source` answers `actual` or `neither`.
+The active label need not reach 0.60 in this case.
+A question already asked,
+a running background task or a live peer keeps the original release.
+The [uncertain completion replay](doc/uncertain-completion.md) records the missed investigation and controls.
 
 When Claude Code reports a running background job,
 the `step_dependency` question asks whether the reply's next action waits on that job.
