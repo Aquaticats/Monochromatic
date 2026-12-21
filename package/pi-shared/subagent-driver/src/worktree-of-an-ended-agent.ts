@@ -223,9 +223,10 @@ export async function ensureWorktreeOfAnEndedAgent({
       '--porcelain',
     ],
   },);
-  if ((after.status === 0) && worktreesIn({ shown: after.stdout, },).some(function matches(entry,) {
-    return (entry.path === worktree) && (entry.branch === branch);
-  },)) {
+  if ((after.status === 0) && worktreesIn({ shown: after.stdout, },)
+    .some(function matches(entry,) {
+      return (entry.path === worktree) && (entry.branch === branch);
+    },)) {
     return;
   }
   /**
