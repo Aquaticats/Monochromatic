@@ -118,6 +118,7 @@ fn remove_here_or_hand_over(
     // tree, which is long enough for a command to add a worktree inside this one and for the service to record a refused
     // push (a cross-vendor review of the landed sweep, round 208).
     let look: NothingNewWouldGoWithIt<'_> = NothingNewWouldGoWithIt {
+        context: place.context,
         common_dir: place.common_dir,
         one,
     };
@@ -280,10 +281,23 @@ pub(crate) fn examine_and_remove(
     }
     // Keep the request's own proof with the registration. A later sweep
     // can retire a retry without cancelling a removal already in flight.
-    if let Some(record) = landing
-        && let Err(reason) = super::worktree_landed_kept_retry::remember_kept(&one.admin, record)
-    {
-        return Examined::Kept(reason);
+    if let Some(record) = landing {
+        // Even a first sweep may have waited in the queue through a rewind.
+        match super::worktree_landed_kept_retry::landing_still_stands(
+            place.context, place.common_dir, record,
+        ) {
+            Ok(true) => {}
+            Ok(false) => {
+                return Examined::Kept(format!(
+                    "the branch {} no longer has the same tip merged into {}, so the worktree stays",
+                    record.branch, record.destination
+                ));
+            }
+            Err(reason) => return Examined::Kept(reason),
+        }
+        if let Err(reason) = super::worktree_landed_kept_retry::remember_kept(&one.admin, record) {
+            return Examined::Kept(reason);
+        }
     }
     // What: queue clones directly, even when a filesystem optimization could remove a tree here.
     // Why: only the service's unforced ZFS path can check the live dataset and the clone's origin.

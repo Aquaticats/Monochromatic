@@ -69,6 +69,8 @@ pub(super) fn unsaved_records_reason(
 /// class NothingNewWouldGoWithIt implements LastLook { ask() { return nothingNewWouldGoWithIt(this.commonDir, this.one) } }
 /// ```
 pub(super) struct NothingNewWouldGoWithIt<'a> {
+    /// Read the destination branch after the worktree's cleanliness check.
+    pub(super) context: &'a crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     /// The common Git directory the removal works in.
     pub(super) common_dir: &'a Path,
     /// The registration the removal takes.
@@ -77,7 +79,10 @@ pub(super) struct NothingNewWouldGoWithIt<'a> {
 
 impl LastLook for NothingNewWouldGoWithIt<'_> {
     fn ask(&self) -> Result<(), String> {
-        return nothing_new_would_go_with_it(self.common_dir, self.one);
+        nothing_new_would_go_with_it(self.common_dir, self.one)?;
+        return crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::check_queued_landing(
+            self.context, self.common_dir, &self.one.worktree, &self.one.admin,
+        );
     }
 }
 

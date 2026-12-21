@@ -497,7 +497,6 @@ pub(crate) fn check_queued_landing(
     common_dir: &Path,
     target: &Path,
     registration: &Path,
-    branch: &str,
 ) -> Result<(), String> {
     let path = kept_retry_directory(registration).join(record_name(target));
     let text = match read_plain_text(&path) {
@@ -515,10 +514,13 @@ pub(crate) fn check_queued_landing(
         target,
         registration,
     )?;
+    let branch = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::branch_of_registration(
+        registration,
+    );
     if record.worktree != target
         || record.registration != registration
         || record.identity != standing
-        || record.branch != branch
+        || branch.as_deref() != Some(record.branch.as_str())
     {
         return Err(format!(
             "the queued landing no longer matches the worktree, registration or branch at {}",
@@ -527,8 +529,8 @@ pub(crate) fn check_queued_landing(
     }
     if !landing_still_stands(context, common_dir, &record)? {
         return Err(format!(
-            "the branch {branch} no longer has the same tip merged into {}, so the worktree stays",
-            record.destination
+            "the branch {} no longer has the same tip merged into {}, so the worktree stays",
+            record.branch, record.destination
         ));
     }
     return Ok(());

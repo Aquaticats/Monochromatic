@@ -129,6 +129,10 @@ fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(
             "the clone, registration or lock changed during the removal checks",
         ));
     }
+    // The clean-tree and process scans can outlast the merge they started for.
+    crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::check_queued_landing(
+        look.context, common, target, admin,
+    )?;
     // Name each ignored entry before unmounting the clone takes away the last chance to read it.
     crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
         look.context, common, admin, target,
