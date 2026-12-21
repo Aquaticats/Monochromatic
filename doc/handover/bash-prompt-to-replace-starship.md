@@ -183,10 +183,6 @@ and ends when its standard input closes.
 Pi runs going,
 each a writer started 2026-12-21 with its run folder under `~/temp/agent/pi-runs/`:
 
-- `pi-async-prompt-alpha-7-regressions-clock-digit-and-space-after-the-character-1`:
-  in OdyTTY the clock's last digit vanished once alpha.7 made the first row as wide as the window,
-  because the worker wrote `CSI K` after the row's text;
-  the run erases before writing and keeps the space after `❯`.
 - `pi-troubleshooting-doc-odytty-erase-in-line-at-a-full-width-row-1`:
   the troubleshooting doc on OdyTTY's erase at the last column.
 
@@ -214,10 +210,13 @@ Keep system services running.
 
 ## Next
 
-- Alpha.7 (one space between things) is installed;
-  wrapping and row insertion are merged into `main` and not yet released.
-  When the regression run lands:
-  merge it and release and install `0.1.0-alpha.8`.
+- `0.1.0-alpha.8` is installed (2026-12-21):
+  one space between things,
+  wrapping instead of `…`,
+  rows inserted for late results,
+  the worker erasing a row before writing it,
+  and `❯ ` keeping its space.
+  Not yet seen by the owner in OdyTTY.
 - How async-prompt reaches `PATH` on Windows waits off the priority path in
   [questions for the owner](questions-for-the-owner.md).
 - The owner checks the prompt by hand in OdyTTY (piece 6).
