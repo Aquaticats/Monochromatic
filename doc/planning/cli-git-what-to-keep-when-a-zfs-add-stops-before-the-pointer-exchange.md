@@ -132,3 +132,36 @@ This comparison covers one saved directory tree and says nothing about the speed
 [rules]: ../../package/git-policy/cli/README.md#what-it-does
 [overwrite]: https://github.com/Aquaticats/Monochromatic/issues/7133#issuecomment-7899422794
 [snapdir]: ../decision/cli-git-zfs-step-8-sweep-choices.md#what-hiding-comes-to-answered-2026-11-23
+
+## Bounding open directory handles at 2026-12-21T00:32:28-05:00
+
+Codex checked the cost of holding sibling folders open during each scan.
+The released `0.6.1-alpha.124` walk queued a descriptor for every subdirectory before visiting any of them.
+A child process with five spare descriptors and six sibling directories failed with
+`Too many open files (os error 24)` in the control at `550eebb9e25`.
+
+The change in `14bb1e293fb` and `1631ceea6c3` queues names and file identities.
+The existing `DirectoryChain` holds the shared ancestors it needs and handles deep paths one component at a time.
+The scan checks device and inode when opening a queued directory and reuses the path buffer across siblings.
+The order of entries and the recorded fields are unchanged.
+All three scans remain enabled.
+
+Codex ran the host selection through nextest.
+The constrained scan matched the unconstrained proof.
+A replaced directory was refused and an independently ordered fixture matched the format of existing records.
+The final selection passed 20 tests.
+The nested-subvolume control required a real Btrfs root and passed on the mounted Btrfs filesystem.
+Clippy and the repository linter passed.
+
+Codex transferred the fresh `native.test.archive` and the package manifest to a local disposable libvirt guest.
+Nextest ran six selected recovery controls against the encrypted OpenZFS pool,
+including a kill at each phase,
+the exchange inside a copied slot,
+the changed clone identity,
+a new file and a same-size overwrite.
+All passed.
+The pool and guest were destroyed and the guest disk was gone.
+
+This establishes a smaller descriptor requirement for wide folders.
+It gives no wall-time comparison and does not replace the search for a cheaper proof.
+No owner acceptance of a replacement is recorded.
