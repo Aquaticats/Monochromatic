@@ -40,7 +40,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### Coordination at 2026-12-21T00:02:40-05:00
+### Coordination at 2026-12-21T00:09:56-05:00
 
 The [assignment][ownership] includes relevant older issues.
 The Pi investigations from this pass have ended.
@@ -64,7 +64,8 @@ The post-merge driver check and a [real archive check][cargo-pass] closed issues
 - **Check worktree removal after delivery.**
   Issue 7135 landed in `9737ec261d3`.
   The prompt fixture now ends its own commit services.
-  Verify the new holder report through a published wrapper.
+  The [published holder report][holders] named the open descriptor in a controlled refusal.
+  Check an ordinary busy removal before closure.
   No system service needs to be stopped on the evidence of a mount copy.
 - **Check Windows guest use.**
   Codex merged the VirtIO driver binding change for issue 1109 and the transfer fix for issue 7137.
@@ -180,7 +181,8 @@ The post-merge driver check and a [real archive check][cargo-pass] closed issues
 - **Interrupted ZFS adds (issue 7133).**
   Pi corrected the claim and clone identity checks.
   Codex verified the [guest and landing results][recovery-checks] and merged the fix at 2026-12-20T21:07:10-05:00.
-  The installed `0.6.1-alpha.123` predates this fix.
+  The installed `0.6.1-alpha.124` includes this fix.
+  Check the next ordinary interrupted add for issue 7133.
   The merged code walks the mounted tree at mount, after leave-outs and after restore.
   Codex [timed ordinary adds][recovery-timing] on the same revision with the same root handler.
   The optimized build took 2.03 to 6.02 times as long as the adjacent installed controls.
@@ -192,9 +194,7 @@ The post-merge driver check and a [real archive check][cargo-pass] closed issues
   Keep the overwrite checks and remeasure any replacement against interleaved controls.
   A guest overwrite kept `written` and `used` at 51712 bytes even after sync.
   Equal byte totals are unsafe as proof of an unchanged tree.
-  Until delivery,
-  if a caller stopped waiting for an add,
-  check that the slot's `.git` is a file before working in it.
+  After an interruption check that the slot's `.git` is a file before working in it.
 - **Merges land while the daily update runs (issue 7116,
   at 2026-12-20T17:42:34-05:00)**:
   on `main` since 2026-12-20 about 16:58,
@@ -281,13 +281,11 @@ The post-merge driver check and a [real archive check][cargo-pass] closed issues
   never to be merged.
   Its worktree is removed after `0.6.1-alpha.120` (see "The Git wrapper").
 - **The Git wrapper.**
-  Codex installed published `0.6.1-alpha.123` through `native.install`,
-  checked the machine-global lock update and compared the root handler with the account's binary.
-  The throwaway ZFS worktree add, build, consumer import and removal all passed.
+  Codex installed [published `0.6.1-alpha.124`][holders] through `native.install`.
+  Both locks and the root handler moved.
   The [standing handler authorization][handler] covers future replacements without a manual backup.
   Use [the release procedure][handler-steps] for the temporary file and comparisons.
-  Codex used the alpha exception for this release.
-  The branch checks, installed warning check and real worktree run covered its changes.
+  The [guest controls][interrupted-adds] and the installed open-file refusal and retry passed.
   The next whole guest run from `main` still needs to exercise the Beam setup.
   A release note is at most 200 characters.
   Check the original branches before using `chore/november-fixes-tried-together`.

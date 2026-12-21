@@ -70,3 +70,47 @@ This record cites no acceptance of the implementation.
 
 [permission]: ../../../../doc/decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md
 [fixture]: ../../../async-prompt/cli/tests/finish_fixture_commit/mod.rs
+
+## Published wrapper check at 2026-12-21T00:09:56-05:00
+
+Codex dispatched [Git alpha.124][release] after the [guest checks][guest] and host selection.
+The alpha used the [landing check exception][alpha].
+Codex checked the [published archive][publish] against the release checksum,
+the GitHub asset digest and the build attestation for `ec8b99707ce`.
+The `native.install` target moved the checkout and machine-global locks to `0.6.1-alpha.124`.
+The checkout lock commit was `a8928a809d7`.
+The installed program matched the executable inside the archive.
+
+Following the [handler procedure][handler],
+Codex compared the root-owned temporary file with the installed executable before the rename
+and checked the destination afterwards.
+The account and handler both reported `0.6.1-alpha.124`.
+The handler was owned by `root:root` with mode `0755`.
+No manual backup was made.
+The doctor reported `zfs: handler-installation: pass` and identified the copied administration in issue 7134.
+The overall report also contained findings about older slot records.
+The preserved worktree stayed mounted.
+
+Codex added a detached ZFS worktree at the lock commit.
+The add took 135.978 seconds including the pointer exchange.
+The doctor ran concurrently for part of that interval.
+This observation has no paired control and cannot assign the elapsed time to the scans in issue 7138.
+The registration held the requested commit,
+the relink job completed and the launcher ran Node from the new worktree.
+
+Codex held the disposable worktree's `README.md` open on descriptor 9 in the parent shell.
+The child running `git worktree remove` inherited no copy of that descriptor.
+Removal exited 1 and the path still existed.
+The report said "Check open files and working directories first."
+It named the parent shell before the namespace copies and disclosed 83 incomplete namespace reads.
+After that descriptor closed,
+normal removal succeeded and cleared the registration,
+binding,
+clone dataset and origin snapshot.
+No service was stopped to pass this check.
+
+[release]: https://github.com/Aquaticats/Monochromatic/actions/runs/50731149546
+[guest]: checking-interrupted-zfs-adds-on-a-real-guest-2026-12-20.md
+[alpha]: ../../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md
+[publish]: https://github.com/Aquaticats/Monochromatic/actions/runs/50731358482
+[handler]: ../../../../doc/runbook/zfs-checkout-migration-and-boot-setup.md#the-release-that-unmounts-at-the-slot
