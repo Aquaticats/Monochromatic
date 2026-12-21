@@ -174,7 +174,8 @@ The masked account reads `b*(xN)m` through the template token `${len:name}`,
 in async-prompt and `before-enter` alike
 (owner answers, section "How the configuration writes the count in the masked account";
 research in `doc/planning/a-regex-replacement-that-writes-a-match-length-for-the-account-mask.md`).
-The Windows worker is merged:
+The Windows worker and the PowerShell hook on Windows are merged
+(8 screen tests through a pseudo console passed in a Windows guest):
 on Windows `start` is the worker,
 writes `result` per fresh result,
 and ends when its standard input closes.
@@ -182,9 +183,14 @@ and ends when its standard input closes.
 Pi runs going,
 each a writer started 2026-12-21 with its run folder under `~/temp/agent/pi-runs/`:
 
-- `pi-async-prompt-powershell-hook-on-windows-1`:
-  branch `feat/async-prompt-cli-powershell-hook-on-windows`;
-  the PowerShell hook on Windows (piece 4) with screen tests in a Windows guest.
+- `pi-async-prompt-always-wraps-and-inserts-rows-for-late-results-1`:
+  nothing is cut with `…`;
+  a late result that needs more rows than bash or PowerShell on Linux reserved inserts rows above the prompt
+  (owner answers, section "Nothing is hidden because the window is narrow").
+- `pi-async-prompt-segments-are-spaced-as-starship-joins-them-1`:
+  one space between segments and no trailing space at a row's end,
+  always,
+  with no setting (owner answers, section "One space between things by default").
 
 ## Incomplete Git worktree
 
@@ -210,9 +216,11 @@ Keep system services running.
 
 ## Next
 
-- When the PowerShell hook on Windows lands:
-  merge it.
-  How the program reaches `PATH` on Windows is still undecided (the design's section "Not decided").
+- When the wrapping and spacing runs land:
+  merge them one after the other (they change the same layout code),
+  then release and install the next alpha.
+- How async-prompt reaches `PATH` on Windows waits off the priority path in
+  [questions for the owner](questions-for-the-owner.md).
 - The owner checks the prompt by hand in OdyTTY (piece 6).
 - One full test run of the git-status branch failed once in fixture commit-service stops and passed on rerun;
   if it recurs,
