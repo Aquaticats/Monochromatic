@@ -32,7 +32,8 @@ and make it not limited to AGENTS.md by making it more generic."
 The revised rule calls for the exact edit to the relevant guidance that turn.
 It covers a package document or skill as well as repository instructions.
 
-The owner chose "A. Replace TXF (Recommended)."
+The owner chose "A.
+Replace TXF (Recommended)."
 The proposal said,
 "Makes sources inspectable at review time and adds a browser check before review."
 An upstream question must already link the concepts in its draft to verified passages.

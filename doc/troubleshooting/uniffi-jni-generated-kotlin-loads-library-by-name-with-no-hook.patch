@@ -1,0 +1,165 @@
+diff --git a/uniffi-bindgen-kotlin-jni/src/bindings/mod.rs b/uniffi-bindgen-kotlin-jni/src/bindings/mod.rs
+index 0a320e1e..6c0c0902 100644
+--- a/uniffi-bindgen-kotlin-jni/src/bindings/mod.rs
++++ b/uniffi-bindgen-kotlin-jni/src/bindings/mod.rs
+@@ -61,6 +61,7 @@ pub fn render_uniffi_package(root: &Root, out_dir: &Utf8Path) -> Result<()> {
+         &out_dir.join("uniffi"),
+         UniffiShared {
+             cdylib: root.cdylib_name()?,
++            loader_function: root.loader_function()?,
+             root,
+         },
+     )
+@@ -102,8 +103,64 @@ pub struct PackageFfi<'a> {
+ #[template(syntax = "kt", escape = "none", path = "ffi/Shared.kt")]
+ pub struct UniffiShared<'a> {
+     cdylib: String,
++    loader_function: Option<String>,
+     root: &'a Root,
+ }
+ 
+ // Defining filters modules to make template errors a bit better
+ mod filters {}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::config::Config;
++    use indexmap::IndexSet;
++
++    fn root_with_loader(loader_function: Option<&str>) -> Root {
++        let config = match loader_function {
++            Some(function) => Config::from_toml(Some(&format!(
++                "[bindings.kotlin]\nloader_function = \"{function}\"\n"
++            )))
++            .expect("valid kotlin config"),
++            None => Config::from_toml(Some("[bindings.kotlin]\n")).expect("valid kotlin config"),
++        };
++        Root {
++            cdylib: Some("test_cdylib".to_string()),
++            packages: vec![Package {
++                name: "example.package".to_string(),
++                crate_name: "example".to_string(),
++                config,
++                functions: vec![],
++                interfaces: vec![],
++                type_definitions: vec![],
++                imports: IndexSet::new(),
++            }],
++            non_user_type_definitions: vec![],
++        }
++    }
++
++    fn render_shared(root: &Root) -> String {
++        UniffiShared {
++            cdylib: root.cdylib_name().expect("cdylib name"),
++            loader_function: root.loader_function().expect("loader function"),
++            root,
++        }
++        .render()
++        .expect("rendered shared template")
++    }
++
++    #[test]
++    fn shared_template_calls_the_configured_loader_function() {
++        let root = root_with_loader(Some("dev.monochromatic.musicplayer.loadPlayerLibrary"));
++        let rendered = render_shared(&root);
++        assert!(rendered.contains("        dev.monochromatic.musicplayer.loadPlayerLibrary()\n"));
++        assert!(!rendered.contains("System.loadLibrary"));
++    }
++
++    #[test]
++    fn shared_template_keeps_system_load_library_without_the_setting() {
++        let root = root_with_loader(None);
++        let rendered = render_shared(&root);
++        assert!(rendered.contains("        System.loadLibrary(\"test_cdylib\")\n"));
++    }
++}
+diff --git a/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt b/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt
+index 35dbda43..4d75126a 100644
+--- a/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt
++++ b/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt
+@@ -21,7 +21,11 @@ fun uniffiContinuationResume(continuation: kotlin.coroutines.Continuation<kotlin
+   */
+ object Scaffolding {
+     init {
++        {%- if let Some(loader_function) = loader_function %}
++        {{ loader_function }}()
++        {%- else %}
+         System.loadLibrary("{{ cdylib }}")
++        {%- endif %}
+         Scaffolding.ffiBufferCheckSupport()
+     }
+ 
+diff --git a/uniffi-bindgen-kotlin-jni/src/config.rs b/uniffi-bindgen-kotlin-jni/src/config.rs
+index 6f0ce52e..902ed323 100644
+--- a/uniffi-bindgen-kotlin-jni/src/config.rs
++++ b/uniffi-bindgen-kotlin-jni/src/config.rs
+@@ -12,6 +12,7 @@ use uniffi_pipeline::Node;
+ pub struct Config {
+     pub(super) package_name: Option<String>,
+     pub(super) cdylib_name: Option<String>,
++    pub(super) loader_function: Option<String>,
+     pub generate_immutable_records: Option<bool>,
+     #[serde(default)]
+     pub mutable_records: IndexSet<String>,
+@@ -136,3 +137,32 @@ impl KotlinVersion {
+         }
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn loader_function_is_read_from_toml() {
++        let config = Config::from_toml(Some(
++            r#"
++[bindings.kotlin]
++loader_function = "dev.monochromatic.musicplayer.loadPlayerLibrary"
++"#,
++        ))
++        .expect("valid kotlin config");
++        assert_eq!(
++            config.loader_function.as_deref(),
++            Some("dev.monochromatic.musicplayer.loadPlayerLibrary")
++        );
++    }
++
++    #[test]
++    fn loader_function_defaults_to_none() {
++        let config = Config::from_toml(Some(
++            "[bindings.kotlin]\npackage_name = \"example.package\"\n",
++        ))
++        .expect("valid kotlin config");
++        assert_eq!(config.loader_function, None);
++    }
++}
+diff --git a/uniffi-bindgen-kotlin-jni/src/pipeline/root.rs b/uniffi-bindgen-kotlin-jni/src/pipeline/root.rs
+index 077248c9..c7ae1126 100644
+--- a/uniffi-bindgen-kotlin-jni/src/pipeline/root.rs
++++ b/uniffi-bindgen-kotlin-jni/src/pipeline/root.rs
+@@ -65,6 +65,22 @@ impl Root {
+         })
+     }
+ 
++    pub fn loader_function(&self) -> Result<Option<String>> {
++        let config_functions: IndexSet<_> = self
++            .packages
++            .iter()
++            .filter_map(|p| p.config.loader_function.as_deref())
++            .collect();
++        Ok(match config_functions.len() {
++            0 => None,
++            1 => Some(config_functions.into_iter().next().unwrap().to_string()),
++            _ => bail!(
++                "Conflicting loader functions in `uniffi.toml` files: {:?}",
++                Vec::from_iter(config_functions)
++            ),
++        })
++    }
++
+     pub fn unique_type_definitions(&self) -> impl Iterator<Item = &TypeDefinition> {
+         let mut seen = HashSet::new();
+         self.non_user_type_definitions
