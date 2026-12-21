@@ -26,8 +26,8 @@ with the colour escape sequences and trailing spaces removed:
 
 ```text
 # output of the render command
-~/example-project                                                   at 23:31:08
-fsh  ❯
+~/example-project                                                      13:55:28
+fi  ❯
 ```
 
 The first row holds the segments whose values are known at once,
@@ -313,20 +313,21 @@ so `render` draws them without starting a child process:
 - `clock`:
   the local time when the prompt appeared,
   as `HH:MM:SS`,
-  in `at ... ` bold yellow.
+  alone,
+  in bold yellow.
 - `duration`:
   the time since the command started,
   from the time the shell hook noted.
   It shows only at two seconds or more,
-  as `took ... ` in yellow bold,
+  as the number alone in yellow bold,
   with days,
   hours,
   minutes and seconds.
 - `shell`:
   the shell indicator:
-  `bsh` for bash,
-  `zsh` for zsh,
-  `fsh` for fish and `psh` for PowerShell,
+  `ba` for bash,
+  `z` for zsh,
+  `fi` for fish and `pw` for PowerShell,
   white bold.
 - `character`:
   `❯`,
