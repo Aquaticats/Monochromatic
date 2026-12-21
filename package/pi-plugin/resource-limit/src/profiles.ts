@@ -55,7 +55,9 @@ export type Profile = keyof typeof PROFILES;
  ```
  */
 export function properties(profile: Profile,): readonly string[] {
-  /** Limits belonging to this surface. */
+  /**
+   Limits belonging to this surface.
+   */
   const limit = PROFILES[profile];
   return [
     `MemoryHigh=${limit.highGiB}G`,
@@ -130,7 +132,9 @@ export function scopeName({
   readonly profile: Profile;
   readonly nonce: string;
 },): string {
-  /** The host is unique in a session, while more than one command can run. */
+  /**
+   The host is unique in a session, while more than one command can run.
+   */
   const kind = (profile === 'session') ? 'host' : `${profile}-${nonce}`;
   return `pi-resource-${session}-${kind}.scope`;
 }

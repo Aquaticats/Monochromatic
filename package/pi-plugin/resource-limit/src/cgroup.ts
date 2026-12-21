@@ -93,7 +93,9 @@ async function control({
   readonly group: string;
   readonly file: string;
 },): Promise<string> {
-  /** Text exposed by this controller. */
+  /**
+   Text exposed by this controller.
+   */
   const observed = await readFile(
     join(
       CGROUP_ROOT,
@@ -118,7 +120,9 @@ async function control({
  ```
  */
 export async function emptyGroup(group: string,): Promise<boolean> {
-  /** The kernel's populated flag covers all descendants. */
+  /**
+   The kernel's populated flag covers all descendants.
+   */
   const events = await control({
     group,
     file: 'cgroup.events',
@@ -167,7 +171,10 @@ export async function verifyBudget({
    Profile fixed by the session launcher.
    */
   const budget = PROFILES[profile];
-  for (const [file, expected,] of [
+  /**
+   Independent file reads cover the same scope while its monitor is waiting.
+   */
+  const settings = [
     [
       'memory.high',
       String(budget.highGiB * GIBIBYTE,),
@@ -184,7 +191,8 @@ export async function verifyBudget({
       'pids.max',
       String(budget.tasks,),
     ],
-  ] as const) {
+  ] as const;
+  await Promise.all(settings.map(async function checkSetting([file, expected,],) {
     /**
      Actual kernel value, including a possible unlimited setting.
      */
@@ -194,7 +202,7 @@ export async function verifyBudget({
     },);
     if (observed !== expected)
       throw new ResourceSetupError(`${group}/${file} reads ${observed}, expected ${expected}.`,);
-  }
+  },),);
   /**
    The quota is meaningful only as a fraction of the scheduler period.
    */
