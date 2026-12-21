@@ -8,7 +8,7 @@
  @module
  */
 
-import { DAEMON_NAME, } from './session-daemon-unit.ts';
+import { DAEMON_NAME, } from './libvirt-session-policy/unit.ts';
 import { SessionDaemonCommandError, } from './libvirt-errors.ts';
 import {
   parseToolCommand,
@@ -129,6 +129,6 @@ export function sessionDaemonCommand({
   ];
 }
 
-export { startArguments, } from './session-daemon-unit.ts';
+export { startArguments, } from './libvirt-session-policy/unit.ts';
 
 //endregion The daemon command

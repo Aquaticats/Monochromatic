@@ -8,7 +8,7 @@
  @module
  */
 
-import { SESSION_DAEMON_UNIT, } from '@monochromatic-dev/mvm-cli/ts/session-daemon-unit.ts';
+import { SESSION_DAEMON_UNIT, } from '@monochromatic-dev/mvm-cli/ts/libvirt-session-policy/index.ts';
 import type { SystemManagerProgram } from './reading-the-words-of-a-call-to-the-system-manager.ts';
 
 //region Types

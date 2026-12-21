@@ -14,7 +14,7 @@ import { isDeepStrictEqual, } from 'node:util';
 import {
   DAEMON_NAME,
   startArguments,
-} from '@monochromatic-dev/mvm-cli/ts/session-daemon-unit.ts';
+} from '@monochromatic-dev/mvm-cli/ts/libvirt-session-policy/index.ts';
 import {
   type AProgramTheGuardStandsInFor,
   callAsWritten,

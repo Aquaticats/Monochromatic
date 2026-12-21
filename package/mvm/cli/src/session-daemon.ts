@@ -24,7 +24,7 @@
 
  The question asked before any start lives in `session-daemon-question.ts`, the
  fallback that lets `virsh` start the daemon when no unit can be used in
- `session-daemon-fallback.ts`, the memory cap in `session-daemon-memory.ts`, and
+ `session-daemon-fallback.ts`, the memory cap in `libvirt-session-policy/memory.ts`, and
  the retry of a start the unit name refuses in `session-daemon-retry.ts`.
 
  @module
@@ -55,7 +55,7 @@ import {
   VERSION_ARGUMENT,
 } from './session-daemon-command.ts';
 import { takeFallback, } from './session-daemon-fallback.ts';
-import { sessionDaemonMemoryMax, } from './session-daemon-memory.ts';
+import { sessionDaemonMemoryMax, } from './libvirt-session-policy/memory.ts';
 import {
   answerDeadlineMs,
   daemonAnswers,
@@ -307,6 +307,7 @@ async function startAndWait({
    Cap on the memory of every guest together, read from this machine now.
    */
   const memoryMax = await sessionDaemonMemoryMax();
+  rl.debug(`the machine's total memory gives the session daemon unit MemoryMax=${memoryMax}`,);
   /**
    What ended the retry: an answer, a host that can give mvm no unit, or the deadline.
    */
