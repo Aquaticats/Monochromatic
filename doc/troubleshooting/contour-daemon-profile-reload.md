@@ -12,8 +12,10 @@ so `$SHELL` alone could not distinguish these cases.
 
 ## Verified workaround
 
-After saving the profile,
+On the tested 0.9.0 master build,
+save the profile and
 update the modification time on the configuration the daemon loaded.
+The same command left 0.8.0.9335 using the old shell in a release test.
 
 ```bash
 # ~/.config/contour/contour.yml
@@ -207,8 +209,118 @@ There is no filing recommendation or owner acceptance of the prototype.
 - **Evidence limits.** The tested revision matched upstream `HEAD` on the check date.
   The latest release listed by `gh release list` was `v0.8.0.9335`.
   Its tree lacked this poller path.
-  No release binary or external CI reproduction was tested.
-  The patch has focused local evidence only.
+  The release comparison and clean CI evidence are in the report checks.
+
+## Report checks on 2026-12-21T16:41:38-05:00
+
+The owner asked "Report?" and then "What gives? You're supposed to run everything."
+Codex had asked about filing before running the clean checks.
+The [standing permission for public reproductions][approval] covered that work.
+Codex performed and checked the following runs.
+
+### Installed build and latest release
+
+- The live daemon kept its existing Fish session.
+  A new child at `16:32:47` Toronto time reported `CONTOUR_PROFILE=main copy` and `/bin/bash --login`.
+  Codex checked its command line and executable in `/proc`.
+  Replaying the issue draft's isolated shell commands produced Fish,
+  Fish and Bash in order and then `daemon stopped`.
+- `gh release view` returned `v0.8.0.9335` as the latest release.
+  Codex checked the published Ubuntu 26.04 package against its release SHA-256 before installing it in a disposable
+  Ubuntu 26.04 container.
+  `contour version` reported `0.8.0.9335`.
+  Its help lacked `contour new`.
+  Codex attached `tmux 3.6` to the test daemon with `tmux -S "$socket-tmux" -C attach-session`
+  and sent `new-window` through the control connection at each step.
+  Opening the control connection alone created no shell.
+  `ps` showed Fish initially,
+  Fish after the profile edit and Fish after touching `contour.yml`.
+  A fresh daemon read the edited profile and started `/bin/bash --login`.
+  **Use the timestamp workaround on the tested master build only.**
+  The release tree at `v0.8.0.9335` lacks `ConfigReloadPoller.cpp`.
+  The release's [startup code][stable] uses the resolved shell.
+
+```cpp
+// src/contour/cli/ContourApp.cpp:748 in v0.8.0.9335
+config.shell = resolved->shell;
+```
+
+The [supported version statement][support] names master and the latest stable release.
+These checks cover those builds on Linux.
+They make no claim about other platforms or older releases.
+
+### Clean reproduction
+
+The [reproduction][repro] was private at `2026-12-21T21:35:40+00:00`.
+Codex verified the remote file hashes against the reviewed files,
+the single commit and its GitHub noreply author and committer.
+The repository contains a driver,
+a Makefile,
+a workflow and a README.
+It was public by `2026-12-21T21:39:21+00:00`.
+
+The [push run][push] and [manual run][manual] both checked the archive's SHA-256,
+compiled the pinned upstream poller and native filesystem,
+and passed the control.
+`gh run view --log` showed the same lines on each Ubuntu 24.04 runner.
+
+```text
+# .github/workflows/reproduce.yml
+Profile on disk: shell: /bin/bash
+After profile edit: shell: /bin/fish
+After main file timestamp change: shell: /bin/bash
+```
+
+Only `Assert that editing the profile alone reloads Bash` failed.
+The job uses a test loader and a stand-in catalog.
+The installed application checks cover shell creation and YAML parsing.
+Codex applied the saved patch to the verified source archive and compiled the same driver locally.
+It printed `After profile edit: shell: /bin/bash` and the main file control also passed.
+
+### Tracker and intake
+
+- The upstream default branch still resolved to `76de8fd7a`.
+  Searches for `ConfigReloadPoller`,
+  `profile reload`,
+  `daemon` and `shell` across issues and pull requests found no matching report.
+  Issue 2092 was closed with no assignee or comments.
+  The profile issue there happened at startup.
+  The files in open pull requests 2445,
+  2442 and 2433 showed no change to the poller.
+  The reviewed upstream and recent fork branch names showed no matching fix.
+- The [contribution guide][guide] welcomes bug reports and tests.
+  The [bug form][form] asks for version,
+  installation source,
+  OS,
+  architecture,
+  reproduction steps,
+  expected behavior and actual behavior.
+  The local draft includes those fields and discloses AI assistance.
+  The pull request template covers motivation,
+  related issues,
+  verification and a checklist.
+  Blank issues were enabled.
+- Codex checked the workflows,
+  issue forms,
+  contribution policy,
+  README,
+  code of conduct and tracker searches for AI restrictions and trust lists.
+  The [label workflow][label] uses `pull_request_target`.
+  The checked workflows showed no issue intake gate,
+  automatic closure of new issues or trust list.
+  A public report or patch still carries moderation and reputation risk for the poster.
+  Filing is the poster's decision.
+  Recheck upstream activity and policy on the posting date.
+
+[approval]: ../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md#public-reproduction-repositories
+[stable]: https://github.com/contour-terminal/contour/blob/ae6922a9ea79fe1975a0e15bde8312630bc3f23c/src/contour/cli/ContourApp.cpp#L740-L748
+[support]: https://github.com/contour-terminal/contour/blob/76de8fd7ad0e9252ccaa942c7b422b36630e7ccf/SECURITY.md?plain=1#L3-L8
+[repro]: https://github.com/Aquaticat/contour-daemon-keeps-old-profile-shell-reproduction#observed-output
+[push]: https://github.com/Aquaticat/contour-daemon-keeps-old-profile-shell-reproduction/actions/runs/50905235843
+[manual]: https://github.com/Aquaticat/contour-daemon-keeps-old-profile-shell-reproduction/actions/runs/50905257188
+[guide]: https://github.com/contour-terminal/contour/blob/76de8fd7ad0e9252ccaa942c7b422b36630e7ccf/docs/CONTRIBUTING.md?plain=1#L1-L6
+[form]: https://github.com/contour-terminal/contour/blob/76de8fd7ad0e9252ccaa942c7b422b36630e7ccf/.github/ISSUE_TEMPLATE/01-bug-report.yml#L1-L10
+[label]: https://github.com/contour-terminal/contour/blob/76de8fd7ad0e9252ccaa942c7b422b36630e7ccf/.github/workflows/labeler.yml#L1-L10
 
 [store]: https://github.com/contour-terminal/contour/blob/76de8fd7ad0e9252ccaa942c7b422b36630e7ccf/src/contour/config/GuiConfigStore.hpp#L90-L94
 [app]: https://github.com/contour-terminal/contour/blob/76de8fd7ad0e9252ccaa942c7b422b36630e7ccf/src/contour/cli/ContourApp.cpp#L1762-L1768
