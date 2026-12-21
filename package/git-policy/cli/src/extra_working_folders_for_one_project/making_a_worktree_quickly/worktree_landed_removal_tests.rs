@@ -4428,3 +4428,48 @@ fn a_kept_worktree_added_after_the_retrying_merge_stays_for_a_later_sweep() {
     );
     remove(landed.root.as_path());
 }
+
+/// What:
+///  One opt-in measurement of the process read for an already kept worktree.
+/// Why:
+///  A real process table belongs in a measurement only. An ignored draft keeps
+///  this disposable worktree independent of what the live check finds.
+#[test]
+#[ignore = "measure the host table explicitly for issue 6387"]
+fn measure_a_retry_of_a_worktree_with_an_ignored_draft() {
+    let landed: Landed =
+        a_repository_with_a_worktree_and_ignore_rules("measure-kept-retry", ".env\n");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let draft: PathBuf = landed.worktree.join(".env");
+    std::fs::write(draft.as_path(), b"kept draft\n").expect("a persistent ignored file");
+    let empty: PathBuf = an_empty_process_table(landed.root.as_path());
+    let table: &Path = Path::new("/proc");
+    let feature: String = head_of(landed.worktree.as_path());
+    let other: String = head_of(landed.main.as_path());
+    let first: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/feature", feature.as_str())],
+        empty.as_path(),
+    );
+    assert_eq!(first.kept.len(), 1, "the first merge leaves a record");
+    for live in [false, false, true, false, true, false, true, false] {
+        let processes: usize = std::fs::read_dir(table)
+            .expect("a live Linux process table")
+            .flatten()
+            .filter(|entry| return entry.file_name().as_encoded_bytes().iter().all(u8::is_ascii_digit))
+            .count();
+        let proc_root: &Path = if live { table } else { empty.as_path() };
+        let start: std::time::Instant = std::time::Instant::now();
+        let sweep: LandedSweep = sweep_with_recorded_candidates(
+            &landed,
+            &[("refs/heads/other", other.as_str())],
+            proc_root,
+        );
+        let elapsed: u128 = start.elapsed().as_micros();
+        assert_eq!(sweep.kept.len(), 1, "the draft still belongs to the fixture");
+        assert_eq!(std::fs::read(draft.as_path()).expect("the draft"), b"kept draft\n");
+        eprintln!("retry-measurement live={live} processes={processes} elapsed-us={elapsed}");
+    }
+    remove(landed.root.as_path());
+}
