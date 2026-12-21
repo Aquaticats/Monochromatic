@@ -120,6 +120,22 @@ The first publish saw HTTP 502 while reading the search plugin.
 The [retry](https://github.com/Aquaticats/Monochromatic/actions/runs/50906354660) succeeded.
 Codex checked the published `agent-harness-shared-config-file` at `0.0.0`.
 
+## The Pi detector's event key at 2026-12-21T17:45:52-05:00
+
+The [decision to leave both writers off](../decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#the-cost-dismissal-hook-and-the-pi-extension-stay-off)
+is independent of [issue 3584](https://github.com/Aquaticats/Monochromatic/issues/3584).
+Codex used the built writer on a disposable log.
+An identical block at the same sentence, pattern and event across two sessions left only the first session's row.
+Changing the event from `turn_end` to `tool_call` added a row in the second session.
+The Claude Code writer shares this log and also omits session identity.
+The issue leaves the intended meaning open.
+
+Codex ranks including a session identifier in the Pi writer first for measuring recurrence.
+It keeps one hit for each session and event and can fill the bounded log sooner.
+Keeping the shared key records fewer rows and loses repetitions in other sessions.
+The decision about the key would not turn on either writer.
+No owner acceptance is recorded here.
+
 [mvm]: https://github.com/Aquaticats/Monochromatic/issues/645
 [pi]: https://github.com/Aquaticats/Monochromatic/issues/624
 [checks]: ../../package/mvm/cli/doc/how-mvm-checks-guest-downloads.md
