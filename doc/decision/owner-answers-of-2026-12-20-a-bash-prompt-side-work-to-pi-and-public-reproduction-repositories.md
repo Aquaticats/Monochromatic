@@ -885,3 +885,12 @@ the owner wrote:
 So Starship's symbols stay,
 and every run of spaces in the drawn prompt becomes one space,
 with no setting to keep Starship's spacing.
+
+## The OdyTTY erase-in-line report is filed with its fix
+
+The troubleshooting doc `doc/troubleshooting/odytty-erase-in-line-after-a-full-width-row-keeps-pending-wrap.md` found that OdyTTY 0.17.5 keeps its pending wrap across `CSI K`,
+built a one-line fix that passes its tests,
+and made a public reproduction whose two runs fail on the asserting step.
+Asked whether to file the report and the pull request under the owner's account,
+with the risk to the account stated,
+the owner chose "File issue and PR (Recommended)" on 2026-12-21.
