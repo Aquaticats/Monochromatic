@@ -531,3 +531,240 @@ pub fn wrap_styled_text(
     // `return rows;` hands the owned rows back explicitly.
     return rows;
 }
+
+/// What:
+/// Builds an owned text with every run of ASCII spaces collapsed to one space
+/// and spaces removed from both ends, keeping every SGR style sequence whole.
+/// `&str` is borrowed text; `String` is the owned result (sibling: `&str`, which would borrow `text`).
+/// Why:
+/// Starship formats already end with their trailing space and one symbol may carry two,
+/// so normalizing a segment keeps single spaces between segments and no space at a row's end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function textWithSpacesCollapsedToSingle(text: string): string {
+///   const tokens = tokensOf(text);
+///   let lastContent = -1;
+///   tokens.forEach((token, index) => {
+///     if (token.kind === 'visible' && text.slice(token.start, token.end) !== ' ') lastContent = index;
+///   });
+///   let kept = '';
+///   let seenContent = false;
+///   let previousWasSpace = false;
+///   tokens.forEach((token, index) => {
+///     if (token.kind === 'style') { kept += text.slice(token.start, token.end); return; }
+///     const piece = text.slice(token.start, token.end);
+///     if (piece === ' ') {
+///       if (!seenContent || index > lastContent || previousWasSpace) return;
+///       kept += ' ';
+///       previousWasSpace = true;
+///       return;
+///     }
+///     kept += piece;
+///     seenContent = true;
+///     previousWasSpace = false;
+///   });
+///   return kept;
+/// }
+/// ```
+pub fn text_with_spaces_collapsed_to_single(text: &str) -> String {
+    // `tokens_of(text)` builds the owned token list for both walks.
+    // Why:
+    // The first walk finds where content ends and the second rebuilds the text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tokens = tokensOf(text);
+    // ```
+    let tokens: Vec<TextToken> = tokens_of(text);
+    // What:
+    // `last_content_index` is either the index of the last visible token that is not a space or `None`.
+    // `Option<usize>` is used because `0` is a valid index and a plain `usize` cannot mean "no content".
+    // Why:
+    // Spaces after that index are trailing spaces the caller wants removed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let lastContent = -1;
+    // ```
+    let mut last_content_index: Option<usize> = None;
+    // `for (index, token) in tokens.iter().enumerate()` walks every token with its index.
+    // Why:
+    // The backward rule needs the index of the last token that draws something other than a space.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // tokens.forEach((token, index) => { ... });
+    // ```
+    for (index, token) in tokens.iter().enumerate() {
+        // `match token` handles visible characters; style sequences draw no character.
+        // Why:
+        // Only visible non-space characters count as content.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (token.kind !== 'visible') continue;
+        // ```
+        match token {
+            // What: `TextToken::Visible { start, end, .. }` borrows one visible character's byte range.
+            // Why: Its text decides whether the token is content or a space.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const character = text.slice(token.start, token.end);
+            // ```
+            TextToken::Visible {
+                start,
+                end,
+                ..
+            } => {
+                // `&text[*start..*end]` dereferences the borrowed indices to borrow this character's text.
+                let character: &str = &text[*start..*end];
+                // `if character != " "` asks whether the character is not an ASCII space.
+                if character != " " {
+                    // `Some(index)` records the present index of this content token.
+                    last_content_index = Some(index);
+                }
+            }
+            // What: `TextToken::Style { .. }` matches a style sequence.
+            // Why: Style sequences draw no character and never count as content.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // // not content
+            // ```
+            TextToken::Style {
+                ..
+            } => {}
+        }
+    }
+    // `String::new()` starts the growable owned result.
+    // Why:
+    // Kept style sequences and characters are copied into it in reading order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let kept = '';
+    // ```
+    let mut kept: String = String::new();
+    // What:
+    // `seen_content` is true once a visible non-space character was kept.
+    // Why:
+    // Spaces before the first content character are leading spaces to remove.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let seenContent = false;
+    // ```
+    let mut seen_content: bool = false;
+    // What:
+    // `previous_was_space` is true while the last visible character kept was a space.
+    // Why:
+    // A second space in a run is dropped even when style sequences stand between them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let previousWasSpace = false;
+    // ```
+    let mut previous_was_space: bool = false;
+    // `for (index, token) in tokens.iter().enumerate()` walks the tokens forward to rebuild the text.
+    // Why:
+    // Keeping tokens in order preserves the styling of the characters that stay.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // tokens.forEach((token, index) => { ... });
+    // ```
+    for (index, token) in tokens.iter().enumerate() {
+        // `match token` copies style sequences whole and decides whether a visible character stays.
+        // Why:
+        // Style bytes must stay attached to the characters around them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (token.kind === 'style') kept += text.slice(token.start, token.end);
+        // ```
+        match token {
+            // What: `TextToken::Style { start, end }` borrows the style sequence's byte range.
+            // Why: The sequence is copied whole so styling is unchanged.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // kept += text.slice(token.start, token.end);
+            // ```
+            TextToken::Style {
+                start,
+                end,
+            } => {
+                // `kept.push_str(&text[*start..*end])` copies the borrowed style bytes into the result.
+                kept.push_str(&text[*start..*end]);
+            }
+            // What:
+            // `TextToken::Visible { start, end, .. }` borrows one visible character's byte range.
+            // Why:
+            // The character either stays once or is dropped as a duplicate or end space.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const character = text.slice(token.start, token.end);
+            // ```
+            TextToken::Visible {
+                start,
+                end,
+                ..
+            } => {
+                // `&text[*start..*end]` borrows this character's text.
+                let character: &str = &text[*start..*end];
+                // `if character == " "` checks for an ASCII space.
+                if character == " " {
+                    // What:
+                    // `is_trailing` matches `last_content_index` to ask whether this space comes after all content.
+                    // `Some(last_index)` and `None` cover content present and no content at all.
+                    // Why:
+                    // Trailing spaces are removed so a row never ends with one.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const isTrailing = index > lastContent;
+                    // ```
+                    let is_trailing: bool = match last_content_index {
+                        // `Some(last_index)` is the index of the last content token.
+                        Some(last_index) => index > last_index,
+                        // `None` means there was no content at all, so every space is trailing.
+                        None => true,
+                    };
+                    // What:
+                    // `if !seen_content || is_trailing || previous_was_space` drops a leading space,
+                    // a trailing space or a second space of a run.
+                    // Why:
+                    // Only one inner space between content characters stays.
+                    if !seen_content || is_trailing || previous_was_space {
+                        // `continue` skips this space without changing the kept flags.
+                        continue;
+                    }
+                    // `kept.push(' ')` keeps one space of the run.
+                    kept.push(' ');
+                    // `previous_was_space = true` marks the next space as a duplicate.
+                    previous_was_space = true;
+                    // `continue` moves to the next token.
+                    continue;
+                }
+                // `kept.push_str(character)` copies this non-space character into the result.
+                kept.push_str(character);
+                // `seen_content = true` records that content has started.
+                seen_content = true;
+                // `previous_was_space = false` ends any space run.
+                previous_was_space = false;
+            }
+        }
+    }
+    // `return kept;` hands the owned collapsed text back explicitly.
+    // Why:
+    // The layout measures and cuts this text instead of the raw segment text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return kept;
+    // ```
+    return kept;
+}

@@ -112,6 +112,19 @@ use async_prompt::laying_out_the_lines::what_the_layout_takes_and_gives::LineOfT
 /// ```
 use async_prompt::laying_out_the_lines::what_the_layout_takes_and_gives::SegmentForLayout;
 
+/// Import the space normalizer.
+/// What:
+/// `text_with_spaces_collapsed_to_single` returns owned text with runs of spaces collapsed to one
+/// and spaces removed from both ends.
+/// Why:
+/// The layout calls it on every segment text, and a direct test checks style sequences stay whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { textWithSpacesCollapsedToSingle } from '@monochromatic-dev/async-prompt/laying_out_the_lines/visible_width_of_styled_text';
+/// ```
+use async_prompt::laying_out_the_lines::visible_width_of_styled_text::text_with_spaces_collapsed_to_single;
+
 /// What:
 /// Builds a segment setting with an owned copy of `text`.
 /// Why:
@@ -614,6 +627,81 @@ fn start_segments_share_a_row_with_a_gap() {
     let answer: LaidOutLines = laid_out(&lines, &segments, window_width, None);
     assert_eq!(answer.rows, [format!("alpha{SEGMENT_GAP}beta")]);
     assert_eq!(answer.needed_rows, answer.rows.len());
+}
+
+/// What:
+/// Runs of spaces collapse to one space in each segment,
+/// and a row starts and ends with no space.
+/// Why:
+/// Starship formats end with a trailing space and one symbol carries two,
+/// so each segment keeps one space between neighbours and none at a row's edge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('runs of spaces collapse to one and rows end with no trailing space', () => { ... });
+/// ```
+#[test]
+fn runs_of_spaces_collapse_to_one_and_rows_end_with_no_trailing_space() {
+    let lines: [LineOfTheConfiguration; 1] = [config_line(&["folder", "branch", "status"], &[])];
+    let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
+        ("folder", text_segment("~/Monochromatic  ")),
+        ("branch", text_segment("  on   main  ")),
+        ("status", text_segment("[$?]   ")),
+    ]);
+    let expected: String = String::from("~/Monochromatic on  main [$?]");
+    let window_width: usize = expected.width() + SEGMENT_GAP.width();
+    let answer: LaidOutLines = laid_out(&lines, &segments, window_width, None);
+    assert_eq!(answer.rows, [expected]);
+}
+
+/// What:
+/// An end segment's trailing space is removed so the group touches the window's right edge.
+/// Why:
+/// The clock's format ends with a space,
+/// and a row at the right edge must not stop one column short.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('an end segment with a trailing space touches the right edge', () => { ... });
+/// ```
+#[test]
+fn an_end_segment_with_a_trailing_space_touches_the_right_edge() {
+    let lines: [LineOfTheConfiguration; 1] = [config_line(&["folder"], &["clock"])];
+    let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
+        ("folder", text_segment("work ")),
+        ("clock", text_segment("14:57:05 ")),
+    ]);
+    let expected: String = format!("work{SEGMENT_GAP}14:57:05");
+    let window_width: usize = expected.width();
+    let answer: LaidOutLines = laid_out(&lines, &segments, window_width, None);
+    assert_eq!(answer.rows.len(), 1);
+    let row: &str = answer.rows[0].as_str();
+    assert_eq!(row, expected);
+    assert_right_edge(row, window_width, "14:57:05");
+}
+
+/// What:
+/// Collapsing spaces keeps every SGR style sequence around the characters that stay.
+/// Why:
+/// Styled segment text carries escape bytes between spaces and content,
+/// and a normalized row must keep its styling whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('collapsing spaces keeps style sequences whole', () => { ... });
+/// ```
+#[test]
+fn collapsing_spaces_keeps_style_sequences_whole() {
+    let styled: &str = "\u{1b}[1;34m☁️  b*(x25)m\u{1b}[0m ";
+    assert_eq!(
+        text_with_spaces_collapsed_to_single(styled),
+        "\u{1b}[1;34m☁️ b*(x25)m\u{1b}[0m"
+    );
+    let trailing_space_in_style: &str = "via \u{1b}[1;31m🥟 v1.5.0 \u{1b}[0m";
+    assert_eq!(
+        text_with_spaces_collapsed_to_single(trailing_space_in_style),
+        "via \u{1b}[1;31m🥟 v1.5.0\u{1b}[0m"
+    );
 }
 
 /// What:

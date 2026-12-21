@@ -2042,7 +2042,7 @@ each with its basis:
   replacing the project's choice of "half of total" for issue 6338 on 2026-11-21,
   so every guest together may use three quarters of the machine and everything outside the unit gets the rest
   (rule `LQM` in `AGENTS.md`,
-  cited beside the value in `package/mvm/cli/src/session-daemon-memory.ts`,
+  cited beside the value in `package/mvm/cli/src/libvirt-session-policy/memory.ts`,
   and recorded in `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
   "The unit's cap").
   Measured on 2026-11-21:

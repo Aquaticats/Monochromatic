@@ -168,7 +168,7 @@ export const LIBVIRT_URI = 'qemu:///session';
 export {
   SESSION_DAEMON_IDLE_TIMEOUT_SECONDS,
   SESSION_DAEMON_UNIT,
-} from './session-daemon-unit.ts';
+} from './libvirt-session-policy/unit.ts';
 
 /**
  Timeout for guest agent during Windows template creation (40 minutes).

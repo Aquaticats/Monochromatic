@@ -533,6 +533,82 @@ fn hostile_text_stays_inert_in_every_shell_encoding() {
     assert_eq!(custom_fresh.rows, vec![String::from("NEW")]);
 }
 
+/// The owner's observed row draws its segments with single spaces and the clock at the right edge.
+#[test]
+fn the_owner_row_draws_single_spaces_between_segments_and_keeps_the_clock_at_the_right_edge() {
+    // `scratch` owns this test's disposable folders.
+    let scratch: RenderScratch = RenderScratch::new("owner-row-spacing");
+    // `home` is the disposable home folder the folder segment contracts to `~`.
+    let home: PathBuf = scratch.dir("home");
+    // `folder` is the working folder `~/Monochromatic` the owner's row shows.
+    let folder: PathBuf = scratch.dir("home/Monochromatic");
+    // What:
+    // `config` places the owner's segments on one line with the clock in its end group.
+    // Why:
+    // This reproduces the row the owner reported doubled spaces on.
+    let config = configuration_from(
+        &scratch,
+        r#"{"lines": [{"start": ["folder", "git-branch", "git-status", "bun", "gcloud"], "end": ["clock"]}]}"#,
+    );
+    // `window_width` leaves room for right-alignment padding before the clock.
+    let window_width: usize = 100;
+    // `input` renders the row for fish with fixed status, version and cloud values.
+    let mut input: PromptRenderInput =
+        prompt_input(config, folder, PromptShell::Fish, window_width);
+    input.home_folder = Some(home);
+    input.exit_status = 0;
+    input.known_at_once.git_branch = Some(BranchFromHead::OnBranch(String::from("main")));
+    input
+        .results
+        .insert(String::from("git-status"), String::from("$?"));
+    input
+        .results
+        .insert(String::from("bun"), String::from("1.5.0"));
+    input
+        .last_values
+        .insert(String::from("gcloud"), String::from("b*(x25)m us-east1"));
+    // `answer` draws the owner's row.
+    let answer = render_the_prompt(&input);
+    assert_eq!(answer.rows.len(), 1, "one configured line draws one row");
+    // `visible_row` is the row's decoded visible text as the terminal shows it.
+    let visible_row: String = visible_text_of_row(PromptShell::Fish, &answer.rows[0]);
+    // What:
+    // `expected_prefix` is the owner's row through the cloud segment with single spaces,
+    // before the right-aligned clock and its padding.
+    // Why:
+    // The test checks the segment spacing and symbol run collapse without fixing the clock moment.
+    let expected_prefix: &str =
+        "~/Monochromatic on  main [$?] via 🥟 v1.5.0 on ☁️ b*(x25)m(us-east1)";
+    let clock_width: usize = "HH:MM:SS".len();
+    let clock_start: usize = visible_row.len() - clock_width;
+    let before_clock: &str = visible_row[..clock_start].trim_end();
+    assert_eq!(
+        before_clock, expected_prefix,
+        "the segment row must have one space between segments and one after the cloud: {visible_row:?}"
+    );
+    let clock_text: &str = &visible_row[clock_start..];
+    let clock_bytes: &[u8] = clock_text.as_bytes();
+    let clock_shape_matches: bool = clock_bytes.iter().enumerate().all(|(index, byte)| {
+        if index == 2 || index == 5 {
+            return *byte == b':';
+        }
+        return byte.is_ascii_digit();
+    });
+    assert!(
+        clock_shape_matches,
+        "the right edge must hold the clock with no trailing space: {visible_row:?}"
+    );
+    assert!(
+        !visible_row.ends_with(' '),
+        "the last segment must end with no trailing space: {visible_row:?}"
+    );
+    let visible_width: usize = visible_width_of_row(PromptShell::Fish, &answer.rows[0]);
+    assert!(
+        visible_width <= window_width,
+        "the row must fit the window: {visible_row:?}"
+    );
+}
+
 /// Real bash counts render's marked style bytes as zero width, matching its visible prompt text.
 #[test]
 fn real_bash_counts_the_prompt_width_as_the_visible_text() {
@@ -552,17 +628,17 @@ fn real_bash_counts_the_prompt_width_as_the_visible_text() {
     let rendered_row: &str = &answer.rows[0];
     // `visible_prompt` is the text bash should count as the prompt's width.
     let visible_prompt: String = visible_text_of_row(PromptShell::Bash, rendered_row);
-    assert_eq!(visible_prompt, "❯ ", "rendered prompt character text");
+    assert_eq!(visible_prompt, "❯", "rendered prompt character text");
     // What:
-    // `typed` is 18 `a` characters; with the two-column prompt the line exactly fills a 20-column window.
+    // `typed` is 19 `a` characters; with the one-column prompt the line exactly fills a 20-column window.
     // Why:
     // Readline's wrap handling at that boundary differs if it counts style bytes as columns.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const typed = 'a'.repeat(18);
+    // const typed = 'a'.repeat(19);
     // ```
-    let typed: String = String::from("aaaaaaaaaaaaaaaaaa");
+    let typed: String = String::from("aaaaaaaaaaaaaaaaaaa");
     // `styled_output` is bash's real output with render's marked prompt value.
     let styled_output: Vec<u8> = bash_pty_output(&home, rendered_row, &typed, 20);
     // `plain_output` is bash's output with the same visible prompt and no styles.

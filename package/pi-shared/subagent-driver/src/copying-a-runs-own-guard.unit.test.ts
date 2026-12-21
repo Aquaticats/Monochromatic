@@ -43,6 +43,7 @@ import {
   FILES_THE_GUARDS_COPY_HOLDS,
   GUARD_ENTRY_FILE_NAME,
   PACKAGES_THE_GUARDS_COPY_HOLDS,
+  REAL_SYSTEMD_RUN_VARIABLE,
   THE_GUARDS_SOURCE_FOLDER_NAME,THE_PACKAGES_THE_GUARD_IMPORTS_FOLDER_NAME
 } from '../dist/final/node/index.mjs';
 
@@ -294,7 +295,7 @@ await describe({
           },
         },),
         it({
-          name: 'holds every file its entry reaches, and answers every package it imports from inside itself',
+          name: 'loads the copied entry and answers a shell request using only the detached imports',
           fn: async () => {
             await using folders = await makeTestFolders('holds-the-whole-closure', true,);
             /**
@@ -308,6 +309,27 @@ await describe({
              What every file of the copy imports, and where its own files stand.
              */
             const held = new Set(await readdir(copy.folder,),);
+            /**
+             A shell asks the standalone entry for the path to execute.
+             The version request must name the stand-in without running a service manager.
+             */
+            const answer = spawnSync(
+              process.execPath,
+              [
+                copy.entry,
+                join(folders.guardFolder, 'systemd-run',),
+                '--user',
+                '--version',
+              ],
+              {
+                cwd: copy.folder,
+                env: { [REAL_SYSTEMD_RUN_VARIABLE]: process.execPath, },
+                encoding: 'utf8',
+              },
+            );
+            expect(answer.stderr,).toBe('',);
+            expect(answer.status,).toBe(0,);
+            expect(answer.stdout,).toBe(process.execPath,);
             const imports = (await Promise.all(FILES_THE_GUARDS_COPY_HOLDS.map(async function specifiersOf(name,) {
               return specifiersIn(await readFile(join(copy.folder, name,), 'utf8',));
             },),)).flat();

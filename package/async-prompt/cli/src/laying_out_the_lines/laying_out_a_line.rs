@@ -38,6 +38,20 @@ use std::collections::BTreeMap;
 /// ```
 use crate::laying_out_the_lines::visible_width_of_styled_text::visible_width;
 
+/// Import the space normalizer.
+/// What:
+/// `text_with_spaces_collapsed_to_single` returns owned text with runs of ASCII spaces collapsed to one
+/// and spaces removed from both ends.
+/// Why:
+/// Each segment's Starship format already ends with its trailing space,
+/// so normalizing before layout keeps one space between segments and no space at a row's end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { textWithSpacesCollapsedToSingle } from './visible_width_of_styled_text.ts';
+/// ```
+use crate::laying_out_the_lines::visible_width_of_styled_text::text_with_spaces_collapsed_to_single;
+
 /// Import the styled-text wrapper.
 /// What:
 /// `wrap_styled_text` splits styled text into owned rows of at most a column budget.
@@ -213,17 +227,36 @@ fn resolve_side(
             continue;
         };
         // What:
-        // `visible_width(text) == 0` asks whether the text draws no columns.
+        // `text_with_spaces_collapsed_to_single(text)` returns an owned copy of the segment text
+        // with every run of spaces collapsed to one and spaces removed from both ends.
         // Why:
-        // An empty or zero-width text would add a gap without showing anything.
-        if visible_width(text) == 0 {
+        // Starship formats already carry their trailing space and a symbol may carry two,
+        // so normalizing here keeps one space between segments and no stray space at a row's end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const normalized: string = textWithSpacesCollapsedToSingle(text);
+        // ```
+        let normalized: String = text_with_spaces_collapsed_to_single(text);
+        // What:
+        // `visible_width(&normalized)` counts screen columns while skipping style bytes.
+        // `== 0` compares that count with zero.
+        // Why:
+        // An empty or zero-width text would take no columns but would still add a gap,
+        // so it takes no place like a segment with no value.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (visibleWidth(normalized) === 0) continue;
+        // ```
+        if visible_width(&normalized) == 0 {
             continue;
         }
         // What:
-        // `.to_string()` copies the borrowed text into an owned `String`.
+        // `resolved.push(normalized)` moves the owned normalized text into the resolved list.
         // Why:
         // The resolved line owns its texts after `segments` is dropped.
-        resolved.push(text.to_string());
+        resolved.push(normalized);
     }
     // `return resolved;` hands the owned list back to the caller explicitly.
     return resolved;
