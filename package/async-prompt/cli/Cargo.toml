@@ -23,10 +23,9 @@ include = [
 ]
 keywords = ["shell", "prompt", "command-line"]
 license = "LGPL-3.0-or-later"
-publish = false
 readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
-description = "Draws a shell prompt whose segments arrive on their own, starting with the package itself: the prompt is not built yet."
+description = "Draws a shell prompt whose segments arrive on their own: fast segments at once, slow ones when ready."
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }

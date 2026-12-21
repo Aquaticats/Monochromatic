@@ -51,7 +51,13 @@ The second row holds `shell` and `character`.
 
 ## Install
 
-Put `async-prompt` in a folder on your `PATH`.
+Take the archive for your computer from the
+[GitHub releases](https://github.com/Aquaticats/Monochromatic/releases?q=monochromatic-async-prompt)
+and put `async-prompt` into a folder on your `PATH`.
+There are archives for Linux on x86-64 and ARM;
+those with `musl` in the name run on any distribution.
+It is not on crates.io yet.
+
 Add the line for your shell to its start file yourself.
 The bash,
 zsh and fish hooks do nothing in a non-interactive shell,
