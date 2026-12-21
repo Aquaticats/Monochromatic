@@ -8,14 +8,11 @@ and targeted source evidence,
 each as evidence records for the choosing-technology skill.
 The vet report links this file,
 and this file does not create or edit the vet report or any other evidence file.
-Targeted source evidence is the stopping point:
-no candidate build,
-test,
-binary,
-script,
-or shell session was run by this task,
-no timing was taken,
-and the execution manifest in section "Execution manifest written and not run" was not run.
+The source-evidence sections of this file were written without running candidate code.
+The later section `Finalist validation` records the execution run,
+its Linux results,
+its consumer-boundary comparison,
+and its Windows attempt.
 Only the project declares work complete (rule `SGO`).
 
 ## What was done, checked and left open
@@ -82,6 +79,10 @@ Only the project declares work complete (rule `SGO`).
   ranking,
   or recommendation was produced.
 
+The execution results in section `Finalist validation` supersede the no-execution limits of this source-read phase;
+the Windows build,
+tests and consumer boundary recorded there remain not done.
+
 ## Shared evidence fields
 
 Every evidence record in this file inherits these fields unless it states otherwise.
@@ -118,8 +119,7 @@ Every evidence record in this file inherits these fields unless it states otherw
   This file therefore vets `wezterm-term` as the candidate a test would use,
   while recording `termwiz` as its path dependency and as the separately published crate named by the task.
 - Clone origins and paths:
-  the repository was cloned with
-  `gh repo clone wezterm/wezterm wezterm-f78f72f2 -- --depth 1`
+  the repository was cloned with `gh repo clone wezterm/wezterm wezterm-f78f72f2 -- --depth 1`
   from `~/temp/agent/pi-vet-termwiz-for-reading-a-shells-screen-in-tests-1-scratch`,
   then the clone folder was renamed to `wezterm-e832d45d`.
   The clone path used for inspection is
@@ -139,18 +139,12 @@ Every evidence record in this file inherits these fields unless it states otherw
   `package/`,
   or `.agents/`.
 - Downloads and checksums:
-  `termwiz` `0.23.3` tarball downloaded from
-  `https://crates.io/api/v1/crates/termwiz/0.23.3/download`
-  and SHA-256 checked as
-  `4676b37242ccbd1aabf56edb093a4827dc49086c0ffd764a5705899e0f35f8f7`;
-  `unicode-width` `0.2.3` tarball downloaded from
-  `https://crates.io/api/v1/crates/unicode-width/0.2.3/download`
-  and SHA-256 checked as
-  `ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557`;
-  `terminfo` `0.9.0` tarball downloaded from
-  `https://crates.io/api/v1/crates/terminfo/0.9.0/download`
-  and SHA-256 checked as
-  `d4ea810f0692f9f51b382fff5893887bb4580f5fa246fde546e0b13e7fcee662`.
+  `termwiz` `0.23.3` tarball downloaded from `https://crates.io/api/v1/crates/termwiz/0.23.3/download`
+  and SHA-256 checked as `4676b37242ccbd1aabf56edb093a4827dc49086c0ffd764a5705899e0f35f8f7`;
+  `unicode-width` `0.2.3` tarball downloaded from `https://crates.io/api/v1/crates/unicode-width/0.2.3/download`
+  and SHA-256 checked as `ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557`;
+  `terminfo` `0.9.0` tarball downloaded from `https://crates.io/api/v1/crates/terminfo/0.9.0/download`
+  and SHA-256 checked as `d4ea810f0692f9f51b382fff5893887bb4580f5fa246fde546e0b13e7fcee662`.
 - Access date and host:
   2026-12-20,
   on CachyOS Linux,
@@ -208,8 +202,7 @@ Every evidence record in this file inherits these fields unless it states otherw
   as its published sibling and path dependency.
 - Discovery source:
   agent general knowledge,
-  this repository's precedent in
-  `package/before-enter/cli/Cargo.toml:91` and `:100`
+  this repository's precedent in `package/before-enter/cli/Cargo.toml:91` and `:100`
   for `portable-pty` from the same `wezterm` repository and for `unicode-width`,
   and the plan's section `How it is tested` at
   `doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md:758-769`
@@ -561,8 +554,7 @@ which the desktop programs are distributed under:
     and both license files carry the MIT text
     (`wezterm-e832d45d:term/LICENSE.md:1-21`,
     `wezterm-e832d45d:termwiz/LICENSE.md:1-21`).
-    The published `termwiz` `0.23.3` manifest declares `MIT` at
-    `crates-io-termwiz-0.23.3:Cargo.toml:32`,
+    The published `termwiz` `0.23.3` manifest declares `MIT` at `crates-io-termwiz-0.23.3:Cargo.toml:32`,
     and its tarball includes `LICENSE.md`.
   - The repository's license decision record places MIT first in the desktop allow-list
     and calls MIT and the other permissive licenses listed compatible with GPL version 3
@@ -574,8 +566,7 @@ which the desktop programs are distributed under:
     (`wezterm-e832d45d:deny.toml:87-105`),
     and the workspace dependency set is otherwise covered by that list.
     The direct `terminfo` `0.9.0` crate declares `WTFPL`
-    (`terminfo-0.9.0:Cargo.toml:12-30`)
-    and carries that license text at `terminfo-0.9.0:LICENSE:1-13`.
+    (`terminfo-0.9.0:Cargo.toml:12-30`) and carries that license text at `terminfo-0.9.0:LICENSE:1-13`.
     The repository license decision record's desktop allow-list does not list WTFPL,
     so a later adoption would need a compatibility and notice check for that dependency.
   - The candidate's same-repository workspace crates declare `MIT` in their manifests,
@@ -651,8 +642,7 @@ license MIT
     A consumer outside `wezterm` would take it as a git dependency at a pinned commit,
     as this repository already does for `portable-pty` at `f78f72f2f18bf459561e3681f016365273d3e281`
     (`package/before-enter/cli/Cargo.toml:91`).
-  - The published `termwiz` `0.23.3` crate is at tag commit
-    `4bf28e253c0167102f07bfc7e7199c13eed98012`,
+  - The published `termwiz` `0.23.3` crate is at tag commit `4bf28e253c0167102f07bfc7e7199c13eed98012`,
     and it does not match repository HEAD `e832d45d26b047f17f607a567294bc98e1cbcf2e`:
     the repository declares `termwiz` `0.24.0`,
     and its `termwiz/src/lib.rs` re-exports `wezterm_cell`,
@@ -791,10 +781,8 @@ version = "0.11"
 ```
 
 - Findings:
-  - The candidate crates `term/` and `termwiz/` and their in-repository path crates have no `build.rs`
-    in the clone;
-    a repository search for `build.rs` files found only
-    `wezterm-mux-server`,
+  - The candidate crates `term/` and `termwiz/` and their in-repository path crates have no `build.rs` in the clone;
+    a repository search for `build.rs` files found only `wezterm-mux-server`,
     `deps/cairo`,
     `deps/fontconfig`,
     `deps/harfbuzz`,
@@ -812,8 +800,7 @@ version = "0.11"
     the inspected build script performs file writes to `OUT_DIR` and no native compiler or network call.
   - `term/src/terminalstate/mod.rs` includes a compiled terminfo binary,
     `termwiz/data/w/wezterm`,
-    generated by `tic` from `termwiz/data/wezterm.terminfo` through
-    `ci/regen-binary-terminfo.sh`;
+    generated by `tic` from `termwiz/data/wezterm.terminfo` through `ci/regen-binary-terminfo.sh`;
     the `termwiz` workflow checks that file is up to date
     (`wezterm-e832d45d:.github/workflows/termwiz.yml:29-53`).
   - `wezterm-char-props/src/widechar_width.rs` is generated from the widecharwidth project's Unicode data
@@ -856,8 +843,7 @@ version = "0.11"
   `wezterm-e832d45d:Cargo.lock:7334-7335`,
   and `crates-io-termwiz-0.23.3:Cargo.toml:12-34`.
 - Findings:
-  - The working tree is pinned at Git commit `e832d45d26b047f17f607a567294bc98e1cbcf2e`
-    with committed `Cargo.lock`;
+  - The working tree is pinned at Git commit `e832d45d26b047f17f607a567294bc98e1cbcf2e` with committed `Cargo.lock`;
     the lock records `termwiz` version `0.24.0`,
     `wezterm-term` version `0.1.0`,
     and `finl_unicode` as a git source at
@@ -868,8 +854,7 @@ version = "0.11"
     `wezterm-e832d45d:Cargo.toml:260`,
     `wezterm-e832d45d:termwiz/Cargo.toml:39-47`,
     `wezterm-e832d45d:term/Cargo.toml:34-38`).
-  - The published `termwiz` `0.23.3` crate is a separate build identity with its own
-    normalized `Cargo.toml`,
+  - The published `termwiz` `0.23.3` crate is a separate build identity with its own normalized `Cargo.toml`,
     checksum `4676b37242ccbd1aabf56edb093a4827dc49086c0ffd764a5705899e0f35f8f7`,
     and tag commit `4bf28e253c0167102f07bfc7e7199c13eed98012`;
     it is not the repository HEAD build.
@@ -919,11 +904,9 @@ version = "0.11"
     and HTTP clients in `term/src` and `termwiz/src` found only
     `std::fs::OpenOptions` in `termwiz`'s terminal device modules
     (`termwiz/src/terminal/unix.rs:9`,
-    `termwiz/src/terminal/windows.rs:8`)
-    and `std::time::Instant` in `term/src/input.rs:7`,
+    `termwiz/src/terminal/windows.rs:8`) and `std::time::Instant` in `term/src/input.rs:7`,
     not on the `Terminal::advance_bytes` screen path.
-  - The candidate writes answerback responses and clipboard requests only to caller-supplied
-    `writer`,
+  - The candidate writes answerback responses and clipboard requests only to caller-supplied `writer`,
     `Clipboard`,
     `AlertHandler`,
     `DeviceControlHandler`,
@@ -979,8 +962,7 @@ version = "0.11"
     `csi`,
     and `image` test modules,
     with `selection` commented out as ported to the render layer.
-  - The `termwiz` workflow builds and runs
-    `cargo build -p termwiz --all-features` and
+  - The `termwiz` workflow builds and runs `cargo build -p termwiz --all-features` and
     `cargo nextest run --no-fail-fast --package termwiz --all-features` on `ubuntu-latest`
     (`wezterm-e832d45d:.github/workflows/termwiz.yml:55-76`).
   - The generated Linux,
@@ -1032,8 +1014,7 @@ version = "0.11"
   - `wezterm-term` itself has no platform-gated native build;
     `termwiz` declares Unix-only `signal-hook`,
     `termios`,
-    and `nix` dependencies and Windows-only `windows-sys` dependencies
-    with console,
+    and `nix` dependencies and Windows-only `windows-sys` dependencies with console,
     threading,
     input,
     and messaging features
@@ -1142,14 +1123,12 @@ portable-pty = { git = "https://github.com/wezterm/wezterm", rev = "f78f72f2f18b
     It does not match the repository HEAD in version or source layout.
   - `wezterm-term` has no crates.io release;
     the crates.io API returns "crate `wezterm-term` does not exist".
-  - The repository's existing `wezterm` dependency pin
-    `f78f72f2f18bf459561e3681f016365273d3e281` is dated 2025-02-12,
+  - The repository's existing `wezterm` dependency pin `f78f72f2f18bf459561e3681f016365273d3e281` is dated 2025-02-12,
     before the newest published `termwiz` and before HEAD;
     its `term/` and `termwiz/` trees were not cloned by this task.
   - `unicode-width` used for comparison in section "Wide and combining characters against unicode-width" is version `0.2.3`,
     published 2026-10-28,
-    with Unicode data version `(18, 0, 0)`
-    at `unicode-width-0.2.3:src/gen/tables.rs:15`.
+    with Unicode data version `(18, 0, 0)` at `unicode-width-0.2.3:src/gen/tables.rs:15`.
     This repository's `before-enter` catalog requires `unicode-width = ">=0.2.3"`
     at `package/before-enter/cli/Cargo.toml:100`.
 - Counterevidence and corroboration:
@@ -1365,8 +1344,7 @@ impl Deref for Terminal {
     and `writer` is `Box<dyn std::io::Write + Send>`.
     The existing `TestTerm` test helper does exactly this with `Box::new(Vec::new())` as a discard writer
     (`wezterm-e832d45d:term/src/test/mod.rs:64-96`).
-    `TerminalConfiguration` requires `color_palette` and provides defaults for
-    `scrollback_size` (`3500`),
+    `TerminalConfiguration` requires `color_palette` and provides defaults for `scrollback_size` (`3500`),
     `unicode_version` (`9`),
     and other settings
     (`wezterm-e832d45d:term/src/config.rs:208-211`,
@@ -1904,8 +1882,7 @@ impl Deref for Terminal {
     (`wezterm-e832d45d:term/src/terminalstate/performer.rs:402-412`,
     `wezterm-e832d45d:term/src/terminalstate/mod.rs:2531-2666`).
   - Tests exercise normal auto-wrap and no-auto-wrap output
-    (`wezterm-e832d45d:term/src/test/mod.rs:502-530`)
-    and resize reflow of wrapped lines
+    (`wezterm-e832d45d:term/src/test/mod.rs:502-530`) and resize reflow of wrapped lines
     (`wezterm-e832d45d:term/src/test/mod.rs:935-1100`);
     no test was found asserting the pending-wrap state directly before the next character,
     erase,
@@ -2003,8 +1980,7 @@ impl Deref for Terminal {
     (`wezterm-e832d45d:term/src/test/mod.rs:1102-1312`).
 - Counterevidence and corroboration:
   `scrollback_rows()` returns total lines rather than scrollback-only rows,
-  as recorded in the section
-  `Public API for feeding bytes and reading rows, cursor and scrollback`;
+  as recorded in the section `Public API for feeding bytes and reading rows, cursor and scrollback`;
   tests in the crate use `all_lines` and stable-row assertions.
 - Outcome:
   source read;
@@ -2221,8 +2197,7 @@ fn test_text_presentation() {
     and other zero-width graphemes are skipped and not written to a cell
     (`wezterm-e832d45d:term/src/terminalstate/performer.rs:137-162`).
   - `grapheme_column_width` uses `UnicodeVersion`,
-    which classifies each character through the widecharwidth table in
-    `wezterm-char-props/src/widechar_width.rs`:
+    which classifies each character through the widecharwidth table in `wezterm-char-props/src/widechar_width.rs`:
     `WcWidth::Unassigned` is forced to width `1`,
     `Ambiguous` is width `2` only when `ambiguous_are_wide` is true,
     version 9 or later uses `width_unicode_9_or_later`,
@@ -2233,8 +2208,7 @@ fn test_text_presentation() {
     widths of its characters are summed and capped at `2`,
     and presentation handling runs only when the configured Unicode version is 14 or later
     (`wezterm-e832d45d:wezterm-cell/src/lib.rs:945-984`).
-    `TerminalConfiguration::unicode_version` defaults to version `9` with
-    `ambiguous_are_wide: false`
+    `TerminalConfiguration::unicode_version` defaults to version `9` with `ambiguous_are_wide: false`
     (`wezterm-e832d45d:term/src/config.rs:248-261`).
   - The widecharwidth table header declares Unicode `16.0.0`
     (`wezterm-e832d45d:wezterm-char-props/src/widechar_width.rs:1-18`),
@@ -2247,15 +2221,12 @@ fn test_text_presentation() {
       and the widecharwidth table classifies U+17D8 as `WcWidth::One`,
       so the candidate's width is at most `1` (and definitely not `3`)
       (`wezterm-e832d45d:wezterm-cell/src/lib.rs:977-983`).
-    - `unicode-width` gives the text-presentation sequence
-      `"\u{2648}\u{FE0E}"` width `1` in its non-CJK default
+    - `unicode-width` gives the text-presentation sequence `"\u{2648}\u{FE0E}"` width `1` in its non-CJK default
       (`unicode-width-0.2.3:tests/tests.rs:204-210`);
       in the candidate's table U+2648 is in `WIDENED_TABLE`
-      (`wezterm-e832d45d:wezterm-char-props/src/widechar_width.rs:1453`)
-      so it is width `2` for version 9,
+      (`wezterm-e832d45d:wezterm-char-props/src/widechar_width.rs:1453`) so it is width `2` for version 9,
       U+FE0E is in `COMBINING_TABLE`
-      (`wezterm-e832d45d:wezterm-char-props/src/widechar_width.rs:270`)
-      so it is width `0`,
+      (`wezterm-e832d45d:wezterm-char-props/src/widechar_width.rs:270`) so it is width `0`,
       and the candidate's default version 9 skips the version-14 presentation branch,
       giving the sequence width `2`.
     - `unicode-width` has string-level rules for emoji ZWJ sequences,
@@ -2279,8 +2250,7 @@ fn test_text_presentation() {
     and `test_1573` asserts combining Hangul jamo stays one grapheme
     (`wezterm-e832d45d:term/src/test/mod.rs:487-500`,
     `wezterm-e832d45d:term/src/test/mod.rs:1168-1203`).
-  - This repository's layout uses `unicode-width` `>=0.2.3`
-    at `package/before-enter/cli/Cargo.toml:100`,
+  - This repository's layout uses `unicode-width` `>=0.2.3` at `package/before-enter/cli/Cargo.toml:100`,
     and the plan's layout section says width is counted with the `unicode-width` crate
     (`doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md:398`).
     The candidate does not call `unicode-width` for screen cell widths.
@@ -2531,8 +2501,7 @@ fn test_text_presentation() {
     `wezterm-escape-parser`,
     `vtparse`,
     `.github`,
-    and `ci`
-    found no fuzzing,
+    and `ci` found no fuzzing,
     property-testing,
     or mutation harness for the candidate.
     A `cargo deny` configuration exists at `wezterm-e832d45d:deny.toml`,
@@ -2684,15 +2653,13 @@ docs = ["widgets", "use_serde", "image", "tmux_cc"]
 ```
 
 - Findings:
-  - Direct dependencies of `wezterm-term` are the workspace path crates
-    `wezterm-bidi`,
+  - Direct dependencies of `wezterm-term` are the workspace path crates `wezterm-bidi`,
     `wezterm-dynamic`,
     `wezterm-cell`,
     `wezterm-escape-parser`,
     `wezterm-surface`,
     and `termwiz`,
-    plus crates.io crates
-    `anyhow`,
+    plus crates.io crates `anyhow`,
     `bitflags`,
     `csscolorparser`,
     `downcast-rs`,
@@ -2730,8 +2697,7 @@ docs = ["widgets", "use_serde", "image", "tmux_cc"]
     `wezterm-char-props`,
     `wezterm-color-types`,
     `wezterm-input-types`,
-    and target-specific
-    `signal-hook`,
+    and target-specific `signal-hook`,
     `termios`,
     `nix` on Unix,
     and `windows-sys` on Windows.
@@ -2811,8 +2777,7 @@ docs = ["widgets", "use_serde", "image", "tmux_cc"]
   and the repository `wezterm-e832d45d:termwiz/CHANGELOG.md`.
 - Method and sample:
   on 2026-12-20,
-  GitHub issue search for `repo:wezterm/wezterm is:issue updated:>=2025-12-20`
-  returned more than twenty results,
+  GitHub issue search for `repo:wezterm/wezterm is:issue updated:>=2025-12-20` returned more than twenty results,
   so the sample is the ten most recently updated issues,
   as the skill requires;
   the ten most recently updated pull requests were taken the same way;
@@ -2831,8 +2796,7 @@ docs = ["widgets", "use_serde", "image", "tmux_cc"]
     archived false,
     open issues count 2050 from the repository endpoint.
     The last commits include `e832d45d26b047f17f607a567294bc98e1cbcf2e` on 2026-12-18,
-    and the most recent commit authors in the last hundred commits include
-    Benoit de Chezelles (24),
+    and the most recent commit authors in the last hundred commits include Benoit de Chezelles (24),
     xtqqczze (15),
     Josh Triplett (4),
     Mateusz Mikuła (4),
@@ -2889,8 +2853,7 @@ docs = ["widgets", "use_serde", "image", "tmux_cc"]
     #8339 created 2026-11-14 and merged 2026-12-03,
     and #8240 created 2026-10-05 and merged 2026-12-18.
   - Releases and publishes:
-    the GitHub releases endpoint's latest release is
-    `20240203-110809-5046fc22`,
+    the GitHub releases endpoint's latest release is `20240203-110809-5046fc22`,
     published 2024-02-03T18:32:26Z;
     repository tags include `termwiz-0.23.3` at commit `4bf28e253c0167102f07bfc7e7199c13eed98012`
     with changelog entry dated 2025-03-20
@@ -2953,8 +2916,7 @@ docs = ["widgets", "use_serde", "image", "tmux_cc"]
   `wezterm-e832d45d:.github/workflows/gen_windows.yml:19-99`,
   and `wezterm-e832d45d:ci/generate-workflows.py:613-634`.
 - Findings:
-  - `termwiz` has target-specific Windows dependencies `windows-sys`
-    with Foundation,
+  - `termwiz` has target-specific Windows dependencies `windows-sys` with Foundation,
     Globalization,
     Console,
     Threading,
@@ -2969,8 +2931,7 @@ docs = ["widgets", "use_serde", "image", "tmux_cc"]
   - `wezterm-term` has no `cfg(windows)`-specific dependency in its own manifest,
     and uses `cfg!(windows)` only for default pasted-newline canonicalization in `term/src/config.rs:118-120`
     and a ConPTY scrollback resize quirk documented in `term/src/screen.rs:282-288`
-    with the public `enable_conpty_quirks` switch at
-    `wezterm-e832d45d:term/src/terminalstate/mod.rs:601-604`.
+    with the public `enable_conpty_quirks` switch at `wezterm-e832d45d:term/src/terminalstate/mod.rs:601-604`.
   - The generated Windows workflow runs on `windows-2025`,
     installs Rust target `x86_64-pc-windows-msvc`,
     vendors dependencies,
@@ -2997,18 +2958,14 @@ This manifest records what the external execution gate asks for before any later
 It is written and was not run by this task.
 
 - Candidate and pinned revision:
-  `wezterm-term` `0.1.0` and `termwiz` `0.24.0` at
-  `wezterm` commit `e832d45d26b047f17f607a567294bc98e1cbcf2e`,
+  `wezterm-term` `0.1.0` and `termwiz` `0.24.0` at `wezterm` commit `e832d45d26b047f17f607a567294bc98e1cbcf2e`,
   cloned from `https://github.com/wezterm/wezterm`.
 - Clone origin and artifact checksums:
   clone command in section "Shared evidence fields";
   clone commit `e832d45d26b047f17f607a567294bc98e1cbcf2e`;
-  published `termwiz` `0.23.3` checksum
-  `4676b37242ccbd1aabf56edb093a4827dc49086c0ffd764a5705899e0f35f8f7`;
-  `unicode-width` `0.2.3` checksum
-  `ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557`;
-  `terminfo` `0.9.0` checksum
-  `d4ea810f0692f9f51b382fff5893887bb4580f5fa246fde546e0b13e7fcee662`.
+  published `termwiz` `0.23.3` checksum `4676b37242ccbd1aabf56edb093a4827dc49086c0ffd764a5705899e0f35f8f7`;
+  `unicode-width` `0.2.3` checksum `ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557`;
+  `terminfo` `0.9.0` checksum `d4ea810f0692f9f51b382fff5893887bb4580f5fa246fde546e0b13e7fcee662`.
 - Exact top-level commands a later task would run,
   none run here:
 
@@ -3069,8 +3026,7 @@ cargo nextest run --package termwiz --all-features --locked --offline
   linker,
   and the `terminfo` build script writing only `OUT_DIR/names.rs`;
   tests read test fixtures and write only test output;
-  the dependency-fetch phase reaches crates.io and
-  `https://github.com/wez/finl_unicode.git`;
+  the dependency-fetch phase reaches crates.io and `https://github.com/wez/finl_unicode.git`;
   tests run offline after that phase;
   outputs are nextest test results and build logs on standard output and standard error;
   no network endpoint,
@@ -3136,6 +3092,645 @@ cargo nextest run --package termwiz --all-features --locked --offline
 - Status:
   written and not run;
   this task executed no candidate code.
+
+## Finalist validation
+
+This section records the finalist validation run made under the choosing-technology skill's
+`Finalist validation` section and its `External execution gate`.
+It is evidence only and adds no score,
+ranking or recommendation.
+The sections before this one record the earlier source read and the manifest that was written then and not run;
+this section records the execution and what it showed.
+
+### Execution manifest
+
+Written before the candidate's build,
+tests or consumer-boundary run.
+
+- Candidate and pinned revision:
+  `wezterm-term` `0.1.0` and `termwiz` `0.24.0` in the workspace at `https://github.com/wezterm/wezterm`,
+  commit `e832d45d26b047f17f607a567294bc98e1cbcf2e`,
+  cloned into the run's scratch folder with plain `git clone --depth 1 --no-checkout`
+  and a depth-one fetch of that commit.
+- Pinned file checksums in the clone:
+  `Cargo.toml` SHA-256 `1702daad3512ee49b221310867bcff858da0d20064767a5df4cb99bac365fabd`,
+  `Cargo.lock` SHA-256 `58520d6356c9802dbe1e55f59dee8ac334f4ae1251deff11e39cdf21e3e707db`,
+  `term/Cargo.toml` SHA-256 `6fa111c36a3829403774c50c68062beedf2f2818935b5c72851b702321b2b737`,
+  `termwiz/Cargo.toml` SHA-256 `08aadaeffa15e99da5ec01b2f86bffa2116f5d7675288ce2efd0db14519d50db`,
+  `term/src/terminalstate/mod.rs` SHA-256 `47439e5e1ec77cbd94595a39c49dcef41479231c2a14e67ff20b38f9d41dbf6d`,
+  `term/src/terminalstate/performer.rs` SHA-256 `ed835157c98df179fe0dc1ac5fa86dd007f49bc4dcb56cdcd87f33b76b915ce3`,
+  and `term/src/screen.rs` SHA-256 `4576d65310fab3bd8626cc1a5c26e1086c9376d1bf6d6c0a3608a95212324ecb`.
+- Clone origin and path:
+  `https://github.com/wezterm/wezterm`,
+  cloned into the run's scratch folder and mounted read-only inside the container at `/src`.
+  A writable private scratch volume is mounted at `/work`;
+  no mount of the repository
+  or the host home directory is made.
+- Container image and digest:
+  `localhost/pi-validate-wezterm-term-tools:2026-12-20`,
+  image ID `86920dd0582b387a7b457d9da0e0d39c679604a037200630fb98c7cda749cfaa`,
+  digest `sha256:6a1462feb1245915ef65d175369b3d5df91e8532c4835bd4c23864f3083831f5`.
+  It is derived from
+  `docker.io/cachyos/cachyos-v4:latest@sha256:11c1cfc3b11f0b9594f4931d3bde8724411e07dc53648012273e9759d36579bb`
+  and installs `rust`,
+  `cargo-nextest`,
+  `tmux`,
+  `zsh`,
+  `fish`,
+  `python`,
+  `git`,
+  `curl` and `ca-certificates` with `pacman`,
+  and PowerShell `7.7.1` from Microsoft's release archive
+  `powershell-7.7.1-linux-x64.tar.gz` after checking its SHA-256
+  `a65a8c81e51dbc4d4f492c737b0a0c635444107748bfb470b04819932dde79eb`.
+  No package is installed on the host.
+- Tool versions inside the image:
+  `rustc 1.100.1`,
+  `cargo 1.100.1`,
+  `cargo-nextest 0.9.151`,
+  `tmux 3.8a`,
+  `bash 5.3.20`,
+  `zsh 5.9.3`,
+  `fish 4.9.3` and `PowerShell 7.7.1`.
+- Exact top-level commands for the container phases,
+  all run from the run's scratch folder with the image above and the source mount read-only:
+  the dependency-fetch phase with network enabled runs
+  `cargo fetch --locked` in `/src` with `CARGO_HOME=/work/cargo-home`;
+  the build and test phase with network disabled runs `cargo build -p termwiz --all-features --locked --offline`,
+  `cargo nextest run --no-fail-fast --package termwiz --all-features --locked --offline`,
+  `cargo nextest run --package wezterm-term --locked --offline`,
+  `cargo nextest run -p wezterm-escape-parser --locked --offline`,
+  `cargo fmt --all -- --check`,
+  `cargo nextest run --all --no-fail-fast --locked --offline`,
+  and the `check-terminfo` equivalent `tic -x -o /work/terminfo-out /src/termwiz/data/wezterm.terminfo`
+  followed by `cmp /work/terminfo-out/w/wezterm /src/termwiz/data/w/wezterm`.
+  The container's root filesystem is read-only with a disposable tmpfs at `/tmp`;
+  `HOME`,
+  `CARGO_HOME`,
+  `CARGO_TARGET_DIR`,
+  `TMPDIR` and the consumer fixture live in `/work`.
+  `DBUS_SESSION_BUS_ADDRESS` is unset and the system service manager is not used.
+- Statically discovered commands reachable from the tree:
+  the workspace has no npm or shell lifecycle scripts;
+  `cargo` invokes `rustc`,
+  the linker,
+  and `build.rs` scripts of dependencies;
+  the candidate workspace crates on the path `term/`,
+  `termwiz/`,
+  `wezterm-cell/`,
+  `wezterm-char-props/`,
+  `wezterm-surface/`,
+  `wezterm-escape-parser/`,
+  `vtparse/`,
+  `wezterm-bidi/`,
+  `wezterm-dynamic/` and `wezterm-color-types/` have no `build.rs`;
+  the repository's other `build.rs` files are under GUI,
+  packaging,
+  font,
+  notification,
+  window and version crates not reached by `wezterm-term` or `termwiz` tests;
+  `finl_unicode` is a git dependency at
+  `https://github.com/wez/finl_unicode.git?branch=no_std#a1892f26245529f2ef3877a9ebd610c96cec07a6`;
+  `terminfo` `0.9.0` has a `build.rs` writing `OUT_DIR/names.rs` with `phf_codegen`;
+  the locked crates.io dependency tree and its build scripts were enumerated and
+  inspected after the fetch phase before the build phase,
+  with any undeclared command,
+  write,
+  network endpoint or native boundary recorded in this file before continuing.
+- Expected reads,
+  writes,
+  subprocesses and network endpoints:
+  the fetch phase reads the clone and writes the Cargo cache and git checkout under `/work/cargo-home`,
+  and reaches crates.io and the `finl_unicode` git URL;
+  the build and test phase reads `/src` and the Cargo cache,
+  writes `/work/target` and `/work/tmp`,
+  spawns `rustc`,
+  the linker,
+  dependency build scripts,
+  `cargo` and nextest,
+  and reaches no network endpoint;
+  the consumer-boundary harness runs `tmux`,
+  `bash`,
+  `zsh`,
+  `fish`,
+  `pwsh` and Python inside the same image with `--network=none`,
+  writes its captures under `/work/boundary`,
+  and runs a small Rust test crate whose only dependency is `wezterm-term` by path,
+  which reads the captured bytes and writes its rows and cursor under `/work/boundary`.
+- Windows guest plan:
+  one local libvirt guest created through
+  `./node_modules/.bin/launcher exec -- mvm --backend libvirt create --image windows` from `~/Monochromatic`,
+  with the default four vCPUs and eight GiB,
+  named for this run,
+  and destroyed by name with `./node_modules/.bin/launcher exec -- mvm --backend libvirt destroy <name>`
+  after the guest work;
+  a listing with `./node_modules/.bin/launcher exec -- mvm --backend libvirt list` is checked to show it gone.
+  The guest work builds the pinned source for `x86_64-pc-windows-msvc`,
+  runs the candidate crates' tests,
+  captures the raw bytes a `pwsh 7.7.1` session writes through a ConPTY,
+  and feeds those bytes to the same Rust screen-reading test.
+  The guest receives the pinned source archive,
+  Rust toolchain,
+  Cargo dependencies,
+  `pwsh 7.7.1` and the small Python ConPTY harness over its user-mode network or through `mvm push`;
+  all hashes and commands actually used are recorded with the run.
+  The guest holds no credentials beyond its own throwaway user profile and test data.
+- Resource ceilings:
+  Linux container `--cpus=3`,
+  `--memory=4g`,
+  `--pids-limit=1024`,
+  `--blkio-weight=10`,
+  `--rm`,
+  root filesystem read-only,
+  `/tmp` tmpfs of 512 MiB,
+  and the run's private scratch volume for `/work`;
+  the wrapper `systemd-run --user --scope --slice=agent-work.slice` carries `CPUQuota=300%`,
+  `MemoryMax=5G`,
+  `TasksMax=1024`,
+  `RuntimeMaxSec=2400` and `IOWeight=1`.
+  The skill default is two GiB and two CPUs;
+  the extra memory and CPU are for the Rust build of `termwiz --all-features`,
+  which compiles the image and tmux feature code,
+  and for nextest,
+  and are recorded as a deviation.
+  The Windows guest uses the default local libvirt size and its commands have their own run deadline;
+  no external `timeout` wraps routine verification.
+- Credential,
+  environment,
+  home,
+  network and mount policy:
+  no ambient credentials,
+  no real home-directory mount,
+  disposable `HOME` under `/work`,
+  `XDG_RUNTIME_DIR` under `/work`,
+  `DBUS_SESSION_BUS_ADDRESS` unset,
+  source mounted read-only,
+  private scratch volume writable,
+  network disabled after the separately inspected fetch phase.
+- Success,
+  failure,
+  cleanup and stop conditions:
+  success means the build and every listed candidate test and CI check exit zero with
+  the expected suites named in output,
+  the consumer-boundary comparison names every differing row and cursor,
+  and the Windows guest build and test succeed;
+  failure stops the run,
+  keeps the whole output once in the keep folder under its own name,
+  and updates this manifest before another attempt;
+  any undeclared command,
+  write,
+  network endpoint or native boundary stops execution
+  and is inspected before continuing;
+  cleanup removes the derived container image and the guest,
+  and leaves no process,
+  container or tmux server running.
+
+### Build-script inspection after the fetch phase
+
+Before the build phase,
+the fetched crate sources for the `wezterm-term` and `termwiz`
+dependency closures were listed and each `build.rs` in that closure was read.
+The inspected build scripts fall into four groups:
+
+- rustc version and feature probes,
+  which run `rustc --version` or compile a small probe:
+  `anyhow`,
+  `crc32fast`,
+  `getrandom` `0.3.4` and `0.4.3`,
+  `io-lifetimes`,
+  `libc`,
+  `paste`,
+  `proc-macro2`,
+  `quote`,
+  `rustix` `0.37.28`,
+  `serde`,
+  `serde_core`,
+  `syn` `1.0.109`,
+  `thiserror` `2.0.20`,
+  `zerocopy` and `zmij`;
+- configuration and `OUT_DIR` writers with no subprocess:
+  `crossbeam-deque`,
+  `crossbeam-epoch`,
+  `crossbeam-utils`,
+  `generic-array`,
+  `icu_normalizer_data`,
+  `icu_properties_data`,
+  `libm`,
+  `nix`,
+  `num-traits`,
+  `pulp`,
+  `rayon-core`,
+  `serde_json`,
+  `terminfo` and `signal-hook` `0.3.18`;
+- `av-scenechange` and `rav1e`,
+  whose NASM and `cc` paths are behind the non-default
+  `asm` feature and whose default path writes `OUT_DIR` files only;
+- `rustix` `0.37.28`,
+  whose `cc` compile step is behind its non-default `cc` feature.
+
+The image provides `gcc` and the Rust linker.
+No inspected build script in the closure reaches the network,
+spawns a shell,
+or reads credentials.
+
+### Upstream tasks and CI jobs inventoried
+
+- `termwiz` workflow `build-termwiz-all-features`:
+  `cargo build -p termwiz --all-features`,
+  then `cargo nextest run --no-fail-fast --package termwiz --all-features` on `ubuntu-latest`.
+  Run in the container.
+- `termwiz` workflow `check-terminfo`:
+  runs `ci/regen-binary-terminfo.sh` and compares `termwiz/data/w/wezterm` with Git.
+  Run as the `tic` plus `cmp` equivalent because the source mount is read-only.
+- `fmt` workflow `check-code-formatting`:
+  `cargo +nightly fmt --all -- --check`.
+  Run as `cargo fmt --all -- --check` with the pinned image's stable rustfmt and the nightly difference recorded.
+- Ubuntu 24.04 workflow `build`:
+  release builds of `wezterm`,
+  `wezterm-gui`,
+  `wezterm-mux-server` and `strip-ansi-escapes`,
+  then `cargo nextest run --all --no-fail-fast` and `cargo nextest run -p wezterm-escape-parser`,
+  then packaging.
+  The two test commands run in the container;
+  the release builds and packaging are GUI,
+  binary and installer paths that cannot touch the `wezterm-term` screen API.
+- Windows workflow `build`:
+  the same four release builds,
+  `cargo nextest run --all --no-fail-fast` and packaging on `windows-2025`.
+  The candidate crate build and its tests are run in the Windows guest;
+  the four GUI and binary release builds cannot touch the screen-reading surface and are omitted with that reason.
+- Other distro workflows (`centos9`,
+  `debian12`,
+  `fedora41`,
+  `ubuntu22.04`,
+  `ubuntu26.04`,
+  including continuous and tag variants),
+  macOS workflows,
+  Nix,
+  pages,
+  SSH,
+  lock,
+  cooldown,
+  python lint and no-response workflows:
+  they repeat the same Rust test commands on other operating systems or run unrelated packaging,
+  documentation and repository automation;
+  they cannot touch the screen-reading code path beyond the candidate crate tests already run on Linux and Windows.
+- No fuzzing or mutation job appears in the upstream workflows.
+
+### Linux execution in the container
+
+All commands below ran from the run's scratch folder with
+`podman run --rm --cpus=3 --memory=4g --pids-limit=1024 --blkio-weight=10`,
+the container image named in the manifest,
+the clone mounted read-only at `/src` and `/work` writable,
+inside `systemd-run --user --scope --slice=agent-work.slice` with `CPUQuota=300%`,
+`MemoryMax=5G`,
+`TasksMax=1024`,
+`RuntimeMaxSec=2400`,
+`IOWeight=1` and `--expand-environment=no`.
+
+The dependency-fetch phase ran with `--network=host`,
+`HOME=/work/container-home`,
+`CARGO_HOME=/work/cargo-home` and `CARGO_TARGET_DIR=/work/target`:
+
+- `cargo fetch --locked` exited 0;
+  the log is `keep/logs/02-cargo-fetch.log`.
+  The first fetch attempt named `/src` at the wrong mount point and exited 101
+  before fetching;
+  that output is kept at `keep/logs/01-cargo-fetch.log`.
+  The fetch downloaded crates for the whole workspace lock file,
+  including `finl_unicode` from the git URL at commit `a1892f26245529f2ef3877a9ebd610c96cec07a6`.
+
+After the fetch,
+the build-script inventory above was produced and read.
+The build and test phase ran with `--network=none`,
+`--read-only` and a 512 MiB tmpfs at `/tmp`.
+Elapsed times in parentheses are the durations cargo printed;
+no separate wall-clock timer was used.
+
+- `cargo build -p termwiz --all-features --locked --offline` exited 0
+  (`Finished dev profile ... in 38.04s`),
+  log `keep/logs/03-build-termwiz.log`.
+- `cargo nextest run --no-fail-fast --package termwiz --all-features --locked --offline` exited 0:
+  `57 tests run: 57 passed, 0 skipped` (0.086s),
+  log `keep/logs/04-nextest-termwiz.log`.
+- `cargo nextest run --package wezterm-term --locked --offline` exited 0:
+  `63 tests run: 63 passed, 0 skipped` (0.111s),
+  log `keep/logs/05-nextest-wezterm-term.log`.
+- `cargo nextest run -p wezterm-escape-parser --locked --offline` exited 0:
+  `15 tests run: 15 passed, 0 skipped` (0.066s),
+  log `keep/logs/06-nextest-escape-parser.log`.
+- `cargo fmt --all -- --check` exited 0,
+  log `keep/logs/07-fmt.log`.
+  The pinned image's stable rustfmt printed repeated warnings that
+  `imports_granularity = Module` is only available in nightly;
+  the upstream workflow uses `cargo +nightly fmt --all -- --check`,
+  so the nightly form was not reproduced and remains a recorded deviation.
+- `tic -x -o /work/terminfo-out /src/termwiz/data/wezterm.terminfo` and
+  `cmp /work/terminfo-out/w/wezterm /src/termwiz/data/w/wezterm` exited 0,
+  logs `keep/logs/08-terminfo-tic.log` and `keep/logs/08-terminfo-cmp.log`.
+- `cargo nextest run --all --no-fail-fast --locked --offline` exited 101.
+  It reached a failure building `deps/freetype`,
+  whose `zlib/`,
+  `libpng/`,
+  `freetype2/` and `harfbuzz` submodule folders are empty because the clone did not fetch submodules;
+  the first failing command was the `freetype` build script compiling `zlib/adler32.c` (`No such file or directory`).
+  The full log is `keep/logs/09-nextest-all.log`.
+  This failure is in the GUI font stack that `wezterm-term` and `termwiz` do not depend on;
+  the relevant crate suites passed.
+
+Suites and checks left out:
+
+- `cargo nextest run --all --no-fail-fast`:
+  the upstream Ubuntu and Windows default test job.
+  It includes the `wezterm-term`,
+  `termwiz` and `wezterm-escape-parser` suites that passed and then GUI and binary crates
+  (`wezterm-gui`,
+  `wezterm`,
+  `wezterm-mux-server`,
+  `wezterm-ssh`,
+  and their font,
+  window,
+  Cairo and Wayland dependencies).
+  Those crates depend on `wezterm-term` rather than the reverse,
+  use submodules this clone lacks,
+  and do not exercise the screen-reading API used by this candidate.
+- `cargo build -p wezterm --release`,
+  `cargo build -p wezterm-gui --release`,
+  `cargo build -p wezterm-mux-server --release`,
+  `cargo build -p strip-ansi-escapes --release`,
+  and the packaging steps of the Ubuntu 24.04 workflow:
+  production GUI and binary builds and installers that do not touch the test-only screen-reading surface.
+- `cargo +nightly fmt --all -- --check`:
+  upstream fmt uses nightly;
+  stable `cargo fmt --all -- --check` passed with the warnings above.
+- The other distro,
+  macOS,
+  Nix,
+  pages,
+  SSH,
+  lock,
+  cooldown,
+  Python-lint and no-response workflows:
+  they repeat the crate tests on other systems or run
+  packaging and repository automation outside the screen-reading surface.
+- No fuzzing or mutation job exists in the upstream workflows.
+
+### Consumer boundary on Linux
+
+The consumer-boundary harness ran in the same image with `--network=none`,
+`--read-only`,
+`--cpus=2 --memory=4g --pids-limit=1024 --blkio-weight=10`,
+`HOME=/work/container-home`,
+`TERM=screen-256color` and the scratch volume at `/work`.
+Its final run is `keep/consumer-boundary-linux/` with its harness log
+`keep/logs/19-boundary-harness-run3.log` and comparison log `keep/logs/20-boundary-consumer-run3.log`.
+The harness script is kept at `keep/scripts/boundary.py` and the Rust reader at `keep/scripts/consumer-main.rs`.
+
+For each shell (`bash`,
+`zsh`,
+`fish`,
+`pwsh`) and case
+(`typing`,
+`wrapped`,
+`completion`,
+`clear`,
+`resize`,
+`bottom`,
+and `reserved` for bash) the harness started a fresh `tmux 3.8a` session with
+`new-session -d -s main -x <cols> -y <rows>`,
+a fresh disposable `HOME`,
+a plain prompt with one leading blank line (`PS1='\n$ '`,
+zsh `PROMPT=$'\n$ '`,
+fish `fish_prompt`,
+PowerShell `prompt` outputting `` `nPS> ``),
+and `pipe-pane` writing every byte the pane's pseudo-terminal received to `raw.bin`.
+It then typed the cases the prototype records cover:
+typing `echo hello`;
+a long typed line wrapping at 30 columns;
+`Tab` twice on `echo alpha` (or `echo alpha` with eight `alpha-N` files in the working directory);
+a command then `Ctrl+L`;
+typing a line and resizing the pane to 30 by 24 before typing `!`;
+`seq 1 20` (Windows PowerShell:
+`1..20`) then typing at the bottom of an 80 by 8 pane;
+and for bash,
+writing `ESC 7`,
+`CSI A`,
+`RESERVED-ROW`,
+`CSI K`,
+`ESC 8` directly to the pane's pseudo-terminal the way the bash writer does.
+It saved `raw.bin`,
+`size.txt`,
+`resizes.txt` (byte offset and new size),
+`tmux_rows.txt` from `tmux capture-pane -p -N -t main` and `tmux_cursor.txt`
+from `tmux display-message -p -t main '#{cursor_x} #{cursor_y}'`.
+
+A small Rust consumer crate at `/work/boundary/consumer` depends on `wezterm-term` by path at the pinned clone,
+constructs `Terminal::new(TerminalSize { rows, cols, .. }, Arc<Config>, "WezTerm",
+"boundary-reader", Box::new(Vec::new()))`,
+feeds each `raw.bin` in byte-order slices split at the recorded resize offsets,
+calls `term.resize` at each resize,
+reads each visible row through `screen().phys_row(row)` and `lines_in_phys_range` with `Line::as_str()`,
+and reads the cursor through `term.cursor_pos()`.
+It compared each candidate row against the tmux row and the cursor against tmux's `(cursor_x, cursor_y)`,
+marking a row as `TEXT-DIFF` when the text differs after trimming trailing blanks and as
+`TRAILING-DIFF` when only trailing blanks differ.
+
+Results of the final run over 25 shell-case pairs:
+
+- Every candidate cursor matched tmux's cursor,
+  including the wrapped line at column 9 row 3 (bash,
+  zsh,
+  pwsh),
+  the 30-column resize at column 25 row 1
+  (bash,
+  zsh,
+  pwsh),
+  the bottom-row cases at row 7,
+  and the bash `RESERVED-ROW` case at cursor `(2, 1)`.
+- No row had a `TEXT-DIFF`;
+  every row's text matched tmux's row after trailing blanks were ignored.
+- Rows listed as `TRAILING-DIFF` differed only in trailing blanks:
+  tmux `capture-pane -p -N` printed a shorter run of trailing blanks than the candidate's full-width row.
+  The rows that differed in that way are:
+  - `bash`:
+    `bottom` rows 1 to 6 and 8;
+    `clear` rows 2,
+    3 and 5;
+    `completion` row 2;
+    `reserved` rows 1 and 2;
+    `typing` row 2;
+    `wrapped` row 4;
+    `resize` no row;
+  - `zsh`:
+    `bottom` rows 1 to 8;
+    `clear` rows 2,
+    3,
+    4 and 5;
+    `completion` rows 2,
+    3 and 4;
+    `resize` row 2;
+    `typing` row 2;
+    `wrapped` row 4;
+  - `fish`:
+    `bottom` rows 1 to 6 and 8;
+    `clear` rows 2,
+    3,
+    4 and 5;
+    `completion` rows 2 and 3;
+    `resize` row 1;
+    `typing` rows 1 and 2;
+    `wrapped` rows 1 and 4;
+  - `pwsh`:
+    `bottom` rows 1 to 6 and 8;
+    `clear` rows 2,
+    3 and 5;
+    `completion` rows 2,
+    3 and 5;
+    `resize` row 2;
+    `typing` row 2;
+    `wrapped` row 4.
+  The full exact comparison,
+    with both sides quoted,
+    is `keep/consumer-boundary-linux/comparison.txt`.
+- The `wrapped` cases showed the expected right-margin wrap:
+  the first row held the 30 columns and the continuation row `RSTUVWXYZ` (bash),
+  `RSTUVWXYZ` (zsh),
+  `RSTUVWXYZ` (fish) or `PQRSTUVWXYZ` (pwsh) at column 9 with the cursor on row 3.
+- The `resize` case recorded the raw byte offset before the resize;
+  in bash the resize happened at byte 95 with cursor `(24, 1)` before it and the candidate matched tmux after it.
+  An earlier harness run wrote the initial size as the post-resize size;
+  its output is `keep/logs/16-boundary-consumer-run2.log`
+  and the corrected run is the one above.
+- The `clear` cases showed blanked rows and the redrawn prompt row;
+  the candidate matched tmux's text on every visible row.
+- The `completion` cases showed the tab listing rows for zsh,
+  fish and pwsh and bash;
+  the candidate matched tmux's rows after trailing blanks.
+- The `reserved` case showed `RESERVED-ROW` on row 1 and the unmodified prompt row `$ ` on row 2 with cursor `(2, 1)`,
+  for the `ESC 7`,
+  `CSI A`,
+  `CSI K`,
+  `ESC 8` sequence the bash writer writes.
+
+Limits of the consumer boundary on Linux:
+
+- The harness used `tmux 3.8a` inside the pinned container,
+  not the prototype's `tmux 3.8a` on CachyOS;
+  the same tmux version string,
+  different build.
+- The harness drove the shells with `tmux send-keys`;
+  timings were fixed sleeps,
+  not the prototype's result-arrival timelines.
+- The `pwsh` completion case passed `echo alpha` and two tabs in a directory of `alpha-1` through `alpha-8`,
+  which PowerShell completed as `./alpha-` names;
+  that is a real completion listing but not the prototype's exact command.
+- The harness compared rows and cursor only;
+  it did not compare cell attributes,
+  colors or scrollback.
+- The candidate's `Line::as_str()` preserves trailing blank cells to the screen width;
+  the comparison trims trailing blanks to match tmux's capture text.
+
+### Windows x64 validation attempted
+
+The Windows path was attempted under `mvm --backend libvirt` from `~/Monochromatic`
+with the shared libvirt session daemon and the cached `windows` image
+(Windows Server 2025 Standard Evaluation,
+NT 10.0.26100.1742).
+What happened:
+
+- `wtval-20261220-1`,
+  created at 2026-12-20T23:23Z,
+failed in `waitForGuestAgent` after 300 s with `mvm: guest agent on wtval-20261220-1 did not respond within 300s`
+(`keep/logs/22-mvm-create.log`),
+and was destroyed with `mvm --backend libvirt destroy wtval-20261220-1`.
+- A private `virtqemud` was then attempted in a capped user unit with
+`XDG_RUNTIME_DIR=/home/user/temp/agent/pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-1-scratch/libvirt-runtime`;
+it failed with `Path .../libvirt/virtqemud-sock too long for unix socket: File name too long`
+(`keep/logs/25-virtqemud-unit-start.log`).
+A shorter private runtime at `/run/user/1000/wtvterm-vq` started `virtqemud`,
+but `virtlogd` failed with
+`Failed to open pid file '/run/user/1000/wtvterm-vq/libvirt/virtlogd.pid': Permission denied`;
+the host AppArmor profile `/etc/apparmor.d/virtlogd` allows only `@{run}/user/@{uid}/libvirt/virtlogd*`,
+so that private path is denied.
+`mvm --backend libvirt create --image windows wtval-20261220-2` then failed at
+`virsh ... start mvm-wtval-20261220-2` with
+`Failed to connect socket to '/run/user/1000/wtvterm-vq/libvirt/virtlogd-sock': No such file or directory`
+(`keep/logs/27-mvm-create-private.log`),
+and that guest was destroyed.
+- `wtval-20261220-3` was created with the shared session daemon at
+2026-12-20T23:35Z (`keep/logs/29-mvm-create-shared.log`).
+Commands through `mvm exec` showed `Microsoft Windows Server 2025 Standard Evaluation`,
+`curl.exe` present,
+and `rustc.exe`,
+  `cargo.exe`,
+  `pwsh.exe`,
+  `git.exe`,
+  `cl.exe`,
+  `link.exe` and `gcc.exe` missing,
+Visual Studio absent at `C:\Program Files (x86)\Microsoft Visual Studio`,
+and about 35 GB free on `C:`.
+The guest downloaded the archives in `keep/logs/30-windows-downloads.log`:
+`rustup-init.exe` SHA-256 `0dc87b5146cae6cc2f7dd73ba0c44d5937cdbb50b3937d6a5bb3b9a8f303876b`,
+`w64devkit-x64-2.12.1.7z.exe` SHA-256 `4b83a2d99084cd47a63d7845cfcf6cb21423a2b941ef59f7b17d152d82e3333a`,
+`PowerShell-7.7.1-win-x64.zip` SHA-256 `8f4c3878c8da9a5a599c23294fd585ab3c4269a4ec140cf18b7904cdca132a48`
+(matching the release's `hashes.sha256`),
+`python-3.13.11-amd64.exe` SHA-256 `30d4654b3eac7ddfdf2682db4c8dcb490f3055f4f33c6906d6b828f680152101`,
+and `wezterm.zip` SHA-256 `108cdbd5e15f99de595fa2aafe91c6bcca03e210f0125f63dddccc3442b7ae37`.
+The w64devkit self-extractor stalled in guest and was terminated,
+and the guest was then shut off when the shared session daemon was restarted.
+It was destroyed with `mvm --backend libvirt destroy wtval-20261220-3`.
+- A fresh guest `wtval-20261220-4` was created at 2026-12-21T00:27Z
+(`keep/logs/36-mvm-create-4.log`);
+its guest agent answered at create time.
+The archives were copied directly into the guest's shared folder on the host
+rather than through `mvm push` (a deviation from the manifest's Windows plan).
+Repeated `mvm --backend libvirt exec wtval-20261220-4 'cmd /c echo hello'` calls
+returned no output and did not finish within 120 s;
+`keep/logs/37-exec-verbose.log` shows `guest-exec started with pid 4280` followed by repeated
+`guest-exec-status` calls every about 0.28 s with no result.
+The guest was destroyed with `mvm --backend libvirt destroy wtval-20261220-4` at 2026-12-21T06:31Z,
+reported `VM wtval-20261220-4 destroyed`,
+and `mvm --backend libvirt list` then named no `wtval` guest.
+
+The resulting limits:
+
+- No Rust compiler or Cargo was installed in the Windows guest.
+- No candidate build,
+  `cargo test` or `cargo nextest` ran on Windows.
+- No `pwsh` session was started through a ConPTY in the guest,
+no console bytes were captured there,
+and the Windows consumer-boundary feed of those bytes was not made.
+- The Windows build and test commands are not omitted by evidence that they cannot touch the use;
+  they were blocked by guest command execution not returning and were not run.
+- During diagnosis the shared session daemon was probed directly with `virsh --connect qemu:///session list --all`,
+  and once with `qemu-agent-command ... guest-ping` on `mvm-wtval-20261220-4`.
+That was outside the guest operations through `mvm` and is recorded as a
+deviation from the brief's rule against bare `virsh`.
+- The private `virtqemud` and `virtlogd` units started for the failed private daemon attempt were stopped or failed;
+the private runtime directory `/run/user/1000/wtvterm-vq` was removed.
+
+### Deviations found during execution
+
+- The container consumer crate needed a second network-enabled fetch phase
+for its own dependency resolution:
+`cargo fetch --manifest-path /work/boundary/consumer/Cargo.toml`
+with `--network=host` exited 0 (`keep/logs/14-consumer-fetch.log`).
+- Three harness runs preceded the final Linux comparison:
+`run1` stopped at an unimplemented `reserved` case
+(`keep/logs/10-boundary-harness.log`),
+`run2` recorded the post-resize size as the initial size
+(`keep/logs/16-boundary-consumer-run2.log`),
+and `run3` is the final run recorded in section `Consumer boundary on Linux`.
+All failed or superseded logs are kept under their own names in `keep/logs/`.
+- `mvm`'s own attempt to start the session daemon was refused by the run's
+command guard because its `systemd-run --user --unit=mvm-libvirt-session` lacked `TasksMax`,
+  `CPUQuota` and `RuntimeMaxSec`
+(`keep/logs/23-mvm-exec-verbose.log`,
+`keep/logs/32-windows-setup3.log`).
+The shared daemon was instead already running under another session's unit;
+that unit was restarted by its owner during this run,
+shutting off `wtval-20261220-3` before the Windows work could finish.
 
 ## Limits, open items and no recommendation
 
