@@ -8,7 +8,8 @@ and `gh repo view` confirmed `Aquaticats/Monochromatic` on 2026-12-16.
 
 Status:
 confirmed implementation plan from grill-me review.
-Not built.
+The controller and its native monitor are under test on the implementation branch.
+The user-facing launcher is not active.
 Authored 2026-08-29.
 
 Tracking issue:
@@ -47,6 +48,42 @@ continues to size its own runs separately.
 The package will use Pants targets and the current package naming convention.
 The historical commands in this plan describe the tooling at the time of the decision.
 No acceptance of the additional link is recorded here.
+
+## Command startup on 2026-12-21T18:14:05-05:00
+
+Codex tested the existing systemd, Node and Rust toolchain in a separate worktree.
+This applies the approved design and adds no external service or library.
+The [Codex limit helper](../../package/codex-plugin/bash-limit/README.md) manages one shared ceiling.
+The [nested session](../../package/nested-wayland-session/cli/src/systemd.rs) can start a transient scope.
+Neither implements an acknowledgement before starting user work in a dedicated Pi slice.
+The project keeps the installed user manager and `prlimit` and uses a Rust standard library monitor.
+There is no new third-party tool selection or adoption in this implementation.
+
+The initial control pairs took 2.018 and 0.840 ms for direct execution and 13.381 and 7.209 ms in a scope.
+Over 12 interleaved probes,
+a separate Node monitor took 27.945 to 114.607 ms with only a membership read and child launch.
+The direct controls beside the fastest sample took 1.134 and 0.839 ms.
+Even that sample exceeded the added time limit before the full handshake.
+
+On the implementation branch with the controller formatted as in `03fbeb330d0`,
+the controller and native monitor verified the host, command and process profiles.
+The arguments included a literal environment name, quotes, a newline and a command separator.
+Each surface returned the exact argument, working directory, its own descriptor limit and the test exit code 27.
+The controller removed its sockets and the session slice.
+A temporary home works with the login's actual runtime directory.
+Replacing that directory without its user manager socket made `systemctl` report
+"Failed to connect to user scope bus via local transport".
+
+For the controller probe Codex ran `/usr/bin/true` directly three times,
+taking 1.285, 1.013 and 0.946 ms.
+Each of 50 scope launches sat between direct controls.
+The direct median was 0.798 ms and the controlled median was 8.295 ms.
+The controlled time divided by the adjacent control mean ranged from 6.275 to 21.535.
+The added time was 7.538 ms at the median,
+18.483 ms at the 95th percentile and 23.189 ms at the maximum.
+This measures the launch controller and native helper.
+The final Pi tool and terminal still need verification.
+No owner acceptance of this implementation is recorded.
 
 ## Goal
 
