@@ -73,7 +73,7 @@ No other status of a one-shot run means that:
   the guest command's own,
   and `128` plus a signal number when a signal ended that command inside the guest.
 
-`mvm-scan-a-branch` gives `1` and `2` meanings of its own,
+`mvm scan-a-branch` gives `1` and `2` meanings of its own,
 but it is a different command,
 and no command of `mvm` itself gives `3` a meaning.
 

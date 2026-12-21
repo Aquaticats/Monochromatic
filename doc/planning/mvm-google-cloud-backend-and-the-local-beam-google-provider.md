@@ -1046,7 +1046,7 @@ never a live label or project id.
 After the round destroys its machines,
 the round reads the provider's own live listing for its prefix,
 runs
-`pants --no-pantsd run //:node -- package/mvm/cli/src/scan-a-branch.ts --base origin/main --live-listing <listing>`,
+`pants --no-pantsd run //package/mvm/cli:run -- scan-a-branch --base origin/main --live-listing <listing>`,
 and mends anything it names.
 A listing the round cannot obtain is not invented;
 the report says the live-label class is unverified and names the merge-time scan as the deciding step.

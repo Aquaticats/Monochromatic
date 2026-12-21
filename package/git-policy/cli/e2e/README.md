@@ -3624,7 +3624,7 @@ with the command's own words after the lines:
   One sentence of that answer is left out here:
   it named the clone's dataset GUID,
   and a scan of a public branch refuses a digit run of that shape
-  (`pants --no-pantsd run //package/mvm/cli:scan.branch`,
+  (`pants --no-pantsd run //package/mvm/cli:run -- scan-a-branch`,
   class `machine-identifier`).
   What it said is that the removal wrote a fresh `mount` request under a new nonce
   and that the handler answered it,

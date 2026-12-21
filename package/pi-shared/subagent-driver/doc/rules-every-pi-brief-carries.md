@@ -154,7 +154,7 @@ owner quotes and incidents behind these rules:
   and a push follows every commit.
   The scan a round runs as its own step is the one before its branch is merged,
   and the merging session scans again.
-  Run `pants --no-pantsd run //:node -- package/mvm/cli/src/scan-a-branch.ts --base origin/main --live-listing <a file that names no machine>`
+  Run `pants --no-pantsd run //package/mvm/cli:run -- scan-a-branch --base origin/main --live-listing <a file that names no machine>`
   and mend what it names by file and line;
   it prints a place and a class and never the matched value,
   so its log may be committed.

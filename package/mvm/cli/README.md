@@ -2436,12 +2436,14 @@ naming the folder.
 ## Scanning a branch before it is pushed
 
 A branch is public the moment it is pushed,
-so what it adds is read before the push,
-by a command this package carries beside `mvm`:
+so run `mvm scan-a-branch` before the push.
+It checks added lines, new file names and commit messages for machine details.
+The checkout and private registry both provide the scan under `mvm`.
+Append the same options to the checkout command.
 
 ```sh
 # package/mvm/cli/README.md
-pants --no-pantsd run //package/mvm/cli:scan.branch -- --base origin/main --backend ovh
+pants --no-pantsd run //package/mvm/cli:run -- scan-a-branch --base origin/main --backend ovh
 ```
 
 That is the command of the session that merges the branch,
