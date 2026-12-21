@@ -17,6 +17,11 @@ and resuming the saved track before the whole folder is walked.
 Do them."
 The message came with a review of `main` against the cache plan,
 written by a session that built and ran neither app.
+Its resume finding read,
+"Resume:
+the desktop still walks the whole opened folder before it opens the saved track."
+The [current implementation](../planning/music-player-peak-cache-repo-plan.md#current-state-on-main-checked-2026-12-20)
+distinguishes the desktop fix from the separate Android launch path in the design.
 That review lists more that `main` lacks:
 holding the cache in memory at idle,
 trying a folder's locks as it is listed,

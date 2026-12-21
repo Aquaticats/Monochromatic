@@ -149,7 +149,7 @@ as the [owner answers](../decision/owner-answers-of-2026-12-20-the-peak-caches-m
   `package/music-player/desktop-app/src/restore_page_plan.rs::plan_page` lists the selected page first,
   `Controller::apply_restore_secret` and `load_restored_early` open the saved track paused at its position,
   and `on_restore_page` puts its page into the final queue order while the rest walks.
-  Android is not built:
+  Android launch still waits for the scan:
   `PlaybackService.ensureLibraryLoaded` in
   `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/PlaybackService.kt`
   still scans the whole library before `PlayerController.finishBuilt` or `finishLoad`,
