@@ -2330,8 +2330,7 @@ Every clone was made under the run scratch folder with
 - Candidate:
   `procstream` `0.9.0`,
   `mmastrac/crok` at commit `959c675ce3ea`,
-  licence read from its manifest as open source;
-  pinned manifest is in the clone.
+  licence `MIT/Apache-2.0`.
 - Discovery source:
   crates.io queries `job object` and `process tree kill windows`.
 - Screening result:
@@ -2339,7 +2338,7 @@ Every clone was made under the run scratch folder with
   `crates/procstream/src/job.rs:253,294-295` sets `limit_kill_on_job_close` and calls `TerminateJobObject`;
   H1/H2 pending targeted evidence,
   H3 pending targeted evidence,
-  H4 pass pending licence-file check,
+  H4 pass,
   H5 pending targeted evidence.
 
 ### cosca
