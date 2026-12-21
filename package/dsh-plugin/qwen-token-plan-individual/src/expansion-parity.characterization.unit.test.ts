@@ -176,6 +176,10 @@ function fakeHostOf({
     },
   };
   return {
+    // Cordis publishes the adapter's piAiProviders service even without provider rows.
+    reflect: {
+      provide: function provide(): void {},
+    },
     inject: function inject(
       _names: readonly string[],
       run: (child: unknown) => void

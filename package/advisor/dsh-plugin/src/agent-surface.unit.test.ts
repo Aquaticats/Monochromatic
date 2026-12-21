@@ -10,14 +10,12 @@ import {
 
 import type { Agent, } from '@deepseek-ai/dsh-agent';
 
-import {
-  Session,
-  SessionId,
-} from '@deepseek-ai/dsh-session';
+import { SessionId, } from '@deepseek-ai/dsh-session';
 
 import type { WorkingDirectoryService, } from '@deepseek-ai/dsh-working-directory';
 
 import { toDshAdvisorAgentSurface, } from '../dist/final/node/index.mjs';
+import { advisorTestSession, } from './session-test-fixture.ts';
 
 /**
  Options shape of the agent projection.
@@ -30,10 +28,11 @@ await describe({
     it({
       name: 'projects session, cwd, and route identity onto the surface',
       fn: async () => {
-        const session = Session
-          .create(
-          SessionId('session-agent-surface-append-test'),
-          );
+        await using cleanup = new AsyncDisposableStack();
+        const session = await advisorTestSession({
+          cleanup,
+          name: 'session-agent-surface-append-test',
+        },);
         const surface = toDshAdvisorAgentSurface({
           agent: {
             id: SessionId('session-agent-surface-a',),
