@@ -510,6 +510,20 @@ hold(
   'the template`s prepare calls the step',
   templatePrepare.includes('loadTheTemplateModuleStep(',),
 );
+const worktreeLoader = recipe.split('function worktreeAddModuleStep(',)[1]?.split('\n}',)[0] ?? '';
+hold(
+  'worktree adds use the same module source as prepare for both templates and guest builds',
+  worktreeLoader.includes('options.image !== undefined',)
+    && worktreeLoader.includes('loadTheTemplateModuleStep(',)
+    && worktreeLoader.includes('loadTheBuiltModuleStep(',),
+);
+for (const step of ['step10Pool', 'step10Arms',]) {
+  const body = recipe.split(`function ${step}(`,)[1]?.split('\n}',)[0] ?? '';
+  hold(
+    `${step} checks the worktree guest module before using the pool`,
+    body.includes('worktreeAddModuleStep(options',),
+  );
+}
 hold(
   'no line of the template`s prepare loads a module itself',
   !templatePrepare.includes('modprobe'),
