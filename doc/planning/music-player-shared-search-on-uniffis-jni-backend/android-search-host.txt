@@ -1,0 +1,56 @@
+before-1 library_tracks=100000
+before-1 load_total_ms=197.274 append_count=782 append_median_ms=0.137 append_p95_ms=0.535 append_max_ms=13.335 append_min_ms=0.030 control_before_ms=27.939 control_after_ms=25.685
+before-1 query=k repeat=0 roundtrip_ms=22.940 elapsed_ms=19.477 control_ms=26.185 rows=500 known=100000
+before-1 query=k repeat=1 roundtrip_ms=4.351 elapsed_ms=4.250 control_ms=26.976 rows=500 known=100000
+before-1 query=k repeat=2 roundtrip_ms=2.317 elapsed_ms=2.203 control_ms=26.344 rows=500 known=100000
+before-1 query=k repeat=3 roundtrip_ms=1.915 elapsed_ms=1.838 control_ms=8.675 rows=500 known=100000
+before-1 query=k repeat=4 roundtrip_ms=1.928 elapsed_ms=1.849 control_ms=8.821 rows=500 known=100000
+before-1 query_summary=k roundtrip_median_ms=2.317 roundtrip_min_ms=1.915 roundtrip_max_ms=22.940 elapsed_median_ms=2.203 control_median_ms=26.185 control_min_ms=8.675 control_max_ms=26.976
+before-1 query=ka repeat=0 roundtrip_ms=6.092 elapsed_ms=6.007 control_ms=9.168 rows=500 known=100000
+before-1 query=ka repeat=1 roundtrip_ms=5.338 elapsed_ms=5.264 control_ms=8.791 rows=500 known=100000
+before-1 query=ka repeat=2 roundtrip_ms=3.274 elapsed_ms=3.197 control_ms=8.675 rows=500 known=100000
+before-1 query=ka repeat=3 roundtrip_ms=5.356 elapsed_ms=5.271 control_ms=9.376 rows=500 known=100000
+before-1 query=ka repeat=4 roundtrip_ms=2.272 elapsed_ms=2.192 control_ms=8.825 rows=500 known=100000
+before-1 query_summary=ka roundtrip_median_ms=5.338 roundtrip_min_ms=2.272 roundtrip_max_ms=6.092 elapsed_median_ms=5.264 control_median_ms=8.825 control_min_ms=8.675 control_max_ms=9.376
+before-2 library_tracks=100000
+before-2 load_total_ms=224.843 append_count=782 append_median_ms=0.155 append_p95_ms=0.701 append_max_ms=8.381 append_min_ms=0.067 control_before_ms=52.037 control_after_ms=27.714
+before-2 query=k repeat=0 roundtrip_ms=30.146 elapsed_ms=25.314 control_ms=27.490 rows=500 known=100000
+before-2 query=k repeat=1 roundtrip_ms=3.943 elapsed_ms=3.843 control_ms=28.748 rows=500 known=100000
+before-2 query=k repeat=2 roundtrip_ms=2.958 elapsed_ms=2.857 control_ms=27.121 rows=500 known=100000
+before-2 query=k repeat=3 roundtrip_ms=2.722 elapsed_ms=2.628 control_ms=9.338 rows=500 known=100000
+before-2 query=k repeat=4 roundtrip_ms=2.045 elapsed_ms=1.943 control_ms=9.031 rows=500 known=100000
+before-2 query_summary=k roundtrip_median_ms=2.958 roundtrip_min_ms=2.045 roundtrip_max_ms=30.146 elapsed_median_ms=2.857 control_median_ms=27.121 control_min_ms=9.031 control_max_ms=28.748
+before-2 query=ka repeat=0 roundtrip_ms=6.850 elapsed_ms=6.734 control_ms=9.057 rows=500 known=100000
+before-2 query=ka repeat=1 roundtrip_ms=7.101 elapsed_ms=6.992 control_ms=9.942 rows=500 known=100000
+before-2 query=ka repeat=2 roundtrip_ms=3.185 elapsed_ms=3.082 control_ms=9.464 rows=500 known=100000
+before-2 query=ka repeat=3 roundtrip_ms=3.395 elapsed_ms=3.291 control_ms=9.762 rows=500 known=100000
+before-2 query=ka repeat=4 roundtrip_ms=3.008 elapsed_ms=2.899 control_ms=9.270 rows=500 known=100000
+before-2 query_summary=ka roundtrip_median_ms=3.395 roundtrip_min_ms=3.008 roundtrip_max_ms=7.101 elapsed_median_ms=3.291 control_median_ms=9.464 control_min_ms=9.057 control_max_ms=9.942
+after-1 library_tracks=100000
+after-1 load_total_ms=3180.148 append_count=782 append_median_ms=1.752 append_p95_ms=19.949 append_max_ms=30.947 append_min_ms=0.409 control_before_ms=35.571 control_after_ms=25.762
+after-1 query=k repeat=0 roundtrip_ms=16.776 elapsed_ms=13.151 control_ms=25.708 rows=500 known=100000
+after-1 query=k repeat=1 roundtrip_ms=6.919 elapsed_ms=6.825 control_ms=30.227 rows=500 known=100000
+after-1 query=k repeat=2 roundtrip_ms=6.276 elapsed_ms=6.182 control_ms=25.723 rows=500 known=100000
+after-1 query=k repeat=3 roundtrip_ms=6.249 elapsed_ms=6.150 control_ms=8.914 rows=500 known=100000
+after-1 query=k repeat=4 roundtrip_ms=5.959 elapsed_ms=5.869 control_ms=8.714 rows=500 known=100000
+after-1 query_summary=k roundtrip_median_ms=6.276 roundtrip_min_ms=5.959 roundtrip_max_ms=16.776 elapsed_median_ms=6.182 control_median_ms=25.708 control_min_ms=8.714 control_max_ms=30.227
+after-1 query=ka repeat=0 roundtrip_ms=15.544 elapsed_ms=15.436 control_ms=9.255 rows=500 known=100000
+after-1 query=ka repeat=1 roundtrip_ms=11.601 elapsed_ms=11.498 control_ms=8.934 rows=500 known=100000
+after-1 query=ka repeat=2 roundtrip_ms=10.969 elapsed_ms=10.859 control_ms=8.845 rows=500 known=100000
+after-1 query=ka repeat=3 roundtrip_ms=10.902 elapsed_ms=10.796 control_ms=8.871 rows=500 known=100000
+after-1 query=ka repeat=4 roundtrip_ms=10.755 elapsed_ms=10.657 control_ms=8.800 rows=500 known=100000
+after-1 query_summary=ka roundtrip_median_ms=10.969 roundtrip_min_ms=10.755 roundtrip_max_ms=15.544 elapsed_median_ms=10.859 control_median_ms=8.871 control_min_ms=8.800 control_max_ms=9.255
+after-2 library_tracks=100000
+after-2 load_total_ms=2883.205 append_count=782 append_median_ms=1.511 append_p95_ms=19.129 append_max_ms=31.559 append_min_ms=0.448 control_before_ms=34.936 control_after_ms=25.660
+after-2 query=k repeat=0 roundtrip_ms=18.464 elapsed_ms=14.246 control_ms=25.635 rows=500 known=100000
+after-2 query=k repeat=1 roundtrip_ms=8.064 elapsed_ms=7.958 control_ms=26.113 rows=500 known=100000
+after-2 query=k repeat=2 roundtrip_ms=7.376 elapsed_ms=7.266 control_ms=27.333 rows=500 known=100000
+after-2 query=k repeat=3 roundtrip_ms=8.824 elapsed_ms=8.711 control_ms=9.721 rows=500 known=100000
+after-2 query=k repeat=4 roundtrip_ms=7.405 elapsed_ms=7.261 control_ms=9.061 rows=500 known=100000
+after-2 query_summary=k roundtrip_median_ms=8.064 roundtrip_min_ms=7.376 roundtrip_max_ms=18.464 elapsed_median_ms=7.958 control_median_ms=25.635 control_min_ms=9.061 control_max_ms=27.333
+after-2 query=ka repeat=0 roundtrip_ms=11.777 elapsed_ms=11.655 control_ms=8.808 rows=500 known=100000
+after-2 query=ka repeat=1 roundtrip_ms=12.192 elapsed_ms=12.083 control_ms=8.889 rows=500 known=100000
+after-2 query=ka repeat=2 roundtrip_ms=10.679 elapsed_ms=10.581 control_ms=8.862 rows=500 known=100000
+after-2 query=ka repeat=3 roundtrip_ms=10.486 elapsed_ms=10.376 control_ms=9.244 rows=500 known=100000
+after-2 query=ka repeat=4 roundtrip_ms=12.371 elapsed_ms=12.266 control_ms=8.945 rows=500 known=100000
+after-2 query_summary=ka roundtrip_median_ms=11.777 roundtrip_min_ms=10.486 roundtrip_max_ms=12.371 elapsed_median_ms=11.655 control_median_ms=8.889 control_min_ms=8.808 control_max_ms=9.244
