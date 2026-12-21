@@ -1197,8 +1197,7 @@ While a scan runs an empty answer reads "Still looking through your library" and
 `SearchServiceTest` checks typing during a scan,
 refreshing an open query and refusing updates from a replaced library.
 `SearchServiceHostMeasurementTest` measures load and query times on a synthetic library when enabled.
-The [Pixel 6 measurements][pixel-search]
-cover the minified build and the phone's media library.
+The [Pixel 6 measurements][pixel-search] cover the minified build and the phone's media library.
 
 [pixel-search]: ../../../doc/planning/music-player-shared-search-on-uniffis-jni-backend.md#8-verify-on-the-device
 

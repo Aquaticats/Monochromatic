@@ -999,7 +999,8 @@ No owner assessment of the installed 0.1.20 change is recorded.
 
 ### Music Player 0.1.21 release request (2026-12-20T20:37:15-05:00)
 
-The owner asked "Release and upgrade everything." and "Upgrade the music player on my desktop too."
+The owner asked "Release and upgrade everything."
+and "Upgrade the music player on my desktop too."
 They approved reopening the running desktop player once,
 with playback paused.
 Codex prepared `5e197ae64c2` and merged it in `641394e52a6`.
