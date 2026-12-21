@@ -160,6 +160,7 @@ async function bootIsoFor({
       ),
       refresh: false,
       tag: bootIsoFor.name,
+      integrity: 'reactos-nightly',
       url: build.archiveUrl,
     },),
     folder,

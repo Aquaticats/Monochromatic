@@ -13,6 +13,7 @@
  @module
  */
 
+import { createHash, } from 'node:crypto';
 import {
   chmod,
   mkdir,
@@ -109,6 +110,8 @@ const PARTIAL_TEMPLATE = 'half of a template';
 const SPEC = {
   defaultUser: 'ubuntu',
   fileName: IMAGE_FILE_NAME,
+  // seedCache writes an empty stand-in image.
+  integrity: { algorithm: 'sha256', hex: createHash('sha256',).digest('hex',), },
   initSystem: 'systemd',
   osFamily: 'linux',
   shell: '/bin/bash',

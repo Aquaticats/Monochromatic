@@ -494,6 +494,7 @@ export * from './template-definition.ts';
  @internal
  */
 export {
+  downloadIfMissing,
   ensureImage,
   ensureWinFsp,
   refreshImage,
