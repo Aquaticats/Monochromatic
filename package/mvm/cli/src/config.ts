@@ -47,7 +47,7 @@ export const CACHE_DIR: string = join(
 
 /**
  Directory for the images mvm downloads and the templates it bakes: cloud
- images, installer ISOs, the WinFsp installer, mise for Windows guests, and one
+ images, installer ISOs, the WinFsp installer, and one
  `template-*.qcow2` per baked image.
 
  Everything here can be made again by mvm, so it sits where a cache wipe

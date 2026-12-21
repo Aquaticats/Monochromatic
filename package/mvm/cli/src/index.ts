@@ -494,7 +494,6 @@ export * from './template-definition.ts';
  */
 export {
   ensureImage,
-  ensureMiseWindows,
   ensureWinFsp,
   refreshImage,
   refreshVirtioWin,

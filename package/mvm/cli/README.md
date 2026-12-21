@@ -2444,7 +2444,7 @@ holding `.git`.
 It has to,
 because this repository's `git` is its own wrapper,
 whose `require-root` policy refuses every Git command whose working folder is not the top of the repository,
-and `mise` runs a package task in the package's own folder
+and the Pants target runs in the package's own folder
 (`package/git-policy/cli/README.md`,
 "Rules before forwarding";
 `doc/troubleshooting/cli-git-require-root-refuses-a-tools-git-question.md`).

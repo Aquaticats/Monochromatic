@@ -301,7 +301,6 @@ await describe({
             for (const name of [
               'virtio-win.iso',
               'winfsp.msi',
-              'mise.exe',
             ]) {
               expect(IMAGE_FILE_NAMES_MVM_MADE.has(name,),).toBe(true,);
             }
