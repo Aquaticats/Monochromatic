@@ -19,15 +19,7 @@ package dev.monochromatic.musicplayer.core
 // ```ts
 // import { folderOrderKeys } from "./search";
 // ```
-import dev.monochromatic.musicplayer.search.folderOrderKeys` bring in the locale-aware comparator.
-// Why:      `Collator` exists on both the JVM and Android, so the sort matches the JS localeCompare.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Intl.Collator is the closest TS equivalent.
-// ```
-import java.text.Collator
-import java.util.Locale
+import dev.monochromatic.musicplayer.search.folderOrderKeys
 
 // What:     `enum class RailScript(val id: String, val label: String)` lists the six writing systems
 //           that can own a section, in the order the rail shows them.
