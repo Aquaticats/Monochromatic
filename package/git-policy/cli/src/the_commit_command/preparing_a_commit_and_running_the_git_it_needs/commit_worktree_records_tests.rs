@@ -665,7 +665,8 @@ fn a_sha256_repository_records_its_corrections_with_its_own_object_names() {
 }
 
 /// A carried record whose path this retry does not correct still reaches the install,
-/// even when the worktree copy holds a concurrent edit, so the install can keep and report it.
+/// even when the worktree copy holds a concurrent edit,
+/// so the install can keep and report it.
 #[test]
 fn a_carried_record_still_reaches_the_install_after_a_concurrent_edit() {
     let root: PathBuf = fixture("worktree-records-carried-edit");

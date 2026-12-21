@@ -764,7 +764,8 @@ fn changed_package_repository(fixture: &Fixture) -> PathBuf {
     return repo;
 }
 
-/// Write a file below a repository, creating its directory.
+/// Write a file below a repository,
+/// creating its directory.
 fn write_nested(
     repo: &Path,
     path: &str,
@@ -951,7 +952,8 @@ fn an_automatic_bump_on_a_moved_branch_reaches_the_worktree() {
 
 /// What:
 ///  A concurrent edit to the manifest while an automatic bump is rebuilt on a moved branch
-///  is kept and reported, and the commit still lands its own version.
+///  is kept and reported,
+///  and the commit still lands its own version.
 /// Why:
 ///  The retry must not overwrite work somebody changed while the commit waited,
 ///  and it must tell the person the copy differs from HEAD (issue 7155).
