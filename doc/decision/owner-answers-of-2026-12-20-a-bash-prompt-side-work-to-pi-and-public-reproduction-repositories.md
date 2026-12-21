@@ -637,3 +637,66 @@ The session reads the text's "The worker creates the job" as also ruling out the
 and the .NET libraries that route would load;
 the owner may say otherwise.
 The vet applying it is `doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md`.
+
+## How the owner tries async-prompt, and the two libraries it builds on
+
+Asked on 2026-12-21 how async-prompt should reach the owner's machine,
+with "Release an alpha (Recommended)",
+"Build and copy here" and "Wait" offered,
+the owner chose "Release an alpha (Recommended)".
+The option's text:
+"Publishes a GitHub release of async-prompt in this public repo and installs it the way before-enter is installed:
+a launcher under ~/.local/share/monochromatic-dev/toolchain-global,
+linked from ~/.local/bin.
+Pros:
+you try exactly what ships,
+and later versions arrive through the normal release.
+Cons:
+the release is public while the screen tests and Windows are still missing."
+The question added that the owner adds the `init` line to their own shell start file either way.
+
+Asked which library makes the Windows job object the worker holds,
+with "windows (Recommended)",
+"windows-sys" and "win-custody" offered,
+the owner chose "windows (Recommended)".
+The option's text:
+"Microsoft's typed Win32 bindings.
+Pros:
+already in the repo's Rust catalog;
+returns typed errors;
+actively maintained,
+with Windows CI;
+passed every validation test.
+Cons:
+about 1.9 million generated lines and six direct dependencies (only Windows builds would compile them);
+we still write the create,
+assign and close calls ourselves.
+It scores first once catalog fit is weighted 3 or more."
+The question ranked `windows`,
+then `windows-sys`,
+then `win-custody`,
+and said the vet had a source for only two of its seven weights.
+The vet is `doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md`.
+
+Asked which library reads the shell's screen in the tests,
+with "alacritty_terminal (Recommended)",
+"vt100" and "wezterm-term" offered,
+the owner chose "alacritty_terminal (Recommended)".
+The option's text:
+"The terminal core of the Alacritty terminal.
+Pros:
+handles every cursor-save form,
+reflows text on resize,
+and answers shell queries;
+matched tmux in all 72 non-resize Linux cases and on Windows;
+maintainers respond.
+Cons:
+a much larger dependency surface (it also compiles its tty and platform code);
+some fixes are on master but not yet released;
+its five resize cases differ from tmux,
+through documented reflow plus a gap in our harness."
+The question gave the scores at equal weights,
+`alacritty_terminal` 78.1,
+`vt100` 75.0 and `wezterm-term` 62.5,
+and said that weighting dependency surface at 2 or more puts `vt100` first.
+The vet is `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md`.
