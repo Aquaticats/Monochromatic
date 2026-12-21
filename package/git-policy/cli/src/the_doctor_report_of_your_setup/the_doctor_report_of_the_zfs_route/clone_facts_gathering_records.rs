@@ -53,6 +53,7 @@ pub(crate) fn registration_facts(
     record: Option<&BindingRecord>,
 ) -> RegistrationFacts {
     let slot_git: PathBuf = request.slot_path.join(".git");
+    let slot_git_state: PathState = reads.path_state(slot_git.as_path());
     let Some(registration) = record.and_then(BindingRecord::registration_path) else {
         return RegistrationFacts {
             slot: String::from(request.slot.as_str()),
@@ -60,6 +61,7 @@ pub(crate) fn registration_facts(
             at_the_path: PathState::Absent,
             gitdir: None,
             slot_git,
+            slot_git_state,
         };
     };
     let mut at_the_path: PathState = reads.path_state(registration.as_path());
@@ -86,6 +88,7 @@ pub(crate) fn registration_facts(
         at_the_path,
         gitdir,
         slot_git,
+        slot_git_state,
     };
 }
 

@@ -1,8 +1,8 @@
-name: task-cli setup
+name: Set up Node, pnpm and Pants
 description: >
   CI bootstrap: installs the exact Node and pnpm versions the
   repository's `chromapm.lock.json` records, and puts the locked Pants binary
-  and the workspace `node_modules/.bin` on PATH for Linux runners. Plain shell
+  and the workspace `node_modules/.bin` on PATH for Linux and macOS runners. Plain shell
   only, so running it never adds an external action to the repository's allow-list.
 
 inputs:
@@ -53,7 +53,7 @@ runs:
       run: |
         set -euo pipefail
         if ! command -v jq >/dev/null; then
-          echo '::error::task-cli-setup: jq is required to read chromapm.lock.json' >&2
+          echo '::error::pants-setup: jq is required to read chromapm.lock.json' >&2
           exit 1
         fi
         node_version='${{ inputs.node-version }}'
@@ -65,14 +65,14 @@ runs:
           pnpm_version=$(jq --raw-output '.tools.pnpm.version' chromapm.lock.json)
         fi
         case "$node_version" in
-          '' | null) echo '::error::task-cli-setup: no Node version to install' >&2; exit 1 ;;
+          '' | null) echo '::error::pants-setup: no Node version to install' >&2; exit 1 ;;
         esac
         case "$pnpm_version" in
-          '' | null) echo '::error::task-cli-setup: no pnpm version to install' >&2; exit 1 ;;
+          '' | null) echo '::error::pants-setup: no pnpm version to install' >&2; exit 1 ;;
         esac
         echo "node-version=$node_version" >> "$GITHUB_OUTPUT"
         echo "pnpm-version=$pnpm_version" >> "$GITHUB_OUTPUT"
-        echo "task-cli-setup: node $node_version, pnpm $pnpm_version"
+        echo "pants-setup: node $node_version, pnpm $pnpm_version"
 
     - name: Install Node (Linux and macOS)
       if: runner.os != 'Windows'
@@ -84,7 +84,7 @@ runs:
           Linux-X64) platform=linux-x64 ;;
           Linux-ARM64) platform=linux-arm64 ;;
           macOS-ARM64) platform=darwin-arm64 ;;
-          *) echo "task-cli-setup: unsupported runner ${{ runner.os }}-${{ runner.arch }}" >&2; exit 1 ;;
+          *) echo "pants-setup: unsupported runner ${{ runner.os }}-${{ runner.arch }}" >&2; exit 1 ;;
         esac
         install_dir="$RUNNER_TEMP/node-$version"
         mkdir -p "$install_dir"
@@ -126,15 +126,16 @@ runs:
 
     - name: Resolve the pinned Pants archive
       id: pants
-      if: runner.os == 'Linux'
+      if: runner.os == 'Linux' || runner.os == 'macOS'
       shell: bash
       run: |
         set -euo pipefail
-        case "${{ runner.arch }}" in
-          X64) platform=linux-x64 ;;
-          ARM64) platform=linux-arm64 ;;
+        case "${{ runner.os }}-${{ runner.arch }}" in
+          Linux-X64) platform=linux-x64 ;;
+          Linux-ARM64) platform=linux-arm64 ;;
+          macOS-ARM64) platform=macos-arm64 ;;
           *)
-            echo "task-cli-setup: unsupported runner ${{ runner.os }}-${{ runner.arch }}" >&2
+            echo "pants-setup: unsupported runner ${{ runner.os }}-${{ runner.arch }}" >&2
             exit 1
             ;;
         esac
@@ -143,16 +144,16 @@ runs:
         for value in "$version" "$url" "$sha256"
         do
           case "$value" in
-            '' | null) echo '::error::task-cli-setup: chromapm.lock.json has no Pants version, url or sha256 for this runner' >&2; exit 1 ;;
+            '' | null) echo '::error::pants-setup: chromapm.lock.json has no Pants version, url or sha256 for this runner' >&2; exit 1 ;;
           esac
         done
         echo "version=$version" >> "$GITHUB_OUTPUT"
         echo "url=$url" >> "$GITHUB_OUTPUT"
         echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
-        echo "task-cli-setup: pants $version"
+        echo "pants-setup: pants $version"
 
     - name: Install Pants
-      if: runner.os == 'Linux'
+      if: runner.os == 'Linux' || runner.os == 'macOS'
       shell: bash
       env:
         PANTS_VERSION: ${{ steps.pants.outputs.version }}
@@ -163,7 +164,11 @@ runs:
         install_dir="$RUNNER_TEMP/pants-$PANTS_VERSION"
         mkdir -p "$install_dir"
         curl --fail --silent --show-error --location --output "$install_dir/pants" "$PANTS_URL"
-        printf '%s  %s\n' "$PANTS_SHA256" "$install_dir/pants" | sha256sum --check --strict
+        if [[ "${{ runner.os }}" == macOS ]]; then
+          printf '%s  %s\n' "$PANTS_SHA256" "$install_dir/pants" | shasum --algorithm 256 --check --strict
+        else
+          printf '%s  %s\n' "$PANTS_SHA256" "$install_dir/pants" | sha256sum --check --strict
+        fi
         chmod +x "$install_dir/pants"
         echo "$install_dir" >> "$GITHUB_PATH"
         echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
@@ -189,16 +194,16 @@ runs:
         const choice = process.env.NATIVE_BINARIES ?? '';
         const runner = process.env.RUNNER_PLATFORM ?? '';
         if ((choice !== 'all') && (choice !== 'runner')) {
-          console.error(`::error::task-cli-setup: native-binaries is all or runner, not ${choice}`);
+          console.error(`::error::pants-setup: native-binaries is all or runner, not ${choice}`);
           process.exit(1);
         }
         const flags = choice === 'runner' ? FLAGS_BY_RUNNER[runner] : '';
         if (flags === undefined) {
-          console.error(`::error::task-cli-setup: no native-binaries mapping for ${runner}`);
+          console.error(`::error::pants-setup: no native-binaries mapping for ${runner}`);
           process.exit(1);
         }
         appendFileSync(process.env.GITHUB_OUTPUT, `flags=${flags}\n`);
-        console.log(`task-cli-setup: native binaries ${choice} ${flags}`);
+        console.log(`pants-setup: native binaries ${choice} ${flags}`);
 
     - name: Install dependencies
       if: inputs.install-dependencies == 'true'

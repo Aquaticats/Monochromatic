@@ -17,7 +17,7 @@ Both apps depend on this crate by path with the `service` and `fingerprint` feat
 (`desktop-app/Cargo.toml`,
 `android-app/rust/Cargo.toml`),
 so it is live shared infrastructure:
-its policy identity keys both apps' persistent decision caches.
+its policy identity keys both apps' encrypted peak caches.
 Current consumers:
 
 - Desktop (`desktop-app`):
@@ -28,8 +28,9 @@ Current consumers:
   policy resolver
   (`resolve_decision_for` with the provenance and FLAC bones inputs of `probe_inputs_from_file`,
   and `resolve_full_scan` for warming),
-  track fingerprint and decision cache
-  (`DecisionCache`) come from here.
+  and encrypted peak cache
+  (`PrivacyCacheLibrary`) come from here.
+  It also calls `track_fingerprint` as an in-memory file-version token.
   It keeps its own decode-loop opener,
   which feeds decoded chunks into the shared meter,
   and its peak-cache service (`src/peakcache_service.rs`).
@@ -38,8 +39,9 @@ Current consumers:
   Its `TruePeakMeter`,
   `true_peak_interleaved`,
   resolver (`resolve_decision` and `resolve_full_scan` under `default_policy`),
-  track fingerprint and decision cache come from here;
-  the duplicated copies are gone.
+  encrypted peak cache,
+  and the `track_fingerprint` helper behind `NativeBridge.nativeFingerprint` come from here.
+  The duplicated copies are gone.
 
 The crate ships no classifier.
 The decided policy is classifier-free:
@@ -98,13 +100,38 @@ so playback cannot overflow the converter.
    `resolve_full_scan`,
    `Decision`:
    drive a `TruePeakSource` through the policy to a gain decision.
-  Behind the `service` feature,
-  `DecisionCache` and `cached_or_resolve` persist and reuse decisions in Turso.
 - `Policy`,
    `CacheIdentity`,
    `default_policy`:
    the shipped policy and the identity tuple
-  that keys cache rows.
+  that keys cache measurements.
+- `PrivacyCacheLibrary`,
+   `PrivacyCacheUnlocked`,
+   `KeystoreAnswer`,
+   `PrivacyCache`,
+   `PrivacyCacheOpened`,
+   `PrivacyCacheListed`,
+   `PrivacyCacheTrack`,
+   `PRIVACY_CACHE_DEFAULT_READ_SIZE`,
+   `ContentFormat`,
+   `ReadAt`,
+   `FileReadAt`,
+   `content_id`
+  (behind the `service` feature):
+   the encrypted peak cache,
+  page and record operations,
+  content IDs from small header and tail reads,
+  and the shared keystore answer.
+  The cache public modules (`cache_derive`,
+  `cache_budget`,
+  `cache_record`,
+  `cache_content`,
+  `cache_locks`,
+  `cache_store`,
+  `cache_flow`,
+  `cache_library`,
+  `cache_keystore_notices`,
+  `cache_keystore_retry`) are also exported behind `service`.
 - `KeystoreNoticeDecider`,
    `KeystoreNoticeEvent`,
    `KeystoreScreenRows`,
@@ -128,7 +155,7 @@ so playback cannot overflow the converter.
 - `track_fingerprint`,
    `FINGERPRINT_DOMAIN_TAG`
   (behind the `fingerprint` feature):
-   the opaque `u64` cache key both apps derive from a file's path,
+   the shared `u64` helper both apps derive from a file's path,
   size,
   and modified-time.
   It is XXH3-64 (`twox-hash`,
@@ -139,8 +166,74 @@ so playback cannot overflow the converter.
   and the mtime nanoseconds,
   so desktop and Android hash identical inputs identically by construction.
   Known answers from the xxHash reference C implementation pin it in `src/fingerprint_tests.rs`.
+  The current encrypted peak cache does not use this value as a row key.
+  Desktop keeps it as an in-memory file-version token and notice identifier,
+  and Android exposes it through `NativeBridge.nativeFingerprint`.
   Decision:
   [`doc/decision/music-player-fingerprint-hash.md`](../../../doc/decision/music-player-fingerprint-hash.md).
+
+## Peak cache
+
+The encrypted peak cache is behind the `service` feature.
+Its design is in [the peak-cache privacy design](../../../doc/planning/music-player-peak-cache-privacy-design.md),
+and its current modules and consumers are recorded in
+[the peak-cache repository plan](../../../doc/planning/music-player-peak-cache-repo-plan.md).
+The selected additions of page-at-a-time reads,
+read-ahead while scrolling,
+keystore notices,
+Android's locks,
+and desktop resume before the whole folder walk are recorded in
+[the owner answers of 2026-12-20](../../../doc/decision/owner-answers-of-2026-12-20-the-peak-caches-missing-parts.md).
+
+`PrivacyCacheLibrary` opens a root holding at most two encrypted generations (`gen-<hex>`).
+`PrivacyCacheLibrary::unlock` tries time locks,
+the normalized `KeystoreAnswer`,
+and Opus locks,
+then returns `PrivacyCacheUnlocked` with the working `PrivacyCacheOpened`,
+whether the previous generation is open,
+and any secret to reseal.
+`PrivacyCacheLibrary::unlock_after_listing` skips time locks after
+`PrivacyCacheLibrary::try_folder_locks` has tried each completed folder during listing.
+Desktop restore uses that folder-lock path and the sealed session helpers to open the saved track before the folder walk
+finishes,
+and Android registers views and tries time and Opus locks.
+
+Each generation keeps its segment stores under `ids/`,
+`measure/<identity>/`,
+and `locks/`,
+plus the `units`,
+`check`,
+`chain`,
+and `salt` files
+(`src/cache_store.rs`,
+`src/cache_flow.rs`,
+`src/cache_locks.rs`,
+`src/cache_record.rs`,
+`src/cache_content.rs`,
+`src/cache_budget.rs`,
+`src/cache_derive.rs`).
+A `PrivacyCacheListed` entry carries folder components in memory only,
+plus file name,
+size,
+mtime,
+and optional btime.
+`content_id` derives a 128-bit content ID from small FLAC or Ogg Opus header and tail reads,
+with a raw fallback.
+`PrivacyCache` stores size+time,
+size+name,
+and content+identity records.
+
+Both apps read pages through `PrivacyCacheLibrary::clusters`,
+`prefetch_page`,
+`lookup_with_fit`,
+and `lookup_page`.
+`set_read_size` caps one prefetch read and starts at `PRIVACY_CACHE_DEFAULT_READ_SIZE` (512 KiB).
+`prefetch_page` and `lookup_with_fit` report whether a page fits one read,
+which supports page-at-a-time reads and read-ahead while scrolling.
+`relock` updates time and Opus locks for a unit after lookups.
+`seal_session_selected`,
+`open_session_selected`,
+and `opaque_ref` derive sealed session or plain-state references under the working secret.
 
 ## Policy identity
 
@@ -152,13 +245,15 @@ and cache interpretation),
 including the chunk-seam and end-of-track rules),
 `decoder_stack_id` (the platform's decoder behavior,
 supplied by the platform),
-and `schema_version` (the row layout and the fingerprint hash that fills the key column).
-These stay separate so a decoder bump does not churn unrelated rows.
+and `schema_version` (the record layout).
+These stay separate so a decoder bump does not churn unrelated measurements.
 The `policy_id` is derived from the policy parameters,
-so changing a constant cannot silently reuse a stale cache row.
-`DecisionCache::open` deletes every row whose `schema_version` is below the shipped one,
-so rows left by a retired fingerprint hash do not accumulate.
-Version 2 is the switch from the gxhash fingerprint to XXH3-64.
+so changing a constant cannot silently reuse a stale cache measurement.
+Measurements are stored under `measure/<identity>/`,
+and opening a generation keeps the current identity directory and one recently modified other identity directory,
+deleting the rest.
+The shipped `schema_version` is 2,
+a value set when the retired fingerprint cache switched from gxhash to XXH3-64.
 
 `default_policy` holds the shipped policy (`src/policy.rs`;
 each constant below is named there).
@@ -228,9 +323,11 @@ absent from crates.io).
 Both apps and the bench depend on it by path with an exact version.
 Version 0.3.0 records the shared keystore notice decision,
 `PrivacyCacheLibrary::accepts_secret` and the page lookup that reports whether it read a complete page.
-Version 0.2.0 introduced the XXH3-64 track fingerprint,
+Version 0.2.0 recorded the XXH3-64 track fingerprint,
 cache schema 2,
-`DecisionCache::put_batch` and the per-track decision removal.
+the old `DecisionCache::put_batch` and per-track decision removal.
+`DecisionCache` and its Turso store belong to the retired cache described in
+[the analysis cache commits](../../../doc/decision/music-player-analysis-cache-commits.md).
 While the crate stays below 1.0,
 a change that alters the public surface or the cache schema bumps the minor version,
 and the four `Cargo.lock` files (this crate,

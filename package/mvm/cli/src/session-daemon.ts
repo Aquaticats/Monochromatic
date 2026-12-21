@@ -13,7 +13,8 @@
  which connects without starting anything, and starts the daemon itself when
  nothing answers.
 
- A daemon that is already running is used as it is, whatever cgroup it is in.
+ This check establishes availability for queries and cleanup. The launch path
+ verifies the actual listener in `session-daemon-placement.ts` on every attempt.
 
  The unit runs with `ExitType=cgroup`, so systemd keeps it and its cgroup while
  any guest process runs after the daemon exits: a guest outlived a daemon that
@@ -388,7 +389,7 @@ async function checkAndStart(): Promise<void> {
     deadlineMs: PROBE_DEADLINE_MS,
     virsh,
   },)) {
-    rl.debug('a session daemon answers; mvm uses it as it is',);
+    rl.debug('a session daemon answers, guest placement is checked separately',);
     return;
   }
   try {

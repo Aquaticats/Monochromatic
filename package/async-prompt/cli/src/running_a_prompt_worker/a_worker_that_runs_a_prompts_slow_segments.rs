@@ -299,6 +299,28 @@ use crate::reading_the_configuration::configuration_ready_to_use::OutputPattern;
 /// ```
 use crate::reading_the_configuration::configuration_ready_to_use::CompiledRewrite;
 
+/// Import the code-backed tool-version reader.
+/// What:
+/// `is_a_code_backed_tool_version` says whether a segment name is one of the seven tools whose value comes from code,
+/// `code_backed_entry_is_switched_on` applies its switch decision,
+/// and `read_a_code_backed_tool_version_result` returns the rewritten visible result text.
+/// Why:
+/// The worker gives those seven tools their values through their code instead of a `run` list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import {
+///   codeBackedEntryIsSwitchedOn,
+///   isACodeBackedToolVersion,
+///   readACodeBackedToolVersionResult,
+/// } from './reading_a_code_backed_tool_version.ts';
+/// ```
+use crate::running_a_prompt_worker::reading_a_code_backed_tool_version::{
+    code_backed_entry_is_switched_on,
+    is_a_code_backed_tool_version,
+    read_a_code_backed_tool_version_result,
+};
+
 /// Import the function that makes text visible for the terminal.
 /// What:
 /// `visible` replaces control and hidden characters with visible names.
@@ -785,6 +807,74 @@ pub fn run_the_worker(
         // if (segmentName === 'git-status' || segmentName === 'gcloud') continue;
         // ```
         if segment_name == "git-status" || segment_name == "gcloud" {
+            continue;
+        }
+        // What:
+        // `if is_a_code_backed_tool_version(segment_name)` tests whether this name is one of the seven tools whose value comes from code.
+        // Why:
+        // Those seven entries give their values through their code when switched on, not through a `run` list.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (isACodeBackedToolVersion(segmentName)) { ... }
+        // ```
+        if is_a_code_backed_tool_version(segment_name) {
+            // What:
+            // `code_backed_entry_is_switched_on` checks the entry's switches and keeps an empty default `package` entry on.
+            // Why:
+            // A code-backed entry runs only when its configuration switches it on.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!codeBackedEntryIsSwitchedOn(segmentName, workingFolder, machine, settings.switches)) continue;
+            // ```
+            if !code_backed_entry_is_switched_on(
+                segment_name,
+                &working_folder,
+                &machine,
+                &settings.switches,
+            ) {
+                continue;
+            }
+            // `remaining += 1` awaits this entry's result event.
+            remaining += 1;
+            // `.clone()` copies the entry's name into an owned thread argument.
+            let segment_name_owned: String = segment_name.clone();
+            // `.clone()` copies the entry's optional rewrite into the thread.
+            let rewrite: Option<CompiledRewrite> = settings.rewrite.clone();
+            // `sender.clone()` gives this entry's thread its own writing end.
+            let segment_sender: Sender<WorkerEvent> = sender.clone();
+            // `.clone()` copies the working folder into the thread.
+            let code_backed_folder: PathBuf = working_folder.clone();
+            // `.clone()` copies the machine view into the thread so its readers see the same snapshot.
+            let code_backed_machine: MachineThePromptRunsOn = machine.clone();
+            // What:
+            // `thread::spawn(move || { ... })` starts the thread that reads this code-backed value.
+            // Why:
+            // The main loop receives whichever segment finishes first while slower readers keep running.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // spawnThread(() => {
+            //   const text = readACodeBackedToolVersionResult(segmentNameOwned, codeBackedFolder, codeBackedMachine, rewrite);
+            //   sender.send({ kind: 'segment', segmentName: segmentNameOwned, text });
+            // });
+            // ```
+            thread::spawn(move || {
+                // `read_a_code_backed_tool_version_result` reads the value through its reader, applies the rewrite and makes it visible.
+                let text: Option<String> = read_a_code_backed_tool_version_result(
+                    &segment_name_owned,
+                    &code_backed_folder,
+                    &code_backed_machine,
+                    rewrite.as_ref(),
+                );
+                // `WorkerEvent::SegmentFinished { ... }` carries the result to the main loop.
+                let _send_result = segment_sender.send(WorkerEvent::SegmentFinished {
+                    segment_name: segment_name_owned,
+                    text,
+                });
+            });
+            // `continue` moves on to the next configured segment.
             continue;
         }
         // What:

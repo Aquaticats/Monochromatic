@@ -4,7 +4,7 @@
   "description": "In-process DSH Advisor plugin: consults scoped reviewer models through ctx.llm with the unified pi-advisor.json config, the advisor tool, and /advisor command parity",
   "type": "module",
   "private": true,
-  "version": "0.0.82",
+  "version": "0.0.83",
   "engines": {
     "dsh": "0.3.0-rc.4"
   },
@@ -66,6 +66,7 @@
     "@deepseek-ai/dsh-session-data": "catalog:",
     "@deepseek-ai/dsh-session-persistence": "catalog:",
     "@deepseek-ai/dsh-session-projection": "catalog:",
+    "@deepseek-ai/dsh-session-store": "catalog:",
     "@deepseek-ai/dsh-storage": "catalog:",
     "@deepseek-ai/dsh-storage-domain": "catalog:",
     "@deepseek-ai/dsh-system-prompt": "catalog:",
@@ -95,8 +96,11 @@
     "@deepseek-ai/dsh-scope": "catalog:",
     "@deepseek-ai/dsh-session": "catalog:",
     "@deepseek-ai/dsh-session-data": "catalog:",
+    "@deepseek-ai/dsh-session-data-persisted": "catalog:",
     "@deepseek-ai/dsh-session-persistence": "catalog:",
     "@deepseek-ai/dsh-session-projection": "catalog:",
+    "@deepseek-ai/dsh-session-projection-cache": "catalog:",
+    "@deepseek-ai/dsh-session-store": "catalog:",
     "@deepseek-ai/dsh-storage": "catalog:",
     "@deepseek-ai/dsh-storage-domain": "catalog:",
     "@deepseek-ai/dsh-system-prompt": "catalog:",

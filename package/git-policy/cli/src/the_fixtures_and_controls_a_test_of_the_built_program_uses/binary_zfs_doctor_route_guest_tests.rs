@@ -1686,6 +1686,7 @@ fn clone_facts(
                 at_the_path: PathState::Absent,
                 gitdir: None,
                 slot_git: slot.join(".git"),
+                slot_git_state: path_state(slot.join(".git").as_path()),
             },
         lock: git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::managed_lock_checks::ManagedLockFacts {
             slot: String::from("one"),

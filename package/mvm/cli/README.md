@@ -1960,8 +1960,39 @@ Before its first `virsh` call in a process,
 mvm asks libvirt whether a session daemon answers:
 it runs `virsh list --all` with `LIBVIRT_AUTOSTART=0`,
 the setting that stops libvirt from starting a daemon on demand for that call.
-A daemon that answers is used as it is,
-in whatever cgroup it runs.
+An answering daemon can serve inspection and cleanup even when another job started it.
+
+Before creating a disk for a new machine or clone,
+and again before defining or starting a domain,
+mvm verifies the listener for `$XDG_RUNTIME_DIR/libvirt/virtqemud-sock`.
+This includes template guests and connection retries.
+The Linux host needs `ss` from iproute2 and a reachable systemd user manager.
+The listening PID must match the active `mvm-libvirt-session.service` main PID.
+Its unified cgroup in `/proc/<pid>/cgroup` must match the unit's `ControlGroup`.
+An active unit with `MainPID=0` may still hold guests after its daemon exited.
+It cannot vouch for a new listener.
+
+For each definition and launch,
+mvm gives `virsh` a private hard link to the checked socket with `LIBVIRT_AUTOSTART=0`.
+The link keeps the same socket inode even if a different daemon takes over the public name.
+mvm removes the link when the call ends.
+The session directory must allow hard links and be visible to the configured `virsh`.
+
+If mvm reports that it cannot safely start a guest,
+inspect the listener and the user unit.
+
+```sh
+# package/mvm/cli/README.md
+ss --unix --listening --numeric --processes --extended "src = $XDG_RUNTIME_DIR/libvirt/virtqemud-sock"
+systemctl --user --no-ask-password show mvm-libvirt-session.service --property=MainPID,ControlGroup,ActiveState
+mvm --backend libvirt list
+```
+
+Leave other sessions' guests running.
+Let the conflicting listener exit after its guests finish and retry from the normal login session.
+If the listener changed after definition,
+the failed command names the retained domain and disk and prints the destroy command for that machine.
+Save any needed files before using it.
 
 When none answers,
 mvm starts `virtqemud --timeout=120` itself,
@@ -1984,10 +2015,11 @@ A start that finds the name still loaded,
 as it is while the previous daemon is exiting,
 is tried again every quarter of a second until a daemon answers or thirty seconds pass,
 so that caller waits where it used to fail.
-mvm also runs every `virsh` call with `LIBVIRT_AUTOSTART=0`,
-so no call ever lets `virsh` start a daemon in mvm's cgroup;
-when a daemon has exited between two calls,
-mvm starts it again and repeats the call once.
+With the user manager available,
+mvm runs `virsh` with `LIBVIRT_AUTOSTART=0`.
+When a connection fails,
+mvm checks for a daemon again and retries the call once.
+An unverified listener stops a launch before the call.
 
 The daemon runs with the user manager's environment,
 not with the environment of the command that started it,
@@ -2099,8 +2131,8 @@ which unloads it so the next start can use the name.
 mvm starts the daemon in the unit whenever it can,
 and does not fall back to letting `virsh` start it:
 that is the cgroup problem again.
-Two cases leave mvm no unit to use,
-and there it falls back to the old on-demand start and warns,
+Two cases leave mvm no unit to use.
+For inspection and cleanup it falls back to the old on-demand start and warns,
 naming this defect and the troubleshooting document,
 and saying that the cap and the separation from the cgroup are not in place:
 no `systemd-run` on `PATH`,
@@ -2109,8 +2141,8 @@ which a caller whose `XDG_RUNTIME_DIR` is not the user manager's gets.
 For those calls mvm sets `LIBVIRT_AUTOSTART=1` itself,
 so libvirt starts the daemon on demand as it did before,
 whatever the caller's own setting.
-A caller with its own runtime directory also cannot see the daemon a unit would start,
-so a fully isolated run needs no unit.
+A private runtime directory alone cannot establish safe placement.
+New guests still require a verified service.
 
 Starting the daemon in the Flatpak is untested:
 no Flatpak installation was available to try it,

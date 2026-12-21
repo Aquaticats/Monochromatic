@@ -26,7 +26,7 @@ name: site-publish
 # - A step whose script would be more than two code lines is a `shell: node {0}` step, the shape
 #   .github/workflows/pnpr-publish.yml uses for the same reason: monochromatic-lint refuses longer shell steps
 #   (doc/planning/workflow-shell-line-limit.md), and its shell rules do not read a node script.
-# - The repositories' tools come from Pants, which .github/actions/task-cli-setup puts on PATH beside Node and pnpm;
+# - The repositories' tools come from Pants, which .github/actions/pants-setup puts on PATH beside Node and pnpm;
 #   no workflow here runs a task runner other than Pants. Generated package tasks run with `pants --no-pantsd export-codegen <address>`. A task
 #   that needs runtime arguments runs its node program through `pants --no-pantsd run //:node -- <script> <words>`, since
 #   the `run` goal runs runnable targets such as `//:node` and not an `adhoc_tool`.
@@ -114,7 +114,7 @@ jobs:
         persist-credentials: false
 
     - name: Set up the pinned Node
-      uses: ./.github/actions/task-cli-setup
+      uses: ./.github/actions/pants-setup
       with:
         install-dependencies: 'false'
 
@@ -166,7 +166,7 @@ jobs:
         git lfs pull --include="package/ssg/aquati.cat/**"
 
     - name: Set up node, pnpm and the task CLI
-      uses: ./.github/actions/task-cli-setup
+      uses: ./.github/actions/pants-setup
       with:
         # The site and its dependencies only, with this runner's native binaries alone: the whole-workspace install
         # fetched 809 packages with every platform's binaries, 25 to 43 s of setup per job in run 47500505935.
@@ -247,10 +247,10 @@ jobs:
         # setup action and chromapm.lock.json, which cone mode keeps with every file at the root.
         # publish/site-publish-sparse-checkout.unit.test.ts holds this job to that list.
         sparse-checkout: |
-          .github/actions/task-cli-setup
+          .github/actions/pants-setup
 
     - name: Set up the pinned Node
-      uses: ./.github/actions/task-cli-setup
+      uses: ./.github/actions/pants-setup
       with:
         install-dependencies: 'false'
 
@@ -398,7 +398,7 @@ jobs:
           patches
 
     - name: Set up node, pnpm and the task CLI
-      uses: ./.github/actions/task-cli-setup
+      uses: ./.github/actions/pants-setup
       with:
         # The site and its dependencies only, with this runner's native binaries alone: the whole-workspace install
         # fetched 809 packages with every platform's binaries, 25 to 43 s of setup per job in run 47500505935.
@@ -504,7 +504,7 @@ jobs:
           patches
 
     - name: Set up node, pnpm and the task CLI
-      uses: ./.github/actions/task-cli-setup
+      uses: ./.github/actions/pants-setup
       with:
         # The site and its dependencies only, with this runner's native binaries alone: the whole-workspace install
         # fetched 809 packages with every platform's binaries, 25 to 43 s of setup per job in run 47500505935.
@@ -578,7 +578,7 @@ jobs:
           patches
 
     - name: Set up node, pnpm and the task CLI
-      uses: ./.github/actions/task-cli-setup
+      uses: ./.github/actions/pants-setup
       with:
         # The site and its dependencies only, with this runner's native binaries alone: the whole-workspace install
         # fetched 809 packages with every platform's binaries, 25 to 43 s of setup per job in run 47500505935.

@@ -66,6 +66,8 @@ pub struct RegistrationFacts {
     pub gitdir: Option<PathBuf>,
     /// The `.git` file a complete registration of this slot is named by.
     pub slot_git: PathBuf,
+    /// What stands at the slot's own `.git` entry.
+    pub slot_git_state: PathState,
 }
 
 /// What:
@@ -91,6 +93,44 @@ pub fn check_registration(facts: &RegistrationFacts) -> CheckOutcome {
         ));
     };
     let path: String = recorded.display().to_string();
+    match &facts.slot_git_state {
+        PathState::Directory {
+            ..
+        } => {
+            return finding(
+                "registration",
+                format!(
+                    "the slot `{}` holds a directory at {} where Git's pointer file belongs, which is a copied Git administration left by an unfinished add: Git run in that folder works on the copy and not on the repository. Nothing in this report changed it. Ways forward: run any Git command through the wrapper in this repository, which finishes the exchange or rolls the unfinished add back, then run `git monochromatic-git-policy-cli doctor` again.",
+                    facts.slot,
+                    facts.slot_git.display()
+                ),
+            );
+        }
+        PathState::Unreadable {
+            why,
+        } => {
+            return unknown(format!(
+                "the slot's .git {} could not be looked at ({why}), so whether it is the registration's pointer is unproved",
+                facts.slot_git.display()
+            ));
+        }
+        PathState::WrongKind {
+            found,
+        } => {
+            return finding(
+                "registration",
+                format!(
+                    "the slot `{}` holds {found} at {} where Git's pointer file belongs, so no pointer names the registration",
+                    facts.slot,
+                    facts.slot_git.display()
+                ),
+            );
+        }
+        PathState::File {
+            ..
+        }
+        | PathState::Absent => {}
+    }
     match &facts.at_the_path {
         PathState::Absent => {
             return finding(

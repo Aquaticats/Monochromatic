@@ -16,7 +16,7 @@ runs:
     # The step programs run on the pinned Node this action installs before any of them.
     - name: Set up node and the task CLI
       if: ${{ env.RUSTUP_TOOLCHAIN == '' }}
-      uses: ./.github/actions/task-cli-setup
+      uses: ./.github/actions/pants-setup
       with:
         install-dependencies: 'false'
 

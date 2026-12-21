@@ -80,8 +80,9 @@ pub const STOP_STEPS: &[&str] = &[
     "proof",
     "leave-outs",
     "index",
-    "publish",
+    "restore",
     "trash-entry",
+    "publish",
     "exchange",
     "filled",
 ];

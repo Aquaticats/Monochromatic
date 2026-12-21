@@ -595,7 +595,7 @@ with "Your Starship look (Recommended)",
 "Colour,
 no symbols" and "Plain text" offered,
 the owner wrote:
-"https://starship.rs/presets/no-nerd-font ,
+"<https://starship.rs/presets/no-nerd-font> ,
 because it's the future default of starship."
 At Starship 1.28.0 and on its default branch on 2026-12-21 the preset's file,
 `docs/public/presets/toml/no-nerd-font.toml`,
@@ -617,3 +617,23 @@ same width,
 so nothing moves when the fresh value replaces it.
 Cons:
 on a terminal that ignores dim it looks like a fresh value."
+
+## The worker holds its own job object on Windows
+
+Asked on 2026-12-21 whether async-prompt's worker on Windows may run under a small launcher process that owns the job object,
+or must hold its own job,
+the owner chose "Worker holds its job (Recommended)".
+The option's text:
+"The worker creates the job and assigns itself before starting children;
+candidates that can only contain children they start exit.
+Pros:
+same shape as Linux,
+no extra process per prompt,
+three validated libraries already pass.
+Cons:
+rules out libraries with supervisor features (restart,
+async runtime) the design does not use."
+The session reads the text's "The worker creates the job" as also ruling out the PowerShell hook making it,
+and the .NET libraries that route would load;
+the owner may say otherwise.
+The vet applying it is `doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md`.

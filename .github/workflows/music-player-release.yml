@@ -424,7 +424,7 @@ jobs:
         echo "::notice title=cache::cargo and native target exact_hit=${NATIVE_HIT:-false} matched='${NATIVE_MATCH}'"
 
     - name: Set up node and the task CLI
-      uses: ./.github/actions/task-cli-setup
+      uses: ./.github/actions/pants-setup
       with:
         install-dependencies: 'false'
     - name: Install the JDK
@@ -472,7 +472,7 @@ jobs:
         echo "RUSTUP_TOOLCHAIN=$toolchain" >> "$GITHUB_ENV"
         rustup run "$toolchain" rustc -Vv
 
-    # `prepare:android` is a thin alias of `chromapm:install`, which converges the toolchain to
+    # The locked chromapm binary converges the toolchain to
     # chromapm.lock.json and installs the SDK components the app builds against (the `android-sdk` tool's
     # `options.androidPackages` row: platform 37.2, build-tools 37.0.0, NDK 29.0.13846066, platform-tools).
     # Not cached: the components download in about 25 seconds, and restoring a cache of them (1.0 GB compressed)
@@ -484,19 +484,21 @@ jobs:
     - name: Provision the toolchain and the Android SDK components
       env:
         GITHUB_TOKEN: ${{ github.token }}
-      run: pants --no-pantsd --subprocess-environment-env-vars="+['GITHUB_TOKEN']" export-codegen //:prepare.android
+      # The prepare.android task filters this step's environment. Without the workflow token the
+      # installers hit GitHub's anonymous API limit while looking up release assets.
+      run: chromapm install --frozen-lockfile
 
-    # `chromapm:install` links every locked tool (cargo-about for the APK's notices, cargo-ndk for build:native)
-    # into the repository's exposure directory and prints it; locally the environment launcher puts that
-    # directory first on PATH, and CI, which calls the same task through Pants, has to say it itself. Without this
+    # `chromapm install` links every locked tool (cargo-about for the APK's notices, cargo-ndk for build:native)
+    # into the repository's exposure directory. The local environment launcher puts that directory
+    # first on PATH and CI has to do so itself. Without this
     # step both tools sit in the workspace unreachable by name and their steps fail.
     - name: Put the provisioned toolchain on PATH
       run: |
         set -euo pipefail
         echo "$(chromapm bin)" >> "$GITHUB_PATH"
 
-    # `prepare:android` installs the lock's `androidPackages` (platform 37.2, build-tools 37.0.0, NDK 29.0.13846066,
-    # platform-tools) into the toolchain's own SDK, and `chromapm:install` writes `.cache/chromapm.env.json` from the
+    # `chromapm install` installs the lock's `androidPackages` into the toolchain's own SDK
+    # and writes `.cache/chromapm.env.json` from the
     # lock's `env` blocks with each relative value made absolute. Locally the environment launcher reads that file;
     # nothing in CI does, so without this step Gradle and cargo-ndk find the runner image's preinstalled SDK at its own
     # ANDROID_HOME instead: another SDK, and an NDK that is not the locked one. The JDK and Rust steps above set
@@ -510,7 +512,7 @@ jobs:
         for (const name of ['ANDROID_HOME', 'ANDROID_SDK_ROOT']) {
           const value = declaration[name];
           if (typeof value !== 'string' || value.length === 0) {
-            console.error(`::error::${declarationPath} names no ${name}; run pants --no-pantsd export-codegen //:prepare.android first.`);
+            console.error(`::error::${declarationPath} names no ${name}. Run chromapm install --frozen-lockfile first.`);
             process.exit(1);
           }
           appendFileSync(process.env.GITHUB_ENV, `${name}=${value}\n`);

@@ -3,7 +3,7 @@
  what it decides for one check.
 
  The plan program runs inside the push-checks workflow right after checkout, on the runner's own Node and with no
- dependency installed, so every module it loads imports `node:` builtins only. The lint check runs after `task-cli-setup`
+ dependency installed, so every module it loads imports `node:` builtins only. The lint check runs after `pants-setup`
  has installed the workspace dependencies, so the workflow permission parser beside it may import `yaml`.
 
  @module

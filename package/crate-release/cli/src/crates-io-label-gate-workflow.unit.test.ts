@@ -460,7 +460,7 @@ await describe({
              */
             const setsUpAt = steps.findIndex(function isSetup(step) {
               return stepText(step)
-                .includes('./.github/actions/task-cli-setup');
+                .includes('./.github/actions/pants-setup');
             });
             expect(runsAt).toBeGreaterThan(-1);
             expect(setsUpAt).toBeGreaterThan(-1);

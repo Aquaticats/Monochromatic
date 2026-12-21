@@ -967,6 +967,45 @@ run the real Git unchanged.
   A kill at any step leaves the claim,
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
+  A wrapped Git command other than a management command that meets a slot whose unfinished add already made its clone settles it before Git runs:
+  an add at that slot and a removal of it go to their own routes instead;
+  it takes the slot's claim and re-reads the binding under it,
+  so a completed add or a removed record between scan and claim is left alone;
+  when the record reached the mounted phase and the fill prepared the exchange,
+  or the exchange already ran,
+  it finishes the exchange,
+  verifies the worktree and marks the record filled;
+  before that it rolls the add back,
+  checking the live clone's GUID,
+  creation transaction group and origin snapshot against the record,
+  unmounting the clone when it stands at the slot only while the mounted tree matches the digest the fill last wrote,
+  destroying the clone and its origin snapshot by the identities the record carries,
+  clearing the lock,
+  the registration and the empty underlay,
+  and removing the add's records.
+  A changed clone,
+  a missing or different tree digest,
+  and a person's edit in the mounted tree keep the tree,
+  clone,
+  snapshot and records.
+  The digest walks every entry of the mounted tree,
+  ignored files included,
+  when the mount is verified,
+  after the leave-outs and after the restore,
+  so an ordinary add makes those three whole-tree walks.
+  It records each file's length,
+  mode,
+  modification time and change time,
+  so writing the old bytes back after an in-place edit still differs;
+  moving out an added file restores the tree,
+  and after an edit a person saves the work elsewhere and removes the worktree with `git worktree remove --force -- <slot>`.
+  One line on standard error says which ending happened.
+  A command started inside such a slot is settled before Git runs there,
+  and refuses when the slot still holds a copied administration after its record is missing or unreadable;
+  a command that meets a live claim neither waits nor runs Git against the copy.
+  `doctor` reports a slot whose `.git` is a directory,
+  the clone's copied administration,
+  as a registration finding and names the repair.
   Any unmount the handler serves ends the slot's record after the unmount,
   whether a removal or the account asked for it,
   because root cannot tell the two apart;

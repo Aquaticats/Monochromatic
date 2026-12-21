@@ -432,7 +432,7 @@ await describe({
           'rust-catalog.toml',
           '.cargo/config.toml',
           '.github/workflows/music-player-release.yml',
-          '.github/actions/task-cli-setup/action.yml',
+          '.github/actions/pants-setup/action.yml',
           'package/monorepo-task/core-exec/src/command.ts',
         ]).map(function widens(path: string,) {
           return it({

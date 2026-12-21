@@ -112,7 +112,7 @@ jobs:
         persist-credentials: false
 
     - name: Install Node, pnpm and the workspace dependencies
-      uses: ./.github/actions/task-cli-setup
+      uses: ./.github/actions/pants-setup
 
     - name: Install the Rust toolchain chromapm.lock.json names
       uses: ./.github/actions/rust-toolchain-setup

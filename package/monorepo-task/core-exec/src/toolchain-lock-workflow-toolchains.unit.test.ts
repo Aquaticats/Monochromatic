@@ -1,7 +1,7 @@
 /**
  Checks that no workflow installs a runtime at a version of its own instead of the one `chromapm.lock.json` records.
 
- `.github/actions/task-cli-setup` installs the Node and pnpm the lock lists whenever its `node-version` and
+ `.github/actions/pants-setup` installs the Node and pnpm the lock lists whenever its `node-version` and
  `pnpm-version` inputs are empty, and `.github/actions/rust-toolchain-setup` installs the Rust toolchain the lock names,
  which is the documented way for a workflow to read the lock. A workflow that passes a runtime version of its own runs
  one no developer, no release job and no other workflow uses, and the value drifts away from the lock silently: the
@@ -98,7 +98,7 @@ async function repositoryFile(path: string,): Promise<string> {
 /**
  The action whose inputs decide which Node and pnpm a job installs.
  */
-const setupAction = await repositoryFile('.github/actions/task-cli-setup/action.yml',);
+const setupAction = await repositoryFile('.github/actions/pants-setup/action.yml',);
 
 /**
  The action that installs the Rust toolchain the lock names, which every workflow that compiles Rust uses.

@@ -331,6 +331,7 @@ fn registration_of(
         at_the_path,
         gitdir,
         slot_git: slot_path.join(".git"),
+        slot_git_state: path_state(slot_path.join(".git").as_path()),
     };
 }
 

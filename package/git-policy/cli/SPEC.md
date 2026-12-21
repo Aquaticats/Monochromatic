@@ -6128,6 +6128,7 @@ one `key=value` line per field,
 flushed on every write,
 with the two inventories beside it,
 the capture under its own name,
+the fill tree's digest at `<slot>.fill-tree` while the mounted clone is filled,
 and the proof settle's `<slot>.settle` marker beside them while a settle is running,
 whose `next=fill` names a clone kept mounted for the worktree after another mount namespace held its unmount.
 A record this release cannot read,
@@ -6137,6 +6138,44 @@ and a record whose phase is ahead of the live facts all refuse and change nothin
 A kill at any step leaves the claim,
 the slot and whatever Git registered,
 and the record's phase names the last step that wrote.
+Every wrapped Git command other than a management command meets unfinished adds at phases `snapshotted`,
+`cloned` and `mounted` before any Git query starts:
+an add at that slot and a removal of it go to their own routes;
+the command takes the slot's claim and re-reads the binding under it,
+so a completed add or a removed record between scan and claim is left alone;
+when the record is `mounted` and either the trash's manifest records the copied administration and its pointer entry,
+or the slot's `.git` already is the saved pointer,
+it finishes the exchange,
+checks the result and marks the record `filled`;
+otherwise it rolls the add back,
+after checking the live clone's GUID,
+creation transaction group and origin snapshot against the record,
+unmounting a clone at the slot through the handler only when the mounted tree matches the digest the fill last wrote,
+destroying the clone and its origin snapshot by the identities the record names,
+clearing the managed lock,
+the registration and the empty underlay,
+and removing the add's records and claim.
+A changed clone,
+a missing or different tree digest,
+and a person's edit in the mounted tree keep the tree,
+clone,
+snapshot and records.
+The digest walks every entry of the mounted tree,
+ignored files included,
+when the mount is verified,
+after the leave-outs and after the restore,
+so an ordinary add makes those three whole-tree walks.
+It records each file's length,
+mode,
+modification time and change time,
+so writing the old bytes back after an in-place edit still differs;
+moving out an added file restores the tree,
+and after an edit a person saves the work elsewhere and removes the worktree with `git worktree remove --force -- <slot>`.
+It says which ending happened in one line on standard error.
+A command started inside a slot finds its real repository by the slot's path,
+refuses when the slot still holds a copied administration after its record is missing or unreadable,
+and a command that meets a live claim neither waits nor hands the slot to Git.
+`doctor` reports a slot whose `.git` is a directory as a registration finding and names the repair.
 The next add at the same slot takes the next claim generation,
 proves it is the same request,
 and continues from that phase:

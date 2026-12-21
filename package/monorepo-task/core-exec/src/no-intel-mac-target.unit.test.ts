@@ -171,7 +171,7 @@ await describe({
       name: 'holds in every workflow and composite action',
       fn: async function holdsInWorkflows() {
         expect(CI_FILES,).toContain('.github/workflows/cargo-publish.yml',);
-        expect(CI_FILES,).toContain('.github/actions/task-cli-setup/action.yml',);
+        expect(CI_FILES,).toContain('.github/actions/pants-setup/action.yml',);
         expect((await Promise.all(CI_FILES.map(intelMacLines,),)).flat(),).toEqual([],);
       },
     },),

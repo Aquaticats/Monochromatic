@@ -17,7 +17,7 @@ description: >
   or later), with no dependency installed; running it never adds an external action to the repository's allow-list.
   The developer-machine counterpart, which the root `chromapm:*` tasks run, is
   `package/monorepo-task/core-exec/src/chromapm.ts`: the same lock row, the same SHA-256 check.
-  A job that needs an npm-route tool (`pagefind`, `agent-browser`) runs this step after `./.github/actions/task-cli-setup`,
+  A job that needs an npm-route tool (`pagefind`, `agent-browser`) runs this step after `./.github/actions/pants-setup`,
   which installs the Node that carries `npm`: the step ends with a message naming that ordering when it finds no `npm`.
   A job that runs `file-enforcer` sets `FILE_ENFORCER_IDLE_SECONDS` in its own `env`, as the file-enforcer CLI README
   asks of CI: this action does not write `GITHUB_ENV`, which zizmor's `github-env` audit reports.

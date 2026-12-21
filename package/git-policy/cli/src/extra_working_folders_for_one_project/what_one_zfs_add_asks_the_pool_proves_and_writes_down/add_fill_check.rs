@@ -19,7 +19,10 @@
 //! ```
 
 use super::add_fill_input_and_result::FillInput;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  Check the filled worktree:
@@ -31,7 +34,36 @@ use std::path::PathBuf;
 ///  "Mark the binding usable only after the fill is verified",
 ///  and the verification is the facts every later reader relies on.
 pub(crate) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
-    let git: PathBuf = input.clone_root.join(".git");
+    return check_the_filled_worktree(
+        input.clone_root,
+        input.admin_path,
+        input.common_dir,
+        input.pointer,
+    );
+}
+
+/// What:
+///  Check one filled worktree from the four facts every caller holds:
+///  its root,
+///  its registration,
+///  the repository's common directory and the saved pointer bytes.
+/// Why:
+///  The add's own fill and a later command that finishes the exchange both verify the same things,
+///  so both call this one check rather than owning two wordings of it.
+///
+/// # Errors
+/// The `.git` entry is no pointer,
+/// it is not the saved pointer,
+/// it names another registration,
+/// that registration names another common directory,
+/// or it holds no index.
+pub(crate) fn check_the_filled_worktree(
+    clone_root: &Path,
+    admin_path: &Path,
+    common_dir: &Path,
+    wanted_pointer: &[u8],
+) -> Result<(), String> {
+    let git: PathBuf = clone_root.join(".git");
     let metadata: std::fs::Metadata = match std::fs::symlink_metadata(git.as_path()) {
         Ok(metadata) => metadata,
         Err(error) => {
@@ -43,7 +75,7 @@ pub(crate) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
     if !metadata.is_file() {
         return Err(format!(
             "the filled worktree {} holds a .git that is no pointer file, so the exchange did not land",
-            input.clone_root.display()
+            clone_root.display()
         ));
     }
     // The pointer is read as a plain file and to a bound, so a name swapped for a named pipe after the look above is
@@ -59,21 +91,21 @@ pub(crate) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
             ));
         }
     };
-    if pointer != input.pointer {
+    if pointer != wanted_pointer {
         return Err(String::from(
             "the filled worktree's .git is not the pointer this add saved, so the fill is not the worktree the record names",
         ));
     }
     let registration: PathBuf =
         crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::pointer_target(
-            input.clone_root,
+            clone_root,
             pointer.as_slice(),
         )?;
-    if registration != input.admin_path {
+    if registration != admin_path {
         return Err(format!(
             "the filled worktree's pointer names {}, and this add's registration is {}",
             registration.display(),
-            input.admin_path.display()
+            admin_path.display()
         ));
     }
     // The one reader of `commondir` (`waits_logs_names_and_checksums_used_everywhere/what_a_commondir_file_says_and_a_ref_name_as_git_printed_it/common_directory_of_a_git_directory.rs`) opens the file as a plain one, so a
@@ -105,17 +137,16 @@ pub(crate) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
             ));
         }
     };
-    if resolved != input.common_dir
-        && std::fs::canonicalize(resolved.as_path()).ok()
-            != std::fs::canonicalize(input.common_dir).ok()
+    if resolved != common_dir
+        && std::fs::canonicalize(resolved.as_path()).ok() != std::fs::canonicalize(common_dir).ok()
     {
         return Err(format!(
             "the registration's commondir names {}, and this repository's common directory is {}",
             resolved.display(),
-            input.common_dir.display()
+            common_dir.display()
         ));
     }
-    if !input.admin_path.join("index").is_file() {
+    if !admin_path.join("index").is_file() {
         return Err(String::from(
             "the filled worktree's registration holds no index, so the fill is not whole",
         ));
