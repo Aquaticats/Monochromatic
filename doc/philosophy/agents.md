@@ -342,6 +342,13 @@ moved rules keep their codes there.
    Reading code always turns up things to change.
 - `LXO`:
    Local resources save money.
+   A preference is no hold:
+   Windows guests run only on this machine's `libvirt`,
+   and a session that held them for memory left the work waiting,
+   until the owner said on 2026-12-21:
+   "Use Win vm locally anyway.
+   The rule says only "prefer".
+   And enhance the rule."
 - `PVQ`:
    A summary reads as a placeholder left in the draft.
 - `QRX`:

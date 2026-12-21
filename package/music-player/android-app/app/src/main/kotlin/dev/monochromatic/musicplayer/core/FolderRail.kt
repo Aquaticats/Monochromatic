@@ -12,15 +12,14 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
-// What:     `import java.text.Collator` and `import java.util.Locale` bring in the locale-aware comparator.
-// Why:      `Collator` exists on both the JVM and Android, so the sort matches the JS localeCompare.
+// What:     Import the generated JNI function that returns one shared sort key per name.
+// Why:      The picker and Search use the same ICU4X data even on different Android releases.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// // Intl.Collator is the closest TS equivalent.
+// import { folderOrderKeys } from "./search";
 // ```
-import java.text.Collator
-import java.util.Locale
+import dev.monochromatic.musicplayer.search.folderOrderKeys
 
 // What:     `enum class RailScript(val id: String, val label: String)` lists the six writing systems
 //           that can own a section, in the order the rail shows them.
@@ -252,22 +251,32 @@ private fun cellLabelFor(name: String, script: RailScript): String = when (scrip
     RailScript.OTHER -> script.label
 }
 
-// What:     `internal fun railCollator(): Collator` returns a fresh PRIMARY-strength collator for the root locale.
-//           Canonical decomposition makes an accented letter such as `Ё` sort with its base letter `Е`.
-// Why:      The JS localeCompare with base sensitivity treats accented letters as equal to their base letters,
-//           and `java.text.Collator` only does that once decomposition is on. Collators are not thread-safe,
-//           so each caller gets its own instance.
+// What:     This extension lets a list of names call inRootOrder with a comparison for primary ties.
+// Why:      The rail preserves first occurrence while folder playback needs a deterministic code point order.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const railCollator = new Intl.Collator(undefined, { sensitivity: "base" });
+// function inRootOrder(names: string[], tie: (a: string, b: string) => number): string[] { /* sort by key */ }
 // ```
-/** Creates the case-insensitive, accent-insensitive collator shared by the rail and the folder index. */
-internal fun railCollator(): Collator =
-    Collator.getInstance(Locale.ROOT).apply {
-        strength = Collator.PRIMARY
-        decomposition = Collator.CANONICAL_DECOMPOSITION
-    }
+/** Sorts a group by the same primary keys as Search, leaving ties to the caller. */
+internal fun List<String>.inRootOrder(tie: Comparator<String>): List<String> {
+    // A single entry has no neighbour to compare. Skip the native call for those groups and empty ones.
+    if (size <= 1) return this
+    /** A batch crosses JNI once. Each returned character represents one unsigned byte of a key. */
+    val keys: List<String> = folderOrderKeys(this)
+    // What:     Sort the positions by their corresponding keys, then map them back to names.
+    // Why:      Reading keys by position avoids recomputing them on each comparison.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [...names.keys()].sort((a, b) => compare(keys[a], keys[b]) || tie(names[a], names[b])).map(i => names[i]);
+    // ```
+    return indices.sortedWith { left, right ->
+        /** Primary comparison ignores case and accents. */
+        val primary = keys[left].compareTo(keys[right])
+        if (primary != 0) primary else tie.compare(this[left], this[right])
+    }.map { position -> this[position] }
+}
 
 // What:     `private fun railSection(script: RailScript, names: List<String>): RailSection` groups the names of
 //           one writing system into cells and sorts the cells by label.
@@ -278,12 +287,12 @@ internal fun railCollator(): Collator =
 // ```ts
 // function railSection(script: RailScript, names: string[]): RailSection { /* group, then sort labels */ }
 // ```
-/** Builds one section, with its cells grouped by label and sorted by the rail collator. */
+/** Builds one section, with its cells grouped by label and sorted by the shared root order. */
 private fun railSection(script: RailScript, names: List<String>): RailSection {
     /** Names of this section grouped by cell label, in first-seen label order. */
     val namesByLabel: Map<String, List<String>> = names.groupBy { name -> cellLabelFor(name, script) }
-    /** Cell labels sorted by the rail collator, keeping first-seen order for ties. */
-    val labels: List<String> = namesByLabel.keys.sortedWith(railCollator())
+    /** Cell labels sorted by the shared root order, keeping first-seen order for ties. */
+    val labels: List<String> = namesByLabel.keys.toList().inRootOrder { _, _ -> 0 }
     /** Cells of this section, one per sorted label, each listing its names in input order. */
     val cells: List<RailCell> = labels.map { label ->
         RailCell(script.id + label, label, namesByLabel.getValue(label))

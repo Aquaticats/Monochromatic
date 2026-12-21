@@ -34,98 +34,49 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T17:13:24-05:00)
+## Current state at 2026-12-20T19:41:50-05:00
 
-Steps 1 to 4 of the shared Search plan are on `main`.
-Step 2 is the UniFFI surface over the parts,
-with no lock and no entry for warming;
-step 4 is the JNI scaffolding in Android's Rust crate,
-whose runtime crate the catalog's trust policy admitted with no exclusion.
-The owner chose the shape of the shared index on 2026-12-20:
-immutable parts read as snapshots,
-the desktop moving onto it right after,
-and no triple buckets.
-The parts type `SearchIndexParts` is on `main`,
-kept equal to the whole index by tests and scanning its parts in parallel.
-It can be appended to,
-replaced,
-cleared and have its display paths swapped,
-each published in one step with a generation check.
-The desktop app's Search service runs on it:
-its read-write lock,
-the mutex that ordered its writers and its warming thread are gone.
+Both apps use the shared index,
+its one-character answers and the [tail merge rule][part-choices].
+The [ordering and fork decisions][order] are implemented.
+Android uses the generated Kotlin,
+the R8 rules and the crate's keys for the folder picker.
+The [integration checks][checks] include the regression for delayed library replacement and a minified emulator run.
 
-Of the cache's five parts the owner named,
-`main` holds page-at-a-time reads on both apps,
-the keystore notices on both apps,
-Android's time and Opus locks,
-the desktop's resume by the keystore and by a folder's lock found while listing,
-and read-ahead while scrolling on both apps.
-All five are whole on `main`;
-no device has run Android's.
+Both apps read the peak cache by page,
+read ahead during scrolling and show keystore notices.
+Android also writes time and Opus locks.
+Desktop can restore the selected track while it walks the folder.
+On ordinary Android launch the player still finishes scanning before it restores the selection.
+The separate media Play path can open a saved track directly.
+`truepeak-core` is at 0.3.0 with regenerated path dependencies and lockfiles.
+The [cache plan](../planning/music-player-peak-cache-repo-plan.md#current-state-on-main-checked-2026-12-20)
+separates the implemented paths from the original assessment.
+An unreachable keystore is retried quietly for five seconds,
+and Android distinguishes an unavailable store from a lost key.
+The desktop's restore notice handles both answer orders and its cache actor delegates keystore calls.
 
-These Pi runs are going,
-each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
-with its run folder in the runs folder `pi-runs` under the account's agent scratch folder.
-When one ends,
-the session reads its whole report,
-checks its branch,
-merges it into `main`,
-deletes the branch and starts what follows it.
+## Open work
 
-Shared Search:
-
-- The owner settled the parts shape's two open rules on 2026-12-20
-   (`doc/decision/owner-answers-of-2026-12-20-the-shared-search-indexs-one-character-answers-and-merging.md`):
-   one-character answers are kept on each snapshot,
-   which is on `main`;
-   and the small parts at the end are merged by a rule built in the crate,
-   against the session's recommendation of never merging.
-- Tail merging is on `main`:
-   the small parts at the end of the index merge once they hold 10,000 names,
-   the size the session chose from the run's figures,
-   which the owner may veto.
-   At a million names in Android's appends it holds 169 parts and 134.6 MB where never merging held 7,813 and 180.1 MB.
-- The owner settled the order of names,
-   Android's rail,
-   matching text and the account of the UniFFI fork the same day
-   (`doc/decision/owner-answers-of-2026-12-20-the-order-of-names-the-rail-matching-text-and-the-uniffi-fork.md`):
-   ICU4X's root order with its data in the crate;
-   Android's folder rail and folder index move onto it after step 7;
-   Android matches with the crate's tables;
-   the fork is `Aquaticat/uniffi-rs`,
-   which the session made.
-- `music-player-search-core-orders-names-by-icu4x-root-order`
-   (branch `feat/music-player-search-core-orders-names-by-icu4x-root-order`):
-   the crate orders names by the root order.
-   The measuring branch `test/music-player-icu4x-collator-priced-in-the-real-builds` holds the module it starts from,
-   and is deleted once this lands.
-- `music-player-android-app-generates-the-shared-search-kotlin-in-gradle`
-   (branch `feat/music-player-android-app-generates-the-shared-search-kotlin-in-gradle`),
-   resumed:
-   step 5 confirmed that the generated Kotlin's load of the library by name breaks the host tests.
-   The run now makes the one commit on the fork,
-   pins the catalog's three UniFFI entries to it,
-   and makes the test pass;
-   it drafts the pull request to `mozilla/uniffi-rs`,
-   which the owner reads before anything is opened.
-
-The peak cache:
-
-- The owner's five named parts are on `main` on both apps,
-   and so are the fixes that followed:
-   an unreachable keystore is retried quietly for five seconds on both apps,
-   with one schedule in `truepeak-core`;
-   Android tells a keystore that is away from a key that is gone,
-   and its settings line was seen on the emulator in light and dark;
-   the desktop's last-track notice no longer depends on which answer comes first;
-   and no keystore call runs on the desktop cache's own thread.
-- What is open there:
-   on Android a first launch with no sealed secret is read as a lost key before the keystore is asked,
-   so the settings line cannot show then;
-   and nothing asks a keystore again in a running launch unless a folder is opened,
-   which the design's notice table now says.
-   The owner has named neither.
+- A physical Pixel 6 was absent from `adb devices -l` and the USB listing.
+  Verify the arm64 release,
+  compare search timings on the same library before and after the switch,
+  and exercise the cache on the phone.
+  Record counts and timings only.
+  The 16 KB Fold emulator used invented names and cannot settle phone performance.
+- [UniFFI pull request 3130](https://github.com/mozilla/uniffi-rs/pull/3130) is open.
+  The follow-up for interface files without a library name is on the pull request.
+  The app uses Rust sources and still pins the original loader change.
+  Keep the fork pin until a release contains the loader setting.
+  [The loader record][loader] has the reproduction and verification.
+- The cache treats a first launch with no sealed secret as a lost key before it asks the keystore.
+  A running launch only asks again on opening a folder after retries end.
+  The owner did not select further work on either case.
+  The original review's idle preload,
+  wide-page idle reads,
+  mount point handling,
+  reference tests,
+  old database overwrite and stale comments were also outside the selected work.
 
 ## What a brief for these rounds says that the frame does not
 
@@ -164,45 +115,11 @@ The peak cache:
 - A raw output kept in the repository is a `.txt` file,
    because `.gitignore` ignores `*.log`.
 
-## What waits, and for what
-
-- Step 6:
-   step 5 merged.
-   Step 5's fix for library loading waits for its own run of the host tests on the unmodified generated Kotlin.
-   UniFFI offers no way to name the loader,
-   at its 0.33.0 tag or on its main branch
-   (`doc/troubleshooting/uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook.md`),
-   so a confirmed break means a commit of ours on the fork,
-   and the owner is asked which account holds it.
-- Step 7:
-   step 5 and step 6 merged.
-   The owner's answers on the order of names and on matching text are in,
-   so step 7 also deletes Android's Kotlin text normalization,
-   and a round after it moves Android's folder rail and folder index onto the shared order.
-- Step 8 and every device check of the cache rounds:
-   an Android device.
-   `adb devices` listed none on 2026-12-20.
-
-## Owed once the rounds have landed
-
-- `truepeak-core`'s README says a change of its public surface raises the minor version and regenerates four lockfiles.
-   The surface changed on 2026-12-19,
-   with the notice decision,
-   with `PrivacyCacheLibrary::accepts_secret`,
-   and with the page lookup that says whether a page came in whole,
-   and the version is still 0.2.0.
-   One bump after the cache rounds have landed,
-   so the apps' manifests change once.
-- The review of `main` that came with the owner's cache instruction lists more that `main` lacks:
-   holding the cache in memory at idle,
-   reading the rest of a wide page at idle,
-   a new unit at a mount point,
-   the reference crate's tests,
-   overwriting the old `decisions.db` before it is deleted,
-   and comments that still name `DecisionCache`.
-   The owner named none of them;
-   none is started.
-
 [shared-search-answers]: ../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md
 [cache-answers]: ../decision/owner-answers-of-2026-12-20-the-peak-caches-missing-parts.md
 [shape-answers]: ../decision/owner-answers-of-2026-12-20-the-shared-search-indexs-shape-the-desktop-and-triple-buckets.md
+
+[checks]: ../planning/music-player-shared-search-on-uniffis-jni-backend.md#9-documentation-and-verification-on-2026-12-20t191806-0500
+[part-choices]: ../decision/owner-answers-of-2026-12-20-the-shared-search-indexs-one-character-answers-and-merging.md
+[order]: ../decision/owner-answers-of-2026-12-20-the-order-of-names-the-rail-matching-text-and-the-uniffi-fork.md
+[loader]: ../troubleshooting/uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook.md
