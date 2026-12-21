@@ -1,0 +1,700 @@
+//! What:
+//! Checks `async-prompt render`:
+//! rows fit many window widths and stay whole segments,
+//! a fresh result replaces its dimmed kept last value,
+//! hostile text stays inert in every shell's encoding,
+//! real bash counts the rendered prompt width like its visible text,
+//! and the command line records a larger reserved row need in the state file.
+//! Why:
+//! These are the render piece's promises in the accepted design,
+//! and only real layout, encoding, bash and state files show them.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // tests/rendering-the-prompt.test.ts
+//! ```
+
+mod render_fixtures;
+
+/// Import the file functions.
+/// What:
+/// `fs` writes a configuration file and checks that a marker file was never created.
+/// Why:
+/// The command line test sets up a configuration folder, and the hostile bash test checks command substitutions did not run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+/// ```
+use std::fs;
+
+/// Import the owned path type.
+/// What:
+/// `PathBuf` is an owned file path whose bytes may be any the operating system allows.
+/// Its sibling `Path` borrows a path.
+/// Why:
+/// Tests hold scratch paths and pass them to the render input and state reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
+use std::path::PathBuf;
+
+/// Import the child process type.
+/// What:
+/// `Command` describes the built `async-prompt` program and its arguments.
+/// Why:
+/// The state-file update test runs the built binary rather than only the library.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnSync } from 'node:child_process';
+/// ```
+use std::process::{
+    Command,
+    Output,
+};
+
+/// Import the shell enum.
+/// What:
+/// `PromptShell` names bash, zsh, fish and PowerShell.
+/// Why:
+/// Every test loops over shells for width and hostile-text encoding checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PromptShell } from '../src/making_text_safe_for_a_shell_and_a_terminal/shell_whose_prompt_receives_text.ts';
+/// ```
+use async_prompt::making_text_safe_for_a_shell_and_a_terminal::shell_whose_prompt_receives_text::PromptShell;
+
+/// Import the pure render function.
+/// What:
+/// `render_the_prompt` builds encoded rows from one render request.
+/// Why:
+/// Layout, style, result-replacement and encoding tests call it directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { renderThePrompt } from '../src/rendering_the_prompt/drawing_the_rows_from_the_parts.ts';
+/// ```
+use async_prompt::rendering_the_prompt::drawing_the_rows_from_the_parts::render_the_prompt;
+
+/// Import the shell-name parser.
+/// What:
+/// `parse_prompt_shell` turns the command's `--shell` word into `PromptShell`.
+/// Why:
+/// One test checks the command line accepts each supported shell name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parsePromptShell } from '../src/rendering_the_prompt/what_render_is_given_and_gives.ts';
+/// ```
+use async_prompt::rendering_the_prompt::what_render_is_given_and_gives::parse_prompt_shell;
+
+/// Import the branch value enum.
+/// What:
+/// `BranchFromHead` is a branch name or detached short object id.
+/// Why:
+/// The width test fills a known branch to make rows wrap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BranchFromHead } from '../src/reading_what_is_known_at_once/reading_the_branch_from_head.ts';
+/// ```
+use async_prompt::reading_what_is_known_at_once::reading_the_branch_from_head::BranchFromHead;
+
+/// Import the Git operation types.
+/// What:
+/// `OperationKind` and `OperationProgress` describe an unfinished operation and its step counts.
+/// Why:
+/// The width test fills a rebase with progress to draw its segment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OperationKind, OperationProgress } from '../src/reading_what_is_known_at_once/what_operation_is_in_progress.ts';
+/// ```
+use async_prompt::reading_what_is_known_at_once::what_operation_is_in_progress::{
+    OperationKind,
+    OperationProgress,
+};
+
+/// Import the container marker enum.
+/// What:
+/// `ContainerOrNetworkNamespaceMarker` holds a detected container or namespace name.
+/// Why:
+/// The width test sets a container name to include its segment in the layout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ContainerOrNetworkNamespaceMarker } from '../src/reading_what_is_known_at_once/reading_the_container_or_network_namespace_marker.ts';
+/// ```
+use async_prompt::reading_what_is_known_at_once::reading_the_container_or_network_namespace_marker::ContainerOrNetworkNamespaceMarker;
+
+/// Import the request type.
+/// What:
+/// `PromptRenderInput` holds all values a render reads.
+/// Why:
+/// Tests adjust its fields before calling `render_the_prompt`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PromptRenderInput } from '../src/rendering_the_prompt/what_render_is_given_and_gives.ts';
+/// ```
+use async_prompt::rendering_the_prompt::what_render_is_given_and_gives::PromptRenderInput;
+
+/// Import the state reader.
+/// What:
+/// `read_kept_state` reads a folder's row counts and kept last values from its state file.
+/// Why:
+/// The command line test checks the larger row count was recorded.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readKeptState } from '../src/keeping_what_a_folder_needed/reading_and_writing_a_folders_state.ts';
+/// ```
+use async_prompt::keeping_what_a_folder_needed::reading_and_writing_a_folders_state::read_kept_state;
+
+/// Import the fixture helpers.
+/// What:
+/// `RenderScratch`, `configuration_from`, `prompt_input`, `visible_text_of_row`,
+/// `visible_width_of_row`, `strip_sgr` and `bash_pty_output` build folders and run checks.
+/// Why:
+/// Every test uses the shared scratch folder and shell encoding helpers.
+use crate::render_fixtures::{
+    RenderScratch,
+    bash_pty_output,
+    configuration_from,
+    prompt_input,
+    strip_sgr,
+    visible_text_of_row,
+    visible_width_of_row,
+};
+
+/// What:
+/// The shells every encoding test covers.
+/// `[PromptShell; 4]` is a fixed array (siblings: `Vec<PromptShell>`, growable).
+/// Why:
+/// One loop checks all four shells' encoding rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ALL_SHELLS: PromptShell[] = ['bash', 'zsh', 'fish', 'powershell'];
+/// ```
+const ALL_SHELLS: [PromptShell; 4] = [
+    PromptShell::Bash,
+    PromptShell::Zsh,
+    PromptShell::Fish,
+    PromptShell::PowerShell,
+];
+
+/// Every row fits many window widths and carries styled text.
+#[test]
+fn no_row_is_wider_than_the_window_over_many_widths() {
+    // `scratch` owns the disposable folder for this test.
+    let scratch: RenderScratch = RenderScratch::new("render-widths");
+    // `config` is a configuration naming many known and slow segments.
+    let config = configuration_from(
+        &scratch,
+        r#"{
+            "lines": [
+                {"start": ["folder", "git-branch", "git-operation", "bun", "git-status", "gcloud", "duration", "custom"], "end": ["clock", "character"]},
+                {"start": ["shell", "character", "username", "hostname", "container", "jobs"]}
+            ]
+        }"#,
+    );
+    // `folder` is a long stand-in working folder with wide characters in its name.
+    let folder: PathBuf = scratch.dir("a-very-long-folder-寬字-with-many-columns");
+    // `home` is a home folder used to check `~` contraction is not needed here (folder is outside).
+    let home: PathBuf = scratch.dir("home");
+    // What:
+    // `min_width` and `max_width` bound the loop; `1..=140` covers rows from one column to wide terminals.
+    // Why:
+    // Many widths catch wrapping, cutting and right-alignment boundary mistakes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let width = 1; width <= 140; width++) { ... }
+    // ```
+    let min_width: usize = 1;
+    let max_width: usize = 140;
+    for width in min_width..=max_width {
+        for shell in ALL_SHELLS {
+            // `input` starts from the shared builder with this shell and width.
+            let mut input: PromptRenderInput =
+                prompt_input(config.clone(), folder.clone(), shell, width);
+            input.home_folder = Some(home.clone());
+            input.exit_status = 7;
+            input.now_ms = 1_700_000_000_000;
+            input.command_started_at_ms = Some(1_700_000_000_000 - 5_000);
+            input.background_jobs = 2;
+            input.known_at_once.git_branch = Some(BranchFromHead::OnBranch(String::from(
+                "feature/a-hostile-branch-name-with-a-very-long-tail-$(id)-100%",
+            )));
+            input.known_at_once.git_operation = Some(
+                async_prompt::reading_what_is_known_at_once::what_operation_is_in_progress::OperationInProgress {
+                    kind: OperationKind::Rebase,
+                    progress: Some(OperationProgress {
+                        step: String::from("1"),
+                        total: String::from("10"),
+                    }),
+                },
+            );
+            input.known_at_once.user_and_host.user = Some(String::from("alice"));
+            input.known_at_once.user_and_host.host = Some(String::from("host"));
+            input.known_at_once.container_or_network_namespace = Some(
+                ContainerOrNetworkNamespaceMarker::Container(String::from("podman-box")),
+            );
+            input
+                .results
+                .insert(String::from("bun"), String::from("1.5.0"));
+            input.results.insert(
+                String::from("git-status"),
+                String::from("main a very long status summary with staged 2 untracked 1"),
+            );
+            input
+                .last_values
+                .insert(String::from("gcloud"), String::from("a****z us-central1"));
+            input
+                .results
+                .insert(String::from("custom"), String::from("custom text 100%"));
+            // `answer` draws the prompt for this shell and width.
+            let answer = render_the_prompt(&input);
+            for row in &answer.rows {
+                // `row_width` is the visible column count after dropping styles and shell markers.
+                let row_width: usize = visible_width_of_row(shell, row);
+                assert!(
+                    row_width <= width,
+                    "shell {shell:?} width {width}: row {row:?} takes {row_width} columns"
+                );
+            }
+            if width >= 80 && shell == PromptShell::Fish {
+                // At a wide width the styled rows must carry ANSI SGR style bytes.
+                assert!(
+                    answer.rows.iter().any(|row| return row.contains("\u{1b}[")),
+                    "styled rows must contain ANSI SGR sequences: {:?}",
+                    answer.rows
+                );
+            }
+        }
+    }
+}
+
+/// A fresh result replaces the dimmed kept last value of its segment.
+#[test]
+fn a_fresh_result_replaces_the_dimmed_last_value() {
+    // `scratch` owns this test's disposable folder.
+    let scratch: RenderScratch = RenderScratch::new("render-fresh-result");
+    // `folder` is the stand-in working folder.
+    let folder: PathBuf = scratch.dir("work");
+    // `config` draws only the bun slow segment.
+    let config = configuration_from(&scratch, r#"{"lines": [{"start": ["bun"]}]}"#);
+    // `input` is a fish prompt render with only a kept last value.
+    let mut input: PromptRenderInput = prompt_input(config, folder, PromptShell::Fish, 80);
+    input
+        .last_values
+        .insert(String::from("bun"), String::from("1.0.0"));
+    // `old_answer` renders the dimmed kept last value.
+    let old_answer = render_the_prompt(&input);
+    assert_eq!(old_answer.rows.len(), 1, "one line yields one row");
+    let old_row: &str = &old_answer.rows[0];
+    assert!(
+        old_row.contains("\u{1b}[1;2;31m"),
+        "old value must keep its bold red style and add dim: {old_row:?}"
+    );
+    assert!(
+        visible_text_of_row(PromptShell::Fish, old_row).contains("v1.0.0"),
+        "old value should be visible: {:?}",
+        visible_text_of_row(PromptShell::Fish, old_row)
+    );
+    input
+        .results
+        .insert(String::from("bun"), String::from("2.0.0"));
+    // `fresh_answer` renders the fresh result in place of the old value.
+    let fresh_answer = render_the_prompt(&input);
+    assert_eq!(fresh_answer.rows.len(), 1, "one line yields one row");
+    let fresh_row: &str = &fresh_answer.rows[0];
+    assert!(
+        fresh_row.contains("\u{1b}[1;31m"),
+        "fresh value must use the undimmed bold red style: {fresh_row:?}"
+    );
+    assert!(
+        !fresh_row.contains("\u{1b}[1;2;31m"),
+        "fresh value must not stay dimmed: {fresh_row:?}"
+    );
+    let fresh_visible: String = visible_text_of_row(PromptShell::Fish, fresh_row);
+    assert!(
+        fresh_visible.contains("v2.0.0"),
+        "fresh result should be visible: {fresh_visible:?}"
+    );
+    assert!(
+        !fresh_visible.contains("v1.0.0"),
+        "old value must be replaced: {fresh_visible:?}"
+    );
+}
+
+/// Hostile text stays inert in all four shell encodings and a declared custom segment is dimmed when old.
+#[test]
+fn hostile_text_stays_inert_in_every_shell_encoding() {
+    // `scratch` owns this test's disposable folder.
+    let scratch: RenderScratch = RenderScratch::new("render-hostile");
+    // `folder` is the stand-in working folder.
+    let folder: PathBuf = scratch.dir("work");
+    // `marker` is a path a command substitution in the hostile text would create if executed.
+    let marker: PathBuf = scratch.path.join("must-not-exist");
+    // What:
+    // `hostile` holds command substitutions, backquotes, a percent escape, quotes, a newline, a carriage return and an escape sequence.
+    // `format!` puts the marker path inside the command substitutions.
+    // Why:
+    // Every hostile boundary case in the design passes through visible names and shell encoding.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const marker = join(scratch, 'must-not-exist');
+    // const hostile = `$(touch ${marker}) ...`;
+    // ```
+    let marker_text: String = marker.display().to_string();
+    let hostile: String = format!(
+        "$(touch {marker_text}) `touch {marker_text}` 100% %F{{red}} it's \"quoted\" one\ntwo\rthree \u{1b}[2J"
+    );
+    // `config` draws the bun segment and the prompt character.
+    let config = configuration_from(&scratch, r#"{"lines": [{"start": ["bun", "character"]}]}"#);
+    // `home` is a disposable home folder for real bash.
+    let home: PathBuf = scratch.dir("home");
+    for shell in ALL_SHELLS {
+        // `input` uses the hostile text as bun's fresh result at a wide window.
+        let mut input: PromptRenderInput = prompt_input(config.clone(), folder.clone(), shell, 500);
+        input.results.insert(String::from("bun"), hostile.clone());
+        // `answer` draws the encoded row for this shell.
+        let answer = render_the_prompt(&input);
+        assert_eq!(
+            answer.rows.len(),
+            1,
+            "wide window keeps one row for {shell:?}"
+        );
+        let row: &str = &answer.rows[0];
+        assert!(
+            !row.contains('\n') && !row.contains('\r'),
+            "no raw newline or carriage return may survive in {shell:?}: {row:?}"
+        );
+        assert!(
+            !row.contains("\u{1b}[2J"),
+            "the raw escape sequence must become visible in {shell:?}: {row:?}"
+        );
+        let visible: String = visible_text_of_row(shell, row);
+        assert!(
+            visible.contains("^J") && visible.contains("^M") && visible.contains("^[[2J"),
+            "control characters must show as visible names in {shell:?}: {visible:?}"
+        );
+        match shell {
+            // What:
+            // `PromptShell::Bash` must place every ESC byte between Readline's `\x01` and `\x02` markers.
+            // Why:
+            // Readline counts only marked non-printing spans as zero width.
+            PromptShell::Bash => {
+                assert!(
+                    row.contains('\u{1}') && row.contains('\u{2}'),
+                    "bash row must carry readline markers: {row:?}"
+                );
+                // `inside_marker` is true while scanning between `\x01` and `\x02`.
+                let mut inside_marker: bool = false;
+                for character in row.chars() {
+                    if character == '\u{1}' {
+                        inside_marker = true;
+                    } else if character == '\u{2}' {
+                        inside_marker = false;
+                    } else if character == '\u{1b}' {
+                        assert!(
+                            inside_marker,
+                            "bash escape sequence outside readline markers: {row:?}"
+                        );
+                    }
+                }
+            }
+            // What:
+            // `PromptShell::Zsh` must place every ESC byte between `%{` and `%}` and double hostile percent signs.
+            // Why:
+            // Zsh's PROMPT counts `%{...%}` as zero width and reads `%%` as one literal percent.
+            PromptShell::Zsh => {
+                assert!(
+                    row.contains("%{") && row.contains("%}"),
+                    "zsh row must wrap styles in %{{%}} markers: {row:?}"
+                );
+                assert!(
+                    row.contains("100%% %%F{red}"),
+                    "zsh must double hostile percent signs: {row:?}"
+                );
+                let bytes: &[u8] = row.as_bytes();
+                // `index` is the current byte index while scanning zsh markers.
+                let mut index: usize = 0;
+                // `inside_marker` is true between `%{` and `%}`.
+                let mut inside_marker: bool = false;
+                while index < bytes.len() {
+                    if bytes[index] == b'%' && bytes.get(index + 1) == Some(&b'{') {
+                        inside_marker = true;
+                        index += 2;
+                        continue;
+                    }
+                    if bytes[index] == b'%' && bytes.get(index + 1) == Some(&b'}') {
+                        inside_marker = false;
+                        index += 2;
+                        continue;
+                    }
+                    if bytes[index] == 0x1b {
+                        assert!(
+                            inside_marker,
+                            "zsh escape sequence outside %{{%}} markers: {row:?}"
+                        );
+                    }
+                    index += 1;
+                }
+            }
+            // What:
+            // `PromptShell::Fish` and `PromptShell::PowerShell` keep ANSI SGR bytes without markers
+            // and leave hostile visible text as it is.
+            // Why:
+            // Fish and PSReadLine skip SGR sequences as zero width themselves and evaluate no prompt text.
+            PromptShell::Fish | PromptShell::PowerShell => {
+                assert!(
+                    row.contains("\u{1b}["),
+                    "styled row must keep ANSI SGR bytes for {shell:?}: {row:?}"
+                );
+                assert!(
+                    !row.contains('\u{1}') && !row.contains("%{"),
+                    "neither shell adds non-printing markers: {row:?}"
+                );
+                assert!(
+                    row.contains("100% %F{red}"),
+                    "hostile percent text must stay as it is for {shell:?}: {row:?}"
+                );
+            }
+        }
+        if shell == PromptShell::Bash {
+            // What:
+            // Real bash receives this encoded row through the prompt variable and shows its prompt.
+            // Why:
+            // Proves bash neither runs the hostile substitutions nor changes the text.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // bashPtyOutput(home, row, 'x', 200);
+            // ```
+            let _bash_output: Vec<u8> = bash_pty_output(&home, row, "x", 200);
+            assert!(
+                !marker.exists(),
+                "bash executed a command substitution from the prompt: {marker:?}"
+            );
+        }
+    }
+    // A custom segment with no Starship default is plain when fresh and dim-only when old.
+    let custom_config = configuration_from(&scratch, r#"{"lines": [{"start": ["custom"]}]}"#);
+    let mut custom_input: PromptRenderInput =
+        prompt_input(custom_config, folder, PromptShell::Fish, 80);
+    custom_input
+        .last_values
+        .insert(String::from("custom"), String::from("OLD"));
+    let custom_old = render_the_prompt(&custom_input);
+    assert_eq!(custom_old.rows, vec![String::from("\u{1b}[2mOLD\u{1b}[0m")]);
+    custom_input
+        .results
+        .insert(String::from("custom"), String::from("NEW"));
+    let custom_fresh = render_the_prompt(&custom_input);
+    assert_eq!(custom_fresh.rows, vec![String::from("NEW")]);
+}
+
+/// Real bash counts render's marked style bytes as zero width, matching its visible prompt text.
+#[test]
+fn real_bash_counts_the_prompt_width_as_the_visible_text() {
+    // `scratch` owns this test's disposable folder.
+    let scratch: RenderScratch = RenderScratch::new("render-bash-width");
+    // `folder` is the stand-in working folder.
+    let folder: PathBuf = scratch.dir("work");
+    // `home` is a disposable home folder for bash.
+    let home: PathBuf = scratch.dir("home");
+    // `config` draws just the prompt character.
+    let config = configuration_from(&scratch, r#"{"lines": [{"start": ["character"]}]}"#);
+    // `input` encodes the prompt character row for bash at a wide layout width.
+    let input: PromptRenderInput = prompt_input(config, folder, PromptShell::Bash, 80);
+    // `answer` holds the bash-encoded row with readline markers around its SGR style.
+    let answer = render_the_prompt(&input);
+    assert_eq!(answer.rows.len(), 1, "one character line yields one row");
+    let rendered_row: &str = &answer.rows[0];
+    // `visible_prompt` is the text bash should count as the prompt's width.
+    let visible_prompt: String = visible_text_of_row(PromptShell::Bash, rendered_row);
+    assert_eq!(visible_prompt, "❯ ", "rendered prompt character text");
+    // What:
+    // `typed` is 18 `a` characters; with the two-column prompt the line exactly fills a 20-column window.
+    // Why:
+    // Readline's wrap handling at that boundary differs if it counts style bytes as columns.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const typed = 'a'.repeat(18);
+    // ```
+    let typed: String = String::from("aaaaaaaaaaaaaaaaaa");
+    // `styled_output` is bash's real output with render's marked prompt value.
+    let styled_output: Vec<u8> = bash_pty_output(&home, rendered_row, &typed, 20);
+    // `plain_output` is bash's output with the same visible prompt and no styles.
+    let plain_output: Vec<u8> = bash_pty_output(&home, &visible_prompt, &typed, 20);
+    assert_eq!(
+        strip_sgr(&styled_output),
+        strip_sgr(&plain_output),
+        "bash counted the marked style bytes differently from the visible text"
+    );
+    // What:
+    // `unmarked` is the same render output with Readline's markers removed, a positive control.
+    // Why:
+    // A test that cannot see a wrong width would prove nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unmarked = renderedRow.replace(/[\\x01\\x02]/g, '');
+    // ```
+    let unmarked: String = rendered_row
+        .chars()
+        .filter(|character| return *character != '\u{1}' && *character != '\u{2}')
+        .collect();
+    let wrong_output: Vec<u8> = bash_pty_output(&home, &unmarked, &typed, 20);
+    assert_ne!(
+        strip_sgr(&plain_output),
+        strip_sgr(&wrong_output),
+        "the probe must notice a prompt whose style bytes are not marked"
+    );
+}
+
+/// The command line renders both configured lines, records the larger row need, and next time shows both rows.
+#[test]
+fn render_command_line_records_a_larger_row_need() {
+    // `scratch` owns this test's disposable folder.
+    let scratch: RenderScratch = RenderScratch::new("render-command-line");
+    // `folder` is the stand-in working folder the command runs in.
+    let folder: PathBuf = scratch.dir("work");
+    // `home` is the disposable home folder.
+    let home: PathBuf = scratch.dir("home");
+    // `config_root` is the XDG config folder root.
+    let config_root: PathBuf = scratch.dir("config-root");
+    // `config_folder` is the configuration folder `async-prompt` reads under `config_root`.
+    let config_folder: PathBuf = config_root.join("monochromatic-dev").join("async-prompt");
+    // `fs::create_dir_all(&config_folder)` creates the nested configuration folder.
+    fs::create_dir_all(&config_folder).expect("make configuration folder");
+    // `fs::write(...)` writes two configured lines that always occupy two rows.
+    fs::write(
+        config_folder.join("prompt.jsonc"),
+        r#"{"lines": [{"start": ["character"]}, {"start": ["shell"]}]}"#,
+    )
+    .expect("write configuration");
+    // `state_root` is the XDG state folder root.
+    let state_root: PathBuf = scratch.dir("state-root");
+    // `state_folder` is the state folder `async-prompt` reads under `state_root`.
+    let state_folder: PathBuf = state_root.join("monochromatic-dev").join("async-prompt");
+    // `binary` is the built program's path Cargo chose for this test.
+    let binary: &str = env!("CARGO_BIN_EXE_async-prompt");
+    // What:
+    // `run_render_once` starts the built binary with the test's own environment and a 40-column window.
+    // `Output` holds its exit status and both output streams.
+    // Why:
+    // Each call is one prompt render against the same folder and state file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const runRenderOnce = (): Output => spawnSync(binary, ['render', '--shell', 'bash', '--window-width', '40', '--exit-status', '0'], { env, cwd });
+    // ```
+    let run_render_once = || -> Output {
+        // `command` describes starting the built `async-prompt` program.
+        let mut command: Command = Command::new(binary);
+        // `.args([...])` passes the render subcommand and its options directly, with no shell between.
+        command.args([
+            "render",
+            "--shell",
+            "bash",
+            "--window-width",
+            "40",
+            "--exit-status",
+            "0",
+        ]);
+        // `.env_clear()` keeps the test process's environment out of the child.
+        command.env_clear();
+        // `.env(...)` gives the child its disposable HOME, configuration and state roots and a usable PATH.
+        command.env("HOME", &home);
+        command.env("XDG_CONFIG_HOME", &config_root);
+        command.env("XDG_STATE_HOME", &state_root);
+        command.env("PATH", "/usr/bin:/bin");
+        // `.current_dir(&folder)` makes the child render the stand-in working folder.
+        command.current_dir(&folder);
+        // `.output()` waits for the program and returns its output.
+        return command.output().expect("start async-prompt render");
+    };
+    // `first` is the first render in a folder with no state count at width 40.
+    let first: Output = run_render_once();
+    assert!(
+        first.status.success(),
+        "first render failed: {}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    // `first_stdout` is the first render's printed rows as text.
+    let first_stdout: String = String::from_utf8_lossy(&first.stdout).into_owned();
+    // What:
+    // `first_lines` splits the output into its printed row lines, dropping one trailing empty piece.
+    // Why:
+    // The first prompt reserved one row and the layout needed two, so only one marked row prints.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const firstLines = firstStdout.trimEnd().split('\\n');
+    // ```
+    let first_lines: Vec<&str> = first_stdout.trim_end_matches('\n').split('\n').collect();
+    assert_eq!(
+        first_lines.len(),
+        1,
+        "first render in a new folder cuts to one reserved row: {first_stdout:?}"
+    );
+    assert!(
+        visible_text_of_row(PromptShell::Bash, first_lines[0]).ends_with('…'),
+        "the cut row must end with the ellipsis mark: {:?}",
+        visible_text_of_row(PromptShell::Bash, first_lines[0])
+    );
+    // `kept` is the state file read after the first render recorded the larger need.
+    let kept = read_kept_state(&folder, &state_folder);
+    assert_eq!(
+        kept.rows_by_width.get(&40).copied(),
+        Some(2),
+        "the state file must record the two rows the layout needed at width 40"
+    );
+    // `second` is the next render at the same width with the recorded reserved count.
+    let second: Output = run_render_once();
+    assert!(
+        second.status.success(),
+        "second render failed: {}",
+        String::from_utf8_lossy(&second.stderr)
+    );
+    let second_stdout: String = String::from_utf8_lossy(&second.stdout).into_owned();
+    // `second_lines` splits the second output into its printed row lines.
+    let second_lines: Vec<&str> = second_stdout.trim_end_matches('\n').split('\n').collect();
+    assert_eq!(
+        second_lines.len(),
+        2,
+        "the next prompt reserves two rows and prints both: {second_stdout:?}"
+    );
+    assert!(
+        !visible_text_of_row(PromptShell::Bash, second_lines[1]).ends_with('…'),
+        "the fitting layout must not be cut: {second_stdout:?}"
+    );
+}
+
+/// The shell-name parser accepts the four shell words and refuses an unknown word.
+#[test]
+fn shell_names_parse_to_the_four_shells() {
+    assert_eq!(parse_prompt_shell("bash"), Ok(PromptShell::Bash));
+    assert_eq!(parse_prompt_shell("zsh"), Ok(PromptShell::Zsh));
+    assert_eq!(parse_prompt_shell("fish"), Ok(PromptShell::Fish));
+    assert_eq!(
+        parse_prompt_shell("powershell"),
+        Ok(PromptShell::PowerShell)
+    );
+    assert_eq!(parse_prompt_shell("pwsh"), Ok(PromptShell::PowerShell));
+    let error: String = parse_prompt_shell("tcsh").expect_err("tcsh is not supported");
+    assert!(
+        error.contains("unknown shell tcsh"),
+        "error must name the refused shell: {error}"
+    );
+}

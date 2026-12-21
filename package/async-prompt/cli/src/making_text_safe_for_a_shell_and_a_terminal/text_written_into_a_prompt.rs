@@ -3,6 +3,8 @@
 //! Why:
 //! The text is made visible before layout,
 //! and at the point it is written each shell's prompt syntax could read part of it as code or another character.
+//! Colour and boldness arrive as ANSI SGR escape sequences that cover no columns,
+//! so each shell's line editor needs them marked (or already skips them).
 //! Bash receives the text through a shell variable named in `PS1`,
 //! zsh receives it in `PROMPT` with each `%` doubled,
 //! and fish and PowerShell receive it unchanged.
@@ -26,6 +28,81 @@
 /// import { type PromptShell } from './shell_whose_prompt_receives_text.ts';
 /// ```
 use crate::making_text_safe_for_a_shell_and_a_terminal::shell_whose_prompt_receives_text::PromptShell;
+
+/// Import the SGR sequence finder.
+/// What:
+/// `style_sequence_length` gives the byte length of one ANSI SGR sequence at the start of text.
+/// Why:
+/// Style bytes must be wrapped in each shell's non-printing markers while visible text is escaped separately.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { styleSequenceLength } from './style_sequence_in_prompt_text.ts';
+/// ```
+use crate::making_text_safe_for_a_shell_and_a_terminal::style_sequence_in_prompt_text::style_sequence_length;
+
+/// What:
+/// The two control bytes GNU Readline treats as the start and end of non-printing prompt text.
+/// `char` is one Unicode scalar value (sibling: `u8`, one byte);
+/// `char` is used because it is appended with `String::push`.
+/// Why:
+/// Bash reads the prompt variable's bytes through Readline,
+/// and Readline's own documentation names these two markers.
+/// In GNU Readline's manual, function `rl_set_prompt` (the section on `rl_expand_prompt` and the prompt),
+/// applications bracket sequences that take no screen space with
+/// `RL_PROMPT_START_IGNORE` and `RL_PROMPT_END_IGNORE`,
+/// "declared in readline.h as '\001' and '\002', respectively",
+/// and warn that without them redisplay produces screen contents that do not match the line buffer
+/// (`/usr/share/doc/readline/readline.html`, lines 3594 to 3607;
+/// `/usr/include/readline/readline.h`, lines 908 and 909).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const READLINE_START_IGNORE = '\x01';
+/// ```
+const READLINE_START_IGNORE: char = '\u{1}';
+
+/// What:
+/// The end marker paired with `READLINE_START_IGNORE`.
+/// `char` is used because it is appended with `String::push`.
+/// Why:
+/// It closes the non-printing span Readline skips when it counts prompt width
+/// (same source as `READLINE_START_IGNORE`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const READLINE_END_IGNORE = '\x02';
+/// ```
+const READLINE_END_IGNORE: char = '\u{2}';
+
+/// What:
+/// Zsh's `%{` opener for a literal escape sequence that takes no cursor columns.
+/// `&str` is a borrowed fixed text slice (sibling: `String`, owned and growable).
+/// Why:
+/// Zsh's `PROMPT` counts `%{...%}` as zero width;
+/// `zshmisc(1)`, section `Prompt Expansion`, `%{...%}` says:
+/// "Include a string as a literal escape sequence.
+/// The string within the braces should not change the cursor position."
+/// (read from `/usr/share/man/man1/zshmisc.1.gz`, lines 2622 to 2625 of its rendered form).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ZSH_STYLE_START = '%{';
+/// ```
+const ZSH_STYLE_START: &str = "%{";
+
+/// What:
+/// Zsh's `%}` closer paired with `ZSH_STYLE_START`.
+/// `&str` is borrowed fixed text.
+/// Why:
+/// It ends the zero-width span Zsh's prompt counter skips
+/// (same source as `ZSH_STYLE_START`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ZSH_STYLE_END = '%}';
+/// ```
+const ZSH_STYLE_END: &str = "%}";
 
 /// What:
 /// `fn written_into_prompt(shell: PromptShell, text: &str) -> String` returns `text`
@@ -72,7 +149,16 @@ use crate::making_text_safe_for_a_shell_and_a_terminal::shell_whose_prompt_recei
 ///
 /// Zsh doubles `%` because `PROMPT` reads `%` escapes,
 /// and our text is never subject to `PROMPT_SUBST`.
-/// Fish and PowerShell print the text and evaluate nothing in it.
+/// Fish's prompt layout counts a sequence beginning with ESC as width 0:
+/// fish-shell 4.9.3 `src/screen.rs`, lines 1706 to 1715 in `measure_run_from`,
+/// says "This is the start of an escape code; we assume it has width 0",
+/// and `escape_code_length` recognizes CSI sequences ending in `m` (lines 1543 to 1557),
+/// so fish needs no marker around styles.
+/// PowerShell's PSReadLine counts a CSI sequence ending in `m` as zero width:
+/// PSReadLine v2.4.5 `PSReadLine/Render.Helper.cs`, lines 49 to 72, `LengthInBufferCells`,
+/// skips `0x1b` `[` through the next `m`, and `PSReadLine/Render.cs`, lines 42 to 64,
+/// repeats that skip for physical line counting;
+/// so PowerShell needs no marker either.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,112 +169,201 @@ pub fn written_into_prompt(
     text: &str,
 ) -> String {
     // What:
-    // `match shell` chooses the rule for the shell that receives the text.
+    // `String::with_capacity(text.len())` makes an empty owned string with room for the input's bytes.
+    // Its sibling `String::new()` reserves nothing;
+    // the input length is a cheap lower bound because escapes and markers add bytes.
     // Why:
-    // Each shell has one rule,
-    // and the match has no wildcard so a new shell cannot be forgotten.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // switch (shell) { ... }
-    // ```
-    return match shell {
-        // What:
-        // `PromptShell::Bash` returns an owned copy of the text unchanged.
-        // `String::from(text)` copies the borrowed `&str` into a new owned `String`.
-        // Why:
-        // The hook of piece 4 sets a shell variable to this text and names that variable in `PS1`;
-        // bash then expands the variable without decoding or expanding its value.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // case 'bash': return String(text);
-        // ```
-        PromptShell::Bash => String::from(text),
-        // What:
-        // `PromptShell::Zsh` sends the text to `escape_percent_for_zsh_prompt`.
-        // Why:
-        // Zsh's `PROMPT` decodes `%` escapes,
-        // while `$` and backquotes stay literal because our text is never subject to `PROMPT_SUBST`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // case 'zsh': return escapePercentForZshPrompt(text);
-        // ```
-        PromptShell::Zsh => escape_percent_for_zsh_prompt(text),
-        // What:
-        // `PromptShell::Fish | PromptShell::PowerShell` returns an owned copy of the text unchanged.
-        // Why:
-        // Both shells' prompt functions print or return the text and evaluate nothing inside it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // case 'fish': case 'powershell': return String(text);
-        // ```
-        PromptShell::Fish | PromptShell::PowerShell => String::from(text),
-    };
-}
-
-/// What:
-/// `fn escape_percent_for_zsh_prompt(text: &str) -> String` doubles every `%` in `text`.
-/// `&str` is the borrowed input (sibling:
-/// `String`,
-/// owned);
-/// `String` is the owned escaped result (sibling:
-/// `&str`,
-/// borrowed).
-/// Why:
-/// Zsh's `PROMPT` reads `%` followed by a code as a prompt escape;
-/// `%%` displays one literal percent sign.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function escapePercentForZshPrompt(text: string): string
-/// ```
-fn escape_percent_for_zsh_prompt(text: &str) -> String {
-    // What:
-    // `String::new()` makes an empty owned string that grows as characters are appended.
-    // Why:
-    // Each character is copied once, with a second copy inserted after a percent sign.
+    // The loop copies the text in pieces as it finds style sequences and shell escapes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // let out = '';
     // ```
-    let mut out: String = String::new();
+    let mut out: String = String::with_capacity(text.len());
     // What:
-    // `text.chars()` visits each Unicode character in turn.
+    // `rest` is the borrowed, not-yet-copied suffix of `text`;
+    // `&str` is a borrowed slice (sibling: `String`, owned).
     // Why:
-    // Only `%` changes; letters and other characters stay as themselves.
+    // Each turn consumes one style sequence or one character from the start.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const character of text) {
+    // let rest = text;
     // ```
-    for character in text.chars() {
+    let mut rest: &str = text;
+    // What:
+    // `while !rest.is_empty()` repeats until every byte has been copied.
+    // Why:
+    // Style sequences and ordinary characters are handled in one left-to-right pass.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while (rest.length > 0) { ... }
+    // ```
+    while !rest.is_empty() {
         // What:
-        // `if character == '%'` checks whether this character starts a zsh prompt escape.
+        // `style_sequence_length(rest)` answers `Option<usize>`:
+        // the byte length when `rest` starts with an SGR style sequence, or `None` otherwise.
+        // `if let Some(sequence_length) = ...` enters the block only for a style sequence.
         // Why:
-        // A percent sign must appear twice to show once, while every other character is copied once.
+        // Style bytes must not have their text escaped, and each shell marks them differently.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (character === '%') { out += '%%'; } else { out += character; }
+        // const sequenceLength = styleSequenceLength(rest);
+        // if (sequenceLength !== undefined) { ... }
         // ```
-        if character == '%' {
-            // What: appends two percent signs for one in the text.
-            // Why: zsh reads `%%` as one literal percent sign.
-            out.push_str("%%");
-        } else {
-            // What: appends the character unchanged.
-            // Why: zsh reads no prompt escape from it.
-            out.push(character);
+        if let Some(sequence_length) = style_sequence_length(rest) {
+            // What:
+            // `&rest[..sequence_length]` borrows the whole SGR sequence bytes as one slice.
+            // Why:
+            // The sequence is copied as one unit into the marked span.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const sequence = rest.slice(0, sequenceLength);
+            // ```
+            let sequence: &str = &rest[..sequence_length];
+            // What:
+            // `match shell` picks this shell's non-printing marker or none.
+            // Why:
+            // Each shell's own reader counts the style bytes differently.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // switch (shell) { ... }
+            // ```
+            match shell {
+                // What:
+                // `PromptShell::Bash` appends Readline's start marker, the sequence, and its end marker.
+                // Why:
+                // Bash's line editor then counts the style bytes as zero columns
+                // through the variable route the hook uses.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // case 'bash': out += '\x01' + sequence + '\x02'; break;
+                // ```
+                PromptShell::Bash => {
+                    // What: appends Readline's start-of-non-printing marker.
+                    // Why: It tells the line editor the style bytes take no columns.
+                    out.push(READLINE_START_IGNORE);
+                    // `out.push_str(sequence)` copies the style bytes into the result.
+                    out.push_str(sequence);
+                    // What: appends Readline's end-of-non-printing marker.
+                    // Why: It closes the span the editor must skip.
+                    out.push(READLINE_END_IGNORE);
+                }
+                // What:
+                // `PromptShell::Zsh` appends `%{`, the sequence, and `%}`.
+                // Why:
+                // Zsh's `PROMPT` counter reads that pair as a zero-width escape sequence.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // case 'zsh': out += '%{' + sequence + '%}'; break;
+                // ```
+                PromptShell::Zsh => {
+                    // What: appends zsh's zero-width prompt-opener text.
+                    // Why: Zsh's prompt expansion counts this span as zero columns.
+                    out.push_str(ZSH_STYLE_START);
+                    // `out.push_str(sequence)` copies the style bytes into the marked span.
+                    out.push_str(sequence);
+                    // What: appends zsh's zero-width prompt-closer text.
+                    // Why: It ends the span zsh leaves out of cursor movement.
+                    out.push_str(ZSH_STYLE_END);
+                }
+                // What:
+                // `PromptShell::Fish | PromptShell::PowerShell` appends the sequence unchanged.
+                // Why:
+                // Fish's prompt layout and PSReadLine both recognize CSI SGR sequences as zero width themselves.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // case 'fish': case 'powershell': out += sequence; break;
+                // ```
+                PromptShell::Fish | PromptShell::PowerShell => {
+                    // `out.push_str(sequence)` copies the style bytes unchanged for this shell.
+                    out.push_str(sequence);
+                }
+            }
+            // `rest = &rest[sequence_length..]` advances past the copied style sequence.
+            rest = &rest[sequence_length..];
+            // `continue` skips the ordinary-character branch for the rest of this turn.
+            continue;
         }
+        // What:
+        // `rest.chars().next()` reads the first character of the remaining text.
+        // `let Some(character) = ... else { break; }` binds it or leaves the loop;
+        // the else branch is unreachable on non-empty `rest`.
+        // Why:
+        // Ordinary text is escaped one character at a time.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const character = rest[0];
+        // ```
+        let Some(character) = rest.chars().next() else {
+            break;
+        };
+        // What:
+        // `match shell` uses the shell's rule for a visible character.
+        // `character == '%'` in zsh doubles it; every other shell copies it unchanged.
+        // Why:
+        // Zsh's `PROMPT` reads `%` as a prompt escape, while the other shells evaluate nothing in their prompt text.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (shell === 'zsh' && character === '%') out += '%%';
+        // else out += character;
+        // ```
+        match shell {
+            // What:
+            // `PromptShell::Zsh` doubles a `%` and copies any other character unchanged.
+            // Why:
+            // `%%` shows one literal percent sign in zsh's `PROMPT`.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case 'zsh':
+            //   if (character === '%') out += '%%'; else out += character;
+            //   break;
+            // ```
+            PromptShell::Zsh => {
+                // `if character == '%'` tests whether this character starts a zsh prompt escape.
+                if character == '%' {
+                    // What: `out.push_str("%%")` appends two percent signs for one in the text.
+                    // Why: zsh reads `%%` as one literal percent sign.
+                    out.push_str("%%");
+                } else {
+                    // What: `out.push(character)` copies a non-percent character unchanged.
+                    // Why: zsh reads no prompt escape from it.
+                    out.push(character);
+                }
+            }
+            // What:
+            // `PromptShell::Bash`, `PromptShell::Fish` and `PromptShell::PowerShell`
+            // copy the character unchanged.
+            // Why:
+            // Bash expands only the variable's value as literal text,
+            // and fish and PowerShell print the text without evaluating it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // default: out += character; break;
+            // ```
+            PromptShell::Bash | PromptShell::Fish | PromptShell::PowerShell => {
+                // `out.push(character)` copies this character unchanged for these shells.
+                out.push(character);
+            }
+        }
+        // `rest = &rest[character.len_utf8()..]` advances past the copied character's bytes.
+        rest = &rest[character.len_utf8()..];
     }
     // What:
-    // `return out;` hands the escaped owned text back to the caller.
+    // `return out;` hands the encoded owned text back to the caller.
     // Why:
-    // The crate denies implicit returns and the caller writes this text into `PROMPT`.
+    // The crate denies implicit returns and the caller writes this text into the shell's prompt.
     //
     // In TS you'd write (pseudocode):
     // ```ts

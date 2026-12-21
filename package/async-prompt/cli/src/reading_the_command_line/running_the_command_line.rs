@@ -95,6 +95,17 @@ use crate::running_a_prompt_worker::starting_the_worker_and_returning_at_once::s
 use crate::running_a_prompt_worker::a_worker_that_runs_a_prompts_slow_segments::run_the_worker;
 
 /// What:
+/// `run_render` gathers this process's folder, configuration, results and state and prints encoded rows.
+/// Why:
+/// The `render` subcommand is what a shell calls when it draws the prompt again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runRender } from '../rendering_the_prompt/rendering_the_prompt_from_the_command_line.ts';
+/// ```
+use crate::rendering_the_prompt::rendering_the_prompt_from_the_command_line::run_render;
+
+/// What:
 /// Reads the arguments and answers the exit code the program ends with.
 /// `Vec<OsString>` is a growable owned list of operating system texts;
 /// its siblings are the borrowed slice `&[OsString]` and the fixed array `[OsString; N]`.
@@ -125,16 +136,26 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
     // `match command_line.command` picks the chosen job and runs it,
     // and the `let result: Result<(), String>` binding keeps the outcome for the exit code.
     // Why:
-    // Both commands report plain failure messages and do nothing else in this file.
+    // Every command reports plain failure messages and does nothing else in this file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const result = commandLine.command.kind === 'start'
     //   ? startTheWorker(commandLine.command.livenessFd)
-    //   : runTheWorker(commandLine.command.livenessFd, commandLine.command.resultsFolder, commandLine.command.folder);
+    //   : commandLine.command.kind === 'render'
+    //     ? runRender(...)
+    //     : runTheWorker(...);
     // ```
     let result: Result<(), String> = match command_line.command {
         Command::Start(start_arguments) => start_the_worker(start_arguments.liveness_fd),
+        Command::Render(render_arguments) => run_render(
+            render_arguments.shell,
+            render_arguments.window_width,
+            render_arguments.exit_status,
+            render_arguments.command_started_at.as_deref(),
+            render_arguments.results_folder.as_deref(),
+            render_arguments.background_jobs,
+        ),
         Command::Worker(worker_arguments) => run_the_worker(
             worker_arguments.liveness_fd,
             worker_arguments.results_folder,

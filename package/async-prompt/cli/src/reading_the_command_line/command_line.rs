@@ -77,6 +77,30 @@ use std::path::PathBuf;
 /// ```
 use crate::naming_the_program::program_name::PROGRAM_NAME;
 
+/// Import the shell enum.
+/// What:
+/// `PromptShell` names bash, zsh, fish and PowerShell.
+/// Why:
+/// The `render` command's `--shell` value is parsed into this enum.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PromptShell } from '../making_text_safe_for_a_shell_and_a_terminal/shell_whose_prompt_receives_text.ts';
+/// ```
+use crate::making_text_safe_for_a_shell_and_a_terminal::shell_whose_prompt_receives_text::PromptShell;
+
+/// Import the shell-name parser.
+/// What:
+/// `parse_prompt_shell` turns the `--shell` word into a `PromptShell` or an error message.
+/// Why:
+/// Clap uses it so a mistyped shell option names the accepted choices.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parsePromptShell } from '../rendering_the_prompt/what_render_is_given_and_gives.ts';
+/// ```
+use crate::rendering_the_prompt::what_render_is_given_and_gives::parse_prompt_shell;
+
 /// What:
 /// The whole command line of `async-prompt`.
 /// `#[derive(Parser)]` writes the code that reads the words a person typed,
@@ -133,6 +157,18 @@ pub enum Command {
     #[command(about = "Start a prompt's worker and print its results folder", long_about = None)]
     Start(StartArguments),
     /// What:
+    /// Draws the prompt rows for a repaint from the values known now, results and kept last values.
+    /// Why:
+    /// zsh, fish and PowerShell call this when they draw the prompt again,
+    /// and bash's prompt variable uses its rows.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// command('render', renderArguments);
+    /// ```
+    #[command(about = "Draw a prompt's rows from known values, results and kept last values", long_about = None)]
+    Render(RenderArguments),
+    /// What:
     /// Runs the detached worker process that `start` leaves behind.
     /// Why:
     /// Its stream setup and process group are set by `start`,
@@ -170,6 +206,97 @@ pub struct StartArguments {
         long_help = None
     )]
     pub liveness_fd: i32,
+}
+
+/// What:
+/// The options of `async-prompt render`.
+/// Why:
+/// The shell knows the width, last exit status, command start time and background jobs,
+/// and optionally where this prompt's results folder is; render draws from them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RenderArguments = {
+///   shell: PromptShell;
+///   windowWidth: number;
+///   exitStatus: number;
+///   commandStartedAt?: string;
+///   resultsFolder?: string;
+///   backgroundJobs: number;
+/// };
+/// ```
+#[derive(Args)]
+pub struct RenderArguments {
+    /// What:
+    /// The shell whose prompt will receive the rows.
+    /// `PromptShell` is this program's closed shell enum (siblings: a plain `String`, which could carry a mistyped name).
+    /// Why:
+    /// It picks the row encoding and whether rows are cut to a reserved count.
+    #[arg(
+        long = "shell",
+        value_name = "shell",
+        value_parser = parse_prompt_shell,
+        help = "Shell whose prompt receives the rows: bash, zsh, fish or powershell"
+    )]
+    pub shell: PromptShell,
+    /// What:
+    /// The terminal width in screen columns.
+    /// `usize` is the unsigned count type the layout uses (siblings: `u16`, `u32`, `u64`).
+    /// Why:
+    /// The prompt wraps segments and cuts over-wide ones to this column count.
+    #[arg(
+        long = "window-width",
+        value_name = "columns",
+        help = "Terminal width in columns"
+    )]
+    pub window_width: usize,
+    /// What:
+    /// The last command's exit status.
+    /// `i32` matches the signed status shells report (siblings: `u8`, `i64`).
+    /// Why:
+    /// The prompt character's colour depends on whether the status is zero.
+    #[arg(
+        long = "exit-status",
+        value_name = "status",
+        allow_hyphen_values = true,
+        help = "Exit status of the last command"
+    )]
+    pub exit_status: i32,
+    /// What:
+    /// When the last command started, in Unix epoch seconds, with an optional decimal fraction.
+    /// `Option<String>` is owned command-line text (siblings: `Option<PathBuf>`, `Option<i64>`);
+    /// it is parsed after clap reads it so the error names the epoch seconds expected.
+    /// Why:
+    /// The duration segment subtracts this start time from the current time.
+    #[arg(
+        long = "command-started-at",
+        value_name = "unix-seconds",
+        help = "When the last command started, in Unix epoch seconds (fractional allowed)"
+    )]
+    pub command_started_at: Option<String>,
+    /// What:
+    /// The results folder of this prompt, when `start` made one.
+    /// `Option<PathBuf>` owns the optional path (siblings: `Option<String>`, which could not hold any path bytes).
+    /// Why:
+    /// Each result present in it is a fresh slow-segment value; without it only kept last values show.
+    #[arg(
+        long = "results-folder",
+        value_name = "folder",
+        help = "Results folder made by start; without one only kept last values show"
+    )]
+    pub results_folder: Option<PathBuf>,
+    /// What:
+    /// How many background jobs the shell holds.
+    /// `usize` is the unsigned count type the jobs segment uses (siblings: `u16`, `u32`).
+    /// Why:
+    /// Starship's default jobs segment shows once at least one background job exists.
+    #[arg(
+        long = "background-jobs",
+        value_name = "count",
+        default_value_t = 0,
+        help = "Number of background jobs the shell holds"
+    )]
+    pub background_jobs: usize,
 }
 
 /// What:
