@@ -571,3 +571,19 @@ so the watcher leaves it alone until its own deadline;
 every other hook that decides nothing keeps the old rule.
 Letting every hook claim its deadline is the broader reading,
 not built.
+
+## Who runs the broad search for the Windows job object
+
+The vet `doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md` found seven finalists from memory and repository precedent,
+and its crates.io search stopped at the first page.
+Asked who runs the broad search the `choosing-technology` skill checks in about,
+the owner chose "A Pi run (Recommended)" on 2026-12-21.
+The option's text:
+"This session starts one Pi writer run that runs the queries above to the end of each result list and adds what it finds to the vet report.
+Pros:
+cheap,
+starts now,
+same record format.
+Cons:
+a cheap model may miss a candidate a human would spot."
+The run is `pi-discover-ways-to-make-the-windows-job-object-1`.
