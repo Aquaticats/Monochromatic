@@ -1064,6 +1064,13 @@ fn a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged() {
         );
     };
     let stopped: MechanismReport = report(Some(1));
+    // A dry run calculates a position for this pass but never saves it.
+    // Only the run summary knows whether a later pass can use that position.
+    assert!(
+        !stopped.lines.iter().any(|line| line.contains("the next run continues")),
+        "a dry run must not promise to resume from an unsaved position: {:?}",
+        stopped.lines
+    );
     assert_eq!(
         stopped.resume_after.as_ref(),
         Some(&first),
