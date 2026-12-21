@@ -236,8 +236,9 @@ export function primaryAction(
  Apply the owner's paired checks after the ordinary stop policy.
 
  A supported quoted status can release only an otherwise unsupported Claude wait.
- A work pair can recover a missed obligation only from an uncertain work release
- or an apparent wait. A conflict leaves the original host decision intact.
+ A work pair can recover a missed obligation from an uncertain work release
+ or an apparent wait. An uncertain completion needs a separate check for unfinished work.
+ A conflict leaves the original host decision intact.
  See `package/claude-code-plugin/stop-reminder/doc/additional-stop-questions.md`.
 
  @param input - original host state and the validated answers about this reply
@@ -259,7 +260,7 @@ export function situationAction(input: SituationState & { readonly verdict: Situ
     backgroundTasks,
   } = input;
   /**
-   User decisions, completed work and handoffs stay outside both checks.
+   Preserve user decisions, confident completions and deliberate handoffs.
    */
   const {
     situation,
@@ -288,7 +289,8 @@ export function situationAction(input: SituationState & { readonly verdict: Situ
    A quoted status exception can only apply to this label.
    */
   const wait = situation === 'waits_on_background_work';
-  if ((!wait) && (situation !== 'announces_own_next_step')
+  const uncertainCompletion = situation === 'work_closed' && verdict.probability < ACT_PROBABILITY;
+  if ((!wait) && (!uncertainCompletion) && (situation !== 'announces_own_next_step')
     && (situation !== 'leaves_open_work'))
     return action;
   /**
@@ -300,12 +302,17 @@ export function situationAction(input: SituationState & { readonly verdict: Situ
     status_source: status,
     surrounding_report: report,
   } = evidence;
-  /**
-   Both the duty and the ability to act now must be supported.
-   */
-  const actionable = (duty?.choice === 'active') && (duty.probability >= ACT_PROBABILITY)
-    && (job?.choice === 'owed')
-    && (job.probability >= ACT_PROBABILITY);
+  // A completed part can hide an actionable investigation. Require the writer's own
+  // unfinished report and a concrete action now, with active duty as corroboration.
+  // The wording answer has no vote. See stop-reminder/doc/uncertain-completion.md.
+  if (uncertainCompletion && (input.questionAlreadyAsked || input.livePeerEvidence === true
+    || hasRunningBackgroundTask(backgroundTasks,) || status === undefined || status.choice === 'artifact'))
+    return action;
+  const supported = uncertainCompletion
+    ? report?.choice === 'remaining' && report.probability >= ACT_PROBABILITY
+    : duty !== undefined && duty.probability >= ACT_PROBABILITY;
+  const actionable = duty?.choice === 'active' && supported
+    && job?.choice === 'owed' && job.probability >= ACT_PROBABILITY;
   /**
    A quoted status alone gives no indication that the work is finished.
    */
@@ -336,7 +343,9 @@ export function situationAction(input: SituationState & { readonly verdict: Situ
     ownership: verdict.ownership,
     action: {
       kind: 'block',
-      why: `actionable work with no required running job (primary: ${situation})`,
+      why: uncertainCompletion
+        ? 'uncertain completion with an active duty, remaining work and an action available now'
+        : `actionable work with no required running job (primary: ${situation})`,
       reason: blockReason({
         label,
         host,
