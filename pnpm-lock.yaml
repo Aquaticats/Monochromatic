@@ -4587,6 +4587,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/pi-plugin-bash-poke':
+        specifier: workspace:*
+        version: link:../bash-poke
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
