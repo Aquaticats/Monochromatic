@@ -73,9 +73,9 @@ No other status of a one-shot run means that:
   the guest command's own,
   and `128` plus a signal number when a signal ended that command inside the guest.
 
-`mvm scan-a-branch` gives `1` and `2` meanings of its own,
-but it is a different command,
-and no command of `mvm` itself gives `3` a meaning.
+These statuses apply to `mvm run`.
+For `mvm scan-a-branch`,
+`1` means the scan found something and `2` means it could not complete.
 
 When the guest command failed,
 the run keeps that command's own status and prints the sentence anyway.

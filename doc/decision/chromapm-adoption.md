@@ -661,6 +661,25 @@ The install names each command before it runs it,
 and an install launched with `sudo` does everything else as the user `SUDO_UID` and `SUDO_GID` name.
 The new controls stand in `package/chromapm/cli/src/toolchain/system_packages_tests.rs`.
 
+### Machine-wide Node selection verified at 2026-12-21T12:04:45-05:00
+
+Codex checked the December 19 decision against the machine-wide plan.
+It still listed `node`, `npm` and `npx` without a system package.
+The global installation during the December 21 daily update did not list Node among its system packages.
+Later `chromapm list --global` reported Node absent and one tool out of sync.
+The `npm` and `npx` links pointed into an absent managed Node folder.
+This check did not establish which process removed the folder.
+Pacman reported that `nodejs` owns `/usr/bin/node` and `npm` owns the other commands.
+
+Codex applied the repository's Node declaration to the machine-wide plan
+and ran the global install with `--offline --lockfile-only`.
+The hash of the lock excluding the Node row and document digest did not change.
+The frozen global install removed both unused links.
+The distribution supplied Node and Kopia and `chromapm list --global` reported 60 tools in sync.
+The scheduled Kopia backup after the daily update succeeded at 11:10:32.
+The Pi refresh unit succeeded at 12:01:45.
+This applied the owner's existing distribution decision without a new package selection.
+
 ### Earlier pnpm example
 
 On 2026-11-17,

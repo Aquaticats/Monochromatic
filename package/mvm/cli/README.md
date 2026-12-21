@@ -2439,7 +2439,8 @@ A branch is public the moment it is pushed,
 so run `mvm scan-a-branch` before the push.
 It checks added lines, new file names and commit messages for machine details.
 The checkout and private registry both provide the scan under `mvm`.
-Append the same options to the checkout command.
+For example, a registry user can run `mvm scan-a-branch --base origin/main --backend ovh`.
+The equivalent checkout command uses Pants.
 
 ```sh
 # package/mvm/cli/README.md
@@ -2738,12 +2739,10 @@ and never one of them.
   made for that log would name no machine at all,
   and that belongs to the helper a round runs a guest command through.
 
-A scan reads what a branch adds,
-and nothing else.
-So it says nothing about what already stands in `main`,
-and it is no substitute for the round's own rule:
-a machine's label leaves the branch before the machine exists,
-if the round never writes it down.
+The scan checks additions relative to the base.
+For live labels it also searches files the branch inherited unchanged.
+An empty listing cannot establish whether a label belongs to a running machine.
+Keep machine labels out of the evidence when writing it.
 
 ## Running commands
 

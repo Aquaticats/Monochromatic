@@ -95,12 +95,12 @@ __async_prompt_prompt() {
   __async_prompt_text=$rendered
   PS1='${__async_prompt_text}'
 
-  # Every row `render` printed is one row of the prompt, so the worker never
-  # paints past the prompt's own rows.
+  # The worker paints the rows the prompt reserved above the row where bash
+  # waits for typing, which is one row for every newline `render` printed.
   local reserved=0 newlines
   if [[ -n $rendered ]]; then
     newlines=${rendered//[^$'\n']/}
-    reserved=$(( ${#newlines} + 1 ))
+    reserved=${#newlines}
   fi
 
   # A named pipe holds this prompt's liveness pipe open. The shell starts no

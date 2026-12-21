@@ -3287,19 +3287,6 @@ the floating channel with its components first for the toolchain,
 the lint task warming the driver first among local providers,
 and the pull-request surface as a question of its own.
 
-### `mvm`: what a published copy runs
-
-**Held:**
-the owner's hold of 2026-12-18 covers this issue,
-filed before 2026-12-18T22:51:20-05:00.
-
-Merge `9afd7194ab` makes the command run the TypeScript source beside it.
-A copy published to a registry cannot do that,
-because Node refuses TypeScript under `node_modules`,
-so it would need a built copy and a check of another kind.
-`mvm` is private today.
-Issue 6660 lists the twenty other commands and `mvm-mcp` that have the old shape.
-
 ## Veto open: what the shutdown pass's round chose (recorded 2026-11-28T07:29:00-05:00)
 
 Merge `871e0be314` built the ZFS route's shutdown pass ahead of its wiring.
