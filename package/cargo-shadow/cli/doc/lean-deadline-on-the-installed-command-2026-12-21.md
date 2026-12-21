@@ -36,7 +36,6 @@ The focused nextest selection passed both tests and Clippy passed.
 An optimized build ran the same dry run in 60.011 seconds.
 Its progress line named the last directory and the summary said it saved no position.
 This wording change postdates `0.1.5-alpha.59`.
-An ordinary scheduled run under the new release remains separate evidence.
 This record cites no owner sign-off on issue 6376.
 
 [issue]: https://github.com/Aquaticats/Monochromatic/issues/6376
@@ -58,3 +57,23 @@ The launcher reported one removal,
 Podman recorded the removal after the exit,
 and a lookup by the same container ID confirmed it was gone.
 This exercised the fix for issue 7052 in ordinary use.
+
+## Scheduled use and the corrected release at 2026-12-21T00:29:02-05:00
+
+The scheduled service started at 2026-12-21T00:17:33-05:00 without intervention.
+Codex matched its `MainPID` to the executable under the installed `0.1.5-alpha.59` directory.
+That is evidence of adoption by the actual job.
+The one-minute bound was measured separately on the installed command.
+
+Codex dispatched [the wording correction][release60],
+verified [the published Linux artifacts][publish60] and installed `0.1.5-alpha.60`
+through the frozen lock at `d9c1f33b1a6`.
+Only the Cargo shadow row and the lock digest changed.
+The installed command reported the release and ran the same one-minute dry run in 60.009 seconds.
+It saw four checkouts and stopped after 479 of 45,749 profile directories.
+The progress line named the last directory.
+Only the summary described the next run and it said no position was saved.
+The existing scheduled process was left running.
+
+[release60]: https://github.com/Aquaticats/Monochromatic/actions/runs/50734320096
+[publish60]: https://github.com/Aquaticats/Monochromatic/actions/runs/50734550360
