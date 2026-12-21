@@ -456,10 +456,21 @@ The worker runs these slow segments in one process group and writes each result 
 
 The look is Starship 1.28.0's default style,
 symbol and format for each segment,
-with the owner's choice of the `no-nerd-font` preset.
+with the owner's choice of the `no-nerd-font` preset
+and the owner's choices for the shell names,
+the clock and durations
+([owner answers](../../../doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+section "What the prompt says for each shell, the clock and durations, and how the masked account reads").
 Among the segments drawn here,
 that preset changes only `nodejs`'s symbol to `⬢ `.
-The segment descriptions above give each symbol and style.
+The `shell` segment reads `ba` for bash,
+`z` for zsh,
+`fi` for fish and `pw` for PowerShell.
+The `clock` shows the time alone,
+with no `at ` before it,
+and a duration shows the number alone,
+with no `took ` before it.
+Each segment keeps its Starship style.
 Colours and boldness are written as ANSI SGR sequences,
 marked as zero-width for bash's readline and zsh's prompt.
 
