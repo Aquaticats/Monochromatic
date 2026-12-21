@@ -1087,7 +1087,7 @@ shard,
 and routing targets that fuzzed it;
 the surviving targets are retargeted onto the `forbidden-regex` load and scan path.
 See that package's README for prerequisites,
-mise commands,
+Pants targets,
 the bounded-container wrapper,
 and crash-reproduction guidance.
 

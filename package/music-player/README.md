@@ -1021,7 +1021,7 @@ and [`doc/decision/music-player-releases.md`](../../doc/decision/music-player-re
 
 ## Build from source
 
-[Mise](https://mise.jdx.dev/) owns the supported build,
+[Pants](../../doc/runbook/pants.md) runs the supported build,
 test,
 lint,
 install,
@@ -1049,7 +1049,6 @@ in sync for notifications and the adaptive foreground.
 pants --no-pantsd export-codegen //package/music-player/desktop-app:build
 
 # Run against a folder, which becomes the source root.
-# Pants takes no runtime words, so mise forwards the folder.
 pants --no-pantsd run //package/music-player/desktop-app:run -- path/to/music-folder
 
 # Run desktop unit and UI-binding tests.
@@ -1237,7 +1236,7 @@ and platform integration still have platform-specific implementations.
 ## Contributing
 
 Start with the child README for the component you are changing,
-then run its narrow test and lint tasks through Mise.
+then run its test and lint targets through Pants.
 The package boundaries are deliberate:
 
 - Change desktop UI,

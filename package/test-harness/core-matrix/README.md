@@ -495,7 +495,7 @@ which is why every container run of a JavaScript tool against the checkout takes
 ## File naming convention
 
 Inner test files are named `*.unit.matrix.test.ts`.
-The standard `test:unit` mise task discovers `*.unit.test.*` and skips these.
+The standard `test.unit` Pants target discovers `*.unit.test.*` and skips these.
 Test orchestrators discover them via the `files` option or default glob.
 
 ## Consumer example

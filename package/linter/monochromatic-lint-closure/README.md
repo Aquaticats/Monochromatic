@@ -334,7 +334,7 @@ the IDE task removed on the same day staged one because it set its own `CARGO_BU
   `cfg` and the selected targets decide coverage.
 - The library is coupled to one nightly.
   The compiler's internal API moves between nightlies;
-  a new nightly in `mise.lock` means rebuilding and rerunning the tests,
+  a new nightly in `chromapm.lock.json` means rebuilding and rerunning the tests,
   and fixing the source when the API moved.
 - Linux x86_64 only was exercised.
 - The Slint-generated window type was unverified before stage 1;

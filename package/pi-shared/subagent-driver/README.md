@@ -6560,28 +6560,16 @@ under the stripped environment,
 commit signing here signs with the key file (a throwaway commit signed with and without `SSH_AUTH_SOCK`),
 and the environment launcher runs.
 
-`mise` can read a GitHub token from its own store
-(`github.credential_command` or `mise token github`),
-which this machine does not configure yet,
-so inside a subagent `mise` makes its GitHub API calls anonymously:
-measured at 60 requests an hour,
-where an authenticated call gets 5,000.
-A machine that needs the higher limit configures that store rather than exporting the variable.
-
-What this bounds is inheritance,
-not access.
-The stores stay where they are:
-`auth.json`,
-`gh`'s keyring and `mise`'s own.
+The filter limits what a child inherits through the environment.
+It leaves the files and keyrings in place,
+including `auth.json` and the keyring used by `gh`.
 An ancestor process still holds the driver's own environment,
 and a command can still read a secret out of a file.
 A plugin that adds a variable to a command after Pi starts is outside the rule too.
 
-The retired mise session carriers stay,
-so they are worth one check before trusting the rule:
-in the environment that carried 38 credential-shaped variables,
-neither carrier held any of those values,
-compared rather than printed.
+Before the migration,
+a check of the retired Mise session variables compared their contents to 38 credential values.
+Neither contained any of those values.
 
 A few variables Pi's environment gains are the driver's own,
 never inherited:

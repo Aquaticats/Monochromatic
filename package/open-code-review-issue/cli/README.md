@@ -175,4 +175,4 @@ pants --no-pantsd export-codegen //package/open-code-review-issue/cli:lint.types
 ```
 
 The integration suite invokes the built binary with disposable fixtures and a fake `gh` executable.
-Live verification is not a routine mise task because it mutates an explicitly authorized disposable repository.
+Live verification changes a disposable repository and requires explicit authorization.

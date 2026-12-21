@@ -114,7 +114,7 @@ median: 10.5 KiB
 
 When references can't be resolved to a file under the dist root,
 a warning list is printed to stderr and the process exits with code `2`
-so the mise task (or CI) can flag broken builds.
+so the Pants target and CI can flag broken builds.
 
 ## Exit codes
 

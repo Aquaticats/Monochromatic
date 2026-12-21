@@ -1450,7 +1450,7 @@ they are drawn from `Theme` roles.
 ### End-to-end run
 
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:test.e2e` builds the release binary,
-then hosts it in the nested compositor that mise has installed,
+then hosts it in the nested compositor,
 headless unless a person asks for a window (0.6.0 or newer for the headless default,
 0.4.0 or newer for a visible window;
 an older one is refused before the run starts),

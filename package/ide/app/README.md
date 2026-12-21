@@ -5626,7 +5626,7 @@ What the IDE needs on the host,
 and what the linter does about it:
 
 - The shared nightly of the repository with the `rustc-dev` component,
-  and the mise tools `cargo-dylint` and `dylint-link`.
+  and the tools `cargo-dylint` and `dylint-link` from `chromapm`.
   Without them the linter skips every package with one note on standard error.
 - The `runtime` and `notices` artifacts,
   `target/debug/runtime` and `target/crate-licenses.json`,
