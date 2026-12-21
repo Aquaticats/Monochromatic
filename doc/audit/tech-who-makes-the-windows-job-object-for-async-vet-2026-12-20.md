@@ -3171,6 +3171,15 @@ Every clone was made under the run scratch folder with
 - `runmat-process-host`:
   the repository licence is Business Source License 1.1,
   which fails H4.
+- `aphrody-proc`,
+  `subc-jobobject`,
+  `cellos-host-windows` and `bukowa/w32die`:
+  required source was unavailable to the clone convention;
+  `subc-jobobject` has no repository URL in its crates.io metadata,
+  `aphrody-proc` is hosted at source.aphrody.app outside GitHub,
+  `0ryant/CellOS` did not resolve at clone time,
+  and `bukowa/w32die` did not resolve at clone time,
+  so H4 source availability fails.
 - `python_memory_limit`:
   licence `CC-BY-SA-4.0` fails H4.
 - `swarmsandbox`:
@@ -3182,6 +3191,16 @@ Every clone was made under the run scratch folder with
 - `jobexec`,
   `standby`,
   `jobrun`,
+  `lipan-pty`,
+  `conmux`,
+  `simee`,
+  `task-supervisor`,
+  `confinery-core`,
+  `testguard`,
+  `cli-stream`,
+  `running-process`,
+  `winutil`,
+  `rightkit` crate family,
   `tman`,
   `oxmgr`,
   `headroom`,
@@ -3212,7 +3231,9 @@ Every clone was made under the run scratch folder with
   `higress-group/HiRoute`,
   `Devolutions/devolutions-gateway`,
   `Justar96/bake`,
-  `aubepkg/aube` and `pixelash459/discord-audio-bridge`:
+  `aubepkg/aube`,
+  `pixelash459/discord-audio-bridge`,
+  `ainem-m/TotalSegmentatorWrapperForWin` and `AayushhMishraa/rewind`:
   they are applications,
   editor/agent components or internal platform components,
   and exit on category mismatch.
@@ -3245,6 +3266,12 @@ Every clone was made under the run scratch folder with
   `proc-guard`,
   `harper-process-guard`,
   `browserguard`,
+  `with_drop`,
+  `heimdall-process-hardening`,
+  `LittleForker`,
+  `Maki-Daisuke/resurrector`,
+  `pie527645-cloud/child-proc-guard`,
+  `procage`,
   `runbound`,
   `aetheria`,
   `beejmaxx-agent-supervisor`,
