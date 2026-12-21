@@ -2163,8 +2163,8 @@ see `doc/troubleshooting/mvm-libvirt-flatpak-only-host.md` in the repository roo
 
 ## File transfer
 
-`mvm push` and `mvm pull` use one of two routes.
-The route is chosen when the VM is created and recorded in its `meta.json` as `fileTransfer`.
+`mvm push` and `mvm pull` use the default route recorded in `meta.json` as `fileTransfer`.
+An absolute Windows path on a drive outside the share selects the guest agent even when a share exists.
 
 ### Shared directory
 
@@ -2172,8 +2172,24 @@ When libvirt can run `virtiofsd`,
 the VM gets a `shared/` directory on the host,
 mounted in the guest at `/mnt/shared` (Linux) or `Z:\` (Windows).
 Push copies the host file into that directory and pull reads from it.
-Only the file name of the guest path is used:
+Linux uses the file name of the guest path.
 `mvm --backend libvirt push dev-01 ./setup.sh /any/dir/setup.sh` puts the file at `/mnt/shared/setup.sh`.
+
+On Windows and ReactOS,
+`setup.ps1`, `Z:\setup.ps1` and `z:/setup.ps1` name the same shared file.
+The shared drive accepts files directly at its root.
+For an absolute path on another drive such as `C:\Temp\setup.ps1`,
+the [guest agent](#guest-agent) opens that exact file inside the running guest.
+Its parent directory must exist.
+If the agent cannot transfer the file,
+the command reports the failure and leaves the share alone.
+Quote Windows paths in a shell that interprets backslashes.
+
+```sh
+# package/mvm/cli/README.md
+mvm --backend libvirt push win ./setup.ps1 'C:\Temp\setup.ps1'
+mvm --backend libvirt pull win 'C:\validate\logs\all-logs.zip' ./all-logs.zip
+```
 
 ### What a destroy does with the shared directory
 

@@ -381,7 +381,8 @@ await describe({
             expect(pushed.exitCode,).toBe(0,);
             expect(pushed.stdout,).toContain(guestPath,);
             const guestCopy = join(directory, 'renamed.ps1',);
-            expect(digest(await readFile(guestCopy,),),).toBe(digest(source.content,),);
+            const delivered = await readFile(guestCopy,);
+            expect(digest(delivered,),).toBe(digest(source.content,),);
             const changed = Buffer.from('written inside the guest',);
             await writeFile(guestCopy, changed,);
             const destination = join(sandbox.home, 'received.ps1',);
@@ -393,6 +394,41 @@ await describe({
             expect(pulled.exitCode,).toBe(0,);
             expect(await readFile(destination,),).toEqual(changed,);
             expect(await readdir(vmDirectory,),).not.toContain('shared',);
+          },
+        },),
+
+        it({
+          name: 'Windows shared files take either separator and refuse ambiguous locations before copying',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const vmDirectory = await writeMeta({
+              meta: { fileTransfer: 'virtiofs', osFamily: 'windows', shell: 'powershell.exe', },
+              name: 'win',
+              sandbox,
+            },);
+            const source = await hostFile({ name: 'tool.bin', sandbox, size: WRITE_CHUNK, },);
+            const ambiguous = ['C:relative.bin', 'Z:/folder/other.bin', 'Z:/..', 'Z:/',];
+            await Promise.all(ambiguous.map(async function refuses(guestPath,) {
+              const refused = await runCli({
+                args: ['push', 'win', source.path, guestPath,],
+                env: fakeVirshEnv(sandbox,),
+                sandbox,
+              },);
+              expect(refused.exitCode,).toBe(1,);
+              expect(refused.stderr,).toContain(guestPath,);
+              expect(refused.stderr,).toContain(String.raw`Z:\setup.ps1`,);
+            },),);
+            expect(await readdir(vmDirectory,),).not.toContain('shared',);
+            const pushed = await runCli({
+              args: ['push', 'win', source.path, 'Z:/renamed.bin',],
+              env: fakeVirshEnv(sandbox,),
+              sandbox,
+            },);
+            expect(pushed.exitCode,).toBe(0,);
+            expect(pushed.stdout,).toContain(String.raw`Z:\renamed.bin`,);
+            const shared = join(vmDirectory, 'shared',);
+            expect(await readdir(shared,),).toEqual(['renamed.bin',],);
+            expect(await readdir(sandbox.state,),).not.toContain('calls.jsonl',);
           },
         },),
 

@@ -211,25 +211,33 @@ function onAnotherDrive({
   readonly guestPath: string;
   readonly osFamily: OsFamily;
 },): boolean {
-  if (!usesDriveLetters(osFamily,) || !isAsciiLetter(guestPath.charAt(0,),) || guestPath.charAt(1,) !== ':')
+  if ((!usesDriveLetters(osFamily,)) || (!isAsciiLetter(guestPath.charAt(0,),))
+    || (guestPath.charAt(1,) !== ':'))
     return false;
   /**
    Windows drive letters are case insensitive.
    */
-  const shared = guestPath.charAt(0,).toUpperCase() === WINDOWS_GUEST_MOUNT_POINT.charAt(0,);
-  if (isAbsoluteGuestPath({ guestPath, osFamily, },)) {
+  const shared = guestPath.charAt(0,)
+    .toUpperCase()
+    === WINDOWS_GUEST_MOUNT_POINT.charAt(0,);
+  if (isAbsoluteGuestPath({
+    guestPath,
+    osFamily,
+  },)) {
     if (!shared)
       return true;
     /**
      A shared file must be directly inside the mounted folder.
      */
     const file = win32.basename(guestPath,);
-    if (file !== '' && file !== '.' && file !== '..' && guestPath.slice(WINDOWS_GUEST_MOUNT_POINT.length,) === file)
+    if ((file !== '') && (file !== '.')
+      && (file !== '..')
+      && (guestPath.slice(WINDOWS_GUEST_MOUNT_POINT.length,) === file))
       return false;
   }
   throw new Error(
     `Cannot transfer "${guestPath}". Give a file name inside ${WINDOWS_GUEST_MOUNT_POINT} such as `
-    + `${WINDOWS_GUEST_MOUNT_POINT}setup.ps1 or an absolute path on another guest drive such as C:\\Temp\\setup.ps1.`,
+      + `${WINDOWS_GUEST_MOUNT_POINT}setup.ps1 or an absolute path on another guest drive such as C:\\Temp\\setup.ps1.`,
   );
 }
 
@@ -247,7 +255,13 @@ function onAnotherDrive({
  sharedFilename({ guestPath: 'Z:\\report.zip', osFamily: 'windows' }); // 'report.zip'
  ```
  */
-function sharedFilename({ guestPath, osFamily, }: { readonly guestPath: string; readonly osFamily: OsFamily; },): string {
+function sharedFilename({
+  guestPath,
+  osFamily,
+}: {
+  readonly guestPath: string;
+  readonly osFamily: OsFamily
+},): string {
   return usesDriveLetters(osFamily,) ? win32.basename(guestPath,) : basename(guestPath,);
 }
 
@@ -336,7 +350,10 @@ export async function pushFile(
    */
   const meta = await readVmMeta(vmDir,);
 
-  if (meta.fileTransfer === 'guest-agent' || onAnotherDrive({ guestPath, osFamily: meta.osFamily, },)) {
+  if ((meta.fileTransfer === 'guest-agent') || onAnotherDrive({
+    guestPath,
+    osFamily: meta.osFamily,
+  },)) {
     if (!isAbsoluteGuestPath({
       guestPath,
       osFamily: meta.osFamily,
@@ -371,7 +388,10 @@ export async function pushFile(
   /**
    Filename to use inside the shared directory.
    */
-  const filename = sharedFilename({ guestPath, osFamily: meta.osFamily, },);
+  const filename = sharedFilename({
+    guestPath,
+    osFamily: meta.osFamily,
+  },);
 
   /**
    Full path on the host inside the shared directory.
@@ -464,7 +484,10 @@ export async function pullFile(
    */
   const meta = await readVmMeta(vmDir,);
 
-  if (meta.fileTransfer === 'guest-agent' || onAnotherDrive({ guestPath, osFamily: meta.osFamily, },)) {
+  if ((meta.fileTransfer === 'guest-agent') || onAnotherDrive({
+    guestPath,
+    osFamily: meta.osFamily,
+  },)) {
     if (!isAbsoluteGuestPath({
       guestPath,
       osFamily: meta.osFamily,
@@ -492,7 +515,10 @@ export async function pullFile(
   /**
    Filename to read from the shared directory.
    */
-  const filename = sharedFilename({ guestPath, osFamily: meta.osFamily, },);
+  const filename = sharedFilename({
+    guestPath,
+    osFamily: meta.osFamily,
+  },);
 
   /**
    Full path on the host.

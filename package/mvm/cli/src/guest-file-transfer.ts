@@ -1,6 +1,6 @@
 /**
  Moves one file between the host and a guest through the QEMU guest agent's
- file commands, for VMs that have no shared directory.
+ file commands, for VMs that have no shared directory and for Windows guest paths outside the share.
 
  The file travels in chunks, one agent command each, and the result is
  checked against the size the guest reports. A chunk whose command gets no
