@@ -40,7 +40,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### Coordination at 2026-12-21T17:36:31-05:00
+### Coordination at 2026-12-21T18:27:19-05:00
 
 The [assignment][ownership] includes relevant older issues.
 The [worktree cleanup record][holders] distinguishes open service files from propagated mounts.
@@ -71,9 +71,9 @@ Use a fresh run for verification because a running guard retains the source it c
   Keep the cost-dismissal extension off while checking issue 3583 in disposable fixtures.
 - **Verify Git cleanup and commit retries.**
   The [recovery checks][retries] cover the rewound merge, queued removal, mount reply and prepared pointer.
-  Issue 7155 still reproduced when the winner changed the manifest in the test at `b33bd81eba8`.
-  Exercise that case, concurrent edits and deletions before shipping the next release.
-  Verify the published command and handler together.
+  The [installed checks][repairs] used disposable repositories for issues 6387 and 7155.
+  Check an ordinary project occurrence before closing either issue.
+  Fix the missing record for ignored entries removed by the delegated route in issue 7159.
 - **Check Pi use after the router change.**
   The live `auto` refusal and reply for issue 6966 are [recorded with the Qwen decision][router].
   Keep using the [post-merge start][pi-start] after driver changes.
@@ -163,9 +163,8 @@ Use a fresh run for verification because a running guard retains the source it c
 - **Interrupted ZFS adds (issue 7133).**
   Pi corrected the claim and clone identity checks.
   Codex verified the [guest and landing results][recovery-checks] and merged the fix at 2026-12-20T21:07:10-05:00.
-  The installed `0.6.1-alpha.127` also protects copied administration and working drafts during retries.
+  The installed `0.6.1-alpha.128` also protects copied administration and working drafts during retries.
   Check issues 7148 and 7152 after an ordinary interrupted add.
-  Recheck the explanation of an incomplete proof before the next release.
   Check the next ordinary interrupted add for issue 7133.
   The merged code walks the mounted tree at mount, after leave-outs and after restore.
   Codex [timed ordinary adds][recovery-timing] on the same revision with the same root handler.
@@ -268,7 +267,7 @@ Use a fresh run for verification because a running guard retains the source it c
   never to be merged.
   The worktree is gone.
 - **The Git wrapper.**
-  Codex installed [published `0.6.1-alpha.127`][cheaper-proof] through `native.install`.
+  Codex installed [published `0.6.1-alpha.128`][repairs] through `native.install`.
   Both locks and the root handler moved.
   A detached add under a 1,024-descriptor limit and normal removal passed on [the preceding release][cheaper-proof].
   The [standing handler authorization][handler] covers future replacements without a manual backup.
