@@ -32,7 +32,7 @@ export async function listenForFixtureGuest(home: string,): Promise<Server> {
 /**
  What the test's ss reports. The inode comes from the live socket.
  */
-export const fixtureSocketListing = [
+export const fixtureSocketListing: string = [
   'const { statSync } = require("node:fs");',
   'const path = process.env.XDG_RUNTIME_DIR + "/libvirt/virtqemud-sock";',
   'const placement = process.env.MVM_FIXTURE_PLACEMENT;',
@@ -46,13 +46,14 @@ export const fixtureSocketListing = [
 /**
  An unrelated scope and a loaded unit with no daemon each answer the query.
  */
-export const fixtureUnitProperties = [
+export const fixtureUnitProperties: string = [
   'const { readFileSync } = require("node:fs");',
   'const placement = process.env.MVM_FIXTURE_PLACEMENT;',
   'const pid = process.ppid;',
   'const row = readFileSync("/proc/" + pid + "/cgroup", "utf8").split("\\n").find(line => line.startsWith("0::"));',
   'const group = placement === "another-scope" ? "/other.service" : row.slice("0::".length);',
-  'const main = placement === "no-main-pid" ? 0 : placement === "another-listener" ? process.pid : pid;',
+  'const replaced = placement === "changed" && readFileSync(process.env.MVM_FAKE_VIRSH_DIR + "/calls.jsonl", "utf8").includes(\'"define"\');',
+  'const main = placement === "no-main-pid" || replaced ? 0 : placement === "another-listener" ? process.pid : pid;',
   'console.log("ActiveState=active");',
   'console.log("MainPID=" + main);',
   'console.log("ControlGroup=" + group);',

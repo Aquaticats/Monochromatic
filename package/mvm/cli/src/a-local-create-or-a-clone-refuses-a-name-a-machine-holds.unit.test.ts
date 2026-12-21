@@ -375,6 +375,78 @@ await describe({
       },);
     },),
 
+    it({
+      name: 'refuses a clone before creating its destination and keeps the source intact',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const source = await writeSourceMachine(sandbox,);
+        const log = await writeQemuImg(sandbox,);
+        const result = await runCli({
+          args: [
+            'create',
+            'copy',
+            '--from',
+            'source',
+          ],
+          env: {
+            ...fakeVirshEnv(sandbox,),
+            MVM_FIXTURE_PLACEMENT: 'no-main-pid',
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(1,);
+        expect(result.stderr,).toContain('MainPID=0',);
+        expect(await readFile(source, 'utf8',),).toBe(SOURCE_DISK,);
+        expect(await readdir(sandbox.vms,),).toStrictEqual(['source',],);
+        expect(await qemuCalls(log,),).toStrictEqual([],);
+      },
+    },),
+    it({
+      name: 'rechecks the listener after define and reports the retained disk and domain',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await writeTemplate(sandbox,);
+        await writeQemuImg(sandbox,);
+        const env = {
+          ...fakeVirshEnv(sandbox,),
+          MVM_FIXTURE_PLACEMENT: 'changed',
+        };
+        const result = await runCli({
+          args: [
+            'create',
+            'changed',
+          ],
+          env,
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(1,);
+        expect(result.stderr,).toContain('MainPID=0',);
+        expect(result.stderr,).toContain('mvm --backend libvirt destroy changed',);
+        const operations = (await sandbox.calls()).map(function operation(call,) {
+          return call[2];
+        },);
+        expect(operations,).toContain('define',);
+        expect(operations,).not.toContain('start',);
+        expect(await readdir(sandbox.vms,),).toStrictEqual(['changed',],);
+        const listed = await runCli({
+          args: ['list',],
+          env,
+          sandbox,
+        },);
+        expect(listed.exitCode,).toBe(0,);
+        const destroyed = await runCli({
+          args: [
+            'destroy',
+            'changed',
+          ],
+          env,
+          sandbox,
+        },);
+        expect(destroyed.exitCode,).toBe(0,);
+        expect(await readdir(sandbox.vms,),).toStrictEqual([],);
+      },
+    },),
+
     //endregion An answering daemon may belong to another job
 
     //region The control the refusals rest on

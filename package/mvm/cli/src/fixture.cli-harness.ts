@@ -94,6 +94,47 @@ export type Sandbox = AsyncDisposable & {
 };
 
 /**
+ Writes a stand-in executable into the sandbox's `bin` directory.
+ The file starts with a line naming this Node executable, so it runs without `env` or `node` on `PATH`.
+
+ @param body - JavaScript the executable runs
+
+ @param name - File name, the command name tests invoke
+
+ @param sandbox - Sandbox receiving the executable
+
+ @example
+ ```ts
+ await writeExecutable({ body: 'process.exitCode = 3;', name: 'qemu-img', sandbox });
+ ```
+ */
+export async function writeExecutable({
+  body,
+  name,
+  sandbox,
+}: {
+  readonly body: string;
+  readonly name: string;
+  readonly sandbox: Sandbox;
+},): Promise<void> {
+  /**
+   Path of the new executable.
+   */
+  const path = join(
+    sandbox.bin,
+    name,
+  );
+  await writeFile(
+    path,
+    `#!${process.execPath}\n${body}\n`,
+  );
+  await chmod(
+    path,
+    0o700,
+  );
+}
+
+/**
  Creates a sandbox and writes the fake virsh's scenario into it.
 
  @param scenario - What the fake virsh is asked to do; see `fixture.fake-virsh.ts`
@@ -248,47 +289,6 @@ export function fakeVirshEnv(sandbox: Sandbox,): Readonly<Record<string, string>
       FAKE_VIRSH_PATH,
     ],),
   };
-}
-
-/**
- Writes a stand-in executable into the sandbox's `bin` directory.
- The file starts with a line naming this Node executable, so it runs without `env` or `node` on `PATH`.
-
- @param body - JavaScript the executable runs
-
- @param name - File name, the command name tests invoke
-
- @param sandbox - Sandbox receiving the executable
-
- @example
- ```ts
- await writeExecutable({ body: 'process.exitCode = 3;', name: 'qemu-img', sandbox });
- ```
- */
-export async function writeExecutable({
-  body,
-  name,
-  sandbox,
-}: {
-  readonly body: string;
-  readonly name: string;
-  readonly sandbox: Sandbox;
-},): Promise<void> {
-  /**
-   Path of the new executable.
-   */
-  const path = join(
-    sandbox.bin,
-    name,
-  );
-  await writeFile(
-    path,
-    `#!${process.execPath}\n${body}\n`,
-  );
-  await chmod(
-    path,
-    0o700,
-  );
 }
 
 /**
