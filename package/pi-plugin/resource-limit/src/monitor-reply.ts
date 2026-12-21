@@ -5,6 +5,7 @@
  */
 
 import type { Socket, } from 'node:net';
+import { constants, } from 'node:os';
 import { createInterface, } from 'node:readline';
 
 import {
@@ -21,6 +22,7 @@ import { PROFILES, } from './profiles.ts';
  */
 export type MonitorReply = {
   readonly approved: () => boolean;
+  readonly termination: () => { readonly signal?: string; };
   readonly diagnostic: () => string;
   readonly status: (otherwise: number,) => number;
   readonly exchange: (input: Exchange,) => Promise<void>;
@@ -54,6 +56,7 @@ export function createMonitorReply(): MonitorReply {
     started: boolean;
     message: string;
     code?: number;
+    signalNumber?: number;
   } = {
     started: false,
     message: '',
@@ -89,6 +92,19 @@ export function createMonitorReply(): MonitorReply {
   }
 
   /**
+   Return an actual terminating signal separately from a numeric shell exit.
+
+   @returns recognized signal name only for a waitpid signal
+   */
+  function termination(): { readonly signal?: string; } {
+    if (state.signalNumber === undefined) return {};
+    for (const [name, number,] of Object.entries(constants.signals,)) {
+      if (number === state.signalNumber) return { signal: name, };
+    }
+    return {};
+  }
+
+  /**
    A command failure alone is never evidence of an out-of-memory kill.
 
    @param line - single report from the approved monitor
@@ -116,6 +132,7 @@ export function createMonitorReply(): MonitorReply {
        Bash represents a signal as 128 plus its number.
        */
       const SIGNAL_EXIT_OFFSET = 128;
+      state.signalNumber = Number(signal,);
       state.code = SIGNAL_EXIT_OFFSET + Number(signal,);
     }
     if ((Number(kills,) > 0) && (Number(oom,) > 0)) {
@@ -189,6 +206,7 @@ export function createMonitorReply(): MonitorReply {
   return {
     approved,
     diagnostic,
+    termination,
     status,
     exchange,
   };

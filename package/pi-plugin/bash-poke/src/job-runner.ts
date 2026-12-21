@@ -18,7 +18,10 @@ import {
   CANCEL_SIGNAL,
   FORCE_SIGNAL,
 } from './constants.ts';
-import type { CloseReading, PokeLauncher, } from './job-launcher.ts';
+import type {
+  CloseReading,
+  PokeLauncher,
+} from './job-launcher.ts';
 import { bashPokeLogger, } from './logger.ts';
 import {
   createOutputRecorder,
@@ -328,9 +331,11 @@ async function startJob(
    Stops reading from the child so a slow disk cannot grow memory without bound.
    */
   function pauseStreams(): void {
-    active.child?.stdout
+    active.child
+      ?.stdout
       ?.pause();
-    active.child?.stderr
+    active.child
+      ?.stderr
       ?.pause();
   }
 
@@ -338,9 +343,11 @@ async function startJob(
    Resumes reading once buffered spool writes have reached disk.
    */
   function resumeStreams(): void {
-    active.child?.stdout
+    active.child
+      ?.stdout
       ?.resume();
-    active.child?.stderr
+    active.child
+      ?.stderr
       ?.resume();
   }
 
@@ -379,7 +386,8 @@ async function startJob(
     /**
      Group identifier, absent when the command could not be spawned at all.
      */
-    const pid = active.child?.pid;
+    const pid = active.child
+      ?.pid;
     if (pid === undefined) {
       l.debug(`job ${id} has no pid to signal with ${signal}`, );
       return;
@@ -510,7 +518,10 @@ async function startJob(
     /**
      Close reports a status code and possibly a terminating signal.
      */
-    const payload: unknown = await once(child, 'close',);
+    const payload: unknown = await once(
+      child,
+      'close',
+    );
     return readClosePayload({ payload, },);
   }
 
@@ -528,7 +539,10 @@ async function startJob(
         ? await direct()
         : await launcher({
           executable: shell.command,
-          args: [...shell.args, command,],
+          args: [
+            ...shell.args,
+            command,
+          ],
           cwd,
           attach,
           warn: recordChunk,
@@ -576,7 +590,6 @@ export {
 };
 
 export type {
-  CloseReading,
   JobOutcome,
   KillTimers,
   RunningJob,

@@ -60,7 +60,8 @@ type Request = {
  @returns whether the event can accept the controller
  */
 function isRequest(value: unknown,): value is Request {
-  return ((typeof value) === 'object') && (value !== null) && ('reply' in value)
+  return ((typeof value) === 'object') && (value !== null)
+    && ('reply' in value)
     && ((typeof value.reply) === 'function');
 }
 
@@ -83,9 +84,12 @@ export function providePokeLauncher({
   readonly events: Pick<ExtensionAPI['events'], 'on'>;
   readonly launcher: PokeLauncher;
 },): void {
-  events.on(REQUEST, function supply(message,) {
-    if (isRequest(message,)) message.reply(launcher,);
-  },);
+  events.on(
+    REQUEST,
+    function supply(message,) {
+      if (isRequest(message,)) message.reply(launcher,);
+    },
+  );
 }
 
 /**
@@ -107,11 +111,14 @@ export function requestPokeLauncher(
    The response is scoped to this single command.
    */
   const result: { launcher?: PokeLauncher; } = {};
-  events.emit(REQUEST, {
-    reply(launcher: PokeLauncher,): void {
-      result.launcher = launcher;
-    },
-  } satisfies Request,);
+  events.emit(
+    REQUEST,
+    {
+      reply(launcher: PokeLauncher,): void {
+        result.launcher = launcher;
+      },
+    } satisfies Request,
+  );
   return result;
 }
 

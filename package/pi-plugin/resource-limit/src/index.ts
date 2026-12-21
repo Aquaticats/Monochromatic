@@ -6,6 +6,7 @@ import type { ExtensionAPI, } from '@earendil-works/pi-coding-agent';
 
 import { registerBash, } from './bash-operations.ts';
 import { registerDiagnostics, } from './launch-diagnostics.ts';
+import { registerInteractiveJobs, } from './interactive-jobs.ts';
 
 /**
  Keep Pi's own tools and renderers and check the command provider that
@@ -21,6 +22,7 @@ import { registerDiagnostics, } from './launch-diagnostics.ts';
 export default function registerResourceLimits(pi: ExtensionAPI,): void {
   registerBash(pi,);
   registerDiagnostics(pi,);
+  registerInteractiveJobs(pi,);
 }
 
 export { commandOperations, } from './bash-operations.ts';

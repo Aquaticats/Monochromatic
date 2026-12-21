@@ -117,7 +117,6 @@ export {
   startJob,
 } from './job-runner.ts';
 export type {
-  CloseReading,
   JobOutcome,
   KillTimers,
   RunningJob,
@@ -214,5 +213,6 @@ export type { ErrorWithCode, } from './system-error.ts';
 export {
   providePokeLauncher,
   requestPokeLauncher,
+  type CloseReading,
   type PokeLauncher,
 } from './job-launcher.ts';

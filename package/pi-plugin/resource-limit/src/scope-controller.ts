@@ -44,6 +44,7 @@ const STARTUP_MS = 5_000;
  */
 export type Execution = {
   readonly exitCode: number;
+  readonly signal?: string;
   readonly diagnostic: string;
 };
 
@@ -91,9 +92,7 @@ function stopLaunch(state: LaunchState,): void {
   if ((child.exitCode !== null) || (child.signalCode !== null)
     || (child.pid === undefined)) return;
   try {
-    if (launch.invocation
-      .onData
-      !== undefined) process.kill(
+    if ((launch.invocation.onData !== undefined) || (launch.invocation.attach !== undefined)) process.kill(
         -child.pid,
         'SIGKILL',
       );
@@ -205,12 +204,13 @@ function start(launch: ScopeLaunch,): ChildProcess {
    */
   const {
     onData,
+    attach,
     cwd,
   } = launch.invocation;
   /**
    Only streamed jobs are detached from the controlling process group.
    */
-  const streamed = onData !== undefined;
+  const streamed = (onData !== undefined) || (attach !== undefined);
   /**
    No command is turned into shell syntax here.
    */
@@ -228,6 +228,7 @@ function start(launch: ScopeLaunch,): ChildProcess {
       ] : 'inherit',
     },
   );
+  if (attach !== undefined) attach(child,);
   if (onData !== undefined) {
     child.stdout
       ?.on(
@@ -346,6 +347,7 @@ async function runController({
   return {
     exitCode: state.reply
       .status((exit.status === 'fulfilled') ? exit.value : 1,),
+    ...state.reply.termination(),
     diagnostic: state.reply
       .diagnostic(),
   };
@@ -380,6 +382,7 @@ export async function runInScope(invocation: Invocation,): Promise<Execution> {
     if (!reply.approved()) throw error;
     return {
       exitCode: reply.status(1,),
+      ...reply.termination(),
       diagnostic: `Pi started the command but could not finish collecting the result (${String(error,)}). Check the command's output before repeating it.`,
     };
   }

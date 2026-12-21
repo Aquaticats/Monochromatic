@@ -4,6 +4,7 @@
  after both ends have agreed on the observed group and nonce.
  */
 
+import type { ChildProcess, } from 'node:child_process';
 import { join, } from 'node:path';
 
 import { ResourceSetupError, } from './cgroup.ts';
@@ -37,6 +38,7 @@ export type Invocation = {
   readonly args: readonly string[];
   readonly cwd: string;
   readonly env: Readonly<NodeJS.ProcessEnv>;
+  readonly attach?: (child: ChildProcess,) => void;
   readonly onData?: (chunk: Buffer,) => void;
   readonly signal?: AbortSignal;
 };
