@@ -552,10 +552,8 @@ loader_function: root.loader_function()?,
 Codex reproduced the error in a disposable Rust crate with `src/lib.rs`,
 `src/greeting.udl` containing `namespace greeting { string hello(); };`
 and a `uniffi.toml` containing only `loader_function = "demo.loadPrivateCopy"` under `[bindings.kotlin]`.
-Running the project's generator with `bindings src/greeting.udl before` failed with
-`Unknown cdylib name`.
-Adding `cdylib_name = "greeting"` beside the loader made the original fork emit
-`demo.loadPrivateCopy()`.
+Running the project's generator with `bindings src/greeting.udl before` failed with `Unknown cdylib name`.
+Adding `cdylib_name = "greeting"` beside the loader made the original fork emit `demo.loadPrivateCopy()`.
 That workaround requires naming a library the custom loader does not use.
 
 The [follow-up patch](uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook-udl.patch) moves name resolution
@@ -567,6 +565,11 @@ With only a name it emitted `System.loadLibrary("greeting")`.
 With neither setting it still refused the missing name.
 For `bindings src:musicplayer-native`,
 a recursive file comparison against the pinned generator found identical output.
+Formatting and Clippy passed for `uniffi-bindgen-kotlin-jni` with the upstream Rust 1.99.0 toolchain.
+The local nightly Clippy had reported `clippy::large_unopt_stack_frames` in the unchanged Kotlin and Swift
+template derives of `uniffi_bindgen`.
+The successful check used matching Cargo,
+rustc and Clippy binaries and a separate build directory.
 
 [udl-comment]: https://github.com/mozilla/uniffi-rs/pull/3130#discussion_r4995864286
 [udl-source]: https://github.com/mozilla/uniffi-rs/blob/39baae76c21fc47603f890d702072254592f7dd8/uniffi_bindgen/src/loader.rs#L315-L323
