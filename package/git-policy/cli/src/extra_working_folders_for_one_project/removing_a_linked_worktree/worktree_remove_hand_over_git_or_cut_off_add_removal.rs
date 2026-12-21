@@ -26,7 +26,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_finished_removal::finished_removing;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::keep_the_worktree;
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::read_removal_identity;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::LinuxOperations;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::Registration;
@@ -103,7 +103,7 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
         branch,
         kept_said,
     } = work;
-    let identity = match identity_standing_there(target, registration.admin.as_path()) {
+    let identity = match read_removal_identity(target, registration.admin.as_path()) {
         Ok(identity) => identity,
         Err(reason) => {
             return keep_the_worktree(item, target, Some(&registration.admin), &reason, kept_said);
@@ -113,11 +113,11 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
     record_begun(
         item.git_dir.as_path(),
         item.id().as_str(),
-        identity.as_str(),
+        identity.current.as_str(),
     );
     let mut force: bool = false;
     if let Some(before) = begun {
-        if before != identity {
+        if !identity.matches(&before) {
             return keep_the_worktree(
                 item,
                 target,

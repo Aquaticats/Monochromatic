@@ -138,7 +138,7 @@ pub fn removal_named_by(
 /// const folder = identityOf(openDirectoryWithoutLinks(path))
 /// ```
 #[cfg(target_os = "linux")]
-fn identity_of(path: &Path) -> Result<String, String> {
+fn identity_of(path: &Path) -> Result<(String, String), String> {
     use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
     use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::{
         FilesystemKind,
@@ -165,16 +165,22 @@ fn identity_of(path: &Path) -> Result<String, String> {
     let Some((seconds, nanos)) = facts.birth else {
         return Err(format!("the creation time of {} cannot be read, so its identity cannot be proven", path.display()));
     };
-    return Ok(format!("{filesystem}:{}:{seconds}:{nanos}", facts.inode));
+    return Ok((
+        format!("{filesystem}:{}:{seconds}:{nanos}", facts.inode),
+        format!("{}:{}", facts.device, facts.inode),
+    ));
 }
 
 /// A system without Linux mount descriptors uses the directory's own
 /// device and inode. A missing directory is never a matching identity.
 #[cfg(not(target_os = "linux"))]
-fn identity_of(path: &Path) -> Result<String, String> {
+fn identity_of(path: &Path) -> Result<(String, String), String> {
     use std::os::unix::fs::MetadataExt as _;
     return match std::fs::symlink_metadata(path) {
-        Ok(found) if found.is_dir() => Ok(format!("{}:{}", found.dev(), found.ino())),
+        Ok(found) if found.is_dir() => {
+            let text = format!("{}:{}", found.dev(), found.ino());
+            Ok((text.clone(), text))
+        }
         Ok(_) => Err(format!("{} is not a directory", path.display())),
         Err(error) => Err(format!("{} cannot be identified ({error})", path.display())),
     };
@@ -196,7 +202,38 @@ pub(crate) fn identity_standing_there(
     target: &Path,
     registration: &Path,
 ) -> Result<String, String> {
-    return Ok(format!("{} {}", identity_of(registration)?, identity_of(target)?));
+    return Ok(read_removal_identity(target, registration)?.current);
+}
+
+/// Both spellings come from the same two observations. Only a request
+/// already on disk can use the device and inode spelling of an older build.
+/// A new retry must compare all the available evidence.
+pub(super) struct RemovalIdentity {
+    /// Current spelling for every new record.
+    pub(super) current: String,
+    /// The device and inode of both live directories.
+    previous: String,
+}
+
+impl RemovalIdentity {
+    /// A missing or malformed legacy value never matches these exact bytes.
+    pub(super) fn matches(&self, recorded: &str) -> bool {
+        return recorded == self.current || recorded == self.previous;
+    }
+}
+
+/// Check an existing queue or interrupted-removal record without rewriting it.
+/// Both directories must still be readable.
+pub(super) fn read_removal_identity(
+    target: &Path,
+    registration: &Path,
+) -> Result<RemovalIdentity, String> {
+    let (admin, previous_admin) = identity_of(registration)?;
+    let (root, previous_root) = identity_of(target)?;
+    return Ok(RemovalIdentity {
+        current: format!("{admin} {root}"),
+        previous: format!("{previous_admin} {previous_root}"),
+    });
 }
 
 /// What:
@@ -408,11 +445,11 @@ pub(crate) fn why_this_is_another_worktree(
     registration: &Path,
 ) -> Option<String> {
     if let Some(recorded) = identity_recorded(registration) {
-        let standing = match identity_standing_there(target, registration) {
+        let standing = match read_removal_identity(target, registration) {
             Ok(standing) => standing,
             Err(reason) => return Some(reason),
         };
-        if standing != recorded {
+        if !standing.matches(&recorded) {
             return Some(format!(
                 "the worktree the record was written for is gone, and another one stands at {} now; it was left exactly as it is",
                 target.display()
