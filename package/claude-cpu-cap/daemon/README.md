@@ -454,7 +454,8 @@ both named in the determination:
 - A run that moves even one byte or uses even one tick of processor time in each interval is never ended.
   It is not established that the runs of 2026-12-02 ever stood still,
   so this test does not promise that pile would have been ended.
-- A hook that waits longer than two intervals for something outside its own processes is ended:
+- A hook that waits longer than two intervals for something outside its own processes is ended,
+  unless it claims its own bound as "A deciding hook run and its own bound" says:
   a network answer,
   a person's answer,
   or a lock another program holds.
@@ -472,7 +473,12 @@ and `doc/runbook/claude-cpu-cap.md` says how to plant the positive control once.
 A hook that decides whether a call may run passes `deadlineAnswer` to the hook runtime
 (`package/claude-code-plugin/source/src/runtime/handler-runtime.ts`),
 so its silence would let the call run unjudged.
-The runtime writes one claim file in the background while its handler works,
+A hook that by design waits on something outside its own processes passes `waitsOutsideItsProcesses`,
+so the watcher would otherwise end it while it waits;
+the session-start housekeeping entry does,
+because its `file-enforcer` client waits on the `file-enforcer` daemon's answer over a socket.
+For either,
+the runtime writes one claim file in the background while its handler works,
 at `<XDG_RUNTIME_DIR>/monochromatic/hook-run-claims/<pid>.json` when `XDG_RUNTIME_DIR` names a folder,
 and under `~/.local/state/monochromatic/hook-run-claims/<pid>.json` only when that variable is unset or empty
 (or at `MONOCHROMATIC_HOOK_RUN_CLAIMS_DIR` when overridden),
@@ -504,7 +510,7 @@ the watcher types no second copy.
 What this way gives up:
 any process of the session's own user can write a claim file,
 which is the same trust boundary as the session;
-a hook that calls its own deadline without passing `deadlineAnswer` writes no claim and is ended as before;
+a hook that calls its own deadline without passing `deadlineAnswer` or `waitsOutsideItsProcesses` writes no claim and is ended as before;
 and a hook that crashes before writing its claim is ended as before.
 A name typed into the watcher was rejected because it goes
 stale when a second deciding hook arrives and because it would not carry the hook's own bound.

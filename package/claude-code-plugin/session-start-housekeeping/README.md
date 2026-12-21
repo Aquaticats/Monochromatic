@@ -120,6 +120,19 @@ so the trailing number is the session user's UID and differs on every host.
 The hook creates `/tmp/claude` and that per-user root,
 derived from the process it runs as rather than a fixed number.
 
+## The CPU watcher's claim
+
+The hook waits on things outside its own processes:
+`file-enforcer write --outputs local` asks the `file-enforcer` daemon over a socket and waits for its answer,
+and the daily update's status entry reads the service manager.
+While it waits,
+nothing in its own process tree moves,
+which the CPU watcher (`package/claude-cpu-cap/daemon`) reads as a hook run that makes no progress
+and ends after two of its intervals.
+So the entry passes `waitsOutsideItsProcesses: true` to the hook runtime,
+which writes the claim the watcher reads (`package/claude-code-plugin/source/src/runtime/hook-run-claim.ts`),
+and the watcher leaves the run alone until the hook's own deadline has passed.
+
 ## Hook configuration
 
 The `ccssh` bin name resolves only after a workspace install links the package bin;

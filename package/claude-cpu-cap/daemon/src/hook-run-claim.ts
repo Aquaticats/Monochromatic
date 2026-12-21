@@ -1,7 +1,8 @@
 /**
  Reads the claim a deciding hook run writes about itself.
 
- A hook entry whose silence would let an action run unjudged writes one small
+ A hook entry whose silence would let an action run unjudged, or one that by
+ design waits on something outside its own processes, writes one small
  file before its handler works, at `<claimsDir>/<pid>.json`, holding its process
  id, start time and deadline. `<claimsDir>` is
  `<XDG_RUNTIME_DIR>/monochromatic/hook-run-claims` when that variable names a
