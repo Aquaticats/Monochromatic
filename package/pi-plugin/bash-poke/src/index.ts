@@ -210,3 +210,9 @@ export {
 export type { ErrorWithCode, } from './system-error.ts';
 
 //endregion Public API
+
+export {
+  providePokeLauncher,
+  requestPokeLauncher,
+  type PokeLauncher,
+} from './job-launcher.ts';

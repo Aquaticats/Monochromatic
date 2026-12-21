@@ -18,6 +18,7 @@ import {
   CANCEL_SIGNAL,
   FORCE_SIGNAL,
 } from './constants.ts';
+import type { CloseReading, PokeLauncher, } from './job-launcher.ts';
 import { bashPokeLogger, } from './logger.ts';
 import {
   createOutputRecorder,
@@ -31,21 +32,6 @@ import {
 } from './spool.ts';
 
 //region Types
-
-/**
- Values this package reads from Node's untyped child `close` payload.
- */
-type CloseReading = {
-  /**
-   Exit code, absent when a signal ended the process.
-   */
-  readonly code?: number;
-
-  /**
-   Signal name, absent when the process exited on its own.
-   */
-  readonly signal?: string;
-};
 
 /**
  How one background job ended.
@@ -131,6 +117,11 @@ type RunningJob = {
  Everything needed to start one background job.
  */
 type StartJobInput = {
+  /**
+   Optional controller for an interactive command.
+   */
+  readonly launcher?: PokeLauncher;
+
   /**
    Command line to run.
    */
@@ -277,6 +268,7 @@ async function startJob(
     command,
     cwd,
     shell,
+    launcher,
     headChars,
     tailChars,
     killGraceMs,
@@ -328,33 +320,17 @@ async function startJob(
   );
 
   /**
-   Detached child leading its own process group.
+   The current command leader, including the fallback after a failed scope setup.
    */
-  const child: ChildProcess = spawnChildProcess(
-    shell.command,
-    [
-      ...shell.args,
-      command,
-    ],
-    {
-      cwd,
-      detached: true,
-      stdio: [
-        'ignore',
-        'pipe',
-        'pipe',
-      ],
-      env: process.env,
-    },
-  );
+  const active: { child?: ChildProcess; } = {};
 
   /**
    Stops reading from the child so a slow disk cannot grow memory without bound.
    */
   function pauseStreams(): void {
-    child.stdout
+    active.child?.stdout
       ?.pause();
-    child.stderr
+    active.child?.stderr
       ?.pause();
   }
 
@@ -362,9 +338,9 @@ async function startJob(
    Resumes reading once buffered spool writes have reached disk.
    */
   function resumeStreams(): void {
-    child.stdout
+    active.child?.stdout
       ?.resume();
-    child.stderr
+    active.child?.stderr
       ?.resume();
   }
 
@@ -394,31 +370,6 @@ async function startJob(
       onChunk();
   }
 
-  if (child.stdout === null) {
-    l.warn(`job ${id} has no stdout stream despite pipe stdio`, );
-  }
-  else {
-    child.stdout
-      .setEncoding('utf8', );
-    child.stdout
-      .on(
-      'data',
-      recordChunk,
-      );
-  }
-  if (child.stderr === null) {
-    l.warn(`job ${id} has no stderr stream despite pipe stdio`, );
-  }
-  else {
-    child.stderr
-      .setEncoding('utf8', );
-    child.stderr
-      .on(
-      'data',
-      recordChunk,
-      );
-  }
-
   /**
    Signals the whole process group, tolerating a group that already exited.
    
@@ -428,7 +379,7 @@ async function startJob(
     /**
      Group identifier, absent when the command could not be spawned at all.
      */
-    const {pid} = child;
+    const pid = active.child?.pid;
     if (pid === undefined) {
       l.debug(`job ${id} has no pid to signal with ${signal}`, );
       return;
@@ -447,6 +398,40 @@ async function startJob(
       // on its own while the user cancels, so the value is logged and dropped.
       l.debug(`signalling job ${id} with ${signal} failed: ${caughtValueText(error, )}`, );
     }
+  }
+
+  /**
+   Attach both streams before any command output can be missed.
+
+   @param child - actual detached child that owns the job output
+   */
+  function attach(child: ChildProcess,): void {
+    active.child = child;
+    if (child.stdout === null) {
+      l.warn(`job ${id} has no stdout stream despite pipe stdio`, );
+    }
+    else {
+      child.stdout
+        .setEncoding('utf8', );
+      child.stdout
+        .on(
+        'data',
+        recordChunk,
+        );
+    }
+    if (child.stderr === null) {
+      l.warn(`job ${id} has no stderr stream despite pipe stdio`, );
+    }
+    else {
+      child.stderr
+        .setEncoding('utf8', );
+      child.stderr
+        .on(
+        'data',
+        recordChunk,
+        );
+    }
+    if (cancellation.cancelled) signalGroup(FORCE_SIGNAL,);
   }
 
   /**
@@ -496,6 +481,40 @@ async function startJob(
   }
 
   /**
+   Launch the original command without a provider.
+
+   @returns process close status, including a signal when applicable
+   */
+  async function direct(): Promise<CloseReading> {
+    /**
+     Detached child leading its own process group.
+     */
+    const child: ChildProcess = spawnChildProcess(
+      shell.command,
+      [
+        ...shell.args,
+        command,
+      ],
+      {
+        cwd,
+        detached: true,
+        stdio: [
+          'ignore',
+          'pipe',
+          'pipe',
+        ],
+        env: process.env,
+      },
+    );
+    attach(child,);
+    /**
+     Close reports a status code and possibly a terminating signal.
+     */
+    const payload: unknown = await once(child, 'close',);
+    return readClosePayload({ payload, },);
+  }
+
+  /**
    Waits for exit, closes the spool file, and reports the outcome.
    
    @returns how the job ended
@@ -503,17 +522,19 @@ async function startJob(
   async function awaitCompletion(): Promise<JobOutcome> {
     try {
       /**
-       Raw close payload, or a rejection when the command could not be spawned.
+       Use the original shell when no job launcher answered this invocation.
        */
-      const payload: unknown = await once(
-        child,
-        'close',
-      );
-
-      /**
-       Exit information narrowed from that payload.
-       */
-      const reading = readClosePayload({ payload, }, );
+      const reading = (launcher === undefined)
+        ? await direct()
+        : await launcher({
+          executable: shell.command,
+          args: [...shell.args, command,],
+          cwd,
+          attach,
+          warn: recordChunk,
+          cancelled: function jobCancelled() { return cancellation.cancelled; },
+          direct,
+        },);
       disarmForceKill();
       await closeSpool();
       l.debug(`job ${id} closed: ${JSON.stringify(reading)}`, );

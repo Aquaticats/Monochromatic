@@ -24,6 +24,7 @@ import {
   type RunningJob,
 } from './job-runner.ts';
 import { bashPokeLogger, } from './logger.ts';
+import { requestPokeLauncher, } from './job-launcher.ts';
 import { registerPokeRenderer, } from './message-renderer.ts';
 import { deliverPoke, } from './poke-delivery.ts';
 import {
@@ -354,6 +355,7 @@ function registerBashPoke(
        editor gets control back immediately.
        */
       const job = await startJob({
+        ...requestPokeLauncher(pi.events,),
         command: event.command,
         cwd: event.cwd,
         shell,
