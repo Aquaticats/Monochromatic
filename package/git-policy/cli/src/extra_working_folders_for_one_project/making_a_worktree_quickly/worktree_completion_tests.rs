@@ -5,6 +5,13 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::WorktreeFileIdentity;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::WorktreeFileState;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::inspect_worktree_file;
+/// The inspection that accepts both the original and the proven winning commit's bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { inspectWorktreeFileAgainstInputs } from './worktree_completion_file_inspection';
+/// ```
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::inspect_worktree_file_against_inputs;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::is_conflict_error;
 /// The mode a correction carries,
 ///  which decides whether its copy is recorded at all.
@@ -242,6 +249,170 @@ fn replacement_needs_the_exact_original() {
             &identity
         )
         .is_err()
+    );
+    remove(root.as_path());
+}
+
+/// The inspection accepts both the original and the winning input under the record's mode,
+///  and classifies an edit,
+///  a deletion and a mode change as conflicts.
+#[cfg(unix)]
+#[test]
+fn inspection_accepts_the_original_and_winning_inputs_by_mode() {
+    let root: PathBuf = fixture("worktree-completion-accepted-inputs");
+    let canonical: PathBuf = std::fs::canonicalize(&root).expect("canonical");
+    let file: PathBuf = canonical.join("a.txt");
+    std::fs::write(&file, b"original").expect("original input");
+    let original_state: WorktreeFileState = inspect_worktree_file_against_inputs(
+        file.as_path(),
+        "100644",
+        &[b"original", b"winning"],
+        b"new",
+    )
+    .expect("original");
+    assert!(matches!(original_state, WorktreeFileState::Original(_)));
+    std::fs::write(&file, b"winning").expect("winning input");
+    let winning_state: WorktreeFileState = inspect_worktree_file_against_inputs(
+        file.as_path(),
+        "100644",
+        &[b"original", b"winning"],
+        b"new",
+    )
+    .expect("winning");
+    assert!(matches!(winning_state, WorktreeFileState::Original(_)));
+    std::fs::write(&file, b"edited").expect("edit");
+    assert_eq!(
+        inspect_worktree_file_against_inputs(
+            file.as_path(),
+            "100644",
+            &[b"original", b"winning"],
+            b"new"
+        )
+        .expect("edit"),
+        WorktreeFileState::Conflict
+    );
+    std::fs::remove_file(file.as_path()).expect("deletion");
+    assert_eq!(
+        inspect_worktree_file_against_inputs(
+            file.as_path(),
+            "100644",
+            &[b"original", b"winning"],
+            b"new"
+        )
+        .expect("deleted"),
+        WorktreeFileState::Conflict
+    );
+    std::fs::write(&file, b"original").expect("original with another mode");
+    chmod(file.as_path(), 0o755);
+    assert_eq!(
+        inspect_worktree_file_against_inputs(
+            file.as_path(),
+            "100644",
+            &[b"original", b"winning"],
+            b"new"
+        )
+        .expect("wrong mode"),
+        WorktreeFileState::Conflict
+    );
+    remove(root.as_path());
+}
+
+/// Completion after a commit accepts the winning commit's exact tree bytes and the original input,
+///  and keeps a later edit,
+///  a deletion,
+///  a mode change and a value only an earlier attempt computed.
+#[cfg(unix)]
+#[test]
+fn completion_after_a_commit_accepts_only_the_original_and_the_winning_commits_exact_inputs() {
+    let root: PathBuf = fixture("worktree-completion-winning-inputs");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let names: [&str; 6] = [
+        "winning.txt",
+        "original.txt",
+        "edited.txt",
+        "gone.txt",
+        "prior.txt",
+        "wrong-mode.txt",
+    ];
+    for name in names {
+        std::fs::write(repo.join(name), b"base").expect("base copy");
+    }
+    git(repo.as_path(), &["add", "--", "."]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    for name in names {
+        std::fs::write(repo.join(name), b"winner").expect("winning copy");
+    }
+    git(repo.as_path(), &["add", "--", "."]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=winner"]);
+    let winning_commit: String = git_text(repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    std::fs::write(repo.join("original.txt"), b"base").expect("the original input again");
+    std::fs::write(repo.join("edited.txt"), b"edited").expect("a later edit");
+    std::fs::remove_file(repo.join("gone.txt")).expect("a later deletion");
+    std::fs::write(repo.join("prior.txt"), b"prior\n").expect("an earlier attempt's value");
+    chmod(repo.join("wrong-mode.txt").as_path(), 0o755);
+    let records: Vec<AddedPath> = vec![
+        record(repo.as_path(), "winning.txt", b"base", b"after\n", "100644"),
+        record(
+            repo.as_path(),
+            "original.txt",
+            b"base",
+            b"after\n",
+            "100644",
+        ),
+        record(repo.as_path(), "edited.txt", b"base", b"after\n", "100644"),
+        record(repo.as_path(), "gone.txt", b"base", b"after\n", "100644"),
+        record(repo.as_path(), "prior.txt", b"base", b"after\n", "100644"),
+        record(
+            repo.as_path(),
+            "wrong-mode.txt",
+            b"base",
+            b"after\n",
+            "100644",
+        ),
+    ];
+    let result: InstallResult = install_added_worktree_files_after_a_commit(
+        &git_context(),
+        repo.as_path(),
+        repo.as_path(),
+        records.as_slice(),
+        winning_commit.as_str(),
+    )
+    .expect("install");
+    assert_eq!(
+        result.rewritten,
+        vec![b"winning.txt".to_vec(), b"original.txt".to_vec()]
+    );
+    assert_eq!(
+        result.conflicted,
+        vec![
+            b"edited.txt".to_vec(),
+            b"gone.txt".to_vec(),
+            b"prior.txt".to_vec(),
+            b"wrong-mode.txt".to_vec()
+        ]
+    );
+    assert_eq!(
+        std::fs::read(repo.join("winning.txt")).expect("rewritten winning"),
+        b"after\n"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("original.txt")).expect("rewritten original"),
+        b"after\n"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("edited.txt")).expect("kept edit"),
+        b"edited"
+    );
+    assert!(!repo.join("gone.txt").exists(), "the deletion is kept");
+    assert_eq!(
+        std::fs::read(repo.join("prior.txt")).expect("kept prior value"),
+        b"prior\n"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("wrong-mode.txt")).expect("kept wrong mode"),
+        b"winner"
     );
     remove(root.as_path());
 }

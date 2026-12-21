@@ -282,6 +282,19 @@ pub(crate) fn prepare<F: RepositoryFacts>(
     // const format = objectFormatFromName(setup.capture.layout.object_format);
     // ```
     let format: ObjectFormat = ObjectFormat::from_name(setup.capture.layout.object_format.as_str());
+    // What: the commit a retry merges onto, when the branch moved to it and it is not the first attempt's base.
+    // Why:  its tree holds the exact winning input, while its worktree copy may be a genuine edit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const winningCommit = retry && retry.captured.base !== setup.base ? setup.base : undefined;
+    // ```
+    let winning_commit: Option<&str> = match retry {
+        Some(again) if again.captured.base.as_str() != setup.base.as_str() => {
+            Some(setup.base.as_str())
+        }
+        _ => None,
+    };
     let records: Vec<AddedPath> = selected_worktree_records_after_a_retry(
         context,
         cwd,
@@ -312,6 +325,7 @@ pub(crate) fn prepare<F: RepositoryFacts>(
                 setup.base.as_str(),
                 &candidate_paths,
                 records.as_slice(),
+                winning_commit,
                 &(pass.events, changed_passes, changed_paths),
             );
         }
@@ -349,6 +363,7 @@ pub(crate) fn prepare<F: RepositoryFacts>(
         pass.arguments.clone(),
         setup.scratch,
     );
+    ready.winning_commit = winning_commit.map(str::to_owned);
     ready.needs_native = forced;
     // A path in conflict that the commit takes is committed with the bytes the worktree holds, markers included.
     for path in setup.unmerged_before {

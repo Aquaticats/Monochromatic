@@ -34,6 +34,44 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// One added-path record,
 ///  which carries the bytes the worktree copy receives.
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::AddedPath;
+/// The batch reader of committed blobs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { loadBlobBatch } from './blob_batch';
+/// ```
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::blob_batch::load_blob_batch;
+/// The tree-entry reader for the winning commit a retry lands on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { winningTreeEntries } from './worktree_completion_file_inspection';
+/// ```
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::winning_tree_entries;
+/// The Git context of a transaction run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GitContext } from './transaction_git_request_and_reply_types';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+/// `BTreeMap` and `BTreeSet` are sorted maps and sets keyed by exact path bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Map<Uint8Array, [string, Uint8Array]> with keys compared by bytes
+/// ```
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
+/// `Rc<[u8]>` is a shared handle to bytes no reader may change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Uint8Array shared without a copy
+/// ```
+use std::rc::Rc;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::InstallResult;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::WorktreeFileIdentity;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::WorktreeFileState;
@@ -49,7 +87,13 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 /// import { identityUnchanged } from './worktree_completion_file_inspection';
 /// ```
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::identity_unchanged;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::inspect_worktree_file;
+/// The inspection that accepts the original input and a retry's proven winning bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { inspectWorktreeFileAgainstInputs } from './worktree_completion_file_inspection';
+/// ```
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::inspect_worktree_file_against_inputs;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::is_conflict_error;
 /// The trait that gives files `.write_all`.
 use std::io::Write;
@@ -187,6 +231,51 @@ fn replace_through(
 }
 
 /// What:
+///  The mode and exact bytes of the winning commit at every record path it holds as an ordinary file.
+/// Why:
+///  The worktree install accepts those bytes beside the original input,
+///  so a copy the winning commit left clean follows the landed correction.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const entries = winningTreeEntries({ context, cwd, commit, paths });
+/// const blobs = await loadBlobBatch({ context, cwd, oids: [...entries.values()].map((entry) => entry[1]) });
+/// ```
+fn winning_tree_inputs(
+    context: &GitContext,
+    cwd: &Path,
+    commit: &str,
+    records: &[AddedPath],
+) -> Result<BTreeMap<Vec<u8>, (String, Rc<[u8]>)>, RecoveryError> {
+    let mut paths: Vec<&[u8]> = Vec::with_capacity(records.len());
+    let mut listed: BTreeSet<Vec<u8>> = BTreeSet::new();
+    for record in records {
+        if listed.insert(record.path.clone()) {
+            paths.push(record.path.as_slice());
+        }
+    }
+    let entries: BTreeMap<Vec<u8>, (String, String)> =
+        winning_tree_entries(context, cwd, commit, paths.as_slice())?;
+    let mut oids: Vec<String> = Vec::with_capacity(entries.len());
+    for (_mode, oid) in entries.values() {
+        oids.push(oid.clone());
+    }
+    let loaded: std::collections::HashMap<String, Vec<u8>> =
+        load_blob_batch(context, cwd, oids.as_slice(), None).map_err(RecoveryError)?;
+    let mut inputs: BTreeMap<Vec<u8>, (String, Rc<[u8]>)> = BTreeMap::new();
+    for (path, (mode, oid)) in entries {
+        let Some(bytes) = loaded.get(&oid) else {
+            return Err(RecoveryError(format!(
+                "reading the winning commit's bytes of {} failed: Git returned no blob for {oid}",
+                path_message_text(path.as_slice())
+            )));
+        };
+        inputs.insert(path, (mode, Rc::from(bytes.as_slice())));
+    }
+    return Ok(inputs);
+}
+
+/// What:
 ///  Bring every added path's worktree copy to its landed bytes.
 /// Why:
 ///   `installAddedWorktreeFiles`:
@@ -205,15 +294,74 @@ pub fn install_added_worktree_files(
     repository_root: &Path,
     records: &[AddedPath],
 ) -> Result<InstallResult, RecoveryError> {
+    return install_records(repository_root, records, &BTreeMap::new());
+}
+
+/// What:
+///  Bring the added paths' worktree copies to their landed bytes,
+///  also accepting the exact tree bytes of the winning commit a retry landed on.
+/// Why:
+///  A retry's winning commit may have left its own clean version in the worktree,
+///  and only that commit's exact tree bytes may be replaced beside the original input.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const inputs = await winningTreeInputs({ context, cwd, commit: winningCommit, records });
+/// return installRecords({ repositoryRoot, records, winningInputs: inputs });
+/// ```
+pub(crate) fn install_added_worktree_files_after_a_commit(
+    context: &GitContext,
+    cwd: &Path,
+    repository_root: &Path,
+    records: &[AddedPath],
+    winning_commit: &str,
+) -> Result<InstallResult, RecoveryError> {
+    if records.is_empty() || winning_commit.is_empty() {
+        return install_records(repository_root, records, &BTreeMap::new());
+    }
+    let winning_inputs: BTreeMap<Vec<u8>, (String, Rc<[u8]>)> =
+        winning_tree_inputs(context, cwd, winning_commit, records)?;
+    return install_records(repository_root, records, &winning_inputs);
+}
+
+/// What:
+///  The install over every record with the accepted winning tree inputs it was given.
+/// Why:
+///  Both the ordinary install and the retry install share one loop,
+///  so every accepted input is judged by the same inspection and replacement guard.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function installRecords({ repositoryRoot, records, winningInputs }): AddedWorktreeInstallResult;
+/// ```
+fn install_records(
+    repository_root: &Path,
+    records: &[AddedPath],
+    winning_inputs: &BTreeMap<Vec<u8>, (String, Rc<[u8]>)>,
+) -> Result<InstallResult, RecoveryError> {
     // `mut` allows collecting outcomes per path.
     let mut result: InstallResult = InstallResult::default();
     for record in records {
         let destination: PathBuf = repository_root.join(os_from_path_bytes(record.path.as_slice()));
         let shown: String = path_message_text(record.path.as_slice());
-        let state: WorktreeFileState = match inspect_worktree_file(
+        // What: every exact input this record allows the copy to hold before replacing it.
+        // Why:  a retry accepts both the first attempt's input and the proven winning commit's exact tree bytes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const accepted = [record.original];
+        // const winning = winningInputs.get(record.path); if (winning?.[0] === record.gitMode) accepted.push(winning[1]);
+        // ```
+        let mut accepted_inputs: Vec<&[u8]> = vec![record.original.as_ref()];
+        if let Some((mode, bytes)) = winning_inputs.get(record.path.as_slice())
+            && mode.as_str() == record.git_mode.as_str()
+        {
+            accepted_inputs.push(bytes.as_ref());
+        }
+        let state: WorktreeFileState = match inspect_worktree_file_against_inputs(
             destination.as_path(),
             record.git_mode.as_str(),
-            record.original.as_ref(),
+            accepted_inputs.as_slice(),
             record.intended.as_ref(),
         ) {
             Ok(found) => found,
