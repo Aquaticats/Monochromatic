@@ -49,7 +49,12 @@ After checking the domain UUID and PIDs,
 the absence of open guest files and the absence of listening guest sockets,
 Codex removed only that test domain's files and both throwaway disks.
 The shared daemon was left untouched.
-No owner response to this recovery is recorded.
+The owner then asked "Open issue in our repo about mvm."
+Codex opened and verified [issue #7136](https://github.com/Aquaticats/Monochromatic/issues/7136)
+on 2026-12-20T20:38:29-05:00.
+It covers an existing listener in another command's scope.
+The verification for [issue #6338](https://github.com/Aquaticats/Monochromatic/issues/6338)
+started with no other daemon running.
 
 [tcp-check]: ../planning/nfqueue-executable-attribution-in-a-disposable-guest.md
 
