@@ -76,18 +76,15 @@ use std::path::PathBuf;
 use tempfile::TempDir;
 
 /// What:
-/// Import the cut setting of a segment.
+/// Import the configured line shape.
 /// Why:
-/// Tests check that the shipped default cuts the start of a branch name.
+/// Tests compare a line a person wrote with the parsed line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CutEnd } from '@monochromatic-dev/async-prompt/reading_the_configuration/configuration_as_written.ts';
+/// import { LineLayout } from '@monochromatic-dev/async-prompt/reading_the_configuration/configuration_as_written.ts';
 /// ```
-use async_prompt::reading_the_configuration::configuration_as_written::{
-    CutEnd,
-    LineLayout,
-};
+use async_prompt::reading_the_configuration::configuration_as_written::LineLayout;
 
 /// What:
 /// Import the ready configuration types.
@@ -674,12 +671,10 @@ fn shipped_default_has_lines_the_account_mask_and_tool_entries() {
             ResolvedTemplatePart::Group(3),
         ]
     );
-    let branch = loaded
-        .configuration
-        .segments
-        .get("git-branch")
-        .expect("git-branch segment");
-    assert_eq!(branch.cut, CutEnd::Start);
+    assert!(
+        !loaded.configuration.segments.contains_key("git-branch"),
+        "the shipped default has no cut setting left on git-branch"
+    );
     let nodejs = loaded
         .configuration
         .segments
@@ -1380,7 +1375,11 @@ fn a_person_file_changes_only_what_it_names() {
         }
     }"#;
     let (_home, loaded): (TempDir, LoadedConfiguration) = load(&[("prompt.jsonc", config)]);
-    assert!(loaded.notices.is_empty(), "{:?}", loaded.notices);
+    assert_eq!(loaded.notices.len(), 1, "{:?}", loaded.notices);
+    let notice: String = notices_text(&loaded);
+    assert!(notice.contains("prompt.jsonc"), "{notice}");
+    assert!(notice.contains("bun"), "{notice}");
+    assert!(notice.contains("cut"), "{notice}");
     let zig = loaded
         .configuration
         .segments
@@ -1401,7 +1400,6 @@ fn a_person_file_changes_only_what_it_names() {
         .segments
         .get("bun")
         .expect("bun segment");
-    assert_eq!(bun.cut, CutEnd::End);
     let bun_run = bun.run.as_ref().expect("bun run kept");
     assert_eq!(bun_run.as_slice(), ["bun", "--version"]);
     assert_eq!(
@@ -1666,4 +1664,31 @@ fn notices_name_the_file_and_rule_when_there_is_one() {
         without_rule.text(),
         "/example/prompt.jsonc: not valid .jsonc"
     );
+}
+
+/// What:
+/// A configuration that still names `cut` gets a notice and is otherwise read.
+/// Why:
+/// The setting was removed because segments wrap, while old files keep working with one notice.
+#[test]
+fn a_configuration_naming_cut_gets_a_notice_and_is_otherwise_read() {
+    let config = r#"{
+        "lines": [{"start": ["folder"], "end": []}],
+        "segments": {
+            "git-branch": {"cut": "start"}
+        }
+    }"#;
+    let (_home, loaded): (TempDir, LoadedConfiguration) = load(&[("prompt.jsonc", config)]);
+    let notice: String = notices_text(&loaded);
+    assert!(notice.contains("prompt.jsonc"), "{notice}");
+    assert!(notice.contains("git-branch"), "{notice}");
+    assert!(notice.contains("cut"), "{notice}");
+    assert_eq!(
+        loaded.configuration.lines,
+        vec![LineLayout {
+            start: vec![String::from("folder")],
+            end: Vec::new(),
+        }]
+    );
+    assert!(loaded.configuration.segments.contains_key("gcloud"));
 }

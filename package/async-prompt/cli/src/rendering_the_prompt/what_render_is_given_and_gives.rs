@@ -21,7 +21,6 @@
 //!   knownAtOnce: SegmentsKnownAtOnce;
 //!   results: Map<string, string>;
 //!   lastValues: Map<string, string>;
-//!   reservedRows: number | undefined;
 //! };
 //! type PromptRenderAnswer = { rows: string[]; neededRows: number };
 //! ```
@@ -68,7 +67,7 @@ use crate::making_text_safe_for_a_shell_and_a_terminal::shell_whose_prompt_recei
 /// What:
 /// `Configuration` holds the configured lines and segment settings after checking.
 /// Why:
-/// The render reads the lines and each segment's cut setting from it.
+/// The render reads the configured lines from it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -109,7 +108,6 @@ use crate::reading_what_is_known_at_once::the_segments_known_at_once::SegmentsKn
 ///   known_at_once: SegmentsKnownAtOnce;
 ///   results: Map<string, string>;
 ///   last_values: Map<string, string>;
-///   reserved_rows: number | undefined;
 /// };
 /// ```
 #[derive(Clone, Debug)]
@@ -140,12 +138,10 @@ pub struct PromptRenderInput {
     pub results: BTreeMap<String, String>,
     /// Last shown texts kept in the folder's state file, keyed by segment name.
     pub last_values: BTreeMap<String, String>,
-    /// The rows the shell reserved, or `None` for a shell whose prompt may grow freely.
-    pub reserved_rows: Option<usize>,
 }
 
 /// What:
-/// The rows a render produced and how many rows the layout would have needed.
+/// The rows a render produced and how many rows the layout produced.
 /// Why:
 /// The rows are printed to the shell, and the needed count is recorded in the state file for the next prompt.
 ///
@@ -157,7 +153,7 @@ pub struct PromptRenderInput {
 pub struct PromptRenderAnswer {
     /// The encoded rows to print, one per output line.
     pub rows: Vec<String>,
-    /// The row count the layout needed before the reserved-row cut.
+    /// The row count the layout produced, which the state file records when it grows.
     pub needed_rows: usize,
 }
 

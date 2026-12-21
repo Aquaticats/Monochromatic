@@ -3,7 +3,8 @@
 //! Why:
 //! The layout has to keep whole segments in order,
 //! put the right-hand group at the right edge,
-//! cut an over-wide segment and a reserved-row layout where the settings say,
+//! wrap an over-wide segment without cutting it,
+//! never drop a segment for a reserved row count,
 //! and never make a row wider than the window.
 //!
 //! In TS you'd write (pseudocode):
@@ -37,32 +38,6 @@ use std::collections::BTreeMap;
 /// ```
 use unicode_width::UnicodeWidthStr;
 
-/// Import the function that cuts a text to the window with the mark.
-/// What:
-/// `cut_segment` returns a text that fits the window,
-/// keeping the end opposite the `CutEnd` it is given and placing `…` at the cut end.
-/// Why:
-/// The over-wide segment tests call it directly to check both ends.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { cutSegment } from '@monochromatic-dev/async-prompt/laying_out_the_lines/cutting_a_segment';
-/// ```
-use async_prompt::laying_out_the_lines::cutting_a_segment::cut_segment;
-
-/// Import the function that marks a cut row with the mark.
-/// What:
-/// `mark_row_cut` returns a row ending with `…`,
-/// trimming it only when the mark would not fit.
-/// Why:
-/// The reserved-row tests call it directly to check both its branches.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { markRowCut } from '@monochromatic-dev/async-prompt/laying_out_the_lines/cutting_a_segment';
-/// ```
-use async_prompt::laying_out_the_lines::cutting_a_segment::mark_row_cut;
-
 /// Import the public layout entry point.
 /// What:
 /// `lay_out_lines` places configured lines into rows,
@@ -77,23 +52,11 @@ use async_prompt::laying_out_the_lines::cutting_a_segment::mark_row_cut;
 /// ```
 use async_prompt::laying_out_the_lines::laying_out_the_prompt::lay_out_lines;
 
-/// Import the cut setting type.
-/// What:
-/// `CutEnd` has the variants `Start` and `End` and names the end a cut removes.
-/// Why:
-/// Each test sets which end of an over-wide segment is removed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CutEnd } from '@monochromatic-dev/async-prompt/laying_out_the_lines/what_the_layout_takes_and_gives';
-/// ```
-use async_prompt::laying_out_the_lines::what_the_layout_takes_and_gives::CutEnd;
-
 /// Import the mark a cut leaves behind.
 /// What:
 /// `ELLIPSIS` is the one-character text `…`.
 /// Why:
-/// Expected cut rows are built from this constant instead of writing another copy.
+/// The tests assert no row carries this cut mark.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,7 +102,7 @@ use async_prompt::laying_out_the_lines::what_the_layout_takes_and_gives::LineOfT
 
 /// Import the segment setting type.
 /// What:
-/// `SegmentForLayout` holds one segment's text and which end its cut removes.
+/// `SegmentForLayout` holds one segment's text.
 /// Why:
 /// Tests build the segment map from these values.
 ///
@@ -150,20 +113,17 @@ use async_prompt::laying_out_the_lines::what_the_layout_takes_and_gives::LineOfT
 use async_prompt::laying_out_the_lines::what_the_layout_takes_and_gives::SegmentForLayout;
 
 /// What:
-/// Builds a segment setting with an owned copy of `text` and the cut end `cut`.
+/// Builds a segment setting with an owned copy of `text`.
 /// Why:
 /// Most tests need the same `Some(String::from(text))` shape of a segment with a value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function textSegment(text: string, cut: CutEnd): SegmentForLayout {
-///   return { text, cut };
+/// function textSegment(text: string): SegmentForLayout {
+///   return { text };
 /// }
 /// ```
-fn text_segment(
-    text: &str,
-    cut: CutEnd,
-) -> SegmentForLayout {
+fn text_segment(text: &str) -> SegmentForLayout {
     // What:
     // `Some(String::from(text))` builds the present variant of `Option` around
     // an owned `String` copied from the borrowed `&str` `text`.
@@ -172,26 +132,25 @@ fn text_segment(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { text: String(text), cut };
+    // return { text: String(text) };
     // ```
     return SegmentForLayout {
         text: Some(String::from(text)),
-        cut,
     };
 }
 
 /// What:
-/// Builds a segment setting with no value and the cut end `cut`.
+/// Builds a segment setting with no value.
 /// Why:
 /// The layout must skip a segment whose value is absent without taking a gap or a row.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function valuelessSegment(cut: CutEnd): SegmentForLayout {
-///   return { text: undefined, cut };
+/// function valuelessSegment(): SegmentForLayout {
+///   return { text: undefined };
 /// }
 /// ```
-fn valueless_segment(cut: CutEnd) -> SegmentForLayout {
+fn valueless_segment() -> SegmentForLayout {
     // What:
     // `None` is the absent variant of `Option<String>`.
     // Why:
@@ -199,11 +158,10 @@ fn valueless_segment(cut: CutEnd) -> SegmentForLayout {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { text: undefined, cut };
+    // return { text: undefined };
     // ```
     return SegmentForLayout {
         text: None,
-        cut,
     };
 }
 
@@ -510,150 +468,130 @@ fn assert_right_edge(
 }
 
 /// What:
-/// A segment that already fits the window is returned unchanged at either cut end.
+/// A segment wider than the window wraps across rows at its edge without a cut mark.
 /// Why:
-/// Cutting must only happen when the whole segment is wider than the window.
+/// The owner ruled that a narrow window never hides any segment text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('a segment that fits is kept whole whatever its cut setting', () => { ... });
+/// test('a wide segment wraps across rows without cutting', () => { ... });
 /// ```
 #[test]
-fn a_segment_that_fits_is_kept_whole_whatever_its_cut_setting() {
-    for cut in [CutEnd::Start, CutEnd::End] {
-        let text: &str = "fitting";
-        let window_width: usize = text.width();
-        assert_eq!(cut_segment(text, window_width, cut), text);
+fn a_segment_wider_than_the_window_wraps_across_rows_without_cutting() {
+    let text: &str = "abcdefghij";
+    let window_width: usize = 4;
+    let lines: [LineOfTheConfiguration; 1] = [config_line(&["wide"], &[])];
+    let segments: BTreeMap<String, SegmentForLayout> =
+        segment_map(&[("wide", text_segment(text))]);
+    let answer: LaidOutLines = laid_out(&lines, &segments, window_width, None);
+    assert_eq!(answer.rows, ["abcd", "efgh", "ij"]);
+    assert_eq!(answer.needed_rows, answer.rows.len());
+    assert!(!answer.rows.iter().any(|row| return row.contains(ELLIPSIS)));
+    assert_eq!(answer.rows.concat(), text);
+}
+
+/// What:
+/// An end segment wider than the window wraps across right-aligned rows without a cut mark.
+/// Why:
+/// The right-hand group also never hides text when a single segment is wider than the window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a wide end segment wraps across right-aligned rows', () => { ... });
+/// ```
+#[test]
+fn a_wide_end_segment_wraps_across_right_aligned_rows() {
+    let text: &str = "abcdefghij";
+    let window_width: usize = 4;
+    let lines: [LineOfTheConfiguration; 1] = [config_line(&[], &["wide"])];
+    let segments: BTreeMap<String, SegmentForLayout> =
+        segment_map(&[("wide", text_segment(text))]);
+    let answer: LaidOutLines = laid_out(&lines, &segments, window_width, None);
+    assert_eq!(answer.rows, ["abcd", "efgh", "  ij"]);
+    assert_eq!(answer.needed_rows, answer.rows.len());
+    assert!(!answer.rows.iter().any(|row| return row.contains(ELLIPSIS)));
+    let joined: String = answer
+        .rows
+        .iter()
+        .map(|row| return row.trim_start_matches(' '))
+        .collect();
+    assert_eq!(joined, text);
+}
+
+/// What:
+/// Wrapping never splits a wide character or takes half of one.
+/// Why:
+/// A Chinese character takes two columns, and keeping it whole preserves the visible text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a wide character stays whole when wrapping', () => { ... });
+/// ```
+#[test]
+fn a_wide_character_stays_whole_when_wrapping() {
+    let lines: [LineOfTheConfiguration; 1] = [config_line(&["wide"], &[])];
+    for (text, window_width, expected) in [
+        ("你b", 2, vec!["你", "b"]),
+        ("a你", 2, vec!["a", "你"]),
+        ("ab你", 2, vec!["ab", "你"]),
+        ("你", 1, vec!["你"]),
+    ] {
+        let segments: BTreeMap<String, SegmentForLayout> =
+            segment_map(&[("wide", text_segment(text))]);
+        let answer: LaidOutLines = lay_out_lines(&lines, &segments, window_width, None);
+        assert_eq!(answer.rows, expected, "text {text:?} at width {window_width}");
+        assert!(!answer.rows.iter().any(|row| return row.contains(ELLIPSIS)));
+        assert_eq!(answer.rows.concat(), text);
     }
 }
 
 /// What:
-/// A segment wider than the window keeps the end opposite its cut setting and marks the cut end.
+/// A zero-width accent stays beside its base letter when wrapping.
 /// Why:
-/// The `cut` setting decides which part of a branch name stays readable.
+/// Counting characters instead of columns could split a composed letter across rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('cutting a wide segment keeps the end opposite its cut setting', () => { ... });
+/// test('a zero-width accent stays beside its letter when wrapping', () => { ... });
 /// ```
 #[test]
-fn cutting_a_wide_segment_keeps_the_end_the_setting_names() {
-    let text: &str = "abcdefghij";
-    let kept_text: &str = "abcd";
-    let window_width: usize = kept_text.width() + ELLIPSIS.width();
-    let keep: usize = kept_text.len();
-    let cut_end: String = cut_segment(text, window_width, CutEnd::End);
-    let cut_start: String = cut_segment(text, window_width, CutEnd::Start);
-    assert_eq!(cut_end, format!("{kept_text}{ELLIPSIS}"));
-    assert_eq!(
-        cut_start,
-        format!("{ELLIPSIS}{}", &text[text.len() - keep..])
-    );
-    assert_eq!(cut_end.width(), window_width);
-    assert_eq!(cut_start.width(), window_width);
-}
-
-/// What:
-/// A window with no room for a segment or the mark yields no text,
-/// and a wide character is never split.
-/// Why:
-/// A row wider than the window is forbidden and a cut stops at a character boundary.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// test('a narrow window keeps only the mark or nothing and wide characters stay whole', () => { ... });
-/// ```
-#[test]
-fn a_narrow_window_keeps_only_the_mark_or_nothing_and_wide_characters_stay_whole() {
-    let text: &str = "你好ab";
-    let mark_width: usize = ELLIPSIS.width();
-    let only_mark: String = cut_segment(text, mark_width, CutEnd::End);
-    assert_eq!(only_mark, ELLIPSIS);
-    let empty: String = cut_segment(
-        text,
-        mark_width.saturating_sub(ELLIPSIS.width()),
-        CutEnd::Start,
-    );
-    assert_eq!(empty, String::new());
-    let wide_at_boundary: String = cut_segment("你b", mark_width + 1, CutEnd::End);
-    assert_eq!(wide_at_boundary, ELLIPSIS);
-    assert!(wide_at_boundary.width() <= mark_width + 1);
-    let wide_at_start_cut: String = cut_segment("b你", mark_width + 1, CutEnd::Start);
-    assert_eq!(wide_at_start_cut, ELLIPSIS);
-    assert!(wide_at_start_cut.width() <= mark_width + 1);
-}
-
-/// What:
-/// An accent of its own takes no column and stays with its letter in a cut.
-/// Why:
-/// Counting characters instead of columns would cut inside a composed letter.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// test('a zero-width accent stays beside its letter through a cut', () => { ... });
-/// ```
-#[test]
-fn a_zero_width_accent_stays_beside_its_letter_through_a_cut() {
+fn a_zero_width_accent_stays_beside_its_letter_when_wrapping() {
     let accented: &str = "e\u{301}";
-    let tail: &str = "aaaa";
-    let text: String = format!("{accented}{tail}");
-    let kept_text: &str = "aa";
-    let window_width: usize = accented.width() + kept_text.width() + ELLIPSIS.width();
-    let cut_start: String = cut_segment(text.as_str(), window_width, CutEnd::Start);
-    let kept: usize = window_width - ELLIPSIS.width();
-    assert_eq!(
-        cut_start,
-        format!("{ELLIPSIS}{}", &text[text.len() - kept..])
-    );
-    assert!(cut_start.width() <= window_width);
-    let cut_end: String = cut_segment(text.as_str(), window_width, CutEnd::End);
-    assert!(cut_end.starts_with(accented), "{cut_end:?}");
-    assert!(cut_end.width() <= window_width);
-    let ending: String = format!("{tail}{accented}");
-    let suffix_cut: String = cut_segment(ending.as_str(), window_width, CutEnd::Start);
-    assert!(suffix_cut.ends_with(accented), "{suffix_cut:?}");
-    assert!(suffix_cut.width() <= window_width);
-    // A control character returns no width from `UnicodeWidthChar`;
-    // production text is already made safe, so this only exercises that branch.
-    let control_led: String = format!("\u{7}{tail}");
-    let control_cut_end: String = cut_segment(control_led.as_str(), window_width, CutEnd::End);
-    assert!(control_cut_end.starts_with('\u{7}'), "{control_cut_end:?}");
-    assert!(control_cut_end.ends_with(ELLIPSIS), "{control_cut_end:?}");
-    let control_tailed: String = format!("{tail}\u{7}");
-    let control_cut_start: String =
-        cut_segment(control_tailed.as_str(), window_width, CutEnd::Start);
-    assert!(
-        control_cut_start.ends_with('\u{7}'),
-        "{control_cut_start:?}"
-    );
-    assert!(control_cut_start.starts_with(ELLIPSIS), "{control_cut_start:?}");
+    let text: String = format!("{accented}f");
+    let lines: [LineOfTheConfiguration; 1] = [config_line(&["accent"], &[])];
+    let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[(
+        "accent",
+        text_segment(text.as_str()),
+    )]);
+    let answer: LaidOutLines = laid_out(&lines, &segments, 1, None);
+    assert_eq!(answer.rows.len(), 2);
+    assert_eq!(answer.rows[0], accented);
+    assert_eq!(answer.rows[1], "f");
+    assert!(!answer.rows.iter().any(|row| return row.contains(ELLIPSIS)));
 }
 
 /// What:
-/// A row marked as cut ends with the mark when it has room,
-/// and is shortened when it does not.
+/// A styled segment wraps with each row carrying its style and a closing reset.
 /// Why:
-/// The last reserved row shows that later segments were left out without passing the window.
+/// Direct painting and shell redraws need each row to carry the same colour without leaking it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('marking a cut row appends the mark or shortens the row to fit it', () => { ... });
+/// test('a styled segment wraps with each row styled and closed', () => { ... });
 /// ```
 #[test]
-fn marking_a_cut_row_appends_the_mark_or_shortens_the_row_to_fit_it() {
-    let row: &str = "short";
-    let roomy_window: usize = row.width() + ELLIPSIS.width();
-    assert_eq!(mark_row_cut(row, roomy_window), format!("{row}{ELLIPSIS}"));
-    let tight_window: usize = row.width();
-    let keep: usize = tight_window - ELLIPSIS.width();
+fn a_styled_segment_wraps_with_each_row_styled_and_closed() {
+    use async_prompt::laying_out_the_lines::visible_width_of_styled_text::wrap_styled_text;
+    let text: &str = "\u{1b}[31mabcd\u{1b}[0m";
+    let rows: Vec<String> = wrap_styled_text(text, 2);
     assert_eq!(
-        mark_row_cut(row, tight_window),
-        format!("{}{ELLIPSIS}", &row[..keep])
+        rows,
+        [
+            String::from("\u{1b}[31mab\u{1b}[0m"),
+            String::from("\u{1b}[31mcd\u{1b}[0m"),
+        ]
     );
-    assert_eq!(
-        mark_row_cut(row, ELLIPSIS.width().saturating_sub(ELLIPSIS.width())),
-        String::new()
-    );
+    assert!(!rows.iter().any(|row| return row.contains(ELLIPSIS)));
 }
 
 /// What:
@@ -669,8 +607,8 @@ fn marking_a_cut_row_appends_the_mark_or_shortens_the_row_to_fit_it() {
 fn start_segments_share_a_row_with_a_gap() {
     let lines: [LineOfTheConfiguration; 1] = [config_line(&["a", "b"], &[])];
     let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
-        ("a", text_segment("alpha", CutEnd::End)),
-        ("b", text_segment("beta", CutEnd::End)),
+        ("a", text_segment("alpha")),
+        ("b", text_segment("beta")),
     ]);
     let window_width: usize = "alpha".width() + SEGMENT_GAP.width() + "beta".width();
     let answer: LaidOutLines = laid_out(&lines, &segments, window_width, None);
@@ -692,8 +630,8 @@ fn start_segments_share_a_row_with_a_gap() {
 fn a_start_segment_that_does_not_fit_starts_a_new_row() {
     let lines: [LineOfTheConfiguration; 1] = [config_line(&["a", "b"], &[])];
     let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
-        ("a", text_segment("aaaa", CutEnd::End)),
-        ("b", text_segment("bbbb", CutEnd::End)),
+        ("a", text_segment("aaaa")),
+        ("b", text_segment("bbbb")),
     ]);
     let window_width: usize = "aaaa".width() + "bbbb".width();
     let answer: LaidOutLines = laid_out(&lines, &segments, window_width, None);
@@ -716,9 +654,9 @@ fn a_start_segment_that_does_not_fit_starts_a_new_row() {
 fn end_segments_sit_at_the_right_edge_of_the_last_start_row() {
     let lines: [LineOfTheConfiguration; 1] = [config_line(&["left"], &["first", "last"])];
     let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
-        ("left", text_segment("left", CutEnd::End)),
-        ("first", text_segment("12", CutEnd::End)),
-        ("last", text_segment("34", CutEnd::End)),
+        ("left", text_segment("left")),
+        ("first", text_segment("12")),
+        ("last", text_segment("34")),
     ]);
     let end_width: usize = "12".width() + SEGMENT_GAP.width() + "34".width();
     let window_width: usize =
@@ -747,8 +685,8 @@ fn end_segments_sit_at_the_right_edge_of_the_last_start_row() {
 fn an_end_group_that_cannot_join_the_last_row_gets_its_own_right_aligned_row() {
     let lines: [LineOfTheConfiguration; 1] = [config_line(&["full"], &["clock"])];
     let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
-        ("full", text_segment("filled", CutEnd::End)),
-        ("clock", text_segment("12:34", CutEnd::End)),
+        ("full", text_segment("filled")),
+        ("clock", text_segment("12:34")),
     ]);
     let window_width: usize = "filled".width();
     let answer: LaidOutLines = laid_out(&lines, &segments, window_width, None);
@@ -773,9 +711,9 @@ fn an_end_group_that_cannot_join_the_last_row_gets_its_own_right_aligned_row() {
 fn an_end_group_wider_than_the_window_flows_onto_right_aligned_rows() {
     let lines: [LineOfTheConfiguration; 1] = [config_line(&[], &["one", "two", "three"])];
     let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
-        ("one", text_segment("aa", CutEnd::End)),
-        ("two", text_segment("bb", CutEnd::End)),
-        ("three", text_segment("cc", CutEnd::End)),
+        ("one", text_segment("aa")),
+        ("two", text_segment("bb")),
+        ("three", text_segment("cc")),
     ]);
     let window_width: usize = "aa".width() + SEGMENT_GAP.width() + "bb".width();
     let answer: LaidOutLines = laid_out(&lines, &segments, window_width, None);
@@ -808,11 +746,11 @@ fn a_segment_with_no_value_takes_no_room() {
         &[],
     )];
     let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
-        ("a", text_segment("aa", CutEnd::End)),
-        ("none", valueless_segment(CutEnd::End)),
-        ("empty", text_segment("", CutEnd::End)),
-        ("accent", text_segment("\u{301}", CutEnd::End)),
-        ("b", text_segment("bb", CutEnd::End)),
+        ("a", text_segment("aa")),
+        ("none", valueless_segment()),
+        ("empty", text_segment("")),
+        ("accent", text_segment("\u{301}")),
+        ("b", text_segment("bb")),
     ]);
     let window_width: usize = "aa".width() + SEGMENT_GAP.width() + "bb".width();
     let answer: LaidOutLines = laid_out(&lines, &segments, window_width, None);
@@ -836,8 +774,8 @@ fn a_segment_with_no_value_takes_no_room() {
 fn a_window_with_no_columns_returns_no_rows() {
     let lines: [LineOfTheConfiguration; 1] = [config_line(&["a"], &["b"])];
     let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
-        ("a", text_segment("aa", CutEnd::End)),
-        ("b", text_segment("bb", CutEnd::End)),
+        ("a", text_segment("aa")),
+        ("b", text_segment("bb")),
     ]);
     let answer: LaidOutLines = laid_out(&lines, &segments, 0, None);
     assert!(answer.rows.is_empty());
@@ -845,34 +783,24 @@ fn a_window_with_no_columns_returns_no_rows() {
 }
 
 /// What:
-/// A start segment wider than the window is cut with the end its cut setting names.
+/// A start segment wider than the window wraps across rows and keeps every character.
 /// Why:
-/// One segment wider than the window stays on one row with its cut marked.
+/// Nothing is hidden just because the display area is too narrow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('a segment wider than the window is cut with the end its cut setting names', () => { ... });
+/// test('a start segment wider than the window wraps across rows', () => { ... });
 /// ```
 #[test]
-fn a_segment_wider_than_the_window_is_cut_with_the_end_its_cut_setting_names() {
+fn a_start_segment_wider_than_the_window_wraps_across_rows() {
     let text: &str = "abcdefghij";
-    let kept_text: &str = "abc";
-    let window_width: usize = ELLIPSIS.width() + kept_text.width();
-    let keep: usize = kept_text.len();
-    let lines: &[LineOfTheConfiguration] =
-        &[config_line(&["tail"], &[]), config_line(&["head"], &[])];
-    let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
-        ("tail", text_segment(text, CutEnd::Start)),
-        ("head", text_segment(text, CutEnd::End)),
-    ]);
-    let answer: LaidOutLines = laid_out(lines, &segments, window_width, None);
-    assert_eq!(
-        answer.rows,
-        [
-            format!("{ELLIPSIS}{}", &text[text.len() - keep..]),
-            format!("{kept_text}{ELLIPSIS}"),
-        ]
-    );
+    let lines: [LineOfTheConfiguration; 1] = [config_line(&["wide"], &[])];
+    let segments: BTreeMap<String, SegmentForLayout> =
+        segment_map(&[("wide", text_segment(text))]);
+    let answer: LaidOutLines = laid_out(&lines, &segments, 4, None);
+    assert_eq!(answer.rows, ["abcd", "efgh", "ij"]);
+    assert_eq!(answer.rows.concat(), text);
+    assert!(!answer.rows.iter().any(|row| return row.contains(ELLIPSIS)));
 }
 
 /// What:
@@ -893,10 +821,10 @@ fn configured_lines_appear_in_order_and_an_empty_line_takes_no_row() {
         config_line(&["b"], &["c"]),
     ];
     let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
-        ("a", text_segment("first", CutEnd::End)),
-        ("none", valueless_segment(CutEnd::End)),
-        ("b", text_segment("second", CutEnd::End)),
-        ("c", text_segment("end", CutEnd::End)),
+        ("a", text_segment("first")),
+        ("none", valueless_segment()),
+        ("b", text_segment("second")),
+        ("c", text_segment("end")),
     ]);
     let window_width: usize =
         "second".width() + SEGMENT_GAP.width() + "end".width() + SEGMENT_GAP.width();
@@ -923,7 +851,7 @@ fn configured_lines_appear_in_order_and_an_empty_line_takes_no_row() {
 fn reserved_rows_leave_a_fitting_layout_untouched() {
     let lines: [LineOfTheConfiguration; 1] = [config_line(&["a"], &[])];
     let segments: BTreeMap<String, SegmentForLayout> =
-        segment_map(&[("a", text_segment("alpha", CutEnd::End))]);
+        segment_map(&[("a", text_segment("alpha"))]);
     let window_width: usize = "alpha".width() + ELLIPSIS.width();
     let unlimited: LaidOutLines = laid_out(&lines, &segments, window_width, None);
     let exact: LaidOutLines = laid_out(&lines, &segments, window_width, Some(unlimited.rows.len()));
@@ -933,183 +861,96 @@ fn reserved_rows_leave_a_fitting_layout_untouched() {
 }
 
 /// What:
-/// When the layout needs more rows than reserved,
-/// the latest segments go first and the last row is cut.
+/// A reserved row count never drops a segment or marks a row with `…`.
 /// Why:
-/// The worker keeps the prompt row and marks the row that could not show every segment.
+/// The shell inserts missing rows instead, so the layout always returns every row it needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('reserved rows drop latest segments and mark the last row', () => { ... });
+/// test('a reserved row count never cuts drops or marks rows', () => { ... });
 /// ```
 #[test]
-fn reserved_rows_drop_latest_segments_and_mark_the_last_row() {
+fn a_reserved_row_count_never_cuts_drops_or_marks_rows() {
     let lines: [LineOfTheConfiguration; 1] = [config_line(&["one", "two", "three"], &[])];
     let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
-        ("one", text_segment("one", CutEnd::End)),
-        ("two", text_segment("two", CutEnd::End)),
-        ("three", text_segment("three", CutEnd::End)),
+        ("one", text_segment("one")),
+        ("two", text_segment("two")),
+        ("three", text_segment("three")),
     ]);
     let window_width: usize = "one".width();
     let full: LaidOutLines = laid_out(&lines, &segments, window_width, None);
-    assert_eq!(full.rows.len(), lines[0].start.len());
-    let reserved_count: usize = full.rows.len().saturating_sub(1);
-    let cut: LaidOutLines = laid_out(&lines, &segments, window_width, Some(reserved_count));
-    assert_eq!(cut.rows.len(), reserved_count);
-    assert_eq!(cut.needed_rows, full.rows.len());
-    let last_kept: &str = "two";
-    let keep: usize = window_width - ELLIPSIS.width();
-    assert_eq!(cut.rows[0], "one");
-    assert_eq!(cut.rows[1], format!("{}{ELLIPSIS}", &last_kept[..keep]));
-    assert!(!cut.rows.iter().any(|row| return row.contains("three")));
+    for reserved in [0, 1, full.rows.len().saturating_sub(1), full.rows.len()] {
+        let limited: LaidOutLines =
+            laid_out(&lines, &segments, window_width, Some(reserved));
+        assert_eq!(limited.rows, full.rows, "reserved {reserved}");
+        assert_eq!(limited.needed_rows, full.needed_rows);
+        assert!(!limited.rows.iter().any(|row| return row.contains(ELLIPSIS)));
+        let all_text: String = limited.rows.concat();
+        assert!(all_text.contains("one"), "{all_text:?}");
+        assert!(all_text.contains("two"), "{all_text:?}");
+        assert!(all_text.contains("three"), "{all_text:?}");
+    }
 }
 
 /// What:
-/// The last reserved row ends with the mark when it has room for it.
+/// End segments are not dropped when a reserved count is smaller than the full layout.
 /// Why:
-/// Cutting the last row must not always shorten a segment when a span is free.
+/// Reserved rows no longer remove segments from the end group either.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('the last reserved row appends the mark when it fits', () => { ... });
+/// test('end segments stay when a reserved count is smaller', () => { ... });
 /// ```
 #[test]
-fn the_last_reserved_row_appends_the_mark_when_it_fits() {
-    let lines: [LineOfTheConfiguration; 1] = [config_line(&["a", "b", "c"], &[])];
-    let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
-        ("a", text_segment("a", CutEnd::End)),
-        ("b", text_segment("b", CutEnd::End)),
-        ("c", text_segment("c", CutEnd::End)),
-    ]);
-    let full_width: usize =
-        "a".width() + SEGMENT_GAP.width() + "b".width() + SEGMENT_GAP.width() + "c".width();
-    let window_width: usize = full_width.saturating_sub(SEGMENT_GAP.width());
-    let full: LaidOutLines = laid_out(&lines, &segments, window_width, None);
-    assert_eq!(full.rows.len(), lines[0].start.len().saturating_sub(1));
-    let reserved_count: usize = full.rows.len().saturating_sub(1);
-    let cut: LaidOutLines = laid_out(&lines, &segments, window_width, Some(reserved_count));
-    assert_eq!(cut.rows.len(), reserved_count);
-    assert_eq!(cut.needed_rows, full.rows.len());
-    let row: &str = cut.rows[0].as_str();
-    assert_eq!(row, format!("a{SEGMENT_GAP}b{ELLIPSIS}"));
-    assert_eq!(row.width(), window_width);
-}
-
-/// What:
-/// End segments,
-/// latest in a line's configuration order,
-/// are the first ones dropped.
-/// Why:
-/// A line's configuration lists its start segments before its end segments.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// test('end segments are dropped before the start segments of the same line', () => { ... });
-/// ```
-#[test]
-fn end_segments_are_dropped_before_the_start_segments_of_the_same_line() {
+fn end_segments_stay_when_a_reserved_count_is_smaller() {
     let lines: [LineOfTheConfiguration; 1] = [config_line(&["a", "b"], &["end"])];
     let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
-        ("a", text_segment("aaaa", CutEnd::End)),
-        ("b", text_segment("bbbb", CutEnd::End)),
-        ("end", text_segment("dock", CutEnd::End)),
+        ("a", text_segment("aaaa")),
+        ("b", text_segment("bbbb")),
+        ("end", text_segment("dock")),
     ]);
     let window_width: usize = "aaaa".width() + SEGMENT_GAP.width();
     let full: LaidOutLines = laid_out(&lines, &segments, window_width, None);
-    assert_eq!(full.rows.len(), lines[0].start.len() + lines[0].end.len());
     let reserved_count: usize = lines[0].start.len();
-    let cut: LaidOutLines = laid_out(&lines, &segments, window_width, Some(reserved_count));
-    assert_eq!(cut.rows.len(), reserved_count);
-    assert_eq!(cut.needed_rows, full.rows.len());
-    assert!(!cut.rows.iter().any(|row| return row.contains("dock")));
-    assert!(cut.rows.iter().any(|row| return row.contains("aaaa")));
-    assert!(cut.rows.iter().any(|row| return row.contains("bbbb")));
-}
-
-/// What:
-/// When no rows are reserved,
-/// the layout returns no rows and still reports how many it needed.
-/// Why:
-/// A shell with zero reserved rows must not paint a row,
-/// and the state file still learns the need.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// test('no reserved rows returns no rows and the needed count', () => { ... });
-/// ```
-#[test]
-fn no_reserved_rows_returns_no_rows_and_the_needed_count() {
-    let lines: [LineOfTheConfiguration; 1] = [config_line(&["a"], &[])];
-    let segments: BTreeMap<String, SegmentForLayout> =
-        segment_map(&[("a", text_segment("alpha", CutEnd::End))]);
-    let window_width: usize = "alpha".width();
-    let full: LaidOutLines = laid_out(&lines, &segments, window_width, None);
-    let cut: LaidOutLines = laid_out(&lines, &segments, window_width, Some(0));
-    assert!(cut.rows.is_empty());
-    assert_eq!(cut.needed_rows, full.rows.len());
-}
-
-/// What:
-/// A line whose last segment is dropped disappears and leaves no empty row.
-/// Why:
-/// A segment with no value takes no room,
-/// and a line with no valued segment takes no row.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// test('a line disappears when its last segment is dropped', () => { ... });
-/// ```
-#[test]
-fn a_line_disappears_when_its_last_segment_is_dropped() {
-    let lines: &[LineOfTheConfiguration] = &[config_line(&["a"], &[]), config_line(&["b"], &[])];
-    let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
-        ("a", text_segment("aa", CutEnd::End)),
-        ("b", text_segment("bb", CutEnd::End)),
-    ]);
-    let window_width: usize = "aa".width() + ELLIPSIS.width();
-    let full: LaidOutLines = laid_out(lines, &segments, window_width, None);
-    assert_eq!(full.rows.len(), lines.len());
-    let cut: LaidOutLines = laid_out(lines, &segments, window_width, Some(1));
-    assert_eq!(cut.rows.len(), 1);
-    assert_eq!(cut.needed_rows, full.rows.len());
-    assert_eq!(cut.rows[0], format!("aa{ELLIPSIS}"));
+    let limited: LaidOutLines =
+        laid_out(&lines, &segments, window_width, Some(reserved_count));
+    assert_eq!(limited.rows, full.rows);
+    assert_eq!(limited.needed_rows, full.needed_rows);
+    assert!(limited.rows.iter().any(|row| return row.contains("dock")));
+    assert!(!limited.rows.iter().any(|row| return row.contains(ELLIPSIS)));
 }
 
 /// What:
 /// Every tested window width and segment set keeps rows within the window,
-/// splits no segment,
-/// and leaves the end group at the right edge.
+/// shows no `…`,
+/// and drops no character or segment.
 /// Why:
 /// The layout rules must hold across many widths and texts,
 /// not only the examples above.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('all windows keep rows inside the window and whole segments in place', () => { ... });
+/// test('all windows keep every character and no cut mark', () => { ... });
 /// ```
 #[test]
-fn all_windows_keep_rows_inside_the_window_and_whole_segments_in_place() {
+fn all_windows_keep_every_character_and_no_cut_mark() {
     const PARTS_OF_A_LINE: usize = 2;
-    let sets: &[Vec<(String, String, CutEnd)>] = &[
+    let sets: &[Vec<(String, String)>] = &[
         vec![
-            (String::from("folder"), String::from("src"), CutEnd::End),
-            (String::from("branch"), String::from("main"), CutEnd::Start),
-            (String::from("clock"), String::from("12:34"), CutEnd::End),
+            (String::from("folder"), String::from("src")),
+            (String::from("branch"), String::from("main")),
+            (String::from("clock"), String::from("12:34")),
         ],
         vec![
-            (String::from("wide"), String::from("你好"), CutEnd::End),
-            (
-                String::from("accent"),
-                String::from("e\u{301}"),
-                CutEnd::Start,
-            ),
-            (String::from("tail"), String::from("done"), CutEnd::End),
+            (String::from("wide"), String::from("你好")),
+            (String::from("accent"), String::from("e\u{301}")),
+            (String::from("tail"), String::from("done")),
         ],
         vec![
-            (String::from("a"), String::from("aa"), CutEnd::End),
-            (String::from("b"), String::from("bb"), CutEnd::Start),
-            (String::from("c"), String::from("cc"), CutEnd::End),
-            (String::from("d"), String::from("dd"), CutEnd::Start),
+            (String::from("a"), String::from("aa")),
+            (String::from("b"), String::from("bb")),
+            (String::from("c"), String::from("cc")),
+            (String::from("d"), String::from("dd")),
         ],
     ];
     for (set_index, set) in sets.iter().enumerate() {
@@ -1117,10 +958,11 @@ fn all_windows_keep_rows_inside_the_window_and_whole_segments_in_place() {
         let mut start_names: Vec<&str> = Vec::new();
         let mut end_names: Vec<&str> = Vec::new();
         let mut widest_segment: usize = 0;
+        let mut widest_character: usize = 0;
         let mut total_width: usize = 0;
         let half: usize = set.len() / PARTS_OF_A_LINE;
-        for (place, (name, text, cut)) in set.iter().enumerate() {
-            entries.push((name.as_str(), text_segment(text.as_str(), *cut)));
+        for (place, (name, text)) in set.iter().enumerate() {
+            entries.push((name.as_str(), text_segment(text.as_str())));
             if place < half {
                 start_names.push(name.as_str());
             } else {
@@ -1128,6 +970,9 @@ fn all_windows_keep_rows_inside_the_window_and_whole_segments_in_place() {
             }
             let piece_width: usize = text.width();
             widest_segment = widest_segment.max(piece_width);
+            for character in text.chars() {
+                widest_character = widest_character.max(character.to_string().width());
+            }
             total_width += piece_width;
             if place > 0 {
                 total_width += SEGMENT_GAP.width();
@@ -1137,43 +982,69 @@ fn all_windows_keep_rows_inside_the_window_and_whole_segments_in_place() {
         let lines: [LineOfTheConfiguration; 1] =
             [config_line(start_names.as_slice(), end_names.as_slice())];
         let widest_window: usize = total_width + SEGMENT_GAP.width();
-        let narrowest_window: usize = ELLIPSIS.width();
+        let narrowest_window: usize = 1;
+        let expected_non_space: String = set
+            .iter()
+            .map(|(_, text)| return text.clone())
+            .collect::<String>()
+            .chars()
+            .filter(|character| return !character.is_whitespace())
+            .collect();
         for window_width in narrowest_window..=widest_window {
-            let answer: LaidOutLines = laid_out(&lines, &segments, window_width, None);
+            let answer: LaidOutLines = lay_out_lines(&lines, &segments, window_width, None);
             assert!(
                 !answer.rows.is_empty(),
                 "set {set_index} at width {window_width}"
             );
             assert_eq!(answer.needed_rows, answer.rows.len());
-            if window_width >= widest_segment {
-                let mut seen: Vec<String> = Vec::new();
+            assert!(
+                !answer.rows.iter().any(|row| return row.contains(ELLIPSIS)),
+                "set {set_index} at width {window_width} must show no cut mark: {:?}",
+                answer.rows
+            );
+            if window_width >= widest_character {
                 for row in &answer.rows {
-                    for piece in pieces_of(row) {
-                        seen.push(piece);
-                    }
+                    assert!(
+                        row.width() <= window_width,
+                        "set {set_index} at width {window_width}: row {row:?} is too wide"
+                    );
                 }
+            }
+            let shown_non_space: String = answer
+                .rows
+                .concat()
+                .chars()
+                .filter(|character| return !character.is_whitespace())
+                .collect();
+            assert_eq!(
+                shown_non_space, expected_non_space,
+                "set {set_index} at width {window_width} must keep every character in order"
+            );
+            if window_width >= widest_segment {
+                let seen: Vec<String> = answer
+                    .rows
+                    .iter()
+                    .flat_map(|row| return pieces_of(row))
+                    .collect();
                 let expected: Vec<String> =
-                    set.iter().map(|(_, text, _)| return text.clone()).collect();
+                    set.iter().map(|(_, text)| return text.clone()).collect();
                 assert_eq!(
                     seen, expected,
-                    "set {set_index} at width {window_width} must keep every segment whole"
+                    "set {set_index} at width {window_width} must keep whole segments"
                 );
             }
-            if !end_names.is_empty() {
+            if !end_names.is_empty() && window_width >= widest_segment {
                 let last_row: &str = answer.rows.last().expect("at least one row");
-                let (_, last_text, last_cut) = set.last().expect("end set");
-                let last_piece: String = cut_segment(last_text.as_str(), window_width, *last_cut);
-                assert_right_edge(last_row, window_width, last_piece.as_str());
+                let (_, last_text) = set.last().expect("end set");
+                assert_right_edge(last_row, window_width, last_text.as_str());
             }
             if answer.rows.len() > 1 {
                 let reserved_count: usize = answer.rows.len() - 1;
-                let cut: LaidOutLines =
-                    laid_out(&lines, &segments, window_width, Some(reserved_count));
-                assert!(cut.rows.len() <= reserved_count);
-                assert_eq!(cut.needed_rows, answer.rows.len());
-                if let Some(last_row) = cut.rows.last() {
-                    assert!(last_row.ends_with(ELLIPSIS), "{last_row:?}");
-                }
+                let limited: LaidOutLines =
+                    lay_out_lines(&lines, &segments, window_width, Some(reserved_count));
+                assert_eq!(limited.rows, answer.rows);
+                assert_eq!(limited.needed_rows, answer.needed_rows);
+                assert!(!limited.rows.iter().any(|row| return row.contains(ELLIPSIS)));
             }
         }
     }

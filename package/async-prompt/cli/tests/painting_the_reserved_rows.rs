@@ -2,8 +2,8 @@
 
 //! What:
 //! Checks the worker's painting of a prompt's reserved rows for bash and PowerShell on Linux:
-//! a late result paints the reserved row and restores the cursor,
-//! a layout needing more rows than reserved is cut with `…` and records the larger need,
+//! a late result paints the rows above the prompt row and restores the cursor,
+//! a layout needing more rows than reserved inserts those rows and records the larger need,
 //! and nothing is painted after the shell's liveness pipe closes.
 //! Why:
 //! These are the painting promises in the accepted design,
@@ -186,7 +186,10 @@ fn a_late_result_is_painted_on_the_reserved_row_and_restores_the_cursor() {
     scratch.write_stand_in("slow-tool", "printf 'LATE-RESULT'");
     scratch.write_configuration(
         r#"{
-  "lines": [{"start": ["slow"], "end": []}],
+  "lines": [
+    {"start": ["slow"], "end": []},
+    {"start": ["shell"], "end": []}
+  ],
   "segments": {
     "slow": {
       "when-folder-has": ["slow-marker"],
@@ -219,9 +222,10 @@ fn a_late_result_is_painted_on_the_reserved_row_and_restores_the_cursor() {
     );
     let paint = &paints[0];
     assert_eq!(
-        paint.reserved_rows, 1,
+        paint.moved_up_rows, 1,
         "the paint moved up to the one reserved row"
     );
+    assert_eq!(paint.inserted_rows, 0, "no rows needed inserting");
     assert_eq!(
         paint.rows.len(),
         1,
@@ -247,10 +251,10 @@ fn a_late_result_is_painted_on_the_reserved_row_and_restores_the_cursor() {
     let _output: Vec<u8> = bash.finish();
 }
 
-/// A layout needing more rows than reserved is cut with `…` and the state records the larger need.
+/// A layout needing more rows than reserved inserts those rows and the state records the larger need.
 #[test]
-fn a_layout_needing_more_rows_is_cut_with_the_ellipsis_and_records_the_larger_need() {
-    let scratch: PaintedPromptScratch = PaintedPromptScratch::new("paint-cut-row");
+fn a_layout_needing_more_rows_inserts_rows_and_records_the_larger_need() {
+    let scratch: PaintedPromptScratch = PaintedPromptScratch::new("paint-insert-row");
     let work: PathBuf = scratch.dir("work");
     scratch.write_file(&work.join("slow-marker"), "");
     scratch.write_stand_in("slow-tool", "printf 'LATE-RESULT'");
@@ -276,11 +280,11 @@ fn a_layout_needing_more_rows_is_cut_with_the_ellipsis_and_records_the_larger_ne
         Duration::from_secs(5),
     );
     let start_output: PathBuf = scratch.path().join("start-output");
-    let command: String = start_command(&scratch, &start_output, 40, 1);
+    let command: String = start_command(&scratch, &start_output, 40, 0);
     bash.send_line(&command);
     bash.wait_for_bytes(
-        "cut paint sequence",
-        b"\x1b7\x1b[1A",
+        "insert paint sequence",
+        b"\x1bD\x1b7\x1b[1A\x1b[1L",
         Duration::from_secs(5),
     );
     bash.collect_for(Duration::from_millis(200));
@@ -288,18 +292,20 @@ fn a_layout_needing_more_rows_is_cut_with_the_ellipsis_and_records_the_larger_ne
     assert!(!paints.is_empty(), "the worker wrote no paint sequence");
     let paint = &paints[0];
     assert_eq!(
-        paint.reserved_rows, 1,
-        "the worker published no more than the reserved row"
+        paint.moved_down_rows, 1,
+        "the worker moved down one row to make room"
     );
+    assert_eq!(paint.moved_up_rows, 1, "the worker painted one row above the prompt");
+    assert_eq!(paint.inserted_rows, 1, "the worker inserted the missing row");
     assert_eq!(paint.rows.len(), 1);
     assert!(
-        paint.rows[0].ends_with('…'),
-        "the last reserved row must end with the cut mark, got {:?}",
+        paint.rows[0].contains("LATE-RESULT"),
+        "the inserted row must hold the slow result, got {:?}",
         paint.rows[0]
     );
     assert!(
-        paint.rows[0].contains("LATE-RESULT"),
-        "the kept row must hold the slow result, got {:?}",
+        !paint.rows[0].contains('…'),
+        "the painted row must not carry a cut mark, got {:?}",
         paint.rows[0]
     );
     // The shared render records the two rows the layout needed at width 40.
@@ -392,9 +398,31 @@ fn nothing_is_painted_after_the_liveness_pipe_closes() {
     let _output: Vec<u8> = bash.finish();
 }
 
-/// The paint bytes never exceed the reserved row count and strip Readline markers.
+/// The paint bytes paint the reserved rows and strip Readline markers when rows fit.
 #[test]
-fn paint_bytes_cuts_to_the_reserved_count_and_restores_the_cursor() {
+fn paint_bytes_paints_reserved_rows_and_restores_the_cursor() {
+    let rows: Vec<String> = vec![
+        String::from("\u{1}\x1b[31mfirst\u{2}"),
+        String::from("second"),
+    ];
+    let bytes: Vec<u8> = paint_bytes(&rows, 2);
+    let paints = paint_sequences(&bytes);
+    assert_eq!(paints.len(), 1, "one paint sequence is expected");
+    let paint = &paints[0];
+    assert_eq!(paint.moved_down_rows, 0);
+    assert_eq!(paint.moved_up_rows, 2);
+    assert_eq!(paint.inserted_rows, 0);
+    assert_eq!(paint.rows, vec![String::from("first"), String::from("second")]);
+    assert_eq!(paint.raw, bytes);
+    assert!(bytes.starts_with(b"\x1b7\x1b[2A\r"));
+    assert!(find_bytes(&bytes, b"\x1b[1B").is_some());
+    assert!(bytes.ends_with(b"\x1b8"));
+    assert!(!bytes.contains(&0x01) && !bytes.contains(&0x02));
+}
+
+/// The paint bytes insert missing rows above the prompt row and strip Readline markers.
+#[test]
+fn paint_bytes_inserts_missing_rows_and_restores_the_cursor() {
     let rows: Vec<String> = vec![
         String::from("\u{1}\x1b[31mfirst\u{2}"),
         String::from("second"),
@@ -404,13 +432,19 @@ fn paint_bytes_cuts_to_the_reserved_count_and_restores_the_cursor() {
     let paints = paint_sequences(&bytes);
     assert_eq!(paints.len(), 1, "one paint sequence is expected");
     let paint = &paints[0];
-    assert_eq!(paint.reserved_rows, 2);
+    assert_eq!(paint.moved_down_rows, 1);
+    assert_eq!(paint.moved_up_rows, 3);
+    assert_eq!(paint.inserted_rows, 1);
     assert_eq!(
         paint.rows,
-        vec![String::from("first"), String::from("second")]
+        vec![
+            String::from("first"),
+            String::from("second"),
+            String::from("third")
+        ]
     );
     assert_eq!(paint.raw, bytes);
-    assert!(bytes.starts_with(b"\x1b7\x1b[2A\r"));
+    assert!(bytes.starts_with(b"\x1bD\x1b7\x1b[3A\x1b[1L\r"));
     assert!(find_bytes(&bytes, b"\x1b[1B").is_some());
     assert!(bytes.ends_with(b"\x1b8"));
     assert!(!bytes.contains(&0x01) && !bytes.contains(&0x02));

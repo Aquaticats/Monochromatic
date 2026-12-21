@@ -2,7 +2,7 @@
 //! Lays out and encodes one prompt's rows from known values, fresh results and kept last values.
 //! Why:
 //! The `async-prompt render` command and its tests share this one pure step:
-//! it chooses each segment's text, styles it, lets the layout fit it to the window and reserved rows,
+//! it chooses each segment's text, styles it, lets the layout fit it to the window without cutting it,
 //! and encodes the result for the shell that will print it.
 //!
 //! In TS you'd write (pseudocode):
@@ -16,7 +16,7 @@
 /// `BTreeMap` is a sorted map from segment names to their layout settings.
 /// Its sibling `HashMap` has no order.
 /// Why:
-/// The layout takes one map from configured segment names to their text and cut setting.
+/// The layout takes one map from configured segment names to their text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -26,7 +26,7 @@ use std::collections::BTreeMap;
 
 /// Import the layout entry point.
 /// What:
-/// `lay_out_lines` places configured lines into rows, fits them to the window and cuts to a reserved row count.
+/// `lay_out_lines` places configured lines into rows and fits them to the window without cutting them.
 /// Why:
 /// The render hands it the segment texts and gets back the rows plus the needed row count.
 ///
@@ -36,22 +36,10 @@ use std::collections::BTreeMap;
 /// ```
 use crate::laying_out_the_lines::laying_out_the_prompt::lay_out_lines;
 
-/// Import the layout's cut-end enum.
-/// What:
-/// `CutEnd` names which end of an over-wide segment is removed.
-/// Why:
-/// The render translates the configuration's cut setting into the layout's type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { CutEnd } from '../laying_out_the_lines/what_the_layout_takes_and_gives.ts';
-/// ```
-use crate::laying_out_the_lines::what_the_layout_takes_and_gives::CutEnd as LayoutCutEnd;
-
 /// Import the layout's line and segment types.
 /// What:
 /// `LineOfTheConfiguration` names a line's start and end segment names,
-/// and `SegmentForLayout` holds one segment's text and cut end.
+/// and `SegmentForLayout` holds one segment's text.
 /// Why:
 /// The layout takes these shapes, so the render builds them from the prepared configuration.
 ///
@@ -63,18 +51,6 @@ use crate::laying_out_the_lines::what_the_layout_takes_and_gives::{
     LineOfTheConfiguration,
     SegmentForLayout,
 };
-
-/// Import the configuration's cut-end enum.
-/// What:
-/// `CutEnd` names which end of an over-wide configured segment is removed.
-/// Why:
-/// The render maps it to the layout's own cut-end enum.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { CutEnd } from '../reading_the_configuration/configuration_as_written.ts';
-/// ```
-use crate::reading_the_configuration::configuration_as_written::CutEnd as ConfigurationCutEnd;
 
 /// Import the shell encoding function.
 /// What:
@@ -130,34 +106,6 @@ use crate::rendering_the_prompt::what_render_is_given_and_gives::{
     PromptRenderAnswer,
     PromptRenderInput,
 };
-
-/// What:
-/// Converts the configuration's cut setting into the layout's cut setting.
-/// `ConfigurationCutEnd` is copied because it is a Copy enum (sibling: `&ConfigurationCutEnd`, borrowed).
-/// `LayoutCutEnd` is the layout's matching enum.
-/// Why:
-/// The configuration and layout folders each define their own `CutEnd`, and the render bridges them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function layoutCut(cut: ConfigurationCutEnd): LayoutCutEnd {
-///   return cut === 'start' ? 'start' : 'end';
-/// }
-/// ```
-fn layout_cut(cut: ConfigurationCutEnd) -> LayoutCutEnd {
-    // `match cut` maps `Start` to `Start` and `End` to `End`.
-    // Why:
-    // Both enums name the same two ends; only their defining folders differ.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return cut === 'start' ? 'start' : 'end';
-    // ```
-    return match cut {
-        ConfigurationCutEnd::Start => LayoutCutEnd::Start,
-        ConfigurationCutEnd::End => LayoutCutEnd::End,
-    };
-}
 
 /// What:
 /// Chooses the styled text of one configured segment name, if it has any.
@@ -290,10 +238,9 @@ fn segment_text_for(
 ///     if (segments.has(name)) continue;
 ///     segments.set(name, {
 ///       text: segmentText(name, input),
-///       cut: layoutCut(input.configuration.segments.get(name)?.cut ?? 'end'),
 ///     });
 ///   }
-///   const laid = layOutLines(lines, segments, input.windowWidth, input.reservedRows);
+///   const laid = layOutLines(lines, segments, input.windowWidth);
 ///   return { rows: laid.rows.map((row) => writtenIntoPrompt(input.shell, row)), neededRows: laid.neededRows };
 /// }
 /// ```
@@ -391,52 +338,34 @@ pub fn render_the_prompt(input: &PromptRenderInput) -> PromptRenderAnswer {
             // ```
             let text: Option<String> = segment_text_for(name, input);
             // What:
-            // `input.configuration.segments.get(name)` borrows the optional per-segment settings;
-            // `.map(|settings| layout_cut(settings.cut))` converts the configured cut;
-            // `.unwrap_or(LayoutCutEnd::End)` supplies the default cut when no entry exists.
-            // Why:
-            // A configured segment with no settings entry still gets Starship's usual end cut.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const cut = input.configuration.segments.get(name)?.cut ?? 'end';
-            // ```
-            let cut: LayoutCutEnd = input
-                .configuration
-                .segments
-                .get(name)
-                .map(|settings| return layout_cut(settings.cut))
-                .unwrap_or(LayoutCutEnd::End);
-            // What:
             // `.clone()` copies the segment name into an owned map key;
-            // `SegmentForLayout { text, cut }` moves the optional text and copied cut into the map value.
+            // `SegmentForLayout { text }` moves the optional text into the map value.
             // Why:
             // The map owns its keys and values for the layout call.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // segments.set(name, { text, cut });
+            // segments.set(name, { text });
             // ```
             segments.insert(
                 name.clone(),
                 SegmentForLayout {
                     text,
-                    cut,
                 },
             );
         }
     }
     // What:
-    // `lay_out_lines(&lines, &segments, input.window_width, input.reserved_rows)` lays out all lines;
+    // `lay_out_lines(&lines, &segments, input.window_width, None)` lays out all lines;
     // its answer holds styled rows and the needed row count.
     // Why:
-    // The layout fits segments to the window and cuts to the shell's reserved rows.
+    // The layout fits segments to the window and never cuts a row or drops a segment.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const laidOut = layOutLines(lines, segments, input.windowWidth, input.reservedRows);
+    // const laidOut = layOutLines(lines, segments, input.windowWidth);
     // ```
-    let laid_out = lay_out_lines(&lines, &segments, input.window_width, input.reserved_rows);
+    let laid_out = lay_out_lines(&lines, &segments, input.window_width, None);
     // What:
     // `Vec::new()` starts the owned list of encoded rows.
     // Why:

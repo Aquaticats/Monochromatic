@@ -38,9 +38,6 @@
         "with": "${first}*(x${len:middle})${last}"
       }
     },
-    "git-branch": {
-      "cut": "start"
-    },
     "bun": {
       "when-folder-has": ["bun.lock", "bun.lockb", "bunfig.toml"],
       "run": ["bun", "--version"],

@@ -43,16 +43,13 @@ use regex::Regex;
 /// What:
 /// Import the types of a configuration file.
 /// Why:
-/// The ready configuration keeps the same line and cut shapes.
+/// The ready configuration keeps the configured line shapes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CutEnd, LineLayout } from './configuration_as_written.ts';
+/// import { LineLayout } from './configuration_as_written.ts';
 /// ```
-use crate::reading_the_configuration::configuration_as_written::{
-    CutEnd,
-    LineLayout,
-};
+use crate::reading_the_configuration::configuration_as_written::LineLayout;
 
 /// What:
 /// Import the notice type.
@@ -362,7 +359,6 @@ pub struct SegmentSwitches {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type SegmentSettings = {
-///   cut: CutEnd;
 ///   rewrite?: CompiledRewrite;
 ///   switches: SegmentSwitches;
 ///   run?: string[];
@@ -371,8 +367,6 @@ pub struct SegmentSwitches {
 /// ```
 #[derive(Clone, Debug)]
 pub struct SegmentSettings {
-    /// Which end of an over-wide segment is removed.
-    pub cut: CutEnd,
     /// The rewrite applied to the segment's value,
     /// when its pattern compiled.
     pub rewrite: Option<CompiledRewrite>,

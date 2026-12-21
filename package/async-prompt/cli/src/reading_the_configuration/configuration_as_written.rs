@@ -11,7 +11,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type WrittenConfiguration = { lines?: LineLayout[]; segments?: Record<string, WrittenSegment> };
-//! type WrittenSegment = { rewrite?: WrittenRewrite; cut?: 'start' | 'end'; ... };
+//! type WrittenSegment = { rewrite?: WrittenRewrite; cut?: unknown; ... };
 //! ```
 
 /// What:
@@ -67,27 +67,6 @@ pub struct LineLayout {
 }
 
 /// What:
-/// Which end of an over-wide segment is removed.
-/// `#[serde(rename_all = "lowercase")]` writes and reads the names as `start` and `end`.
-/// Why:
-/// A branch name differs at its end,
-/// so the draft keeps the end by cutting the start.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type CutEnd = 'start' | 'end';
-/// ```
-#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq)]
-#[serde(rename_all = "lowercase")]
-pub enum CutEnd {
-    /// Remove the start of the segment and keep its end.
-    Start,
-    /// Remove the end of the segment and keep its start.
-    #[default]
-    End,
-}
-
-/// What:
 /// A `rewrite` as a configuration file writes it.
 /// `value` is optional because a segment with one value names no value.
 /// Why:
@@ -124,7 +103,7 @@ pub struct WrittenRewrite {
 /// ```ts
 /// type WrittenSegment = {
 ///   rewrite?: WrittenRewrite;
-///   cut?: CutEnd;
+///   cut?: unknown;
 ///   'when-folder-has'?: string[];
 ///   'when-folder-has-extension'?: string[];
 ///   'when-folder-has-folder'?: string[];
@@ -139,8 +118,8 @@ pub struct WrittenRewrite {
 pub struct WrittenSegment {
     /// A rewrite applied to the segment's value.
     pub rewrite: Option<WrittenRewrite>,
-    /// Which end of an over-wide segment is removed.
-    pub cut: Option<CutEnd>,
+    /// A removed setting still accepted so a file naming it is otherwise read.
+    pub cut: Option<serde_json::Value>,
     /// File names in the folder that switch the segment on.
     /// A name starting with `!` switches it off when present.
     #[serde(rename = "when-folder-has")]

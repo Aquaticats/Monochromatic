@@ -1,16 +1,15 @@
 //! What:
 //! Counts the screen columns of text that may hold ANSI SGR style sequences,
-//! and keeps a prefix or suffix of it within a column budget.
+//! and wraps that text into rows at a column budget without splitting a character or style sequence.
 //! Why:
-//! The layout counts and cuts text after the renderer styled it:
-//! style bytes take no columns, must never be split, and should stay attached to the characters they style.
+//! The layout measures and wraps text after the renderer styled it:
+//! style bytes take no columns, must never be split, and each wrapped row stays whole and independently styled.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // visible_width_of_styled_text.ts
 //! export function visibleWidth(text: string): number;
-//! export function longestPrefixThatFits(text: string, width: number): string;
-//! export function longestSuffixThatFits(text: string, width: number): string;
+//! export function wrapStyledText(text: string, width: number): string[];
 //! ```
 
 /// Import the width of single characters.
@@ -20,7 +19,7 @@
 /// `UnicodeWidthChar` adds that to single characters.
 /// Its sibling `UnicodeWidthStr` measures a whole string but would count SGR style bytes.
 /// Why:
-/// A cut must stop at a character boundary and never take half of a wide character.
+/// Wrapping must stop at a character boundary and never take half of a wide character.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -48,7 +47,7 @@ use crate::making_text_safe_for_a_shell_and_a_terminal::style_sequence_in_prompt
 /// `usize` indexes bytes because string slicing takes byte offsets
 /// (siblings: `u32`, `u64`, which would need conversions at each slice).
 /// Why:
-/// Walking the same ranges forward and backward lets width and suffix cuts skip style bytes without splitting them.
+/// Walking these ranges lets width counting and wrapping skip style bytes without splitting them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,7 +79,7 @@ enum TextToken {
 /// `&str` is borrowed text (sibling: `String`, owned);
 /// `Vec<TextToken>` owns the index ranges (sibling slice `&[TextToken]` would borrow a list that must outlive the call).
 /// Why:
-/// Both width counting and both cut directions need the same view of which bytes are zero-width styles.
+/// Both width counting and wrapping need the same view of which bytes are zero-width styles.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -141,7 +140,7 @@ fn tokens_of(text: &str) -> Vec<TextToken> {
         if let Some(length) = style_sequence_length(&text[index..]) {
             // `TextToken::Style { start: index, end: index + length }` records the sequence's byte range.
             // Why:
-            // Width counting skips it and cut functions copy it whole.
+            // Width counting skips it and wrapping copies it whole.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -212,7 +211,7 @@ fn tokens_of(text: &str) -> Vec<TextToken> {
         let columns: usize = text[start..end].width();
         // `TextToken::Visible { ... }` records the visible cluster's byte range and column width.
         // Why:
-        // Both width and cuts use the same record.
+        // Both width and wrapping use the same record.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -320,328 +319,215 @@ pub fn visible_width(text: &str) -> usize {
     return total;
 }
 
+
 /// What:
-/// Builds an owned text from the longest start of `text` whose visible columns fit `width`,
-/// keeping every SGR style sequence it passes as whole bytes.
-/// `&str` is borrowed text; `String` is the owned result (sibling: `&str`, which would borrow `text`).
-/// `usize` is the column budget (siblings: `u32`, `u64`).
+/// `SGR_RESET` is the ANSI SGR sequence that turns every style off again.
+/// `&str` is borrowed fixed text (sibling:
+/// `String`,
+/// owned and growable).
 /// Why:
-/// A cut removes the end of styled text without splitting a style sequence or passing the window.
+/// A wrapped row ends any style it leaves open and the next row reopens the same style, so each row stands alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function longestPrefixThatFits(text: string, width: number): string {
-///   let kept = '';
-///   let used = 0;
-///   for (const token of tokensOf(text)) {
-///     if (token.kind === 'style') { kept += text.slice(token.start, token.end); continue; }
-///     if (used + token.columns > width) break;
-///     kept += text.slice(token.start, token.end);
-///     used += token.columns;
-///   }
-///   return kept;
+/// const SGR_RESET = '\x1b[0m';
+/// ```
+const SGR_RESET: &str = "\x1b[0m";
+
+/// What:
+/// Says whether one SGR style sequence turns styles off.
+/// `sequence` is borrowed style text; `bool` is true for a reset such as `\x1b[0m` or `\x1b[m`.
+/// Why:
+/// Wrapping reopens only styles that are still active after a row break.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isResetStyle(sequence: string): boolean {
+///   const params = sequence.slice(2, -1);
+///   return params === '' || params.split(';').every((part) => part === '' || part === '0');
 /// }
 /// ```
-pub fn longest_prefix_that_fits(
-    text: &str,
-    width: usize,
-) -> String {
-    // `String::new()` starts the growable owned result.
-    // Its sibling `&str` cannot be built by appending pieces.
-    // Why:
-    // Kept tokens are copied into it in reading order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let kept = '';
-    // ```
-    let mut kept: String = String::new();
-    // `0` is the column count before any visible token is kept.
-    // `usize` matches `width` so the fit test needs no conversion.
-    // Why:
-    // The loop adds each kept character's columns to it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let used = 0;
-    // ```
-    let mut used: usize = 0;
-    // `for token in tokens_of(text)` walks tokens from the start in reading order.
-    // Why:
-    // A prefix keeps tokens from the beginning until the budget runs out.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const token of tokensOf(text)) { ... }
-    // ```
-    for token in tokens_of(text) {
-        // What:
-        // `match token` either copies a style sequence or checks a visible character against the budget.
-        // `TextToken::Style { start, end }` and `TextToken::Visible { start, end, columns }`
-        // copy the range indices and column count.
-        // Why:
-        // Style bytes always fit and stay whole; a visible character fits only while columns remain.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (token.kind === 'style') { kept += text.slice(token.start, token.end); continue; }
-        // if (used + token.columns > width) break;
-        // kept += text.slice(token.start, token.end); used += token.columns;
-        // ```
-        match token {
-            // What:
-            // `TextToken::Style { start, end }` carries the byte range of one SGR sequence.
-            // `&text[start..end]` borrows those bytes; `kept.push_str(...)` copies them whole.
-            // Why:
-            // Keeping the sequence whole preserves the character styling around the cut.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // kept += text.slice(start, end);
-            // ```
-            TextToken::Style {
-                start,
-                end,
-            } => {
-                // `kept.push_str(&text[start..end])` copies the borrowed style bytes into the result.
-                kept.push_str(&text[start..end]);
-            }
-            // What:
-            // `TextToken::Visible { start, end, columns }` carries one visible character's byte range and width.
-            // Why:
-            // It joins the prefix only when its columns still fit the budget.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (used + columns > width) break;
-            // kept += text.slice(start, end);
-            // used += columns;
-            // ```
-            TextToken::Visible {
-                start,
-                end,
-                columns,
-            } => {
-                // `if used + columns > width` tests whether this character would exceed the budget.
-                if used + columns > width {
-                    // `break` leaves the loop before adding an over-wide character.
-                    break;
-                }
-                // `kept.push_str(&text[start..end])` copies the character's bytes into the result.
-                kept.push_str(&text[start..end]);
-                // `used += columns` adds this character's width to the row's used columns.
-                used += columns;
-            }
+fn is_reset_style(sequence: &str) -> bool {
+    // `strip_prefix("\x1b[")` borrows the parameters after the introducer, or gives `None`.
+    let Some(without_prefix) = sequence.strip_prefix("\x1b[") else {
+        return false;
+    };
+    // `strip_suffix('m')` borrows the parameters before the final letter, or gives `None`.
+    let Some(parameters) = without_prefix.strip_suffix('m') else {
+        return false;
+    };
+    // `if parameters.is_empty()` treats `\x1b[m` as a reset.
+    if parameters.is_empty() {
+        return true;
+    }
+    // `parameters.split(';')` visits each semicolon-separated code.
+    for part in parameters.split(';') {
+        // `part != "" && part != "0"` means this code turns some attribute on, so the sequence is not a reset.
+        if !part.is_empty() && part != "0" {
+            return false;
         }
     }
-    // `return kept;` hands the owned prefix back explicitly.
-    // Why:
-    // The caller appends the ellipsis mark to it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return kept;
-    // ```
-    return kept;
+    return true;
 }
 
 /// What:
-/// Builds an owned text from the longest end of `text` whose visible columns fit `width`,
-/// keeping the SGR style sequences that belong with it.
-/// `&str` is borrowed text; `String` is the owned suffix (sibling: `&str`, borrowed).
-/// `usize` is the column budget.
+/// Wraps styled `text` into owned rows of at most `width` visible columns,
+/// never splitting one character or one SGR style sequence.
+/// A single character wider than `width` stands alone on its row.
+/// Each row closes an open style and the next row reopens it, so every row can be painted alone.
+/// `text` is borrowed styled text; `width` is the copied column budget (siblings:
+/// `u32`,
+/// `u64`,
+/// which would need conversions before width comparisons);
+/// `Vec<String>` owns the resulting rows (sibling `&[String]` cannot be built here).
 /// Why:
-/// A segment cut at its start keeps the end that matters without splitting a style sequence.
+/// A segment wider than the window must wrap across rows without hiding text or losing its colour.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function longestSuffixThatFits(text: string, width: number): string {
-///   const tokens = tokensOf(text);
-///   let used = 0;
-///   let firstVisible = tokens.length;
-///   for (let index = tokens.length - 1; index >= 0; index--) {
-///     const token = tokens[index];
-///     if (token.kind !== 'visible') continue;
-///     if (used + token.columns > width) break;
-///     used += token.columns;
-///     firstVisible = index;
+/// function wrapStyledText(text: string, width: number): string[] {
+///   if (width === 0) return [];
+///   const rows: string[] = [];
+///   let current = '';
+///   let currentWidth = 0;
+///   let activeStyles: string[] = [];
+///   for (const token of tokensOf(text)) {
+///     if (token.kind === 'style') {
+///       const sequence = text.slice(token.start, token.end);
+///       current += sequence;
+///       if (isResetStyle(sequence)) activeStyles = [];
+///       else activeStyles.push(sequence);
+///       continue;
+///     }
+///     if (currentWidth > 0 && currentWidth + token.columns > width) {
+///       if (activeStyles.length > 0) current += SGR_RESET;
+///       rows.push(current);
+///       current = activeStyles.join('');
+///       currentWidth = 0;
+///     }
+///     current += text.slice(token.start, token.end);
+///     currentWidth += token.columns;
 ///   }
-///   let kept = '';
-///   tokens.forEach((token, index) => {
-///     if (token.kind === 'style') kept += text.slice(token.start, token.end);
-///     else if (index >= firstVisible) kept += text.slice(token.start, token.end);
-///   });
-///   return kept;
+///   if (currentWidth > 0) rows.push(current);
+///   return rows;
 /// }
 /// ```
-pub fn longest_suffix_that_fits(
+pub fn wrap_styled_text(
     text: &str,
     width: usize,
-) -> String {
-    // `tokens_of(text)` builds the owned token list once for both walks.
+) -> Vec<String> {
+    // `Vec::new()` starts the owned list of finished rows.
+    // Its sibling `&[String]` cannot grow while rows are built.
     // Why:
-    // The backward walk chooses which visible characters stay and the forward walk rebuilds the suffix.
+    // Each wrapped chunk becomes one owned row.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const tokens = tokensOf(text);
+    // const rows: string[] = [];
     // ```
-    let tokens: Vec<TextToken> = tokens_of(text);
-    // `0` is the column count before any trailing character is kept.
-    // `usize` matches `width` so the fit check needs no conversion.
-    // Why:
-    // The backward walk adds each kept character's width to it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let used = 0;
-    // ```
-    let mut used: usize = 0;
-    // `first_visible_index` starts at `tokens.len()`, meaning no visible token is kept yet.
-    // `usize` indexes the token list (siblings: `u32`, `u64`).
-    // Why:
-    // The forward walk later keeps visible tokens from this index onward.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let firstVisible = tokens.length;
-    // ```
-    let mut first_visible_index: usize = tokens.len();
-    // `for index in (0..tokens.len()).rev()` walks token indices from the end to the start.
-    // Why:
-    // A suffix starts at the end, so the tail's columns must be counted first.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (let index = tokens.length - 1; index >= 0; index--) { ... }
-    // ```
-    for index in (0..tokens.len()).rev() {
-        // What:
-        // `match &tokens[index]` borrows the token at this index.
-        // `TextToken::Visible { columns, .. }` reads its width; `TextToken::Style { .. }` has no width.
-        // Why:
-        // Only visible characters use up the column budget.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const token = tokens[index];
-        // if (token.kind !== 'visible') continue;
-        // ```
-        match &tokens[index] {
-            // What:
-            // `TextToken::Visible { columns, .. }` borrows the character's column count.
-            // Why:
-            // The suffix may include this character only while its columns fit.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (used + columns > width) break;
-            // used += columns;
-            // firstVisible = index;
-            // ```
-            TextToken::Visible {
-                columns,
-                ..
-            } => {
-                // `*columns` reads the copied `usize` behind the borrow.
-                let character_columns: usize = *columns;
-                // `if used + character_columns > width` tests whether adding this character exceeds the budget.
-                if used + character_columns > width {
-                    // `break` leaves the backward walk before keeping this too-wide character.
-                    break;
-                }
-                // `used += character_columns` adds the kept character's columns to the total.
-                used += character_columns;
-                // `first_visible_index = index` records that visible characters from this index stay.
-                first_visible_index = index;
-            }
-            // What: `TextToken::Style { .. }` matches a style sequence, which has no columns.
-            // Why: It never limits how much visible text a suffix can hold.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // continue;
-            // ```
-            TextToken::Style {
-                ..
-            } => {}
-        }
+    let mut rows: Vec<String> = Vec::new();
+    // `width == 0` means no character can fit on any row, so no row is returned.
+    if width == 0 {
+        return rows;
     }
-    // `String::new()` starts the growable owned suffix.
+    // `String::new()` starts the row being built as an owned empty text.
+    let mut current: String = String::new();
+    // `current_width` is the visible columns in the row being built (`usize` matches `width`).
+    let mut current_width: usize = 0;
+    // `Vec::new()` starts the list of SGR sequences still active from earlier rows.
     // Why:
-    // The forward walk copies style sequences and the kept visible characters into it.
+    // When a row breaks inside a styled run, the next row must reopen the same sequences.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let kept = '';
+    // let activeStyles: string[] = [];
     // ```
-    let mut kept: String = String::new();
-    // `for (index, token) in tokens.iter().enumerate()` walks the tokens with their indices.
-    // Why:
-    // The index decides which visible tokens belong to the suffix; style sequences are all kept.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (let index = 0; index < tokens.length; index++) { ... }
-    // ```
-    for (index, token) in tokens.iter().enumerate() {
+    let mut active_styles: Vec<String> = Vec::new();
+    // `tokens_of(text)` builds the one token list walked below.
+    let tokens: Vec<TextToken> = tokens_of(text);
+    // `for token in tokens` walks each borrowed token in reading order.
+    for token in &tokens {
         // What:
-        // `match token` copies every style sequence and visible tokens at or after `first_visible_index`.
+        // `match token` handles an SGR sequence and a visible character differently.
         // Why:
-        // Earlier style sequences may style the kept suffix, so they stay in order.
+        // Styles take no columns and are copied whole, while characters fill the row budget.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (token.kind === 'style') kept += text.slice(token.start, token.end);
-        // else if (index >= firstVisible) kept += text.slice(token.start, token.end);
+        // if (token.kind === 'style') { ... } else { ... }
         // ```
         match token {
             // What:
-            // `TextToken::Style { start, end }` borrows the style sequence's byte range.
-            // `&text[*start..*end]` dereferences the borrowed indices to slice the original text.
+            // `TextToken::Style { start, end }` borrows one style sequence's byte range.
+            // `&text[*start..*end]` borrows its bytes; `current.push_str(...)` copies them whole.
             // Why:
-            // The style bytes surround the kept characters as they did before the cut.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // kept += text.slice(start, end);
-            // ```
+            // The sequence stays with the characters it styles and keeps its row self-contained.
             TextToken::Style {
                 start,
                 end,
             } => {
-                // `kept.push_str(&text[*start..*end])` copies the borrowed style bytes into the suffix.
-                kept.push_str(&text[*start..*end]);
+                // `sequence` borrows the style bytes from the original text.
+                let sequence: &str = &text[*start..*end];
+                // `current.push_str(sequence)` copies the whole style sequence into the current row.
+                current.push_str(sequence);
+                // `if is_reset_style(sequence)` clears or records the active style list.
+                if is_reset_style(sequence) {
+                    active_styles.clear();
+                } else {
+                    // `.to_string()` copies the borrowed style sequence into an owned `String` stored for later rows.
+                    active_styles.push(sequence.to_string());
+                }
             }
             // What:
-            // `TextToken::Visible { start, end, .. }` borrows one visible character's byte range.
+            // `TextToken::Visible { start, end, columns }` borrows one character's byte range and column width.
             // Why:
-            // It joins the suffix only when it is at or after the first kept visible token.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (index >= firstVisible) kept += text.slice(start, end);
-            // ```
+            // It joins the current row only while its columns fit, and never splits the character.
             TextToken::Visible {
                 start,
                 end,
-                ..
+                columns,
             } => {
-                // `if index >= first_visible_index` tests whether this character is inside the kept end.
-                if index >= first_visible_index {
-                    // `kept.push_str(&text[*start..*end])` copies this kept character's bytes.
-                    kept.push_str(&text[*start..*end]);
+                // `character_columns` copies the width out of the borrowed token; `*columns` reads it behind the borrow.
+                let character_columns: usize = *columns;
+                // What:
+                // `current_width > 0 && current_width + character_columns > width` asks whether this character
+                // would pass the window edge after text already stands on the row.
+                // Why:
+                // When it would, the row ends before this character and the character starts the next row.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (currentWidth > 0 && currentWidth + character_columns > width) { ... }
+                // ```
+                if current_width > 0 && current_width + character_columns > width {
+                    // `if !active_styles.is_empty()` asks whether a style still needs closing before the break.
+                    if !active_styles.is_empty() {
+                        // `current.push_str(SGR_RESET)` closes the style at the end of this row.
+                        current.push_str(SGR_RESET);
+                    }
+                    // `std::mem::take(&mut current)` moves the finished row out and leaves an empty owned text.
+                    // `rows.push(...)` adds it to the finished rows.
+                    rows.push(std::mem::take(&mut current));
+                    // `for style in &active_styles` reopens each active style at the start of the new row.
+                    for style in &active_styles {
+                        // `current.push_str(style)` copies one active style sequence into the new row.
+                        current.push_str(style);
+                    }
+                    // `current_width = 0` starts the new row with no columns used.
+                    current_width = 0;
                 }
+                // `current.push_str(&text[*start..*end])` copies this whole character cluster into the row.
+                current.push_str(&text[*start..*end]);
+                // `current_width += character_columns` adds the character's columns to the row.
+                current_width += character_columns;
             }
         }
     }
-    // `return kept;` hands the owned suffix back explicitly.
-    // Why:
-    // The caller places the ellipsis before it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return kept;
-    // ```
-    return kept;
+    // `if current_width > 0` keeps a final row holding visible text, ignoring style-only leftovers.
+    if current_width > 0 {
+        // `rows.push(current)` moves the last owned row into the list.
+        rows.push(current);
+    }
+    // `return rows;` hands the owned rows back explicitly.
+    return rows;
 }

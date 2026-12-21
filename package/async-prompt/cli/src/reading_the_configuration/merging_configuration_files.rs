@@ -7,7 +7,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type Sourced<T> = { value: T; source: string };
-//! type MergedSegment = { cut: CutEnd; rewrite?: Sourced<WrittenRewrite>; ... };
+//! type MergedSegment = { cut?: Sourced<unknown>; rewrite?: Sourced<WrittenRewrite>; ... };
 //! function mergeWrittenConfiguration(merged: MergedConfiguration, written: WrittenConfiguration, source: string): void;
 //! ```
 
@@ -49,10 +49,9 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CutEnd, LineLayout, WrittenConfiguration, WrittenRewrite, WrittenSegment } from './configuration_as_written.ts';
+/// import { LineLayout, WrittenConfiguration, WrittenRewrite, WrittenSegment } from './configuration_as_written.ts';
 /// ```
 use crate::reading_the_configuration::configuration_as_written::{
-    CutEnd,
     LineLayout,
     WrittenConfiguration,
     WrittenRewrite,
@@ -87,7 +86,7 @@ pub struct Sourced<T> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type MergedSegment = {
-///   cut: CutEnd;
+///   cut?: Sourced<unknown>;
 ///   rewrite?: Sourced<WrittenRewrite>;
 ///   when_folder_has?: Sourced<string[]>;
 ///   when_folder_has_extension?: Sourced<string[]>;
@@ -100,8 +99,8 @@ pub struct Sourced<T> {
 /// ```
 #[derive(Clone, Debug, Default)]
 pub struct MergedSegment {
-    /// Which end of an over-wide segment is removed.
-    pub cut: CutEnd,
+    /// A removed setting a file still named, kept so preparation can report it.
+    pub cut: Option<Sourced<serde_json::Value>>,
     /// The rewrite a person asked for.
     pub rewrite: Option<Sourced<WrittenRewrite>>,
     /// File names that switch the segment on or off.
@@ -193,18 +192,15 @@ fn merge_segment(
     source: &Path,
 ) {
     // What:
-    // `if let Some(cut)` changes the cut only when the file named it.
+    // `replace_field(&mut target.cut, written.cut, source)` keeps the legacy `cut` setting with its file.
     // Why:
-    // Another file may have set it before,
-    // and the default stands until one does.
+    // Preparation reports it as a notice while the rest of the file still applies.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (written.cut !== undefined) target.cut = written.cut;
+    // replaceField(target.cut, written.cut, source);
     // ```
-    if let Some(cut) = written.cut {
-        target.cut = cut;
-    }
+    replace_field(&mut target.cut, written.cut, source);
     replace_field(&mut target.rewrite, written.rewrite, source);
     replace_field(&mut target.when_folder_has, written.when_folder_has, source);
     replace_field(
