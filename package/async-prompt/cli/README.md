@@ -160,8 +160,8 @@ Its second line has `shell` and `character` in its `start` list.
 - `rewrite`:
   `replace` is a pattern and `with` is the text put in every match.
   `$1`,
-  `${1}` and
-  `${name}` expand as they do in `before-enter`,
+  `${1}`,
+  `${name}` and `${len:name}` expand as they do in `before-enter`,
   and `$$` writes one literal `$`.
   `${len:name}` writes,
   as decimal digits,
