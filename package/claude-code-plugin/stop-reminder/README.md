@@ -167,8 +167,7 @@ A `dependent` answer at 0.60 or higher releases a block whose situation is
 including the actionable-work rescue from the pairs.
 It leaves `leaves_open_work`,
 `waits_on_user` and other situations unchanged.
-The [running-job dependency measurement](doc/running-job-step-dependency.md)
-records the real-message rates,
+The [running-job dependency measurement](doc/running-job-step-dependency.md) records the real-message rates,
 the case-set replay and the alternatives measured.
 
 The `ownership` question distinguishes a promise to act from a report of what remains.
