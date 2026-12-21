@@ -9,9 +9,7 @@ in place of Starship.
 The prompt appears at once with every segment whose value is known at once.
 A slow segment runs in one worker,
 and its fresh result replaces only its own segment when it arrives.
-PowerShell on Windows is not built yet;
-its worker will hold its own job object,
-made with the `windows` crate.
+PowerShell on Windows starts its worker as one .NET process whose standard input keeps it and its job object alive.
 
 The design is
 [async-prompt: a shell prompt whose segments arrive on their own](../../../doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md),
@@ -95,9 +93,8 @@ PowerShell on Linux:
 Invoke-Expression (async-prompt init pwsh | Out-String)
 ```
 
-`async-prompt init powershell` prints the same hook as `init pwsh`.
-PowerShell on Windows currently gets a hook that only returns a plain prompt,
-because the Windows worker is not built yet.
+`async-prompt init powershell` prints the same hook as `init pwsh`,
+on Windows too.
 
 ## Configuration
 
@@ -606,4 +603,4 @@ Written by Pi on 2026-12-20T23:31:08-05:00.
 Built,
 linted and tested on Linux by Pi;
 no reviewer from another vendor has read it.
-The PowerShell on Windows hook is not built yet.
+The PowerShell on Windows hook is built and tested on Windows x86-64 with PowerShell 7.7.1.
