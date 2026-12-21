@@ -4575,3 +4575,32 @@ fn a_kept_worktree_is_reconsidered_after_a_temporary_detachment() {
     );
     remove(landed.root.as_path());
 }
+
+/// The merge can be undone after a clean sweep and before its service runs.
+/// A queued retry must still find the original tip on its destination.
+#[test]
+fn the_service_keeps_a_worktree_after_the_destination_lost_the_landing() {
+    let landed: Landed = a_repository_with_a_worktree("kept-after-service-rewind");
+    let before = head_of(landed.main.as_path());
+    merge_for_retry(&landed);
+    record(landed.common.as_path(), landed.worktree.as_path()).expect("creation record");
+    let tip: String = head_of(landed.worktree.as_path());
+    let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    let queued: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/feature", tip.as_str())],
+        table.as_path(),
+    );
+    assert_eq!(queued.handed_over.len(), 1);
+    git(
+        landed.main.as_path(),
+        &["reset", "--soft", before.as_str()],
+    );
+    let verdicts = let_the_service_finish(&queued, &landed);
+    assert!(
+        matches!(verdicts.as_slice(), [Verdict::Failed(_)]),
+        "the service must refuse to remove a worktree whose merge was undone: {verdicts:?}"
+    );
+    assert_eq!(head_of(landed.worktree.as_path()), tip);
+    remove(landed.root.as_path());
+}

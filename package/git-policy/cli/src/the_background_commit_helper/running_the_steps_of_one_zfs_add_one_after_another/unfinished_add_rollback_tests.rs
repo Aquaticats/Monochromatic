@@ -73,6 +73,30 @@ fn the_fill_must_not_adopt_an_edit_in_the_copied_git_folder() {
     remove(&root);
 }
 
+/// The mount may be served twice before the mounted phase reaches disk.
+/// A second notification may accept the old check but cannot replace it.
+#[test]
+fn a_second_mount_answer_never_adopts_a_draft_under_the_same_nonce() {
+    let root = fixture("same-nonce-second-mount");
+    let home = root.join("home");
+    let slot = root.join("topic");
+    let admin = slot.join(".git");
+    let registration = home.join("worktrees/topic");
+    std::fs::create_dir_all(&admin).expect("copied administration");
+    std::fs::create_dir_all(&registration).expect("registration");
+    let record = the_record(Phase::Mounted, &slot, &registration);
+    let mount = || return record_first_mount(&home, "topic", &record.nonce, &slot);
+    mount().expect("the initial record");
+    mount().expect("the same unchanged clone");
+    let draft = admin.join("draft");
+    std::fs::write(&draft, b"keep me").expect("a draft between mount replies");
+    mount().expect_err("the second mount must keep the original evidence");
+    keep_only_the_fills_tree(&home, "topic", &record, &slot)
+        .expect_err("a later rollback still keeps the draft");
+    assert_eq!(std::fs::read(&draft).expect("the draft"), b"keep me");
+    remove(&root);
+}
+
 /// Once the working tree has changed, a checkpoint cannot infer the state of
 /// the copied Git administration from a missing or unrecognized record.
 #[test]
