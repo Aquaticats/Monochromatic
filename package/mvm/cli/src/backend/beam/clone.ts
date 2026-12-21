@@ -18,6 +18,7 @@ import {
 } from '../../network-mode.ts';
 import { validateBeamName, } from './config.ts';
 import { beamFailureText, } from './failure.ts';
+import { readyLine, } from '../../ready-line.ts';
 import { discardBeamMachine, } from './machine-presence.ts';
 import { runBeam, } from './runner.ts';
 
@@ -130,7 +131,11 @@ export async function beamClone({
       }`,
     );
   }
-  rl.info(`VM ${destination} is ready (cloned from ${source}).`,);
+  rl.info(readyLine({
+    backend: 'beam',
+    clonedFrom: source,
+    name: destination,
+  },),);
 }
 
 //endregion Clone

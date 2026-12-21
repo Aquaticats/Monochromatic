@@ -19,6 +19,8 @@
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { readyLine, } from '../../ready-line.ts';
+
 import {
   type NetworkMode,
   refuseNetworkNoneOnRentedMachine,
@@ -182,9 +184,12 @@ export async function ovhCreate({
     name,
     rl,
   },);
-  rl.info(
-    `VM ${name} is ready at ${target.ip} as ${target.user}. Connect with: mvm --backend ovh shell ${name}`,
-  );
+  rl.info(readyLine({
+    backend: 'ovh',
+    ip: target.ip,
+    name,
+    user: target.user,
+  },),);
   return { sizeLine, };
 }
 

@@ -36,6 +36,7 @@ import {
   validateGcloudName,
 } from './config.ts';
 import { gcloudLabelsOf, } from './create-arguments.ts';
+import { readyLine, } from '../../ready-line.ts';
 import { runGcloudCreateAttempts, } from './create-attempts.ts';
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import {
@@ -230,16 +231,24 @@ export async function gcloudCreate({
   if (made.made === undefined) {
     return { sizeLine: '', };
   }
-  rl.info(
-    `VM ${name} is ready on Google Cloud as ${made.made
+  rl.info(readyLine({
+    backend: 'gcloud',
+    cloud: 'Google Cloud',
+    machineType: made.made
       .attempt
-      .machineType} in ${made.made
-        .attempt
-        .zone} (${made.made
-          .model}, ${made.made
-            .machine
-            .status}). Connect with: mvm --backend gcloud shell ${name}`,
-  );
+      .machineType,
+    name,
+    notes: [
+      made.made
+        .model,
+      made.made
+        .machine
+        .status,
+    ],
+    zone: made.made
+      .attempt
+      .zone,
+  },),);
   return {
     project: project.id,
     provider: 'gcloud',

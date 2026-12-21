@@ -57,6 +57,7 @@ import {
   beamQuotaRetryIntervalMs,
   handleAccountQuotaRefusal,
 } from './quota-wait.ts';
+import { readyLine, } from '../../ready-line.ts';
 import { runBeam, } from './runner.ts';
 import { beamTiersToTry, } from './size.ts';
 
@@ -450,7 +451,12 @@ export async function beamCreate({
     prices,
   },);
   rl.info(sizeLine,);
-  rl.info(`VM ${name} is ready on Beam's ${made.tier ?? madeTier} tier. Connect with: mvm --backend beam shell ${name}`,);
+  rl.info(readyLine({
+    backend: 'beam',
+    cloud: 'Beam',
+    name,
+    tier: made.tier ?? madeTier,
+  },),);
   return {
     provider: 'beam',
     providerName: fullName,
