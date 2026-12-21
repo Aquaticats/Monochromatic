@@ -105,6 +105,28 @@ Compilation overlapped the measurements.
 The mount and fill steps include work besides the walks.
 These runs establish no end-to-end saving from the direct lookup.
 
+### The same files in both arms at 2026-12-20T21:55:59-05:00
+
+Codex compared the original and direct walkers in the same unoptimized Rust test binary.
+The fixture was the copied Git administration set aside by a disposable ZFS add.
+`du` counted 642,479 entries with hard links counted separately.
+The first attempt passed a path containing parent components and the folder check rejected it.
+The test resolved the fixture path before starting the timer and kept the check.
+
+Each nextest run alternated original, direct, original, direct, original.
+The test required every result within a run to match the first digest.
+Both runs passed.
+
+- The first run took 17.846, 4.274, 4.363, 3.469 and 4.342 seconds respectively.
+  The direct walker took 0.24 to 0.98 times its adjacent controls.
+- Reusing that binary on the same tree took 7.084, 18.706, 17.124, 8.035 and 6.833 seconds respectively.
+  The direct walker took 0.47 to 2.64 times its adjacent controls.
+
+The measurements do not support adopting that lookup for speed.
+Codex kept the existing scans and removed the temporary worktrees.
+Neither the lookup nor a dataset counter replaced any part of the proof.
+This comparison covers one saved directory tree and says nothing about the speed of the remaining checkout.
+
 [walk]: ../../package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_tree.rs
 [measure]: https://github.com/Aquaticats/Monochromatic/issues/7133#issuecomment-7899639124
 [rules]: ../../package/git-policy/cli/README.md#what-it-does
