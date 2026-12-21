@@ -458,6 +458,18 @@ export async function startOneBatchInTurn({
     mostRoundsAtOnce,
     rounds: rounds.length,
   },);
+  if (room < 0) {
+    const size = String(rounds.length,);
+    const cap = String(mostRoundsAtOnce,);
+    return {
+      lines: [
+        `${batch} was not started: its ${size} rounds exceed --most-rounds-at-once=${cap}. Split the batch or raise the cap to at least ${size}.`,
+      ],
+      started: false,
+      open: rounds.length,
+      failed: [],
+    };
+  }
   /**
    When the wait for room gives up.
    */
