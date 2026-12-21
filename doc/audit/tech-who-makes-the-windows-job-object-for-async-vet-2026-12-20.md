@@ -637,6 +637,45 @@ and names in the sources read;
 no broad registry or web discovery saturation was claimed there.
 The owner's 2026-12-21 decision supersedes that limit with the frozen schedule above.
 
+### Expansion query schedule frozen as of 2026-12-20T20:14:27-05:00
+
+Every new taxonomy term named by the round 1 results,
+de-duplicated case-insensitively against the six round 1 terms and against each other,
+with the result it came from:
+
+- `CreateJobObject` from the repository PowerShell prototype record
+  and the Microsoft Learn job-object results.
+- `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` from the repository prototype record,
+  the Microsoft Learn results and the job-object crate metadata.
+- `PROC_THREAD_ATTRIBUTE_JOB_LIST` from the Microsoft Q&A web result
+  `Windows 11 Job Object exclusive lifetime control`.
+- `STARTUPINFOEX` from the same Microsoft Q&A web result.
+- `kill on close` from the web result title
+  `v2.3.0 (Windows): kill-on-close Job Object kills detached processes`.
+- `process supervision` from the web result product name `proc`
+  and the crate descriptions of `proclease` and `tokio-process-tools`.
+- `process containment` from the crate descriptions of `cellos-host-windows`,
+  `confinery-sandbox` and `memcordon`.
+- `job object wrapper` from `alonf/JobObjectWrapper` and `child-tree-windows`.
+- `child process guard` from `iyulab/ChildProcessGuard`.
+
+Each expansion term runs across every source class under the literal,
+filter,
+sort,
+pagination and page rule of the round 1 schedule above.
+The GitHub topic literals derived from the expansion terms are
+`topic:createjobobject`,
+`topic:job-object-limit-kill-on-job-close`,
+`topic:proc-thread-attribute-job-list`,
+`topic:startupinfoex`,
+`topic:kill-on-close`,
+`topic:process-supervision`,
+`topic:process-containment`,
+`topic:job-object-wrapper` and
+`topic:child-process-guard`.
+No later expansion round is appended;
+any later term is recorded without new queries.
+
 ## Candidate ledger
 
 Each row is a subsection giving candidate,
