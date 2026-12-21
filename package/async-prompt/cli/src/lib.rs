@@ -21,6 +21,7 @@
 //! export * from './laying_out_the_lines';
 //! export * from './keeping_results_for_a_prompt';
 //! export * from './running_a_tool_version_entry';
+//! export * from './reading_git_status';
 //! ```
 
 /// Names the program:
@@ -57,3 +58,6 @@ pub mod keeping_results_for_a_prompt;
 /// starts its command,
 /// and gives its version text.
 pub mod running_a_tool_version_entry;
+
+/// Runs the one Git status child and parses its porcelain v2 answer.
+pub mod reading_git_status;
