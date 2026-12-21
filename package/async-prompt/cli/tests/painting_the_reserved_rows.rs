@@ -420,6 +420,62 @@ fn paint_bytes_paints_reserved_rows_and_restores_the_cursor() {
     assert!(!bytes.contains(&0x01) && !bytes.contains(&0x02));
 }
 
+/// Every row is erased before its text is written, so no erase stands on a row's last column.
+#[test]
+fn no_erase_is_written_after_a_rows_text() {
+    // `window_width` is the terminal's column count for the full-width row this test paints.
+    // `usize` matches the length `String::repeat` takes (siblings: `u32`, `u64`).
+    let window_width: usize = 40;
+    // What:
+    // `full_width_row` fills every column so the cursor has a wrap pending after its last character.
+    // `String` is owned text (sibling: `&str`, borrowed).
+    // Why:
+    // OdyTTY erases from the cursor column even with a wrap pending, which erased the clock's last digit.
+    let full_width_row: String = "x".repeat(window_width);
+    // What:
+    // `rows` holds the full-width row and a shorter row above the prompt row.
+    // `Vec<String>` is a growable owned list (siblings: `&[String]`, borrowed; `[String; N]`, fixed).
+    // Why:
+    // Two rows let the test check both the move to the next row and the final cursor restore.
+    let rows: Vec<String> = vec![full_width_row.clone(), String::from("second")];
+    // `paint_bytes` builds the worker's complete paint sequence for these two rows.
+    let bytes: Vec<u8> = paint_bytes(&rows, rows.len());
+    // What:
+    // `erase` is the CSI K sequence that erases from the cursor to the row's end.
+    // `&[u8]` is borrowed bytes (sibling: `Vec<u8>`, owned).
+    // Why:
+    // The test checks where this sequence stands relative to each row's text.
+    let erase: &[u8] = b"\x1b[K";
+    // `erase_position` is where the first row's erase appears in the paint bytes.
+    let erase_position: usize = find_bytes(&bytes, erase).expect("the first row must be erased");
+    // `text_position` is where the full-width row's text appears in the paint bytes.
+    let text_position: usize = find_bytes(&bytes, full_width_row.as_bytes())
+        .expect("the full-width row text must be painted");
+    assert!(
+        erase_position < text_position,
+        "a row's erase must come before its text; bytes: {:?}",
+        String::from_utf8_lossy(&bytes)
+    );
+    // `after_full_width_row` borrows the paint bytes just after the full-width row's text.
+    let after_full_width_row: &[u8] = &bytes[text_position + full_width_row.len()..];
+    assert!(
+        after_full_width_row.starts_with(b"\x1b[1B\r\x1b[K"),
+        "no erase may follow the full-width row's text before the next row starts; bytes after text: {:?}",
+        String::from_utf8_lossy(after_full_width_row)
+    );
+    // `second_position` is where the second row's text appears in the paint bytes.
+    let second_position: usize =
+        find_bytes(&bytes, b"second").expect("the second row text must be painted");
+    // `after_second_row` borrows the paint bytes just after the second row's text.
+    let after_second_row: &[u8] = &bytes[second_position + "second".len()..];
+    assert_eq!(
+        after_second_row,
+        b"\x1b8",
+        "no erase may follow the last row's text before the cursor restore; bytes: {:?}",
+        String::from_utf8_lossy(&bytes)
+    );
+}
+
 /// The paint bytes insert missing rows above the prompt row and strip Readline markers.
 #[test]
 fn paint_bytes_inserts_missing_rows_and_restores_the_cursor() {

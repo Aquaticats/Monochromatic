@@ -611,6 +611,102 @@ fn the_owner_row_draws_single_spaces_between_segments_and_keeps_the_clock_at_the
     );
 }
 
+/// Every shell's character row leaves one space before typed text, and no other row ends with a space.
+#[test]
+fn the_character_row_leaves_one_space_before_typed_text_in_every_shell() {
+    // `scratch` owns this test's disposable folders.
+    let scratch: RenderScratch = RenderScratch::new("render-character-space");
+    // `folder` is the stand-in working folder.
+    let folder: PathBuf = scratch.dir("work");
+    // `home` is a disposable home folder for the real bash check.
+    let home: PathBuf = scratch.dir("home");
+    // `config` places the clock at the right edge of the first row and shell and character on the last row.
+    let config = configuration_from(
+        &scratch,
+        r#"{"lines": [{"start": ["folder"], "end": ["clock"]}, {"start": ["shell", "character"]}]}"#,
+    );
+    // `window_width` is wide enough for both rows and the right-aligned clock.
+    let window_width: usize = 80;
+    // `typed` is the text a person types after the prompt character without Enter.
+    let typed: &str = "ls";
+    for shell in ALL_SHELLS {
+        // `input` renders the two configured rows for this shell.
+        let input: PromptRenderInput =
+            prompt_input(config.clone(), folder.clone(), shell, window_width);
+        // `answer` holds the encoded rows for this shell.
+        let answer = render_the_prompt(&input);
+        assert_eq!(answer.rows.len(), 2, "two lines draw two rows for {shell:?}");
+        // `clock_row` is the first row decoded as the shell draws it.
+        let clock_row: String = visible_text_of_row(shell, &answer.rows[0]);
+        assert!(
+            !clock_row.ends_with(' '),
+            "the clock row must end with no trailing space for {shell:?}: {clock_row:?}"
+        );
+        assert_eq!(
+            visible_width_of_row(shell, &answer.rows[0]),
+            window_width,
+            "the clock must touch the right edge for {shell:?}: {clock_row:?}"
+        );
+        // `character_row` is the last row decoded as the shell draws it.
+        let character_row: String = visible_text_of_row(shell, &answer.rows[1]);
+        // What:
+        // `expected_character_row` is the shell name, one gap, the prompt character and its one trailing space.
+        // `String` is owned text (sibling: `&str`, borrowed).
+        // Why:
+        // The test checks the exact spacing before typed text for this shell.
+        let expected_character_row: String = format!("{} ❯ ", shell_name(shell));
+        assert_eq!(
+            character_row, expected_character_row,
+            "the character row must leave one space after the prompt character for {shell:?}"
+        );
+        // What:
+        // `typed_row` appends the typed text to the encoded prompt row as the shell prints it.
+        // Why:
+        // Decoding it shows the typed text stands one space after the prompt character.
+        let typed_row: String = format!("{}{typed}", answer.rows[1]);
+        let typed_visible: String = visible_text_of_row(shell, &typed_row);
+        assert_eq!(
+            typed_visible,
+            format!("{expected_character_row}{typed}"),
+            "typed text must start one space after the prompt character for {shell:?}"
+        );
+        if shell == PromptShell::Bash {
+            // `bash_output` is the real interactive bash output after typing at this rendered row.
+            let bash_output: Vec<u8> =
+                bash_pty_output(&home, &answer.rows[1], typed, window_width as u16);
+            // `bash_text` is bash's output decoded as visible text.
+            let bash_text: String = String::from_utf8_lossy(&strip_sgr(&bash_output)).into_owned();
+            assert!(
+                bash_text.contains(&format!("❯ {typed}")),
+                "real bash must echo typed text one space after the prompt character: {bash_text:?}"
+            );
+        }
+    }
+}
+
+/// What:
+/// Returns the short shell name the owner chose for a shell.
+/// `PromptShell` is copied because it is a small Copy enum (sibling: `&PromptShell`, borrowed);
+/// `&str` is borrowed fixed text (sibling: `String`, owned).
+/// Why:
+/// The spacing test compares each shell's rendered row with that shell's name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function shellName(shell: PromptShell): string {
+///   return { bash: 'ba', zsh: 'z', fish: 'fi', powershell: 'pw' }[shell];
+/// }
+/// ```
+fn shell_name(shell: PromptShell) -> &'static str {
+    // `match shell` selects the short name the owner chose for this shell.
+    return match shell {
+        PromptShell::Bash => "ba",
+        PromptShell::Zsh => "z",
+        PromptShell::Fish => "fi",
+        PromptShell::PowerShell => "pw",
+    };
+}
+
 /// Real bash counts render's marked style bytes as zero width, matching its visible prompt text.
 #[test]
 fn real_bash_counts_the_prompt_width_as_the_visible_text() {
@@ -630,17 +726,17 @@ fn real_bash_counts_the_prompt_width_as_the_visible_text() {
     let rendered_row: &str = &answer.rows[0];
     // `visible_prompt` is the text bash should count as the prompt's width.
     let visible_prompt: String = visible_text_of_row(PromptShell::Bash, rendered_row);
-    assert_eq!(visible_prompt, "❯", "rendered prompt character text");
+    assert_eq!(visible_prompt, "❯ ", "rendered prompt character text");
     // What:
-    // `typed` is 19 `a` characters; with the one-column prompt the line exactly fills a 20-column window.
+    // `typed` is 18 `a` characters; with the two-column prompt and its space the line exactly fills a 20-column window.
     // Why:
     // Readline's wrap handling at that boundary differs if it counts style bytes as columns.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const typed = 'a'.repeat(19);
+    // const typed = 'a'.repeat(18);
     // ```
-    let typed: String = String::from("aaaaaaaaaaaaaaaaaaa");
+    let typed: String = String::from("aaaaaaaaaaaaaaaaaa");
     // `styled_output` is bash's real output with render's marked prompt value.
     let styled_output: Vec<u8> = bash_pty_output(&home, rendered_row, &typed, 20);
     // `plain_output` is bash's output with the same visible prompt and no styles.

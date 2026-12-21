@@ -101,6 +101,19 @@ use crate::laying_out_the_lines::what_the_layout_takes_and_gives::SegmentForLayo
 use crate::laying_out_the_lines::what_the_layout_takes_and_gives::SEGMENT_GAP;
 
 /// What:
+/// `CHARACTER_SEGMENT_NAME` is the configured name of the prompt character segment.
+/// `&str` is borrowed fixed text (sibling: `String`, owned and growable).
+/// Why:
+/// Starship's character format ends with a space before typed text,
+/// so the layout keeps that one trailing space when this segment ends the prompt's last row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CHARACTER_SEGMENT_NAME = 'character';
+/// ```
+const CHARACTER_SEGMENT_NAME: &str = "character";
+
+/// What:
 /// `ResolvedLine` holds one configured line's resolved start and end texts.
 /// `Vec<String>` is a growable owned list;
 /// its sibling slice `&[String]` is borrowed and cannot own the pieces here.
@@ -127,17 +140,78 @@ pub(crate) struct ResolvedLine {
 }
 
 /// What:
+/// Finds the name of the last segment on one side that has visible text.
+/// `Option<&str>` is the borrowed segment name or `None` when every name on this side is absent or empty.
+/// Why:
+/// The layout must know whether the prompt's last row ends with the character segment,
+/// whose Starship format keeps one trailing space before typed text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lastActiveSegmentName(names: string[], segments: Map<string, SegmentForLayout>): string | undefined {
+///   for (const name of [...names].reverse()) {
+///     const text = segments.get(name)?.text;
+///     if (text === undefined) continue;
+///     if (visibleWidth(textWithSpacesCollapsedToSingle(text)) === 0) continue;
+///     return name;
+///   }
+///   return undefined;
+/// }
+/// ```
+fn last_active_segment_name<'a>(
+    names: &'a [String],
+    segments: &'a BTreeMap<String, SegmentForLayout>,
+) -> Option<&'a str> {
+    // What:
+    // `names.iter().rev()` walks the borrowed names from the last configured one back to the first.
+    // Why:
+    // The last segment with a visible value is the one that ends the side's row.
+    for name in names.iter().rev() {
+        // `segments.get(name)` borrows the segment setting for this name, or `None` when missing.
+        let Some(segment) = segments.get(name) else {
+            continue;
+        };
+        // `segment.text.as_deref()` borrows the owned segment text as a `&str`, or `None` when absent.
+        let Some(text) = segment.text.as_deref() else {
+            continue;
+        };
+        // `text_with_spaces_collapsed_to_single(text)` normalizes the segment the same way resolve_side does.
+        let normalized: String = text_with_spaces_collapsed_to_single(text);
+        // `if visible_width(&normalized) == 0` skips a segment with no visible columns.
+        if visible_width(&normalized) == 0 {
+            continue;
+        }
+        // `Some(name.as_str())` wraps the borrowed active name as the present answer.
+        return Some(name.as_str());
+    }
+    // `None` means this side has no segment with visible text.
+    return None;
+}
+
+/// What:
 /// Turns every configured line's segment names into resolved segment texts.
 /// Why:
-/// Looking names up and dropping valueless segments happens once before the rows are built.
+/// Looking names up and dropping valueless segments happens once before the rows are built,
+/// and the prompt character on the last row keeps its one trailing space.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function resolveLines(lines: LineOfTheConfiguration[], segments: Map<string, SegmentForLayout>): ResolvedLine[] {
-///   return lines.map((line) => ({
+///   const resolved = lines.map((line) => ({
 ///     start: resolveSide(line.start, segments),
 ///     end: resolveSide(line.end, segments),
 ///   }));
+///   const last = resolved.findLastIndex((line) => line.start.length > 0 || line.end.length > 0);
+///   if (last !== -1) {
+///     const line = lines[last];
+///     const lastEnd = lastActiveSegmentName(line.end, segments);
+///     const lastName = lastEnd ?? lastActiveSegmentName(line.start, segments);
+///     if (lastName === CHARACTER_SEGMENT_NAME) {
+///       const row = resolved[last];
+///       (row.end.length > 0 ? row.end : row.start).at(-1) += SEGMENT_GAP;
+///     }
+///   }
+///   return resolved;
 /// }
 /// ```
 pub(crate) fn resolve_lines(
@@ -168,6 +242,55 @@ pub(crate) fn resolve_lines(
             start,
             end,
         });
+    }
+    // What:
+    // `last_non_empty_index` is the index of the last resolved line with any segment, or `None` when every line is empty.
+    // `Option<usize>` is used because `0` is a valid line index and a plain `usize` cannot mean "no line".
+    // Why:
+    // The last row of the prompt is where typing happens, so only its character segment keeps a trailing space.
+    let mut last_non_empty_index: Option<usize> = None;
+    // `for (index, line) in resolved.iter().enumerate()` walks every resolved line with its index.
+    for (index, line) in resolved.iter().enumerate() {
+        // `if !line.start.is_empty() || !line.end.is_empty()` records this line when it holds any segment.
+        if !line.start.is_empty() || !line.end.is_empty() {
+            last_non_empty_index = Some(index);
+        }
+    }
+    // `if let Some(index) = last_non_empty_index` runs only when at least one line produced rows.
+    if let Some(index) = last_non_empty_index {
+        // What:
+        // `ends_with_character` is true when the last active segment on that line is the prompt character.
+        // `bool` is the copied answer (sibling: `&bool`, borrowed).
+        // Why:
+        // Only that segment's Starship trailing space stands before typed text.
+        let ends_with_character: bool = lines.get(index).is_some_and(|line| {
+            // `last_active_segment_name(&line.end, segments)` checks the end group first,
+            // because its segments are drawn after the start group.
+            let last_name: Option<&str> = match last_active_segment_name(&line.end, segments) {
+                // `Some(name)` is the last active end segment.
+                Some(name) => Some(name),
+                // `None` means the end group had no active segment, so the start group decides.
+                None => last_active_segment_name(&line.start, segments),
+            };
+            // `last_name == Some(CHARACTER_SEGMENT_NAME)` compares the borrowed name with the prompt character's name.
+            return last_name == Some(CHARACTER_SEGMENT_NAME);
+        });
+        // `if ends_with_character` adds the one trailing space to the last segment of that line.
+        if ends_with_character
+            && let Some(resolved_line) = resolved.get_mut(index)
+        {
+            // What:
+            // `if let Some(last_end) = resolved_line.end.last_mut()` borrows the last end segment mutably.
+            // Why:
+            // An end group is drawn after the start group, so its last segment ends the row.
+            if let Some(last_end) = resolved_line.end.last_mut() {
+                // `last_end.push_str(SEGMENT_GAP)` appends the one borrowed space.
+                last_end.push_str(SEGMENT_GAP);
+            } else if let Some(last_start) = resolved_line.start.last_mut() {
+                // `last_start.push_str(SEGMENT_GAP)` appends the space when the line has no active end segment.
+                last_start.push_str(SEGMENT_GAP);
+            }
+        }
     }
     // `return resolved;` hands the owned list back explicitly.
     return resolved;

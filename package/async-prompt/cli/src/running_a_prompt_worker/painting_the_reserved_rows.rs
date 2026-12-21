@@ -316,7 +316,7 @@ pub fn worker_paints_the_prompt(shell: PromptShell) -> bool {
 ///   out += '\x1b7' + `\x1b[${rowsToPaint}A`;
 ///   if (missingRows > 0) out += `\x1b[${missingRows}L`;
 ///   for (let i = 0; i < rowsToPaint; i++) {
-///     out += '\r' + stripReadlineMarkers(rowsAbovePrompt[i] ?? '') + '\x1b[K';
+///     out += '\r\x1b[K' + stripReadlineMarkers(rowsAbovePrompt[i] ?? '');
 ///     if (i + 1 < rowsToPaint) out += '\x1b[1B';
 ///   }
 ///   return encode(out + '\x1b8');
@@ -405,9 +405,15 @@ pub fn paint_bytes(
         // CSI A keeps the prompt's column, so a carriage return is needed to start the row at its left edge.
         bytes.push(b'\r');
         // What:
+        // `bytes.extend_from_slice(ERASE_TO_END_OF_ROW.as_bytes())` appends CSI K before the row's text.
+        // Why:
+        // Erasing while the cursor stands at column zero leaves no old tail behind,
+        // unlike erasing after a full-width row leaves the cursor on the last column with a wrap pending.
+        bytes.extend_from_slice(ERASE_TO_END_OF_ROW.as_bytes());
+        // What:
         // `rows_above_prompt.get(index)` borrows the row at this position, or `None` when the layout has fewer rows.
         // Why:
-        // A missing row is painted empty so any older longer text is erased.
+        // A missing row writes no text, so the erase above cleared it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -417,8 +423,6 @@ pub fn paint_bytes(
             // `append_terminal_row(row, &mut bytes)` copies the row without Readline's markers.
             append_terminal_row(row, &mut bytes);
         }
-        // `bytes.extend_from_slice(ERASE_TO_END_OF_ROW.as_bytes())` appends CSI K.
-        bytes.extend_from_slice(ERASE_TO_END_OF_ROW.as_bytes());
         // What:
         // `if index + 1 < rows_to_paint` checks whether another row above the prompt follows.
         // Why:

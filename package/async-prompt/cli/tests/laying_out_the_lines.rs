@@ -681,6 +681,62 @@ fn an_end_segment_with_a_trailing_space_touches_the_right_edge() {
 }
 
 /// What:
+/// The last row ends with the one space after the character segment,
+/// while every other row still ends with no trailing space.
+/// Why:
+/// Starship's character format ends with a space before typed text,
+/// and the clock still touches the right edge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the character row keeps the space before typed text', () => { ... });
+/// ```
+#[test]
+fn the_character_row_keeps_the_space_before_typed_text() {
+    // `lines` places the clock at the right edge of the first row and the prompt character last on the second.
+    let lines: [LineOfTheConfiguration; 2] = [
+        config_line(&["folder"], &["clock"]),
+        config_line(&["shell", "character"], &[]),
+    ];
+    // `segments` gives every segment its Starship trailing space so normalization is exercised.
+    let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
+        ("folder", text_segment("work ")),
+        ("clock", text_segment("15:24:42 ")),
+        ("shell", text_segment("ba ")),
+        ("character", text_segment("❯ ")),
+    ]);
+    // What:
+    // `window_width` is one column wider than the first row's content and clock, so the clock sits at the edge.
+    // `usize` matches `visible_width` (siblings: `u32`, `u64`).
+    // Why:
+    // The width proves the clock touches the right edge while the character row keeps its trailing space.
+    let window_width: usize = "work".width()
+        + SEGMENT_GAP.width()
+        + "15:24:42".width()
+        + SEGMENT_GAP.width();
+    // `answer` lays out both configured lines without a cut limit.
+    let answer: LaidOutLines = laid_out(&lines, &segments, window_width, None);
+    assert_eq!(answer.rows.len(), 2, "two configured lines make two rows");
+    // `clock_row` is the first row, which ends with the clock.
+    let clock_row: &str = answer.rows[0].as_str();
+    assert_right_edge(clock_row, window_width, "15:24:42");
+    assert!(
+        !clock_row.ends_with(' '),
+        "the clock row must end with no trailing space: {clock_row:?}"
+    );
+    // What:
+    // `expected_character_row` is the one-space gap between shell and character plus the trailing character space.
+    // `String` is owned text (sibling: `&str`, borrowed).
+    // Why:
+    // The prompt row must leave exactly one space before typed text.
+    let expected_character_row: String = format!("ba{SEGMENT_GAP}❯{SEGMENT_GAP}");
+    assert_eq!(
+        answer.rows[1], expected_character_row,
+        "the character row must end with one space after the prompt character"
+    );
+}
+
+/// What:
 /// Collapsing spaces keeps every SGR style sequence around the characters that stay.
 /// Why:
 /// Styled segment text carries escape bytes between spaces and content,

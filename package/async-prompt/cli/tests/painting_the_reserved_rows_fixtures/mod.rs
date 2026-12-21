@@ -1127,24 +1127,40 @@ pub fn paint_sequences(bytes: &[u8]) -> Vec<PaintSequence> {
         let mut rows: Vec<String> = Vec::new();
         let mut parsed: bool = true;
         for index in 0..moved_up_rows {
-            if bytes.get(row_cursor) != Some(&b'\r') {
+            // What:
+            // `b"\r\x1b[K"` is the carriage return and erase-to-end that precedes each row's text.
+            // `&[u8]` is borrowed bytes (sibling: `Vec<u8>`, owned).
+            // Why:
+            // The worker erases at column zero before writing a row so no erase follows a full-width row.
+            if !bytes[row_cursor..].starts_with(b"\r\x1b[K") {
                 parsed = false;
                 break;
             }
-            row_cursor += 1;
-            let Some(offset) = find_bytes(&bytes[row_cursor..], b"\x1b[K") else {
-                parsed = false;
-                break;
-            };
-            rows.push(visible_row(&bytes[row_cursor..row_cursor + offset]));
-            row_cursor += offset + 3;
-            if index + 1 < moved_up_rows {
-                if !bytes[row_cursor..].starts_with(b"\x1b[1B") {
+            row_cursor += b"\r\x1b[K".len();
+            let row_start: usize = row_cursor;
+            // What:
+            // `row_end` is where this row's text ends before the next row move or the cursor restore.
+            // `usize` indexes the borrowed paint bytes (siblings: `u32`, `u64`).
+            // Why:
+            // The parser reads each row's text between its erase and its terminator.
+            let row_end: usize = if index + 1 < moved_up_rows {
+                let Some(offset) = find_bytes(&bytes[row_cursor..], b"\x1b[1B") else {
                     parsed = false;
                     break;
-                }
-                row_cursor += 4;
-            }
+                };
+                let end: usize = row_cursor + offset;
+                row_cursor = end + b"\x1b[1B".len();
+                end
+            } else {
+                let Some(offset) = find_bytes(&bytes[row_cursor..], b"\x1b8") else {
+                    parsed = false;
+                    break;
+                };
+                let end: usize = row_cursor + offset;
+                row_cursor = end;
+                end
+            };
+            rows.push(visible_row(&bytes[row_start..row_end]));
         }
         if parsed
             && bytes.get(row_cursor) == Some(&0x1b)
