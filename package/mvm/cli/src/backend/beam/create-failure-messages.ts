@@ -43,7 +43,7 @@ export function beamCreateReason(reason: string,): string {
    Where this refusal names the rule, if it does.
    */
   const marker = reason.indexOf(before,);
-  if (marker === -1)
+  if (marker === (-1))
     return reason;
   /**
    First character of the reported limit.
@@ -56,7 +56,7 @@ export function beamCreateReason(reason: string,): string {
     after,
     start,
   );
-  if (end === -1)
+  if (end === (-1))
     return reason;
   /**
    Only accept a decimal count that survives a round trip unchanged.
