@@ -73,6 +73,11 @@ This page says how the pieces fit.
   so a command of several lines is not painted over;
   a single long line that wraps still can be.
 
+Each segment looks as Starship 1.28.0 draws it with its no-nerd-font preset,
+and an old value is dimmed
+([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+section "How the segments look, and how an old value is marked").
+
 ## The parts
 
 ### One program
@@ -167,10 +172,12 @@ none ran all of it for many prompts in a row.
   the count of background jobs,
   or whether job control is on.
 - The worker ends by itself when every segment has its result.
-  A segment that has not answered by a limit is given up and shows nothing;
-  that limit is a shipped number,
-  which needs a measurement or the owner's decision beside it,
-  and none is chosen.
+  No segment is given up:
+  until its fresh value arrives it shows its dimmed old value,
+  or nothing when it has none,
+  and the command goes when the worker ends
+  ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+  section "Where async-prompt keeps its files on Windows, and what a slow segment shows").
 
 ### How results reach the shell
 
@@ -425,7 +432,8 @@ The program ships a full default,
 so a person writes only what they change.
 The file is `.jsonc` in the folder `async-prompt` under `${XDG_CONFIG_HOME:-~/.config}/monochromatic-dev/`,
 read with `monochromatic-jsonc-edit`.
-Where it lives on Windows is not chosen.
+On Windows it is the folder `monochromatic-dev\async-prompt` under `%APPDATA%`,
+and an absolute `XDG_CONFIG_HOME` wins there as on Linux.
 
 A `rewrite` has `replace` and `with`,
 replaces every match,
@@ -463,6 +471,7 @@ Proposal.
 One file for each folder,
 named from the folder's canonical path,
 under `${XDG_STATE_HOME:-~/.local/state}/monochromatic-dev/async-prompt/`,
+or on Windows without `XDG_STATE_HOME` under `%LOCALAPPDATA%\monochromatic-dev\async-prompt\`,
 readable by the owner alone,
 written whole by renaming a new file into place,
 so two shells in the same folder never leave a torn file;
@@ -841,27 +850,15 @@ and merges when its own tests and the package's lint pass.
     Changing the owner's own shell startup files is the owner's step,
     or done when the owner asks.
 
-Dependencies still to choose:
-the terminal emulator library the tests of piece 5 read the screen with,
-and,
-for piece 3 on Windows,
-whether the job object is made by the PowerShell hook,
-as the prototype made it,
-or by the program through a Windows library.
+The tests of piece 5 read the screen with `alacritty_terminal`,
+and on Windows the worker makes and holds its own job object with `windows`
+([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+section "How the owner tries async-prompt, and the two libraries it builds on").
 Linux process groups use `rustix`,
 already in this repository's Rust catalog.
 
 ## Not decided
 
-- Colours,
-  symbols,
-  the text between a segment's values,
-  the gap between segments,
-  and the mark of an old value.
-- The limit after which the worker gives up on a segment,
-  and the time `async-prompt start` may take.
-- On Windows:
-  where the configuration and the state file live,
-  and how the program reaches `PATH`.
-- The terminal emulator library the tests use,
-  and who makes the job object on Windows.
+- The time `async-prompt start` may take.
+- On Windows,
+  how the program reaches `PATH`.

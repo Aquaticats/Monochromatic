@@ -700,3 +700,52 @@ The question gave the scores at equal weights,
 `vt100` 75.0 and `wezterm-term` 62.5,
 and said that weighting dependency surface at 2 or more puts `vt100` first.
 The vet is `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md`.
+
+## Where async-prompt keeps its files on Windows, and what a slow segment shows
+
+Asked on 2026-12-21 where async-prompt keeps its configuration file and its state on Windows,
+with "Same layout under home (Recommended)" and "Windows folders" offered,
+the owner answered in the question's own words field:
+"Windows folders,
+and open issue to make all tools we control follow windows folders as well."
+The "Windows folders" option's text:
+"Configuration in %APPDATA%\monochromatic-dev\async-prompt,
+which roams with a domain account,
+and state in %LOCALAPPDATA%\monochromatic-dev\async-prompt.
+Pros:
+where Windows programs usually keep these,
+so roaming profiles carry the configuration.
+Cons:
+a second layout to document and test,
+and it differs from chromapm."
+The issue is [#7146](https://github.com/Aquaticats/Monochromatic/issues/7146).
+
+That option did not say whether a set XDG variable still wins on Windows.
+Asked,
+the owner chose "A set XDG variable wins (Recommended)".
+The option's text:
+"Windows folders by default;
+an XDG variable that is set and absolute takes precedence,
+as on Linux.
+Pros:
+respects someone who set it deliberately (for example to share one folder with WSL or Git Bash);
+tests use the same variable on every system.
+Cons:
+on Windows there are two places to look when a file seems missing."
+
+Asked what the prompt does while a segment's command takes very long or hangs,
+with "Until Enter (Recommended)" and "Give up after a limit" offered,
+the owner chose "Until Enter (Recommended)".
+The option's text:
+"No give-up limit:
+the segment's dimmed old value (or nothing,
+when there is none) stays until the fresh value arrives or Enter ends the worker.
+Pros:
+no number to measure or tune;
+a slow but working segment,
+such as git status in a huge repo,
+always arrives in the end.
+Cons:
+a truly hung command leaves a dimmed value,
+and its process,
+for as long as you sit at the prompt."
