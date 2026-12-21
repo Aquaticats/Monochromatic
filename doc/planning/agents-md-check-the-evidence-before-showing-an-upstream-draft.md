@@ -22,51 +22,29 @@ already calls for a selection link on each source claim.
 The [UniFFI record](../troubleshooting/uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook.md)
 now carries the evidence.
 
-## Proposed changes to [`AGENTS.md`](../../AGENTS.md)
+## Owner replies on 2026-12-20T19:20:03-05:00
 
-Replace the rule on missed expectations in place.
-An immediate proposal makes a second reminder unnecessary.
-The cost is interrupting the current work to write the wording.
+Codex proposed replacing the rule on missed expectations in [`AGENTS.md`](../../AGENTS.md).
+The owner answered,
+"A,
+but don't use \"never\",
+and make it not limited to AGENTS.md by making it more generic."
+The revised rule calls for the exact edit to the relevant guidance that turn.
+It covers a package document or skill as well as repository instructions.
 
-```text
-# AGENTS.md
-GAP:
-Treat "I was expecting you to..." or a failure mode as a doc gap.
-Act as expected.
-Propose the `AGENTS.md` diff now.
-Tighten rules first.
-Remove superseded rules.
-Never say "I'll keep it in mind".
-```
+The owner chose "A. Replace TXF (Recommended)."
+The proposal said,
+"Makes sources inspectable at review time and adds a browser check before review."
+An upstream question must already link the concepts in its draft to verified passages.
+Codex checked the sandbox,
+application loader,
+test,
+upstream and fork templates,
+test cases and workflow in `agent-browser`.
 
-Replace the rule on links in place.
-A named concept in a question needs the same source as a claim in the proposed post.
-This adds a browser check at draft time.
+The owner answered "No." to adding a separate filing rule.
+The readiness checklist stays in the troubleshooting skill.
+The proposed additional rule has no place in the live instructions.
 
-```text
-# AGENTS.md
-TXF:
-Link each claim and named concept to the exact web passage where possible.
-Check each link lands there in `agent-browser` before showing a draft,
-even in a question,
-and before publishing.
-```
-
-Keep the rule on where to document external defects.
-It already covers placement and timing for the record.
-Add the following rule under "Before responding to the user" for the separate decision to ask about filing.
-A reader can inspect the failure before approving a public post.
-Verifying runs takes time even if the proposed filing is declined.
-
-```text
-# AGENTS.md
-UFR:
-Before asking to file an upstream bug or fix,
-run the `troubleshooting-doc` readiness check.
-Link the public reproduction and both runs in the draft.
-Report blockers instead of asking early.
-```
-
-Codex wrote and checked this proposal.
-No acceptance of the wording is recorded.
-Only accepted replacements should enter the live rules.
+Codex wrote and checked the revisions.
+No independent review or acceptance of the implementation is recorded.

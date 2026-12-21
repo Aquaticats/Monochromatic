@@ -255,8 +255,10 @@ read the current docs or source before answering,
 never answer from memory.
 
 TXF:
-Link web sources to the exact passage where possible (a `#:~:text=` fragment or the platform's selection permalink),
-and confirm with `agent-browser` that it lands there before publishing.
+Link each claim and named concept to the exact web passage where possible.
+Check each link lands there in `agent-browser` before showing a draft,
+even in a question,
+and before publishing.
 
 WRN:
 Explaining a warning or error:
@@ -269,10 +271,9 @@ or run it first.
 GAP:
 Treat "I was expecting you to..." or a failure mode as a doc gap.
 Act as expected.
-Propose an `AGENTS.md` edit,
-tightening rules first.
+Propose the exact edit to the relevant guidance that turn.
+Tighten existing rules first.
 Remove superseded rules.
-Never say "I'll keep it in mind".
 
 EPR:
 Research precedent before offering options;
