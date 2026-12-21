@@ -212,6 +212,25 @@ fn wait_for_file(
 }
 
 /// What:
+/// Finds the lowest row holding zsh's prompt marker and prompt character, if one is on the screen.
+/// `snapshot` is borrowed; `Option<usize>` is the zero-based row index or `None`.
+/// Why:
+/// Screen predicates check the current prompt row without panicking while zle redraws it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lowestZshPromptRow(snapshot: ScreenSnapshot): number | undefined {
+///   return snapshot.rows.findLastIndex((row) => row.includes('zsh') && row.includes('❯'));
+/// }
+/// ```
+fn lowest_zsh_prompt_row(snapshot: &ScreenSnapshot) -> Option<usize> {
+    return snapshot
+        .rows
+        .iter()
+        .rposition(|row| return row.contains("zsh") && row.contains('❯'));
+}
+
+/// What:
 /// Finds the lowest row holding zsh's prompt marker and prompt character.
 /// `snapshot` is borrowed; `usize` is its zero-based row index.
 /// Why:
@@ -225,10 +244,8 @@ fn wait_for_file(
 /// }
 /// ```
 fn zsh_prompt_row(snapshot: &ScreenSnapshot) -> usize {
-    let found: Option<usize> = snapshot
-        .rows
-        .iter()
-        .rposition(|row| return row.contains("zsh") && row.contains('❯'));
+    // `lowest_zsh_prompt_row` gives the current prompt's row or `None` when none is painted.
+    let found: Option<usize> = lowest_zsh_prompt_row(snapshot);
     // `match` takes the prompt row index or reports the whole screen.
     match found {
         Some(index) => return index,
@@ -296,13 +313,21 @@ fn segments_land_in_their_places_as_their_results_arrive() {
     );
     // Trigger the second segment first; its result arrives while the first segment has no value.
     scratch.write_file(&trigger_second, "go");
-    // `after_second` waits until the folder row holds the second result.
+    // `after_second` waits until the folder row holds the second result and the prompt row is redrawn.
     let after_second: ScreenSnapshot =
         session.wait_for_screen("second result on the prompt row", WAIT_LIMIT, |screen| {
-            return screen
+            // `prompt_is_unchanged` asks whether the prompt row holds its pre-result text again.
+            let prompt_is_unchanged: bool = screen
                 .rows
-                .iter()
-                .any(|row| return row.contains(WORK_FOLDER_NAME) && row.contains("SEG-SECOND"));
+                .get(prompt_row)
+                .is_some_and(|row| return row == &prompt_text_before);
+            // `prompt_is_lowest` asks whether that row is still the current prompt row.
+            let prompt_is_lowest: bool = lowest_zsh_prompt_row(screen) == Some(prompt_row);
+            // `folder_matches` asks whether the segment row shows the second result.
+            let folder_matches: bool = screen.rows.get(folder_row).is_some_and(|row| {
+                return row.contains(WORK_FOLDER_NAME) && row.contains("SEG-SECOND");
+            });
+            return prompt_is_unchanged && prompt_is_lowest && folder_matches;
         });
     // The second result lands on the segment row, leaving the prompt row unchanged.
     assert_eq!(
@@ -330,16 +355,25 @@ fn segments_land_in_their_places_as_their_results_arrive() {
     );
     // Trigger the first segment; the row now holds both results in configured order.
     scratch.write_file(&trigger_first, "go");
-    // `after_first` waits until the folder row holds both results.
+    // `after_first` waits until the folder row holds both results and the prompt row is redrawn.
     let after_first: ScreenSnapshot = session.wait_for_screen(
         "first and second results on the prompt row",
         WAIT_LIMIT,
         |screen| {
-            return screen.rows.iter().any(|row| {
+            // `prompt_is_unchanged` asks whether the prompt row holds its pre-result text again.
+            let prompt_is_unchanged: bool = screen
+                .rows
+                .get(prompt_row)
+                .is_some_and(|row| return row == &prompt_text_before);
+            // `prompt_is_lowest` asks whether that row is still the current prompt row.
+            let prompt_is_lowest: bool = lowest_zsh_prompt_row(screen) == Some(prompt_row);
+            // `folder_matches` asks whether the segment row shows both results.
+            let folder_matches: bool = screen.rows.get(folder_row).is_some_and(|row| {
                 return row.contains(WORK_FOLDER_NAME)
                     && row.contains("SEG-FIRST")
                     && row.contains("SEG-SECOND");
             });
+            return prompt_is_unchanged && prompt_is_lowest && folder_matches;
         },
     );
     assert_eq!(
@@ -398,13 +432,19 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
     wait_for_file("slow segment started", &started);
     // Type a line without Enter so zle holds typed text on the prompt row.
     session.send("echo kept");
-    // `typed_screen` is the screen after zsh echoed the typed text.
+    // `typed_screen` is the screen after zsh echoed the typed text and placed the cursor after it.
     let typed_screen: ScreenSnapshot =
         session.wait_for_screen("typed text on the prompt row", WAIT_LIMIT, |screen| {
-            return screen
-                .rows
-                .iter()
-                .any(|row| return row.contains("echo kept"));
+            return screen.rows.iter().enumerate().any(|(index, row)| {
+                // `row_matches` asks whether this row is the prompt row holding the typed text.
+                let row_matches: bool = row.contains("zsh")
+                    && row.contains('❯')
+                    && row.contains("echo kept");
+                // `cursor_matches` asks whether zsh placed the cursor at the typed text's end.
+                let cursor_matches: bool = screen.cursor_row == index
+                    && screen.cursor_column == row.chars().count();
+                return row_matches && cursor_matches;
+            });
         });
     let prompt_row: usize = zsh_prompt_row(&typed_screen);
     assert!(
@@ -422,18 +462,32 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
         "the cursor must sit after the typed text: {:?}",
         typed_screen.rows[prompt_row]
     );
-    // `typed_prompt_text` and `typed_cursor` are the row text and cursor the result must preserve.
+    // `typed_prompt_text`, `typed_cursor` and `folder_row` are the state the result must preserve.
     let typed_prompt_text: String = typed_screen.rows[prompt_row].clone();
     let typed_cursor: (usize, usize) = (typed_screen.cursor_row, typed_screen.cursor_column);
+    let folder_row: usize = prompt_row - 1;
     // Trigger the slow result while the typed text waits.
     scratch.write_file(&trigger, "go");
-    // `after_result` waits until the slow result appears on the segment row.
+    // `after_result` waits until the result is shown and the full prompt redraw has finished.
     let after_result: ScreenSnapshot =
         session.wait_for_screen("slow result above typed text", WAIT_LIMIT, |screen| {
-            return screen
+            // `prompt_text_matches` asks whether the prompt row again holds the typed text.
+            let prompt_text_matches: bool = screen
                 .rows
-                .iter()
-                .any(|row| return row.contains(WORK_FOLDER_NAME) && row.contains("ARRIVED"));
+                .get(prompt_row)
+                .is_some_and(|row| return row == &typed_prompt_text);
+            // `prompt_is_lowest` asks whether that row is still the current prompt row.
+            let prompt_is_lowest: bool = lowest_zsh_prompt_row(screen) == Some(prompt_row);
+            // `cursor_matches` asks whether the cursor returned to the typed text's end.
+            let cursor_matches: bool = (screen.cursor_row, screen.cursor_column) == typed_cursor;
+            // `result_on_segment_row` asks whether the segment row shows the fresh result.
+            let result_on_segment_row: bool = screen.rows.get(folder_row).is_some_and(|row| {
+                return row.contains(WORK_FOLDER_NAME) && row.contains("ARRIVED");
+            });
+            return prompt_text_matches
+                && prompt_is_lowest
+                && cursor_matches
+                && result_on_segment_row;
         });
     assert_eq!(
         zsh_prompt_row(&after_result),
@@ -452,7 +506,6 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
         typed_cursor,
         "the cursor must return to the typed text's end"
     );
-    let folder_row: usize = prompt_row - 1;
     assert!(
         after_result.rows[folder_row].contains(WORK_FOLDER_NAME)
             && after_result.rows[folder_row].contains("ARRIVED"),
@@ -491,13 +544,19 @@ fn late_result_redraws_the_whole_prompt_and_moves_the_input_line() {
     wait_for_file("slow segment started", &started);
     // Type a line without Enter so the input line must move with the grown prompt.
     session.send("echo moved");
-    // `before_result` is the screen after zsh echoed the typed text.
+    // `before_result` is the screen after zsh echoed the typed text and placed the cursor after it.
     let before_result: ScreenSnapshot =
         session.wait_for_screen("typed text on the prompt row", WAIT_LIMIT, |screen| {
-            return screen
-                .rows
-                .iter()
-                .any(|row| return row.contains("echo moved"));
+            return screen.rows.iter().enumerate().any(|(index, row)| {
+                // `row_matches` asks whether this row is the prompt row holding the typed text.
+                let row_matches: bool = row.contains("zsh")
+                    && row.contains('❯')
+                    && row.contains("echo moved");
+                // `cursor_matches` asks whether zsh placed the cursor at the typed text's end.
+                let cursor_matches: bool = screen.cursor_row == index
+                    && screen.cursor_column == row.chars().count();
+                return row_matches && cursor_matches;
+            });
         });
     let prompt_row_before: usize = zsh_prompt_row(&before_result);
     let typed_text_before: String = before_result.rows[prompt_row_before].clone();
@@ -513,10 +572,45 @@ fn late_result_redraws_the_whole_prompt_and_moves_the_input_line() {
     );
     // Trigger the slow result; its new row must push the prompt row down one row.
     scratch.write_file(&trigger, "go");
-    // `after_result` waits until the slow result appears on the screen.
+    // `expected_prompt_row` is the row one below where the typed prompt waited.
+    let expected_prompt_row: usize = prompt_row_before + 1;
+    // `after_result` waits until the grown prompt and its moved input line are fully drawn.
     let after_result: ScreenSnapshot =
         session.wait_for_screen("slow result and moved prompt", WAIT_LIMIT, |screen| {
-            return screen.text().contains("ARRIVED") && screen.text().contains("echo moved");
+            // `prompt_matches` asks whether the moved prompt row holds the intact typed text.
+            let prompt_matches: bool = screen
+                .rows
+                .get(expected_prompt_row)
+                .is_some_and(|row| return row == &typed_text_before);
+            // `prompt_is_lowest` asks whether the moved row is the current prompt row.
+            let prompt_is_lowest: bool =
+                lowest_zsh_prompt_row(screen) == Some(expected_prompt_row);
+            // `cursor_matches` asks whether the cursor moved down with the typed text.
+            let cursor_matches: bool = screen.cursor_row == expected_prompt_row
+                && screen.cursor_column == cursor_column_before;
+            // `result_row_matches` asks whether the result sits directly above the prompt.
+            let result_row_matches: bool = screen
+                .rows
+                .get(expected_prompt_row - 1)
+                .is_some_and(|row| return row.contains("ARRIVED"));
+            // `folder_row_matches` asks whether the folder row moved down with the prompt.
+            let folder_row_matches: bool = screen
+                .rows
+                .get(expected_prompt_row - 2)
+                .is_some_and(|row| return row.contains(WORK_FOLDER_NAME));
+            // `one_input_line` asks whether the redraw left only one row holding the typed text.
+            let one_input_line: bool = screen
+                .rows
+                .iter()
+                .filter(|row| return row.contains("echo moved"))
+                .count()
+                == 1;
+            return prompt_matches
+                && prompt_is_lowest
+                && cursor_matches
+                && result_row_matches
+                && folder_row_matches
+                && one_input_line;
         });
     let prompt_row_after: usize = zsh_prompt_row(&after_result);
     assert_eq!(
@@ -696,10 +790,21 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
     let prompt_cursor: (usize, usize) = (before_result.cursor_row, before_result.cursor_column);
     // Trigger the hostile value.
     scratch.write_file(&trigger, "go");
-    // `after_result` waits for the visible name of the erase-screen escape to appear.
+    // `after_result` waits for the visible names, the surviving prompt and the restored cursor.
     let after_result: ScreenSnapshot =
         session.wait_for_screen("hostile value shows visible names", WAIT_LIMIT, |screen| {
-            return screen.text().contains("^[[2J");
+            // `prompt_still_there` asks whether the current prompt row still holds zsh's markers.
+            let prompt_still_there: bool = lowest_zsh_prompt_row(screen) == Some(prompt_row)
+                && screen.rows.get(prompt_row).is_some_and(|row| {
+                    return row.contains("zsh") && row.contains('❯');
+                });
+            // `segment_row_matches` asks whether the hostile value landed on the segment row.
+            let segment_row_matches: bool = screen.rows.get(prompt_row - 1).is_some_and(|row| {
+                return row.contains(WORK_FOLDER_NAME) && row.contains("^[[2J");
+            });
+            // `cursor_matches` asks whether the cursor returned to where typing left it.
+            let cursor_matches: bool = (screen.cursor_row, screen.cursor_column) == prompt_cursor;
+            return prompt_still_there && segment_row_matches && cursor_matches;
         });
     // The marker file proves no command substitution in the value was ever run.
     assert!(
@@ -855,10 +960,19 @@ fn a_result_arriving_during_a_question_waits_and_shows_after_a_drop() {
     );
     // Escape drops the held line, so no command starts and the question closes.
     session.send("\x1b");
-    // `after_drop` waits until the waiting result appears on the same prompt.
+    // `after_drop` waits until the question closed and the waiting result repainted with its prompt.
     let after_drop: ScreenSnapshot =
         session.wait_for_screen("waiting result after drop", WAIT_LIMIT, |screen| {
-            return screen.text().contains("SEG-WAITED");
+            // `question_closed` asks whether the held question has left the screen.
+            let question_closed: bool = !screen.text().contains("as you typed it");
+            return question_closed
+                && screen.rows.iter().enumerate().any(|(index, row)| {
+                    // `prompt_below` asks whether the current prompt row sits below this result row.
+                    let prompt_below: bool = screen.rows.get(index + 1).is_some_and(|below_row| {
+                        return below_row.contains("zsh") && below_row.contains('❯');
+                    }) && lowest_zsh_prompt_row(screen) == Some(index + 1);
+                    return row.contains("SEG-WAITED") && prompt_below;
+                });
         });
     assert!(
         !scratch.work().join(marker_name).exists() && !scratch.work().join(changed_name).exists(),
@@ -934,12 +1048,20 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
     get_prompt_with_slow_segments(&mut session, &scratch);
     // `expected_stars` is one star for each character of the account.
     let expected_stars: String = "*".repeat(account.chars().count());
-    // `after_result` waits until the masked account and region reach the prompt row.
+    // `after_result` waits until the masked account and the redrawn prompt row are both on screen.
     let after_result: ScreenSnapshot = session.wait_for_screen(
         "masked account and region on the prompt",
         WAIT_LIMIT,
         |screen| {
-            return screen.text().contains(&expected_stars) && screen.text().contains(region);
+            return screen.rows.iter().enumerate().any(|(index, row)| {
+                // `prompt_below` asks whether the current prompt row sits below this masked row.
+                let prompt_below: bool = screen.rows.get(index + 1).is_some_and(|below_row| {
+                    return below_row.contains("zsh") && below_row.contains('❯');
+                }) && lowest_zsh_prompt_row(screen) == Some(index + 1);
+                return row.contains(&expected_stars)
+                    && row.contains(region)
+                    && prompt_below;
+            });
         },
     );
     // `shown` is the whole screen text, including configuration notices.
