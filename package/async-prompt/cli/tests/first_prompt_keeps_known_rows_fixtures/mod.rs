@@ -302,7 +302,7 @@ pub fn wait_for_first_prompt_with_typing(
     );
     // `assert!` checks the character row carries the shell marker and prompt character.
     // Why:
-    // The owner's broken screen had no `bsh  ❯` row at all.
+    // The owner's broken screen had no shell-and-character row at all.
     //
     // In TS you'd write (pseudocode):
     // ```ts

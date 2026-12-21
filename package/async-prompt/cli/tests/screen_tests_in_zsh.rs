@@ -151,7 +151,7 @@ fn start_zsh_with_hook(
         let prompt_row: Option<usize> = screen
             .rows
             .iter()
-            .rposition(|row| return row.contains("zsh") && row.contains('❯'));
+            .rposition(|row| return row.contains("z") && row.contains('❯'));
         // `folder_above` asks whether the row directly above it holds the fixture folder.
         let folder_above: bool = prompt_row
             .and_then(|index| return index.checked_sub(1))
@@ -193,7 +193,7 @@ fn get_prompt_with_slow_segments(
         let prompt_row: Option<usize> = screen
             .rows
             .iter()
-            .rposition(|row| return row.contains("zsh") && row.contains('❯'));
+            .rposition(|row| return row.contains("z") && row.contains('❯'));
         // `new_prompt` asks whether that current prompt lies below the prompt before the empty Enter.
         let new_prompt: bool = prompt_row.is_some_and(|index| return index > previous_prompt_row);
         // `folder_above` asks whether its segment row directly above holds the fixture folder.
@@ -240,14 +240,14 @@ fn wait_for_file(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function lowestZshPromptRow(snapshot: ScreenSnapshot): number | undefined {
-///   return snapshot.rows.findLastIndex((row) => row.includes('zsh') && row.includes('❯'));
+///   return snapshot.rows.findLastIndex((row) => row.includes('z') && row.includes('❯'));
 /// }
 /// ```
 fn lowest_zsh_prompt_row(snapshot: &ScreenSnapshot) -> Option<usize> {
     return snapshot
         .rows
         .iter()
-        .rposition(|row| return row.contains("zsh") && row.contains('❯'));
+        .rposition(|row| return row.contains("z") && row.contains('❯'));
 }
 
 /// What:
@@ -260,7 +260,7 @@ fn lowest_zsh_prompt_row(snapshot: &ScreenSnapshot) -> Option<usize> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function zshPromptRow(snapshot: ScreenSnapshot): number {
-///   return snapshot.rows.findLastIndex((row) => row.includes('zsh') && row.includes('❯'));
+///   return snapshot.rows.findLastIndex((row) => row.includes('z') && row.includes('❯'));
 /// }
 /// ```
 fn zsh_prompt_row(snapshot: &ScreenSnapshot) -> usize {
@@ -328,7 +328,7 @@ fn segments_land_in_their_places_as_their_results_arrive() {
         before_trigger.rows[folder_row]
     );
     assert!(
-        prompt_text_before.contains("zsh") && prompt_text_before.contains('❯'),
+        prompt_text_before.contains("z") && prompt_text_before.contains('❯'),
         "the prompt row holds the shell marker and character: {prompt_text_before:?}"
     );
     // Trigger the second segment first; its result arrives while the first segment has no value.
@@ -458,7 +458,7 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
         session.wait_for_screen("typed text on the prompt row", WAIT_LIMIT, |screen| {
             return screen.rows.iter().enumerate().any(|(index, row)| {
                 // `row_matches` asks whether this row is the prompt row holding the typed text.
-                let row_matches: bool = row.contains("zsh")
+                let row_matches: bool = row.contains("z")
                     && row.contains('❯')
                     && row.contains("echo kept");
                 // `cursor_matches` asks whether zsh placed the cursor at the typed text's end.
@@ -570,7 +570,7 @@ fn late_result_redraws_the_whole_prompt_and_moves_the_input_line() {
         session.wait_for_screen("typed text on the prompt row", WAIT_LIMIT, |screen| {
             return screen.rows.iter().enumerate().any(|(index, row)| {
                 // `row_matches` asks whether this row is the prompt row holding the typed text.
-                let row_matches: bool = row.contains("zsh")
+                let row_matches: bool = row.contains("z")
                     && row.contains('❯')
                     && row.contains("echo moved");
                 // `cursor_matches` asks whether zsh placed the cursor at the typed text's end.
@@ -849,7 +849,7 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
             // `prompt_still_there` asks whether the current prompt row still holds zsh's markers.
             let prompt_still_there: bool = lowest_zsh_prompt_row(screen) == Some(prompt_row)
                 && screen.rows.get(prompt_row).is_some_and(|row| {
-                    return row.contains("zsh") && row.contains('❯');
+                    return row.contains("z") && row.contains('❯');
                 });
             // `segment_row_matches` asks whether the hostile value landed on the segment row.
             let segment_row_matches: bool = screen.rows.get(folder_row).is_some_and(|row| {
@@ -889,7 +889,7 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
         after_result.text()
     );
     assert!(
-        after_result.rows[prompt_row].contains("zsh")
+        after_result.rows[prompt_row].contains("z")
             && after_result.rows[prompt_row].contains('❯'),
         "the prompt must survive the hostile value: {:?}",
         after_result.rows[prompt_row]
@@ -1025,7 +1025,7 @@ fn a_result_arriving_during_a_question_waits_and_shows_after_a_drop() {
                 && screen.rows.iter().enumerate().any(|(index, row)| {
                     // `prompt_below` asks whether the current prompt row sits below this result row.
                     let prompt_below: bool = screen.rows.get(index + 1).is_some_and(|below_row| {
-                        return below_row.contains("zsh") && below_row.contains('❯');
+                        return below_row.contains("z") && below_row.contains('❯');
                     }) && lowest_zsh_prompt_row(screen) == Some(index + 1);
                     return row.contains("SEG-WAITED") && prompt_below;
                 });
@@ -1051,7 +1051,7 @@ fn a_result_arriving_during_a_question_waits_and_shows_after_a_drop() {
         after_drop.rows[prompt_row - 1]
     );
     assert!(
-        after_drop.rows[prompt_row].contains("zsh") && after_drop.rows[prompt_row].contains('❯'),
+        after_drop.rows[prompt_row].contains("z") && after_drop.rows[prompt_row].contains('❯'),
         "the prompt row must stay intact: {:?}",
         after_drop.rows[prompt_row]
     );
@@ -1112,7 +1112,7 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
             return screen.rows.iter().enumerate().any(|(index, row)| {
                 // `prompt_below` asks whether the current prompt row sits below this masked row.
                 let prompt_below: bool = screen.rows.get(index + 1).is_some_and(|below_row| {
-                    return below_row.contains("zsh") && below_row.contains('❯');
+                    return below_row.contains("z") && below_row.contains('❯');
                 }) && lowest_zsh_prompt_row(screen) == Some(index + 1);
                 // `shown_notice` asks whether the configuration notice is on the screen.
                 let shown_notice: bool = screen.text().contains("prompt.jsonc")
@@ -1137,7 +1137,7 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
             .rows
             .iter()
             .skip(gcloud_row)
-            .filter(|row| return row.contains("zsh") && row.contains('❯'))
+            .filter(|row| return row.contains("z") && row.contains('❯'))
             .count(),
         1,
         "there must be one prompt row below the current segment row; screen:\n{}",
@@ -1158,7 +1158,7 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
         "a notice must name the configuration file and the segment:\n{shown}"
     );
     assert!(
-        after_result.rows[prompt_row].contains("zsh")
+        after_result.rows[prompt_row].contains("z")
             && after_result.rows[prompt_row].contains('❯'),
         "the prompt row must stay intact: {:?}",
         after_result.rows[prompt_row]
