@@ -62,7 +62,7 @@ use crate::hook_for_fish::hook_text_for_fish::HOOK_TEXT_FOR_FISH;
 /// What:
 /// `HOOK_TEXT_FOR_PWSH` is the text of the hook PowerShell sources.
 /// Why:
-/// `init pwsh` and `init powershell` print it until PowerShell's hook is built.
+/// `init pwsh` and `init powershell` print PowerShell's hook.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -107,7 +107,7 @@ pub fn hook_text(shell: PromptShell) -> &'static str {
         PromptShell::Zsh => HOOK_TEXT_FOR_ZSH,
         // Fish's hook is its placeholder until fish's hook is built.
         PromptShell::Fish => HOOK_TEXT_FOR_FISH,
-        // PowerShell's hook is its placeholder until PowerShell's hook is built.
+        // PowerShell's hook is the hook for PowerShell on Linux and a plain branch on Windows.
         PromptShell::PowerShell => HOOK_TEXT_FOR_PWSH,
     };
 }

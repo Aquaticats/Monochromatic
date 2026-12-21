@@ -1,11 +1,11 @@
 //! What:
 //! Checks the `async-prompt init` command:
-//! bash's hook is valid shell,
-//! each other shell gets its own one-line placeholder,
+//! bash's and PowerShell's hooks are valid shell code,
+//! zsh and fish each get their own one-line placeholder,
 //! and an unknown shell is refused.
 //! Why:
 //! A person adds the printed hook to a shell's start file,
-//! and a later piece fills zsh's, fish's and PowerShell's hook separately.
+//! and a later piece fills zsh's and fish's hooks separately.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -128,12 +128,12 @@ fn init_bash_prints_a_hook_bash_parses() {
 /// What:
 /// Each not-built shell gets its own one-line hook saying it is not built yet.
 /// Why:
-/// Three later pieces fill zsh, fish and PowerShell separately without touching the others.
+/// Two later pieces fill zsh and fish separately without touching the other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('other shells have one-line placeholders', () => {
-///   for (const shell of ['zsh', 'fish', 'pwsh']) {
+///   for (const shell of ['zsh', 'fish']) {
 ///     const output = spawnSync(BINARY, ['init', shell]);
 ///     expect(output.stdout.split('\\n').filter(Boolean)).toHaveLength(1);
 ///     expect(output.stdout).toContain('not built yet');
@@ -143,8 +143,8 @@ fn init_bash_prints_a_hook_bash_parses() {
 #[test]
 fn init_prints_own_not_built_yet_text_for_other_shells() {
     // `names` lists the shell words each later piece will fill.
-    let names: [&str; 3] = ["zsh", "fish", "pwsh"];
-    // `texts` collects each output to prove the three are different files' texts.
+    let names: [&str; 2] = ["zsh", "fish"];
+    // `texts` collects each output to prove the two are different files' texts.
     let mut texts: Vec<String> = Vec::new();
     for name in names {
         // `output` is the built program's answer for this shell word.
@@ -173,20 +173,144 @@ fn init_prints_own_not_built_yet_text_for_other_shells() {
     }
     // Each shell's text names its own shell, so no two placeholders are the same copy.
     assert_ne!(texts[0], texts[1], "zsh and fish placeholders must differ");
-    assert_ne!(texts[1], texts[2], "fish and pwsh placeholders must differ");
-    assert_ne!(texts[0], texts[2], "zsh and pwsh placeholders must differ");
-    // `powershell` is the other accepted spelling of `pwsh` and prints the same hook.
-    let powershell = run(&["init", "powershell"]);
+}
+
+/// What:
+/// `init pwsh` and `init powershell` print the same non-empty hook, not a
+/// one-line placeholder.
+/// Why:
+/// PowerShell on Linux has a real hook; both accepted shell words must pick it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('pwsh prints the PowerShell hook', () => {
+///   const pwsh = spawnSync(BINARY, ['init', 'pwsh']);
+///   expect(pwsh.status).toBe(0);
+///   expect(pwsh.stdout).not.toContain('not built yet');
+///   const powershell = spawnSync(BINARY, ['init', 'powershell']);
+///   expect(powershell.stdout).toEqual(pwsh.stdout);
+/// });
+/// ```
+#[test]
+fn init_prints_the_powershell_hook_for_both_words() {
+    // `pwsh_output` is the hook printed for `pwsh`.
+    let pwsh_output = run(&["init", "pwsh"]);
     assert!(
-        powershell.status.success(),
+        pwsh_output.status.success(),
+        "init pwsh failed: {}",
+        String::from_utf8_lossy(&pwsh_output.stderr)
+    );
+    // `pwsh_text` is the owned output text.
+    let pwsh_text: String = String::from_utf8(pwsh_output.stdout)
+        .unwrap_or_else(|_| panic!("init pwsh output is UTF-8"));
+    assert!(!pwsh_text.is_empty(), "init pwsh printed an empty hook");
+    assert!(
+        !pwsh_text.contains("not built yet"),
+        "init pwsh must print the built hook, not the placeholder: {pwsh_text:?}"
+    );
+    assert!(
+        pwsh_text.lines().count() > 1,
+        "init pwsh must print the multi-line hook: {pwsh_text:?}"
+    );
+    // `powershell_output` is the hook printed for the long shell word.
+    let powershell_output = run(&["init", "powershell"]);
+    assert!(
+        powershell_output.status.success(),
         "init powershell failed: {}",
-        String::from_utf8_lossy(&powershell.stderr)
+        String::from_utf8_lossy(&powershell_output.stderr)
     );
     assert_eq!(
-        String::from_utf8(powershell.stdout).expect("powershell output is UTF-8"),
-        texts[2],
+        String::from_utf8(powershell_output.stdout).expect("powershell output is UTF-8"),
+        pwsh_text,
         "pwsh and powershell must print the same hook"
     );
+}
+
+/// What:
+/// `init pwsh` prints a hook PowerShell's parser accepts when `pwsh` is installed.
+/// Why:
+/// The hook is sourced as PowerShell code, so a syntax error would break every prompt.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('pwsh accepts the hook syntax when installed', () => {
+///   if (!which('pwsh')) return;
+///   const output = spawnSync(BINARY, ['init', 'pwsh']);
+///   const checked = spawnSync('pwsh', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', parserScript], { input: output.stdout });
+///   expect(checked.status).toBe(0);
+/// });
+/// ```
+#[test]
+fn init_pwsh_prints_a_hook_pwsh_parses_when_installed() {
+    // `Some(pwsh)` is the installed PowerShell program, or the test skips.
+    let Some(pwsh) = pwsh_on_path() else {
+        println!("skipping init_pwsh_prints_a_hook_pwsh_parses_when_installed: pwsh is not on PATH");
+        return;
+    };
+    // `output` holds the printed hook bytes.
+    let output = run(&["init", "pwsh"]);
+    assert!(
+        output.status.success(),
+        "init pwsh failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // The parser script reads the hook on standard input and reports syntax errors.
+    let parser_script: &str = "$text = [Console]::In.ReadToEnd(); $tokens = $null; $errors = $null; [System.Management.Automation.Language.Parser]::ParseInput($text, [ref]$tokens, [ref]$errors) | Out-Null; if ($errors.Count -gt 0) { $errors | ForEach-Object { [Console]::Error.WriteLine($_.Message) }; exit 1 }";
+    // `checker` runs PowerShell's own parser over the hook text.
+    let mut checker: std::process::Child = Command::new(&pwsh)
+        .args([
+            "-NoLogo",
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            parser_script,
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("start pwsh parser");
+    // `stdin` receives the hook and then closes.
+    let mut stdin = checker.stdin.take().expect("pwsh parser stdin pipe");
+    stdin
+        .write_all(&output.stdout)
+        .expect("write hook to pwsh parser");
+    std::mem::drop(stdin);
+    // `checked` holds the parser's status and error text.
+    let checked = checker.wait_with_output().expect("wait for pwsh parser");
+    assert!(
+        checked.status.success(),
+        "pwsh refused the hook: {}",
+        String::from_utf8_lossy(&checked.stderr)
+    );
+}
+
+/// What:
+/// Finds `pwsh` on the fixture's search path.
+/// `Option<PathBuf>` is the first executable path or `None` when no `pwsh` is installed.
+/// Why:
+/// The syntax check and the hook tests run the real shell when it is present and
+/// skip clearly when it is not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pwshOnPath(): string | undefined { ... }
+/// ```
+fn pwsh_on_path() -> Option<std::path::PathBuf> {
+    // `PATH` is the list of folders to search.
+    let path_value = std::env::var_os("PATH")?;
+    for directory in std::env::split_paths(&path_value) {
+        // `candidate` is this folder's `pwsh` path.
+        let candidate = directory.join("pwsh");
+        // `metadata` asks whether the path exists.
+        if let Ok(metadata) = std::fs::metadata(&candidate) {
+            use std::os::unix::fs::PermissionsExt;
+            if metadata.is_file() && (metadata.permissions().mode() & 0o111) != 0 {
+                return Some(candidate);
+            }
+        }
+    }
+    return None;
 }
 
 /// What:
