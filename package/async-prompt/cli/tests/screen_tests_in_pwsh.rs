@@ -181,7 +181,7 @@ fn get_two_row_prompt(
             let prompt_row: Option<usize> = screen
                 .rows
                 .iter()
-                .rposition(|row| return row.contains("psh") && row.contains('❯'));
+                .rposition(|row| return row.contains("pw") && row.contains('❯'));
             // `folder_above` asks whether the row directly above it holds the fixture folder.
             let folder_above: bool = prompt_row
                 .and_then(|index| return index.checked_sub(1))
@@ -204,7 +204,7 @@ fn get_two_row_prompt(
         let prompt_row: Option<usize> = screen
             .rows
             .iter()
-            .rposition(|row| return row.contains("psh") && row.contains('❯'));
+            .rposition(|row| return row.contains("pw") && row.contains('❯'));
         // `new_prompt` asks whether that current prompt lies below the prompt before the empty Enter.
         let new_prompt: bool = prompt_row.is_some_and(|index| return index > before_prompt_row);
         // `folder_above` asks whether the row directly above it holds the fixture folder.
@@ -251,14 +251,14 @@ fn wait_for_file(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function pwshPromptRow(snapshot: ScreenSnapshot): number {
-///   return snapshot.rows.findIndex((row) => row.includes('psh') && row.includes('❯'));
+///   return snapshot.rows.findIndex((row) => row.includes('pw') && row.includes('❯'));
 /// }
 /// ```
 fn pwsh_prompt_row(snapshot: &ScreenSnapshot) -> usize {
     let found: Option<usize> = snapshot
         .rows
         .iter()
-        .rposition(|row| return row.contains("psh") && row.contains('❯'));
+        .rposition(|row| return row.contains("pw") && row.contains('❯'));
     // `match` takes the prompt row index or reports the whole screen.
     match found {
         Some(index) => return index,
@@ -321,7 +321,7 @@ fn segments_land_in_their_places_as_their_results_arrive() {
         before_trigger.rows[folder_row]
     );
     assert!(
-        prompt_text_before.contains("psh") && prompt_text_before.contains('❯'),
+        prompt_text_before.contains("pw") && prompt_text_before.contains('❯'),
         "the prompt row holds the shell marker and character: {prompt_text_before:?}"
     );
     // Trigger the second segment first; its result arrives while the first segment has no value.
@@ -333,7 +333,7 @@ fn segments_land_in_their_places_as_their_results_arrive() {
             let prompt_row_is_current: bool = screen
                 .rows
                 .iter()
-                .rposition(|row| return row.contains("psh") && row.contains('❯'))
+                .rposition(|row| return row.contains("pw") && row.contains('❯'))
                 == Some(prompt_row);
             // `prompt_text_matches` asks whether the prompt row again holds its pre-result text.
             let prompt_text_matches: bool = screen
@@ -383,7 +383,7 @@ fn segments_land_in_their_places_as_their_results_arrive() {
             let prompt_row_is_current: bool = screen
                 .rows
                 .iter()
-                .rposition(|row| return row.contains("psh") && row.contains('❯'))
+                .rposition(|row| return row.contains("pw") && row.contains('❯'))
                 == Some(prompt_row);
             // `prompt_text_matches` asks whether the prompt row again holds its pre-result text.
             let prompt_text_matches: bool = screen
@@ -461,7 +461,7 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
         session.wait_for_screen("typed text on the prompt row", WAIT_LIMIT, |screen| {
             return screen.rows.iter().enumerate().any(|(index, row)| {
                 // `row_matches` asks whether this row is the prompt row holding the typed text.
-                let row_matches: bool = row.contains("psh")
+                let row_matches: bool = row.contains("pw")
                     && row.contains('❯')
                     && row.contains("echo kept");
                 // `cursor_matches` asks whether PowerShell placed the cursor at the typed text's end.
@@ -499,7 +499,7 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
             let prompt_row_is_current: bool = screen
                 .rows
                 .iter()
-                .rposition(|row| return row.contains("psh") && row.contains('❯'))
+                .rposition(|row| return row.contains("pw") && row.contains('❯'))
                 == Some(prompt_row);
             // `prompt_text_matches` asks whether the prompt row again holds the typed text.
             let prompt_text_matches: bool = screen
@@ -635,7 +635,7 @@ fn no_row_changes_after_a_command_starts() {
             let prompt_row: Option<usize> = screen
                 .rows
                 .iter()
-                .rposition(|row| return row.contains("psh") && row.contains('❯'));
+                .rposition(|row| return row.contains("pw") && row.contains('❯'));
             // `prompt_below_old` asks whether that prompt lies below the old prompt row.
             let prompt_below_old: bool =
                 prompt_row.is_some_and(|index| return index > prompt_row_before);
@@ -720,7 +720,7 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
             let prompt_is_current: bool = screen
                 .rows
                 .iter()
-                .rposition(|row| return row.contains("psh") && row.contains('❯'))
+                .rposition(|row| return row.contains("pw") && row.contains('❯'))
                 == Some(prompt_row);
             // `segment_row_matches` asks whether the hostile value landed on the segment row.
             let segment_row_matches: bool = screen.rows.get(folder_row).is_some_and(|row| {
@@ -728,7 +728,7 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
             });
             // `prompt_intact` asks whether the prompt row still holds PowerShell's markers.
             let prompt_intact: bool = screen.rows.get(prompt_row).is_some_and(|row| {
-                return row.contains("psh") && row.contains('❯');
+                return row.contains("pw") && row.contains('❯');
             });
             // `cursor_matches` asks whether the cursor returned to where typing left it.
             let cursor_matches: bool = (screen.cursor_row, screen.cursor_column) == prompt_cursor;
@@ -765,7 +765,7 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
         after_result.text()
     );
     assert!(
-        after_result.rows[prompt_row].contains("psh")
+        after_result.rows[prompt_row].contains("pw")
             && after_result.rows[prompt_row].contains('❯'),
         "the prompt must survive the hostile value: {:?}",
         after_result.rows[prompt_row]
@@ -817,7 +817,7 @@ fn clear_screen_redraw_shows_results_so_far() {
             let prompt_row: Option<usize> = screen
                 .rows
                 .iter()
-                .rposition(|row| return row.contains("psh") && row.contains('❯'));
+                .rposition(|row| return row.contains("pw") && row.contains('❯'));
             // `prompt_below_old` asks whether that prompt lies below the old prompt row.
             let prompt_below_old: bool =
                 prompt_row.is_some_and(|index| return index > old_prompt_row);
@@ -842,7 +842,7 @@ fn clear_screen_redraw_shows_results_so_far() {
         let prompt_row: Option<usize> = screen
             .rows
             .iter()
-            .rposition(|row| return row.contains("psh") && row.contains('❯'));
+            .rposition(|row| return row.contains("pw") && row.contains('❯'));
         // `segment_row_matches` asks whether the row directly above it holds the fresh result.
         let segment_row_matches: bool = prompt_row
             .and_then(|index| return index.checked_sub(1))
@@ -853,7 +853,7 @@ fn clear_screen_redraw_shows_results_so_far() {
         // `prompt_intact` asks whether that prompt row still holds PowerShell's markers.
         let prompt_intact: bool = prompt_row.is_some_and(|index| {
             return screen.rows.get(index).is_some_and(|row| {
-                return row.contains("psh") && row.contains('❯');
+                return row.contains("pw") && row.contains('❯');
             });
         });
         return segment_row_matches && prompt_intact;
@@ -867,7 +867,7 @@ fn clear_screen_redraw_shows_results_so_far() {
             let prompt_row: Option<usize> = screen
                 .rows
                 .iter()
-                .rposition(|row| return row.contains("psh") && row.contains('❯'));
+                .rposition(|row| return row.contains("pw") && row.contains('❯'));
             // `segment_row_matches` asks whether the row directly above it holds the fresh result.
             let segment_row_matches: bool = prompt_row
                 .and_then(|index| return index.checked_sub(1))
@@ -878,7 +878,7 @@ fn clear_screen_redraw_shows_results_so_far() {
             // `prompt_intact` asks whether that prompt row still holds PowerShell's markers.
             let prompt_intact: bool = prompt_row.is_some_and(|index| {
                 return screen.rows.get(index).is_some_and(|row| {
-                    return row.contains("psh") && row.contains('❯');
+                    return row.contains("pw") && row.contains('❯');
                 });
             });
             return !screen.text().contains("BEFORE-CLEAR")
@@ -937,18 +937,18 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
             let prompt_row: Option<usize> = screen
                 .rows
                 .iter()
-                .rposition(|row| return row.contains("psh") && row.contains('❯'));
+                .rposition(|row| return row.contains("pw") && row.contains('❯'));
             // `old_and_current_prompt_rows` asks whether the earlier prompt row and the current prompt row are both on the screen.
             let old_and_current_prompt_rows: bool = screen
                 .rows
                 .iter()
-                .filter(|row| return row.contains("psh") && row.contains('❯'))
+                .filter(|row| return row.contains("pw") && row.contains('❯'))
                 .count()
                 == 2;
             // `prompt_intact` asks whether that prompt row still holds PowerShell's markers.
             let prompt_intact: bool = prompt_row.is_some_and(|index| {
                 return screen.rows.get(index).is_some_and(|row| {
-                    return row.contains("psh") && row.contains('❯');
+                    return row.contains("pw") && row.contains('❯');
                 });
             });
             // `segment_row_matches` asks whether the row directly above it holds the stars and region.
@@ -978,7 +978,7 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
         after_result
             .rows
             .iter()
-            .filter(|row| return row.contains("psh") && row.contains('❯'))
+            .filter(|row| return row.contains("pw") && row.contains('❯'))
             .count(),
         2,
         "there must be the old prompt row and one current prompt row; screen:\n{}",
@@ -1036,7 +1036,7 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
         error_count_screen.text()
     );
     assert!(
-        after_result.rows[prompt_row].contains("psh")
+        after_result.rows[prompt_row].contains("pw")
             && after_result.rows[prompt_row].contains('❯'),
         "the prompt row must stay intact: {:?}",
         after_result.rows[prompt_row]
@@ -1053,7 +1053,7 @@ fn first_prompt_of_a_new_shell_keeps_every_known_row() {
     let mut session: ScreenSession = start_pwsh_with_hook(&scratch, 200);
     // `first_prompt` is the checked screen after typing `ls` on that first prompt.
     let _first_prompt: ScreenSnapshot =
-        wait_for_first_prompt_with_typing(&mut session, "psh", WORK_FOLDER_NAME, WAIT_LIMIT);
+        wait_for_first_prompt_with_typing(&mut session, "pw", WORK_FOLDER_NAME, WAIT_LIMIT);
     // Ctrl+C cancels the typed line before ending the shell cleanly.
     session.send("\u{3}");
     let _output: Vec<u8> = session.finish();
@@ -1080,11 +1080,11 @@ fn first_prompt_after_cd_keeps_every_known_row() {
         return screen
             .rows
             .iter()
-            .any(|row| return row.contains(second_folder_name) && row.contains("at "));
+            .any(|row| return row.contains(second_folder_name) && row.contains(":"));
     });
     // `second_prompt` is the checked screen after typing `ls` on the first prompt in that new folder.
     let _second_prompt: ScreenSnapshot =
-        wait_for_first_prompt_with_typing(&mut session, "psh", second_folder_name, WAIT_LIMIT);
+        wait_for_first_prompt_with_typing(&mut session, "pw", second_folder_name, WAIT_LIMIT);
     // Ctrl+C cancels the typed line before ending the shell cleanly.
     session.send("\u{3}");
     let _output: Vec<u8> = session.finish();

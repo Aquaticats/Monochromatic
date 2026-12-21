@@ -557,19 +557,20 @@ await describe({
              */
             const readyClock = clockAt(0,);
             /**
-             What a ready batch's turn did.
+             A ready batch that fits exactly on an idle machine.
              */
+            const readyRounds = ['a-round',] as const;
             const ready = await startOneBatchInTurn({
               batch: 'a-batch',
               batchFile: '/runs/batch-of-2026-11-29-a-batch.json',
-              rounds: ['a-round',],
-              mostRoundsAtOnce: 64,
+              rounds: readyRounds,
+              mostRoundsAtOnce: readyRounds.length,
               waitDeadlineMilliseconds: 1_000,
               addsInFlight: async function addsInFlight() {
                 return 0;
               },
               roundsGoing: async function roundsGoing() {
-                return 4;
+                return 0;
               },
               startUnit: async function startUnit() {
                 return 0;
@@ -644,6 +645,38 @@ await describe({
             expect(starts,).toBe(1,);
             expect(roomClock.waits,).toEqual([10_000, 10_000,],);
             expect(ending.started,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'refuses a batch larger than its cap without polling, sleeping or starting anything',
+          fn: async () => {
+            const rounds = ['a-round', 'another-round',] as const;
+            const mostRoundsAtOnce = rounds.length - 1;
+            async function unexpectedCall(): Promise<never> {
+              throw new Error('waiting or launching cannot make this batch fit',);
+            }
+            const ending = await startOneBatchInTurn({
+              batch: 'too-many',
+              batchFile: '/runs/too-many.json',
+              rounds,
+              mostRoundsAtOnce,
+              waitDeadlineMilliseconds: 1_000,
+              addsInFlight: unexpectedCall,
+              roundsGoing: unexpectedCall,
+              startUnit: unexpectedCall,
+              batchUnitState: unexpectedCall,
+              roundStanding: unexpectedCall,
+              wait: unexpectedCall,
+              periodMilliseconds: 1_000,
+              deadlineMilliseconds: 1_000,
+              now: Date.now,
+            },);
+            expect(ending.started,).toBe(false,);
+            expect(ending.open,).toBe(rounds.length,);
+            expect(ending.failed,).toEqual([],);
+            expect(ending.lines,).toEqual([
+              'too-many was not started: its 2 rounds exceed --most-rounds-at-once=1. Split the batch or raise the cap to at least 2.',
+            ],);
           },
         },),
         it({

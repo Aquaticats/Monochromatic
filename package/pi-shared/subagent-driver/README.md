@@ -3858,9 +3858,16 @@ the day is read from the name and never typed into the command.
 A name that no list carries is refused in the line this command already printed for a list that is not there,
 and a name that two lists carry is refused with both lists named,
 because one batch name names one list and a round started from the wrong list is worse than one not started.
-For each batch,
-in order:
-it waits until no `git worktree add` is in flight and until the rounds going plus this batch's rounds stay within the cap,
+The launcher checks each batch in order.
+If the batch alone exceeds `--most-rounds-at-once`,
+it refuses that batch before counting running processes or waiting for room.
+The launcher checks the remaining batches and exits with status `1`.
+Split that batch or set the cap high enough for all its rounds.
+A batch exactly at the cap can start when no other rounds or worktree adds are running.
+
+For a batch that fits,
+it waits until no `git worktree add` is in flight
+and until the running rounds plus the batch fit the cap,
 for at most `--wait-deadline-seconds`:
 a wait that reaches its deadline refuses to start the batch,
 prints the line below naming the batch that remains unstarted and what the wait last saw,

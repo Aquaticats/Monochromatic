@@ -1,7 +1,8 @@
 //! What:
 //! Draws one prompt for `async-prompt render`:
 //! chooses known values, fresh results and kept last values,
-//! styles each segment with Starship 1.28.0's default look and the owner's no-nerd-font preset,
+//! styles each segment with Starship 1.28.0's default look, the owner's no-nerd-font preset
+//! and the owner's shell names, clock and duration texts,
 //! fits the rows to the window and reserved count,
 //! and encodes them for the shell.
 //! Why:
@@ -17,7 +18,7 @@
 //!   parses Starship style words into ANSI SGR attributes and paints text, optionally dimmed.
 //! - `starships_look_of_each_segment.rs`:
 //!   builds each segment's visible text from Starship 1.28.0's default style, symbol and format,
-//!   with the no-nerd-font preset's changes.
+//!   with the no-nerd-font preset changes and the owner's shell names, clock and duration texts.
 //! - `drawing_the_rows_from_the_parts.rs`:
 //!   lays out the segment texts and encodes the rows for the shell.
 //! - `rendering_the_prompt_from_the_command_line.rs`:
@@ -40,7 +41,8 @@ pub mod what_render_is_given_and_gives;
 /// Starship style strings parsed into ANSI SGR attributes, and painting.
 pub mod styles_of_text_and_colours;
 
-/// Starship 1.28.0's default look for every segment, with the no-nerd-font preset.
+/// Starship 1.28.0's default look for every segment,
+/// with the no-nerd-font preset and the owner's shell names, clock and duration texts.
 pub mod starships_look_of_each_segment;
 
 /// Lays out and encodes one prompt from known values, results and kept last values.

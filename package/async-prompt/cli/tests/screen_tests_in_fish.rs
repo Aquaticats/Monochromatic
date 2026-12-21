@@ -116,7 +116,7 @@ use crate::screen_reading_fixtures::{
 const WAIT_LIMIT: Duration = Duration::from_secs(5);
 
 /// What:
-/// The fish shell segment's Starship indicator word.
+/// The fish shell segment's owner-chosen indicator word.
 /// `&str` is borrowed fixed text.
 /// Why:
 /// Fish's rendered prompt row holds this indicator beside the prompt character,
@@ -124,9 +124,9 @@ const WAIT_LIMIT: Duration = Duration::from_secs(5);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const FISH_SHELL_INDICATOR = 'fsh';
+/// const FISH_SHELL_INDICATOR = 'fi';
 /// ```
-const FISH_SHELL_INDICATOR: &str = "fsh";
+const FISH_SHELL_INDICATOR: &str = "fi";
 
 /// What:
 /// Starts real interactive fish in the fixture's working folder,
@@ -268,7 +268,7 @@ fn wait_for_file(
 /// function fishPromptRow(snapshot: ScreenSnapshot): number {
 ///   const rows = snapshot.rows;
 ///   for (let i = rows.length - 1; i >= 0; i--) {
-///     if (rows[i].includes('fsh') && rows[i].includes('❯')) return i;
+///     if (rows[i].includes('fi') && rows[i].includes('❯')) return i;
 ///   }
 ///   throw new Error(`no screen row holds the fish prompt; screen:\n${snapshot.text()}`);
 /// }
