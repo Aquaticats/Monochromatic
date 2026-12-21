@@ -227,8 +227,9 @@ so a multi-byte character counts as one.
 An account of fewer than three characters does not match this pattern:
 a one-character account becomes one star,
 and a two-character account keeps its first character and stars the second.
-A rewrite whose pattern matches nothing in the account shows that same earlier mask
-rather than the address.
+A rewrite whose pattern matches nothing in the account
+shows that same earlier mask,
+not the address.
 
 Replace `segments.gcloud.rewrite` in your own file to change the mask,
 keeping `"value": "account"`.
@@ -479,7 +480,7 @@ with the owner's choice of the `no-nerd-font` preset
 and the owner's choices for the shell names,
 the clock and durations
 ([owner answers](../../../doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
-section "What the prompt says for each shell, the clock and durations, and how the masked account reads").
+section `What the prompt says for each shell, the clock and durations, and how the masked account reads`).
 Among the segments drawn here,
 that preset changes only `nodejs`'s symbol to `⬢ `.
 The `shell` segment reads `ba` for bash,
@@ -531,7 +532,9 @@ the segment shows nothing until its fresh result arrives.
   A notice names the file and rule and never the address.
   Notices are printed to standard error when `start` runs,
   not on every repaint.
-  The bash, zsh, fish and PowerShell hooks leave those notices visible.
+  The bash,
+  zsh,
+  fish and PowerShell hooks leave those notices visible.
 - A wrong rewrite,
   unknown rewrite value,
   empty switch entry,
