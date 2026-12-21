@@ -10,6 +10,7 @@
     "mvm": "src/cli.ts"
   },
   "publishConfig": {
+    "main": "dist/final/node/index.mjs",
     "bin": {
       "mvm": "dist/final/node/cli.published.mjs"
     }
@@ -85,7 +86,7 @@
     "@optique/run": "catalog:",
     "type-fest": "catalog:"
   },
-  "version": "0.0.154",
+  "version": "0.0.155",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

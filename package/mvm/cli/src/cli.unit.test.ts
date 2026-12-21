@@ -9,7 +9,12 @@ import {
 } from '@monochromatic-dev/fs-path-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import spawn, { type SubprocessError, } from 'nano-spawn';
-import { mkdtemp, } from 'node:fs/promises';
+import {
+  cp,
+  mkdtemp,
+  mkdtempDisposable,
+  symlink,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -29,8 +34,26 @@ const BACKEND_FLAG = '--backend';
 /** Workspace root for spawn cwd, so the built bin path is invariant to the task's launch directory. */
 const REPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 
-/** Built bin path, resolved from the monorepo root. */
-const BIN_PATH = 'package/mvm/cli/dist/final/node/cli.mjs';
+//region Registry entry without the checkout's source
+
+/** Isolate the package so a workspace launcher cannot reach src/cli.ts. */
+await using installed = await mkdtempDisposable(join(scratchRoot(), 'mvm-registry-',),);
+
+/** Runtime dependencies are shared with the checkout. Only built files go into the fixture. */
+const PACKAGE_ROOT = join(REPO_ROOT, 'package/mvm/cli',);
+
+/** Preserve relative imports across the CLI's built chunks. */
+const BUILT_FOLDER = 'dist/final/node';
+
+await Promise.all([
+  cp(join(PACKAGE_ROOT, BUILT_FOLDER,), join(installed.path, BUILT_FOLDER,), { recursive: true, },),
+  symlink(join(PACKAGE_ROOT, 'node_modules',), join(installed.path, 'node_modules',), 'dir',),
+],);
+
+/** The target of publishConfig.bin in the installed package. */
+const BIN_PATH = join(installed.path, BUILT_FOLDER, 'cli.published.mjs',);
+
+//endregion Registry entry without the checkout's source
 
 //region A world with no host tool in it
 
@@ -127,7 +150,7 @@ async function runMvm({ args, env, }: {
 await describe({
   name: 'mvm bin (built artifact smoke test)',
   children: [
-    //region Help: --help is the only inert path (every subcommand provisions or mutates KVM VMs), so test only --help
+    //region Help without contacting a backend
 
     it({
       name: 'prints help and exits 0 with --help',
@@ -138,6 +161,17 @@ await describe({
         expect(result.stdout,).toContain('Usage:',);
         expect(result.stdout,).toContain('create',);
         expect(result.stdout,).toContain('list',);
+        expect(result.stdout,).toContain('scan-a-branch',);
+      },
+    },),
+
+    it({
+      name: 'explains offline branch scans from the installed command without checkout source',
+      fn: async () => {
+        const result = await runMvm({ args: ['scan-a-branch', '--help',], env: NO_BACKEND_ENV, },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('Usage: mvm scan-a-branch',);
+        expect(result.stdout,).toContain('--live-listing',);
       },
     },),
 

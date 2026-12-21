@@ -1,5 +1,5 @@
 /**
- The `mvm` command runs the TypeScript source beside it, never a built copy of it.
+ The checkout’s `mvm` command runs the TypeScript source beside it, never a built copy of it.
 
  Free page reporting landed in `src/domain-xml-builders.ts` on 2026-11-25 (commit
  `269b812807`, `doc/decision/mvm-guests-report-free-pages.md`), and six guests made two
@@ -27,6 +27,7 @@ import {
 import {
   dirname,
   join,
+  relative,
   resolve,
 } from 'node:path';
 import {
@@ -155,97 +156,30 @@ function entryOf(bin: Readonly<Record<string, string>>,): string {
 //region Reading and starting the built entry
 
 /**
- What a launcher's one import line starts and ends with, around the file it runs.
+ Check the whole executable part of the shared launcher.
+ A stale bundle with a source import appended would still run its own program.
+ The shared launcher also sets argv so the source sees its own path.
 
- The launcher the build writes holds no program: its body is `import '<specifier>';` and
- nothing else, so a line beginning with `import '` is that line.
+ @param builtEntryText - launcher written where an old shim looks
+ @param declared - source the current shim starts
  */
-const IMPORT_LINE_PREFIX = "import '";
-
-/**
- What a launcher's import line ends with, after the file it names.
- */
-const IMPORT_LINE_SUFFIX = "';";
-
-/**
- What the line a launcher starts with reads, which is the interpreter a kernel runs.
- */
-const SHEBANG_PREFIX = '#!';
-
-/**
- What a launcher's explanatory lines start with. They are comments, so a bundle that carried
- one would still be a bundle.
- */
-const COMMENT_PREFIX = '//';
-
-/**
- Reads the file the built entry runs, from the one import line a launcher holds.
-
- A launcher holds a shebang, comments and one `import '<specifier>';` line, and no program of
- its own. A built entry that holds a program does not run a source file, so a source change
- never reaches it: that is how the six guests lost free page reporting. A file holding the
- import line *and* a bundled program runs its own copy too, so it is refused as well, which
- is why every other line must be a shebang, a comment or blank.
-
- @param builtEntryText - the built entry's text, which is a launcher or a bundle
-
- @returns the absolute path the built entry runs
-
- @throws Error when the built entry holds no import line, or holds a program beside one,
- both of which leave a source change unable to reach the command
-
- @example
- ```ts
- const runs = sourceTheBuiltEntryRuns(await readFile(path, 'utf8'));
- ```
- */
-function sourceTheBuiltEntryRuns(builtEntryText: string,): string {
-  /**
-   The built entry's lines, which a launcher holds no program in.
-   */
-  const lines = builtEntryText.split('\n',);
-  /**
-   The built entry's import line, which a launcher holds and a bundle does not.
-   */
-  const importLine = lines.find((line,) => line.startsWith(IMPORT_LINE_PREFIX,),);
-  if (importLine === undefined) {
-    throw new Error(
-      `the built entry ${BUILT_ENTRY_PATH} holds no ${IMPORT_LINE_PREFIX}...${IMPORT_LINE_SUFFIX} line, so it holds a program of its own and no source change reaches it: run \`pants --no-pantsd export-codegen //package/mvm/cli:build\` to write the launcher the build makes now`,
-    );
-  }
-  /**
-   Every line of the built entry that is neither its import, its shebang, a comment, nor blank.
-   */
-  const programLines = lines.filter((line,) => (
-    (line.trim() !== '')
-      && (!line.startsWith(SHEBANG_PREFIX,))
-      && (!line.startsWith(COMMENT_PREFIX,))
-      && (line !== importLine)
-  ),);
-  if (programLines.length > 0) {
-    throw new Error(
-      `the built entry ${BUILT_ENTRY_PATH} runs its own copy of the program beside the import line (${String(programLines.length,)} line(s) of it start "${programLines[0]
-        ?.trim()
-        .slice(
-          0,
-          60,
-        )}"), so a source change may never reach the command: run \`pants --no-pantsd export-codegen //package/mvm/cli:build\` to write the launcher the build makes now`,
-    );
-  }
-  /**
-   The file the import line names, relative to the built entry.
-   */
-  const specifier = importLine.slice(
-    IMPORT_LINE_PREFIX.length,
-    importLine.length - IMPORT_LINE_SUFFIX.length,
-  );
-  return resolve(
-    dirname(join(
-      PACKAGE_FOLDER,
-      BUILT_ENTRY_PATH,
-    ),),
-    specifier,
-  );
+function checkLauncher({ builtEntryText, declared, }: {
+  readonly builtEntryText: string;
+  readonly declared: string;
+},): void {
+  const from = dirname(join(PACKAGE_FOLDER, BUILT_ENTRY_PATH,),);
+  const specifier = relative(from, declared,).replaceAll('\\', '/',);
+  const program = builtEntryText.split('\n',)
+    .filter(function isCode(line,) {
+      return line !== '' && !line.startsWith('//',);
+    },);
+  expect(program,).toEqual([
+    '#!/usr/bin/env node',
+    '/* monochromatic:the-command-runs-the-source-beside-it */',
+    "import { fileURLToPath as __monochromaticLauncherFileURLToPath } from 'node:url';",
+    `process.argv[1] = __monochromaticLauncherFileURLToPath(new URL('${specifier}', import.meta.url));`,
+    `await import('${specifier}');`,
+  ],);
 }
 
 /**
@@ -350,17 +284,8 @@ await describe({
           ),
           'utf8',
         );
-        /**
-         The file the built entry runs.
-         */
-        const runs = sourceTheBuiltEntryRuns(builtEntryText,);
-        /**
-         The file the manifest names as the one `mvm` starts.
-         */
         const declared = entryOf(await manifestBin(),);
-        // A bundle written by an older build holds the program itself, and then a source
-        // change never reaches it: that is how the six guests lost free page reporting.
-        expect(runs,).toBe(declared,);
+        checkLauncher({ builtEntryText, declared, },);
       },
     },),
 

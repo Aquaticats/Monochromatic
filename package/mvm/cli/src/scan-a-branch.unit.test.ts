@@ -57,7 +57,7 @@ const START_MILLISECONDS = 120_000;
 /**
  The first line the command prints when it is asked how it is used.
  */
-const USAGE_FIRST_LINE = 'mvm scan-a-branch';
+const USAGE_FIRST_LINE = 'mvm scan-a-branch: scan what a branch adds for traces a branch may not publish';
 
 /**
  One invented address, joined from its own numbers so this file holds no address a
@@ -536,7 +536,7 @@ async function makeEmptyFolder(): Promise<EmptyFolder & AsyncDisposable> {
 //endregion The throwaway repository
 
 await describe({
-  name: '',
+  name: 'mvm scan-a-branch',
   children: [
     //region The status the command exits with
 
@@ -549,6 +549,15 @@ await describe({
         const started = await startScan({ args: ['--help',], },);
         expect(started.status,).toBe(0,);
         expect(started.stdout,).toContain(USAGE_FIRST_LINE,);
+      },
+    },),
+
+    it({
+      name: 'refuses a missing backend value even when a listing is supplied',
+      fn: async () => {
+        const started = await startScan({ args: ['--live-listing', 'unused', '--backend',], },);
+        expect(started.status,).toBe(2,);
+        expect(started.stderr,).toContain('--backend',);
       },
     },),
 
