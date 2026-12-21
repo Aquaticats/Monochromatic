@@ -50,8 +50,11 @@ check the installed application and keep the issue open until a user exercises t
 ### Restore
 
 For a failure before publication use [When a job fails](#when-a-job-fails).
-After publication the release is immutable.
-Correct it by releasing a higher version.
+After publication the tag and files are immutable.
+Correct a file by releasing a higher version.
+For a correction to the notes alone,
+preserve the rest of the release body and use `gh release edit <tag> --notes-file <file> --verify-tag`.
+Check the public text and compare the tag and asset digests with the published ones.
 
 ## What a release is
 
@@ -109,7 +112,14 @@ and fails loudly on:
 
 ## Cut a release
 
-1.  Pick the new version and edit both manifests by hand:
+1.  Pick the new version.
+    Write the user-visible changes since the previous release in `package/music-player/changelog/<version>.md`.
+    Start with a second-level heading naming the previous version.
+    Use the [0.1.21 entry](../../package/music-player/changelog/0.1.21.md) as an example.
+    Commit the entry with the bump.
+    Production checks for a nonempty entry before building and inserts it before Downloads.
+    A dry run can proceed without one.
+    Edit both manifests by hand:
     the `version` line in `package/music-player/desktop-app/Cargo.toml`
     and the one in `package/music-player/android-app/rust/Cargo.toml`.
     Both files are managed by `file-enforcer`,
@@ -191,10 +201,14 @@ and fails loudly on:
     and check that every file listed above and `SHA256SUMS` are attached and that it is marked as a pre-release.
 7.  Verify one file as a user would (see the section on verifying attestations).
 8.  Update the [Music Player README](../../package/music-player/README.md) on `main`.
-    Point the download link and its version label at the verified public tag.
+    Describe current behavior,
+    settings,
+    shared libraries and platform limits in the README.
+    Keep the download link current.
+    Put changes by version in the release notes and verification history in the release record.
+    Point the version label at the verified public tag.
     Compare the install instructions with the assets and check the feature descriptions against both apps.
-    Include changes to settings,
-    shared libraries and the limits of platform testing.
+    Check that the release page shows the changelog before Downloads.
     If the interface changed,
     use the [gallery tasks](../../package/music-player/readme-gallery/README.md) to update affected views
     in both colour schemes with the invented library.
