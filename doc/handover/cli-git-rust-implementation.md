@@ -55,12 +55,10 @@ Codex closed issue 7030.
 
 #### Check delivery and ordinary use
 
-- **Resolve the cargo-binstall archive choice.**
-  Both scopes kept `1.30.0` during the daily update.
-  The [selection policy](questions-for-the-owner.md#linux-archives-for-cargo-binstall-at-2026-12-21t121320-0500)
-  awaits the owner for issue 7147.
-  Keep the existing targets and check the next resolution against the release files.
-
+- **Verify the new cargo-binstall archives.**
+  The [repository glibc minimum](../decision/container-base-distro.md#repository-glibc-minimum-decided-at-2026-12-21t121512-0500)
+  allows the glibc 2.36 variant for issue 7147.
+  Check the installed chooser in both scopes and keep the existing targets.
 - **Keep edits during recovery.**
   Issue 7134 landed in `90c2be26eca`.
   A recognized copied index can refresh its cached file statistics without losing proof of staged content.
