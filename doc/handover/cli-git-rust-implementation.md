@@ -40,12 +40,14 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### Coordination at 2026-12-20T23:37:37-05:00
+### Coordination at 2026-12-21T00:02:40-05:00
 
 The [assignment][ownership] includes relevant older issues.
 The Pi investigations from this pass have ended.
 The [worktree cleanup record][holders] distinguishes open service files from propagated mounts.
 Issue 7136 and issue 6785 closed after separate production runs exercised the fixes.
+The [guest run][interrupted-adds] closed issue 7130.
+The post-merge driver check and a [real archive check][cargo-pass] closed issues 6747 and 7052.
 
 #### Check delivery and ordinary use
 
@@ -73,19 +75,14 @@ Issue 7136 and issue 6785 closed after separate production runs exercised the fi
   Pi verified issue 7045 with the Beam stand-ins,
   including refusal, unreadable creation result and timeout.
   Confirm a real failure's cleanup in ordinary use.
-- **Check Pi containers and launches.**
-  On issue 7052 `e02cfd2d7a8` binds the container to the run that owns the inner scope.
-  Codex passed the live Podman lifetime test.
-  Check a normal create, attach, copy and cleanup through the run.
-  For issue 6747 the [post-merge start][pi-start] passed with the account's Git wrapper after `dffaa94f2f7`.
-  Keep using that check after driver changes.
+- **Check Pi use after the router change.**
   The live `auto` refusal and reply for issue 6966 are [recorded with the Qwen decision][router].
-- **Check the Cargo cleanup deadline after publication.**
-  On issue 6376 Pi measured 134.247 seconds for a 60 second units-only dry run of `0.1.5-alpha.58`.
-  After `1e2ae795e0c` Codex measured 60.117 seconds from an optimized build.
-  The checkout counts differed and neither run deleted files.
-  The [manager comparison][scopes] accounts for the container's unavailable controls.
-  Verify the scheduled job on the next release.
+  Keep using the [post-merge start][pi-start] after driver changes.
+- **Check the scheduled Cargo cleanup.**
+  The [installed one-minute dry run][cargo-pass] on `0.1.5-alpha.59` ended in 60.010 seconds.
+  The progress wording fix in `d64866b17cf` follows that release.
+  A dry run saves no position.
+  Check the scheduled pass under the updated binary for issue 6376.
 - **Verify the chromapm process table.**
   Codex ran the three named issue 7030 prune tests through `test.filter` on the current checkout.
   All passed.
@@ -93,7 +90,8 @@ Issue 7136 and issue 6785 closed after separate production runs exercised the fi
 
 [holders]: ../../package/git-policy/cli/doc/why-git-test-services-held-merged-zfs-worktrees-2026-12-20.md
 [router]: ../decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md#live-router-refusal-at-2026-12-20t223239-0500
-[scopes]: ../troubleshooting/systemd-scope-adopting-an-exiting-pid-stays-running-empty.md
+[interrupted-adds]: ../../package/git-policy/cli/doc/checking-interrupted-zfs-adds-on-a-real-guest-2026-12-20.md
+[cargo-pass]: ../../package/cargo-shadow/cli/doc/lean-deadline-on-the-installed-command-2026-12-21.md
 [pi-start]: ../../package/pi-shared/subagent-driver/README.md#check-a-start-after-a-merge-to-the-drivers-source
 
 #### Open work and what clears it
@@ -179,18 +177,6 @@ Issue 7136 and issue 6785 closed after separate production runs exercised the fi
   Issue 7119's cause is open;
   the next failure keeps its error text.
 - **IDE inspections.** No tool row provides `rust-analyzer` when an agent runs the IDE's Rust inspections.
-- **Two real-ZFS guest controls fail by their place in the order (issue 7130,
-  at 2026-12-20T16:21:11-05:00)**:
-  on `main` since 16:14:54:
-  the guest recipe and fixture make the checkout's mount shared,
-  as the real setup does,
-  and a whole guest run passed 18 of 18;
-  the same landing made the wrapper's install task move the machine-global lock row.
-  Its landing and the relink landing beside it reported their wave red without naming the check:
-  it was the wrapper's document lint (one broken line in the README and the specification),
-  mended on `main` at 16:19:59.
-  Close the issue after a whole guest run from `main` is green;
-  issue 7038 waits for the same run.
 - **Interrupted ZFS adds (issue 7133).**
   Pi corrected the claim and clone identity checks.
   Codex verified the [guest and landing results][recovery-checks] and merged the fix at 2026-12-20T21:07:10-05:00.

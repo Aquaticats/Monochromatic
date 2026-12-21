@@ -43,3 +43,18 @@ This record cites no owner sign-off on issue 6376.
 [release]: https://github.com/Aquaticats/Monochromatic/actions/runs/50729842279
 [publish]: https://github.com/Aquaticats/Monochromatic/actions/runs/50730024191
 [scope]: ../../../../doc/troubleshooting/systemd-scope-adopting-an-exiting-pid-stays-running-empty.md
+
+## Linux musl archive and Pi cleanup at 2026-12-21T00:02:20-05:00
+
+Pi checked the x86-64 musl archive from the same release against the digest in `chromapm.lock.json`.
+In a clean container its `--version` and `lean run --help` both exited 0.
+The help named the deadline and dry run options.
+Pi copied the output from the stopped container while the run was active.
+
+Codex checked Podman's live record during that run.
+The `pi-container-of` label named the outer driver service even though the commands ran in inner scopes.
+The agent finished with an idle summary.
+The launcher reported one removal,
+Podman recorded the removal after the exit,
+and a lookup by the same container ID confirmed it was gone.
+This exercised the fix for issue 7052 in ordinary use.
