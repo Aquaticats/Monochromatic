@@ -18,6 +18,7 @@
 //! export * from './reading_the_configuration';
 //! export * from './reading_what_is_known_at_once';
 //! export * from './reading_the_google_cloud_account_and_region';
+//! export * from './laying_out_the_lines';
 //! ```
 
 /// Names the program:
@@ -43,3 +44,6 @@ pub mod reading_what_is_known_at_once;
 
 /// Reads the Google Cloud account and compute region that `gcloud` would resolve.
 pub mod reading_the_google_cloud_account_and_region;
+
+/// Lays out each configured line's segments into rows that fit the window.
+pub mod laying_out_the_lines;
