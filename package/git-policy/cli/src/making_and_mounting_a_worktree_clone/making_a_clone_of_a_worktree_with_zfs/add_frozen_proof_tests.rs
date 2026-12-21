@@ -101,8 +101,35 @@ fn an_index_written_between_the_capture_and_the_clone_is_refused() {
     let refusal: String =
         prove_the_clone(&capture, root.as_path()).expect_err("an index write is refused first");
     assert!(
-        refusal.contains("copied index differs in its length and SHA-256"),
+        refusal.contains("copied index differs in its length"),
         "{refusal}"
+    );
+    remove(root.as_path());
+}
+
+#[test]
+fn a_copied_index_longer_than_the_capture_is_refused_as_a_difference() {
+    let root: PathBuf = a_repository("proof-index-longer");
+    let capture: Capture = capture_of(root.as_path());
+    std::fs::write(
+        root.join("another-plain-file-with-a-long-name.txt"),
+        b"a longer index entry than the capture recorded\n",
+    )
+    .expect("the new tracked file");
+    git(root.as_path(), &["add", "--", "another-plain-file-with-a-long-name.txt"]);
+    let refusal: String =
+        prove_the_clone(&capture, root.as_path()).expect_err("a longer index is refused");
+    assert!(
+        refusal.contains("copied index differs in its length"),
+        "a legitimate index change names the differing index: {refusal}"
+    );
+    assert!(
+        !refusal.contains("TooLarge"),
+        "a changed index is not refused as an unreadable file: {refusal}"
+    );
+    assert!(
+        refusal.contains("the clone holds"),
+        "the refusal names the clone's own length: {refusal}"
     );
     remove(root.as_path());
 }

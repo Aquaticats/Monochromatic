@@ -165,3 +165,88 @@ pub fn repository_hash_length(git_directory: &Path) -> Option<usize> {
     }
     return Some(20);
 }
+
+/// What:
+///  Fingerprint a copied index by the staged data that must survive a rollback.
+/// Why:
+///  A status refresh rewrites cached stat fields even for an untouched tree.
+///  The mode in the middle of those fields is staged data.
+///  Keep it alongside the object ids,
+///  paths,
+///  merge stages,
+///  extended flags and every non-cache extension.
+///  Unknown formats use their exact bytes so no part of the index goes unchecked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const bytes = readPlainAt(folder, name, indexLimit);
+/// return digest(indexWithoutRebuildableFields(bytes) ?? bytes);
+/// ```
+pub(crate) fn copied_index_proof(
+    folder: &std::fs::File,
+    name: &Path,
+) -> std::io::Result<(bool, [u8; 32])> {
+    // Read a single component under the same open directory as the tree walk.
+    let bytes = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file_at(
+        folder,
+        name,
+        INDEX_FILE_LIMIT,
+    )?;
+    // The checksum kind and retained bytes distinguish the two object formats.
+    let normalized = index_without_refresh_data(&bytes);
+    let digest = crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(
+        normalized.as_deref().unwrap_or(&bytes),
+    );
+    return Ok((normalized.is_some(), digest));
+}
+
+/// What:
+///  Keep Git's entry representation except the rebuildable stat and cache data.
+/// Why:
+///  Only normalize a known index layout with an unambiguous checksum length.
+///  Split and sparse indexes can give entries a different meaning.
+///  Compare their exact bytes as for a malformed index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (!understood(index)) return undefined;
+/// return concat(header, ...stagedEntries, ...extensionsToKeep);
+/// ```
+fn index_without_refresh_data(bytes: &[u8]) -> Option<Vec<u8>> {
+    // Use the same layout, checksum checks and extension policy as an index refresh.
+    use super::subvolume_index_bytes as layout;
+    if !bytes.starts_with(b"DIRC") || !(2..=4).contains(&layout::be32(bytes, 4)?) {
+        return None;
+    }
+    let (hash_length, _) = layout::checksum_kind(bytes, None).ok()?;
+    let (entries, end) = layout::walk_entries(bytes, hash_length)?;
+    // Discriminate a normalized representation from any ordinary DIRC file.
+    let mut kept = b"staged-index\0".to_vec();
+    kept.extend_from_slice(&u64::try_from(hash_length).ok()?.to_le_bytes());
+    let mut cursor = 0;
+    for entry in entries {
+        // Copy the header or the previous entry's remaining fields, then the
+        // mode. Git's object id follows the fixed stat area.
+        kept.extend_from_slice(bytes.get(cursor..entry.start)?);
+        kept.extend_from_slice(&entry.mode.to_be_bytes());
+        cursor = entry.start.checked_add(layout::STAT)?;
+    }
+    kept.extend_from_slice(bytes.get(cursor..end)?);
+    let limit = bytes.len().checked_sub(hash_length)?;
+    cursor = end;
+    while cursor < limit {
+        // An extension starts with a four-byte signature and a big-endian size.
+        let signature_end = cursor.checked_add(4)?;
+        let signature = bytes.get(cursor..signature_end)?;
+        let size = usize::try_from(layout::be32(bytes, signature_end)?).ok()?;
+        let next = signature_end.checked_add(4)?.checked_add(size)?;
+        if next > limit || layout::is_listed(layout::DECLINED, signature) {
+            return None;
+        }
+        if !layout::is_listed(layout::DROPPED, signature) {
+            kept.extend_from_slice(bytes.get(cursor..next)?);
+        }
+        cursor = next;
+    }
+    return Some(kept);
+}

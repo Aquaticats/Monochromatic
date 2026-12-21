@@ -5934,10 +5934,11 @@ and every step reads the state a kill at the step before it leaves:
   the refusal's words on one line,
   and `tree=<64 hex>`,
   a SHA-256 digest of the mounted clone's tree when its mount stands:
-  every path's kind,
+  every worktree path's kind,
   file size,
   times,
   execute bit and link target,
+  comparing the copied index by staged data so a refresh of cached statistics leaves its proof unchanged,
   with directory times left out so a file added and then removed restores the digest.
   The settle enters `zfsProofRetrySettle` or `zfsProofFallback` before it checks for a holder
   and before it digests the mounted tree,
@@ -6160,12 +6161,19 @@ a missing or different tree digest,
 and a person's edit in the mounted tree keep the tree,
 clone,
 snapshot and records.
-The digest walks every entry of the mounted tree,
+The digest walks every entry of the mounted worktree,
 ignored files included,
+including staged data in `.git/index`,
 when the mount is verified,
 after the leave-outs and after the restore,
 so an ordinary add makes those three whole-tree walks.
-It records each file's length,
+For a recognized index it keeps paths,
+modes,
+object names,
+merge stages,
+flags and non-cache extensions.
+It compares unrecognized index formats byte for byte.
+For other files it records each file's length,
 mode,
 modification time and change time,
 so writing the old bytes back after an in-place edit still differs;
