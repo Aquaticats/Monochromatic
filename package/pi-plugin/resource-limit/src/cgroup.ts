@@ -3,7 +3,7 @@
  A successful call to the service manager alone is insufficient.
  */
 
-import { readFileSync, } from 'node:fs';
+import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -36,6 +36,11 @@ const CGROUP_ROOT = '/sys/fs/cgroup';
  @returns absolute path relative to the unified hierarchy root
 
  @throws ResourceSetupError when no usable v2 entry is present
+
+ @example
+ ```ts
+ unifiedPath('0::/user.slice/command.scope');
+ ```
  */
 export function unifiedPath(rows: string,): string {
   for (const row of rows.split('\n',)) {
@@ -59,9 +64,17 @@ export function unifiedPath(rows: string,): string {
  Current membership as the caller sees it.
 
  @returns cgroup containing this process
+
+ @example
+ ```ts
+ const group = await ownGroup();
+ ```
  */
-export function ownGroup(): string {
-  return unifiedPath(readFileSync('/proc/self/cgroup', 'utf8',),);
+export async function ownGroup(): Promise<string> {
+  return unifiedPath(await readFile(
+    '/proc/self/cgroup',
+    'utf8',
+  ),);
 }
 
 /**
@@ -73,8 +86,23 @@ export function ownGroup(): string {
 
  @returns one trimmed cgroup control value
  */
-function control({ group, file, }: { readonly group: string; readonly file: string; },): string {
-  return readFileSync(join(CGROUP_ROOT, group, file,), 'utf8',).trim();
+async function control({
+  group,
+  file,
+}: {
+  readonly group: string;
+  readonly file: string;
+},): Promise<string> {
+  /** Text exposed by this controller. */
+  const observed = await readFile(
+    join(
+      CGROUP_ROOT,
+      group,
+      file,
+    ),
+    'utf8',
+  );
+  return observed.trim();
 }
 
 /**
@@ -83,9 +111,21 @@ function control({ group, file, }: { readonly group: string; readonly file: stri
  @param group - session slice with its descendants
 
  @returns whether the kernel confirms that every process has gone
+
+ @example
+ ```ts
+ await emptyGroup(session.group);
+ ```
  */
-export function emptyGroup(group: string,): boolean {
-  return control({ group, file: 'cgroup.events', },).split('\n',).includes('populated 0',);
+export async function emptyGroup(group: string,): Promise<boolean> {
+  /** The kernel's populated flag covers all descendants. */
+  const events = await control({
+    group,
+    file: 'cgroup.events',
+  },);
+  return events
+    .split('\n',)
+    .includes('populated 0',);
 }
 
 //endregion Kernel files
@@ -95,7 +135,7 @@ export function emptyGroup(group: string,): boolean {
 /**
  Binary size unit used by systemd for a G suffix.
  */
-const GIBIBYTE = 1024 ** 3;
+const GIBIBYTE = 1_073_741_824;
 
 /**
  CPUQuota is a percentage of one processor.
@@ -110,40 +150,63 @@ const ONE_CPU_PERCENT = 100;
  @param profile - approved limits to compare against
 
  @throws ResourceSetupError if a control is ineffective or unreadable
+
+ @example
+ ```ts
+ await verifyBudget({ group: session.group, profile: 'session' });
+ ```
  */
-export function verifyBudget({
+export async function verifyBudget({
   group,
   profile,
 }: {
   readonly group: string;
   readonly profile: Profile;
-},): void {
+},): Promise<void> {
   /**
    Profile fixed by the session launcher.
    */
   const budget = PROFILES[profile];
   for (const [file, expected,] of [
-    ['memory.high', String(budget.highGiB * GIBIBYTE,),],
-    ['memory.max', String(budget.maxGiB * GIBIBYTE,),],
-    ['memory.swap.max', '0',],
-    ['pids.max', String(budget.tasks,),],
+    [
+      'memory.high',
+      String(budget.highGiB * GIBIBYTE,),
+    ],
+    [
+      'memory.max',
+      String(budget.maxGiB * GIBIBYTE,),
+    ],
+    [
+      'memory.swap.max',
+      '0',
+    ],
+    [
+      'pids.max',
+      String(budget.tasks,),
+    ],
   ] as const) {
     /**
      Actual kernel value, including a possible unlimited setting.
      */
-    const observed = control({ group, file, },);
+    const observed = await control({
+      group,
+      file,
+    },);
     if (observed !== expected)
       throw new ResourceSetupError(`${group}/${file} reads ${observed}, expected ${expected}.`,);
   }
   /**
    The quota is meaningful only as a fraction of the scheduler period.
    */
-  const cpu = control({ group, file: 'cpu.max', },);
+  const cpu = await control({
+    group,
+    file: 'cpu.max',
+  },);
   /**
    Scheduler quota and period in microseconds.
    */
   const [quota, period,] = cpu.split(' ',);
-  if (!(Number(period,) > 0) || ((Number(quota,) * ONE_CPU_PERCENT) !== (Number(period,) * budget.cpuPercent)))
+  if ((!(Number(period,) > 0)) || ((Number(quota,) * ONE_CPU_PERCENT) !== (Number(period,) * budget.cpuPercent)))
     throw new ResourceSetupError(`${group}/cpu.max reads ${cpu}, expected ${budget.cpuPercent}%.`,);
 }
 
