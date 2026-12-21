@@ -4369,6 +4369,37 @@ with the path,
 the branch and the reason,
 and that reason names every process that keeps the worktree,
 each by its number and the name of its program.
+A landed worktree a sweep keeps leaves a retry record under the common Git directory,
+`monochromatic-git-policy-cli/kept-landed-worktrees`,
+whose file name is the SHA-1 digest of the worktree path's bytes.
+The record holds the worktree path and its registration path,
+the device and inode identity of both directories,
+the branch and the tip the merge landed,
+and the worktree the ignored files were compared with.
+Only a later landed-worktree sweep reads these records:
+an ordinary Git command does not try a kept worktree again,
+so issue 6996's held removals stay with the holder retry alone.
+A later sweep examines a remembered worktree only when its path is still registered,
+its device and inode identity still equals the recorded identity,
+its branch still holds the recorded tip,
+and it is not the worktree the later command runs in;
+then it repeats the creation proof,
+the nested-worktree check,
+the lock and unfinished-operation checks,
+the process-table read,
+the ignored-file comparison against the recorded worktree,
+the record copy,
+and the handed-over removal's second look.
+A changed registration or a new worktree at the same path is left alone,
+even when the superseded request is done or the new branch and tip match,
+and the record is dropped.
+A worktree kept again writes its kept-worktree notice again,
+so each keep names it again on the next command.
+The process-table read costs what the sweep's own read costs:
+95.5 to 137.7 milliseconds across five rounds with 1567 processes,
+measured in `worktree_process_inside.rs`,
+and only landed sweeps pay it,
+never an ordinary Git command.
 A ZFS clone whose removal found its clone held by other mount namespaces is the exception:
 that attempt records each holder's process number,
 start time,

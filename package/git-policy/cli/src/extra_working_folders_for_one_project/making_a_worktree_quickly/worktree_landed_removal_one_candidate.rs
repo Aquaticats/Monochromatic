@@ -42,6 +42,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_request_and_last_look::RemoveRequest;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_when_every_condition_holds::remove_with;
 use std::ffi::OsString;
+use std::path::Path;
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "worktreeLandedRemoval";
@@ -106,6 +107,7 @@ fn remove_here_or_hand_over(
     told: &dyn crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::TheServiceTold,
     operations: &dyn RemoveOperations,
     one: &RegisteredWorktree,
+    source_root: Option<&Path>,
 ) -> Attempt {
     let plan: RemovePlan = RemovePlan {
         target: one.worktree.clone(),
@@ -149,7 +151,7 @@ fn remove_here_or_hand_over(
         place.git_dir,
         one.worktree.as_path(),
         one.admin.as_path(),
-        place.current_root,
+        source_root,
         told,
     ) {
         Ok(record) => record,
@@ -235,6 +237,7 @@ pub(crate) fn examine_and_remove(
     registered: &[RegisteredWorktree],
     operations: &dyn RemoveOperations,
     past: &mut Vec<String>,
+    source_root: Option<&Path>,
 ) -> Examined {
     let Some(creation) = creation_for_removal(place.common_dir, &one.admin, &one.worktree) else {
         return Examined::Unproven;
@@ -253,7 +256,7 @@ pub(crate) fn examine_and_remove(
         context: place.context,
         common_dir: place.common_dir,
         proc_root: place.proc_root,
-        source: place.current_root,
+        source: source_root,
     };
     if let Some(why) = why_the_worktree_stays_and_the_programs_it_went_past(
         &look,
@@ -284,7 +287,7 @@ pub(crate) fn examine_and_remove(
             place.git_dir,
             &one.worktree,
             &one.admin,
-            place.current_root,
+            source_root,
             told,
             &creation,
         ) {
@@ -292,7 +295,7 @@ pub(crate) fn examine_and_remove(
             Err(reason) => Examined::Kept(reason),
         };
     }
-    let removal: Attempt = remove_here_or_hand_over(place, told, operations, one);
+    let removal: Attempt = remove_here_or_hand_over(place, told, operations, one, source_root);
     if matches!(removal, Attempt::Removed) {
         // A pool names the worktree it serves in every member's config and sits in the common Git directory, which no
         // removal deletes, so the removal that just proved the worktree is gone takes it (`worktree_removal_clears_the_pool.rs`).

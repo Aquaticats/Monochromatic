@@ -4,5 +4,11 @@
     "folder": "making_a_worktree_quickly",
     "file": "worktree_landed_sweep_record",
     "why": "It is one of the files the folder holds: The rungs that make a new worktree: snapshot, clone, slow route, trash handling."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_landed_kept_retry.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_landed_kept_retry",
+    "why": "It is one of the files the folder holds: The rungs that make a new worktree: snapshot, clone, slow route, trash handling."
   }
 }
