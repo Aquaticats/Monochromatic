@@ -595,7 +595,7 @@ with "Your Starship look (Recommended)",
 "Colour,
 no symbols" and "Plain text" offered,
 the owner wrote:
-"https://starship.rs/presets/no-nerd-font ,
+"<https://starship.rs/presets/no-nerd-font> ,
 because it's the future default of starship."
 At Starship 1.28.0 and on its default branch on 2026-12-21 the preset's file,
 `docs/public/presets/toml/no-nerd-font.toml`,
