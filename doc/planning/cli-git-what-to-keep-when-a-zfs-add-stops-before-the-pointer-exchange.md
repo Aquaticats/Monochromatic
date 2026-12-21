@@ -4,8 +4,8 @@
 
 Codex filed [issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138)
 after [measuring ordinary adds][measure] with the recovery for issue 7133.
-This is a proposal.
-No owner answer is recorded.
+The [owner chose automatic rollback](../decision/cli-git-automatic-rollback-of-an-untouched-mounted-clone.md).
+The proposal records the reasoning at the time of the question.
 
 The [recovery rules][rules] finish an exchange once the replacement Git pointer is ready.
 Before that point a mounted clone can hold both a copy of the checkout's Git administration and a person's new files.
