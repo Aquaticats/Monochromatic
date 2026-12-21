@@ -29,6 +29,11 @@ import {
   type SystemdRunOutcome,
   systemdRunBody,
 } from './fixture.fake-systemd-run.ts';
+import {
+  fixtureSocketListing,
+  fixtureUnitProperties,
+  listenForFixtureGuest,
+} from './fixture.session-listener.ts';
 
 //region Paths
 
@@ -162,7 +167,8 @@ export async function createSandbox(
     ),
     JSON.stringify(scenario,),
   );
-  return {
+  const listener = await listenForFixtureGuest(home,);
+  const sandbox: Sandbox = {
     bin,
     async calls(): Promise<SandboxCalls> {
       /**
@@ -196,6 +202,7 @@ export async function createSandbox(
     state,
     vms,
     async [Symbol.asyncDispose](): Promise<void> {
+      await listener[Symbol.asyncDispose]();
       await rm(
         root,
         {
@@ -205,6 +212,19 @@ export async function createSandbox(
       );
     },
   };
+  await Promise.all([
+    writeExecutable({
+      body: fixtureSocketListing,
+      name: 'ss',
+      sandbox,
+    },),
+    writeExecutable({
+      body: fixtureUnitProperties,
+      name: 'systemctl',
+      sandbox,
+    },),
+  ],);
+  return sandbox;
 }
 
 /**
@@ -222,6 +242,7 @@ export async function createSandbox(
 export function fakeVirshEnv(sandbox: Sandbox,): Readonly<Record<string, string>> {
   return {
     MVM_FAKE_VIRSH_DIR: sandbox.state,
+    XDG_RUNTIME_DIR: sandbox.home,
     MVM_VIRSH_COMMAND: JSON.stringify([
       process.execPath,
       FAKE_VIRSH_PATH,
@@ -496,6 +517,7 @@ export async function runCli({
           MVM_QEMU_IMG_COMMAND: '',
           MVM_VIRSH_COMMAND: '',
           PATH: sandbox.bin,
+          XDG_RUNTIME_DIR: sandbox.home,
           ...env,
         },
       },

@@ -1,0 +1,59 @@
+/**
+ A private Unix socket for the CLI's hard-link and lifetime checks. The two
+ stand-ins model the listener and the user manager independently so a test can
+ leave the unit active with a missing or different main process.
+
+ @module
+ */
+
+import { once, } from 'node:events';
+import { mkdir, } from 'node:fs/promises';
+import {
+  createServer,
+  type Server,
+} from 'node:net';
+import { join, } from 'node:path';
+
+/**
+ Bind the disposable listener used by this test's virsh.
+
+ @param home - runtime directory private to one CLI test
+ @returns listener for the sandbox to close
+ */
+export async function listenForFixtureGuest(home: string,): Promise<Server> {
+  const folder = join(home, 'libvirt',);
+  await mkdir(folder, { recursive: true, },);
+  const server = createServer();
+  server.listen(join(folder, 'virtqemud-sock',),);
+  await once(server, 'listening',);
+  return server;
+}
+
+/**
+ What the test's ss reports. The inode comes from the live socket.
+ */
+export const fixtureSocketListing = [
+  'const { statSync } = require("node:fs");',
+  'const path = process.env.XDG_RUNTIME_DIR + "/libvirt/virtqemud-sock";',
+  'const placement = process.env.MVM_FIXTURE_PLACEMENT;',
+  'const pid = process.ppid;',
+  'const owner = placement === "no-owner" ? "" : "users:((\\"virtqemud\\",pid=" + pid + ",fd=9))";',
+  'const row = "u_str LISTEN 0 1000 " + path + " 345357338 * 0 " + owner + " <-> ino:" + statSync(path).ino + " dev:0/59 peers:";',
+  'console.log(row);',
+  'if (placement === "ambiguous") console.log(row);',
+].join('\n',);
+
+/**
+ An unrelated scope and a loaded unit with no daemon each answer the query.
+ */
+export const fixtureUnitProperties = [
+  'const { readFileSync } = require("node:fs");',
+  'const placement = process.env.MVM_FIXTURE_PLACEMENT;',
+  'const pid = process.ppid;',
+  'const row = readFileSync("/proc/" + pid + "/cgroup", "utf8").split("\\n").find(line => line.startsWith("0::"));',
+  'const group = placement === "another-scope" ? "/other.service" : row.slice("0::".length);',
+  'const main = placement === "no-main-pid" ? 0 : placement === "another-listener" ? process.pid : pid;',
+  'console.log("ActiveState=active");',
+  'console.log("MainPID=" + main);',
+  'console.log("ControlGroup=" + group);',
+].join('\n',);
