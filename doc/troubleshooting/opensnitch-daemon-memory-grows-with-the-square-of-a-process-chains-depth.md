@@ -1,5 +1,9 @@
 # OpenSnitch 1.8.0 (master `a1353848`), eBPF process monitor: a deep parent-to-child process chain grows the daemon's memory with the square of the chain's depth, to 40 GiB, and freezes the desktop
 
+**Current status.**
+The [patched daemon](#local-package-installed-on-2026-12-20t191734-0500) runs on the workstation.
+The [public test][repro] reproduces the unpatched behavior on both affected revisions.
+
 ## Symptom
 
 On 2026-12-20 the desktop froze from about 16:31 to about 16:43 (offset -05:00).
@@ -107,9 +111,9 @@ so the rest of this section is about why OpenSnitch's daemon turns it into tens 
 
 Source:
 `evilsocket/opensnitch` at commit `a1353848ba1b660320e90cefea782c3fba272c00`,
-the head of `master` on 2026-12-20 and the commit the installed daemon was built from.
+the head of `master` on 2026-12-20 and the source of the incident package.
 With `ProcMonitorMethod` `ebpf`,
-every `execve` on the machine reaches `processExecEvent`.
+the daemon passes received exec events to `processExecEvent` when the worker queue has room.
 
 1.  The new process takes its parent's whole ancestor list and prepends itself
     ([`daemon/procmon/ebpf/events.go` lines 265 to 279](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/events.go#L265-L279)):
@@ -410,7 +414,7 @@ so it adds work of its own and makes drops likelier
 (this machine runs `LogLevel` 2,
 which prints no debug lines);
 and no depth beyond 2,000 was run,
-so the incident's tens of gigabytes stay an extrapolation.
+so these guest samples do not reach the resident memory measured during the incident.
 
 Never start a chain generator on this machine itself:
 the host's own daemon pays for it,
@@ -446,9 +450,82 @@ expected from the source for the second:
 
 ## Verified workarounds
 
-None is verified on this machine yet.
-Candidates,
-with what each gives up:
+### Local package installed on 2026-12-20T19:17:34-05:00
+
+The recorded choice was "Build now (Recommended)".
+Codex rebuilt the daemon in `opensnitch-git 1.8.0.r224.a1353848-1.1`
+with the `daemon/procmon/details.go` change from [the patch][daemon-patch].
+The [Git profile change][git-access] let Git read the saved revisions.
+The local AUR recipe was at `11785740`,
+the upstream source at `a1353848`.
+The build used Go 1.27.5,
+the saved Go protocol bindings and the original package for the non-daemon files.
+`makepkg` checked the input hashes and `go mod verify` passed.
+Extracting both packages and running `diff --recursive --brief` found differences in
+`.BUILDINFO`,
+`.MTREE`,
+`.PKGINFO` and `usr/bin/opensnitchd` only.
+The dependencies in `go version -m` matched.
+The new binary was built from a checksum-verified source archive and has no embedded Git revision.
+
+Codex ran the same `TestProcessTreeCopyGrowth` as in [the public reproduction][repro]
+on stock source and on the package build tree inside isolated containers.
+The direct test executable ran as PID 1,
+so the counts differ from a test started under the Go tool.
+At depths 100,
+200 and 400 the stock test failed with 5,050,
+20,100 and 80,200 distinct parent objects.
+The patched test passed with 100,
+200 and 400.
+The maximum displayed tree length was 32 entries **including the process itself**.
+Parent-path rules still walk the full cached chain.
+The test checked every parent ID and nonempty path in the chain.
+A cached chain can still reflect an old parent after reparenting.
+The incident workload was not repeated on the workstation.
+
+`sudo pacman --upgrade` installed the package.
+The [old daemon timed out during shutdown][stop].
+After the restart:
+
+- `sha256sum` of the running process's `/proc/<pid>/exe` matched both the unpacked binary and `/usr/bin/opensnitchd`.
+  `pacman --query --check --check opensnitch-git` reported `706 total files, 0 altered files`.
+  Its backup-file messages covered the two already customized JSON files.
+- SHA-256 matched before and after for the 215 sorted rule names and contents,
+  `default-config.json`,
+  `system-fw.json`,
+  the systemd override,
+  the three eBPF objects and `nft --stateless list table inet opensnitch`.
+  Inbound and forwarded packets still had default drop policies.
+  `bpftool --json perf list` showed 18 entries owned by the daemon in both samples.
+- The UI log reported a connection.
+  `curl` to the upstream GitHub page returned HTTP 200.
+  Queue zero's sequence advanced from 97 to 109 across that request with no drops.
+  Other programs could contribute to that count.
+  `ivpn status` showed `CONNECTED` before and after.
+  This does not verify continuous coverage during the restart or restoration of transient decisions.
+
+The build inputs,
+checksums and both packages are in `~/aur/opensnitch-git-process-cache-2026-12-20/`.
+An AUR update can replace the local patch.
+Compare the next source against the patch and rerun the regression test in a guest before carrying it forward.
+Rollback restores the old memory behavior and interrupts filtering during restart.
+These are the rollback commands,
+kept for recovery and not run.
+
+```sh
+# doc/troubleshooting/opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.md
+cd -- "$HOME/aur/opensnitch-git-process-cache-2026-12-20" &&
+  sha256sum --check SHA256SUMS &&
+  sudo pacman --upgrade opensnitch-git-1.8.0.r224.a1353848-1-x86_64.pkg.tar.zst &&
+  sudo systemctl restart opensnitchd.service
+```
+
+[git-access]: cachyos-apparmor-enforcement-workload-tuning.md#reading-the-opensnitch-aur-revisions-on-2026-12-20t191347-0500
+[stop]: opensnitch-daemon-stop-timeout-during-the-process-cache-upgrade.md
+[daemon-patch]: opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.patch
+[repro]: https://github.com/Aquaticat/opensnitch-process-chain-memory-reproduction
+
+### Other controls and their limits
 
 - **Keep chains from forming on this machine's agent work** (this repository's boundary):
   the guard round named in "How the chain arose" refuses an uncapped scope,
@@ -469,15 +546,6 @@ with what each gives up:
   which delays the verdict on every new connection of the machine while it is over.
   The cap's value has to come from a measurement of the daemon's normal peak,
   not yet taken.
-
-- **Run a daemon built with the prototype patch**:
-  this machine builds `opensnitch-git` from the AUR,
-  so the patch can go into that build.
-  Costs:
-  a locally patched root daemon to keep rebased until upstream takes a fix,
-  and the process tree in the user interface cut at 32 ancestors.
-  Not built or installed;
-  installing it is the owner's decision.
 
 ## What does not work
 
@@ -620,7 +688,7 @@ No other result names the daemon's memory against process depth.
     because pull request #1707 records four of those tests racing on unmodified `master`.
     What it gives up,
     from this session's reading:
-    the process tree sent to the user interface and written to logs loses ancestors past 32;
+    the tree sent to the interface and logs is capped at 32 entries including the process;
     `process.parent.path` rules keep the whole chain,
     since they walk `Parent`,
     and the test checks that chain;
