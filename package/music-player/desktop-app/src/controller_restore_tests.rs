@@ -64,18 +64,29 @@ const REST_PAUSE_MS: u64 = 3000;
 /// Bound on the saved track becoming ready while that pause runs.
 const READY_LIMIT_MS: u64 = 1500;
 
+/// Fill the folder that pauses the scan before it reaches the saved track.
+/// The walk needs distinct names only. Linking all of them to one file
+/// exceeded the Windows link limit before either restore test started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// mkdirSync(folder, { recursive: true });
+/// for (let n = 0; n < REST_FILES; n++)
+///   writeFileSync(join(folder, String(n).padStart(5, "0") + ".mp3"), "x");
+/// ```
+fn write_rest_tracks(folder: &Path) {
+    std::fs::create_dir_all(folder).expect("the rest fixture folder is created");
+    for number in 0..REST_FILES {
+        let path: PathBuf = folder.join(format!("{number:05}.mp3"));
+        std::fs::write(path, b"x").expect("the rest fixture file is written");
+    }
+}
+
 #[test]
 fn a_restore_loads_the_saved_track_before_the_rest_of_the_tree_is_walked() {
     crate::session::disposable_session_path();
     let root: PathBuf = test_root("early");
-    let rest_dir: PathBuf = root.join("A Rest");
-    std::fs::create_dir_all(&rest_dir).expect("the rest fixture folder is created");
-    let dummy: PathBuf = rest_dir.join("00000.mp3");
-    std::fs::write(&dummy, b"x").expect("the rest fixture file is written");
-    for number in 1..REST_FILES {
-        let path: PathBuf = rest_dir.join(format!("{number:05}.mp3"));
-        std::fs::hard_link(&dummy, &path).expect("the rest fixture hard link is created");
-    }
+    write_rest_tracks(&root.join("A Rest"));
     let page_dir: PathBuf = root.join("Z Album");
     std::fs::create_dir_all(&page_dir).expect("the saved track's folder is created");
     let saved_track: PathBuf = page_dir.join("track.flac");
@@ -368,14 +379,7 @@ fn a_restore_without_a_keystore_loads_the_saved_track_when_a_listed_folders_lock
         )
         .expect("the lock album track is copied");
     }
-    let rest_dir: PathBuf = root.join("B Rest");
-    std::fs::create_dir_all(&rest_dir).expect("the rest fixture folder is created");
-    let dummy: PathBuf = rest_dir.join("00000.mp3");
-    std::fs::write(&dummy, b"x").expect("the rest fixture file is written");
-    for number in 1..REST_FILES {
-        let path: PathBuf = rest_dir.join(format!("{number:05}.mp3"));
-        std::fs::hard_link(&dummy, &path).expect("the rest fixture hard link is created");
-    }
+    write_rest_tracks(&root.join("B Rest"));
     let page_dir: PathBuf = root.join("Z Album");
     std::fs::create_dir_all(&page_dir).expect("the saved track's folder is created");
     let saved_track: PathBuf = page_dir.join("track.flac");

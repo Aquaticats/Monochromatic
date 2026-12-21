@@ -17,6 +17,7 @@ import {
   StepExitError,
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
+import { checkDesktopNoticeCrates, } from './music-player-desktop-notice-crates.ts';
 import {
   boundsOf,
   podmanOrEnd,
@@ -173,47 +174,6 @@ export async function buildAlpineReleaseBinary(): Promise<void> {
 }
 
 /**
- Whether one line of the notices text starts with the crate name and a version digit, as `grep --extended-regexp
- "^CRATE [0-9]"` checks.
-
- @param text - Whole notices file text
-
- @param crate - Crate name to look for
-
- @returns True when a line begins with `crate` and a space followed by a digit
-
- @example
- ```ts
- const named = noticesNameCrate({ text: 'slint 1.18.1\n', crate: 'slint', },); // true
- ```
- */
-function noticesNameCrate(
-  {
-    text,
-    crate,
-  }: {
-    readonly text: string;
-    readonly crate: string;
-  },
-): boolean {
-  /**
-   The line prefix a crate entry has.
-   */
-  const prefix = `${crate} `;
-  for (const line of text.split('\n',)) {
-    if (!line.startsWith(prefix,))
-      continue;
-    /**
-     The character after the crate name and space.
-     */
-    const next = line[prefix.length] ?? '';
-    if (('0' <= next) && (next <= '9'))
-      return true;
-  }
-  return false;
-}
-
-/**
  Checks the release binary's version, embedded notices and named crates in the Alpine runtime image, the "Smoke test the
  binary in the runtime image (--version)" step.
 
@@ -329,20 +289,11 @@ export async function smokeTestAlpineRuntimeBinary(): Promise<void> {
     licensesPath,
     'utf8',
   );
-  for (const crate of [
-    'slint',
-    'symphonia',
-    'twox-hash',
-    'turso_core',
-    'cpal',
-    'alsa',
-  ]) {
-    if (!noticesNameCrate({
-      text: licenses,
-      crate,
-    },)) {
-      say(`::error::The license notices printed by --licenses do not name the crate ${crate}.`,);
-      throw new StepExitError(1,);
-    }
-  }
+  checkDesktopNoticeCrates({
+    text: licenses,
+    additionalCrates: [
+      'cpal',
+      'alsa',
+    ],
+  },);
 }

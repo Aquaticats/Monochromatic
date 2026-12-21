@@ -18,47 +18,7 @@ import {
   StepExitError,
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
-
-/**
- Whether one line of the notices text starts with the crate name and a version digit, as `grep --extended-regexp
- "^CRATE [0-9]"` checks.
-
- @param text - Whole notices file text
-
- @param crate - Crate name to look for
-
- @returns True when a line begins with `crate` and a space followed by a digit
-
- @example
- ```ts
- const named = noticesNameCrate({ text: 'slint 1.18.1\n', crate: 'slint', },); // true
- ```
- */
-function noticesNameCrate(
-  {
-    text,
-    crate,
-  }: {
-    readonly text: string;
-    readonly crate: string;
-  },
-): boolean {
-  /**
-   The line prefix a crate entry has.
-   */
-  const prefix = `${crate} `;
-  for (const line of text.split('\n',)) {
-    if (!line.startsWith(prefix,))
-      continue;
-    /**
-     The character after the crate name and space.
-     */
-    const next = line[prefix.length] ?? '';
-    if (('0' <= next) && (next <= '9'))
-      return true;
-  }
-  return false;
-}
+import { checkDesktopNoticeCrates, } from './music-player-desktop-notice-crates.ts';
 
 /**
  Runs the built desktop binary's version, notices and crate checks, the "Smoke test the binary (--version)" step.
@@ -159,27 +119,19 @@ export async function smokeTestDesktopBinary(): Promise<void> {
     throw new StepExitError(1,);
   }
   /**
-   The crate names the notices must mention, with `windows` added on Windows.
-   */
-  const crates = operatingSystem === 'windows'
-    ? 'slint symphonia twox-hash turso_core windows'
-    : 'slint symphonia twox-hash turso_core';
-  /**
    The notices text read for the crate checks.
    */
   const licenses = await readFile(
     licensesPath,
     'utf8',
   );
-  for (const crate of crates.split(' ',)) {
-    if (!noticesNameCrate({
-      text: licenses,
-      crate,
-    })) {
-      say(`::error::The license notices printed by --licenses do not name the crate ${crate}.`,);
-      throw new StepExitError(1,);
-    }
-  }
+  /**
+   The native Windows build also links the Windows API crate.
+   */
+  const crates = checkDesktopNoticeCrates({
+    text: licenses,
+    additionalCrates: operatingSystem === 'windows' ? ['windows',] : [],
+  },);
   /**
    The notices file's size in bytes, as `wc -c < FILE` prints it.
    */
