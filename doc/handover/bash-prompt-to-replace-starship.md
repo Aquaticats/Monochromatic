@@ -139,10 +139,11 @@ Step 2 of the build order is done.
 
 ## Worktrees the Git wrapper could not remove
 
-- `async-prompt-cli-the-package-and-its-version`:
-  its branch is merged;
-  system services' mount namespaces hold its clone mounted
-  (issue 7135).
+- `async-prompt-cli-the-package-and-its-version` and `async-prompt-cli-tool-versions-from-entries`:
+  their branches are merged;
+  system services' mount namespaces hold their clones mounted
+  (issue 7135;
+  `systemd-userdbd` held the second through 15 tries a minute apart on 2026-12-20).
 - `async-prompt-cli-layout`:
   the add failed twice because the clone's copied index could not be read (`TooLarge`,
   issue 7134),
