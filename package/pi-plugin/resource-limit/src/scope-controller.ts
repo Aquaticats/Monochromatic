@@ -372,7 +372,10 @@ export async function runInScope(invocation: Invocation,): Promise<Execution> {
    */
   const reply = createMonitorReply();
   try {
-    return await runController({ invocation, reply, },);
+    return await runController({
+      invocation,
+      reply,
+    },);
   } catch (error) {
     if (!reply.approved()) throw error;
     return {

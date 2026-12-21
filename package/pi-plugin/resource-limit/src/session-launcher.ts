@@ -38,6 +38,18 @@ import {
 const ENTERING = 'MONOCHROMATIC_PI_ENTERING_SESSION';
 
 /**
+ Narrow the loader's untyped namespace before calling Pi's initializer.
+
+ @param setup - module loaded beside the Pi peer
+
+ @returns whether the installed CLI exposes its setup function
+ */
+function isCliSetup(setup: unknown,): setup is { readonly setupCli: () => void; } {
+  return ((typeof setup) === 'object') && (setup !== null) && ('setupCli' in setup)
+    && ((typeof setup.setupCli) === 'function');
+}
+
+/**
  Load the CLI setup next to the peer's public main. Pi 1.10.0's dist/cli.js
  initializes its HTTP dispatcher and process identity in this order.
 
@@ -51,16 +63,19 @@ async function invokePi(): Promise<void> {
   /**
    The CLI does this before parsing any argument, including --version.
    */
-  const setup: unknown = await import(new URL('./cli/setup.js', host,).href);
-  if (((typeof setup) !== 'object') || (setup === null) || !('setupCli' in setup)
-    || ((typeof setup.setupCli) !== 'function'))
+  const setup: unknown = await import(new URL(
+    'cli/setup.js',
+    host,
+  ).href);
+  if (!isCliSetup(setup,))
     throw new ResourceSetupError('The installed Pi does not provide its CLI setup. Rebuild the resource package with the same Pi release.',);
   /**
    Avoid loading a second copy of Pi in a supervising process.
    */
   const { main, } = await import('@earendil-works/pi-coding-agent');
   setup.setupCli();
-  await main(process.argv.slice(FIRST_ARGUMENT,),);
+  await main(process.argv
+    .slice(FIRST_ARGUMENT,),);
 }
 
 /**
@@ -74,15 +89,19 @@ async function alreadyInside(): Promise<boolean> {
    This marker exists only across the outer to inner transition.
    */
   const entering = process.env[ENTERING];
-  delete process.env[ENTERING];
+  Reflect.deleteProperty(process.env, ENTERING,);
   if ((entering === undefined) && (process.env[SESSION_VARIABLE] === undefined)) return false;
   try {
     await inheritedSession();
     return true;
   } catch (error) {
-    terminalWarning(fallbackNotice({ surface: 'session', parent: false, error, },),);
-    delete process.env[SESSION_VARIABLE];
-    delete process.env[NONCE_VARIABLE];
+    terminalWarning(fallbackNotice({
+      surface: 'session',
+      parent: false,
+      error,
+    },),);
+    Reflect.deleteProperty(process.env, SESSION_VARIABLE,);
+    Reflect.deleteProperty(process.env, NONCE_VARIABLE,);
     return entering !== undefined;
   }
 }
@@ -125,9 +144,16 @@ async function supervised(session: Session,): Promise<Execution> {
     profile: 'session',
     monitor: MONITOR,
     executable: process.execPath,
-    args: [LAUNCHER, ...process.argv.slice(FIRST_ARGUMENT,),],
+    args: [
+      LAUNCHER,
+      ...process.argv
+        .slice(FIRST_ARGUMENT,),
+    ],
     cwd: process.cwd(),
-    env: { ...process.env, [ENTERING]: session.nonce, },
+    env: {
+      ...process.env,
+      [ENTERING]: session.nonce,
+    },
   },);
 }
 
@@ -135,16 +161,25 @@ async function supervised(session: Session,): Promise<Execution> {
  Fall back to plain Pi only before the command has been allowed to start.
  */
 async function runLauncher(): Promise<void> {
-  if (await alreadyInside()) return await invokePi();
+  if (await alreadyInside()) {
+    await invokePi();
+    return;
+  }
   try {
     /**
      This launcher owns the live session until its direct child finishes.
      */
     const result = await supervised(await beginSession(terminalWarning,),);
-    if (result.diagnostic.length > 0) terminalWarning(result.diagnostic,);
+    if (result.diagnostic
+      .length
+      > 0) terminalWarning(result.diagnostic,);
     if (result.exitCode !== 0) process.exitCode = result.exitCode;
   } catch (error) {
-    terminalWarning(fallbackNotice({ surface: 'session', parent: false, error, },),);
+    terminalWarning(fallbackNotice({
+      surface: 'session',
+      parent: false,
+      error,
+    },),);
     await invokePi();
   }
 }

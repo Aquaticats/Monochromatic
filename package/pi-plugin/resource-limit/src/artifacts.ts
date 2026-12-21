@@ -9,32 +9,54 @@ import { fileURLToPath, } from 'node:url';
 /**
  Location of the built package, shared by the extension and both launchers.
  */
-export const PACKAGE_DIRECTORY = fileURLToPath(new URL('../../../', import.meta.url,),);
+export const PACKAGE_DIRECTORY: string = fileURLToPath(new URL(
+  '../../../',
+  import.meta.url,
+),);
 
 /**
  Directories containing the Rolldown entry points and their shared code.
  */
-const BUILT_DIRECTORY = join(PACKAGE_DIRECTORY, 'dist', 'final', 'node',);
+const BUILT_DIRECTORY = join(
+  PACKAGE_DIRECTORY,
+  'dist',
+  'final',
+  'node',
+);
 
 /**
  Monitor built by the package's monitor.build target.
  */
-export const MONITOR = join(PACKAGE_DIRECTORY, 'target', 'release', 'pi-resource-monitor',);
+export const MONITOR: string = join(
+  PACKAGE_DIRECTORY,
+  'target',
+  'release',
+  'pi-resource-monitor',
+);
 
 /**
  Same launcher is entered again inside the validated session group.
  */
-export const LAUNCHER = join(BUILT_DIRECTORY, 'session-launcher.mjs',);
+export const LAUNCHER: string = join(
+  BUILT_DIRECTORY,
+  'session-launcher.mjs',
+);
 
 /**
  Shell interface used by the installed process manager.
  */
-export const PROCESS_SHELL = join(BUILT_DIRECTORY, 'process-shell.mjs',);
+export const PROCESS_SHELL: string = join(
+  BUILT_DIRECTORY,
+  'process-shell.mjs',
+);
 
 /**
  File that must own the actual Bash tool for the command budget to apply.
  */
-export const EXTENSION = join(BUILT_DIRECTORY, 'index.mjs',);
+export const EXTENSION: string = join(
+  BUILT_DIRECTORY,
+  'index.mjs',
+);
 
 /**
  Node passes the runtime and script path before user-supplied arguments.

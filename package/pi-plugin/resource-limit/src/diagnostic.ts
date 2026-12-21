@@ -60,5 +60,6 @@ export function fallbackNotice({
  ```
  */
 export function terminalWarning(message: string,): void {
-  tagged({ tag: terminalWarning.name, },).warn(message,);
+  tagged({ tag: terminalWarning.name, },)
+    .warn(message,);
 }

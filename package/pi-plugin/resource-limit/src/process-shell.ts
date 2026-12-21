@@ -44,8 +44,18 @@ async function direct(command: string,): Promise<number> {
   /**
    No intermediate command-string parser or pipe.
    */
-  const child = spawn(LOGIN_SHELL, [LOGIN_COMMAND, command,], { stdio: 'inherit', },);
-  await once(child, 'close',);
+  const child = spawn(
+    LOGIN_SHELL,
+    [
+      LOGIN_COMMAND,
+      command,
+    ],
+    { stdio: 'inherit', },
+  );
+  await once(
+    child,
+    'close',
+  );
   /**
    Bash returns the signal number added to this offset.
    */
@@ -79,14 +89,23 @@ async function runLimited({
       profile: 'process',
       monitor: MONITOR,
       executable: LOGIN_SHELL,
-      args: [LOGIN_COMMAND, command,],
+      args: [
+        LOGIN_COMMAND,
+        command,
+      ],
       cwd: process.cwd(),
       env: process.env,
     },);
-    if (result.diagnostic.length > 0) terminalWarning(result.diagnostic,);
+    if (result.diagnostic
+      .length
+      > 0) terminalWarning(result.diagnostic,);
     return result.exitCode;
   } catch (error) {
-    terminalWarning(fallbackNotice({ surface: 'managed process', error, parent: true, },),);
+    terminalWarning(fallbackNotice({
+      surface: 'managed process',
+      error,
+      parent: true,
+    },),);
     return await direct(command,);
   }
 }
@@ -102,8 +121,10 @@ async function runProcessShell(): Promise<number> {
   /**
    Preserve the shell option and the unsplit command.
    */
-  const [option, command, extra,] = process.argv.slice(FIRST_ARGUMENT,);
-  if ((option !== LOGIN_COMMAND) || (command === undefined) || (extra !== undefined))
+  const [option, command, extra,] = process.argv
+    .slice(FIRST_ARGUMENT,);
+  if ((option !== LOGIN_COMMAND) || (command === undefined)
+    || (extra !== undefined))
     throw new ResourceSetupError('Pi process shell expects exactly -lc and a single command argument. Check the pi-processes execution.shellPath setting.',);
   /**
    After resolving this one parent, never retry after actual execution.
@@ -112,10 +133,17 @@ async function runProcessShell(): Promise<number> {
   try {
     parent.session = await inheritedSession();
   } catch (error) {
-    terminalWarning(fallbackNotice({ surface: 'managed process', error, parent: false, },),);
+    terminalWarning(fallbackNotice({
+      surface: 'managed process',
+      error,
+      parent: false,
+    },),);
     return await direct(command,);
   }
-  return await runLimited({ session: parent.session, command, },);
+  return await runLimited({
+    session: parent.session,
+    command,
+  },);
 }
 
 /**
