@@ -522,8 +522,8 @@ impl WindowsWorkerScratch {
             // `.remove(&key)` drops that inherited variable.
             environment.remove(&key);
         }
-        // `for name in [...]` removes the XDG and session-bus variables so the fixture's Windows folders decide.
-        for name in [
+        // `for removed_variable in [...]` removes the XDG and session-bus variables so the fixture's Windows folders decide.
+        for removed_variable in [
             "DBUS_SESSION_BUS_ADDRESS",
             "XDG_RUNTIME_DIR",
             "XDG_CONFIG_HOME",
@@ -533,7 +533,7 @@ impl WindowsWorkerScratch {
             "TMP",
         ] {
             // `.remove` drops that inherited variable when present.
-            environment.remove(&OsString::from(name));
+            environment.remove(&OsString::from(removed_variable));
         }
         // What:
         // `.insert(OsString::from(...), path.into_os_string())` stores each fixture folder variable.
