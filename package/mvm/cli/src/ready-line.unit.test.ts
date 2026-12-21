@@ -65,6 +65,11 @@ const READY_LINE_CASES: readonly ReadyLineCase[] = [
     label: 'a Linux libvirt create names the libvirt shell',
   },
   {
+    expected: 'VM win-01 is ready. Run a command with: mvm --backend libvirt exec win-01 -- Get-Date',
+    input: { backend: 'libvirt', name: 'win-01', osFamily: 'windows', },
+    label: 'a Windows guest accepts PowerShell commands through its agent without a serial login',
+  },
+  {
     expected: 'VM ros-01 is ready. Run a command with: mvm --backend libvirt exec ros-01 -- ver',
     input: { backend: 'libvirt', name: 'ros-01', osFamily: 'reactos', },
     label: 'a ReactOS libvirt create keeps its working exec hint',
