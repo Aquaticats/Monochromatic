@@ -1,6 +1,10 @@
 # pi-plugin-cost-dismissal
 
-Shadow-records cost dismissals found in pi sessions.
+**Recording is off.**
+The default Pi extension registers no handlers.
+The [owner decision](../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#the-cost-dismissal-hook-and-the-pi-extension-stay-off)
+keeps the Pi and Claude Code writers disabled.
+The writer is checked in disposable fixtures.
 
 ## Pi dependency trust
 
@@ -9,7 +13,7 @@ Minimize Pi dependencies,
 including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
-## What it does
+## What the detector checks
 
 Folds every finished assistant message
 (thinking and visible text alike,
@@ -137,17 +141,10 @@ The trim is what puts a record past the window in the first place:
 it drops everything older than 14 to 15 days of hits,
 so an old transcript scanned again records its hits again.
 
-## Installation
+## Loading the package
 
-Add this package to global pi settings at `~/.pi/agent/settings.json`:
-
-```json
-{
-  "packages": [
-    "~/Monochromatic/package/pi-plugin/cost-dismissal"
-  ]
-}
-```
+Adding the package to Pi settings alone leaves recording off.
+The validation target checks the inactive factory separately from the detector.
 
 ## Validation
 
@@ -160,7 +157,7 @@ pants --no-pantsd export-codegen //package/pi-plugin/cost-dismissal:test.unit
 pants --no-pantsd export-codegen //package/pi-plugin/cost-dismissal:verify.extension
 ```
 
-`verify:extension` loads the built file through `@monochromatic-dev/pi-shared-extension-verification`,
+`verify.extension` loads the built file through `@monochromatic-dev/pi-shared-extension-verification`,
 which states the registrations the built factory makes:
 none while the extension is off,
 and the four events its `recordCostDismissals` export registers when the extension is on
