@@ -120,11 +120,16 @@ Each Pi unit has its run folder under `~/temp/agent/pi-runs/`.
   `winbelt-core` and `win-custody`.
   When it ends,
   put its ranking to the owner.
-- `pi-score-the-screen-reading-finalists-1` scores `vt100`,
-  `alacritty_terminal` and `wezterm-term` in
-  `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md`.
-  When it ends,
-  put its ranking to the owner.
+- The screen-reading scoring went back once.
+  Its first pass recommended `vt100` after rejecting `alacritty_terminal` for resize differences
+  that it forgave in `vt100` as a scored limit,
+  and rejecting `wezterm-term` only because its Windows part never ran,
+  which was a failure of this machine's guests.
+  `pi-score-the-screen-reading-finalists-2` diagnoses both resize cases to one depth and applies one rule;
+  `pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-3` runs the Windows part on a private libvirt daemon.
+  When both end,
+  resume the scoring session to score `wezterm-term` and finish the ranking,
+  then put it to the owner.
 - The `file-enforcer` fix is merged:
   a no-op write answers from cached snapshots instead of scanning the repository again
   (`package/file-enforcer/core-rust/README.md`).
