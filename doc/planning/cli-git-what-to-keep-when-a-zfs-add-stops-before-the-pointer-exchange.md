@@ -165,3 +165,33 @@ The pool and guest were destroyed and the guest disk was gone.
 This establishes a smaller descriptor requirement for wide folders.
 It gives no wall-time comparison and does not replace the search for a cheaper proof.
 No owner acceptance of a replacement is recorded.
+
+## Published directory handling at 2026-12-21T00:46:57-05:00
+
+Codex checked the [Git alpha.125 release][build125] and the [published archives][publish125].
+The GNU x86-64 checksum,
+asset digest and workflow attestation matched the release from `69f0f3a63bd`.
+The `native.install` task moved the checkout lock at `88915cf63b0` and the global lock.
+The installed executable matched the archive contents.
+Codex updated the root handler under the [standing authorization][handler125],
+compared the file before and after the rename and made no manual backup.
+The root handler and account executable were byte-identical.
+The doctor reported `zfs: handler-installation: pass`.
+
+Codex applied `prlimit --nofile=1024:1024` to one detached worktree add.
+The limit matches the service limit used as a reference by the directory-chain tests.
+The running process's `/proc` limits confirmed both values.
+The ZFS add completed in 77.124 seconds,
+exchanged the copied administration for a pointer and returned the requested revision.
+The link repair completed and the worktree launcher ran Node.
+Normal removal cleared the registration,
+binding,
+dataset and origin snapshot.
+The layout slot in issue 7134 stayed in place.
+
+This single run checks the file limit.
+It has no interleaved timing control and cannot establish a speed improvement.
+
+[build125]: https://github.com/Aquaticats/Monochromatic/actions/runs/50736050251
+[publish125]: https://github.com/Aquaticats/Monochromatic/actions/runs/50736263963
+[handler125]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
