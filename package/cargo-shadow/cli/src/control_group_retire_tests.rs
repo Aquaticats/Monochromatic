@@ -10,7 +10,8 @@
 //! they plant the state it leaves,
 //! deterministically,
 //! by adopting a zombie process into a scope of their own,
-//! which the user manager accepts as attached without moving it.
+//! on managers that accept it as attached without moving it.
+//! Managers that reject the empty scope cannot supply this fixture.
 //! An ordinary run asks the manager nothing,
 //! and the control that says so is a scope whose program really ran:
 //! the manager ends that unit on the empty change the kernel sent it.
@@ -271,7 +272,7 @@ fn not_run(reason: &str) -> ! {
             return "<a test the runner did not name>".to_string();
         });
     panic!(
-        "{NOT_RUN_PREFIX}{test}]: this host cannot adopt a zombie into a scope ({reason}); it runs where a user manager answers on a cgroup v2 mount"
+        "{NOT_RUN_PREFIX}{test}]: this host cannot adopt a zombie into a scope ({reason}). This control needs a manager that leaves an empty scope active after adoption."
     );
 }
 
@@ -526,20 +527,43 @@ pub(crate) fn plant_loaded_empty_scope(route: &Route) -> PlantedScope {
         ));
     }
     let path: PathBuf = route.slice_dir.join(&unit);
-    assert!(
-        wait_up_to(PLANT_BOUND, &|| {
-            return show_property(&unit, "ActiveState") == "active"
-                && populated(&path) == "populated 0";
-        }),
-        "the planted unit did not become an active empty scope ({}; {})",
-        show_property(&unit, "ActiveState"),
-        populated(&path)
-    );
-    return PlantedScope {
+    // Keep the guard alive even when the manager cannot supply the test state.
+    let planted = PlantedScope {
         unit,
         path,
         zombie,
     };
+    if wait_up_to(PLANT_BOUND, &|| {
+        return show_property(&planted.unit, "ActiveState") == "active"
+            && populated(&planted.path) == "populated 0";
+    }) {
+        return planted;
+    }
+    // What:
+    // systemd can accept the D-Bus request and refuse the start job later.
+    // Why:
+    // In systemd 262.3 scope_enter_running checks for an empty group after
+    // attachment. Only a collected unit with its group gone and its zombie
+    // still present proves that this test never reached the retirement code.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (collected && !groupExists && stillZombie) unavailable();
+    // else fail();
+    // ```
+    let active = show_property(&planted.unit, "ActiveState");
+    let loaded = show_property(&planted.unit, "LoadState");
+    if active == "inactive"
+        && loaded == "not-found"
+        && matches!(planted.path.try_exists(), Ok(false))
+        && state_of() == 'Z'
+    {
+        not_run("the manager collected the empty scope while the zombie was still present");
+    }
+    panic!(
+        "the planted unit did not become an active empty scope (state {active}, load {loaded}, {})",
+        populated(&planted.path)
+    );
 }
 
 /// The issue's first control:
