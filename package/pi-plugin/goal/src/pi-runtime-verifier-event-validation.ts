@@ -87,12 +87,20 @@ function createSessionFixture(
  ```
  */
 function orderedKindsEqual(
-  actual: readonly string[],
-  expected: readonly string[],
+  {
+    actual,
+    expected,
+  }: {
+    readonly actual: readonly string[];
+    readonly expected: readonly string[];
+  },
 ): boolean {
   return (actual.length === expected.length)
-    && actual.every(function kindMatchesAt(index,) {
-      return actual[index] === expected[index];
+    && actual.every(function kindMatchesAt(
+      kind,
+      index,
+    ) {
+      return kind === expected[index];
     },);
 }
 
@@ -173,12 +181,30 @@ function verifyGoalEventValidation(): string {
    Mixed branch holding valid, malformed, and unrelated entries in known order.
    */
   const mixedSession = createSessionFixture([
-    { customType: GOAL_STATE_ENTRY_TYPE, data: validRunStarted, },
-    { customType: GOAL_STATE_ENTRY_TYPE, data: malformedRunStarted, },
-    { customType: OTHER_CUSTOM_TYPE, data: validRunStarted, },
-    { customType: GOAL_STATE_ENTRY_TYPE, data: validContinuation, },
-    { customType: GOAL_STATE_ENTRY_TYPE, data: malformedRunCleared, },
-    { customType: GOAL_STATE_ENTRY_TYPE, data: validRunCleared, },
+    {
+      customType: GOAL_STATE_ENTRY_TYPE,
+      data: validRunStarted,
+    },
+    {
+      customType: GOAL_STATE_ENTRY_TYPE,
+      data: malformedRunStarted,
+    },
+    {
+      customType: OTHER_CUSTOM_TYPE,
+      data: validRunStarted,
+    },
+    {
+      customType: GOAL_STATE_ENTRY_TYPE,
+      data: validContinuation,
+    },
+    {
+      customType: GOAL_STATE_ENTRY_TYPE,
+      data: malformedRunCleared,
+    },
+    {
+      customType: GOAL_STATE_ENTRY_TYPE,
+      data: validRunCleared,
+    },
   ],);
   /**
    Canonical run-start count after ignoring malformed same-kind payload.
@@ -207,7 +233,10 @@ function verifyGoalEventValidation(): string {
    */
   const branchKinds = goalEventKinds(mixedSession.getBranch(),);
   requireCondition({
-    condition: orderedKindsEqual(branchKinds, EXPECTED_ORDERED_KINDS,),
+    condition: orderedKindsEqual({
+      actual: branchKinds,
+      expected: EXPECTED_ORDERED_KINDS,
+    },),
     message: `branch goal event kinds differed: ${branchKinds.join(', ')}`,
   },);
   /**
@@ -215,7 +244,10 @@ function verifyGoalEventValidation(): string {
    */
   const allKinds = goalEventKinds(mixedSession.getEntries(),);
   requireCondition({
-    condition: orderedKindsEqual(allKinds, EXPECTED_ORDERED_KINDS,),
+    condition: orderedKindsEqual({
+      actual: allKinds,
+      expected: EXPECTED_ORDERED_KINDS,
+    },),
     message: `all-session goal event kinds differed: ${allKinds.join(', ')}`,
   },);
 
@@ -223,7 +255,10 @@ function verifyGoalEventValidation(): string {
    Selected branch whose latest valid event records reviewer exhaustion.
    */
   const validLatestSession = createSessionFixture([
-    { customType: GOAL_STATE_ENTRY_TYPE, data: validReviewUnavailable, },
+    {
+      customType: GOAL_STATE_ENTRY_TYPE,
+      data: validReviewUnavailable,
+    },
   ],);
   requireCondition({
     condition: latestGoalStateEventIsReviewUnavailable(validLatestSession
@@ -234,8 +269,14 @@ function verifyGoalEventValidation(): string {
    Branch retaining stale valid success before malformed latest goal-state entry.
    */
   const staleThenMalformedSession = createSessionFixture([
-    { customType: GOAL_STATE_ENTRY_TYPE, data: validReviewUnavailable, },
-    { customType: GOAL_STATE_ENTRY_TYPE, data: malformedReviewUnavailable, },
+    {
+      customType: GOAL_STATE_ENTRY_TYPE,
+      data: validReviewUnavailable,
+    },
+    {
+      customType: GOAL_STATE_ENTRY_TYPE,
+      data: malformedReviewUnavailable,
+    },
   ],);
   requireCondition({
     condition: !latestGoalStateEventIsReviewUnavailable(staleThenMalformedSession
@@ -246,8 +287,14 @@ function verifyGoalEventValidation(): string {
    Branch whose valid latest exhaustion follows an earlier malformed entry.
    */
   const malformedThenValidSession = createSessionFixture([
-    { customType: GOAL_STATE_ENTRY_TYPE, data: malformedReviewUnavailable, },
-    { customType: GOAL_STATE_ENTRY_TYPE, data: validReviewUnavailable, },
+    {
+      customType: GOAL_STATE_ENTRY_TYPE,
+      data: malformedReviewUnavailable,
+    },
+    {
+      customType: GOAL_STATE_ENTRY_TYPE,
+      data: validReviewUnavailable,
+    },
   ],);
   requireCondition({
     condition: latestGoalStateEventIsReviewUnavailable(malformedThenValidSession
@@ -258,8 +305,14 @@ function verifyGoalEventValidation(): string {
    Branch whose valid review-unavailable is followed by a later valid clear.
    */
   const staleThenClearedSession = createSessionFixture([
-    { customType: GOAL_STATE_ENTRY_TYPE, data: validReviewUnavailable, },
-    { customType: GOAL_STATE_ENTRY_TYPE, data: validRunCleared, },
+    {
+      customType: GOAL_STATE_ENTRY_TYPE,
+      data: validReviewUnavailable,
+    },
+    {
+      customType: GOAL_STATE_ENTRY_TYPE,
+      data: validRunCleared,
+    },
   ],);
   requireCondition({
     condition: !latestGoalStateEventIsReviewUnavailable(staleThenClearedSession
