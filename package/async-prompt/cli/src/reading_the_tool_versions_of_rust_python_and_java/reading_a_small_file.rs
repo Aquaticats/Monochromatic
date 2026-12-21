@@ -40,6 +40,7 @@ use std::fs::{
 /// import { constants } from 'node:fs';
 /// // O_NONBLOCK is available as constants.O_NONBLOCK.
 /// ```
+#[cfg(unix)]
 use std::os::unix::fs::OpenOptionsExt;
 
 /// Import the read trait.
@@ -77,6 +78,7 @@ use std::path::Path;
 /// ```ts
 /// // constants.O_NONBLOCK
 /// ```
+#[cfg(unix)]
 use rustix::fs::OFlags;
 
 /// The largest file Starship's `read_file` reads.
@@ -113,9 +115,20 @@ pub(crate) fn read_small_file(path: &Path) -> Option<String> {
     // const options = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
     // ```
     let mut options: OpenOptions = OpenOptions::new();
-    options
-        .read(true)
-        .custom_flags(OFlags::NONBLOCK.bits() as i32);
+    options.read(true);
+    // What:
+    // On Unix `.custom_flags(OFlags::NONBLOCK.bits() as i32)` adds `O_NONBLOCK` to the open;
+    // Windows opens the file without that Unix flag.
+    // Why:
+    // A named pipe at the path would otherwise wait for a writer on Unix,
+    // while Windows has no `O_NONBLOCK` flag on its open options.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.platform !== 'win32') options.flags |= constants.O_NONBLOCK;
+    // ```
+    #[cfg(unix)]
+    options.custom_flags(OFlags::NONBLOCK.bits() as i32);
     // What:
     // `.open(path)` returns the opened file or an error; `.ok()?` answers `None` on failure.
     // Why:

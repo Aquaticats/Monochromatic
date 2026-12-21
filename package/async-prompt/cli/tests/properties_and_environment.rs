@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Checks property resolution:
 //! the account and region environment variables before the files,

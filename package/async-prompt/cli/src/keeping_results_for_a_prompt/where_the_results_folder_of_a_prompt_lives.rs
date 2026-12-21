@@ -91,6 +91,7 @@ use std::io::ErrorKind;
 /// ```ts
 /// // Built in: mkdirSync(path, { mode: 0o700 }) asks for the mode while creating.
 /// ```
+#[cfg(unix)]
 use std::os::unix::fs::DirBuilderExt;
 
 /// Import the way to state a folder's permission bits.
@@ -106,6 +107,7 @@ use std::os::unix::fs::DirBuilderExt;
 /// ```ts
 /// // Built in: chmodSync(path, 0o700) sets the mode after creating.
 /// ```
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 
 /// Import the path that is only lent.
@@ -230,6 +232,79 @@ const NEXT_FOLDER_NUMBER_STEP: u64 = 1;
 /// let nextFolderNumber = FIRST_FOLDER_NUMBER;
 /// ```
 static NEXT_FOLDER_NUMBER: AtomicU64 = AtomicU64::new(FIRST_FOLDER_NUMBER);
+
+/// What:
+/// Creates one folder with the owner-only mode on Unix and a plain folder on Windows.
+/// Why:
+/// Unix needs `0700` from the first instant, while Windows has access lists instead of mode bits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function createPrivateFolder(path: string, mode: number): void
+/// ```
+#[cfg(unix)]
+fn create_private_folder(
+    path: &Path,
+    mode: u32,
+) -> Result<(), std::io::Error> {
+    // `mode(mode)` asks the operating system to create the folder with these permission bits.
+    return fs::DirBuilder::new().mode(mode).create(path);
+}
+
+/// What:
+/// Creates one folder on a system without Unix permission bits.
+/// Why:
+/// The folder is still made for the worker; Windows access lists belong to a later piece.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function createPrivateFolder(path: string, mode: number): void { mkdirSync(path, { recursive: false }); }
+/// ```
+#[cfg(not(unix))]
+fn create_private_folder(
+    path: &Path,
+    _mode: u32,
+) -> Result<(), std::io::Error> {
+    // `DirBuilder::new().create(path)` makes just this one folder.
+    return fs::DirBuilder::new().create(path);
+}
+
+/// What:
+/// Sets one folder's permission bits on Unix and does nothing on Windows.
+/// Why:
+/// `0700` must be exact despite a restrictive umask on Unix,
+/// while Windows has no Unix mode bits to set.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setPrivatePermissions(path: string, mode: number): void { if (process.platform !== 'win32') chmodSync(path, mode); }
+/// ```
+#[cfg(unix)]
+fn set_private_permissions(
+    path: &Path,
+    mode: u32,
+) -> Result<(), std::io::Error> {
+    // `Permissions::from_mode(mode)` builds the exact permission bits to apply.
+    return fs::set_permissions(path, fs::Permissions::from_mode(mode));
+}
+
+/// What:
+/// Leaves a Windows folder's permissions unchanged.
+/// Why:
+/// The Windows open already succeeded, and access lists are not Unix permission bits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setPrivatePermissions(path: string, mode: number): void {}
+/// ```
+#[cfg(not(unix))]
+fn set_private_permissions(
+    _path: &Path,
+    _mode: u32,
+) -> Result<(), std::io::Error> {
+    // `Ok(())` reports success without changing any access list.
+    return Ok(());
+}
 
 /// What:
 /// Builds the runtime folder path from the one environment value it rests on.
@@ -443,9 +518,8 @@ pub fn create_results_folder_in(runtime_directory: &Path) -> Result<PathBuf, Str
         // ```ts
         // mkdirSync(path, { mode: 0o700 });
         // ```
-        let created: Result<(), std::io::Error> = fs::DirBuilder::new()
-            .mode(OWNER_ONLY_FOLDER_MODE)
-            .create(&path);
+        let created: Result<(), std::io::Error> =
+            create_private_folder(&path, OWNER_ONLY_FOLDER_MODE);
         // `match created` handles the success and each kind of failure.
         match created {
             Ok(()) => {
@@ -460,10 +534,7 @@ pub fn create_results_folder_in(runtime_directory: &Path) -> Result<PathBuf, Str
                 // ```ts
                 // chmodSync(path, 0o700);
                 // ```
-                if let Err(error) = fs::set_permissions(
-                    &path,
-                    fs::Permissions::from_mode(OWNER_ONLY_FOLDER_MODE),
-                ) {
+                if let Err(error) = set_private_permissions(&path, OWNER_ONLY_FOLDER_MODE) {
                     // What:
                     // `fs::remove_dir(&path)` removes the empty folder just made.
                     // The `let _ =` discards a cleanup failure because the permission error is the one to report.

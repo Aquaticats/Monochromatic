@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Checks the worker's painting of a prompt's reserved rows for bash and PowerShell on Linux:
 //! a late result paints the reserved row and restores the cursor,

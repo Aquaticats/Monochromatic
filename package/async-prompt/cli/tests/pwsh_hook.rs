@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Checks the PowerShell on Linux hook `async-prompt init pwsh` prints in a real
 //! interactive `pwsh` on a pseudo-terminal:

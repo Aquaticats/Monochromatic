@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Checks the zsh hook `async-prompt init zsh` prints in a real interactive zsh on a pseudo-terminal:
 //! each prompt starts and ends its own worker, a command, an empty Enter and Ctrl+C end it,

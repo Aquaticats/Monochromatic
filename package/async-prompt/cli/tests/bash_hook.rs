@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Checks the bash hook `async-prompt init bash` prints in a real interactive bash on a pseudo-terminal:
 //! each prompt starts and ends its own worker, a command, an empty Enter, Ctrl+C and a

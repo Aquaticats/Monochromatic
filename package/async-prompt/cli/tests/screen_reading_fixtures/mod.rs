@@ -486,8 +486,8 @@ const WAITING_COMMAND: &str = include_str!("command_that_waits_for_release.sh");
 static NEXT_FOLDER_NUMBER: AtomicU64 = AtomicU64::new(0);
 
 /// What:
-/// `ShellOnScreen` names the shell the screen tests run: bash and PowerShell now,
-/// with zsh and fish added later.
+/// `ShellOnScreen` names the shell the screen tests run: bash, fish and PowerShell now,
+/// with zsh added later.
 /// `enum` is a closed set of values (siblings: a string name, which accepts any word,
 /// or a trait object, which accepts any shell implementation).
 /// Why:
@@ -495,12 +495,14 @@ static NEXT_FOLDER_NUMBER: AtomicU64 = AtomicU64::new(0);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ShellOnScreen = 'bash' | 'pwsh';
+/// type ShellOnScreen = 'bash' | 'fish' | 'pwsh';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ShellOnScreen {
     /// The bash shell.
     Bash,
+    /// The fish shell.
+    Fish,
     /// PowerShell on Linux.
     Pwsh,
 }
@@ -520,6 +522,7 @@ impl ShellOnScreen {
         // `match` maps the enum variant to its fixed command-line word.
         return match self {
             ShellOnScreen::Bash => "bash",
+            ShellOnScreen::Fish => "fish",
             ShellOnScreen::Pwsh => "pwsh",
         };
     }
@@ -538,6 +541,7 @@ impl ShellOnScreen {
         // `match` picks the file extension each shell's dot-source accepts.
         return match self {
             ShellOnScreen::Bash => "bash",
+            ShellOnScreen::Fish => "fish",
             ShellOnScreen::Pwsh => "ps1",
         };
     }
@@ -558,6 +562,7 @@ impl ShellOnScreen {
         // `match` picks the program for each shell variant.
         return match self {
             ShellOnScreen::Bash => PathBuf::from("bash"),
+            ShellOnScreen::Fish => PathBuf::from("fish"),
             ShellOnScreen::Pwsh => find_pwsh(),
         };
     }
@@ -578,6 +583,7 @@ impl ShellOnScreen {
         // `match` picks the startup arguments for each shell variant.
         return match self {
             ShellOnScreen::Bash => &["--norc", "--noprofile", "-i"],
+            ShellOnScreen::Fish => &["--interactive"],
             ShellOnScreen::Pwsh => &["-NoLogo"],
         };
     }
@@ -600,6 +606,8 @@ impl ShellOnScreen {
         return match self {
             // Bash sources a file with `.` and receives the quoted path as one word.
             ShellOnScreen::Bash => format!(". {}", quote_path(hook_file)),
+            // Fish sources a file with `source` and receives the quoted path as one word.
+            ShellOnScreen::Fish => format!("source {}", quote_path(hook_file)),
             // PowerShell sources a file with `.` and doubles any single quote in the path.
             ShellOnScreen::Pwsh => format!(". {}", quote_pwsh_path(hook_file)),
         };
@@ -806,6 +814,16 @@ impl ScreenReadingScratch {
         // The runtime folder is private like `$XDG_RUNTIME_DIR`.
         fs::set_permissions(&runtime, fs::Permissions::from_mode(PRIVATE_FOLDER_MODE))
             .expect("keep fixture runtime folder private");
+        // The fixture fish config gives fish the plain initial prompt and no greeting or autosuggestions.
+        let fish_config_folder: PathBuf = config_home.join("fish");
+        fs::create_dir_all(&fish_config_folder).expect("make screen reading fish config folder");
+        fs::write(
+            fish_config_folder.join("config.fish"),
+            format!(
+                "set -g fish_greeting ''\nset -g fish_autosuggestion_enabled 0\nset -g fish_history ''\nfunction fish_prompt\n    printf '{INITIAL_PROMPT}'\nend\n"
+            ),
+        )
+        .expect("write screen reading fish config");
         // The child environment starts from this process's variables.
         let mut environment: BTreeMap<OsString, OsString> = std::env::vars_os().collect();
         // Every Git variable is removed so an inherited one cannot point at another repository.
@@ -821,6 +839,14 @@ impl ScreenReadingScratch {
         environment.remove(&OsString::from("DBUS_SESSION_BUS_ADDRESS"));
         environment.remove(&OsString::from("PS0"));
         environment.remove(&OsString::from("PROMPT_COMMAND"));
+        // Inherited fish variables must not change fish's greeting, prompt or history.
+        for fish_variable in [
+            "fish_greeting",
+            "fish_history",
+            "fish_prompt_pwd_dir_length",
+        ] {
+            environment.remove(&OsString::from(fish_variable));
+        }
         // Inherited Google Cloud variables must not change the account screen tests read.
         for cloud_variable in [
             "CLOUDSDK_CONFIG",
@@ -1210,6 +1236,11 @@ impl ScreenReadingScratch {
         command.args(shell.arguments());
         command.env_clear();
         command.envs(&self.environment);
+        // Fish keeps its data under a disposable folder inside the fixture home.
+        if shell == ShellOnScreen::Fish {
+            let fish_data_home: PathBuf = self.home.join("data");
+            command.env("XDG_DATA_HOME", fish_data_home);
+        }
         if shell == ShellOnScreen::Pwsh {
             // PowerShell loads this profile before its first prompt, so the hook starts there.
             let hook_file: PathBuf = self.hook_file(shell);

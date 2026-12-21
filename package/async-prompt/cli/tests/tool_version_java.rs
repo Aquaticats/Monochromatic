@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Tests what the Java version reader returns against Starship 1.28.0's rules:
 //! `$JAVA_HOME/bin/java -version` when `JAVA_HOME` is set,

@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Checks `async-prompt render`:
 //! rows fit many window widths and stay whole segments,
@@ -361,9 +363,22 @@ fn hostile_text_stays_inert_in_every_shell_encoding() {
     let config = configuration_from(&scratch, r#"{"lines": [{"start": ["bun", "character"]}]}"#);
     // `home` is a disposable home folder for real bash.
     let home: PathBuf = scratch.dir("home");
+    // What:
+    // `wide_window` is twice the hostile text's character count,
+    // and `.chars().count()` counts whole characters instead of bytes.
+    // Why:
+    // The marker path sits inside the text and grows with the checkout's folder depth,
+    // so a fixed window width would wrap the line in a deeply nested worktree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wideWindow = hostile.length * 2;
+    // ```
+    let wide_window: usize = hostile.chars().count() * 2;
     for shell in ALL_SHELLS {
         // `input` uses the hostile text as bun's fresh result at a wide window.
-        let mut input: PromptRenderInput = prompt_input(config.clone(), folder.clone(), shell, 500);
+        let mut input: PromptRenderInput =
+            prompt_input(config.clone(), folder.clone(), shell, wide_window);
         input.results.insert(String::from("bun"), hostile.clone());
         // `answer` draws the encoded row for this shell.
         let answer = render_the_prompt(&input);

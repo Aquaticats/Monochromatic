@@ -432,5 +432,5 @@ pub fn pick_asset<'a>(
             names.join(", ")
         )));
     }
-    return Ok(best.first().map(|(_, asset)| *asset));
+    return Ok(best.first().map(|(_, asset)| return *asset));
 }

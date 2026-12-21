@@ -510,7 +510,7 @@
     },
     "cargo-binstall": {
       "request": "github:cargo-bins/cargo-binstall@latest",
-      "version": "1.30.0",
+      "version": "1.31.0",
       "route": "bin-sourced",
       "bins": [
         "cargo-binstall"
@@ -519,24 +519,24 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.30.0/cargo-binstall-aarch64-unknown-linux-gnu.tgz",
-          "sha256": "2cd9442a9e63aa054c2480c348b734c4199d99e36309224d88fcdf34a04a2d42"
+          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.31.0/cargo-binstall-aarch64-unknown-linux-gnu-glibc2.36.tgz",
+          "sha256": "41f4a807ff9f57e3e4d871fc3619f54303c8fa1f58eaa00e7d1f5d944feba611"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.30.0/cargo-binstall-aarch64-unknown-linux-musl.tgz",
-          "sha256": "a6ecf6ba095275c13bf859566a541e820c699346250c57ea8d17b222050aaef7"
+          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.31.0/cargo-binstall-aarch64-unknown-linux-musl.tgz",
+          "sha256": "73c7779ddadec62e9186622613e2ac6c3afa5501b7dfbbefe06c095e053a54b9"
         },
         "linux-x64": {
-          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.30.0/cargo-binstall-x86_64-unknown-linux-gnu.tgz",
-          "sha256": "e469056e76921e9b09201e170a84970a62f2bac91cdb6e58db722f5d478cb9fe"
+          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.31.0/cargo-binstall-x86_64-unknown-linux-gnu-glibc2.36.tgz",
+          "sha256": "103ae5b6fd9f502fffe814f7b5533afe066ec389382079be3f92f5a6a7f080ed"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.30.0/cargo-binstall-x86_64-unknown-linux-musl.tgz",
-          "sha256": "228d7123924318c2c1d86dbdac773660d8234e2c3de72f3f364de470b1f79467"
+          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.31.0/cargo-binstall-x86_64-unknown-linux-musl.tgz",
+          "sha256": "de50c507b1af1c336d4d2f509af572a432a635d5555168d9990648a537ad4e1a"
         },
         "macos-arm64": {
-          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.30.0/cargo-binstall-aarch64-apple-darwin.zip",
-          "sha256": "8314c340c0fa8c14e86cc3f7201dbb06b6be9a6a734a40b1dbf0e2f8260594c4"
+          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.31.0/cargo-binstall-aarch64-apple-darwin.zip",
+          "sha256": "9dad838c85cd01419f0d8ad91c79a420f3e3d64ddaddd9fbed4187086540e6ea"
         }
       }
     },
@@ -829,7 +829,7 @@
     },
     "chromapm": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.3.0-alpha.11",
+      "version": "0.3.0-alpha.12",
       "route": "archive",
       "bins": [
         "chromapm"
@@ -844,24 +844,24 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.11/monochromatic-chromapm-0.3.0-alpha.11-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "4a01ed432a03fd197e33867e7804cc78df7ffbaaa606c84c5e449dc1a0f2a2d2"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.12/monochromatic-chromapm-0.3.0-alpha.12-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "911259245b1aff1c38ea0bfa972e4a968082a9d14216e264af06076251826b2e"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.11/monochromatic-chromapm-0.3.0-alpha.11-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "3ca101996fbfde197a49c3807a6e07380344263d9728b4463a30e50151ece3f5"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.12/monochromatic-chromapm-0.3.0-alpha.12-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "9a4c86685c8ba255204785849a8c39d9f5745d0844155f8711778b1a5a78bb9f"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.11/monochromatic-chromapm-0.3.0-alpha.11-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "ad77d9048764f3a468880beac5d9bf177a3a5ae73322feb1bd2d0019ae4908ab"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.12/monochromatic-chromapm-0.3.0-alpha.12-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "a05f2d03373067655e3dc87e641d954258161f5b35f02bddd6e5d16d3e0971d0"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.11/monochromatic-chromapm-0.3.0-alpha.11-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "3593444745dde024372aecf7bb01fce021822c18629c70854d05c23be08a656f"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.12/monochromatic-chromapm-0.3.0-alpha.12-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "7380a7993a234803a4941d05debaf18fbec3ee4e71dc5361c30f964ca18912f9"
         },
         "macos-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.11/monochromatic-chromapm-0.3.0-alpha.11-aarch64-apple-darwin.tar.gz",
-          "sha256": "95218b6cf23ce3f24af4e5a36d8a95275401751ce1e621dc3321fed8b6ab0789"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.12/monochromatic-chromapm-0.3.0-alpha.12-aarch64-apple-darwin.tar.gz",
+          "sha256": "de518c2ff6e2f56810ee9a7131c7b1dac70ea6275f91273857a6d702dbb15e03"
         }
       }
     },
@@ -1723,5 +1723,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:78cf4f93e3a797d429b30cbe40308e818171b8dbd04f16f6aa3eb180b132c88d"
+  "digest": "sha256:f3c8844d9c6f6c0ed935001413978dda6f0b2ca8a1cbd7554c8a7eb0b6db0a50"
 }

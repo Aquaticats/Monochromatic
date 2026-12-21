@@ -37,6 +37,7 @@ use std::fs;
 /// import { statSync } from 'node:fs';
 /// // Node exposes `dev` on Stats directly.
 /// ```
+#[cfg(unix)]
 use std::os::unix::fs::MetadataExt;
 
 /// Import the path that is only lent.
@@ -289,8 +290,25 @@ fn device_of(path: &Path) -> Option<u64> {
         // ```
         Err(_) => return None,
     };
-    // `.dev()` reads the device number from Unix metadata.
+    // What:
+    // On Unix `.dev()` reads the device number from the metadata;
+    // on Windows every readable folder counts as one device so the walk keeps going.
+    // Why:
+    // Git stops at a different device unless the flag is set,
+    // and Windows has no Unix device number on `Metadata`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const device = process.platform === 'win32' ? 0 : metadata.dev;
+    // ```
+    #[cfg(unix)]
     let device: u64 = metadata.dev();
+    #[cfg(not(unix))]
+    let device: u64 = {
+        // `metadata` already proved the path exists; Windows treats every folder as one device.
+        let _present = metadata;
+        0
+    };
     // What: `Some(device)` is the present answer.
     // Why: The search compares it with the parent's device.
     //
