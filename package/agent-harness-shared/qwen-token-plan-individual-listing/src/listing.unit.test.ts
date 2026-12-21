@@ -18,6 +18,17 @@ import {
 } from '../dist/final/node/index.mjs';
 
 /**
+ A listing without a matching model or sibling gives no evidence for either
+ reasoning parameter. The live auto route rejected thinking_budget in #6966.
+ */
+const UNKNOWN_COMPAT = {
+  supportsStrictMode: true,
+  thinkingFormat: 'qwen',
+  supportsStore: false,
+  supportsReasoningEffort: false,
+} as const;
+
+/**
  Image-input limits the image rows of the catalog behind this route carry,
  copied from `@earendil-works/pi-ai` 1.7.0
  `dist/providers/data/qwen-token-plan-individual.json` and its sibling
@@ -160,9 +171,10 @@ await describe({
           },
         }),
         it({
-          name: 'maps auto with pi schema defaults and its id as the name',
+          name: 'maps auto without the thinking budget field the router rejects',
           fn: async () => {
             const model = mappedModelOf('auto');
+            expect(Object.hasOwn(model.compat, 'thinkingTokenBudgetField')).toBe(false);
             expect(model).toEqual({
               id: 'auto',
               name: 'auto',
@@ -173,7 +185,7 @@ await describe({
                 'text',
               ],
               reasoning: true,
-              compat: QWEN_TOKEN_PLAN_COMPAT_PINS_WITHOUT_EFFORTS,
+              compat: UNKNOWN_COMPAT,
             });
           },
         }),
@@ -226,7 +238,7 @@ await describe({
                   'text',
                 ],
                 reasoning: true,
-                compat: QWEN_TOKEN_PLAN_COMPAT_PINS_WITHOUT_EFFORTS,
+                compat: UNKNOWN_COMPAT,
               },
             ]);
           },
