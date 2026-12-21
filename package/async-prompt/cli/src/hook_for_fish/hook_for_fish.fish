@@ -153,7 +153,9 @@ function __async_prompt_prompt --on-event fish_prompt
   if test -n "$started_at"
     set -a start_args --command-started-at $started_at
   end
-  set -l folder (command $binary $start_args 2>/dev/null)
+  # Standard error carries configuration notices and must reach the screen;
+  # only standard output's results folder path is captured.
+  set -l folder (command $binary $start_args)
   set -l start_status $status
   if test $start_status -ne 0; or test -z "$folder[1]"
     command rm -- $liveness_path 2>/dev/null
