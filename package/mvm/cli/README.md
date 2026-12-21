@@ -337,6 +337,12 @@ The command is chosen with `MVM_BEAM_COMMAND` in the same JSON-array
 form as `MVM_VIRSH_COMMAND`,
 and defaults to `beam`.
 
+Beam counts the `mvm-` prefix when it checks a machine name.
+If Beam rejects a name and states its length limit,
+`mvm` reports how many characters remain for the name you supply.
+Use lowercase letters, digits and hyphens,
+with no leading or trailing hyphen.
+
 A create asks for Beam's **spot** tier first,
 then **shared**,
 then **performance**.

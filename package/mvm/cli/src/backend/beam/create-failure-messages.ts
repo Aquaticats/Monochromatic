@@ -43,7 +43,7 @@ export function beamCreateReason(reason: string,): string {
    Where this refusal names the rule, if it does.
    */
   const marker = reason.indexOf(before,);
-  if (marker < 0)
+  if (marker === -1)
     return reason;
   /**
    First character of the reported limit.
@@ -52,18 +52,28 @@ export function beamCreateReason(reason: string,): string {
   /**
    End of the limit, excluding the leading space of the allowed alphabet.
    */
-  const end = reason.indexOf(after, start,);
-  if (end < 0)
+  const end = reason.indexOf(
+    after,
+    start,
+  );
+  if (end === -1)
     return reason;
   /**
    Only accept a decimal count that survives a round trip unchanged.
    */
-  const stated = reason.slice(start, end,);
+  const stated = reason.slice(
+    start,
+    end,
+  );
   /**
    Limit on the full machine name, as stated for this request.
    */
   const limit = Number(stated,);
-  if ((!Number.isSafeInteger(limit,)) || (String(limit,) !== stated) || (limit <= VM_PREFIX.length))
+  if (
+    (!Number.isSafeInteger(limit,))
+      || (String(limit,) !== stated)
+      || (limit <= VM_PREFIX.length)
+  )
     return reason;
   /**
    Remaining space after adding the same prefix the create sent.

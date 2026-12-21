@@ -787,6 +787,14 @@ await describe({
             words: 'unauthorized',
           },
           {
+            message: 'Error: name must begin with a letter and contain at most an unknown count of characters\n',
+            words: 'an unknown count of characters',
+          },
+          {
+            message: 'Error: name must begin with a letter and contain at most many lowercase letters, digits or hyphens.\n',
+            words: 'many lowercase letters, digits or hyphens',
+          },
+          {
             message: 'Error: network unreachable while contacting the gateway\n',
             words: 'network unreachable',
           },
@@ -851,6 +859,7 @@ await describe({
           },);
           expect(result.exitCode,).not.toBe(0,);
           expect(result.stderr,).toContain(entry.refusal.words,);
+          expect(result.stderr,).not.toContain('mvm adds the mvm- prefix',);
           /**
            Tiers this create tried, in order.
            */
