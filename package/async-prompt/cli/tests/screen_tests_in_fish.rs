@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 //! What:
 //! Checks what a person sees on the screen of a real interactive fish with the async-prompt hook:
 //! segments land in their places as their results arrive,
