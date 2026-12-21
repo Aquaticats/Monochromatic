@@ -25,37 +25,38 @@ catalog:
   '@deck.gl/core': '>=9.4.2'
   '@deck.gl/layers': '>=9.4.2'
   '@deck.gl/mesh-layers': '>=9.4.2'
-  # DeepSeek Harness plugin APIs match the installed dsh 0.2.2-rc.3 runtime.
+  # DeepSeek Harness plugin APIs match the installed dsh 0.3.0-rc.4 runtime.
   # Exact prerelease pins keep workspace declarations and host contracts aligned.
-  '@deepseek-ai/cordis': '4.1.0'
-  '@deepseek-ai/dsh-agent': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-attachment': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-brand': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-commands': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-credentials': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-error': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-fs': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-llm': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-ptc-runtime': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-sandbox': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-sandbox-policy': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-scope': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-session': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-session-persistence': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-session-projection': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-storage': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-storage-domain': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-system-prompt': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-timeout': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-tools': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-typert-protocol': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-user-approval': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-util-values': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-working-directory': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-workspace': '0.2.2-rc.3'
-  '@deepseek-ai/schemastery': '3.18.5'
-  '@deepseek-ai/dsh-llm-pi-ai': '0.2.2-rc.3'
-  '@deepseek-ai/dsh-settings': '0.2.2-rc.3'
+  '@deepseek-ai/cordis': '4.2.1'
+  '@deepseek-ai/dsh-agent': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-attachment': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-brand': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-commands': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-credentials': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-error': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-fs': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-llm': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-ptc-runtime': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-sandbox': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-sandbox-policy': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-scope': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-session': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-session-data': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-session-persistence': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-session-projection': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-storage': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-storage-domain': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-system-prompt': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-timeout': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-tools': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-typert-protocol': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-user-approval': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-util-values': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-working-directory': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-workspace': '0.3.0-rc.4'
+  '@deepseek-ai/schemastery': '3.20.1'
+  '@deepseek-ai/dsh-llm-pi-ai': '0.3.0-rc.4'
+  '@deepseek-ai/dsh-settings': '0.3.0-rc.4'
   '@earendil-works/pi-ai': '>=1.10.0'
   '@earendil-works/pi-coding-agent': '>=1.10.0'
   '@earendil-works/pi-tui': '>=1.10.0'
@@ -523,40 +524,26 @@ packageExtensions:
     peerDependenciesMeta:
       '@luma.gl/webgpu':
         optional: true
-  # @deepseek-ai/dsh-llm-pi-ai 0.2.1-rc.2 statically imports its harness
-  # service peers at load (@deepseek-ai/dsh-launch-environment among them),
-  # but under this workspace's strict isolation (hoist: false,
-  # nodeLinker: isolated, resolvePeersFromWorkspaceRoot: false) no importer
-  # here can satisfy those peers, so the imports are unresolvable from the
-  # adapter's own location in workspace tests. Declaring the packages it
-  # imports as dependencies here makes pnpm link them under the adapter
-  # instance so the imports resolve; the dsh runtime provides the same
-  # packages itself. The shipped `lib/index.js` and `lib/types` reference
-  # neither @deepseek-ai/dsh-authorization nor @deepseek-ai/dsh-fs, so both
-  # peers are marked optional instead of provided here: pnpm peers check
-  # flags @deepseek-ai/dsh-authorization otherwise, and @deepseek-ai/dsh-fs
-  # stays quiet only while @deepseek-ai/dsh-attachment keeps it reachable.
-  # The dsh runtime provides both where the adapter runs for real.
+  # In DSH 0.3.0-rc.4 the pi-ai adapter imports these service peers at load.
+  # The host supplies them in a session. Link them beside the adapter so the
+  # provider tests can also load it under pnpm's isolated layout.
+  # The adapter imports neither dsh-authorization nor dsh-fs in its shipped
+  # JavaScript or declarations, so those peers can stay optional here.
   '@deepseek-ai/dsh-llm-pi-ai':
     dependencies:
-      '@deepseek-ai/dsh-attachment': '0.2.2-rc.3'
-      '@deepseek-ai/dsh-credentials': '0.2.2-rc.3'
-      '@deepseek-ai/dsh-launch-environment': '0.2.2-rc.3'
-      '@deepseek-ai/dsh-llm': '0.2.2-rc.3'
-      '@deepseek-ai/dsh-timeout': '0.2.2-rc.3'
+      '@deepseek-ai/dsh-attachment': '0.3.0-rc.4'
+      '@deepseek-ai/dsh-credentials': '0.3.0-rc.4'
+      '@deepseek-ai/dsh-launch-environment': '0.3.0-rc.4'
+      '@deepseek-ai/dsh-llm': '0.3.0-rc.4'
+      '@deepseek-ai/dsh-timeout': '0.3.0-rc.4'
     peerDependenciesMeta:
       '@deepseek-ai/dsh-authorization':
         optional: true
       '@deepseek-ai/dsh-fs':
         optional: true
-  # @deepseek-ai/dsh-config-editor 0.2.1-rc.2 reaches this workspace only as
-  # the @deepseek-ai/dsh-settings dependency, whose shipped code never
-  # imports it, so nothing here loads its entry. That entry imports
-  # @deepseek-ai/cordis-plugin-include and @deepseek-ai/dsh-app-boot at load,
-  # and the dsh runtime provides both, so the peers are marked optional here
-  # instead of installing packages for an entry nobody loads. A change that
-  # starts loading the entry must provide the packages instead (installing
-  # @deepseek-ai/dsh-app-boot pulls its own harness peers in as well).
+  # DSH 0.3.0-rc.4 settings depends on the config editor but does not import
+  # its entry at runtime. Only the host loads that entry and provides its
+  # include and app-boot peers. Supply both here if tests load it directly.
   '@deepseek-ai/dsh-config-editor':
     peerDependenciesMeta:
       '@deepseek-ai/cordis-plugin-include':
