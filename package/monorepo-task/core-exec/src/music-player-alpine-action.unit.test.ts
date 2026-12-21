@@ -417,7 +417,7 @@ await describe({
         await fixture.writeProgram({ name: 'podman', source: PODMAN_SOURCE, },);
         const noticesPath = join(fixture.checkout, 'notices/notices.txt',);
         await mkdir(join(fixture.checkout, 'notices',), { recursive: true, },);
-        const notices = 'slint 1.18.1\nsymphonia 0.6.1\ntwox-hash 2.1.5\nturso_core 0.8.2\ncpal 0.16.0\nalsa 0.9.1\n';
+        const notices = 'slint 1.19.1\nsymphonia 0.6.1\ntwox-hash 2.1.5\naes-gcm 0.11.1\nicu_collator 2.4.1\ncpal 0.18.2\nalsa 0.11.0\n';
         await writeFile(noticesPath, notices,);
         const base = {
           ...BOUNDS,

@@ -2,11 +2,7 @@
  Unit tests for the Advisor session-event accounting sink.
  */
 
-import {
-  pluginRecordOf,
-  Session,
-  SessionId,
-} from '@deepseek-ai/dsh-session';
+import { pluginRecordOf, } from '@deepseek-ai/dsh-session-store';
 import { validateStoredEvents, } from '@deepseek-ai/dsh-session-persistence';
 
 import {
@@ -16,6 +12,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { appendAdvisorOperationRecord, } from '../dist/final/node/index.mjs';
+import { advisorTestSession, } from './session-test-fixture.ts';
 
 /**
  Argument shape of the session-event accounting sink.
@@ -28,10 +25,11 @@ await describe({
     it({
       name: 'appends the operation as an ignorable plugin record every reader may skip',
       fn: async () => {
-        const session = Session
-          .create(
-          SessionId('session-advisor-operation-record-test'),
-          );
+        await using cleanup = new AsyncDisposableStack();
+        const session = await advisorTestSession({
+          cleanup,
+          name: 'session-advisor-operation-record-test',
+        },);
         const operation = {
           id: 'op-1',
         } as unknown as AppendRecordOptions['operation'];
@@ -39,20 +37,8 @@ await describe({
           session,
           operation,
         },);
-        const events = session
-          // oxlint-disable-next-line typescript/no-deprecated -- the upstream deprecation note allows test files to inspect emitted events through the three Session readers; committed plugin records have no other accessor
-          .snapshotEvents();
-
-        let caught: unknown;
-        try {
-          validateStoredEvents(
-            session.header,
-            [...events,],
-          );
-        } catch (error) {
-          caught = error;
-        }
-        expect(caught,).toBeUndefined();
+        const events = await session.readEvents();
+        validateStoredEvents(session.header, [...events,],);
 
         expect(events,).toHaveLength(1,);
         const [event] = events;

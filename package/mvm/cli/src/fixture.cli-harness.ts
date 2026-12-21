@@ -29,6 +29,11 @@ import {
   type SystemdRunOutcome,
   systemdRunBody,
 } from './fixture.fake-systemd-run.ts';
+import {
+  fixtureSocketListing,
+  fixtureUnitProperties,
+  listenForFixtureGuest,
+} from './fixture.session-listener.ts';
 
 //region Paths
 
@@ -89,6 +94,47 @@ export type Sandbox = AsyncDisposable & {
 };
 
 /**
+ Writes a stand-in executable into the sandbox's `bin` directory.
+ The file starts with a line naming this Node executable, so it runs without `env` or `node` on `PATH`.
+
+ @param body - JavaScript the executable runs
+
+ @param name - File name, the command name tests invoke
+
+ @param sandbox - Sandbox receiving the executable
+
+ @example
+ ```ts
+ await writeExecutable({ body: 'process.exitCode = 3;', name: 'qemu-img', sandbox });
+ ```
+ */
+export async function writeExecutable({
+  body,
+  name,
+  sandbox,
+}: {
+  readonly body: string;
+  readonly name: string;
+  readonly sandbox: Sandbox;
+},): Promise<void> {
+  /**
+   Path of the new executable.
+   */
+  const path = join(
+    sandbox.bin,
+    name,
+  );
+  await writeFile(
+    path,
+    `#!${process.execPath}\n${body}\n`,
+  );
+  await chmod(
+    path,
+    0o700,
+  );
+}
+
+/**
  Creates a sandbox and writes the fake virsh's scenario into it.
 
  @param scenario - What the fake virsh is asked to do; see `fixture.fake-virsh.ts`
@@ -97,6 +143,9 @@ export type Sandbox = AsyncDisposable & {
 
  @example
  ```ts
+ /**
+  All state shared by this test's stand-in commands.
+  */
  await using sandbox = await createSandbox({ domains: [{ name: 'mvm-dev', state: 'running' }] });
  ```
  */
@@ -162,7 +211,14 @@ export async function createSandbox(
     ),
     JSON.stringify(scenario,),
   );
-  return {
+  /**
+   Listener closed with the rest of the sandbox.
+   */
+  const listener = await listenForFixtureGuest(home,);
+  /**
+   All state shared by this test's stand-in commands.
+   */
+  const sandbox: Sandbox = {
     bin,
     async calls(): Promise<SandboxCalls> {
       /**
@@ -196,6 +252,7 @@ export async function createSandbox(
     state,
     vms,
     async [Symbol.asyncDispose](): Promise<void> {
+      await listener[Symbol.asyncDispose]();
       await rm(
         root,
         {
@@ -205,6 +262,19 @@ export async function createSandbox(
       );
     },
   };
+  await Promise.all([
+    writeExecutable({
+      body: fixtureSocketListing,
+      name: 'ss',
+      sandbox,
+    },),
+    writeExecutable({
+      body: fixtureUnitProperties,
+      name: 'systemctl',
+      sandbox,
+    },),
+  ],);
+  return sandbox;
 }
 
 /**
@@ -222,52 +292,12 @@ export async function createSandbox(
 export function fakeVirshEnv(sandbox: Sandbox,): Readonly<Record<string, string>> {
   return {
     MVM_FAKE_VIRSH_DIR: sandbox.state,
+    XDG_RUNTIME_DIR: sandbox.home,
     MVM_VIRSH_COMMAND: JSON.stringify([
       process.execPath,
       FAKE_VIRSH_PATH,
     ],),
   };
-}
-
-/**
- Writes a stand-in executable into the sandbox's `bin` directory.
- The file starts with a line naming this Node executable, so it runs without `env` or `node` on `PATH`.
-
- @param body - JavaScript the executable runs
-
- @param name - File name, the command name tests invoke
-
- @param sandbox - Sandbox receiving the executable
-
- @example
- ```ts
- await writeExecutable({ body: 'process.exitCode = 3;', name: 'qemu-img', sandbox });
- ```
- */
-export async function writeExecutable({
-  body,
-  name,
-  sandbox,
-}: {
-  readonly body: string;
-  readonly name: string;
-  readonly sandbox: Sandbox;
-},): Promise<void> {
-  /**
-   Path of the new executable.
-   */
-  const path = join(
-    sandbox.bin,
-    name,
-  );
-  await writeFile(
-    path,
-    `#!${process.execPath}\n${body}\n`,
-  );
-  await chmod(
-    path,
-    0o700,
-  );
 }
 
 /**
@@ -496,6 +526,7 @@ export async function runCli({
           MVM_QEMU_IMG_COMMAND: '',
           MVM_VIRSH_COMMAND: '',
           PATH: sandbox.bin,
+          XDG_RUNTIME_DIR: sandbox.home,
           ...env,
         },
       },

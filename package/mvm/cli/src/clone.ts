@@ -7,6 +7,7 @@ import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { assertLocalNameIsFree, } from './assert-a-local-name-is-free.ts';
+import { checkGuestPlacement, } from './session-daemon-placement.ts';
 import {
   createSeedIso,
   NO_SEED_ISO,
@@ -107,6 +108,7 @@ export async function clone(
 
   rl.info(`cloning VM ${source} to ${destination}`,);
   await assertLocalNameIsFree({ name: destination, },);
+  await checkGuestPlacement();
 
   /**
    How far this clone got, which decides what a clone that never finished ends:
@@ -321,11 +323,12 @@ async function discardAfterFailedClone({
   readonly name: string;
   readonly rl: {
     readonly debug: (message: string,) => void;
+    readonly warn: (message: string,) => void;
     readonly info: (message: string,) => void;
   };
 },): Promise<void> {
   if (defined) {
-    rl.info(
+    rl.warn(
       `the failed clone left VM ${name} defined and its folder on disk; \`mvm --backend libvirt destroy ${name}\` removes both`,
     );
     return;
@@ -339,7 +342,7 @@ async function discardAfterFailedClone({
   catch (error) {
     // The clone's own failure is the one a person has to read, so a folder that
     // could not be removed is reported instead of replacing that failure.
-    rl.info(
+    rl.warn(
       `the failed clone could not remove its folder: ${String(error,)}`,
     );
   }

@@ -123,7 +123,7 @@ and fails loudly on:
     homepage and profiles,
     and `rust-catalog` renders the shared dependencies;
     with both versions bumped `file-enforcer write` leaves the bumps in place (it sets only the keys its rules name).
-    Run `mise run sync:files` after the edit anyway,
+    Run `pants --no-pantsd export-codegen //:sync.files` after the edit,
     as for any manifest change,
     and commit whatever it rewrites.
 2.  Refresh both lock files without touching any dependency,
@@ -362,12 +362,15 @@ Check the license notices of a dry run:
 Every release carries the license notices of everything built into its programs
 (decision:
 `doc/decision/music-player-third-party-licenses.md`).
-The desktop notice action writes the desktop file with `task-run //package/music-player/desktop-app:notices`;
-the Android job writes the APK's file with `task-run //package/music-player/android-app:notices`
-(`task-run` is the task CLI `.github/actions/task-cli-setup` exposes in place of `mise run`).
-Both run locally the same way through `mise run`,
-with network for `cargo fetch` and the repository's toolchain
-(`pants --no-pantsd run //:chromapm.install` installs `cargo:cargo-about` from `chromapm.lock.json`).
+Use the same tasks locally as in the desktop notice action and the Android job.
+They need network access for `cargo fetch` and the repository toolchain.
+`pants --no-pantsd run //:chromapm.install` installs `cargo:cargo-about` from `chromapm.lock.json`.
+
+```bash
+# Repository root
+pants --no-pantsd export-codegen //package/music-player/desktop-app:notices
+pants --no-pantsd export-codegen //package/music-player/android-app:notices
+```
 
 When one of them fails,
 nothing is released.
@@ -993,6 +996,62 @@ The [measurements](../troubleshooting/music-player-deck-heading-cuts-a-folder-wi
 wrapping,
 tap targets and the one-pixel difference between the first strokes on the phone.
 No owner assessment of the installed 0.1.20 change is recorded.
+
+### Music Player 0.1.21 release request (2026-12-20T20:37:15-05:00)
+
+The owner asked "Release and upgrade everything."
+and "Upgrade the music player on my desktop too."
+They approved reopening the running desktop player once,
+with playback paused.
+Codex prepared `5e197ae64c2` and merged it in `641394e52a6`.
+The [production run](https://github.com/Aquaticats/Monochromatic/actions/runs/50708692187) started on that merge.
+The [Search and cache checks][shared-search-checks] include 195 Search tests,
+1,680 desktop tests,
+113 true-peak tests and 1,559 Android host tests that passed.
+The 98 affected host tests passed again after the generation fix.
+The [Pixel 6 comparison][pixel-comparison] used isolated packages.
+The version change affected only the two manifests and their own entries in the Cargo lockfiles.
+Both resolved offline with `--locked`.
+The Alpine tag and index digest matched the newest stable version,
+3.25.1.
+
+[shared-search-checks]: ../planning/music-player-shared-search-on-uniffis-jni-backend.md#9-documentation-and-verification-on-2026-12-20t191806-0500
+[pixel-comparison]: ../planning/music-player-shared-search-on-uniffis-jni-backend.md#8-verify-on-the-device
+
+### Recovery of the 0.1.21 release (2026-12-20T20:58:57-05:00)
+
+The first production run stopped before publication.
+Codex checked the failed job logs,
+fixed the following causes and merged the repairs in `f6fbe4a22d9`.
+
+- Both Linux architectures and macOS printed the correct version and the full notice file.
+  The smoke test still asked for `turso_core`,
+  which the encrypted cache replaced.
+  The same rule also appeared in the Alpine check.
+  Codex reproduced four failures with the current dependencies in `3b0652e32d5`.
+  The shared check in `f7375228293` passed the desktop,
+  Alpine and line ending suites.
+  It accepted the notice file from this run for every platform.
+  Removing the entry for `aes-gcm`,
+  `icu_collator`,
+  `windows` or `alsa` made the corresponding check reject the file.
+- Each Windows runner passed 1,624 tests and failed both early restore tests during setup.
+  Creating 5,001 names for one file raised Windows error 1142 (`TooManyLinks`).
+  In `324e6f60b55` each name gets its own file.
+  All nine restore tests then passed on Linux with the same track count and timing checks.
+- Android setup stopped at `chromapm install` with HTTP 403 from GitHub for OpenTofu,
+  hcloud and Betterleaks.
+  The `prepare.android` task omitted the workflow's `GITHUB_TOKEN` from the installer's environment.
+  Codex reproduced the omission with a dummy value and a stand-in installer in a disposable Pants workspace.
+  The command in `c46a1b6c013` passed the marker directly to the stand-in.
+  The workflow uses the binary verified by `.github/actions/repo-tools-setup`
+  and requires the frozen lockfile.
+
+Codex confirmed the tag was absent and dispatched the [next production run][retry-0121] on `main` at `33ad4f827c2`.
+The intervening commit changed no player or release task files.
+No owner assessment of the repairs is recorded.
+
+[retry-0121]: https://github.com/Aquaticats/Monochromatic/actions/runs/50711098286
 
 ## Limits of platform testing
 

@@ -1178,47 +1178,28 @@ and the file keeps no row mark.
 The tap-time message `Could not play <file>` stays in the app.
 The measures that the open page shows are read again when the analysis measured their tracks (`MeasureInvalidation`).
 
-## Search and a library of a million tracks
+## Search during a scan
 
-Search answers from an in-memory index (D112),
-never from composition.
-[`core/SearchService.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/SearchService.kt) owns the index and a
-worker thread that answers each query,
-and [`SearchHost.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SearchHost.kt) hands the newest answer to the
-Search page.
-The index keeps the normalized track and top-level folder names in one array,
-buckets of word starts by their first,
-first two and first three UTF-16 units,
-and a cached best-500 list per first character (`core/SearchIndex*.kt`).
-A term of up to three units is answered from the buckets alone,
-and a longer term is verified on the narrowed candidates.
-Answers equal the old matcher's (tier,
-kind,
-name,
-library index,
-count,
-truncated flag and highlight ranges):
-the old implementation is kept as a test oracle in `src/test/.../core/ReferenceSearch.kt`,
-and `SearchIndexParityTest` and `ScaleSearchTest` compare the two on randomized and synthetic libraries up to 1,000,000
-tracks.
-`ScaleSearchTest` prints the million-track query
-and view timings without asserting them,
-because no decision records a numeric budget and a shared host cannot decide one.
-`SearchServiceTest` likewise prints the D111 keystroke latency and write-lock times;
-its typing case holds the scan on a latch and types a fixed set of queries instead of measuring how many fit
-inside the scan.
+[`SearchHost.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SearchHost.kt) sends the newest answer to the page.
+The query runs on the [Search service](#shared-search-and-folder-order) worker outside composition (D112).
+The [shared index](../search-core/README.md#public-surface) keeps the answers for single characters
+and narrows longer queries using word starts.
 
-A scan never blocks the screen (D111).
-`LibraryScanner` hands each batch of found tracks to `LibraryIngest`,
-which sorts,
-derives the pages and builds the Search index on its own thread,
-then gives the main thread a finished `BuiltLibrary` to swap in.
-Search receives the new tracks after the player shows them and signals the open Search page,
-which re-answers in place:
-the query,
-the caret and the scroll position stay,
-and results are keyed by track so a row the user is about to tap does not move.
+`LibraryIngest` sorts the tracks from `LibraryScanner` and prepares the pages off the main thread (D111).
+The main thread receives a finished `BuiltLibrary`.
+[`LibraryFeed.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/LibraryFeed.kt) sends display paths
+and track URIs to Search in batches.
+As new results arrive,
+the page keeps the query,
+caret and scroll position.
 While a scan runs an empty answer reads "Still looking through your library" and the Search button stays enabled.
+
+`SearchServiceTest` checks typing during a scan,
+refreshing an open query and refusing updates from a replaced library.
+`SearchServiceHostMeasurementTest` measures load and query times on a synthetic library when enabled.
+The [Pixel 6 measurements][pixel-search] cover the minified build and the phone's media library.
+
+[pixel-search]: ../../../doc/planning/music-player-shared-search-on-uniffis-jni-backend.md#8-verify-on-the-device
 
 ### Search field caret
 

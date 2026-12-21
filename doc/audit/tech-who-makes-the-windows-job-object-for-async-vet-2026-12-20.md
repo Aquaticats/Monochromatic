@@ -12,12 +12,18 @@ Only the project declares work complete (rule `SGO`).
   candidate ledger,
   screening,
   and targeted source evidence for every candidate;
+  updated 2026-12-20 by the discovery run `pi-discover-ways-to-make-the-windows-job-object-1`
+  with the frozen round 1 and expansion schedules,
+  completed broad discovery across the four required source classes,
+  query records with pagination counts,
+  screening of every new candidate,
+  and the terminal discovery result;
   not final and not approved.
 - Lifecycle phase:
-  targeted source evidence.
-  Every candidate with no screening hard-gate failure is named as a finalist
-  for the later Windows guest validation tasks,
-  one task per finalist.
+  discovery saturated and new candidates screened;
+  the seven earlier serious alternatives keep their targeted source evidence,
+  and the new serious alternatives named by broad discovery are pending targeted source evidence;
+  no new serious alternative is a finalist until targeted evidence confirms its hard gates.
   No candidate is hard-gate confirmed by runtime evidence,
   validated,
   scored,
@@ -56,7 +62,20 @@ Only the project declares work complete (rule `SGO`).
   sampled upstream issues,
   pull requests,
   commits and CI workflows;
-  wrote the external execution gate note and stopped before executing candidate code.
+  wrote the external execution gate note and stopped before executing candidate code;
+  then the discovery run froze the round 1 schedule in commit `e153d9103aa`,
+  ran every round 1 query across crates.io API,
+  GitHub repository and topic search,
+  GitHub code search,
+  Pi web search and repository records,
+  froze one de-duplicated expansion round in commit `d6e58fbf633`,
+  ran every expansion query across the same classes,
+  cloned every new candidate under the run scratch folder with `gh repo clone ... -- --depth 1`,
+  screened each new candidate on metadata,
+  licence,
+  source and Windows job-object calls,
+  recorded the terminal discovery result,
+  and ran no third-party code.
 - What is open:
   every finalist's Windows guest validation,
   including a prompt ending by Enter,
@@ -65,6 +84,8 @@ Only the project declares work complete (rule `SGO`).
   and by killing the PowerShell host;
   the PowerShell pipe path for the program-made candidates;
   closing the start-to-assignment race for the hook candidate;
+  targeted source evidence for every new screening survivor,
+  the owner's scope choice among them,
   scoring,
   sensitivity,
   the owner's choice,
@@ -86,12 +107,15 @@ Only the project declares work complete (rule `SGO`).
   the program making it through `windows-sys`,
   `windows`,
   `win32job` and `process-wrap`,
+  every new candidate found by the frozen broad discovery,
   and the other candidates named by sources read.
-  It stops at targeted source evidence and stops before finalist validation and scoring.
+  It reaches saturated discovery and screening,
+  stops before targeted evidence for the new screening survivors,
+  and stops before finalist validation and scoring.
 - Started:
   2026-12-20T19:16:46-05:00.
 - Last updated:
-  2026-12-20T19:47:13-05:00.
+  2026-12-20T20:42:40-05:00.
 - Governing skill:
   [`.agents/skills/choosing-technology/SKILL.md`](../../.agents/skills/choosing-technology/SKILL.md)
   at commit `9524be5311bee11b7bde87592be71d759f64db14`,
@@ -106,9 +130,12 @@ Only the project declares work complete (rule `SGO`).
   no value repeats.
   The computation ran from the same printed input and produced that value.
 - Active audit owner:
-  the Pi run `pi-vet-who-makes-the-windows-job-object-for-async-prompt-1`,
-  in the main checkout `~/Monochromatic` on branch `main` with no worktree.
-  No second agent wrote or reviewed this report.
+  the Pi discovery run `pi-discover-ways-to-make-the-windows-job-object-1`
+  completing discovery in the main checkout `~/Monochromatic` on branch `main` with no worktree;
+  the earlier targeted-evidence report was written by
+  `pi-vet-who-makes-the-windows-job-object-for-async-prompt-1`.
+  No second agent reviewed this report;
+  another session is writing finalist-validation evidence in the report's evidence folder.
 - Prior compatible report:
   none.
   No other file under `doc/audit/` carries the subject slug
@@ -431,7 +458,8 @@ the subject,
 scope,
 hard constraints H1 to H5,
 base category,
-overlays and open preferences in the sections above;
+overlays in section `Context and hard constraints`
+and preferences in section `Unresolved preferences`;
 no incumbent;
 Windows x86-64 only;
 `LGPL-3.0-or-later` license compatibility;
@@ -635,7 +663,8 @@ memory,
 repository precedent,
 and names in the sources read;
 no broad registry or web discovery saturation was claimed there.
-The owner's 2026-12-21 decision supersedes that limit with the frozen schedule above.
+The owner's 2026-12-21 decision supersedes that limit with
+`Frozen query schedule as of 2026-12-20T19:47:13-05:00`.
 
 ### Expansion query schedule frozen as of 2026-12-20T20:14:27-05:00
 
@@ -662,7 +691,8 @@ with the result it came from:
 Each expansion term runs across every source class under the literal,
 filter,
 sort,
-pagination and page rule of the round 1 schedule above.
+pagination and page rule of
+`Frozen query schedule as of 2026-12-20T19:47:13-05:00`.
 The GitHub topic literals derived from the expansion terms are
 `topic:createjobobject`,
 `topic:job-object-limit-kill-on-job-close`,
@@ -675,6 +705,1216 @@ The GitHub topic literals derived from the expansion terms are
 `topic:child-process-guard`.
 No later expansion round is appended;
 any later term is recorded without new queries.
+
+### Discovery run records as of 2026-12-20T20:42:40-05:00
+
+Every literal query below ran under the frozen schedules in sections
+`Frozen query schedule as of 2026-12-20T19:47:13-05:00` and
+`Expansion query schedule frozen as of 2026-12-20T20:14:27-05:00`.
+No result was truncated or negatively filtered except the recorded `--glob` excludes;
+the crates.io API default omits yanked crates,
+and GitHub search default sort and order applied where not stated.
+`new candidates` lists candidates entered into the ledger,
+and `new screening survivors` lists those with no screening hard-gate failure.
+Every survivor named here is a serious alternative pending targeted source evidence unless the report records it as a finalist earlier.
+
+#### crates.io API round 1 records
+
+- Literal `job object`;
+  provider crates.io API;
+  filters none;
+  sort `relevance`;
+  pages 1 through 5,
+  100 items each;
+  `meta.total` 4711;
+  new candidates:
+  `rightkit-child-process`,
+  `win-custody`,
+  `job-limits`,
+  `shep-tree`,
+  `memcordon-platform`,
+  `memcordon-windows-launch-core`,
+  `bonsai-windows-process`,
+  `windows-spawn`,
+  `aphrody-proc`,
+  `subc-jobobject`,
+  `cellos-host-windows`,
+  `cosca`,
+  `procstream`,
+  `qubit-command`;
+  new screening survivors:
+  `win-custody`,
+  `job-limits`,
+  `shep-tree`,
+  `memcordon-platform`,
+  `bonsai-windows-process`,
+  `windows-spawn`;
+  stop:
+  pages 3 and 4 added no new screening survivor.
+- Literal `JobObject`;
+  provider crates.io API;
+  filters none;
+  sort `relevance`;
+  page 1,
+  14 items;
+  `meta.total` 14;
+  new candidates:
+  `process-wrap` (already in ledger),
+  `subc-jobobject`,
+  `tokio-process-tools`,
+  `rightkit-child-process`,
+  `adk-sandbox`,
+  `cellos-host-windows`;
+  new screening survivors:
+  `tokio-process-tools`;
+  stop:
+  provider end.
+- Literal `kill on job close`;
+  provider crates.io API;
+  filters none;
+  sort `relevance`;
+  pages 1 through 8,
+  100 items each;
+  `meta.total` 1071;
+  new candidates:
+  `win-custody` (already entered),
+  `process-tree-guard`,
+  `winbelt`,
+  `child-tree-windows`,
+  `child-tree`,
+  `job-limits` (already entered),
+  `sandboxrs-windows`,
+  `wincage` (from repository search later),
+  `androidforge-process`,
+  `crabpot`,
+  `confinery-core`,
+  `confinery-sandbox`,
+  `sunaba`,
+  `lipan-pty`,
+  `procage`;
+  new screening survivors:
+  `process-tree-guard`,
+  `winbelt`,
+  `child-tree`,
+  `crabpot`,
+  `confinery-sandbox`,
+  `sunaba`;
+  stop:
+  pages 7 and 8 added no new screening survivor.
+- Literal `AssignProcessToJobObject`;
+  provider crates.io API;
+  filters none;
+  sort `relevance`;
+  page 1,
+  2 items;
+  `meta.total` 2;
+  new candidates:
+  `job-limits` (already entered),
+  `mcp-reaper-core`;
+  new screening survivors:
+  `mcp-reaper-core`;
+  stop:
+  provider end.
+- Literal `process tree kill windows`;
+  provider crates.io API;
+  filters none;
+  sort `relevance`;
+  pages 1 through 9,
+  100 items each;
+  `meta.total` 1079;
+  new candidates:
+  `child-tree`,
+  `windows-kill`,
+  `process-tree-guard`,
+  `cross-spawn`,
+  `process-terminator`,
+  `active-rpc-process-tree`,
+  `standby`,
+  `skippy-subprocess`,
+  `tola-subprocess`,
+  `offspring`,
+  `procstream`,
+  `process-guard-rs`,
+  `verirun-platform`,
+  `crosswin`,
+  `a3s-sandbox`,
+  `cocoon-sandbox`,
+  `cageforge`,
+  `process-tree-guard`;
+  new screening survivors:
+  `child-tree`,
+  `process-tree-guard`,
+  `active-rpc-process-tree`,
+  `procstream`,
+  `verirun-platform`,
+  `a3s-sandbox`,
+  `cocoon-sandbox`,
+  `cageforge`;
+  stop:
+  pages 8 and 9 added no new screening survivor.
+- Literal `process group windows`;
+  provider crates.io API;
+  filters none;
+  sort `relevance`;
+  pages 1 through 7,
+  100 items each;
+  `meta.total` 5676 at the final page;
+  new candidates:
+  `shep-tree`,
+  `processkit` (already in ledger),
+  `process-wrap` (already in ledger),
+  `crumbkit-process`,
+  `aster_forge_process`,
+  `cargo-gamma-process`,
+  `tokio-process-tools`,
+  `cosca`,
+  `procstream`,
+  `rightkit-sandbox`,
+  `qubit-command`,
+  `crabpot`,
+  `lipan-pty`;
+  new screening survivors:
+  `aster-forge-process`,
+  `cargo-gamma-process`,
+  `tokio-process-tools`,
+  `cosca`,
+  `procstream`;
+  stop:
+  pages 6 and 7 added no new screening survivor.
+- Category-scoped query literal `job object` with `category=os::windows-apis`;
+  filters none except the category;
+  sort `relevance`;
+  page 1,
+  33 items;
+  `meta.total` 33;
+  new candidates:
+  `cellos-host-windows`,
+  `child-tree-windows`,
+  `win-custody`,
+  `child-tree`,
+  `winbelt`,
+  `bonsai-windows-process`,
+  `windows-spawn`,
+  `sandboxrs-windows`,
+  `simee-winpipe`,
+  `crumbkit-process`,
+  `confinery-core`,
+  `confinery-sandbox`;
+  new screening survivors:
+  `win-custody`,
+  `winbelt`,
+  `sandboxrs-windows`;
+  stop:
+  provider end.
+- Keyword query `keyword=job-object`;
+  filters none except the keyword;
+  sort `relevance`;
+  page 1,
+  16 items;
+  `meta.total` 16;
+  new candidates:
+  `bonsai-windows-process`,
+  `cellos-host-windows`,
+  `child-tree`,
+  `child-tree-windows`,
+  `job-limits`,
+  `libsmol-reaper`,
+  `memcordon-platform`,
+  `ovid-native-process`,
+  `process-tree-guard`,
+  `shep-tree`,
+  `tauri-kit-sidecar`,
+  `verirun-platform`,
+  `win-custody`,
+  `win32job`,
+  `windows-spawn`;
+  new screening survivors:
+  `job-limits`,
+  `shep-tree`,
+  `ovid-native-process`,
+  `process-tree-guard`,
+  `tauri-kit-sidecar`,
+  `verirun-platform`,
+  `win-custody`,
+  `bonsai-windows-process`,
+  `child-tree`,
+  `memcordon-platform`,
+  `sandboxrs-windows`;
+  stop:
+  provider end.
+
+#### GitHub repository and topic search round 1 records
+
+- Repository literal `job object`;
+  provider GitHub `GET /search/repositories`;
+  filters none;
+  sort best-match descending;
+  pages 1 through 3,
+  100 items each;
+  `total_count` 1110;
+  new candidates:
+  `jmderuty/JobObject.Net`,
+  `alonf/JobObjectWrapper`,
+  `williamb1024/fs-processes`,
+  `tg123/jobobject`,
+  `danielmarbach/JobObject`,
+  `rymorrisj/wincage`,
+  `HMBSbige/WindowsJobAPI`,
+  `kolesnikovae/go-winjob`,
+  `iyulab/ChildProcessGuard`,
+  `clopnaz/jobber`,
+  `ForNeVeR/jobo`,
+  `goldshtn/jobrun`,
+  `winlabs/gowin32`,
+  `williamb1024/fs-processes`;
+  new screening survivors:
+  the job-object wrapper libraries among those rows,
+  namely `JobObject.Net`,
+  `JobObjectWrapper`,
+  `fs-processes`,
+  `tg123/jobobject`,
+  `danielmarbach/JobObject`,
+  `wincage`,
+  `WindowsJobAPI`,
+  `go-winjob`,
+  `ChildProcessGuard`,
+  `gowin32`;
+  `jobber` and `jobo` fail H4 on missing licence;
+  stop:
+  pages 2 and 3 added no new screening survivor.
+- Repository literal `JobObject`;
+  provider GitHub repository search;
+  filters none;
+  sort best-match descending;
+  page 1,
+  20 items;
+  `total_count` 20;
+  new candidates:
+  `jmderuty/JobObject.Net`,
+  `alonf/JobObjectWrapper`,
+  `williamb1024/fs-processes`,
+  `ShirasawaSama/Cake-Sandbox`,
+  `tg123/jobobject`,
+  `danielmarbach/JobObject`,
+  `rymorrisj/wincage`,
+  `udaken/JobObjectSharp`;
+  new screening survivors:
+  `Cake-Sandbox`,
+  `JobObjectSharp` and the other C#/Go wrappers already named;
+  stop:
+  provider end.
+- Repository literal `kill on job close`;
+  provider GitHub repository search;
+  filters none;
+  sort best-match descending;
+  page 1,
+  11 items;
+  `total_count` 11;
+  new candidates:
+  `mokusatsu/win_safesubprocess`,
+  `suimajian/winforms-dpi`;
+  new screening survivors:
+  `win-safesubprocess`;
+  `winforms-dpi` is an article/demo,
+  not a component,
+  and exits on category mismatch;
+  stop:
+  provider end.
+- Repository literal `process tree kill windows`;
+  provider GitHub repository search;
+  filters none;
+  sort best-match descending;
+  page 1,
+  21 items;
+  `total_count` 21;
+  new candidates:
+  `Kikobeats/kill-process-group`,
+  `KamelotWalker/quiet-kill-tree`,
+  `happyx94/reap-tree`,
+  `petrroll/jobexec`,
+  `EnviralDesign/simple-rust-process-manager`,
+  `SHOTBOTik/win-proc-guard`,
+  `Chokqu/trexec`,
+  `behaviorengineering/processconcierge`;
+  new screening survivors:
+  `processconcierge`;
+  `kill-process-group`,
+  `quiet-kill-tree` and `reap-tree` are Node.js process-tree killers without a Windows job object and exit on H2;
+  `jobexec` and `simple-rust-process-manager` are standalone applications and exit on category mismatch;
+  stop:
+  provider end.
+- Repository literal `process group windows`;
+  provider GitHub repository search;
+  filters none;
+  sort best-match descending;
+  pages 1 and 2,
+  100 and 62 items;
+  `total_count` 162;
+  new candidates:
+  `Kikobeats/kill-process-group`,
+  `shayne/go-winpeg`,
+  `behaviorengineering/processconcierge`,
+  `petrroll/jobexec`,
+  `add20/mtimeout-scala`,
+  `drhalto/devduck`;
+  new screening survivors:
+  `processconcierge`;
+  `go-winpeg` and `mtimeout-scala` fail H4 on missing licence;
+  stop:
+  provider end.
+- Topic literal `topic:job-object`;
+  provider GitHub repository search;
+  include filter `topic:job-object`;
+  no exclude filter;
+  sort best-match descending;
+  page 1,
+  18 items;
+  `total_count` 18;
+  new candidates:
+  `TarunKurella/sandboxrs-windows`,
+  `fujimogn/child-tree`,
+  `Weidows/limit`,
+  `PHPCraftdream/win-nice`,
+  `y637F9QQ2x/partition-inject`,
+  `y637F9QQ2x/silo-stash`,
+  `DavoudTeimouri/service-limiter`,
+  `naer-lily/win-daemon-runner`;
+  new screening survivors:
+  `sandboxrs-windows`,
+  `child-tree`;
+  `limit` and `win-daemon-runner` fail H4 on missing licence;
+  `win-nice` sets job limits but no kill-on-close and exits on H2;
+  stop:
+  provider end.
+- Topic literal `topic:jobobject`;
+  provider GitHub repository search;
+  include filter `topic:jobobject`;
+  page 1,
+  6 items;
+  `total_count` 6;
+  new candidates:
+  `williamb1024/fs-processes`,
+  `tg123/jobobject`,
+  `rymorrisj/wincage`,
+  `levitation-opensource/python_memory_limit`,
+  `rymorrisj/wincage`;
+  new screening survivors:
+  already named wrappers;
+  `python_memory_limit` reports `CC-BY-SA-4.0` and exits on H4;
+  stop:
+  provider end.
+- Topic literal `topic:process-group`;
+  provider GitHub repository search;
+  include filter `topic:process-group`;
+  page 1,
+  14 items;
+  `total_count` 14;
+  new candidates:
+  `Chokqu/trexec`,
+  `Kikobeats/kill-process-group`;
+  new screening survivors:
+  none;
+  stop:
+  provider end.
+- Topic literal `topic:process-tree`;
+  provider GitHub repository search;
+  include filter `topic:process-tree`;
+  page 1,
+  64 items;
+  `total_count` 64;
+  new candidates:
+  `fujimogn/child-tree`,
+  `Chokqu/trexec`,
+  `happyx94/reap-tree`,
+  `KamelotWalker/quiet-kill-tree`,
+  `Weidows/limit`,
+  `seoulpro/process-leash`;
+  new screening survivors:
+  `child-tree` (already named);
+  stop:
+  provider end.
+- Topic literal `topic:windows-job-object`;
+  provider GitHub repository search;
+  include filter `topic:windows-job-object`;
+  page 1,
+  0 items;
+  `total_count` 0;
+  new candidates:
+  none;
+  new screening survivors:
+  none;
+  stop:
+  provider end.
+- Topic literal `topic:windows-process`;
+  provider GitHub repository search;
+  include filter `topic:windows-process`;
+  page 1,
+  8 items;
+  `total_count` 8;
+  new candidates:
+  none that makes a job object;
+  new screening survivors:
+  none;
+  stop:
+  provider end.
+
+#### GitHub code search round 1 records
+
+- Literal `job object`;
+  provider GitHub legacy `GET /search/code`;
+  filters none;
+  sort best-match descending;
+  pages 1 through 3,
+  100 items each;
+  `total_count` 55050240;
+  new candidates:
+  `jmderuty/JobObject.Net`,
+  `alonf/JobObjectWrapper`,
+  `williamb1024/fs-processes`,
+  `kolesnikovae/go-winjob`,
+  `tg123/jobobject`,
+  `rymorrisj/wincage`,
+  `winlabs/gowin32`,
+  `williamb1024/fs-processes`;
+  new screening survivors:
+  the same wrapper libraries already entered from repository search;
+  app/internal hits such as `Ssssshaiiko/WHALEL2D` exit on category mismatch;
+  stop:
+  pages 2 and 3 added no new screening survivor.
+- Literal `JobObject`;
+  provider GitHub legacy code search;
+  filters none;
+  pages 1 through 3,
+  100 items each;
+  `total_count` 186624;
+  new candidates:
+  `williamb1024/fs-processes`,
+  `kolesnikovae/go-winjob`,
+  `ohadravid/win32job-rs` (already in ledger),
+  `ZelAnton/ProcessKit-rs` (already in ledger),
+  `winlabs/gowin32`;
+  new screening survivors:
+  same wrapper libraries;
+  stop:
+  pages 2 and 3 added no new screening survivor.
+- Literal `kill on job close`;
+  provider GitHub legacy code search;
+  filters none;
+  pages 1 through 3,
+  100 items each;
+  `total_count` 10158080;
+  new candidates:
+  none beyond the repo-search candidates;
+  new screening survivors:
+  none;
+  stop:
+  pages 2 and 3 added no new screening survivor.
+- Literal `AssignProcessToJobObject`;
+  provider GitHub legacy code search;
+  filters none;
+  pages 1 through 3,
+  100 items each;
+  `total_count` 89216;
+  new candidates:
+  none beyond the repo-search candidates;
+  app hits included `Ssssshaiiko/WHALEL2D`;
+  new screening survivors:
+  none;
+  stop:
+  pages 2 and 3 added no new screening survivor.
+- Literal `process tree kill windows`;
+  provider GitHub legacy code search;
+  filters none;
+  pages 1 through 3,
+  100 items each;
+  `total_count` 2985984;
+  new candidates:
+  none beyond the repo-search candidates;
+  new screening survivors:
+  none;
+  stop:
+  pages 2 and 3 added no new screening survivor.
+- Literal `process group windows`;
+  provider GitHub legacy code search;
+  filters none;
+  pages 1 through 3,
+  100 items each;
+  `total_count` 21659648;
+  new candidates:
+  none beyond the repo-search candidates;
+  new screening survivors:
+  none;
+  stop:
+  pages 2 and 3 added no new screening survivor.
+
+#### Web search round 1 records
+
+Each web query used the Pi `web_search` tool,
+provider default DeepSeek first with Exa fast and Linkup standard fallbacks,
+no include list,
+no date filter,
+provider default order,
+page 1,
+and no next cursor was returned,
+so provider end was reached.
+
+- Literal `job object`;
+  result count 49;
+  new candidates:
+  `hcsshim/internal/jobobject` (Go),
+  `navigera` (app),
+  `firehazard` (later expansion result),
+  `atrium` (later);
+  new screening survivors:
+  none new from this query.
+- Literal `JobObject`;
+  result count 48;
+  new candidates:
+  `hcsshim/internal/jobobject`,
+  `deploymenttheory/go-bindings-win32`,
+  `navigera`;
+  new screening survivors:
+  `go-bindings-win32` (binding library,
+  later cloned),
+  `hcsshim` screened out as an unimportable Go internal package;
+- Literal `kill on job close`;
+  result count 48;
+  new candidates:
+  `warrantor`,
+  `aretw0/lifecycle`,
+  `aretw0/procio`,
+  `anomalyco/opencode` issue;
+  new screening survivors:
+  `warrantor` (Rust `warrantor-warrant` source);
+  `aretw0/lifecycle` and `aretw0/procio` fail H4 on `AGPL-3.0`;
+  `opencode` is an application issue and exits on category mismatch.
+- Literal `AssignProcessToJobObject`;
+  result count 49;
+  new candidates:
+  `bun_windows_sys`,
+  `radicle-windows`,
+  `brokk-bifrost-analysis`,
+  `NousResearch/hermes-agent`,
+  `agentmuxai/agentmux`;
+  new screening survivors:
+  none;
+  `bun_windows_sys` is a generated binding layer in a browser runtime and exits on category mismatch;
+  `radicle-windows` and `brokk-bifrost-analysis` are application components;
+- Literal `process tree kill windows`;
+  result count 49;
+  new candidates:
+  `kill_tree` (already in ledger),
+  `proc-cli`,
+  `kody-hq/kody`,
+  `@fengmk2/ps-tree`;
+  new screening survivors:
+  none;
+  `proc-cli` and `kody` are applications and exit on category mismatch;
+- Literal `process group windows`;
+  result count 50;
+  new candidates:
+  `processkit-py`,
+  `process-wrap` (already in ledger),
+  `processkit` (already in ledger),
+  `agent-framework-tools`,
+  `onepipeline`,
+  `muster`;
+  new screening survivors:
+  none;
+  `agent-framework-tools` and `onepipeline` are application components and exit on category mismatch;
+
+#### Repository records round 1 records
+
+All queries used `rg -n -i --fixed-strings --glob '!**/node_modules/**' --glob '!**/Cargo.lock' -- <term> doc package` from the checkout root,
+default file order,
+no pagination,
+whole `doc/` and `package/` searched,
+so provider end was reached.
+
+- Literal `job object`;
+  94 matching lines;
+  new candidates:
+  none;
+  new screening survivors:
+  none.
+- Literal `JobObject`;
+  136 matching lines;
+  new candidates:
+  none;
+  new screening survivors:
+  none.
+- Literal `kill on job close`;
+  1 matching line;
+  new candidates:
+  none;
+  new screening survivors:
+  none.
+- Literal `AssignProcessToJobObject`;
+  22 matching lines;
+  new candidates:
+  none;
+  new screening survivors:
+  none.
+- Literal `process tree kill windows`;
+  1 matching line;
+  new candidates:
+  none;
+  new screening survivors:
+  none.
+- Literal `process group windows`;
+  1 matching line;
+  new candidates:
+  none;
+  new screening survivors:
+  none.
+
+#### Expansion crates.io API records
+
+- Literal `CreateJobObject`;
+  provider crates.io API;
+  filters none;
+  sort `relevance`;
+  page 1,
+  0 items;
+  `meta.total` 0;
+  new candidates:
+  none;
+  new screening survivors:
+  none;
+  stop:
+  provider end.
+- Literal `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  provider crates.io API;
+  filters none;
+  sort `relevance`;
+  pages 1 through 3,
+  100 items each;
+  `meta.total` 488;
+  new candidates:
+  `weavatrix-lsp-client`,
+  `calcifer`,
+  `proc-stream` no candidate;
+  new screening survivors:
+  `weavatrix-lsp-client`;
+  `calcifer` documents descendant containment but its source has no Windows job-object call and exits on H2;
+  stop:
+  pages 2 and 3 added no new screening survivor.
+- Literal `PROC_THREAD_ATTRIBUTE_JOB_LIST`;
+  provider crates.io API;
+  filters none;
+  sort `relevance`;
+  pages 1 and 2,
+  100 and 42 items;
+  `meta.total` 142;
+  new candidates:
+  none that makes a job object;
+  new screening survivors:
+  none;
+  stop:
+  provider end.
+- Literal `STARTUPINFOEX`;
+  provider crates.io API;
+  filters none;
+  sort `relevance`;
+  page 1,
+  1 item;
+  `meta.total` 1;
+  new candidates:
+  none;
+  new screening survivors:
+  none;
+  stop:
+  provider end.
+- Literal `kill on close`;
+  provider crates.io API;
+  filters none;
+  sort `relevance`;
+  pages 1 through 3,
+  100 items each;
+  `meta.total` 2549;
+  new candidates:
+  `task-supervisor`,
+  `procage`;
+  new screening survivors:
+  none;
+  `task-supervisor` supervises tokio tasks without OS job objects and `procage` supports only macOS and Linux;
+  stop:
+  pages 2 and 3 added no new screening survivor.
+- Literal `process supervision`;
+  provider crates.io API;
+  filters none;
+  sort `relevance`;
+  pages 1 through 3,
+  100 items each;
+  `meta.total` 1395;
+  new candidates:
+  `fission-command-process`,
+  `jig-owned-process`,
+  `agent-supervisor`,
+  `termtrace-process`,
+  `symworx-backend`,
+  `matrix-host`,
+  `malkuth`,
+  `supervisor-rs`,
+  `horust`,
+  `runmat-process-host`,
+  `cuenv-services`,
+  `rivium-host`,
+  `omnia-sandbox`,
+  `lean-rs-worker-parent`,
+  `weavatrix-lsp-client`,
+  `symworx-backend`;
+  new screening survivors:
+  `agent-supervisor` (`rooagi-agent-supervisor`),
+  `weavatrix-lsp-client`;
+  `runmat-process-host` fails H4 on its Business Source License 1.1;
+  `cuenv-services` fails H4 on `AGPL-3.0-or-later`;
+  `fission-command-process`,
+  `jig-owned-process`,
+  `termtrace-process`,
+  `matrix-host`,
+  `malkuth`,
+  `supervisor-rs`,
+  `horust`,
+  `rivium-host`,
+  `omnia-sandbox` and `lean-rs-worker-parent` have no Windows job-object creation path and exit on H2;
+  stop:
+  pages 2 and 3 added no new screening survivor.
+- Literal `process containment`;
+  provider crates.io API;
+  filters none;
+  sort `relevance`;
+  pages 1 through 3,
+  100 items each;
+  `meta.total` 21731;
+  new candidates:
+  `cocoon-sandbox`,
+  `running-process`,
+  `winpty-rs`,
+  `winutil`;
+  new screening survivors:
+  `cocoon-sandbox`;
+  `running-process`,
+  `winpty-rs` and `winutil` do not create job objects and exit on H2;
+  stop:
+  pages 2 and 3 added no new screening survivor.
+- Literal `job object wrapper`;
+  provider crates.io API;
+  filters none;
+  sort `relevance`;
+  pages 1 through 3,
+  100 items each;
+  `meta.total` 1091;
+  new candidates:
+  `testguard`,
+  `cli-stream`,
+  `pocketstation-webrtc-audio-processing-sys`;
+  new screening survivors:
+  none;
+  `testguard` sandboxes test processes without a Windows job object;
+  stop:
+  pages 2 and 3 added no new screening survivor.
+- Literal `child process guard`;
+  provider crates.io API;
+  filters none;
+  sort `relevance`;
+  pages 1 through 3,
+  100 items each;
+  `meta.total` 1261;
+  new candidates:
+  `prick-exec`,
+  `snp-proc`,
+  `rskit-process`,
+  `with_drop`,
+  `cw-supervise`,
+  `sysprims-pty`,
+  `heimdall-process-hardening`;
+  new screening survivors:
+  `prick-exec`;
+  `snp-proc` uses a process-wrap job without `KILL_ON_JOB_CLOSE` for its hook jobs and exits on H2;
+  `cw-supervise`,
+  `rskit-process`,
+  `with_drop` and `sysprims-pty` have no own Windows job-object creation path (the last delegates to `sysprims-timeout`);
+  `sysprims-timeout` discovered as a dependency is screened separately in the ledger;
+  stop:
+  pages 2 and 3 added no new screening survivor.
+
+#### Expansion GitHub repository and topic search records
+
+- Repository literal `CreateJobObject`;
+  provider GitHub repository search;
+  filters none;
+  sort best-match descending;
+  page 1,
+  1 item;
+  `total_count` 1;
+  new candidates:
+  `pierrecoll/createjobobject`;
+  new screening survivors:
+  none;
+  no licence file or manifest licence,
+  so H4 fails;
+  stop:
+  provider end.
+- Repository literal `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  page 1,
+  0 items,
+  `total_count` 0;
+  provider end;
+  no candidates.
+- Repository literal `PROC_THREAD_ATTRIBUTE_JOB_LIST`;
+  page 1,
+  1 item,
+  `total_count` 1;
+  new candidate `taspeotis/ProcThreadAttributeJobListDotNet`;
+  new screening survivor `job-list-dotnet`;
+  provider end.
+- Repository literal `STARTUPINFOEX`;
+  page 1,
+  2 items,
+  `total_count` 2;
+  new candidates are PPID-spoofing demos,
+  exit category mismatch;
+  no survivors;
+  provider end.
+- Repository literal `kill on close`;
+  page 1,
+  82 items,
+  `total_count` 82;
+  new candidates `mokusatsu/win_safesubprocess` (already),
+  `suimajian/winforms-dpi` article;
+  no new survivor;
+  provider end.
+- Repository literal `process supervision`;
+  provider GitHub repository search;
+  filters none;
+  sort best-match descending;
+  pages 1 through 3,
+  100 items each;
+  `total_count` 2604;
+  new candidates:
+  `RooAGI/agent-supervisor`,
+  `osteele/with-limits`,
+  `damianh/LittleForker`,
+  `chebum/Supervisor`,
+  `Vladimir-Urik/OxMgr`,
+  `wushilin/processmaster`,
+  `darshanrajagoli/headroom`,
+  `Maki-Daisuke/resurrector`,
+  `standardbeagle/tman`,
+  `jesspig/zeta-process`,
+  `mrgnw/kagaya`,
+  `stdiobus/stdiobus`;
+  new screening survivors:
+  `with-limits`;
+  `tman` and `headroom` are standalone supervisors/applications and exit on category mismatch;
+  `zeta-process`,
+  `kagaya`,
+  `stdiobus`,
+  `LittleForker`,
+  `OxMgr`,
+  `processmaster`,
+  `chebum/Supervisor` have no Windows job-object API and exit on H2;
+  stop:
+  pages 2 and 3 added no new screening survivor.
+- Repository literal `process containment`;
+  page 1,
+  77 items,
+  `total_count` 77;
+  new candidates `LoPalma/lp_box.h`,
+  `mbgulden/swarmsandbox`,
+  `3leaps/sysprims-pty`,
+  `osteele/agent-execution`,
+  `cadenh-dev/agtop`,
+  `voidmar/tcf`,
+  `blairducrayoppat/windows-containment-evidence`;
+  new screening survivors:
+  `lp-box`;
+  `swarmsandbox` and `sysprims-pty` exit on H2 for a placeholder or delegated job;
+  `agent-execution` and `windows-containment-evidence` are applications/evidence and exit category mismatch;
+  `agtop` and `tcf` fail H4 on missing licence;
+  provider end.
+- Repository literal `job object wrapper`;
+  page 1,
+  8 items,
+  `total_count` 8;
+  new candidates `DanielZhao1990/opencode-windows-job-shell`,
+  `bukowa/w32die`,
+  `ainem-m/TotalSegmentatorWrapperForWin`;
+  new screening survivors `opencode-job-shell`;
+  `w32die` source unavailable at clone;
+  `TotalSegmentatorWrapperForWin` is an application and exits category mismatch;
+  provider end.
+- Repository literal `child process guard`;
+  page 1,
+  16 items,
+  `total_count` 16;
+  new candidates `fplu/proc_guard`,
+  `helpfulsoftwarecrew/harper-process-guard`,
+  `pie527645-cloud/child-proc-guard`;
+  no survivors;
+  all lack Windows job objects or are static auditors;
+  provider end.
+- Topic literals `topic:createjobobject`,
+  `topic:job-object-limit-kill-on-job-close`,
+  `topic:proc-thread-attribute-job-list`,
+  `topic:startupinfoex`,
+  `topic:job-object-wrapper`,
+  `topic:child-process-guard` each returned 0 items with `total_count` 0;
+  provider end;
+  no candidates.
+- Topic literal `topic:kill-on-close`;
+  page 1,
+  1 item,
+  `total_count` 1;
+  new candidate `ron2k1/claude-code-structured-concurrency`;
+  a PowerShell skill wrapper for Claude Code,
+  not a job-object library,
+  exits category mismatch;
+  provider end.
+- Topic literal `topic:process-containment`;
+  page 1,
+  2 items,
+  `total_count` 2;
+  new candidates `AayushhMishraa/rewind` (Linux) and `osteele/agent-execution` (application);
+  no survivors;
+  provider end.
+- Topic literal `topic:process-supervision`;
+  page 1,
+  75 items,
+  `total_count` 75;
+  new candidates `RooAGI/agent-supervisor`,
+  `damianh/LittleForker`,
+  `osteele/with-limits`,
+  `darshanrajagoli/headroom`,
+  `crowsi-net/crowsi-process-adapter`,
+  `SiedahmedM/browserguard`,
+  `13upto200/zombie-killer-tray`,
+  `13upto200/safe-start-for-codex`;
+  new screening survivors `agent-supervisor`,
+  `with-limits`;
+  `crowsi-process-adapter` delegates to `processkit` and exits as a duplicate consumer;
+  `browserguard`,
+  `zombie-killer-tray` and `safe-start-for-codex` lack Windows job objects or are applications;
+  provider end.
+
+#### Expansion GitHub code search records
+
+- Literal `CreateJobObject`;
+  pages 1 through 3,
+  100 each,
+  `total_count` 95360;
+  new candidates none beyond the candidate ledger;
+  new screening survivors none;
+  stop:
+  pages 2 and 3 no new screening survivor.
+- Literal `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  pages 1 through 5,
+  100 each,
+  `total_count` 61184;
+  new candidates `microsoft/hcsshim`,
+  `microsoft/mxc`,
+  `iokaio/airk`,
+  `Devolutions/devolutions-gateway`,
+  `Justar96/bake`,
+  `yankeeinlondon/rusty-biscuit`,
+  `aubepkg/aube`;
+  new screening survivors `mxc-sdk`;
+  `hcsshim` exits as an unimportable Go internal package,
+  and the rest are application-internal components that exit on category mismatch;
+  stop:
+  pages 4 and 5 added no new screening survivor.
+- Literal `PROC_THREAD_ATTRIBUTE_JOB_LIST`;
+  pages 1 through 5,
+  100 each,
+  `total_count` 5256;
+  new candidates none beyond the candidate ledger;
+  new screening survivors none;
+  stop:
+  pages 4 and 5 no new screening survivor.
+- Literal `STARTUPINFOEX`;
+  pages 1 through 5,
+  100 each,
+  `total_count` 34560;
+  new candidates none beyond the candidate ledger;
+  new screening survivors none;
+  stop:
+  pages 4 and 5 no new screening survivor.
+- Literal `kill on close`;
+  pages 1 through 3,
+  100 each,
+  `total_count` 42205184;
+  new candidates none beyond the candidate ledger;
+  new screening survivors none;
+  stop:
+  pages 2 and 3 no new screening survivor.
+- Literal `process supervision`;
+  pages 1 through 3,
+  100 each,
+  `total_count` 1880064;
+  new candidates none beyond the candidate ledger;
+  new screening survivors none;
+  stop:
+  pages 2 and 3 no new screening survivor.
+- Literal `process containment`;
+  pages 1 through 3,
+  100 each,
+  `total_count` 2330624;
+  new candidates none beyond the candidate ledger;
+  new screening survivors none;
+  stop:
+  pages 2 and 3 no new screening survivor.
+- Literal `job object wrapper`;
+  pages 1 through 3,
+  100 each,
+  `total_count` 5079040;
+  new candidates none beyond the candidate ledger;
+  new screening survivors none;
+  stop:
+  pages 2 and 3 no new screening survivor.
+- Literal `child process guard`;
+  pages 1 through 3,
+  100 each,
+  `total_count` 10043392;
+  new candidates none beyond the candidate ledger;
+  new screening survivors none;
+  stop:
+  pages 2 and 3 no new screening survivor.
+
+#### Expansion web search records
+
+Each expansion web query used the Pi `web_search` tool,
+no include list,
+no date filter,
+provider default order,
+page 1,
+and no next cursor was returned,
+so provider end was reached.
+
+- Literal `CreateJobObject`;
+  result count 50;
+  new candidates `atrium`,
+  `navigera`,
+  `open-edge-platform/geti` (application),
+  `hcsshim` (already);
+  new screening survivors none.
+- Literal `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  result count 50;
+  new candidates `tirith-core`,
+  `electron-job-addon`,
+  `navigera`,
+  `hcsshim`;
+  new screening survivors none;
+  `tirith-core` fails H4 on `AGPL-3.0-only`;
+  `electron-job-addon` is a Node addon requiring a Node runtime,
+  not a component of the Rust worker or PowerShell hook.
+- Literal `PROC_THREAD_ATTRIBUTE_JOB_LIST`;
+  result count 49;
+  new candidates `firehazard`,
+  `hcsshim`,
+  `google/mozc` pull request;
+  new screening survivors `firehazard`;
+  `mozc` is an application change.
+- Literal `STARTUPINFOEX`;
+  result count 50;
+  new candidates `microsoft/CsWin32`,
+  `ghostty-org/ghostty`,
+  `pty4j`;
+  new screening survivors none;
+  none is a Windows job-object owner.
+- Literal `kill on close`;
+  result count 46;
+  new candidates `hyprwm/Hyprland` Windows dispatcher pull request,
+  `receptron/mulmoterminal`;
+  new screening survivors none;
+  both are application changes.
+- Literal `process supervision`;
+  result count 49;
+  new candidates none that owns a Windows job object;
+  new screening survivors none.
+- Literal `process containment`;
+  result count 42;
+  new candidates none that owns a Windows job object;
+  new screening survivors none.
+- Literal `job object wrapper`;
+  result count 47;
+  new candidates none that owns a Windows job object;
+  new screening survivors none.
+- Literal `child process guard`;
+  result count 49;
+  new candidates `ChildProcessGuard` (already),
+  `harper-process-guard` (already),
+  `memcordon` (already),
+  `exwork`;
+  new screening survivors none;
+  `exwork` is an execution handoff,
+  not a job-object library.
+
+#### Expansion repository records
+
+All used the same `rg -n -i --fixed-strings --glob '!**/node_modules/**' --glob '!**/Cargo.lock'` command,
+whole `doc/` and `package/` searched,
+no pagination,
+provider end.
+
+- Literal `CreateJobObject`;
+  22 matching lines;
+  new candidates none;
+  new screening survivors none.
+- Literal `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  28 matching lines;
+  new candidates none;
+  new screening survivors none.
+- Literal `PROC_THREAD_ATTRIBUTE_JOB_LIST`;
+  2 matching lines;
+  new candidates none;
+  new screening survivors none.
+- Literal `STARTUPINFOEX`;
+  2 matching lines;
+  new candidates none;
+  new screening survivors none.
+- Literal `kill on close`;
+  1 matching line;
+  new candidates none;
+  new screening survivors none.
+- Literal `process supervision`;
+  15 matching lines;
+  new candidates none;
+  new screening survivors none.
+- Literal `process containment`;
+  2 matching lines;
+  new candidates none;
+  new screening survivors none.
+- Literal `job object wrapper`;
+  1 matching line;
+  new candidates none;
+  new screening survivors none.
+- Literal `child process guard`;
+  1 matching line;
+  new candidates none;
+  new screening survivors none.
+
+#### Saturation and terminal discovery result
+
+- crates.io API:
+  saturated for every frozen round 1 and expansion query by provider end or two consecutive complete pages with no new screening survivor.
+- GitHub repository and topic search:
+  saturated for every frozen round 1 and expansion query by provider end or two consecutive complete pages with no new screening survivor.
+- GitHub code search:
+  saturated for every frozen round 1 and expansion query by two consecutive complete pages with no new screening survivor;
+  the provider's huge `total_count` was not exhausted,
+  and its legacy result pages overlapped,
+  so the class is recorded as saturated by the page rule,
+  not by exhaustion.
+- Web search:
+  saturated for every query by provider end with no next cursor.
+- Repository records:
+  saturated for every query by whole-repository search.
+- Terminal discovery result:
+  **saturated,
+  with at least two screening survivors**.
+  The seven earlier finalists remain,
+  and the new serious alternatives in the next section are additional screening survivors.
 
 ## Candidate ledger
 
@@ -934,18 +2174,1148 @@ overlays and screening result.
   and its Windows helper uses `process-wrap`.
   It exits before targeted source evidence.
 
+### New discovery candidates and screening ledger
+
+Each subsection below records a candidate found by the frozen round 1 or expansion queries.
+Unless a section says otherwise,
+base category is inspectable open-source local technology and overlays are
+high-trust execution in a shell hook and prompt worker,
+native Win32 boundary,
+and multi-platform claim.
+Screening result `pass to serious alternative` means every screening gate is pass or pending targeted evidence,
+with no known hard-gate failure;
+these candidates have not received targeted source evidence,
+are not finalists yet,
+and are not validated,
+scored or recommended.
+Every clone was made under the run scratch folder with
+`gh repo clone <owner>/<repo> <scratch>/<name> -- --depth 1`.
+
+### win-custody
+
+- Candidate:
+  `win-custody` `0.1.7`,
+  `115dkk/Win-Custody.rs` at commit `2715156d844f`,
+  licence `MIT OR Apache-2.0`.
+- Discovery source:
+  crates.io query `job object`.
+- Screening result:
+  pass to serious alternative;
+  `src/job.rs:15,202` sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### job-limits
+
+- Candidate:
+  `job-limits` `0.1.0`,
+  `lovelygenerator/job-limits` at commit `6d17b65cd51d`,
+  licence `MIT OR Apache-2.0`.
+- Discovery source:
+  crates.io queries `job object` and `AssignProcessToJobObject`.
+- Screening result:
+  pass to serious alternative;
+  `src/windows.rs:10` uses `CreateJobObjectW`,
+  `AssignProcessToJobObject` and `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### shep-tree
+
+- Candidate:
+  `shep-tree` `0.25.2`,
+  `shep-pm/shep` at commit `f909c16cf806`,
+  licence `MIT OR Apache-2.0`.
+- Discovery source:
+  crates.io queries `job object`,
+  `process group windows` and `job-object` keyword.
+- Screening result:
+  pass to serious alternative;
+  `crates/shep-tree/src/job.rs` owns a Windows job and uses `TerminateJobObject`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### bonsai-windows-process
+
+- Candidate:
+  `bonsai-windows-process` `0.1.12`,
+  `symbiogenesis/SnapdragonBonsaiRunner` at commit `61ddeceb97a1`,
+  licence `Apache-2.0`.
+- Discovery source:
+  crates.io query `job object`.
+- Screening result:
+  pass to serious alternative;
+  `src/windows-process/src/native.rs:61,2070` sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is an internal crate of a larger application repository.
+
+### windows-spawn
+
+- Candidate:
+  `windows-spawn` `0.1.0`,
+  `P4suta/windows-spawn` at commit `953785ebbfc5`,
+  licence `MIT OR Apache-2.0`.
+- Discovery source:
+  crates.io query `job object`.
+- Screening result:
+  pass to serious alternative;
+  `src/sys.rs:34` uses `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`,
+  `docs/adr/0004-job-attachment.md:7` records its job attachment path;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### tokio-process-tools
+
+- Candidate:
+  `tokio-process-tools` `0.11.3`,
+  `lpotthast/tokio-process-tools` at commit `d5195c768f70`,
+  licence `MIT OR Apache-2.0`.
+- Discovery source:
+  crates.io queries `JobObject`,
+  `process group windows` and `kill on job close`.
+- Screening result:
+  pass to serious alternative;
+  `src/process_handle/group/job_object.rs:9` records the job-object wrapper and `CHANGELOG.md:91-95` records `AssignProcessToJobObject` and `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### cargo-gamma-process
+
+- Candidate:
+  `cargo-gamma-process` `0.9.3` with `cargo-gamma-unsafe`,
+  `microsoft/ox-tools` at commit `9cbffcfbff9f`,
+  licence `MIT`.
+- Discovery source:
+  crates.io query `process group windows` and GitHub repository search.
+- Screening result:
+  pass to serious alternative;
+  `crates/cargo-gamma-unsafe/src/job.rs:30,606` uses `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is an internal process-tree lifecycle crate of a larger workspace.
+
+### tauri-kit-sidecar
+
+- Candidate:
+  `tauri-kit-sidecar` `0.36.1`,
+  `iyulab/tauri-kit` at commit `9daf3be7527b`,
+  licence `MIT`.
+- Discovery source:
+  crates.io keyword query `job-object`.
+- Screening result:
+  pass to serious alternative;
+  `crates/sidecar/src/lib.rs:547-574` creates a job and sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### procstream
+
+- Candidate:
+  `procstream` `0.9.0`,
+  `mmastrac/crok` at commit `959c675ce3ea`,
+  licence `MIT/Apache-2.0`.
+- Discovery source:
+  crates.io queries `job object` and `process tree kill windows`.
+- Screening result:
+  pass to serious alternative;
+  `crates/procstream/src/job.rs:253,294-295` sets `limit_kill_on_job_close` and calls `TerminateJobObject`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### cosca
+
+- Candidate:
+  `cosca` `0.11.0`,
+  `bindreams/cosca` at commit `2f170588feca`,
+  licence `Apache-2.0`.
+- Discovery source:
+  crates.io queries `job object` and `process group windows`.
+- Screening result:
+  pass to serious alternative;
+  `src/containment/windows.rs:2,1116-1131` creates a `KILL_ON_JOB_CLOSE` job and assigns a process;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### aster-forge-process
+
+- Candidate:
+  `aster_forge_process` `0.1.0-alpha.4`,
+  `AsterCommunity/AsterForge` at commit `fc41999abd8f`,
+  licence `MIT OR Apache-2.0`.
+- Discovery source:
+  crates.io query `process group windows`.
+- Screening result:
+  pass to serious alternative;
+  `crates/aster_forge_process/src/platform/windows.rs:25,82-98,129` creates the job,
+  sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` and terminates it;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### child-tree
+
+- Candidate:
+  `child-tree` `0.2.5` and `child-tree-windows` `0.2.5`,
+  `fujimogn/child-tree` at commit `fff5a6a63318`,
+  licence `MIT OR Apache-2.0`.
+- Discovery source:
+  crates.io queries `kill on job close`,
+  `process tree kill windows` and GitHub topic `process-tree`.
+- Screening result:
+  pass to serious alternative;
+  `crates/child-tree-windows/src/lib.rs:3,29,157` creates a `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` job;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### ovid-native-process
+
+- Candidate:
+  `ovid-native-process` `0.3.0`,
+  `EzyGang/ovid-native` at commit `381c85d48a2a`,
+  licence `MIT`.
+- Discovery source:
+  crates.io keyword query `job-object`.
+- Screening result:
+  pass to serious alternative;
+  `crates/ovid-native-process/src/windows.rs:11,121-128` creates the job and sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### process-tree-guard
+
+- Candidate:
+  `process-tree-guard` repository version `1.0.0` (crates.io `0.5.0`),
+  `WikdSolvemProbler/process-tree-guard` at commit `1a22da6927e6`,
+  licence `Apache-2.0`.
+- Discovery source:
+  crates.io query `job object` and GitHub repository search `process tree kill windows`.
+- Screening result:
+  pass to serious alternative;
+  `src/sys/windows.rs:419` defines `KILL_ON_JOB_CLOSE` and the library and binary targets use it;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  its normal use is a command guard binary,
+  which adds a process to the design.
+
+### verirun-platform
+
+- Candidate:
+  `verirun-platform` `0.4.0`,
+  `david-engelmann/verirun` at commit `68b015c8d555`,
+  licence `MIT OR Apache-2.0`.
+- Discovery source:
+  crates.io queries `process tree kill windows` and keyword `job-object`.
+- Screening result:
+  pass to serious alternative;
+  `crates/verirun-platform/src/windows.rs:41,100,149,182` creates the job,
+  assigns the child and terminates it;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### winbelt-core
+
+- Candidate:
+  `winbelt` `0.4.0` with `winbelt-core`,
+  `LexianLix/WinBelt` at commit `a6d42a71b957`,
+  licence `MIT`.
+- Discovery source:
+  crates.io queries `kill on job close` and `category=os::windows-apis`.
+- Screening result:
+  pass to serious alternative;
+  `crates/winbelt-core/src/job.rs:6-19,42` creates a job with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### nanosandbox
+
+- Candidate:
+  `nanosandbox` `0.4.0`,
+  `Erio-Harrison/nanosandbox` at commit `000b2992efe0`,
+  licence `MIT`.
+- Discovery source:
+  crates.io query `job object` and GitHub topic search.
+- Screening result:
+  pass to serious alternative;
+  `src/platform/windows/job.rs:59` sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### sandboxrs-windows
+
+- Candidate:
+  `sandboxrs-windows` `0.1.1`,
+  `TarunKurella/sandboxrs-windows` at commit `81e14e5567fa`,
+  licence `MIT`.
+- Discovery source:
+  crates.io queries `kill on job close`,
+  `category=os::windows-apis` and topic `job-object`.
+- Screening result:
+  pass to serious alternative;
+  `src/job.rs:6,25,39` creates the job,
+  sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` and assigns a process;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### mcp-reaper-core
+
+- Candidate:
+  `mcp-reaper-core` `0.2.0`,
+  `thanhtrieunguyen/mcp-reaper` at commit `7f4251880b7e`,
+  licence `MIT OR Apache-2.0`.
+- Discovery source:
+  crates.io query `AssignProcessToJobObject`.
+- Screening result:
+  pass to serious alternative;
+  `crates/mcp-reaper-core/src/os/windows.rs:2,24,142,184` creates the job and sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  its normal model is an MCP process supervisor.
+
+### leptoskit_plugin_shell
+
+- Candidate:
+  `leptoskit_plugin_shell` `0.5.1`,
+  `leptoskit/leptoskit` at commit `5ebda724f6a8`,
+  root manifest licence `Unlicense`;
+  crate manifest uses the workspace licence.
+- Discovery source:
+  crates.io query `job object`.
+- Screening result:
+  pass to serious alternative,
+  with the Unlicense checked in the workspace manifest;
+  `crates/leptoskit_plugin_shell/src/desktop/process_tree/windows_job.rs:30-42,73-94` creates the job and sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass pending licence review,
+  H5 pending targeted evidence.
+
+### confinery-sandbox
+
+- Candidate:
+  `confinery-sandbox` `0.1.1`,
+  `confinery/confinery` at commit `471910d816ad`,
+  licence `Apache-2.0`.
+- Discovery source:
+  crates.io queries `kill on job close` and `category=os::windows-apis`.
+- Screening result:
+  pass to serious alternative;
+  `crates/confinery-sandbox/src/windows/mod.rs:4,21-25,214-220` creates the job and sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### sunaba
+
+- Candidate:
+  `sunaba` `0.1.2`,
+  `wusyong/sunaba` at commit `603211cd7176`,
+  licence `MIT OR Apache-2.0`.
+- Discovery source:
+  crates.io query `kill on job close`.
+- Screening result:
+  pass to serious alternative;
+  `src/windows.rs:58-59` and its job setup use `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### a3s-sandbox
+
+- Candidate:
+  `a3s-sandbox` `0.3.0`,
+  `A3S-Lab/Sandbox` at commit `b57773944555`,
+  licence `MIT`.
+- Discovery source:
+  crates.io query `process tree kill windows`.
+- Screening result:
+  pass to serious alternative;
+  `src/platform/windows.rs:31-35,284-290,322` creates the job and sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### memcordon-platform
+
+- Candidate:
+  `memcordon-platform` and `memcordon-windows-launch-core` `0.5.8-rc.31`,
+  `Portfoligno/memcordon` at commit `582e8f35d9a8`,
+  licence `MIT`.
+- Discovery source:
+  crates.io query `job object` and keyword `job-object`.
+- Screening result:
+  pass to serious alternative;
+  `crates/memcordon-windows-launch-core/src/native.rs:25-30,387-433` creates the job and sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  the same file also names breakaway flags,
+  which targeted evidence must read against H1;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### crabpot-windows
+
+- Candidate:
+  `crabpot` `0.11.0` with `crabpot-windows`,
+  `shep-pm/crabpot` at commit `020c147b798f`,
+  licence `MIT OR Apache-2.0`.
+- Discovery source:
+  crates.io query `kill on job close` and `process group windows`.
+- Screening result:
+  pass to serious alternative;
+  `crates/crabpot-windows/srt-win/src/job.rs:4` and its job setup use `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### miniature
+
+- Candidate:
+  `winpax/miniature` at commit `5e1d725a4419`,
+  licence `Apache-2.0`.
+- Discovery source:
+  GitHub code search for `JobObject`.
+- Screening result:
+  pass to serious alternative;
+  `src/job.rs:19-23,87-92` creates the job,
+  sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` and assigns a child;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### with-limits
+
+- Candidate:
+  `osteele/with-limits` at commit `376f65dd8bc0`,
+  licence `MIT`.
+- Discovery source:
+  GitHub repository and topic search `process supervision`.
+- Screening result:
+  pass to serious alternative;
+  `src/platform.rs:336-340,377-438` creates the job and sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### active-rpc-process-tree
+
+- Candidate:
+  `active-rpc-process-tree` `0.1.0`,
+  `Active-Official/active-rpc` at commit `b474c74a4a9d`,
+  licence `MIT OR Apache-2.0`.
+- Discovery source:
+  crates.io query `process tree kill windows`.
+- Screening result:
+  pass to serious alternative;
+  `process-tree/src/lib.rs:21,194-228` creates the job and sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### weavatrix-lsp-client
+
+- Candidate:
+  `weavatrix-lsp-client` `0.1.0`,
+  `sergii-ziborov/weavatrix-lsp` at commit `d5dc2ad6f000`,
+  licence `MIT`.
+- Discovery source:
+  crates.io query `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`.
+- Screening result:
+  pass to serious alternative;
+  `crates/weavatrix-lsp-client/src/process/windows.rs:12-60` creates the job and sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### prick-exec
+
+- Candidate:
+  `prick-exec` `2026.1213.0`,
+  `yashau/prick` at commit `2711e96d1e34`,
+  licence `MIT`.
+- Discovery source:
+  crates.io query `child process guard`.
+- Screening result:
+  pass to serious alternative;
+  `crates/prick-exec/src/winjob.rs:13,37,61-71` creates the job and sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### firehazard
+
+- Candidate:
+  `firehazard` `0.0.0-2022-09-10`,
+  `MaulingMonkey/firehazard` at commit `1b5818d8fa6c`,
+  licence `Apache-2.0 OR MIT`.
+- Discovery source:
+  web search `PROC_THREAD_ATTRIBUTE_JOB_LIST`.
+- Screening result:
+  pass to serious alternative;
+  `src/job/job_funcs.rs` and `src/job/object/limit.rs` expose `CreateJobObjectA/W`,
+  `AssignProcessToJobObject` and `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is a low-level binding crate with a 2022 prerelease version.
+
+### agent-supervisor
+
+- Candidate:
+  `agent-supervisor` `0.3.1`,
+  `RooAGI/agent-supervisor` at commit `aa12c0922174`,
+  licence `Apache-2.0`.
+- Discovery source:
+  crates.io query `process supervision` and GitHub topic `process-supervision`.
+- Screening result:
+  pass to serious alternative;
+  `src/process_control.rs:1059-1065` creates the job and sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### adk-sandbox
+
+- Candidate:
+  `adk-sandbox` `3.0.0`,
+  `zavora-ai/adk-rust` at commit `8682dabb43c7`,
+  licence `Apache-2.0`.
+- Discovery source:
+  crates.io query `JobObject`.
+- Screening result:
+  pass to serious alternative;
+  `adk-sandbox/src/process_tree.rs:30,371` creates the job and sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  the crate sits in a large workspace.
+
+### mxc-sdk process container
+
+- Candidate:
+  `mxc-sdk` process container,
+  `microsoft/mxc` at commit `6ed7dd96129b`,
+  licence `MIT`.
+- Discovery source:
+  GitHub code search for `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` and web search.
+- Screening result:
+  pass to serious alternative;
+  `src/mxc-sdk/src/backends/process_container/common/job_object.rs:10` and its job setup use `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is a component of a larger sandbox SDK.
+
+### sysprims-timeout
+
+- Candidate:
+  `sysprims-timeout` `0.7.0`,
+  `3leaps/sysprims` at commit `d5581e017258`,
+  licence `MIT OR Apache-2.0`.
+- Discovery source:
+  dependency named in `sysprims-pty` source found by crates.io query `child process guard`;
+  recorded as a later term without another query round.
+- Screening result:
+  pass to serious alternative;
+  `crates/sysprims-timeout/src/windows.rs` and `docs/design/sysprims-timeout/timeout-compliance.md:49` record `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` and prepared job assignment;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### warrantor
+
+- Candidate:
+  `warrantor-warrant` `1.0.0`,
+  `MuVeraAI-Corporation/Warrantor` at commit `6f4138483fa9`,
+  licence `Apache-2.0`.
+- Discovery source:
+  web search `kill on job close`.
+- Screening result:
+  pass to serious alternative;
+  `rust/warrant/src/supervise.rs:308-427` creates the job,
+  sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` and assigns a process;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  the Python harness in the same repository repeats the lifetime rule.
+
+### wincage
+
+- Candidate:
+  `wincage`,
+  `rymorrisj/wincage` at commit `9de0ef2094fe`,
+  licence `MIT`.
+- Discovery source:
+  crates.io query `kill on job close` and GitHub repository search `job object`.
+- Screening result:
+  pass to serious alternative;
+  `wincage/job.py:16,105-128` and `wincage/src/job.cpp:4,20` set `KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is a Python library with a compiled native helper,
+  so the worker or hook would need an extra runtime or process.
+
+### win-safesubprocess
+
+- Candidate:
+  `win-safesubprocess`,
+  `mokusatsu/win_safesubprocess` at commit `24be26f05f78`,
+  licence `MIT`.
+- Discovery source:
+  GitHub repository search `kill on job close` and `job object wrapper`.
+- Screening result:
+  pass to serious alternative;
+  `src/win_safesubprocess/_win32.py:20,106-108` declares and uses `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is a Python wrapper and needs an extra Python process from the Rust worker or PowerShell hook.
+
+### processconcierge
+
+- Candidate:
+  `processconcierge`,
+  `behaviorengineering/processconcierge` at commit `c76e0cfcfa87`,
+  licence `MIT`.
+- Discovery source:
+  GitHub repository searches `process tree kill windows` and `process group windows`.
+- Screening result:
+  pass to serious alternative;
+  `pkg/proc/unit_windows.go:51` sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is a Go library and would need an extra Go process or binding.
+
+### go-winjob
+
+- Candidate:
+  `go-winjob`,
+  `kolesnikovae/go-winjob` at commit `049537be0656`,
+  licence `MIT`.
+- Discovery source:
+  GitHub repository search `job object`.
+- Screening result:
+  pass to serious alternative;
+  `limits.go:41` and `jobapi/jobapi.go` expose `WithKillOnJobClose` and job calls;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is a Go binding library.
+
+### go-bindings-win32
+
+- Candidate:
+  `deploymenttheory/go-bindings-win32` at commit `17803ecbad5d`,
+  licence `MIT`.
+- Discovery source:
+  web search `JobObject`.
+- Screening result:
+  pass to serious alternative;
+  `bindings/win32/system/jobobjects/jobobjects_enums.go:348` and the generated function bindings expose `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` and job calls;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is generated Go Win32 bindings.
+
+### child-process-guard
+
+- Candidate:
+  `ChildProcessGuard`,
+  `iyulab/ChildProcessGuard` at commit `b13b5b6c7fab`,
+  licence `MIT`.
+- Discovery source:
+  GitHub repository search `job object` and web search `child process guard`.
+- Screening result:
+  pass to serious alternative;
+  `src/ChildProcessGuard/ProcessGuardian.cs:775` and `NativeMethods.cs:98` set `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is a .NET library that the PowerShell hook could load but the Rust worker cannot link directly.
+
+### windows-job-api
+
+- Candidate:
+  `WindowsJobAPI`,
+  `HMBSbige/WindowsJobAPI` at commit `54dcc69873b7`,
+  licence `MIT`,
+  GitHub repository metadata marks it archived.
+- Discovery source:
+  GitHub repository search `job object`.
+- Screening result:
+  pass to serious alternative;
+  `src/WindowsJobAPI/JobObject.cs:8` sets `JobObjectLimit.KillOnJobClose`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  archived state is a maintenance concern;
+  it is a .NET library.
+
+### jobobject-net
+
+- Candidate:
+  `JobObject.Net`,
+  `jmderuty/JobObject.Net` at commit `2463738a0dc1`,
+  licence `Apache-2.0`.
+- Discovery source:
+  GitHub repository search `job object`.
+- Screening result:
+  pass to serious alternative;
+  `JobObject.Net/Job.cs:46,163` sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is a .NET library.
+
+### jobobject-sharp
+
+- Candidate:
+  `JobObjectSharp`,
+  `udaken/JobObjectSharp` at commit `88be2f036c2a`,
+  licence `MIT`.
+- Discovery source:
+  GitHub repository search `JobObject`.
+- Screening result:
+  pass to serious alternative;
+  `JobObjectSharp/JobObject.cs:10,18` creates a kill-on-close job;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is a .NET library.
+
+### fs-processes
+
+- Candidate:
+  `fs-processes`,
+  `williamb1024/fs-processes` at commit `43dbf5fc2cd2`,
+  licence `MIT`.
+- Discovery source:
+  GitHub repository search `job object`.
+- Screening result:
+  pass to serious alternative;
+  `Source/Fs.Processes/JobObjects/JobLimits.cs:129,202` sets `KillOnJobClose`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is a .NET library.
+
+### managed-sandbox
+
+- Candidate:
+  `ManagedSandbox`,
+  `ificator/ManagedSandbox` at commit `7148573d4489`,
+  licence `MIT`.
+- Discovery source:
+  GitHub repository search `JobObject`.
+- Screening result:
+  pass to serious alternative;
+  `src/JobObject/JobObject.cs:106` sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is a .NET sandbox library.
+
+### restricted-process-net
+
+- Candidate:
+  `RestrictedProcess.NET`,
+  `NikolayIT/RestrictedProcess.NET` at commit `bc67ea01ff0a`,
+  licence `MIT`.
+- Discovery source:
+  GitHub repository search `JobObject`.
+- Screening result:
+  pass to serious alternative;
+  `src/RestrictedProcess/JobObjects/PrepareJobObject.cs:31` sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is a .NET sandbox library.
+
+### job-list-dotnet
+
+- Candidate:
+  `ProcThreadAttributeJobListDotNet` `1.0.0`,
+  `taspeotis/ProcThreadAttributeJobListDotNet` at commit `92eee1810550`,
+  licence `MIT`.
+- Discovery source:
+  GitHub repository search `PROC_THREAD_ATTRIBUTE_JOB_LIST`.
+- Screening result:
+  pass to serious alternative;
+  `ProcThreadAttributeJobListDotNet/JobObjectLimit.cs:23` and its job creation helper create a kill-on-close job and use the creation-time job-list attribute;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is a .NET library.
+
+### opencode-job-shell
+
+- Candidate:
+  `opencode-windows-job-shell`,
+  `DanielZhao1990/opencode-windows-job-shell` at commit `e14dd28e001c`,
+  licence `MIT`.
+- Discovery source:
+  GitHub repository search `job object wrapper`.
+- Screening result:
+  pass to serious alternative;
+  `src/managed_shell.cs:4,21` creates a job with `KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is a wrapper executable and adds a process in front of the worker.
+
+### vsoft-process
+
+- Candidate:
+  `VSoft.Process`,
+  `VSoftTechnologies/VSoft.Process` at commit `c828ad03c71f`,
+  licence `Apache-2.0`.
+- Discovery source:
+  GitHub repository search `process group windows`.
+- Screening result:
+  pass to serious alternative;
+  `Source/VSoft.Process.Windows.pas:197` and `README.md:476-477` create a kill-on-close job;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is a Delphi library and would need a helper process or binding.
+
+### lp-box
+
+- Candidate:
+  `lp_box.h`,
+  `LoPalma/lp_box.h` at commit `35146530081f`,
+  licence `GPL-3.0`.
+- Discovery source:
+  GitHub repository search `process containment`.
+- Screening result:
+  pass to serious alternative with licence review pending;
+  repository precedent says LGPL-3.0-or-later code may be combined with GPL-3.0 code;
+  `lp_box.h:6021` sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pending licence review,
+  H5 pending targeted evidence;
+  it is a C single-header library.
+
+### tg123-jobobject
+
+- Candidate:
+  `jobobject`,
+  `tg123/jobobject` at commit `4948f3bdbc0b`,
+  licence `MIT`.
+- Discovery source:
+  GitHub repository search `job object`.
+- Screening result:
+  pass to serious alternative;
+  `jobobject.go:29` sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is a Go library.
+
+### jobobject-wrapper
+
+- Candidate:
+  `JobObjectWrapper`,
+  `alonf/JobObjectWrapper` at commit `cca79acd6dea`,
+  licence `MIT`.
+- Discovery source:
+  GitHub repository search `JobObject`.
+- Screening result:
+  pass to serious alternative;
+  `JobManagement/JobLimits.cpp:303` sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  it is an old C++ library with generated build artifacts in the repository.
+
+### proc-safe
+
+- Candidate:
+  `proc-safe`,
+  `openclaw/proc-safe` at commit `c002163eaa8c`,
+  licence `MIT`.
+- Discovery source:
+  GitHub repository search `process containment`.
+- Screening result:
+  pass to serious alternative;
+  `native/src/windows_job.rs:488-556` assigns the current process and sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence;
+  its public package is a Node.js/TypeScript library with a native Rust helper.
+
+### cocoon-sandbox
+
+- Candidate:
+  `cocoon-sandbox`,
+  `sunilksundaram/cocoon-sandbox` at commit `0a66ec1266eb`,
+  licence `MIT`.
+- Discovery source:
+  crates.io query `process containment`.
+- Screening result:
+  pass to serious alternative;
+  `crates/cocoon-platform/src/windows.rs:24-31,62-71` creates the job and sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### cageforge
+
+- Candidate:
+  `cageforge`,
+  `m62624/cageforge` at commit `6428eac514e1`,
+  licence `Apache-2.0`.
+- Discovery source:
+  crates.io query `process tree kill windows`.
+- Screening result:
+  pass to serious alternative;
+  `crates/cageforge-windows/src/runner/parent.rs:17,399-409` creates the job and sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`;
+  H1/H2 pending targeted evidence,
+  H3 pending targeted evidence,
+  H4 pass,
+  H5 pending targeted evidence.
+
+### Newly discovered hits screened out
+
+- `clopnaz/jobber`,
+  `ForNeVeR/jobo`,
+  `shayne/go-winpeg` and `pierrecoll/createjobobject`:
+  source exists and calls job APIs,
+  but no licence file or manifest licence was found,
+  so H4 fails.
+- `dsh-win-jobd`,
+  `agtop` and `tcf`:
+  source is inspectable and calls job APIs,
+  but no licence file or manifest licence was found,
+  so H4 fails.
+- `aretw0/lifecycle`,
+  `aretw0/procio`,
+  `cuenv-services`,
+  `tirith-core` and `wht_corulix_process_win32`:
+  licence is `AGPL-3.0` or `AGPL-3.0-only`,
+  which fails H4.
+- `runmat-process-host`:
+  the repository licence is Business Source License 1.1,
+  which fails H4.
+- `aphrody-proc`,
+  `subc-jobobject`,
+  `cellos-host-windows` and `bukowa/w32die`:
+  required source was unavailable to the clone convention;
+  `subc-jobobject` has no repository URL in its crates.io metadata,
+  `aphrody-proc` is hosted at source.aphrody.app outside GitHub,
+  `0ryant/CellOS` did not resolve at clone time,
+  and `bukowa/w32die` did not resolve at clone time,
+  so H4 source availability fails.
+- `python_memory_limit`:
+  licence `CC-BY-SA-4.0` fails H4.
+- `swarmsandbox`:
+  `swarmsandbox/jail_windows.py:9-18` is a placeholder and creates no job object,
+  so H2 fails.
+- `win-nice` and `process-governor`:
+  they create job objects for resource limits without `KILL_ON_JOB_CLOSE`,
+  so H2 and H1 fail.
+- `jobexec`,
+  `standby`,
+  `jobrun`,
+  `lipan-pty`,
+  `conmux`,
+  `simee`,
+  `task-supervisor`,
+  `confinery-core`,
+  `testguard`,
+  `cli-stream`,
+  `running-process`,
+  `winutil`,
+  `rightkit` crate family,
+  `tman`,
+  `oxmgr`,
+  `headroom`,
+  `jobrun`,
+  `goldshtn/jobrun`,
+  `petrroll/jobexec`,
+  `processmaster` and `runa`:
+  they are standalone applications or CLIs,
+  and exit on category mismatch;
+  `standby`,
+  `oxmgr` and `tman` do make job objects for their own app lifetime,
+  but are not components for the accepted worker/hook design.
+- `navigera`,
+  `atrium`,
+  `nbspec`,
+  `electron-job-addon`,
+  `agent-execution`,
+  `stdiobus`,
+  `claude-code-structured-concurrency`,
+  `13upto200/zombie-killer-tray`,
+  `13upto200/safe-start-for-codex`,
+  `srelens`,
+  `fastctx`,
+  `hiroute`,
+  `iokaio/airk`,
+  `Cloudgeni-ai/opengeni`,
+  `chicodev11/Monolab`,
+  `higress-group/HiRoute`,
+  `Devolutions/devolutions-gateway`,
+  `Justar96/bake`,
+  `aubepkg/aube`,
+  `pixelash459/discord-audio-bridge`,
+  `ainem-m/TotalSegmentatorWrapperForWin` and `AayushhMishraa/rewind`:
+  they are applications,
+  editor/agent components or internal platform components,
+  and exit on category mismatch.
+- `hcsshim` internal `jobobject`:
+  a Go internal package that other modules cannot import,
+  and not callable from the Rust worker or PowerShell hook without an extra Go process,
+  so category fit fails.
+- `proclease`,
+  `terminator`,
+  `process-guard-rs`,
+  `windows-kill`,
+  `androidforge-process`,
+  `crosswin`,
+  `rust-subprocess`,
+  `libsmol-reaper`,
+  `rskit`,
+  `matrix-host`,
+  `lean-rs-host`,
+  `rivium`,
+  `calcifer`,
+  `winpty-rs`,
+  `termtrace`,
+  `symworx`,
+  `supervisor-rs`,
+  `horust`,
+  `cw-supervise`,
+  `fission-command-process`,
+  `jig-owned-process`,
+  `agent-run-supervisor`,
+  `proc-guard`,
+  `harper-process-guard`,
+  `browserguard`,
+  `with_drop`,
+  `heimdall-process-hardening`,
+  `LittleForker`,
+  `Maki-Daisuke/resurrector`,
+  `pie527645-cloud/child-proc-guard`,
+  `procage`,
+  `runbound`,
+  `aetheria`,
+  `beejmaxx-agent-supervisor`,
+  `processmaster`,
+  `win-supervisor`,
+  `chebum-supervisor`,
+  `Kikobeats/kill-process-group`,
+  `KamelotWalker/quiet-kill-tree`,
+  `happyx94/reap-tree`,
+  `SHOTBOTik/win-proc-guard`,
+  `Chokqu/trexec` and `zeta-process`:
+  their Windows path has no job object with kill-on-close,
+  or only kills by process group,
+  PID,
+  `TerminateProcess` or `taskkill`,
+  so H1 or H2 fails.
+- `crumbkit-process`,
+  `qubit-command`,
+  `tola-subprocess`,
+  `offspring`,
+  `omnia-sandbox`,
+  `snp-proc`,
+  `crowsi-process-adapter` and `sysprims-pty`:
+  they delegate job ownership to `process-wrap`,
+  `processkit` or `sysprims-timeout`;
+  their own technology is a wrapper or consumer,
+  not a separate job-object provider;
+  `snp-proc` also records a job without `KILL_ON_JOB_CLOSE` for its hook children.
+- `crabpot` and `adk-rust` are entered as serious alternatives in
+  `New discovery candidates and screening ledger`;
+  `pueue` and `kill_tree` remain exits from the earlier ledger.
+
 ### Registry query hits not entered
 
-`shep-tree`,
-`windows-spawn`,
-`bonsai-windows-process`,
-`wht_corulix_process_win32` and the other unrelated results of the exploratory crates.io query
-are not candidates under the brief's fixed candidate set.
+`wht_corulix_process_win32` and the unrelated results of the exploratory crates.io query
+are not candidates;
 `wht_corulix_process_win32` `1.0.0` reports `AGPL-3.0-only`,
-which would fail H4 if entered.
-`bonsai-windows-process` reports `Apache-2.0`,
-`shep-tree` and `windows-spawn` report `MIT OR Apache-2.0`.
-Their repository metadata was not audited because they are registry-only hits.
+which fails H4.
+`shep-tree`,
+`windows-spawn` and
+`bonsai-windows-process`,
+formerly listed as registry-only hits,
+are entered as new candidates in `New discovery candidates and screening ledger`
+after broad discovery.
 
 ## Screening gates
 
@@ -2587,9 +4957,34 @@ including `git` and a child that starts a grandchild.
 - Source citations come from shallow clones at the tags and commits in section `Pinned releases and source records`.
   The clones expire;
   the upstream repository and commit identify every citation.
-- The crates.io exploratory query returned only the first page of 30 results,
-  not saturation.
-  The registry source class is blocked by the owner's fixed candidate set.
+- The 2026-12-20 exploratory crates.io query returned only the first page of 30 results,
+  not saturation;
+  the owner's 2026-12-21 decision replaced that limit with the frozen broad schedule,
+  which saturated every required source class by the skill's page rule.
+- The crates.io totals and GitHub `total_count` values are the provider values at query time;
+  GitHub legacy code search reported huge totals,
+  repeated some items across pages,
+  and was stopped by the two-consecutive-page rule rather than by exhaustion.
+  Its result set can hide matches that the legacy search engine does not return.
+- The repository records search covered the whole `doc/` and `package/` trees at the time of the query,
+  including the frozen schedule in this report and concurrent finalist-validation evidence written by another session;
+  no new external candidate was named there.
+- New candidates from round 1 and the expansion round received screening by metadata and source only;
+  they have no targeted source evidence yet,
+  and their maintenance,
+  tests,
+  CI,
+  dependency closure and runtime behavior are not audited in this report.
+- Non-Rust candidates screened as serious alternatives
+  (`wincage`,
+  `win-safesubprocess`,
+  `processconcierge`,
+  `go-winjob`,
+  `go-bindings-win32`,
+  the .NET libraries and `vsoft-process`)
+  need an extra runtime,
+  process or binding in the accepted PowerShell-hook and Rust-worker design,
+  which is recorded as an H5 open preference and has not been tested.
 - The transitive dependency closure and transitive license list of a minimal build
   of each finalist were not resolved because no dependency resolution or build ran.
   Direct manifests were read;
@@ -2621,9 +5016,15 @@ including `git` and a child that starts a grandchild.
 
 ## Terminal result for this report
 
-- Terminal outcome:
-  stopped at targeted source evidence.
-  The candidates with no screening hard-gate failure are finalists for the later Windows guest validation tasks,
+- Discovery result:
+  saturated,
+  with at least two screening survivors.
+  Every required source class completed its frozen schedule and page rule;
+  the single terminal discovery result is recorded in section
+  `Saturation and terminal discovery result`.
+- Lifecycle outcome:
+  stopped after saturated discovery and screening of new candidates.
+  The seven earlier candidates with no screening hard-gate failure remain finalists for the later Windows guest validation tasks,
   one task per finalist:
   the PowerShell hook making the job object,
   `windows-sys`,
@@ -2632,9 +5033,11 @@ including `git` and a child that starts a grandchild.
   `process-wrap`,
   `command-group`,
   and `processkit`.
+  The new candidates in section `New discovery candidates and screening ledger` that passed screening are serious alternatives pending targeted source evidence;
+  they are not finalists until that evidence confirms their hard gates.
   `kill_tree` exits on H1 and H2.
   `pueue` exits on category mismatch.
-  No candidate is hard-gate confirmed,
+  No candidate is hard-gate confirmed by runtime evidence,
   validated,
   scored,
   or recommended.
