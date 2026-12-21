@@ -14,6 +14,11 @@
  @module
  */
 
+import { isDeepStrictEqual, } from 'node:util';
+import {
+  DAEMON_NAME,
+  startArguments,
+} from '@monochromatic-dev/mvm-cli/ts/session-daemon-unit.ts';
 import {
   callAsWritten,
   isAProgramThatEndsTheMachine,
@@ -139,6 +144,8 @@ export type UnitNamingOfACall = {
 
  @param words - the words after the program's own name
 
+ @param sessionMemoryMax - shared libvirt ceiling the guard read for this host
+
  @returns the words to run and the manager client they are for, or the sentence that refuses them
 
  @example
@@ -150,7 +157,9 @@ export function decisionOfACallToTheSystemManager({
   program,
   words,
   unitNaming,
+  sessionMemoryMax,
 }: {
+  readonly sessionMemoryMax?: string;
   readonly program: AProgramTheGuardStandsInFor;
   readonly words: readonly string[];
   readonly unitNaming?: UnitNamingOfACall;
@@ -211,7 +220,20 @@ export function decisionOfACallToTheSystemManager({
        The required properties this call does not set.
        */
       const missing = missingRequiredPropertiesIn({ properties: reading.properties, },);
-      if (missing.length > 0) {
+      /**
+       A shared daemon can serve several clients after the first run exits.
+       Compare every argument with mvm's own command before omitting per-run
+       limits. The user manager and slice checks apply to this call too.
+       */
+      const standardDaemon = (sessionMemoryMax !== undefined)
+        && isDeepStrictEqual(
+          words,
+          startArguments({
+            daemon: [DAEMON_NAME,],
+            memoryMax: sessionMemoryMax,
+          },),
+        );
+      if ((missing.length > 0) && (!standardDaemon)) {
         return {
           refused: refusedForAUnitWithoutProperties({
             program,

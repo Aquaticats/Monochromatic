@@ -1192,7 +1192,16 @@ The [libvirt session service](../../mvm/cli/src/session-daemon-unit.ts) is share
 The guard omits it from new cleanup manifests.
 The driver skips its full and short names in old manifests before asking for a control group.
 This preserves every client's running guests even when the first client exits.
-The guard still checks the properties of the command.
+The [cold start decision][shared-cold-start] lets the first client start the standard daemon.
+The guard uses `mvm`'s own argument list and recalculates the memory ceiling from this host.
+Only the exact `virtqemud` start with that ceiling can omit the per-run limits.
+The normal slice and user manager checks remain in force.
+A different program,
+another unit name,
+a different cap or an extra option still faces the ordinary guard.
+
+[shared-cold-start]: ../../../doc/decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md#starting-the-shared-daemon-at-2026-12-21t142238-0500
+
 The driver reads the manifest when the run ends,
 asks `systemctl --user show` for each unit's `ControlGroup`,
 and writes `1` to that control group's `cgroup.kill`,

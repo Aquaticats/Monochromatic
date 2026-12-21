@@ -16,7 +16,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { startArguments, } from '@monochromatic-dev/mvm-cli/ts/session-daemon-command.ts';
+import { startArguments, } from '@monochromatic-dev/mvm-cli/ts/session-daemon-unit.ts';
 import { sessionDaemonMemoryMax, } from '@monochromatic-dev/mvm-cli/ts/session-daemon-memory.ts';
 import {
   describe,
