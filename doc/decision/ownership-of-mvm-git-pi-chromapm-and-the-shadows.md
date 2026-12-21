@@ -24,3 +24,17 @@ The [handover][queue] records current work and the evidence needed to finish it.
 [pause]: owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md#no-old-issue-is-started-for-now
 [guests]: owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md
 [queue]: ../handover/cli-git-rust-implementation.md
+
+## Stopping verified test services recorded at 2026-12-20T23:27:24-05:00
+
+For the merged prompt worktrees in issue 7135 the owner chose
+"A. Stop only verified orphaned test services after checking identity, inactivity and pending work,
+then retry normal removal (recommended)."
+
+This covered services started by other sessions in disposable test repositories.
+Active tests,
+system services,
+unmerged work and the copied draft in issue 7134 stayed outside the permission.
+Codex [verified the holders and retried normal removal][holders].
+
+[holders]: ../../package/git-policy/cli/doc/why-git-test-services-held-merged-zfs-worktrees-2026-12-20.md

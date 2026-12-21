@@ -12966,13 +12966,13 @@ and a commit that ends there names the journal command.
   and whether the batch it held waits in the journal for the next commit.
   The next commit starts a fresh service at the same address,
   and recovers that batch before it lands.
-  One worktree's state is outside its reach:
-  a service listening at an abstract name writes no note,
-  because an abstract name has no path for a note to sit beside,
-  and the command answers that the note names no process that is still running and changes nothing else.
+  A service listening at an abstract address can answer the request and leave normally.
+  That address has no path for a process note to sit beside.
+  If the service fails to answer or stays after the request,
+  the command has no note to prove which process to signal and leaves it running.
   `git monochromatic-git-policy-cli service status` still says whether that service answers.
-  An abstract name arrives where the runtime directory leaves no room for a socket path,
-  which is a session of the person's own choosing and never the ordinary one.
+  An abstract address is used when the runtime directory leaves no room for a socket path.
+  This can happen in a [test repository under a long path](doc/why-git-test-services-held-merged-zfs-worktrees-2026-12-20.md).
 - `git monochromatic-git-policy-cli service status` says whether the service of this worktree answers,
   and names its address;
   it is a diagnostic only.
