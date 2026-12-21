@@ -674,10 +674,11 @@ fn find_pwsh() -> PathBuf {
     for directory in folders {
         // `candidate` is this folder's `pwsh` path.
         let candidate: PathBuf = directory.join("pwsh");
-        if let Ok(metadata) = fs::metadata(&candidate) {
-            if metadata.is_file() && (metadata.permissions().mode() & 0o111) != 0 {
-                return candidate;
-            }
+        if let Ok(metadata) = fs::metadata(&candidate)
+            && metadata.is_file()
+            && (metadata.permissions().mode() & 0o111) != 0
+        {
+            return candidate;
         }
     }
     panic!(
