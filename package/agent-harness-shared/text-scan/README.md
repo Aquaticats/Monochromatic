@@ -4,7 +4,7 @@ Regex-free text-scanning helpers shared by agent harness integrations.
 
 This package lives under `package/agent-harness-shared/` because current
 consumers are Pi and Claude Code plugin code paths.
-It is a holding package for the DRY extraction in `doc/planning/dry-pi-plugins-claude-code-plugin.md`.
+It is a holding package for the DRY extraction in `doc/planning/dry-pi-plugins-claude-code-plugins.md`.
 Long-term generic module splits are tracked in GitHub issue #276.
 
 ## Pi dependency trust
@@ -27,6 +27,13 @@ The package exports:
   and `isWhitespace`
 - token splitting:
   `splitWhitespace`
+- message content extraction:
+  `messageContentText`,
+  taking `{ content, emptyText, separator }` where `emptyText` is `'keep'` or `'skip'`
+  and `separator` defaults to newline;
+  string content is returned unchanged,
+  well-shaped `type: 'text'` blocks are joined in source order,
+  and other or ill-shaped blocks are omitted
 - word-boundary phrase lookup:
   `containsWordBoundedPhrase`,
   `containsAnyOfWordBounded`,
