@@ -330,7 +330,8 @@ the owner declares completion.
 Asked whether the coordinating session was using `/pi-as-subagent` well,
 Codex said that the `caught-value` tests could have gone to a fresh worker.
 The owner clarified,
-"Use it well. This means to do things better done directly directly and vice versa."
+"Use it well.
+This means to do things better done directly directly and vice versa."
 
 The test move illustrates the [choice of who does the work](../philosophy/agents.md).
 The coordinator had already located the suites and could verify them against the built package directly.
@@ -342,6 +343,18 @@ The driver confirmed that the ZFS author took the follow-up about the cost of or
 The coordinator should weigh the context and verification already in hand,
 what a handoff would require and what independent work it would let proceed.
 The owner's instruction on where to keep the Pi guidance still stands.
+
+### Applying the choice when resuming a session on 2026-12-20T19:28:47-05:00
+
+The music player continuation took over completed Pi branches and worked directly on both integration and records.
+The owner chose "A.
+Update the skill (Recommended)."
+The [skill](../../.agents/skills/pi-as-subagent/SKILL.md) now makes the choice explicit in its description
+and in the rule for side work.
+Codex kept the shared Search integration and the verified source links in the main session.
+A Pi writer checked the separate peak cache plan against both apps.
+The choice depends on what the handoff lets proceed in parallel,
+the context already available and the cost of checking the work directly.
 
 ## Writers, reviewers and pools
 
