@@ -1855,12 +1855,16 @@ fn a_persons_edit_in_an_interrupted_mounted_slot_is_kept() {
 /// What:
 ///  A same-sized overwrite of a file the fill wrote keeps the tree,
 ///  clone,
-///  snapshot and records until the person restores the file,
-///  and then the next command rolls the add back.
+///  snapshot and records,
+///  writing the old bytes back still keeps them,
+///  and the supported removal command clears the slot while the saved work stays.
 /// Why:
 ///  Equal dataset byte totals do not prove a tree unchanged:
 ///  a same-sized rewrite inside the open transaction group leaves them unchanged,
 ///  and only the tree digest the fill wrote catches it.
+///  The digest records modification and change times,
+///  so writing the old bytes back does not restore the digest;
+///  after a real edit a person saves the work elsewhere and removes the worktree.
 #[test]
 fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
     if !guest() {
@@ -1894,6 +1898,10 @@ fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
     );
     assert!(said.contains("holds a tree"), "{said}");
     assert!(said.contains("are kept"), "{said}");
+    assert!(
+        said.contains("modification time and change time"),
+        "the refusal says why writing the old bytes back does not clear it: {said}"
+    );
     assert_eq!(
         std::fs::read(tracked.as_path()).expect("the overwritten file stands"),
         replacement
@@ -1903,17 +1911,50 @@ fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
     assert!(fixture.snapshot_stands(record.origin_snapshot.as_str()));
     assert!(fixture.common().join("worktrees").join(name).exists());
     assert!(fixture.mounted_at(slot.as_path()));
-    std::fs::write(tracked.as_path(), original.as_slice()).expect("the person restores the file");
-    let next: Output =
+    std::fs::write(tracked.as_path(), original.as_slice())
+        .expect("the person writes the old bytes back");
+    let still_refused: Output =
         fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
-    let next_said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
+    let still_said: String = String::from_utf8_lossy(still_refused.stderr.as_slice()).into_owned();
     assert!(
-        next.status.success(),
-        "the next command rolls the add back after the file is restored: {next_said}"
+        !still_refused.status.success(),
+        "writing the old bytes back does not clear the digest: {still_said}"
+    );
+    assert!(still_said.contains("holds a tree"), "{still_said}");
+    let saved: PathBuf = fixture.home_folder().join("saved-overwrite.txt");
+    std::fs::write(saved.as_path(), replacement.as_slice()).expect("the work is saved elsewhere");
+    let mut removal: Command = fixture.remove_command(name);
+    let removal_child: Child = spawn_owned(&mut removal).expect("the removal starts");
+    fixture.serve_the_real_handler_until_end(&removal_child);
+    let removed: Output = output_of_the_started_child(removal_child);
+    let removed_said: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(removed.stdout.as_slice()),
+        String::from_utf8_lossy(removed.stderr.as_slice())
     );
     assert!(
-        next_said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
-        "{next_said}"
+        removed.status.success(),
+        "the supported removal clears the edited slot: {removed_said}"
+    );
+    assert!(
+        !fixture.dataset_stands(fixture.clone(name).as_str()),
+        "the removal destroyed the clone: {removed_said}"
+    );
+    assert!(
+        !fixture.mounted_at(slot.as_path()),
+        "the removal left no clone mount: {removed_said}"
+    );
+    assert!(
+        !fixture.common().join("worktrees").join(name).exists(),
+        "the removal cleared the registration: {removed_said}"
+    );
+    assert!(
+        fixture.binding(name).is_none(),
+        "the removal closed the binding: {removed_said}"
+    );
+    assert_eq!(
+        std::fs::read(saved.as_path()).expect("the saved work stands"),
+        replacement
     );
     fixture.clear_the_slot(name);
 }
@@ -3150,7 +3191,7 @@ impl Fixture {
             "the refusal names the next add: {said}"
         );
         assert!(
-            said.contains(&format!("git worktree remove -- {slot}")),
+            said.contains(&format!("git worktree remove --force -- {slot}")),
             "the refusal names the removal: {said}"
         );
         let record: BindingRecord = self.binding(slot).expect("the add's binding");

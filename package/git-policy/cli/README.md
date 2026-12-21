@@ -993,6 +993,12 @@ run the real Git unchanged.
   when the mount is verified,
   after the leave-outs and after the restore,
   so an ordinary add makes those three whole-tree walks.
+  It records each file's length,
+  mode,
+  modification time and change time,
+  so writing the old bytes back after an in-place edit still differs;
+  moving out an added file restores the tree,
+  and after an edit a person saves the work elsewhere and removes the worktree with `git worktree remove --force -- <slot>`.
   One line on standard error says which ending happened.
   A command started inside such a slot is settled before Git runs there,
   and refuses when the slot still holds a copied administration after its record is missing or unreadable;

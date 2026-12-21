@@ -6165,6 +6165,12 @@ ignored files included,
 when the mount is verified,
 after the leave-outs and after the restore,
 so an ordinary add makes those three whole-tree walks.
+It records each file's length,
+mode,
+modification time and change time,
+so writing the old bytes back after an in-place edit still differs;
+moving out an added file restores the tree,
+and after an edit a person saves the work elsewhere and removes the worktree with `git worktree remove --force -- <slot>`.
 It says which ending happened in one line on standard error.
 A command started inside a slot finds its real repository by the slot's path,
 refuses when the slot still holds a copied administration after its record is missing or unreadable,

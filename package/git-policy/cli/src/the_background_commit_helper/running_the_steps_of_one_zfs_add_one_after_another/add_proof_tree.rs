@@ -217,7 +217,7 @@ pub(crate) fn the_tree_is_kept_line(
     why: &str,
 ) -> String {
     return format!(
-        "the worktree at `{slot}` ({}) holds a tree the refused add did not put there ({why}), so the tree, the clone `{clone_dataset}` and its snapshot `{origin_snapshot}` are kept. Ways forward: save or move anything you wrote there, then run the add again at `{slot}` to continue this settle, or remove the worktree with `git worktree remove -- {slot}` (adding `--force` if Git refuses it)",
+        "the worktree at `{slot}` ({}) holds a tree the refused add did not put there ({why}), so the tree, the clone `{clone_dataset}` and its snapshot `{origin_snapshot}` are kept. The digest records each file's length, mode, modification time and change time, so a file rewritten in place stays different even when its old bytes are written back. Ways forward: move out any new file you added and run the add again at `{slot}` to continue this settle, or save the work you wrote elsewhere and remove the worktree with `git worktree remove --force -- {slot}`",
         slot_path.display()
     );
 }
