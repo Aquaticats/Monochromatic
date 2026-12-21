@@ -33,6 +33,7 @@ import {
 } from './registry.ts';
 import type { CreatedMachine, } from './backend/types.ts';
 import { qemuImg, } from './qemu-img.ts';
+import { checkGuestPlacement, } from './session-daemon-placement.ts';
 import {
   defaultScreenOf,
   refuseReactosWithoutScreen,
@@ -149,6 +150,7 @@ export async function create({
       .osFamily,
     ...((screen === undefined) ? {} : { screen, }),
   },);
+  await checkGuestPlacement();
   rl.info(`creating VM ${name} (image: ${image})`,);
   await mkdir(
     vmDir,

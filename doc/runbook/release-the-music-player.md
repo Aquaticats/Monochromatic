@@ -123,7 +123,7 @@ and fails loudly on:
     homepage and profiles,
     and `rust-catalog` renders the shared dependencies;
     with both versions bumped `file-enforcer write` leaves the bumps in place (it sets only the keys its rules name).
-    Run `mise run sync:files` after the edit anyway,
+    Run `pants --no-pantsd export-codegen //:sync.files` after the edit,
     as for any manifest change,
     and commit whatever it rewrites.
 2.  Refresh both lock files without touching any dependency,
@@ -362,12 +362,15 @@ Check the license notices of a dry run:
 Every release carries the license notices of everything built into its programs
 (decision:
 `doc/decision/music-player-third-party-licenses.md`).
-The desktop notice action writes the desktop file with `task-run //package/music-player/desktop-app:notices`;
-the Android job writes the APK's file with `task-run //package/music-player/android-app:notices`
-(`task-run` is the task CLI `.github/actions/task-cli-setup` exposes in place of `mise run`).
-Both run locally the same way through `mise run`,
-with network for `cargo fetch` and the repository's toolchain
-(`pants --no-pantsd run //:chromapm.install` installs `cargo:cargo-about` from `chromapm.lock.json`).
+Use the same tasks locally as in the desktop notice action and the Android job.
+They need network access for `cargo fetch` and the repository toolchain.
+`pants --no-pantsd run //:chromapm.install` installs `cargo:cargo-about` from `chromapm.lock.json`.
+
+```bash
+# Repository root
+pants --no-pantsd export-codegen //package/music-player/desktop-app:notices
+pants --no-pantsd export-codegen //package/music-player/android-app:notices
+```
 
 When one of them fails,
 nothing is released.
@@ -993,6 +996,27 @@ The [measurements](../troubleshooting/music-player-deck-heading-cuts-a-folder-wi
 wrapping,
 tap targets and the one-pixel difference between the first strokes on the phone.
 No owner assessment of the installed 0.1.20 change is recorded.
+
+### Music Player 0.1.21 release request (2026-12-20T20:37:15-05:00)
+
+The owner asked "Release and upgrade everything."
+and "Upgrade the music player on my desktop too."
+They approved reopening the running desktop player once,
+with playback paused.
+Codex prepared `5e197ae64c2` and merged it in `641394e52a6`.
+The [production run](https://github.com/Aquaticats/Monochromatic/actions/runs/50708692187) started on that merge.
+The [Search and cache checks][shared-search-checks] include 195 Search tests,
+1,680 desktop tests,
+113 true-peak tests and 1,559 Android host tests that passed.
+The 98 affected host tests passed again after the generation fix.
+The [Pixel 6 comparison][pixel-comparison] used isolated packages.
+The version change affected only the two manifests and their own entries in the Cargo lockfiles.
+Both resolved offline with `--locked`.
+The Alpine tag and index digest matched the newest stable version,
+3.25.1.
+
+[shared-search-checks]: ../planning/music-player-shared-search-on-uniffis-jni-backend.md#9-documentation-and-verification-on-2026-12-20t191806-0500
+[pixel-comparison]: ../planning/music-player-shared-search-on-uniffis-jni-backend.md#8-verify-on-the-device
 
 ## Limits of platform testing
 

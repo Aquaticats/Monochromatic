@@ -333,6 +333,18 @@ pub fn tracking_ref(
         ));
     }
     for legacy in ["remotes", "branches"] {
+        // What: a remote named "." stands for this repository itself, so a legacy path joined with "." names the legacy
+        // folder itself and describes no remote.
+        // Why: Git 2.43 and earlier still create `.git/branches/` in every repository, and joining "." onto it made the
+        // lookup decline every branch tracking the local repository on such a Git (issue 7132).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (remote === '.') continue
+        // ```
+        if remote == "." {
+            continue;
+        }
         if layout.common_dir.join(legacy).join(remote).exists() {
             // `Err(...)`: builds the success or the failure variant of a `Result`.
             // Macro `format!`: builds or prints text (or a list) from a template.

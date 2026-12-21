@@ -10,6 +10,15 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+// What:     `import dev.monochromatic.musicplayer.search.searchTerms` brings in the shared crate's query splitter.
+// Why:      The shared index owns normalization and term splitting, so the page asks it whether a query has any terms.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { searchTerms } from "dev.monochromatic.musicplayer.search";
+// ```
+import dev.monochromatic.musicplayer.search.searchTerms
+
 // What:     `const val SEARCH_PROMPT_TITLE: String` is the headline shown before any query is typed.
 // Why:      An empty query is an invitation, not a failed lookup, so it gets its own copy (D70).
 //

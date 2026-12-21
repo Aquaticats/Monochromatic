@@ -1545,7 +1545,6 @@ fn a_root_whose_lockfile_restore_fails_keeps_its_manifest_while_the_other_root_i
         crate::test_scratch::skip_or_fail(
             "permissions do not stop this user, so a failed restore cannot be built this way",
         );
-        return;
     }
 
     let messages: Vec<String> = crate::journal::recover_with(root.path(), &refuse_all, &hook);
@@ -1771,7 +1770,6 @@ fn the_acknowledgement_barriers_are_the_real_syscalls_in_writer_and_reader_order
         crate::test_scratch::skip_or_fail(
             "strace is not installed, so the acknowledgement barriers cannot be observed here",
         );
-        return;
     }
     for mode in ["writer", "reader"] {
         let root = repository();

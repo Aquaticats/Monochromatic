@@ -529,3 +529,91 @@ Told that a readiness item had not been run because a reproduction repository ne
 the owner wrote:
 "I'm permitting public repro repos."
 The `troubleshooting-doc` skill now states it as a standing permission.
+
+## A dependency younger than the release-age rule, and no new brief rule
+
+A run that built the configuration piece met `cargo-shadow` refusing to check release age offline,
+regenerated `Cargo.lock` with `/usr/bin/cargo` instead,
+and so locked `libc` 0.2.192,
+published less than a day earlier.
+The session caught it before merging,
+held the merge until that version came of age,
+and asked whether every Pi brief should carry a rule against running cargo around the shadow.
+Answered at about 2026-12-20T23:09Z,
+the owner wrote:
+"No,
+and we shouldn't wait for that version to come of age;
+go back to an allowed ver instead for now."
+So no rule was added,
+and the session locked `libc` at 0.2.191,
+the version `package/before-enter/cli` already locks;
+`cargo-shadow` then verified every version newly locked against `main`,
+and the piece merged.
+
+## The session-start hook that failed at resume
+
+After Claude Code re-read this session's context at about 2026-12-20T23:56Z,
+the owner wrote:
+"And fix this too:
+SessionStart:resume hook failed
+The hook exited with code 144.
+See /hooks."
+The session read it as authority to fix the failure.
+The CPU watcher (`claude-cpu-watch`) had ended the hook:
+its `file-enforcer` child waits on the `file-enforcer` daemon's answer over a socket,
+with no processor time or I/O of its own,
+and the watcher ends a hook run whose process tree stands still for two of its intervals
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"A hook run makes no progress when nothing of it moved across two of the watcher's own intervals").
+The fix takes the narrower of two readings:
+the session-start entry writes the claim deciding hooks already write,
+so the watcher leaves it alone until its own deadline;
+every other hook that decides nothing keeps the old rule.
+Letting every hook claim its deadline is the broader reading,
+not built.
+
+## Who runs the broad search for the Windows job object
+
+The vet `doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md` found seven finalists from memory and repository precedent,
+and its crates.io search stopped at the first page.
+Asked who runs the broad search the `choosing-technology` skill checks in about,
+the owner chose "A Pi run (Recommended)" on 2026-12-21.
+The option's text:
+"This session starts one Pi writer run that runs the queries above to the end of each result list and adds what it finds to the vet report.
+Pros:
+cheap,
+starts now,
+same record format.
+Cons:
+a cheap model may miss a candidate a human would spot."
+The run is `pi-discover-ways-to-make-the-windows-job-object-1`.
+
+## How the segments look, and how an old value is marked
+
+Asked on 2026-12-21 how the segments should look,
+with "Your Starship look (Recommended)",
+"Colour,
+no symbols" and "Plain text" offered,
+the owner wrote:
+"<https://starship.rs/presets/no-nerd-font> ,
+because it's the future default of starship."
+At Starship 1.28.0 and on its default branch on 2026-12-21 the preset's file,
+`docs/public/presets/toml/no-nerd-font.toml`,
+is the same 328 bytes:
+it changes the symbols of `azure`,
+`battery`,
+`erlang`,
+`nodejs` and `pulumi`,
+and every other module keeps Starship 1.28.0's default style,
+symbol and format.
+
+Asked how a slow segment's last value looks while its fresh value is still coming,
+the owner chose "Dimmed (Recommended)".
+The option's text:
+"The old value in its own colour,
+made faint (the terminal's dim attribute).
+Pros:
+same width,
+so nothing moves when the fresh value replaces it.
+Cons:
+on a terminal that ignores dim it looks like a fresh value."

@@ -8369,7 +8369,9 @@ The command continues an ended agent in its own conversation under its own run n
   never killed;
   when it must stop waiting the command leaves it running and says so in one plain line.
   When the add has ended the command judges it by whether the worktree stands registered on the branch in
-  `git worktree list`,
+  `git worktree list --porcelain`.
+  A managed ZFS clone has a separate `locked` field.
+  The driver matches the path and branch in the same record
   and goes on to start the agent in the same call.
   When no branch can be found,
   it prints one plain line naming the worktree path,

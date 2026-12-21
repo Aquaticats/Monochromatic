@@ -357,7 +357,6 @@ fn kept_entries_with_huge_sparse_lengths_are_summed_exactly_and_never_refuse() {
             crate::test_scratch::skip_or_fail(&format!(
                 "this file system refuses a length of {huge} bytes ({error}), so the overflow schedule cannot be built here"
             ));
-            return;
         }
     }
     for index in 0..KEPT_FILES_WARNING_COUNT {
@@ -411,7 +410,6 @@ fn an_inventory_that_could_not_be_read_is_reported_as_unknown_and_never_taken_as
         crate::test_scratch::skip_or_fail(
             "permissions do not stop this user from examining the entries, so the unreadable inventory cannot be built this way",
         );
-        return;
     }
 
     let admitted = begin(root.path(), &[snapshot("original")], false);

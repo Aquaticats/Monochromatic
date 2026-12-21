@@ -18,7 +18,10 @@ use std::{
         Child,
         Command,
     },
-    time::Duration,
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 use crate::constants::{
@@ -47,7 +50,10 @@ use crate::lean_test_support::{
     NOW,
     age_everything,
 };
-use crate::test_scratch::scratch;
+use crate::test_scratch::{
+    scratch,
+    skip_or_fail,
+};
 
 /// The grace period of these tests.
 const GRACE: i64 = 5 * DAY;
@@ -605,9 +611,49 @@ fn a_nightly_a_process_names_in_its_environment_is_kept() {
         .env("RUSTUP_TOOLCHAIN", "nightly-2031-01-03")
         .spawn()
         .expect("run it");
+    let child_pid: u32 = child.id();
     let _holder: Sleeper = Sleeper {
         child,
     };
+    // What: the path of the started child's environment in the kernel's process table.
+    // Why: the scan reads that file, and this control reads the same file before it relies on it.
+    let environ_path: String = format!("/proc/{child_pid}/environ");
+    // What: how long the child is given to finish execing with the environment it was given.
+    // Why: a run under a slower machine may return before the child's environment is visible, and the scan would then
+    // find no name (issue 7132).
+    let bound: Instant = Instant::now() + Duration::from_secs(10);
+    loop {
+        match fs::read(&environ_path) {
+            Ok(bytes) => {
+                let names_nightly: bool = bytes
+                    .split(|byte| {
+                        return *byte == 0;
+                    })
+                    .any(|pair| {
+                        return pair == b"RUSTUP_TOOLCHAIN=nightly-2031-01-03".as_slice();
+                    });
+                if names_nightly {
+                    break;
+                }
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
+                skip_or_fail(&format!(
+                    "this account may not read the environment of a process it started ({environ_path}: {error}), so a process naming a toolchain cannot be seen"
+                ));
+            }
+            Err(error) => panic!(
+                "the environment of the started process at {environ_path} could not be read: {error}"
+            ),
+        }
+        assert!(
+            Instant::now() < bound,
+            "the started process's environment at {environ_path} never names RUSTUP_TOOLCHAIN=nightly-2031-01-03: {:?}",
+            fs::read(&environ_path).map(|bytes| {
+                return String::from_utf8_lossy(&bytes).to_string();
+            })
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
     let (verdicts, asked) = retire_in(root.path(), &[], Path::new("/proc"));
     assert!(asked.is_empty(), "{verdicts:?}");
     assert!(named.exists());
@@ -1419,6 +1465,19 @@ fn a_ledger_that_cannot_be_read_keeps_every_dated_nightly_and_the_line_names_it(
     );
     let ledger: PathBuf = tree.join(".cargo-shadow-workspace");
     fs::set_permissions(&ledger, fs::Permissions::from_mode(0o000)).expect("mode");
+    // What: whether this account reads the mode-000 ledger anyway occupies this control.
+    // Why: a run as root does, and the ledger is then read instead of refused (issue 7132).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (readFileSync(ledger)) skipOrFail('this account may read a file of mode 0o000...')
+    // ```
+    if fs::read(&ledger).is_ok() {
+        fs::set_permissions(&ledger, fs::Permissions::from_mode(0o600)).expect("mode");
+        skip_or_fail(
+            "this account may read a file of mode 0o000, as a test run as root does, so the ledger cannot be shown unreadable",
+        );
+    }
     let pins: Pins = pinned_by(
         &[],
         &root.path().join("no-settings.toml"),
@@ -1801,6 +1860,19 @@ fn a_folder_of_the_base_that_cannot_be_listed_keeps_every_dated_nightly_and_the_
     // ```
     let denied: (Pins, Vec<String>) = {
         fs::set_permissions(&shard, fs::Permissions::from_mode(0o000)).expect("mode");
+        // What: whether this account lists the mode-000 shard anyway occupies this control.
+        // Why: a run as root does, and the shard's ledger is then read instead of hidden (issue 7132).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (readdirSync(shard)) skipOrFail('this account may list a folder of mode 0o000...')
+        // ```
+        if fs::read_dir(&shard).is_ok() {
+            fs::set_permissions(&shard, fs::Permissions::from_mode(0o700)).expect("mode");
+            skip_or_fail(
+                "this account may list a folder of mode 0o000, as a test run as root does, so the shard cannot be shown unlistable",
+            );
+        }
         let pins: Pins = pinned_by(&[], &settings, Some(&base), &no_fallback(root.path()));
         let retired: Vec<String> = retirement_of(std::slice::from_ref(&victim_tree), &pins)
             .names
@@ -2349,6 +2421,19 @@ fn a_lock_this_pass_cannot_read_keeps_every_dated_nightly() {
     // What: `from_mode(0o000)` is a permission set with no bit for anybody, so a read of the file fails with `EACCES`.
     // Why: a real failing read is the state a person meets, and no failpoint stands in for it here.
     fs::set_permissions(&lock, fs::Permissions::from_mode(0o000)).expect("deny the read");
+    // What: whether this account reads the mode-000 lock anyway occupies this control.
+    // Why: a run as root does, and the lock is then read instead of refused (issue 7132).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (readFileSync(lock)) skipOrFail('this account may read a file of mode 0o000...')
+    // ```
+    if fs::read(&lock).is_ok() {
+        fs::set_permissions(&lock, fs::Permissions::from_mode(0o600)).expect("allow the read again");
+        skip_or_fail(
+            "this account may read a file of mode 0o000, as a test run as root does, so the lock cannot be shown unreadable",
+        );
+    }
     let pins: Pins = pinned_by(
         std::slice::from_ref(&checkout),
         &root.path().join("no-settings.toml"),

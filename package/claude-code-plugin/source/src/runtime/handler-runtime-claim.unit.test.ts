@@ -70,17 +70,29 @@ function entryScript({
   removeClaim,
   handler,
   deadlineAnswer,
+  waitsOutsideItsProcesses,
 }: Readonly<{
   deadlineMs: number;
   writeClaim: string;
   removeClaim?: string;
   handler: string;
-  deadlineAnswer: string;
+  deadlineAnswer?: string;
+  waitsOutsideItsProcesses?: boolean;
 }>): string {
   /**
    The optional remover line, absent when the control uses the real remover.
    */
   const remover = removeClaim === undefined ? '' : `  removeClaim: ${removeClaim},\n`;
+  /**
+   The optional deadline answer line, absent for an entry that decides nothing.
+   */
+  const answer = deadlineAnswer === undefined ? '' : `  deadlineAnswer: ${deadlineAnswer},`;
+  /**
+   The optional line saying the entry waits outside its own processes, absent when the control leaves the default.
+   */
+  const waits = waitsOutsideItsProcesses === undefined
+    ? ''
+    : `  waitsOutsideItsProcesses: ${String(waitsOutsideItsProcesses,)},`;
   return [
     `import { runHookPlugin } from ${JSON.stringify(RUNTIME_PATH,)};`,
     'await runHookPlugin({',
@@ -88,7 +100,8 @@ function entryScript({
     `  deadlineMs: ${String(deadlineMs,)},`,
     `  writeClaim: ${writeClaim},`,
     remover.trimEnd(),
-    `  deadlineAnswer: ${deadlineAnswer},`,
+    answer,
+    waits,
     '  parser: function parse(raw: string): unknown { return JSON.parse(raw); },',
     `  handler: ${handler},`,
     '  writer: function write(output: unknown): string { return JSON.stringify(output); },',
@@ -121,6 +134,16 @@ const CLAIMED_WRITER =
  Writer that refuses to write, as an unwritable folder does.
  */
 const REJECTING_WRITER = "function writeClaim(): Promise<never> { return Promise.reject(new Error('stalled drive')); }";
+
+/**
+ Marker the recording writer prints on standard error when the runtime asks it to place a claim.
+ */
+const CLAIM_WRITTEN_MARKER = 'claim-writer-called';
+
+/**
+ Writer that says on standard error that it was asked to place a claim, then answers that it did.
+ */
+const RECORDING_WRITER = `function writeClaim(): Promise<{ state: 'claimed'; path: string }> { process.stderr.write('${CLAIM_WRITTEN_MARKER}\\n'); return Promise.resolve({ state: 'claimed', path: '/state/claims/probe.json' }); }`;
 
 /**
  Handler that answers a verdict at once.
@@ -344,6 +367,41 @@ await describe({
           },),
         },);
         expectAnswerBeforeTimeout(run, '{"denied":true}',);
+      },
+    },),
+    it({
+      name: 'an entry that waits outside its own processes writes its claim though it decides nothing',
+      fn: async () => {
+        /**
+         Child with no deadline answer that names its wait outside its own processes.
+         */
+        const run = await runChild({
+          script: entryScript({
+            deadlineMs: LONG_DEADLINE_MS,
+            writeClaim: RECORDING_WRITER,
+            handler: VERDICT_HANDLER,
+            waitsOutsideItsProcesses: true,
+          },),
+        },);
+        expectAnswerBeforeTimeout(run, '{"verdict":"decided"}',);
+        expect(run.stderr,).toContain(CLAIM_WRITTEN_MARKER,);
+      },
+    },),
+    it({
+      name: 'an entry that neither decides nor waits outside its own processes writes no claim',
+      fn: async () => {
+        /**
+         Child with no deadline answer and the default for waiting outside its own processes.
+         */
+        const run = await runChild({
+          script: entryScript({
+            deadlineMs: LONG_DEADLINE_MS,
+            writeClaim: RECORDING_WRITER,
+            handler: VERDICT_HANDLER,
+          },),
+        },);
+        expectAnswerBeforeTimeout(run, '{"verdict":"decided"}',);
+        expect(run.stderr,).not.toContain(CLAIM_WRITTEN_MARKER,);
       },
     },),
   ],

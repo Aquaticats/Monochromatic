@@ -185,7 +185,10 @@ use crate::test_scratch::probe_test_in_a_child::{
 /// ```ts
 /// // `fs.mkdtempSync(path.join(targetDir, 'scratch-'))`.
 /// ```
-use crate::test_scratch::scratch;
+use crate::test_scratch::{
+    scratch,
+    skip_or_fail,
+};
 /// Imports a span of time.
 /// Why:
 /// The child is a program of this suite,
@@ -950,6 +953,23 @@ fn every_arm_a_refused_start_has_prints_its_own_what_to_do_part() {
     // const [held, denied] = aFileThisAccountMayNotSearch();
     // ```
     let (held, denied): (tempfile::TempDir, PathBuf) = a_file_this_account_may_not_search();
+    // What: whether this account searches the mode-000 folder anyway occupies this control.
+    // Why: a run as root does, and the file behind it is then opened instead of refused (issue 7132).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (readFileSync(denied)) skipOrFail('this account may search a folder of mode 0o000...')
+    // ```
+    if fs::read(&denied).is_ok() {
+        fs::set_permissions(
+            held.path().join("denied"),
+            fs::Permissions::from_mode(0o700),
+        )
+        .expect("give the folder back its search");
+        skip_or_fail(
+            "this account may search a folder of mode 0o000, as a test run as root does, so the search cannot be shown denied",
+        );
+    }
     let unopenable: VetRefusal =
         crate::shadow_identity::vet(&denied, std::ffi::OsStr::new("cargo"))
             .err()
@@ -994,6 +1014,20 @@ fn every_arm_a_refused_start_has_prints_its_own_what_to_do_part() {
         .expect("write the program this account may not read");
     fs::set_permissions(&unreadable, fs::Permissions::from_mode(0o111))
         .expect("give it a mode this account may run and not read");
+    // What: whether this account reads the mode-0o111 file anyway occupies this control.
+    // Why: a run as root does, and the line is then built for a file the loader could read (issue 7132).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (readFileSync(unreadable)) skipOrFail('this account may read a file of mode 0o111...')
+    // ```
+    if fs::read(&unreadable).is_ok() {
+        fs::set_permissions(&unreadable, fs::Permissions::from_mode(0o600))
+            .expect("give the file back its read");
+        skip_or_fail(
+            "this account may read a file of mode 0o111, as a test run as root does, so the arm for a file this account may not read cannot be shown here",
+        );
+    }
     let may_not_read: String = RefusedStart::RefusedByTheSystem {
         program: &unreadable,
         error: &Error::from_raw_os_error(NO_SUCH_FILE),

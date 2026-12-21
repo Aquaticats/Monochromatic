@@ -1,5 +1,9 @@
 # OpenSnitch 1.8.0 (master `a1353848`), eBPF process monitor: a deep parent-to-child process chain grows the daemon's memory with the square of the chain's depth, to 40 GiB, and freezes the desktop
 
+**Current status.**
+The [patched daemon](#local-package-installed-on-2026-12-20t191734-0500) runs on the workstation.
+The [public test][repro] reproduces the unpatched behavior on both affected revisions.
+
 ## Symptom
 
 On 2026-12-20 the desktop froze from about 16:31 to about 16:43 (offset -05:00).
@@ -58,6 +62,8 @@ Every line quoted in this section is kept in
 [`incident-reads-2026-12-20.txt`](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/incident-reads-2026-12-20.txt),
 with the commands that read it.
 
+The owner requested "/troubleshooting-doc opensnitch bug (or at least lack of prevention against misuse)".
+
 ## Root cause
 
 ### How the chain arose (this repository's side)
@@ -85,6 +91,7 @@ the chain was reparented to the user's service manager and kept growing inside t
 The run's own attempts to stop it with `pkill` raced the chain
 (each killed child let its parent's script go on and start a new chain),
 until it wrote `1` to the scope's `cgroup.kill` at 16:42:29.
+The request was "Coordinate with the other sessions for fixes."
 The fixes on this side landed on `main` at 2026-12-20T17:43:37-05:00
 (commit `a142a82f49d`,
 round `driver-guard-holds-every-scope-an-agent-starts-to-caps-and-a-deadline`,
@@ -107,9 +114,9 @@ so the rest of this section is about why OpenSnitch's daemon turns it into tens 
 
 Source:
 `evilsocket/opensnitch` at commit `a1353848ba1b660320e90cefea782c3fba272c00`,
-the head of `master` on 2026-12-20 and the commit the installed daemon was built from.
+the head of `master` on 2026-12-20 and the source of the incident package.
 With `ProcMonitorMethod` `ebpf`,
-every `execve` on the machine reaches `processExecEvent`.
+the daemon passes received exec events to `processExecEvent` when the worker queue has room.
 
 1.  The new process takes its parent's whole ancestor list and prepends itself
     ([`daemon/procmon/ebpf/events.go` lines 265 to 279](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/events.go#L265-L279)):
@@ -322,7 +329,7 @@ podman run --rm --cpus 2 --memory 4g --pids-limit 1000 --network none \
 ```
 
 A fresh clone also needs the generated `daemon/ui/protocol` files and the Go modules before this command runs;
-the reproduction in "Readiness check" item 6 does both inside the container.
+the public reproduction in "Readiness check" does both inside the container.
 
 Before the change
 ([log](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/prototype-test-before-the-change.txt)),
@@ -410,7 +417,7 @@ so it adds work of its own and makes drops likelier
 (this machine runs `LogLevel` 2,
 which prints no debug lines);
 and no depth beyond 2,000 was run,
-so the incident's tens of gigabytes stay an extrapolation.
+so these guest samples do not reach the resident memory measured during the incident.
 
 Never start a chain generator on this machine itself:
 the host's own daemon pays for it,
@@ -446,9 +453,81 @@ expected from the source for the second:
 
 ## Verified workarounds
 
-None is verified on this machine yet.
-Candidates,
-with what each gives up:
+### Local package installed on 2026-12-20T19:17:34-05:00
+
+The recorded choice was "Build now (Recommended)".
+Codex rebuilt the daemon in `opensnitch-git 1.8.0.r224.a1353848-1.1`
+with the `daemon/procmon/details.go` change from [the patch][daemon-patch].
+The [Git profile change][git-access] let Git read the saved revisions.
+The local AUR recipe was at `11785740`,
+the upstream source at `a1353848`.
+The build used Go 1.27.5,
+the saved Go protocol bindings and the original package for the non-daemon files.
+`makepkg` checked the input hashes and `go mod verify` passed.
+Extracting both packages and running `diff --recursive --brief` found differences in `.BUILDINFO`,
+`.MTREE`,
+`.PKGINFO` and `usr/bin/opensnitchd` only.
+The dependencies in `go version -m` matched.
+The new binary was built from a checksum-verified source archive and has no embedded Git revision.
+
+Codex ran the same `TestProcessTreeCopyGrowth` as in [the public reproduction][repro]
+on stock source and on the package build tree inside isolated containers.
+The public image runs the test directly.
+The ancestor counts differ from the runs under the Go tool.
+At depths 100,
+200 and 400 the stock test failed with 5,050,
+20,100 and 80,200 distinct parent objects.
+The patched test passed with 100,
+200 and 400.
+The maximum displayed tree length was 32 entries **including the process itself**.
+Parent-path rules still walk the full cached chain.
+The test checked every parent ID and nonempty path in the chain.
+A cached chain can still reflect an old parent after reparenting.
+The incident workload was not repeated on the workstation.
+
+`sudo pacman --upgrade` installed the package.
+The [old daemon timed out during shutdown][stop].
+After the restart:
+
+- `sha256sum` of the running process's `/proc/<pid>/exe` matched both the unpacked binary and `/usr/bin/opensnitchd`.
+  `pacman --query --check --check opensnitch-git` reported `706 total files, 0 altered files`.
+  Its backup-file messages covered the two already customized JSON files.
+- SHA-256 matched before and after for the 215 sorted rule names and contents,
+  `default-config.json`,
+  `system-fw.json`,
+  the systemd override,
+  the three eBPF objects and `nft --stateless list table inet opensnitch`.
+  Inbound and forwarded packets still had default drop policies.
+  `bpftool --json perf list` showed 18 entries owned by the daemon in both samples.
+- The UI log reported a connection.
+  `curl` to the upstream GitHub page returned HTTP 200.
+  Queue zero's sequence advanced from 97 to 109 across that request with no drops.
+  Other programs could contribute to that count.
+  `ivpn status` showed `CONNECTED` before and after.
+  This does not verify continuous coverage during the restart or restoration of transient decisions.
+
+The build inputs,
+checksums and both packages are in `~/aur/opensnitch-git-process-cache-2026-12-20/`.
+An AUR update can replace the local patch.
+Compare the next source against the patch and rerun the regression test in a guest before carrying it forward.
+Rollback restores the old memory behavior and interrupts filtering during restart.
+These are the rollback commands,
+kept for recovery and not run.
+
+```sh
+# doc/troubleshooting/opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.md
+cd -- "$HOME/aur/opensnitch-git-process-cache-2026-12-20" &&
+  sha256sum --check SHA256SUMS &&
+  sudo pacman --upgrade opensnitch-git-1.8.0.r224.a1353848-1-x86_64.pkg.tar.zst &&
+  sudo systemctl restart opensnitchd.service
+```
+
+[git-access]: cachyos-apparmor-enforcement-workload-tuning.md#reading-the-opensnitch-aur-revisions-on-2026-12-20t191347-0500
+[stop]: opensnitch-daemon-stop-timeout-during-the-process-cache-upgrade.md
+[daemon-patch]: opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.patch
+[repro]: https://github.com/Aquaticat/opensnitch-process-chain-memory-reproduction
+
+### Other controls and their limits
 
 - **Keep chains from forming on this machine's agent work** (this repository's boundary):
   the guard round named in "How the chain arose" refuses an uncapped scope,
@@ -470,15 +549,6 @@ with what each gives up:
   The cap's value has to come from a measurement of the daemon's normal peak,
   not yet taken.
 
-- **Run a daemon built with the prototype patch**:
-  this machine builds `opensnitch-git` from the AUR,
-  so the patch can go into that build.
-  Costs:
-  a locally patched root daemon to keep rebased until upstream takes a fix,
-  and the process tree in the user interface cut at 32 ancestors.
-  Not built or installed;
-  installing it is the owner's decision.
-
 ## What does not work
 
 - `pkill` against a growing chain:
@@ -499,10 +569,29 @@ with what each gives up:
 
 ## Upstream filing decision
 
-Decision on 2026-12-20:
-do not file yet.
-The prototype and both reproductions are recorded,
-and the readiness check has not run.
+The owner chose "File the issue and tested pull request with AI disclosure (Recommended)".
+Codex posted [issue #1729][issue] at 2026-12-20T19:42:33-05:00
+and [pull request #1730][pr] at 2026-12-20T19:42:35-05:00 from `Aquaticat`.
+Both describe AI assistance.
+The pull request references the issue without closing it.
+
+Codex verified the head `e524a9d` against `master` at `a1353848`.
+The file hashes from GitHub's pull request files endpoint matched the tested production file and test.
+The fork's commit used the account's noreply address.
+The upstream FAQ and daemon known problems named no matching case.
+`opensnitchd -check-requirements` marked all listed groups with check marks.
+
+The [upstream build][build] returned `action_required` with no jobs.
+GitHub displayed "This workflow is awaiting approval from a maintainer in #1730".
+The account has read access there.
+Codex also ran `go test -v -count=1 ./procmon/ebpf` on the same sources in an isolated container.
+`TestProcessTreeCopyGrowth` passed and 15 integration tests skipped.
+The local run did not exercise upstream's privileged suite.
+The issue and pull request were open at verification.
+
+[issue]: https://github.com/evilsocket/opensnitch/issues/1729
+[pr]: https://github.com/evilsocket/opensnitch/pull/1730
+[build]: https://github.com/evilsocket/opensnitch/actions/runs/50702646410
 
 ### `.out-of-scope/`
 
@@ -620,7 +709,7 @@ No other result names the daemon's memory against process depth.
     because pull request #1707 records four of those tests racing on unmodified `master`.
     What it gives up,
     from this session's reading:
-    the process tree sent to the user interface and written to logs loses ancestors past 32;
+    the tree sent to the interface and logs is capped at 32 entries including the process;
     `process.parent.path` rules keep the whole chain,
     since they walk `Parent`,
     and the test checks that chain;
@@ -641,53 +730,64 @@ Search again on the day of any posting.
 
 Filing puts the account's name in front of the maintainers and anyone reading the tracker,
 and a report a maintainer judges low-effort can follow the account.
-No recommendation is made:
-the prototype,
-the reproduction,
-and the readiness check are missing.
-Filing stays the owner's decision.
+The owner accepted this risk with the filing decision.
+The test and patch support the report,
+with the limits in "The six constraints".
 
-### Draft issue (do not file as-is)
+### Issue text as filed
+
+The title is "[Bug Report] OpenSnitch's process cache grows quadratically with process depth".
 
 ~~~markdown
-[Bug Report] eBPF process monitor: memory grows with the square of a process chain's depth (40 GiB from one waiting chain)
+## Describe the bug
 
-### Describe the bug:
+With the eBPF monitor enabled, a deep chain of waiting processes causes the daemon to retain many copies of the same ancestors. During the desktop freeze the kernel killed browser processes. The daemon went from 201,864 KiB resident to 42,116,816 KiB resident plus 10,686,252 KiB swapped within ten minutes. One sample showed about 5,800 waiting processes in a single chain that was still growing.
 
-With ProcMonitorMethod "ebpf", opensnitchd's memory grows with the square of the depth of a chain of processes
-in which each process starts the next and waits for it.
-On one machine a chain about 5,800 deep took the daemon from 0.19 GiB to 40 GiB resident plus 10 GiB swapped
-within ten minutes, until the kernel's OOM killer ran.
-
-- OpenSnitch version: master a1353848ba1b660320e90cefea782c3fba272c00
+- OpenSnitch version: master `a1353848` (daemon reports 1.9.0). The ancestor copy growth also occurs on `v1.8.0`.
 - OS: CachyOS Linux
 - OS version: rolling
-- Window Manager: KDE Plasma (Wayland)
+- Window Manager: KDE Plasma on Wayland
 - Kernel version: 7.3.9-2-cachyos
 
-On every exec event, processExecEvent copies the parent's whole Tree into a new slice for the child
-(daemon/procmon/ebpf/events.go L265-L279, daemon/procmon/details.go L82-L91),
-then getProcDetails calls GetParent, which takes a by-value copy of every cached ancestor up the chain
-and keeps their addresses (daemon/procmon/details.go L31-L56, daemon/procmon/cache_events.go L237-L251).
-Live processes are never evicted (daemon/procmon/cache_events.go L283-L294),
-so a chain of depth N holds on the order of N^2 tree entries and ancestor copies.
+[The exec handler](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/events.go#L265-L279) takes the parent's tree when available. [TreeInsertItem](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/details.go#L82-L91) copies that slice. [getProcDetails](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/events.go#L334-L339) also calls [GetParent](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/details.go#L31-L56), which walks the ancestor chain and retains a new copy of each [cache lookup by value](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/cache_events.go#L237-L251). This repeats for each live descendant.
 
-### To Reproduce:
+## To Reproduce
 
-(the source-level test from the prototype, and the guest reproduction once it reports)
+Use the [test repository](https://github.com/Aquaticat/opensnitch-process-chain-memory-reproduction) in a disposable Linux VM with Podman. From its root run the following. The test exercises the Go handler without loading the firewall.
 
-### Post error logs:
+```sh
+# README.md
+podman build --tag localhost/opensnitch-cache-test-20261220 .
+podman run --rm --network none --cpus 2 --memory 4g --pids-limit 1000 --blkio-weight 10 \
+  localhost/opensnitch-cache-test-20261220
+```
 
-(to be filled)
+[Run one](https://github.com/Aquaticat/opensnitch-process-chain-memory-reproduction/actions/runs/50699623187) and [run two](https://github.com/Aquaticat/opensnitch-process-chain-memory-reproduction/actions/runs/50699684240) test both pinned revisions. The test checks every parent ID and requires a nonempty path, then compares retained objects at depths 100, 200 and 400. On both versions the number of distinct parent objects grows from 5,050 to 20,100 to 80,200. On master the number of tree entries also grows from 5,150 to 20,300 to 80,600.
 
-### Expected behavior (optional):
+## Post error logs
 
-Memory per exec bounded independently of the chain's depth.
+No corresponding daemon error was recorded at log level 2. The system journal and the test show the symptoms.
+
+```text
+# Kernel journal (process ID redacted) and TestProcessTreeCopyGrowth
+kernel: Out of memory: Killed process <pid> (helium) total-vm:1521379164kB, anon-rss:13908kB, file-rss:2704kB, shmem-rss:4kB, UID:1000 pgtables:4436kB oom_score_adj:300
+distinct Parent Process pointers grew superlinearly with depth: depth 200 has 20100, depth 400 has 80200 (limit 60300)
+```
+
+## Expected behavior (optional)
+
+A chain of waiting processes should require approximately linear total cache storage.
+
+## Screenshots
+
+The measurements are in the linked test logs.
+
+## Additional context
+
+There is [prior work on reusing cached ancestors](https://github.com/evilsocket/opensnitch/commit/01edd361fe8de88ac0fe05e549203a01a6b7a778). A local prototype reuses the cached parent chain when present and bounds the tree used for display to 32 entries including the current process. The limit is a proposal. [Parent path rules](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/rule/operator.go#L518-L525) still walk the full linked chain. In the same container layout the patched build tree held 400 parent objects at depth 400. A shared cached chain can retain the old ancestry after reparenting.
+
+AI agents assisted with the investigation, test, patch, verification and report.
 ~~~
-
-The draft's links are to be written as commit-pinned line ranges,
-the ones this doc uses,
-before it leaves draft.
 
 ### Readiness check
 
@@ -696,8 +796,7 @@ Items 1,
 4 and 6 ran on 2026-12-20 between 17:30 and 17:41 (offset -05:00)
 in the agent run `pi-opensnitch-process-chain-readiness-check-1`;
 its report and raw outputs are in [`readiness-check-2026-12-20/`](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/readiness-check-2026-12-20/).
-Items 3,
-5 and 7 are recorded with them.
+Codex and Pi completed the remaining checks on 2026-12-20.
 
 1.  **Release lines:**
     `v1.8.0` (tag commit `b404c4c`,
@@ -757,9 +856,7 @@ Items 3,
     window manager,
     kernel,
     steps to reproduce and the last log lines;
-    the draft carries each,
-    and the daemon logged no error at `LogLevel` 2,
-    which the "Post error logs" section has to say.
+    the draft records these fields and reports the absence of a corresponding error at `LogLevel` 2.
     There is no pull request template and no `CONTRIBUTING.md`,
     and blank issues are allowed.
 4.  **Automation:**
@@ -767,19 +864,47 @@ Items 3,
     the bug template adds the label `bug`.
     A pull request from a fork that touches `daemon/**` runs `go.yml`,
     which builds and runs `sudo PRIVILEGED_TESTS=1 NETLINK_TESTS=1 go test ./...` on `ubuntu-latest` with Go 1.23.0.
-5.  **Day-of searches:**
-    not run;
-    they belong to the day of any posting.
-6.  **The draft's reproduction as written:**
-    a stranger's version needing only `git` and `podman`
-    ([commands](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/readiness-check-2026-12-20/reproduction-as-the-draft-would-carry-it.txt))
-    ran red on its asserting step on `master`
-    ([output](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/readiness-check-2026-12-20/reproduction-as-the-draft-would-carry-it-run1-output.txt)).
-    It also showed that the command in "Source-level reproduction,
-    and the prototype's test" needs two steps a fresh clone lacks:
-    generating `daemon/ui/protocol` and fetching the Go modules,
-    which that version does inside the container.
-7.  **A reproduction others can run:**
-    not made.
-    It means a repository in the owner's account with a workflow that runs the test,
-    which needs the owner's answer.
+5.  **Searches on 2026-12-20.**
+    The Pi run `opensnitch-process-cache-upstream-readiness-and-draft-2026-12-20`
+    checked open and closed issues and pull requests with the "Duplicate search" terms plus `processExecEvent`,
+    `IsInStoreByPID`,
+    `process chain`,
+    `parent chain`,
+    `chain depth`,
+    `process cache`,
+    `EventsCache`,
+    `quadratic`,
+    `process depth` and `memory grows`.
+    It checked recent branches,
+    forks and changes to the cited files.
+    Issues #1526 and #1315 cover attribution.
+    It found no matching issue or active fix,
+    no trust list or AI ban,
+    and confirmed the source selections and bug template at `a1353848`.
+    Check again on the actual posting date.
+6.  **Run as written.**
+    Codex ran the Podman commands in "Issue text as filed".
+    The checksum and build passed.
+    `TestProcessTreeCopyGrowth` failed on the assertions quoted in the draft.
+    The package build tree passed the same test.
+7.  **Clean runner and public repository.**
+    The recorded choice was "Create it (Recommended)".
+    Codex created [the reproduction][repro] privately at 2026-12-20T18:55:03-05:00.
+    At commit `f8cc0d2` the [push run][first] and [manual run][second]
+    verified the source checksums and built both revisions successfully.
+    All four jobs failed only at `Assert bounded process cache growth`.
+    Each reported `depth 200 has 20100, depth 400 has 80200 (limit 60300)`.
+    Codex read every file,
+    the sole commit message,
+    author and committer,
+    verified the account's noreply email and compared the GitHub tree with the local blobs.
+    The switch to public completed at 2026-12-20T19:18:50-05:00.
+    The repository and both run summaries opened without login.
+8.  **Verdict.**
+    The evidence supports filing an issue with the tested fix.
+    Publication could draw criticism under the poster's account,
+    especially over AI assistance and the display limit.
+    The owner authorized the issue and pull request separately from the repository.
+
+[first]: https://github.com/Aquaticat/opensnitch-process-chain-memory-reproduction/actions/runs/50699623187
+[second]: https://github.com/Aquaticat/opensnitch-process-chain-memory-reproduction/actions/runs/50699684240

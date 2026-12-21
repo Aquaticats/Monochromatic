@@ -18,6 +18,7 @@
 import {
   mkdir,
   readFile,
+  readdir,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -333,6 +334,49 @@ await describe({
 
     //endregion Refusing a taken name
 
+    //region An answering daemon may belong to another job
+
+    ...[
+      'another-scope',
+      'no-main-pid',
+      'another-listener',
+      'no-owner',
+      'ambiguous',
+    ].map(function unsafeListener(placement,) {
+      return it({
+        name: `refuses a new guest before writing its disk when placement is ${placement}`,
+        fn: async () => {
+          await using sandbox = await createSandbox({},);
+          await writeTemplate(sandbox,);
+          const log = await writeQemuImg(sandbox,);
+          const env = {
+            ...fakeVirshEnv(sandbox,),
+            MVM_FIXTURE_PLACEMENT: placement,
+          };
+          const result = await runCli({
+            args: [
+              'create',
+              'unplaced',
+            ],
+            env,
+            sandbox,
+          },);
+          expect(result.exitCode,).toBe(1,);
+          expect(result.stderr,).toContain('virtqemud-sock',);
+          expect(result.stderr,).toContain('mvm-libvirt-session.service',);
+          expect(await qemuCalls(log,),).toStrictEqual([],);
+          expect(await readdir(sandbox.vms,),).toStrictEqual([],);
+          const commands = (await sandbox.calls()).map(function operation(call,) {
+            return call[2];
+          },);
+          expect(commands,).not.toContain('define',);
+          expect(commands,).not.toContain('start',);
+        },
+      },);
+    },),
+
+    //endregion An answering daemon may belong to another job
+
     //region The control the refusals rest on
 
     it({
@@ -354,6 +398,10 @@ await describe({
           sandbox,
         },);
         expect(made.exitCode,).toBe(0,);
+        const start = (await sandbox.calls()).find(function started(call,) {
+          return call[2] === 'start';
+        },);
+        expect(start?.[1],).toContain('qemu+unix:///session?socket=',);
         expect(await readFile(
           join(
             sandbox.vms,

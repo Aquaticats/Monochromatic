@@ -12,6 +12,7 @@
 import {
   join,
 } from 'node:path';
+import { worktreesIn, } from './finished-worktrees.ts';
 import { quietWindowsOf, } from './quiet-windows-of-the-git-wrapper.ts';
 import type { GitRunner, } from './worktree-of-a-run.ts';
 import { SendBackOfAnEndedAgentError, } from './send-back-of-an-ended-agent.ts';
@@ -89,42 +90,6 @@ function worktreeIsListed({
       return (trimmed === worktree)
         || trimmed.startsWith(`${worktree} `)
         || trimmed.startsWith(`${worktree}\t`);
-    },);
-}
-
-/**
- Says whether a worktree list names one worktree path standing on one branch.
-
- @param shown - what `git worktree list` printed
-
- @param worktree - the worktree's path
-
- @param branch - the branch the worktree should stand on
-
- @returns whether a line names that path on that branch
-
- @example
- ```ts
- const listed = worktreeIsListedOnBranch({ shown: '/repo/.claude/worktrees/pi-a abc123 [fix/a]\\n', worktree: '/repo/.claude/worktrees/pi-a', branch: 'fix/a', });
- ```
- */
-function worktreeIsListedOnBranch({
-  shown,
-  worktree,
-  branch,
-}: {
-  readonly shown: string;
-  readonly worktree: string;
-  readonly branch: string;
-}): boolean {
-  return shown.split('\n',)
-    .some(function namesIt(line,) {
-      /**
-       The line with its surrounding white space removed.
-       */
-      const trimmed = line.trim();
-      return trimmed.startsWith(`${worktree} `)
-        && trimmed.endsWith(`[${branch}]`);
     },);
 }
 
@@ -248,21 +213,22 @@ export async function ensureWorktreeOfAnEndedAgent({
     );
   }
   /**
-   What `git worktree list` printed after the add ended.
+   Git reports a managed clone's lock separately from its branch in porcelain output.
    */
   const after = await git({
     folder: checkoutFolder,
     words: [
       'worktree',
       'list',
+      '--porcelain',
     ],
   },);
-  if ((after.status === 0) && worktreeIsListedOnBranch({
-    shown: after.stdout,
-    worktree,
-    branch,
-  },)) {
-    return;
+  if (after.status === 0) {
+    for (const entry of worktreesIn({ shown: after.stdout, },)) {
+      if ((entry.path === worktree) && (entry.branch === branch)) {
+        return;
+      }
+    }
   }
   /**
    The refusal as one line.

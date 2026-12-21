@@ -1,8 +1,11 @@
 /**
- The claim a deciding hook run writes about itself for the watcher.
+ The claim a deciding or waiting hook run writes about itself for the watcher.
 
  A hook entry that decides whether something may run passes `deadlineAnswer`, so
- its silence would let an action run unjudged. The runtime writes one small file
+ its silence would let an action run unjudged. An entry that by design waits on
+ something outside its own processes (a daemon's answer over a socket, a service
+ manager) passes `waitsOutsideItsProcesses`, so the watcher would otherwise end
+ it while it waits. For either, the runtime writes one small file
  naming the run's process id, start time and own deadline before the handler
  works, and removes it when the run ends. The watcher reads that file and does
  not end the run before its own bound is over.
@@ -424,7 +427,7 @@ async function claimSettledOrNever({ lifetime, }: Readonly<{ lifetime: HookRunCl
 }
 
 /**
- Starts one deciding run's claim in the background: writes it without awaiting,
+ Starts the claim of one run that decides or waits outside its own processes in the background: writes it without awaiting,
  and removes it without awaiting once {@link HookRunClaimLifetime.withdraw} is
  called. A write or removal that fails or never returns changes nothing on the
  hook's path; its failure leaves one debug line on standard error.

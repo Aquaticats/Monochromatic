@@ -31,6 +31,9 @@ import { runHookPlugin, } from '@monochromatic-dev/claude-code-plugin-source/run
 
 await runHookPlugin({
   name: 'session-start-housekeeping',
+  // The handler waits on the file-enforcer daemon's answer over a socket and on the daily update's status reads,
+  // both outside this process tree, so the run claims its own deadline from the CPU watcher.
+  waitsOutsideItsProcesses: true,
   parser: sessionStartHousekeepingParser,
   handler: sessionStartHousekeepingHandler,
   writer: sessionStartHousekeepingWriter,

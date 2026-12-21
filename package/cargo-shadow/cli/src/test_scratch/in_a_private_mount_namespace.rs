@@ -108,12 +108,22 @@ const ONE_TEST_PASSED: &str = "test result: ok. 1 passed; 0 failed";
 const CHILD_DEADLINE: Duration = Duration::from_secs(120);
 
 /// What:
-/// How long `unshare` is given to say whether this host lets a user namespace:
-/// it runs `/bin/true` and nothing else.
+/// How long `unshare` is given to say whether this host lets a user namespace that maps id 0 elsewhere:
+/// it runs one short `/bin/sh` and nothing else.
 /// Why:
 /// A host that refuses the switch answers at once,
 /// and one that cannot start `unshare` at all must not hold the run.
 const NAMESPACE_QUESTION_DEADLINE: Duration = Duration::from_secs(30);
+
+/// What:
+/// The script the question runs inside the fresh user namespace:
+/// it reads the kernel's mapping of user ids and succeeds only where inside id 0 stands for some id other than 0 outside.
+/// Why:
+/// This account's own id 0,
+/// as root on the machine,
+/// maps inside id 0 to outside id 0,
+/// so a mount made in that namespace would be made on the machine (issue 7132).
+const NAMESPACE_QUESTION_SCRIPT: &str = "read inside outside rest < /proc/self/uid_map && [ \"$outside\" != 0 ] || { echo \"the fresh user namespace maps inside id $inside to outside id $outside\"; exit 1; }";
 
 /// What:
 /// Whether this process is the half the outer one started inside a user namespace of its own:
@@ -199,11 +209,11 @@ fn the_running_test() -> String {
 }
 
 /// What:
-/// Ask this host whether it lets an unprivileged user namespace,
+/// Ask this host whether it lets an unprivileged user namespace that maps id 0 elsewhere,
 /// and where it does not panic with this package's line for a test that did not run.
 /// Why:
 /// The question is asked of the kernel,
-/// by running `/bin/true` inside the namespace,
+/// by running one short shell script inside the namespace,
 /// so the answer is the one the child would get;
 /// and the line names the test and says why,
 /// which the `test` task reads,
@@ -218,11 +228,11 @@ fn ask_this_host_for_a_user_namespace(
     why: &str,
 ) {
     let mut command: Command = Command::new(UNSHARE);
-    command.args(NAMESPACE_SWITCHES).arg("/bin/true");
+    command.args(NAMESPACE_SWITCHES).arg("/bin/sh").arg("-c").arg(NAMESPACE_QUESTION_SCRIPT);
     let bound: Bound = Bound {
         limit: NAMESPACE_QUESTION_DEADLINE,
         what: format!("{UNSHARE} asked whether this host lets a user namespace"),
-        rerun: format!("{UNSHARE} {} /bin/true", NAMESPACE_SWITCHES.join(" ")),
+        rerun: format!("{UNSHARE} {} /bin/sh -c '{}'", NAMESPACE_SWITCHES.join(" "), NAMESPACE_QUESTION_SCRIPT),
     };
     // What: `output_within` starts the program and hands back what it wrote, or the error that it could not be run.
     // Why: a host where `unshare` cannot be started at all answers the same question with the same answer.
@@ -236,11 +246,17 @@ fn ask_this_host_for_a_user_namespace(
     if asked.status.success() {
         return;
     }
-    // What: what `unshare` said when it was refused, as text, with its line ends taken off.
+    // What: what `unshare` or the script said when it refused, as text, with its line ends taken off.
     // Why: the refusal is the reason this control cannot run, and the person reading the log needs it.
     let said: String = String::from_utf8_lossy(asked.stderr.as_slice())
         .trim()
         .to_string();
+    if said.contains("the fresh user namespace maps") {
+        panic!(
+            "{NOT_RUN_PREFIX}{test}]: this control mounts {why}, and this account's own id 0 is the machine's id 0, so a user namespace maps inside id 0 to the machine's id 0 and a mount made in it would be made on the machine ({said}); it runs where an unprivileged account starts `{UNSHARE} {}`",
+            NAMESPACE_SWITCHES.join(" ")
+        );
+    }
     panic!(
         "{NOT_RUN_PREFIX}{test}]: this control mounts {why}, and this host lets no unprivileged user namespace to mount \
          anything in ({said}); it runs where this account may run `{UNSHARE} {}`",
