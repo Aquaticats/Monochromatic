@@ -2,7 +2,7 @@ name: task-cli setup
 description: >
   CI bootstrap: installs the exact Node and pnpm versions the
   repository's `chromapm.lock.json` records, and puts the locked Pants binary
-  and the workspace `node_modules/.bin` on PATH for Linux runners. Plain shell
+  and the workspace `node_modules/.bin` on PATH for Linux and macOS runners. Plain shell
   only, so running it never adds an external action to the repository's allow-list.
 
 inputs:
@@ -126,13 +126,14 @@ runs:
 
     - name: Resolve the pinned Pants archive
       id: pants
-      if: runner.os == 'Linux'
+      if: runner.os == 'Linux' || runner.os == 'macOS'
       shell: bash
       run: |
         set -euo pipefail
-        case "${{ runner.arch }}" in
-          X64) platform=linux-x64 ;;
-          ARM64) platform=linux-arm64 ;;
+        case "${{ runner.os }}-${{ runner.arch }}" in
+          Linux-X64) platform=linux-x64 ;;
+          Linux-ARM64) platform=linux-arm64 ;;
+          macOS-ARM64) platform=macos-arm64 ;;
           *)
             echo "task-cli-setup: unsupported runner ${{ runner.os }}-${{ runner.arch }}" >&2
             exit 1
@@ -152,7 +153,7 @@ runs:
         echo "task-cli-setup: pants $version"
 
     - name: Install Pants
-      if: runner.os == 'Linux'
+      if: runner.os == 'Linux' || runner.os == 'macOS'
       shell: bash
       env:
         PANTS_VERSION: ${{ steps.pants.outputs.version }}
@@ -163,7 +164,11 @@ runs:
         install_dir="$RUNNER_TEMP/pants-$PANTS_VERSION"
         mkdir -p "$install_dir"
         curl --fail --silent --show-error --location --output "$install_dir/pants" "$PANTS_URL"
-        printf '%s  %s\n' "$PANTS_SHA256" "$install_dir/pants" | sha256sum --check --strict
+        if [[ "${{ runner.os }}" == macOS ]]; then
+          printf '%s  %s\n' "$PANTS_SHA256" "$install_dir/pants" | shasum --algorithm 256 --check --strict
+        else
+          printf '%s  %s\n' "$PANTS_SHA256" "$install_dir/pants" | sha256sum --check --strict
+        fi
         chmod +x "$install_dir/pants"
         echo "$install_dir" >> "$GITHUB_PATH"
         echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
