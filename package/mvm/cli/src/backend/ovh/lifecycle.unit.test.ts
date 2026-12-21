@@ -1457,6 +1457,23 @@ await describe({
     },),
 
     it({
+      name: 'an invalid clone source is rejected before the provider or the destination is queried',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(
+          routed(cloneRoutes(),),
+        );
+        const error = await errorFrom({
+          run: () => ovhClone({
+            destination: 'dev-2',
+            source: 'dev_01',
+          },),
+        },);
+        expect(caughtValueText(error,),).toContain('invalid VM name "dev_01"',);
+        expect(standIn.calls,).toHaveLength(0,);
+      },
+    },),
+    it({
       name: 'a clone refuses a destination name a listed machine holds, and snapshots nothing',
       fn: async () => {
         await using _env = await installEnv();

@@ -8,6 +8,7 @@
  @module
  */
 
+import { SESSION_DAEMON_UNIT, } from '@monochromatic-dev/mvm-cli/ts/libvirt-session-policy/index.ts';
 import type { SystemManagerProgram } from './reading-the-words-of-a-call-to-the-system-manager.ts';
 
 //region Types
@@ -97,6 +98,24 @@ export const UNITS_STARTED_VARIABLE = 'MONOCHROMATIC_SYSTEM_MANAGER_UNITS';
  The name of that file inside the run folder.
  */
 export const UNITS_STARTED_FILE_NAME = 'system-manager-units.jsonl';
+
+/**
+ The user session owns the libvirt daemon even when this run starts it.
+ Killing its cgroup also ends every guest other clients started there.
+ Accept the short name as well as the full service name in old manifests.
+
+ @param unit - name a manager call or cleanup record supplied
+
+ @returns whether the service must outlive individual runs
+
+ @example
+ ```ts
+ const shared = isSharedLibvirtService('mvm-libvirt-session.service',); // true
+ ```
+ */
+export function isSharedLibvirtService(unit: string,): boolean {
+  return (unit === SESSION_DAEMON_UNIT) || (unit === `${SESSION_DAEMON_UNIT}.service`);
+}
 
 /**
  The variable that names the prefix the guard gives a `systemd-run --user` unit whose caller named none, so the driver's manifest

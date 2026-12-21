@@ -36,13 +36,13 @@ use std::fs::File;
 /// both are close to TypeScript interfaces.
 /// Why:
 /// The liveness reader thread blocks in `read` and sees the pipe close as zero bytes,
-/// while the main loop writes one notification line to the result pipe for zsh.
+/// on Unix on the liveness descriptor and on Windows on the worker's standard input,
+/// while the main loop writes one notification line to the result pipe for zsh or to standard output for PowerShell.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { readSync, writeSync } from 'node:fs';
 /// ```
-#[cfg(unix)]
 use std::io::Read;
 use std::io::Write;
 
@@ -448,6 +448,25 @@ use crate::running_a_prompt_worker::painting_the_reserved_rows::{
 const RESULT_NOTIFICATION_LINE: &[u8] = b"\n";
 
 /// What:
+/// The one non-empty line the worker writes to its standard output after each stored result on Windows.
+/// `&[u8]` is a borrowed byte slice (siblings:
+/// `Vec<u8>`,
+/// owned and growable;
+/// `String`,
+/// which only holds Unicode text).
+/// Why:
+/// PowerShell reads the worker's standard output line by line with `BeginOutputReadLine()` and
+/// calls `async-prompt render` for each line;
+/// the fixed `result` word cannot carry a hostile segment name or newline into the protocol.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WINDOWS_RESULT_NOTIFICATION_LINE = new TextEncoder().encode('result\n');
+/// ```
+#[cfg(windows)]
+const WINDOWS_RESULT_NOTIFICATION_LINE: &[u8] = b"result\n";
+
+/// What:
 /// The one byte zsh writes back through the liveness pipe after it has drawn a result.
 /// `u8` is one raw byte (siblings: `char`, which is a Unicode scalar value, and `usize`, a count).
 /// Why:
@@ -539,8 +558,7 @@ enum WorkerEvent {
     /// The shell finished drawing one result it was notified of.
     #[cfg(unix)]
     ResultAcknowledged,
-    /// The shell's end of the liveness pipe closed.
-    #[cfg(unix)]
+    /// The shell's end of the liveness pipe closed, or its standard input on Windows reached end of file.
     PipeClosed,
 }
 
@@ -583,7 +601,7 @@ pub fn run_the_worker(
     // const workerJobObject = process.platform === 'win32' ? holdThisWorkerAndItsDescendantsInAJobObject() : undefined;
     // ```
     #[cfg(windows)]
-    let _worker_job_object = hold_this_worker_and_its_descendants_in_a_job_object()?;
+    let worker_job_object = hold_this_worker_and_its_descendants_in_a_job_object()?;
     // What:
     // On a non-Unix system the three Unix pipe descriptors are unused because the PowerShell hook
     // will supply its own worker ending route in a later piece.
@@ -969,6 +987,87 @@ pub fn run_the_worker(
         }
     });
     // What:
+    // On Windows a thread reads this worker's standard input until it reaches end of file.
+    // Why:
+    // The shell holds the pipe's writing end for this prompt and closes it at prompt end,
+    // and a shell that exits or is killed closes it too, so this read reports the same ending.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.platform === 'win32') {
+    //   spawnThread(() => {
+    //     const stdin = process.stdin;
+    //     const bytes = new Uint8Array(64);
+    //     while (true) {
+    //       const read = stdin.read(bytes);
+    //       if (read <= 0) { sender.send({ kind: 'pipe-closed' }); return; }
+    //     }
+    //   });
+    // }
+    // ```
+    #[cfg(windows)]
+    {
+        // `sender.clone()` gives the standard-input watcher its own writing end.
+        let standard_input_sender: Sender<WorkerEvent> = sender.clone();
+        // What:
+        // `thread::spawn(move || { ... })` starts a thread that blocks on standard input.
+        // Why:
+        // Waiting for end of file must not stop the main loop receiving segment results.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // spawnThread(() => { ...stdin read... });
+        // ```
+        thread::spawn(move || {
+            // `stdin` borrows this process's standard input, which is the shell's pipe on Windows.
+            let mut stdin = std::io::stdin();
+            // What:
+            // `buf` is a small byte array the read may fill; `[u8; 64]` is a fixed array
+            // whose siblings `Vec<u8>` and `&mut [u8]` are growable or borrowed.
+            // Why:
+            // The shell writes nothing, so the read only waits for the zero-byte end-of-file answer.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const buf = new Uint8Array(64);
+            // ```
+            let mut buf: [u8; 64] = [0_u8; 64];
+            // `loop { ... }` repeats the read until the pipe ends or fails.
+            loop {
+                // `stdin.read(&mut buf)` reads bytes and returns their count or an error;
+                // `&mut buf` lends the buffer for writing.
+                let read_result: std::io::Result<usize> = stdin.read(&mut buf);
+                // What:
+                // `match read_result` treats end of file or any read error as the prompt ending.
+                // Why:
+                // A closed pipe or a dead shell must end the worker and every process in its job.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (read.error || read.count === 0) { sender.send({ kind: 'pipe-closed' }); return; }
+                // ```
+                match read_result {
+                    // `Ok(_bytes)` means end of file or bytes arrived, either of which ends this prompt.
+                    Ok(_bytes) => {
+                        // `standard_input_sender.send(WorkerEvent::PipeClosed)` hands the closure event to the main loop.
+                        let _send_result = standard_input_sender.send(WorkerEvent::PipeClosed);
+                        // `return` leaves the watcher thread after its one event.
+                        return;
+                    }
+                    // `Err(error) if error.kind() == ErrorKind::Interrupted` retries an interrupted read.
+                    Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+                    // Any other read error means the shell's pipe can no longer be watched, so the prompt ends.
+                    Err(_error) => {
+                        // `standard_input_sender.send(WorkerEvent::PipeClosed)` hands the closure event to the main loop.
+                        let _send_result = standard_input_sender.send(WorkerEvent::PipeClosed);
+                        // `return` leaves the watcher thread after its one event.
+                        return;
+                    }
+                }
+            }
+        });
+    }
+    // What:
     // `if let Some(pid) = shell_process` starts one thread that watches the fish shell end.
     // Why:
     // Fish cannot hold the liveness pipe's writing end open, so the worker also ends when the shell process itself ends.
@@ -1114,7 +1213,7 @@ pub fn run_the_worker(
                     // ```
                     let text: Option<String> = match status {
                         Some(git_status) => {
-                            // `git_status_text(&git_status)` borrows the status and returns its plain text.
+                            // `git_status_text(&git_status)` borrows the status and returns Starship's default status marks.
                             let summary: String = git_status_text(&git_status);
                             // What:
                             // `rewrite.as_ref()` borrows the optional rewrite as `Option<&CompiledRewrite>`.
@@ -1502,7 +1601,6 @@ pub fn run_the_worker(
                     break;
                 }
             }
-            #[cfg(unix)]
             WorkerEvent::PipeClosed => {
                 // What:
                 // `results_folder.remove()` removes the prompt's results folder before the process is killed.
@@ -1517,6 +1615,19 @@ pub fn run_the_worker(
                 // `liveness_path_to_remove.remove_now()` removes fish's named pipe before the process is killed.
                 liveness_path_to_remove.remove_now();
                 let _remove_result = results_folder.remove();
+                // What:
+                // On Windows `worker_job_object.end_every_process_in_the_job()` closes the last job handle.
+                // Why:
+                // The kill-on-close limit then ends Git's children, a tool's children and the worker itself.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (process.platform === 'win32') return workerJobObject.endEveryProcessInTheJob();
+                // ```
+                #[cfg(windows)]
+                {
+                    return worker_job_object.end_every_process_in_the_job();
+                }
                 // What:
                 // `kill_current_process_group(Signal::KILL)` sends SIGKILL to every process in the worker's process group,
                 // the worker itself included.
@@ -1539,6 +1650,7 @@ pub fn run_the_worker(
                 // ```ts
                 // throw new Error('the liveness pipe closed');
                 // ```
+                #[cfg(unix)]
                 return Err(String::from(
                     "the worker's liveness pipe closed and the process group did not end with it",
                 ));
@@ -1612,6 +1724,29 @@ pub fn run_the_worker(
                             if notified.is_ok() {
                                 pending_result_acknowledgements += 1;
                             }
+                        }
+                        // What:
+                        // On Windows `std::io::stdout()` borrows this worker's standard output,
+                        // `write_all` writes the fixed result line, and `flush` pushes it out now.
+                        // Why:
+                        // The PowerShell hook reads each line as a fresh result and repaints;
+                        // a failed write cannot stop the worker from finishing its other segments.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // if (process.platform === 'win32') {
+                        //   try { process.stdout.write(WINDOWS_RESULT_NOTIFICATION_LINE); } catch {}
+                        // }
+                        // ```
+                        #[cfg(windows)]
+                        {
+                            // `result_stdout` borrows standard output for this one notification.
+                            let mut result_stdout = std::io::stdout();
+                            // `_notified` keeps the write result to ignore a closed pipe.
+                            let _notified: std::io::Result<()> =
+                                result_stdout.write_all(WINDOWS_RESULT_NOTIFICATION_LINE);
+                            // `_flushed` keeps the flush result so the line leaves the buffer immediately.
+                            let _flushed: std::io::Result<()> = result_stdout.flush();
                         }
                         // What:
                         // `if let Some(pid) = shell_process` sends fish `SIGUSR1` while its liveness pipe has no stop pending.

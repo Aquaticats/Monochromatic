@@ -87,11 +87,39 @@ async function fileExists({ filePath, }: { readonly filePath: string; }): Promis
 }
 
 /**
+ Build a config parse failure that names the file without retaining parser details.
+ 
+ The cause keeps only the parser error class name so file contents
+ and the native parser message stay out of rendered errors.
+ 
+ @param parserErrorName - class name of the caught parser error
+ 
+ @param configPath - config file path used in diagnostics
+ 
+ @returns parse failure error
+ */
+function configParseErrorWithoutParserInput(
+  {
+    parserErrorName,
+    configPath,
+  }: {
+    readonly parserErrorName: string;
+    readonly configPath: string;
+  },
+): Error {
+  return new Error(
+    `${basename(configPath,)} parsing failed at ${configPath}`,
+    { cause: { name: parserErrorName, }, },
+  );
+}
+
+/**
  Parse config JSON content.
  
- The parse failure message deliberately omits the parser detail: a
- pre-migration Pi config can contain plaintext keys, and Node's JSON parser
- includes an input snippet in its message.
+ The parse failure message and cause deliberately omit parser detail and input:
+ a pre-migration Pi config can contain plaintext keys,
+ and Node's JSON parser includes an input snippet in its message.
+ The cause retains only the parser error class name.
  
  @param content - raw file content
  
@@ -114,10 +142,12 @@ function parseConfigJson(
     return JSON.parse(content,) as unknown;
   }
   catch (error: unknown) {
-    throw new Error(
-      `${basename(configPath,)} parsing failed at ${configPath}`,
-      { cause: error },
-    );
+    if (!(error instanceof SyntaxError))
+      throw error;
+    throw configParseErrorWithoutParserInput({
+      parserErrorName: error.name,
+      configPath,
+    },);
   }
 }
 

@@ -2,34 +2,28 @@
 //! Resolves segment names to their texts and places one configured line into rows.
 //! Why:
 //! The start segments fill rows from the left and whole segments move to a new row,
-//! while the end segments sit at the right edge of the last row or on a row of their own.
+//! a segment wider than the window wraps across rows at its edge,
+//! and the end segments sit at the right edge of the last row or on rows of their own.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function resolveLines(lines: LineOfTheConfiguration[], segments: Map<string, SegmentForLayout>, windowWidth: number): ResolvedLine[];
-//! function layOutResolvedLine(line: ResolvedLine, activeOrders: Set<number>, windowWidth: number): string[];
+//! function resolveLines(lines: LineOfTheConfiguration[], segments: Map<string, SegmentForLayout>): ResolvedLine[];
+//! function layOutResolvedLine(line: ResolvedLine, windowWidth: number): string[];
 //! ```
 
-/// Import the ordered maps of segment names and active segment orders.
+/// Import the ordered map of segment names to their texts.
 /// What:
 /// `BTreeMap` is a sorted map from keys to values;
 /// its unordered sibling is `HashMap`,
 /// and the borrowed slice of pairs is `&[(K, V)]`.
-/// `BTreeSet` is a sorted set of unique keys;
-/// its siblings are `HashSet` and the borrowed slice `&[T]`.
 /// Why:
-/// A `BTreeMap` gives a stable lookup from segment name to its text,
-/// and a `BTreeSet` keeps the active configuration orders in a stable order.
+/// A `BTreeMap` gives a stable lookup from segment name to its text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const active: Set<number> = new Set();
 /// const segments: Map<string, SegmentForLayout> = new Map();
 /// ```
-use std::collections::{
-    BTreeMap,
-    BTreeSet,
-};
+use std::collections::BTreeMap;
 
 /// Import the visible-column width of styled text.
 /// What:
@@ -44,18 +38,31 @@ use std::collections::{
 /// ```
 use crate::laying_out_the_lines::visible_width_of_styled_text::visible_width;
 
-/// Import the segment cut function.
+/// Import the space normalizer.
 /// What:
-/// `cut_segment` returns an owned text that fits the window,
-/// removing the end named by its `CutEnd` when needed.
+/// `text_with_spaces_collapsed_to_single` returns owned text with runs of ASCII spaces collapsed to one
+/// and spaces removed from both ends.
 /// Why:
-/// A single segment wider than the window is cut before the rows are placed.
+/// Each segment's Starship format already ends with its trailing space,
+/// so normalizing before layout keeps one space between segments and no space at a row's end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { cutSegment } from './cutting_a_segment.ts';
+/// import { textWithSpacesCollapsedToSingle } from './visible_width_of_styled_text.ts';
 /// ```
-use crate::laying_out_the_lines::cutting_a_segment::cut_segment;
+use crate::laying_out_the_lines::visible_width_of_styled_text::text_with_spaces_collapsed_to_single;
+
+/// Import the styled-text wrapper.
+/// What:
+/// `wrap_styled_text` splits styled text into owned rows of at most a column budget.
+/// Why:
+/// A segment wider than the window wraps across rows without splitting a character or style sequence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { wrapStyledText } from './visible_width_of_styled_text.ts';
+/// ```
+use crate::laying_out_the_lines::visible_width_of_styled_text::wrap_styled_text;
 
 /// Import the configuration line type.
 /// What:
@@ -71,9 +78,9 @@ use crate::laying_out_the_lines::what_the_layout_takes_and_gives::LineOfTheConfi
 
 /// Import the segment setting type.
 /// What:
-/// `SegmentForLayout` holds one segment's text and which end its cut removes.
+/// `SegmentForLayout` holds one segment's styled text.
 /// Why:
-/// The resolver reads a segment by its configured name to find its text and cut end.
+/// The resolver reads a segment by its configured name to find its text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,44 +101,29 @@ use crate::laying_out_the_lines::what_the_layout_takes_and_gives::SegmentForLayo
 use crate::laying_out_the_lines::what_the_layout_takes_and_gives::SEGMENT_GAP;
 
 /// What:
-/// `ResolvedSegment` is one segment with its final text and its place in the configuration's order.
-/// `String` is an owned text,
-/// its sibling `&str` cannot hold the cut text after this function returns.
-/// `usize` is the unsigned count type an index uses;
-/// its siblings `u32` and `u64` would need casts in list indexing.
+/// `CHARACTER_SEGMENT_NAME` is the configured name of the prompt character segment.
+/// `&str` is borrowed fixed text (sibling: `String`, owned and growable).
 /// Why:
-/// The reserved-row cut removes segments from the latest configuration order first,
-/// so each resolved piece remembers where it sat in the configuration.
+/// Starship's character format ends with a space before typed text,
+/// so the layout keeps that one trailing space when this segment ends the prompt's last row.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ResolvedSegment = { text: string; order: number };
+/// const CHARACTER_SEGMENT_NAME = 'character';
 /// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct ResolvedSegment {
-    /// What:
-    /// The segment's text after it has been cut to fit the window.
-    /// Why:
-    /// The row builder places this text directly without measuring the window again.
-    pub(crate) text: String,
-    /// What:
-    /// The zero-based place this segment held in the configuration's order.
-    /// Why:
-    /// The reserved-row cut drops the highest active order first.
-    pub(crate) order: usize,
-}
+const CHARACTER_SEGMENT_NAME: &str = "character";
 
 /// What:
-/// `ResolvedLine` holds one configured line's resolved start and end segments.
-/// `Vec<ResolvedSegment>` is a growable owned list;
-/// its sibling slice `&[ResolvedSegment]` is borrowed and cannot own the pieces here.
+/// `ResolvedLine` holds one configured line's resolved start and end texts.
+/// `Vec<String>` is a growable owned list;
+/// its sibling slice `&[String]` is borrowed and cannot own the pieces here.
 /// Why:
 /// A line has a count of segments its configuration decides,
 /// and its start and end groups are kept apart for layout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ResolvedLine = { start: ResolvedSegment[]; end: ResolvedSegment[] };
+/// type ResolvedLine = { start: string[]; end: string[] };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct ResolvedLine {
@@ -139,34 +131,92 @@ pub(crate) struct ResolvedLine {
     /// The start segments of this line in configuration order.
     /// Why:
     /// They are placed from the left and may wrap onto further rows.
-    pub(crate) start: Vec<ResolvedSegment>,
+    pub(crate) start: Vec<String>,
     /// What:
     /// The end segments of this line in configuration order.
     /// Why:
-    /// They are placed together at the right edge of the last row or a row of their own.
-    pub(crate) end: Vec<ResolvedSegment>,
+    /// They are placed together at the right edge of the last row or on rows of their own.
+    pub(crate) end: Vec<String>,
 }
 
 /// What:
-/// Turns every configured line's segment names into resolved segments with their final text.
+/// Finds the name of the last segment on one side that has visible text.
+/// `Option<&str>` is the borrowed segment name or `None` when every name on this side is absent or empty.
 /// Why:
-/// Looking names up and cutting wide segments happens once before the rows are built
-/// and again whenever the reserved-row cut removes a segment.
+/// The layout must know whether the prompt's last row ends with the character segment,
+/// whose Starship format keeps one trailing space before typed text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function resolveLines(lines: LineOfTheConfiguration[], segments: Map<string, SegmentForLayout>, windowWidth: number): ResolvedLine[] {
-///   let nextOrder = 0;
-///   return lines.map((line) => ({
-///     start: resolveSide(line.start, segments, windowWidth, () => nextOrder++),
-///     end: resolveSide(line.end, segments, windowWidth, () => nextOrder++),
+/// function lastActiveSegmentName(names: string[], segments: Map<string, SegmentForLayout>): string | undefined {
+///   for (const name of [...names].reverse()) {
+///     const text = segments.get(name)?.text;
+///     if (text === undefined) continue;
+///     if (visibleWidth(textWithSpacesCollapsedToSingle(text)) === 0) continue;
+///     return name;
+///   }
+///   return undefined;
+/// }
+/// ```
+fn last_active_segment_name<'a>(
+    names: &'a [String],
+    segments: &'a BTreeMap<String, SegmentForLayout>,
+) -> Option<&'a str> {
+    // What:
+    // `names.iter().rev()` walks the borrowed names from the last configured one back to the first.
+    // Why:
+    // The last segment with a visible value is the one that ends the side's row.
+    for name in names.iter().rev() {
+        // `segments.get(name)` borrows the segment setting for this name, or `None` when missing.
+        let Some(segment) = segments.get(name) else {
+            continue;
+        };
+        // `segment.text.as_deref()` borrows the owned segment text as a `&str`, or `None` when absent.
+        let Some(text) = segment.text.as_deref() else {
+            continue;
+        };
+        // `text_with_spaces_collapsed_to_single(text)` normalizes the segment the same way resolve_side does.
+        let normalized: String = text_with_spaces_collapsed_to_single(text);
+        // `if visible_width(&normalized) == 0` skips a segment with no visible columns.
+        if visible_width(&normalized) == 0 {
+            continue;
+        }
+        // `Some(name.as_str())` wraps the borrowed active name as the present answer.
+        return Some(name.as_str());
+    }
+    // `None` means this side has no segment with visible text.
+    return None;
+}
+
+/// What:
+/// Turns every configured line's segment names into resolved segment texts.
+/// Why:
+/// Looking names up and dropping valueless segments happens once before the rows are built,
+/// and the prompt character on the last row keeps its one trailing space.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function resolveLines(lines: LineOfTheConfiguration[], segments: Map<string, SegmentForLayout>): ResolvedLine[] {
+///   const resolved = lines.map((line) => ({
+///     start: resolveSide(line.start, segments),
+///     end: resolveSide(line.end, segments),
 ///   }));
+///   const last = resolved.findLastIndex((line) => line.start.length > 0 || line.end.length > 0);
+///   if (last !== -1) {
+///     const line = lines[last];
+///     const lastEnd = lastActiveSegmentName(line.end, segments);
+///     const lastName = lastEnd ?? lastActiveSegmentName(line.start, segments);
+///     if (lastName === CHARACTER_SEGMENT_NAME) {
+///       const row = resolved[last];
+///       (row.end.length > 0 ? row.end : row.start).at(-1) += SEGMENT_GAP;
+///     }
+///   }
+///   return resolved;
 /// }
 /// ```
 pub(crate) fn resolve_lines(
     lines: &[LineOfTheConfiguration],
     segments: &BTreeMap<String, SegmentForLayout>,
-    window_width: usize,
 ) -> Vec<ResolvedLine> {
     // What:
     // `Vec::new()` starts an empty growable list of resolved lines.
@@ -178,98 +228,91 @@ pub(crate) fn resolve_lines(
     // const resolved: ResolvedLine[] = [];
     // ```
     let mut resolved: Vec<ResolvedLine> = Vec::new();
-    // What:
-    // `0` is the order given to the first configuration segment;
-    // `usize` matches the `order` field of `ResolvedSegment`.
-    // Why:
-    // Every configuration slot gets a unique increasing order so the latest one can be removed first.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let nextOrder: number = 0;
-    // ```
-    let mut next_order: usize = 0;
-    // What:
-    // `lines` is a borrowed slice of configuration lines, and `for line in lines`
-    // visits each one without taking ownership from the caller.
-    // Why:
-    // Every configured line becomes one `ResolvedLine`, including a line whose segments have no value.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const line of lines) { ... }
-    // ```
+    // `for line in lines` walks each borrowed configuration line.
     for line in lines {
         // What:
-        // `resolve_side` returns a growable owned list of resolved start segments.
-        // `&line.start` borrows the start names read-only, and `&mut next_order` lets the call advance the counter.
+        // `resolve_side(&line.start, segments)` returns the owned texts of this line's start segments.
         // Why:
         // The start list is laid out from the left and is resolved before the end list.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const start = resolveSide(line.start, segments, windowWidth, nextOrder);
-        // ```
-        let start: Vec<ResolvedSegment> =
-            resolve_side(&line.start, segments, window_width, &mut next_order);
-        // What:
-        // `resolve_side` returns the owned list of resolved end segments.
-        // Why:
-        // The end list is laid out at the right edge after all start segments of its line.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const end = resolveSide(line.end, segments, windowWidth, nextOrder);
-        // ```
-        let end: Vec<ResolvedSegment> =
-            resolve_side(&line.end, segments, window_width, &mut next_order);
-        // What:
-        // `resolved.push(ResolvedLine { ... })` adds one owned line record to the result list.
-        // Why:
-        // The row builder later reads both sides of each configured line in order.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // resolved.push({ start, end });
-        // ```
+        let start: Vec<String> = resolve_side(&line.start, segments);
+        // `resolve_side(&line.end, segments)` returns the owned texts of this line's end segments.
+        let end: Vec<String> = resolve_side(&line.end, segments);
+        // `resolved.push(ResolvedLine { start, end })` adds one owned line record to the result list.
         resolved.push(ResolvedLine {
             start,
             end,
         });
     }
     // What:
-    // `return resolved;` hands the owned list back explicitly as the clippy settings require.
+    // `last_non_empty_index` is the index of the last resolved line with any segment, or `None` when every line is empty.
+    // `Option<usize>` is used because `0` is a valid line index and a plain `usize` cannot mean "no line".
     // Why:
-    // The caller builds rows from this resolved configuration.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return resolved;
-    // ```
+    // The last row of the prompt is where typing happens, so only its character segment keeps a trailing space.
+    let mut last_non_empty_index: Option<usize> = None;
+    // `for (index, line) in resolved.iter().enumerate()` walks every resolved line with its index.
+    for (index, line) in resolved.iter().enumerate() {
+        // `if !line.start.is_empty() || !line.end.is_empty()` records this line when it holds any segment.
+        if !line.start.is_empty() || !line.end.is_empty() {
+            last_non_empty_index = Some(index);
+        }
+    }
+    // `if let Some(index) = last_non_empty_index` runs only when at least one line produced rows.
+    if let Some(index) = last_non_empty_index {
+        // What:
+        // `ends_with_character` is true when the last active segment on that line is the prompt character.
+        // `bool` is the copied answer (sibling: `&bool`, borrowed).
+        // Why:
+        // Only that segment's Starship trailing space stands before typed text.
+        let ends_with_character: bool = lines.get(index).is_some_and(|line| {
+            // `last_active_segment_name(&line.end, segments)` checks the end group first,
+            // because its segments are drawn after the start group.
+            let last_name: Option<&str> = match last_active_segment_name(&line.end, segments) {
+                // `Some(name)` is the last active end segment.
+                Some(name) => Some(name),
+                // `None` means the end group had no active segment, so the start group decides.
+                None => last_active_segment_name(&line.start, segments),
+            };
+            // `last_name == Some(CHARACTER_SEGMENT_NAME)` compares the borrowed name with the prompt character's name.
+            return last_name == Some(CHARACTER_SEGMENT_NAME);
+        });
+        // `if ends_with_character` adds the one trailing space to the last segment of that line.
+        if ends_with_character
+            && let Some(resolved_line) = resolved.get_mut(index)
+        {
+            // What:
+            // `if let Some(last_end) = resolved_line.end.last_mut()` borrows the last end segment mutably.
+            // Why:
+            // An end group is drawn after the start group, so its last segment ends the row.
+            if let Some(last_end) = resolved_line.end.last_mut() {
+                // `last_end.push_str(SEGMENT_GAP)` appends the one borrowed space.
+                last_end.push_str(SEGMENT_GAP);
+            } else if let Some(last_start) = resolved_line.start.last_mut() {
+                // `last_start.push_str(SEGMENT_GAP)` appends the space when the line has no active end segment.
+                last_start.push_str(SEGMENT_GAP);
+            }
+        }
+    }
+    // `return resolved;` hands the owned list back explicitly.
     return resolved;
 }
 
 /// What:
-/// Resolves the names of one side of a line into segments that carry text and an order.
+/// Resolves the names of one side of a line into their styled texts.
 /// A name missing from `segments`,
-/// a segment with no value,
-/// and a segment that is empty after cutting all take no place in the result.
+/// a segment with no value
+/// and a segment with no visible columns takes no place in the result.
 /// Why:
 /// A segment with no value takes no room,
-/// and a segment's text is cut to the window once before rows are built.
+/// and an empty segment would still add a gap.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function resolveSide(names: string[], segments: Map<string, SegmentForLayout>, windowWidth: number, nextOrder: Box<number>): ResolvedSegment[] {
-///   const resolved: ResolvedSegment[] = [];
+/// function resolveSide(names: string[], segments: Map<string, SegmentForLayout>): string[] {
+///   const resolved: string[] = [];
 ///   for (const name of names) {
-///     const order = nextOrder.value++;
-///     const segment = segments.get(name);
-///     if (segment?.text === undefined) continue;
-///     if (stringWidth(segment.text) === 0) continue;
-///     const text = cutSegment(segment.text, windowWidth, segment.cut);
-///     if (stringWidth(text) === 0) continue;
-///     resolved.push({ text, order });
+///     const text = segments.get(name)?.text;
+///     if (text === undefined || stringWidth(text) === 0) continue;
+///     resolved.push(text);
 ///   }
 ///   return resolved;
 /// }
@@ -277,82 +320,49 @@ pub(crate) fn resolve_lines(
 fn resolve_side(
     names: &[String],
     segments: &BTreeMap<String, SegmentForLayout>,
-    window_width: usize,
-    next_order: &mut usize,
-) -> Vec<ResolvedSegment> {
+) -> Vec<String> {
     // What:
-    // `Vec::new()` starts the owned list of resolved segments for this side.
+    // `Vec::new()` starts the owned list of resolved segment texts for this side.
     // Why:
-    // Only segments with a value are added to it.
+    // Only segments with a visible value are added to it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const resolved: ResolvedSegment[] = [];
+    // const resolved: string[] = [];
     // ```
-    let mut resolved: Vec<ResolvedSegment> = Vec::new();
-    // What:
-    // `names` is a borrowed slice of segment names, and the loop reads each name in order.
-    // Why:
-    // Configuration order decides which segment the reserved-row cut removes first.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const name of names) { ... }
-    // ```
+    let mut resolved: Vec<String> = Vec::new();
+    // `for name in names` walks the borrowed segment names in configuration order.
     for name in names {
         // What:
-        // `*next_order` reads the `usize` behind the borrowed `&mut usize`.
-        // `order` holds a copy of that number for this configuration slot.
+        // `segments.get(name)` returns `Option<&SegmentForLayout>`;
+        // `let Some(segment) = ... else { continue; }` skips a name the caller gave no setting for.
         // Why:
-        // Every slot, even one without a value, advances the order so later slots stay later.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const order: number = nextOrder.value;
-        // ```
-        let order: usize = *next_order;
-        // What:
-        // `*next_order += 1` writes the next count behind the borrowed reference.
-        // Why:
-        // The next configuration slot gets a higher order than this one.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // nextOrder.value += 1;
-        // ```
-        *next_order += 1;
-        // What:
-        // `segments.get(name)` returns `Option<&SegmentForLayout>`.
-        // `let Some(segment) = ... else { continue; }` binds the found segment;
-        // when it is `None`, the slot has no configured entry and is skipped.
-        // Why:
-        // A line may name a segment the caller gave no text for, and that segment takes no room.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const segment = segments.get(name);
-        // if (segment === undefined) continue;
-        // ```
+        // A line may name a segment the caller omitted, and that segment takes no room.
         let Some(segment) = segments.get(name) else {
             continue;
         };
         // What:
-        // `segment.text.as_deref()` borrows the owned text as a `&str` when it is present,
-        // and gives `None` when the segment has no value.
-        // `let Some(text) = ... else { continue; }` skips the `None` case.
+        // `segment.text.as_deref()` borrows the owned text as a `&str` when present;
+        // `let Some(text) = ... else { continue; }` skips a segment with no value.
         // Why:
         // A segment with no value shows nothing and takes no gap either.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const text = segment.text;
-        // if (text === undefined) continue;
-        // ```
         let Some(text) = segment.text.as_deref() else {
             continue;
         };
         // What:
-        // `visible_width(text)` counts screen columns while skipping style bytes.
+        // `text_with_spaces_collapsed_to_single(text)` returns an owned copy of the segment text
+        // with every run of spaces collapsed to one and spaces removed from both ends.
+        // Why:
+        // Starship formats already carry their trailing space and a symbol may carry two,
+        // so normalizing here keeps one space between segments and no stray space at a row's end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const normalized: string = textWithSpacesCollapsedToSingle(text);
+        // ```
+        let normalized: String = text_with_spaces_collapsed_to_single(text);
+        // What:
+        // `visible_width(&normalized)` counts screen columns while skipping style bytes.
         // `== 0` compares that count with zero.
         // Why:
         // An empty or zero-width text would take no columns but would still add a gap,
@@ -360,86 +370,43 @@ fn resolve_side(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (visibleWidth(text) === 0) continue;
+        // if (visibleWidth(normalized) === 0) continue;
         // ```
-        if visible_width(text) == 0 {
+        if visible_width(&normalized) == 0 {
             continue;
         }
         // What:
-        // `cut_segment` returns an owned `String` that fits `window_width`,
-        // using `segment.cut` to choose which end to remove.
+        // `resolved.push(normalized)` moves the owned normalized text into the resolved list.
         // Why:
-        // A segment wider than the window is cut before it is placed on any row.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const cutText: string = cutSegment(text, windowWidth, segment.cut);
-        // ```
-        let cut_text: String = cut_segment(text, window_width, segment.cut);
-        // What:
-        // `visible_width(&cut_text) == 0` asks whether the cut left nothing visible,
-        // as at a window width of zero.
-        // Why:
-        // A result with no columns takes no room and adds no empty row.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (visibleWidth(cutText) === 0) continue;
-        // ```
-        if visible_width(&cut_text) == 0 {
-            continue;
-        }
-        // What:
-        // `resolved.push(ResolvedSegment { text, order })` adds an owned resolved segment to the list.
-        // The `text` field takes the owned `String`, and `order` copies the slot's place.
-        // Why:
-        // The row builder places this text and the reserved-row cut reads its order.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // resolved.push({ text: cutText, order });
-        // ```
-        resolved.push(ResolvedSegment {
-            text: cut_text,
-            order,
-        });
+        // The resolved line owns its texts after `segments` is dropped.
+        resolved.push(normalized);
     }
-    // What:
     // `return resolved;` hands the owned list back to the caller explicitly.
-    // Why:
-    // The resolved line needs the list to build rows.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return resolved;
-    // ```
     return resolved;
 }
 
 /// What:
-/// Places one resolved line's active segments into rows of at most `window_width` columns.
-/// Start segments fill from the left and wrap whole to a new row.
-/// End segments sit at the right edge of the last row,
-/// or on rows of their own at the right edge.
-/// A line with no active segment returns no rows.
+/// Places one resolved line's segments into rows of at most `window_width` columns.
+/// Start segments fill from the left and wrap whole to a new row,
+/// a segment wider than the window wraps across rows at its edge,
+/// and end segments sit at the right edge of the last row or on rows of their own there.
+/// A line with no segment returns no rows.
 /// Why:
 /// This turns one configuration line into the rows a shell paints.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function layOutResolvedLine(line: ResolvedLine, activeOrders: Set<number>, windowWidth: number): string[] {
-///   const start = line.start.filter((s) => activeOrders.has(s.order)).map((s) => s.text);
-///   const end = line.end.filter((s) => activeOrders.has(s.order)).map((s) => s.text);
-///   if (start.length === 0 && end.length === 0) return [];
-///   let rows = wrapPieces(start, windowWidth);
-///   if (end.length > 0) {
-///     const endWidth = widthOfPieces(end);
+/// function layOutResolvedLine(line: ResolvedLine, windowWidth: number): string[] {
+///   if (line.start.length === 0 && line.end.length === 0) return [];
+///   let rows = wrapPieces(line.start, windowWidth);
+///   if (line.end.length > 0) {
+///     const endWidth = widthOfPieces(line.end);
 ///     const last = rows.at(-1);
 ///     if (last !== undefined && stringWidth(last) + gapWidth + endWidth <= windowWidth) {
 ///       const missing = windowWidth - stringWidth(last) - endWidth;
-///       rows[rows.length - 1] = last + gap.repeat(missing) + end.join(gap);
+///       rows[rows.length - 1] = last + gap.repeat(missing) + line.end.join(gap);
 ///     } else {
-///       for (const row of wrapPieces(end, windowWidth)) rows.push(rightAligned(row, windowWidth));
+///       for (const row of wrapPieces(line.end, windowWidth)) rows.push(rightAligned(row, windowWidth));
 ///     }
 ///   }
 ///   return rows;
@@ -447,109 +414,34 @@ fn resolve_side(
 /// ```
 pub(crate) fn lay_out_resolved_line(
     line: &ResolvedLine,
-    active_orders: &BTreeSet<usize>,
     window_width: usize,
 ) -> Vec<String> {
     // What:
-    // `Vec<&str>` is a growable list of borrowed text slices;
-    // its sibling `Vec<String>` would own copies of texts that the resolved line already owns.
-    // `Vec::new()` starts the start-segment list empty.
+    // `Vec::new()` starts the borrowed start-text list empty.
     // Why:
-    // The row builder only reads the active segments' text and does not need to own it.
+    // The row builder reads the resolved line's texts without owning them.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const startPieces: string[] = [];
     // ```
     let mut start_pieces: Vec<&str> = Vec::new();
-    // What:
-    // The loop walks the line's owned start segments by borrowed reference.
-    // Why:
-    // Only the segments still active take room on this layout.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const segment of line.start) { ... }
-    // ```
-    for segment in &line.start {
-        // What:
-        // `active_orders.contains(&segment.order)` asks the ordered set whether this order is still active;
-        // `&segment.order` borrows the field so the set can look it up without taking it.
-        // Why:
-        // The reserved-row cut removes the latest active segments and rebuilds the line.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!activeOrders.has(segment.order)) continue;
-        // ```
-        if !active_orders.contains(&segment.order) {
-            continue;
-        }
-        // What:
-        // `segment.text.as_str()` borrows the owned `String` as a `&str`.
-        // `start_pieces.push(...)` adds that borrowed slice to the list.
-        // Why:
-        // The row builder needs the text of every active start segment in order.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // startPieces.push(segment.text);
-        // ```
-        start_pieces.push(segment.text.as_str());
+    // `for text in &line.start` walks this line's start texts by borrowed reference.
+    for text in &line.start {
+        // `text.as_str()` borrows each owned text as a `&str` for the row builder.
+        start_pieces.push(text.as_str());
     }
-    // What:
-    // `Vec::new()` starts the borrowed end-segment list empty.
-    // Why:
-    // The end segments are placed together at the right edge of the last row.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const endPieces: string[] = [];
-    // ```
+    // `Vec::new()` starts the borrowed end-text list empty.
     let mut end_pieces: Vec<&str> = Vec::new();
-    // What:
-    // The loop walks the line's owned end segments by borrowed reference.
-    // Why:
-    // Only active end segments take room in the right-hand group.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const segment of line.end) { ... }
-    // ```
-    for segment in &line.end {
-        // What:
-        // `active_orders.contains(&segment.order)` checks whether this end segment is active.
-        // Why:
-        // A segment removed by the reserved-row cut must not appear in the right group.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!activeOrders.has(segment.order)) continue;
-        // ```
-        if !active_orders.contains(&segment.order) {
-            continue;
-        }
-        // What:
-        // `segment.text.as_str()` borrows this end segment's owned text as a `&str`.
-        // Why:
-        // The right-aligned group is built from borrowed pieces without copying them yet.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // endPieces.push(segment.text);
-        // ```
-        end_pieces.push(segment.text.as_str());
+    // `for text in &line.end` walks this line's end texts by borrowed reference.
+    for text in &line.end {
+        // `text.as_str()` borrows each owned end text as a `&str`.
+        end_pieces.push(text.as_str());
     }
     // What:
-    // `start_pieces.is_empty() && end_pieces.is_empty()` checks that the line has no active segment.
-    // `return Vec::new();` builds an empty owned list of rows.
+    // `start_pieces.is_empty() && end_pieces.is_empty()` checks that the line has no segment.
     // Why:
-    // A segment with no value takes no room, so a line with none of them takes no row.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (startPieces.length === 0 && endPieces.length === 0) return [];
-    // ```
+    // A line with no valued segment takes no row.
     if start_pieces.is_empty() && end_pieces.is_empty() {
         return Vec::new();
     }
@@ -557,48 +449,23 @@ pub(crate) fn lay_out_resolved_line(
     // `wrap_pieces(&start_pieces, window_width)` builds the left-aligned start rows as owned texts.
     // Why:
     // The start segments fill the rows from the left in their configuration order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let rows: string[] = wrapPieces(startPieces, windowWidth);
-    // ```
     let mut rows: Vec<String> = wrap_pieces(&start_pieces, window_width);
-    // What:
-    // `end_pieces.is_empty()` asks whether this line has no active end segment.
-    // Why:
-    // A line with no end group keeps its start rows untouched.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (endPieces.length > 0) { ... }
-    // ```
+    // `if !end_pieces.is_empty()` runs only when this line has an active end segment.
     if !end_pieces.is_empty() {
         // What:
         // `width_of_pieces(&end_pieces)` returns the width of the end group with its gaps.
         // Why:
         // Whether the group fits the last row depends on its width.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const endWidth: number = widthOfPieces(endPieces);
-        // ```
         let end_width: usize = width_of_pieces(&end_pieces);
         // What:
-        // `if let Some(last) = rows.last_mut() && ...` is a let-chain:
-        // `rows.last_mut()` gives `Option<&mut String>`, the last row as a mutable loan;
-        // `Some(last)` binds it;
-        // and `visible_width(last) + visible_width(SEGMENT_GAP) + end_width <= window_width`
-        // checks that the gap and the end group still fit that row.
+        // `if let Some(last) = rows.last_mut() && visible_width(last) + gap + end_width <= window_width`
+        // checks that a last start row exists and has room for the gap and the whole end group.
         // Why:
-        // The end group joins the last start row when the row exists and has room,
-        // and otherwise gets rows of its own at the right edge.
-        // Choice where the design is open:
-        // the gap between the start content and the end group is the same one-column gap,
-        // and an end group wider than the window flows whole segments onto right-aligned rows.
+        // The end group joins that row when it fits and otherwise gets rows of its own at the right edge.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (rows.length > 0 && visibleWidth(rows[rows.length - 1]) + gapWidth + endWidth <= windowWidth) { ... }
+        // if (rows.length > 0 && visibleWidth(rows.at(-1)) + gapWidth + endWidth <= windowWidth) { ... }
         // ```
         if let Some(last) = rows.last_mut()
             && visible_width(last) + visible_width(SEGMENT_GAP) + end_width <= window_width
@@ -608,109 +475,69 @@ pub(crate) fn lay_out_resolved_line(
             // the end of the last row's start content and the start of the right group.
             // Why:
             // Filling that space with the gap puts the end group against the right edge.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const missing: number = windowWidth - visibleWidth(last) - endWidth;
-            // ```
             let missing: usize = window_width - visible_width(last) - end_width;
-            // What:
-            // `0..missing` is a half-open range of that many counts;
-            // `for _ in 0..missing` repeats the block and discards each count.
-            // Why:
-            // Each repetition adds one gap's worth of columns between the two groups.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // for (let i = 0; i < missing; i += gapWidth) last += SEGMENT_GAP;
-            // ```
+            // `for _ in 0..missing` adds one gap column each turn.
             for _ in 0..missing {
-                // What:
-                // `last.push_str(SEGMENT_GAP)` appends the borrowed gap text to the owned row.
-                // Why:
-                // This adds the columns that separate the start and end groups.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // last += SEGMENT_GAP;
-                // ```
+                // `last.push_str(SEGMENT_GAP)` appends one blank column to the owned row.
                 last.push_str(SEGMENT_GAP);
             }
             // What:
             // `append_pieces(last, &end_pieces)` writes the end group into the borrowed row.
             // Why:
             // The end segments now stand at the row's right edge in their order.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // last += endPieces.join(SEGMENT_GAP);
-            // ```
             append_pieces(last, &end_pieces);
         } else {
             // What:
             // `wrap_pieces(&end_pieces, window_width)` builds the end group's rows
             // as owned texts without right alignment.
             // Why:
-            // An end group wider than the last row flows whole segments onto rows of its own.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const endRows: string[] = wrapPieces(endPieces, windowWidth);
-            // ```
+            // An end group that cannot join the last row flows onto rows of its own, wrapping any over-wide segment.
             let end_rows: Vec<String> = wrap_pieces(&end_pieces, window_width);
-            // What:
-            // The loop walks each owned end row.
-            // Why:
-            // Each row of the right-hand group must be padded on its left to reach the right edge.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // for (const endRow of endRows) rows.push(rightAligned(endRow, windowWidth));
-            // ```
+            // `for end_row in end_rows` walks each owned end row.
             for end_row in end_rows {
                 // What:
-                // `right_aligned(&end_row, window_width)` returns an owned row
-                // padded on its left to end at the window's right edge.
+                // `right_aligned(&end_row, window_width)` pads the row on its left to reach the right edge.
                 // `rows.push(...)` adds that owned row after the start rows.
                 // Why:
-                // The end group stands at the right edge of each row of its own.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // rows.push(rightAligned(endRow, windowWidth));
-                // ```
+                // Each end row stands at the right edge in its configuration order.
                 rows.push(right_aligned(&end_row, window_width));
             }
         }
     }
-    // What:
     // `return rows;` hands the owned rows of this line back explicitly.
-    // Why:
-    // The caller appends these rows after the rows of earlier lines.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return rows;
-    // ```
     return rows;
 }
 
 /// What:
 /// Packs whole pieces into rows of at most `window_width` columns,
-/// with `SEGMENT_GAP` between two pieces on the same row.
-/// A piece that does not fit the current row starts a new row.
+/// with `SEGMENT_GAP` between two pieces on the same row,
+/// and wraps a piece wider than the window across rows at its edge.
+/// A piece that fits the window but not the rest of the current row starts a new row whole.
 /// Why:
-/// Neither a start group nor an end group splits a segment across rows.
+/// Neither a start group nor an end group cuts or splits a segment that fits a row,
+/// while a segment wider than the row wraps instead of hiding text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function wrapPieces(pieces: string[], windowWidth: number): string[] {
 ///   const rows: string[] = [];
-///   if (pieces.length === 0) return rows;
+///   if (pieces.length === 0 || windowWidth === 0) return rows;
 ///   let current = '';
 ///   let currentWidth = 0;
 ///   for (const piece of pieces) {
 ///     const pieceWidth = stringWidth(piece);
+///     if (pieceWidth > windowWidth) {
+///       if (current !== '') {
+///         rows.push(current);
+///         current = '';
+///         currentWidth = 0;
+///       }
+///       const chunks = wrapStyledText(piece, windowWidth);
+///       for (const chunk of chunks.slice(0, -1)) rows.push(chunk);
+///       const last = chunks.at(-1);
+///       if (last !== undefined) { current = last; currentWidth = stringWidth(last); }
+///       continue;
+///     }
 ///     if (current === '') { current = piece; currentWidth = pieceWidth; continue; }
 ///     if (currentWidth + stringWidth(SEGMENT_GAP) + pieceWidth <= windowWidth) {
 ///       current += SEGMENT_GAP + piece;
@@ -732,7 +559,7 @@ fn wrap_pieces(
     // What:
     // `Vec::new()` starts the owned list of finished rows.
     // Why:
-    // Each row is returned as owned text for the shell to print.
+    // Each row is returned as owned text for the shell to print or paint.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -740,214 +567,122 @@ fn wrap_pieces(
     // ```
     let mut rows: Vec<String> = Vec::new();
     // What:
-    // `pieces.is_empty()` asks whether the borrowed slice holds no piece.
+    // `pieces.is_empty() || window_width == 0` asks whether there is nothing to place.
     // Why:
-    // An empty group makes no rows, so the loop can assume at least one piece starts a row.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (pieces.length === 0) return rows;
-    // ```
-    if pieces.is_empty() {
+    // An empty group or a zero-column window makes no rows.
+    if pieces.is_empty() || window_width == 0 {
         return rows;
     }
-    // What:
     // `String::new()` starts the row being built as an owned empty text.
-    // Why:
-    // Pieces are appended to it until the next piece does not fit.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let current: string = '';
-    // ```
     let mut current: String = String::new();
-    // What:
-    // `0` is the width of the empty row before any piece is added.
-    // Why:
-    // The width is checked against the window before a piece joins the row.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let currentWidth: number = 0;
-    // ```
+    // `current_width` is the visible columns in the row being built (`usize` matches `window_width`).
     let mut current_width: usize = 0;
-    // What:
-    // The loop walks the borrowed pieces in order.
-    // Why:
-    // Pieces keep their configuration order when they wrap to another row.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const piece of pieces) { ... }
-    // ```
+    // `for piece in pieces` walks the borrowed pieces in configuration order.
     for piece in pieces {
         // What:
         // `visible_width(piece)` counts this borrowed piece's screen columns.
         // Why:
-        // Whether the piece joins the current row depends on its own width.
+        // Whether the piece fits whole or must wrap depends on its own width.
+        let piece_width: usize = visible_width(piece);
+        // What:
+        // `piece_width > window_width` asks whether this one piece is wider than a whole row.
+        // Why:
+        // Such a piece cannot fit any row whole, so it wraps across rows at the window edge.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const pieceWidth: number = visibleWidth(piece);
+        // if (pieceWidth > windowWidth) { ... }
         // ```
-        let piece_width: usize = visible_width(piece);
+        if piece_width > window_width {
+            // What:
+            // `if !current.is_empty()` asks whether earlier pieces already fill part of a row.
+            // Why:
+            // The over-wide segment begins a new row whole and then wraps across following rows.
+            if !current.is_empty() {
+                // `std::mem::take(&mut current)` moves the finished row out into `rows`.
+                rows.push(std::mem::take(&mut current));
+                // `current_width = 0` marks the new row empty.
+                current_width = 0;
+            }
+            // What:
+            // `wrap_styled_text(piece, window_width)` returns the owned chunks of this over-wide piece.
+            // Why:
+            // Each chunk fits the window and never splits a character or style sequence.
+            let chunks: Vec<String> = wrap_styled_text(piece, window_width);
+            // What:
+            // `chunks.len().saturating_sub(1)` is how many chunks are finished rows before the last.
+            // Why:
+            // Every chunk except the last ends its row, while the last chunk may share its row with later pieces.
+            let finished_count: usize = chunks.len().saturating_sub(1);
+            // `0..finished_count` visits each finished chunk index; `usize` indexes the chunk list.
+            for index in 0..finished_count {
+                // What:
+                // `chunks.get(index)` borrows the finished chunk at this index; `String::clone` copies it into rows.
+                // Why:
+                // The chunk owns its text and must outlive the chunk list.
+                if let Some(chunk) = chunks.get(index) {
+                    // `chunk.clone()` duplicates the owned chunk text into the finished row list.
+                    rows.push(chunk.clone());
+                }
+            }
+            // What:
+            // `chunks.last()` borrows the last chunk, the one left for the current row.
+            // Why:
+            // A later piece may still join that partial row after one gap.
+            if let Some(last_chunk) = chunks.last() {
+                // `last_chunk.clone()` copies the last chunk into the row being built.
+                current = last_chunk.clone();
+                // `current_width = visible_width(&current)` records the last chunk's columns.
+                current_width = visible_width(&current);
+            }
+            // `continue` moves to the next piece after placing this whole over-wide piece.
+            continue;
+        }
         // What:
         // `current.is_empty()` asks whether the row being built holds no text yet.
         // Why:
-        // A piece that starts a row takes it even when it fills the whole window.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (current === '') { ... }
-        // ```
+        // A piece that starts a row takes it whole even when it fills the window.
         if current.is_empty() {
-            // What:
             // `current.push_str(piece)` copies the borrowed piece into the owned row.
-            // Why:
-            // The first piece begins the row.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // current += piece;
-            // ```
             current.push_str(piece);
-            // What:
             // `current_width = piece_width` records the columns the row now holds.
-            // Why:
-            // The next piece is measured against the remaining window width.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // currentWidth = pieceWidth;
-            // ```
             current_width = piece_width;
-            // What:
-            // `continue` jumps to the next iteration of the loop.
-            // Why:
-            // This piece is already placed, so the fit check below must not run for it.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // continue;
-            // ```
+            // `continue` moves to the next piece; this one is placed.
             continue;
         }
         // What:
-        // `current_width + visible_width(SEGMENT_GAP) + piece_width <= window_width`
-        // adds the current row, the one-column gap and the next piece and compares with the window.
+        // `current_width + gap + piece_width <= window_width` asks whether the whole piece
+        // with its one-column gap still fits the current row.
         // Why:
-        // A piece joins the row only when the gap and the whole piece fit.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (currentWidth + stringWidth(SEGMENT_GAP) + pieceWidth <= windowWidth) { ... }
-        // ```
+        // A whole segment that does not fit the remaining space flows to the next row.
         if current_width + visible_width(SEGMENT_GAP) + piece_width <= window_width {
-            // What:
-            // `current.push_str(SEGMENT_GAP)` adds the space between the two pieces.
-            // Why:
-            // Segments on one row are separated by one column.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // current += SEGMENT_GAP;
-            // ```
+            // `current.push_str(SEGMENT_GAP)` adds the gap before the piece.
             current.push_str(SEGMENT_GAP);
-            // What:
-            // `current.push_str(piece)` adds the next whole piece to the row.
-            // Why:
-            // The piece fits here, so it does not move to a new row.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // current += piece;
-            // ```
+            // `current.push_str(piece)` adds the whole piece to the row.
             current.push_str(piece);
-            // What:
-            // `current_width += visible_width(SEGMENT_GAP) + piece_width` adds the gap and the piece's columns.
-            // Why:
-            // The next piece must be measured against the row's new width.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // currentWidth += stringWidth(SEGMENT_GAP) + pieceWidth;
-            // ```
+            // `current_width += visible_width(SEGMENT_GAP) + piece_width` updates the row's width.
             current_width += visible_width(SEGMENT_GAP) + piece_width;
-            // What:
             // `continue` moves to the next piece.
-            // Why:
-            // This piece has already been appended and needs no new row.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // continue;
-            // ```
             continue;
         }
         // What:
-        // `std::mem::take(&mut current)` moves the finished owned row out and leaves
-        // an empty owned `String` in its place;
-        // `&mut current` lends the variable to `take` so it can be replaced.
+        // `std::mem::take(&mut current)` moves the finished row out and leaves an empty owned text.
         // Why:
-        // The finished row goes into the row list while the next row starts empty.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const finished = current;
-        // current = '';
-        // ```
+        // The piece did not fit this row, so that row ends before the piece starts the next one.
         let finished: String = std::mem::take(&mut current);
-        // What:
         // `rows.push(finished)` adds the finished owned row to the list.
-        // Why:
-        // The row is complete and will be returned with the others.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // rows.push(finished);
-        // ```
         rows.push(finished);
-        // What:
-        // `current.push_str(piece)` starts the new row with this piece.
-        // Why:
-        // The piece did not fit the old row and begins the next one from its left edge.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // current += piece;
-        // ```
+        // `current.push_str(piece)` starts the new row with this whole piece.
         current.push_str(piece);
-        // What:
         // `current_width = piece_width` records the new row's columns.
-        // Why:
-        // The next piece needs the row's updated width to decide whether it joins.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // currentWidth = pieceWidth;
-        // ```
         current_width = piece_width;
     }
     // What:
-    // `rows.push(current)` moves the last owned row into the list.
+    // `rows.push(current)` moves the last row into the list.
     // Why:
-    // The empty-slice return at the top guarantees at least one piece reached the row,
-    // so the final row is never empty and always belongs in the returned list.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // rows.push(current);
-    // ```
+    // The early return guarantees at least one piece started a row, so the last row belongs in the result.
     rows.push(current);
-    // What:
     // `return rows;` hands the owned rows back explicitly.
-    // Why:
-    // The caller places these rows or pads them to the right edge.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return rows;
-    // ```
     return rows;
 }
 
@@ -968,67 +703,19 @@ fn wrap_pieces(
 /// }
 /// ```
 fn width_of_pieces(pieces: &[&str]) -> usize {
-    // What:
-    // `0` is the width of an empty group.
-    // Why:
-    // Each piece and each gap between pieces adds its columns to it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let total: number = 0;
-    // ```
+    // `total` starts at zero columns for an empty group (`usize` matches `visible_width`).
     let mut total: usize = 0;
-    // What:
-    // `enumerate()` pairs each borrowed piece with its zero-based position.
-    // Why:
-    // The first piece has no gap before it, while every later piece follows one.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const [place, piece] of pieces.entries()) { ... }
-    // ```
+    // `for (place, piece) in pieces.iter().enumerate()` pairs each piece with its zero-based position.
     for (place, piece) in pieces.iter().enumerate() {
-        // What:
-        // `place > 0` asks whether a piece stands before this one.
-        // Why:
-        // Only pieces after the first have a gap before them.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (place > 0) total += stringWidth(SEGMENT_GAP);
-        // ```
+        // `if place > 0` adds the gap before every piece after the first.
         if place > 0 {
-            // What:
-            // `total += visible_width(SEGMENT_GAP)` adds the gap's columns.
-            // Why:
-            // The group's width includes the space between two pieces.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // total += stringWidth(SEGMENT_GAP);
-            // ```
+            // `total += visible_width(SEGMENT_GAP)` adds one gap column.
             total += visible_width(SEGMENT_GAP);
         }
-        // What:
-        // `total += visible_width(piece)` adds this borrowed piece's screen columns.
-        // Why:
-        // The group's width is the sum of every piece and gap.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // total += stringWidth(piece);
-        // ```
+        // `total += visible_width(piece)` adds this piece's columns.
         total += visible_width(piece);
     }
-    // What:
     // `return total;` hands the count back explicitly.
-    // Why:
-    // The caller compares it with the free width of the last row.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return total;
-    // ```
     return total;
 }
 
@@ -1051,46 +738,14 @@ fn append_pieces(
     row: &mut String,
     pieces: &[&str],
 ) {
-    // What:
-    // `enumerate()` pairs each borrowed piece with its position in the group.
-    // Why:
-    // The first piece follows the existing padding, and later pieces follow a gap.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const [place, piece] of pieces.entries()) { ... }
-    // ```
+    // `for (place, piece) in pieces.iter().enumerate()` walks each piece with its position.
     for (place, piece) in pieces.iter().enumerate() {
-        // What:
-        // `place > 0` asks whether this piece is not the first one.
-        // Why:
-        // Only later pieces need a gap before them.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (place > 0) row += SEGMENT_GAP;
-        // ```
+        // `if place > 0` puts a gap before every piece after the first.
         if place > 0 {
-            // What:
             // `row.push_str(SEGMENT_GAP)` appends the gap to the borrowed mutable row.
-            // Why:
-            // This separates the two end pieces by one column.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // row += SEGMENT_GAP;
-            // ```
             row.push_str(SEGMENT_GAP);
         }
-        // What:
         // `row.push_str(piece)` appends this borrowed piece to the row.
-        // Why:
-        // The end group's text now stands in the row in its order.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // row += piece;
-        // ```
         row.push_str(piece);
     }
 }
@@ -1112,65 +767,20 @@ fn right_aligned(
     window_width: usize,
 ) -> String {
     // What:
-    // `visible_width(row)` counts the borrowed row's screen columns, and
-    // `window_width.saturating_sub(...)` subtracts them without going below zero.
+    // `visible_width(row)` counts the borrowed row's screen columns,
+    // and `window_width.saturating_sub(...)` subtracts them without going below zero.
     // Why:
     // The difference is the number of blank columns to put before the row.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const padding: number = Math.max(0, windowWidth - visibleWidth(row));
-    // ```
     let padding: usize = window_width.saturating_sub(visible_width(row));
-    // What:
     // `String::new()` starts the padded row as an owned empty text.
-    // Why:
-    // The padding is added first, followed by the borrowed row.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let aligned: string = '';
-    // ```
     let mut aligned: String = String::new();
-    // What:
-    // `0..padding` counts the blank columns to add, and `_` discards each count.
-    // Why:
-    // Each turn adds one gap's worth of columns before the row.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (let i = 0; i < padding; i += 1) aligned += SEGMENT_GAP;
-    // ```
+    // `for _ in 0..padding` adds one blank column each turn.
     for _ in 0..padding {
-        // What:
         // `aligned.push_str(SEGMENT_GAP)` appends one borrowed blank column.
-        // Why:
-        // The repeated gap fills the space to the left of the row.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // aligned += SEGMENT_GAP;
-        // ```
         aligned.push_str(SEGMENT_GAP);
     }
-    // What:
     // `aligned.push_str(row)` appends the borrowed row after the padding.
-    // Why:
-    // The row's text then ends at the window's right edge.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // aligned += row;
-    // ```
     aligned.push_str(row);
-    // What:
     // `return aligned;` hands the owned padded row back explicitly.
-    // Why:
-    // The caller places it among the line's rows.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return aligned;
-    // ```
     return aligned;
 }

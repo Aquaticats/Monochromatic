@@ -20,6 +20,10 @@ import {
 } from 'node:fs/promises';
 import { delimiter, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  SESSION_DAEMON_UNIT_OPTION,
+  sessionDaemonMemoryMax,
+} from '@monochromatic-dev/mvm-cli/ts/libvirt-session-policy/index.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import {
   CALLS_REFUSED_VARIABLE,
@@ -28,6 +32,7 @@ import {
   REAL_SYSTEMD_RUN_VARIABLE,
   UNITS_STARTED_VARIABLE,
   UNIT_PREFIX_VARIABLE,
+  isSharedLibvirtService,
   type AProgramTheGuardStandsInFor,
 } from './names-of-the-stand-ins.ts';
 import { decisionOfACallToTheSystemManager, } from './refusal-of-a-call-to-the-system-manager.ts';
@@ -492,6 +497,11 @@ export async function outcomeOfACallToTheSystemManager({
   const decision = decisionOfACallToTheSystemManager({
     program,
     words,
+    // Only a possible libvirt start needs the physical memory reading.
+    // Derive the ceiling again here. The caller supplies no trusted value.
+    ...(((program === 'systemd-run') && words.includes(SESSION_DAEMON_UNIT_OPTION,))
+      ? { sessionMemoryMax: await sessionDaemonMemoryMax(), }
+      : {}),
     ...(((unitPrefix === undefined) || (unitPrefix === ''))
       ? {}
       : {
@@ -523,7 +533,7 @@ export async function outcomeOfACallToTheSystemManager({
       `the system-manager guard stands in for \`${program}\` and cannot find the real \`${program}\`: ${REAL_SYSTEMCTL_VARIABLE} and ${REAL_SYSTEMD_RUN_VARIABLE} name no runnable path, and no folder of this run's PATH holds one but this guard. Nothing was sent, so no dialog was opened.`,
     );
   }
-  if (decision.startedUnit !== undefined) {
+  if ((decision.startedUnit !== undefined) && (!isSharedLibvirtService(decision.startedUnit,))) {
     /**
      What recording this call's unit left, when it left a problem.
      */

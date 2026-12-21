@@ -43,16 +43,13 @@ use regex::Regex;
 /// What:
 /// Import the types of a configuration file.
 /// Why:
-/// The ready configuration keeps the same line and cut shapes.
+/// The ready configuration keeps the configured line shapes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CutEnd, LineLayout } from './configuration_as_written.ts';
+/// import { LineLayout } from './configuration_as_written.ts';
 /// ```
-use crate::reading_the_configuration::configuration_as_written::{
-    CutEnd,
-    LineLayout,
-};
+use crate::reading_the_configuration::configuration_as_written::LineLayout;
 
 /// What:
 /// Import the notice type.
@@ -362,7 +359,6 @@ pub struct SegmentSwitches {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type SegmentSettings = {
-///   cut: CutEnd;
 ///   rewrite?: CompiledRewrite;
 ///   switches: SegmentSwitches;
 ///   run?: string[];
@@ -371,8 +367,6 @@ pub struct SegmentSwitches {
 /// ```
 #[derive(Clone, Debug)]
 pub struct SegmentSettings {
-    /// Which end of an over-wide segment is removed.
-    pub cut: CutEnd,
     /// The rewrite applied to the segment's value,
     /// when its pattern compiled.
     pub rewrite: Option<CompiledRewrite>,
@@ -434,6 +428,95 @@ fn stars_to_length(text: &str) -> String {
 }
 
 /// What:
+/// The account mask the earlier shipped default produced:
+/// one star for one character,
+/// the first character and a star for two,
+/// and the first and last characters with a star for each character between them otherwise.
+/// Why:
+/// The shipped default's pattern matches three characters or more,
+/// so shorter accounts and a rewrite that matches nothing keep a fail-closed mask.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function starsLikeTheEarlierDefault(text: string): string {
+///   const characters = [...text];
+///   if (characters.length <= 1) return '*'.repeat(characters.length);
+///   if (characters.length === 2) return characters[0] + '*';
+///   return characters[0] + '*'.repeat(characters.length - 2) + characters[characters.length - 1];
+/// }
+/// ```
+fn stars_like_the_earlier_default(text: &str) -> String {
+    // What:
+    // `Vec<char>` is an owned growable list of characters,
+    // its sibling `&[char]` is a borrowed slice and `[char; N]` has a fixed length.
+    // Why:
+    // The mask needs both ends and the count of characters between them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const characters = [...text];
+    // ```
+    let characters: Vec<char> = text.chars().collect();
+    // What:
+    // A single character or no character has no ends to keep.
+    // Why:
+    // One character becomes one star, as the earlier mask did.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (characters.length <= 1) return '*'.repeat(characters.length);
+    // ```
+    if characters.len() <= 1 {
+        return stars_to_length(text);
+    }
+    // What:
+    // `characters[0]` borrows the first character.
+    // Why:
+    // Two characters keep the first and star the second.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (characters.length === 2) return characters[0] + '*';
+    // ```
+    if characters.len() == 2 {
+        let first: char = characters[0];
+        // What:
+        // `format!` builds the owned text from the first character and a star.
+        // Why:
+        // The earlier mask kept the first character of a two-character account.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `${first}*`;
+        // ```
+        return format!("{first}*");
+    }
+    let first: char = characters[0];
+    let last: char = characters[characters.len() - 1];
+    // What:
+    // `"*".repeat(...)` makes the middle stars,
+    // and `.len() - 2` counts every character between the kept ends.
+    // Why:
+    // The earlier mask kept the length of the hidden middle.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const middle = '*'.repeat(characters.length - 2);
+    // ```
+    let middle: String = "*".repeat(characters.len() - 2);
+    // What:
+    // `format!` puts the kept ends around the middle stars.
+    // Why:
+    // The shorter shipped pattern needs a fallback with the old mask's shape.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `${first}${middle}${last}`;
+    // ```
+    return format!("{first}{middle}{last}");
+}
+
+/// What:
 /// Turns the Google Cloud account into the text the prompt shows.
 /// Why:
 /// Every path through the configuration ends here,
@@ -473,7 +556,22 @@ impl Configuration {
         // switch (self.account_masking.kind) { /* ... */ }
         // ```
         match &self.account_masking {
-            AccountMasking::Rewrite(rewrite) => return rewrite.apply(account),
+            AccountMasking::Rewrite(rewrite) => {
+                // What:
+                // `is_match` tells whether the rewrite pattern matches anything in the account.
+                // Why:
+                // The shipped pattern matches three characters or more,
+                // and a rewrite that matches nothing would leave the address shown as it is.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (!rewrite.replace.test(account)) return starsLikeTheEarlierDefault(account);
+                // ```
+                if !rewrite.replace.is_match(account) {
+                    return stars_like_the_earlier_default(account);
+                }
+                return rewrite.apply(account);
+            }
             AccountMasking::FailClosed => return stars_to_length(account),
             // What:
             // `.to_string()` copies the borrowed account into an owned `String`.

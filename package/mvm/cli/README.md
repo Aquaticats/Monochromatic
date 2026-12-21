@@ -337,6 +337,12 @@ The command is chosen with `MVM_BEAM_COMMAND` in the same JSON-array
 form as `MVM_VIRSH_COMMAND`,
 and defaults to `beam`.
 
+Beam counts the `mvm-` prefix when it checks a machine name.
+If Beam rejects a name and states its length limit,
+`mvm` reports how many characters remain for the name you supply.
+Use lowercase letters, digits and hyphens,
+with no leading or trailing hyphen.
+
 A create asks for Beam's **spot** tier first,
 then **shared**,
 then **performance**.
@@ -2036,7 +2042,7 @@ each with its basis:
   replacing the project's choice of "half of total" for issue 6338 on 2026-11-21,
   so every guest together may use three quarters of the machine and everything outside the unit gets the rest
   (rule `LQM` in `AGENTS.md`,
-  cited beside the value in `package/mvm/cli/src/session-daemon-memory.ts`,
+  cited beside the value in `package/mvm/cli/src/libvirt-session-policy/memory.ts`,
   and recorded in `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
   "The unit's cap").
   Measured on 2026-11-21:
@@ -2982,7 +2988,7 @@ the sentence on standard error is what does.
    `Administrator`
    (see [ReactOS guests](#reactos-guests))
 
-Each image is downloaded once and cached in `~/.cache/mvm/images/`,
+`mvm` caches the base images and guest installers in `~/.cache/mvm/images/`,
 which is `$XDG_CACHE_HOME/mvm/images` when that variable holds an absolute path.
 A per-image template with qemu-guest-agent pre-installed is baked on first use,
 beside the image it was made from,
@@ -3004,6 +3010,34 @@ Any capture of a command's own output from before 2026-11-30 names the old folde
 because that is where mvm kept these files then.
 It stays as the producer printed it,
 and the file it names is in the cache folder now.
+
+### Checking a download
+
+When a bake needs a download,
+`mvm` checks the contents of an existing file before using it.
+A previously verified file works offline.
+An old Ubuntu image or WinFsp installer without a local verification record may need a network connection.
+If the publisher no longer lists a matching checksum,
+`mvm` fetches a replacement and verifies it before replacing the old file.
+A failed check leaves the existing file in place.
+Retry with network access or check that your version of `mvm` still names the intended release.
+Do not treat an old file as damaged just because the publisher updated a moving link.
+
+Each fixed image in [the registry](src/registry.ts) requires an `integrity` field.
+It names a digest algorithm and expected hex value,
+or `ubuntu-sha256sums` for the exact filename in Ubuntu's current manifest.
+The [verification record](doc/how-mvm-checks-guest-downloads.md) explains where the values come from
+and what they establish.
+A previously baked template or a custom image has no upstream digest to check this way.
+
+ReactOS nightlies have no published checksum.
+`mvm` warns that the first download of each build is unverified
+and records its SHA-256 for subsequent checks of the same build.
+A mismatch stops the bake.
+Deleting the verification record loses that comparison.
+The guest agent, VirtIO ISO and serial drivers have separate checks.
+
+### Replacing an image or template
 
 Every file mvm downloads or bakes is written under a temporary name in the same
 folder and renamed into place once it is whole.

@@ -1,11 +1,12 @@
 //! What:
 //! Finds the runtime folder and makes one private folder for one prompt's results inside it.
 //! Why:
-//! The design puts each prompt's results under `$XDG_RUNTIME_DIR`,
+//! The design puts each prompt's results under `$XDG_RUNTIME_DIR` on Unix and the per-user
+//! temporary folder on Windows,
 //! readable by the owner alone,
 //! and removed when the worker ends.
-//! When the variable is unset,
-//! empty or not an absolute path,
+//! When no usable runtime or temporary folder variable is set,
+//! empty or absolute,
 //! or when the folder it names is missing or not a folder,
 //! nothing is guessed and no folder is made:
 //! falling back to a shared place such as `/tmp` or the home folder could show a prompt's results to another account.
@@ -15,7 +16,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // keeping_results_for_a_prompt/where_the_results_folder_of_a_prompt_lives.ts
-//! function runtimeDirectoryFrom(xdgRuntimeDir?: string): string | undefined;
+//! function runtimeDirectoryFrom(operatingSystem: OperatingSystem, xdgRuntimeDir?: string, tempDirectory?: string): string | undefined;
 //! function createResultsFolderIn(runtimeDirectory: string): string;
 //! ```
 
@@ -183,6 +184,34 @@ use std::sync::atomic::Ordering;
 /// ```
 use crate::naming_the_program::program_name::PROGRAM_NAME;
 
+/// Import the operating system choice and the chooser for this process.
+/// What:
+/// `OperatingSystem` names Unix and Windows,
+/// and `operating_system_of_this_process` picks the one this binary runs on.
+/// Why:
+/// The results folder sits under `XDG_RUNTIME_DIR` on Unix and the per-user temporary folder on Windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OperatingSystem, operatingSystemOfThisProcess } from '../knowing_the_operating_system/operating_system.ts';
+/// ```
+use crate::knowing_the_operating_system::operating_system::{
+    OperatingSystem,
+    operating_system_of_this_process,
+};
+
+/// Import the path check for each operating system's rules.
+/// What:
+/// `path_is_absolute_on` asks whether a path is absolute under Unix or Windows spelling.
+/// Why:
+/// On Windows a drive-rooted or UNC path counts as absolute while a Linux test still checks Unix paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pathIsAbsoluteOn } from '../knowing_the_operating_system/paths_on_the_operating_system.ts';
+/// ```
+use crate::knowing_the_operating_system::paths_on_the_operating_system::path_is_absolute_on;
+
 /// What:
 /// The permission bits for one prompt's results folder.
 /// `u32` is the whole number type `Permissions::from_mode` takes;
@@ -307,29 +336,88 @@ fn set_private_permissions(
 }
 
 /// What:
-/// Builds the runtime folder path from the one environment value it rests on.
+/// Builds the runtime folder path from the operating system and the environment values it rests on.
 /// `Option<&OsStr>` is either a borrowed environment value or nothing;
 /// its siblings `OsString` and `&str` would own the value or require UTF-8.
 /// Why:
 /// Keeping the environment read outside this function lets tests check every case without changing process-wide variables.
+/// Unix reads `XDG_RUNTIME_DIR` only,
+/// while Windows prefers an absolute `XDG_RUNTIME_DIR` and otherwise uses the per-user temporary folder from `TEMP` or `TMP`.
 /// An unset,
 /// empty or relative value gives `None`,
 /// and no other folder is tried in its place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runtimeDirectoryFrom(xdgRuntimeDir?: string): string | undefined {
+/// function runtimeDirectoryFrom(operatingSystem: OperatingSystem, xdgRuntimeDir?: string, tempDirectory?: string): string | undefined {
+///   if (operatingSystem === 'windows') {
+///     if (xdgRuntimeDir !== undefined && xdgRuntimeDir !== '' && pathIsAbsoluteOn('windows', xdgRuntimeDir)) return xdgRuntimeDir;
+///     if (tempDirectory !== undefined && tempDirectory !== '' && pathIsAbsoluteOn('windows', tempDirectory)) return tempDirectory;
+///     return undefined;
+///   }
 ///   if (xdgRuntimeDir === undefined || xdgRuntimeDir === '') return undefined;
-///   if (!xdgRuntimeDir.startsWith('/')) return undefined;
+///   if (!pathIsAbsoluteOn('unix', xdgRuntimeDir)) return undefined;
 ///   return xdgRuntimeDir;
 /// }
 /// ```
-pub fn runtime_directory_from(xdg_runtime_dir: Option<&OsStr>) -> Option<PathBuf> {
+pub fn runtime_directory_from(
+    operating_system: OperatingSystem,
+    xdg_runtime_dir: Option<&OsStr>,
+    temp_directory: Option<&OsStr>,
+) -> Option<PathBuf> {
+    // What:
+    // `if operating_system == OperatingSystem::Windows` picks the Windows folder rule.
+    // Why:
+    // Windows reads the per-user temporary folder when `XDG_RUNTIME_DIR` is not an absolute path,
+    // while Unix keeps using `XDG_RUNTIME_DIR` alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (operatingSystem === 'windows') { /* ... */ }
+    // ```
+    if operating_system == OperatingSystem::Windows {
+        // What:
+        // `if let Some(value) = xdg_runtime_dir && !value.is_empty() && path_is_absolute_on(operating_system, value)`
+        // runs only for a set, non-empty and absolute XDG variable.
+        // Why:
+        // The owner chose that a set absolute XDG variable wins on Windows as on Unix.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (xdgRuntimeDir !== undefined && xdgRuntimeDir !== '' && pathIsAbsoluteOn('windows', xdgRuntimeDir)) return xdgRuntimeDir;
+        // ```
+        if let Some(value) = xdg_runtime_dir
+            && !value.is_empty()
+            && path_is_absolute_on(operating_system, value)
+        {
+            // `Some(PathBuf::from(value))` owns the borrowed XDG runtime path and wraps it as present.
+            return Some(PathBuf::from(value));
+        }
+        // What:
+        // `if let Some(value) = temp_directory && !value.is_empty() && path_is_absolute_on(operating_system, value)`
+        // runs only for a set, non-empty and absolute per-user temporary folder.
+        // Why:
+        // Windows has no `XDG_RUNTIME_DIR`, so the per-user temporary folder holds each prompt's results folder.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (tempDirectory !== undefined && tempDirectory !== '' && pathIsAbsoluteOn('windows', tempDirectory)) return tempDirectory;
+        // ```
+        if let Some(value) = temp_directory
+            && !value.is_empty()
+            && path_is_absolute_on(operating_system, value)
+        {
+            // `Some(PathBuf::from(value))` owns the per-user temporary folder path and wraps it as present.
+            return Some(PathBuf::from(value));
+        }
+        // `None` means Windows had no usable XDG or temporary folder variable.
+        return None;
+    }
     // What:
     // `if let Some(value) = xdg_runtime_dir` reads the present variant out of the `Option`.
     // `Option` is Rust's way to say a value may be absent without using `null`.
     // Why:
-    // Only a present environment value can name the runtime folder.
+    // Only a present environment value can name the runtime folder on Unix.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -341,17 +429,16 @@ pub fn runtime_directory_from(xdg_runtime_dir: Option<&OsStr>) -> Option<PathBuf
             return None;
         }
         // What:
-        // `Path::new(value)` borrows the environment text as a path without copying it,
-        // and `.is_absolute()` asks whether the path starts at the file system root.
+        // `path_is_absolute_on(operating_system, value)` asks whether the Unix path starts at the file system root.
         // Why:
         // A relative path would depend on the shell's current folder,
         // so the same prompt could keep results in different places and leave an old folder behind.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!xdgRuntimeDir.startsWith('/')) return undefined;
+        // if (!pathIsAbsoluteOn('unix', xdgRuntimeDir)) return undefined;
         // ```
-        if !Path::new(value).is_absolute() {
+        if !path_is_absolute_on(operating_system, value) {
             return None;
         }
         // What:
@@ -381,14 +468,16 @@ pub fn runtime_directory_from(xdg_runtime_dir: Option<&OsStr>) -> Option<PathBuf
 /// What:
 /// Gives the runtime folder named by this program's environment.
 /// Why:
-/// The caller gets `None` when `XDG_RUNTIME_DIR` is unset,
-/// empty or relative,
+/// The caller gets `None` when no usable folder variable is set,
+/// empty or absolute,
 /// and then makes no results folder at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function runtimeDirectory(): string | undefined {
-///   return runtimeDirectoryFrom(process.env.XDG_RUNTIME_DIR);
+///   const os = operatingSystemOfThisProcess();
+///   const temp = os === 'windows' ? (process.env.TEMP ?? process.env.TMP) : undefined;
+///   return runtimeDirectoryFrom(os, process.env.XDG_RUNTIME_DIR, temp);
 /// }
 /// ```
 pub fn runtime_directory() -> Option<PathBuf> {
@@ -397,13 +486,44 @@ pub fn runtime_directory() -> Option<PathBuf> {
     // `.as_deref()` borrows the text out of that `Option` as `Option<&OsStr>`,
     // so the value can be handed to `runtime_directory_from` without copying.
     // Why:
-    // Reading the variable in this one place keeps the environment lookup out of the pure builder.
+    // Reading the variables in this one place keeps the environment lookup out of the pure builder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return runtimeDirectoryFrom(process.env.XDG_RUNTIME_DIR);
     // ```
-    return runtime_directory_from(env::var_os("XDG_RUNTIME_DIR").as_deref());
+    let operating_system: OperatingSystem = operating_system_of_this_process();
+    // `xdg_runtime_dir` holds the optional XDG runtime value for either system.
+    let xdg_runtime_dir: Option<std::ffi::OsString> = env::var_os("XDG_RUNTIME_DIR");
+    // What:
+    // `match operating_system` reads the Windows temporary variable only on Windows.
+    // Why:
+    // Unix keeps its existing rule and never picks up a stray `TEMP` variable as a runtime folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const temp = operatingSystem === 'windows' ? (process.env.TEMP ?? process.env.TMP) : undefined;
+    // ```
+    let temp_directory: Option<std::ffi::OsString> = match operating_system {
+        // `OperatingSystem::Windows` reads `TEMP` first and falls back to `TMP`.
+        OperatingSystem::Windows => env::var_os("TEMP").or_else(|| return env::var_os("TMP")),
+        // `OperatingSystem::Unix` never reads a temporary-folder variable.
+        OperatingSystem::Unix => None,
+    };
+    // What:
+    // `runtime_directory_from(...)` builds the runtime folder path from the system and the two borrowed values.
+    // Why:
+    // The pure builder decides absoluteness under each system's rules.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return runtimeDirectoryFrom(operating_system, xdg_runtime_dir, temp_directory);
+    // ```
+    return runtime_directory_from(
+        operating_system,
+        xdg_runtime_dir.as_deref(),
+        temp_directory.as_deref(),
+    );
 }
 
 /// What:
@@ -439,7 +559,7 @@ pub fn create_results_folder_in(runtime_directory: &Path) -> Result<PathBuf, Str
     // ```ts
     // if (!runtimeDirectory.startsWith('/')) throw new Error('not absolute');
     // ```
-    if !runtime_directory.is_absolute() {
+    if !path_is_absolute_on(operating_system_of_this_process(), runtime_directory.as_os_str()) {
         return Err(format!(
             "the runtime folder {} is not an absolute path, so no results folder was made",
             runtime_directory.display()

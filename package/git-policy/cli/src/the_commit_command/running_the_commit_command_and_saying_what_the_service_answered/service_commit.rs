@@ -143,6 +143,7 @@ pub(crate) fn service_commit<F: RepositoryFacts>(
             standard_input: the.standard_input.as_deref(),
             first: attempt == 0,
             replay,
+            carried_worktree_records: the.worktree_records.as_slice(),
         };
         let preparing: Instant = Instant::now();
         if attempt == 0 {
@@ -385,7 +386,16 @@ pub(crate) fn service_commit<F: RepositoryFacts>(
             attempt,
         })? {
             WhatTheServiceSaid::Landed(commit) => return Ok(*commit),
-            WhatTheServiceSaid::Rebuild => {}
+            WhatTheServiceSaid::Rebuild => {
+                // What: the records this attempt made, whose original bytes the next attempt keeps.
+                // Why:  the retry's tree already holds an automatic bump the policy proposes again only on a new base.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // the.worktreeRecords = ready.worktreeRecords;
+                // ```
+                the.worktree_records = ready.worktree_records.clone();
+            }
         }
     }
     return Err(crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::client_stop(

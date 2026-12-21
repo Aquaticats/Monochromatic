@@ -247,17 +247,7 @@ fun trackLoadFailureMessage(reason: LoadFailure, fileName: String): FeedbackMess
     actionLabel = null,
 )
 
-// What:     `internal const val TRACK_DETAILS_ID: String` is the id of the File details notice.
-// Why:      Choosing File details again on another track replaces the notice instead of stacking.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const TRACK_DETAILS_ID = "track-details";
-// ```
-/** Id of the notice that shows the details of one track file. */
-internal const val TRACK_DETAILS_ID: String = "track-details"
-
-// What:     `private const val BYTES_PER_UNIT: Double = 1024.0` is the step between the sizes the notice names.
+// What:     `private const val BYTES_PER_UNIT: Double = 1024.0` is the step between the sizes the dialog names.
 // Why:      The desktop's File details uses the same step, so both apps print one size the same way.
 //
 // In TS you'd write (pseudocode):
@@ -292,43 +282,58 @@ fun humanFileSize(bytes: Long): String {
     }
 }
 
-// What:     `fun shortFolderOf(displayPath: String): String` names the last two folders of a track's path.
-// Why:      A message about a file says where it sits, but a deep path does not fit a two-line notice; the desktop's
-//           `short_folder` keeps the last two names behind an ellipsis.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function shortFolderOf(displayPath: string): string {
-//   const folders = displayPath.split("/").slice(0, -1);
-//   return folders.length > 2 ? "…/" + folders.slice(-2).join("/") : folders.join("/");
-// }
-// ```
-/** Returns the folders above the file, shortened to the last two behind an ellipsis, or empty at the library root. */
-fun shortFolderOf(displayPath: String): String {
-    /** Folder names above the file, outermost first. */
-    val folders: List<String> = displayPath.split('/').dropLast(1).filter { name -> name.isNotEmpty() }
-    return if (folders.size > 2) "…/" + folders.takeLast(2).joinToString("/") else folders.joinToString("/")
-}
+/**
+ * What: File facts returned by a single request, with each unavailable value left null.
+ * Why: A provider can return a byte count even when Android cannot read the audio header.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * type TrackFileInfo = { sizeBytes?: number, durationSec?: number, sampleRate?: number, channels?: number };
+ * ```
+ */
+internal data class TrackFileInfo(
+    /** Use Long so large files keep their full byte count. */
+    val sizeBytes: Long?,
+    /** Header duration in the same fractional seconds as TrackMeasure. */
+    val durationSec: Double? = null,
+    /** Samples per channel per second, in Hz. */
+    val sampleRate: Int? = null,
+    /** Original channel count before playback mixing. */
+    val channels: Int? = null,
+)
 
-// What:     `fun trackDetailsMessage(...)` builds the File details notice for one track.
-// Why:      M5: File details did nothing. The desktop shows the file name, the size and the folder as a notice
-//           (`details_text`); Android shows the same facts the same way.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function trackDetailsMessage(fileName: string, sizeBytes: number | null, displayPath: string): FeedbackMessage { ...
-// }
-// ```
-/** Returns the notice that lists a track file's name, size and folder, with "size unknown" when the size is missing. */
-fun trackDetailsMessage(fileName: String, sizeBytes: Long?, displayPath: String): FeedbackMessage {
-    /** The size text, or the words that say it could not be read. */
-    val size: String = if (sizeBytes == null) "size unknown" else humanFileSize(sizeBytes)
-    /** Where the file sits, or the library root's wording when it sits directly in the library. */
-    val folder: String = shortFolderOf(displayPath).ifEmpty { "library root" }
-    return FeedbackMessage(
-        id = TRACK_DETAILS_ID,
-        text = "${shortName(fileName)}\n$size · $folder",
-        kind = FeedbackKind.NOTICE,
-        actionLabel = null,
+/**
+ * What: Build the popup's label and value pairs in reading order.
+ * Why: A pending request looks different from a completed read with unavailable fields.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const facts = (info, measure) => [["File size", formatSize(info)], ["Duration", formatTime(measure, info)], ...];
+ * ```
+ */
+internal fun fileDetailRows(info: TrackFileInfo?, measure: TrackMeasure?): List<Pair<String, String>> {
+    /** Placeholder for facts that are pending or absent from a completed result. */
+    val missing: String = if (info == null) "Reading…" else "Unknown"
+    /** Measured length, falling back to the container duration while analysis runs. */
+    val duration: Double? = measure?.durationSec ?: info?.durationSec
+    // Keep the established file units and distinguish sampled peaks from exact measurements.
+    return listOf(
+        "File size" to (info?.sizeBytes?.let(::humanFileSize) ?: missing),
+        "Duration" to (duration?.let(::durationText) ?: missing),
+        "Sample rate" to (info?.sampleRate?.let { rate -> "$rate Hz" } ?: missing),
+        "Channels" to (info?.channels?.toString() ?: missing),
+        "True peak" to measureDetailsValue(measure),
     )
 }
+
+/**
+ * What: Keep the full parent of the library display path.
+ * Why: A provider URI is an opaque identifier, while this folder is recognizable in the player.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const folder = (path: string) => path.split("/").slice(0, -1).join("/") || "Library root";
+ * ```
+ */
+internal fun fileDetailsFolder(displayPath: String): String =
+    displayPath.substringBeforeLast('/', "").ifEmpty { "Library root" }

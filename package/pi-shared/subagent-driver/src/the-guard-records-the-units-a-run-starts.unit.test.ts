@@ -17,6 +17,10 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import {
+  sessionDaemonMemoryMax,
+  startArguments,
+} from '@monochromatic-dev/mvm-cli/ts/libvirt-session-policy/index.ts';
+import {
   describe,
   expect,
   it,
@@ -155,6 +159,74 @@ await describe({
             const manifest = await readFile(arms.manifest, 'utf8',);
             const recorded = JSON.parse(manifest.trim(),) as { readonly unit: string };
             expect(recorded,).toStrictEqual({ unit: 'my-build.service', },);
+          },
+        },),
+        it({
+          name: 'accepts the exact mvm daemon start and checks the host memory cap and every other argument',
+          fn: async () => {
+            await using arms = await makeArms('cold-start',);
+            await writeFile(arms.manifest, '',);
+            const memoryMax = await sessionDaemonMemoryMax();
+            const daemon = ['virtqemud',] as const;
+            const words = startArguments({ daemon, memoryMax, },);
+            const input = {
+              program: 'systemd-run',
+              environment: arms.environment,
+              invokedAs: '/run/systemd-run',
+            } as const;
+            let handed: readonly string[] = [];
+            const outcome = await outcomeOfACallToTheSystemManager({
+              ...input,
+              words,
+              becomes: function note({ words: given, }) {
+                handed = given;
+              },
+            },);
+            expect(outcome,).toStrictEqual({ ran: join(arms.environment[REAL_SYSTEMD_RUN_VARIABLE] ?? '',), },);
+            expect(handed,).toEqual(['systemd-run', '--slice=agent.slice', ...words,],);
+            const others = [
+              startArguments({ daemon: ['true',], memoryMax, },),
+              startArguments({ daemon, memoryMax: 'infinity', },),
+              [...words, '--version',],
+              words.map(function renameUnit(word,) {
+                return word.startsWith('--unit=',) ? '--unit=some-other-service' : word;
+              },),
+              words.filter(function withoutMode(word,) {
+                return word !== '--property=ExitType=cgroup';
+              },),
+            ];
+            await Promise.all(others.map(async function refuse(changed,) {
+              const rejected = await outcomeOfACallToTheSystemManager({
+                ...input,
+                words: changed,
+                becomes: function unexpectedStart() {
+                  throw new Error('a modified request was treated as the shared daemon',);
+                },
+              },);
+              expect('refused' in rejected,).toBe(true,);
+            },),);
+            expect(await readFile(arms.manifest, 'utf8',),).toBe('',);
+          },
+        },),
+        it({
+          name: 'leaves the shared libvirt daemon out of the list of units to end',
+          fn: async () => {
+            await using arms = await makeArms('shared-daemon',);
+            await writeFile(arms.manifest, '',);
+            const words = ['--user', '--unit=mvm-libvirt-session', ...REQUIRED_WORDS, 'virtqemud',];
+            let handed: readonly string[] = [];
+            const outcome = await outcomeOfACallToTheSystemManager({
+              program: 'systemd-run',
+              words,
+              environment: arms.environment,
+              invokedAs: '/run/systemd-run',
+              becomes: function note({ words: given, }) {
+                handed = given;
+              },
+            },);
+            expect(outcome,).toStrictEqual({ ran: join(arms.environment[REAL_SYSTEMD_RUN_VARIABLE] ?? '',), },);
+            expect(handed,).toContain('--unit=mvm-libvirt-session',);
+            expect(await readFile(arms.manifest, 'utf8',),).toBe('',);
           },
         },),
         it({

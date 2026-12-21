@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/pi-shared-subagent-driver",
   "description": "Starts Pi agents in worktrees within the provider pools' room, runs one unattended over RPC, records a feed and a summary, and reads the runs folder afterwards: the runs that should have come back, and where one that has not stands.",
   "type": "module",
-  "version": "0.0.154",
+  "version": "0.0.174",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {
@@ -64,6 +64,7 @@
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/env-local-json-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
+    "@monochromatic-dev/mvm-cli": "workspace:*",
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
     "@monochromatic-dev/pi-shared-model-pool": "workspace:*"
   },

@@ -187,3 +187,60 @@ pub fn hold_this_worker_and_its_descendants_in_a_job_object()
     // ```
     return Ok(WorkerJobObject { _handle: job_handle });
 }
+
+/// What:
+/// Closes the job object handle now, ending the worker and every process still in its job.
+/// `Result<(), String>` is success or a message naming the Win32 failure;
+/// its sibling `()` could not say why closing failed.
+/// Why:
+/// When the worker's standard input reaches end of file the worker removes its folder and closes this handle,
+/// so the kill-on-close limit ends Git's children and a tool's children together with the worker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function endEveryProcessInTheJob(job: WorkerJobObject): void | Error {
+///   try { CloseHandle(job.handle); } catch (error) { throw error; }
+/// }
+/// ```
+impl WorkerJobObject {
+    /// What:
+    /// Closes the held job object handle once and reports a Win32 failure.
+    /// Why:
+    /// The kill-on-close limit ends every process in the job when this last handle closes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// job.close();
+    /// ```
+    pub fn end_every_process_in_the_job(self) -> Result<(), String> {
+        // What:
+        // `CloseHandle(self._handle)` releases the job handle and triggers the kill-on-close limit.
+        // The `unsafe` is required because the call takes a raw Win32 handle.
+        // Why:
+        // Closing the last handle is how Windows ends the worker and every descendant inside its job.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // CloseHandle(this.handle);
+        // ```
+        let close_result: windows::core::Result<()> = unsafe { CloseHandle(self._handle) };
+        // What:
+        // `match close_result` returns success or an owned failure message.
+        // Why:
+        // A failure to close leaves the job ending only at process exit and is reported plainly.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (closeResult.error) throw new Error(closeResult.error.message);
+        // return;
+        // ```
+        match close_result {
+            // `Ok(())` means the handle closed and the kill-on-close limit was applied.
+            Ok(()) => return Ok(()),
+            // `Err(error)` names why the handle could not be closed.
+            Err(error) => {
+                return Err(format!("cannot close the worker's job object: {error}"));
+            }
+        }
+    }
+}

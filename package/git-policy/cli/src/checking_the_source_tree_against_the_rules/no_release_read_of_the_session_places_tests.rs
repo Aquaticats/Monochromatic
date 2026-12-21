@@ -126,6 +126,13 @@ const LINES_ALLOWED_TO_NAME_A_PLACE: &[(&str, &str, WhatALineDoesWithAPlace, &st
         "is the refusal a person reads when this session names no runtime directory, and reads nothing",
     ),
     (
+        "removing_a_worktree_clone_and_settling_what_it_leaves/cancelling_a_zfs_clone_removal/the_cancelled_removal.rs",
+        "\"If your test started a Git commit service, run git monochromatic-git-policy-cli service stop in that test \
+         repository with the same HOME and XDG_RUNTIME_DIR before deleting the fixture.\",",
+        WhatALineDoesWithAPlace::OnlySaysTheName,
+        "tells the fixture owner to preserve the test environment for shutdown and reads no session variable",
+    ),
+    (
         "asking_the_commit_service_to_save_a_commit/choosing_which_git_each_start_runs/real_git.rs",
         "environment_value(environment, \"XDG_RUNTIME_DIR\").map(PathBuf::from);",
         WhatALineDoesWithAPlace::ReadsTheEnvironmentTheCallerHandedIn,

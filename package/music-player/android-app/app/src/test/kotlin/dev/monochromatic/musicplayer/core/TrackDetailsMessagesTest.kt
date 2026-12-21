@@ -15,26 +15,45 @@ class TrackDetailsMessagesTest {
         assertEquals("1.0 GB", humanFileSize(1024L * 1024 * 1024))
     }
 
+    /** Keep deep folders and the root label, including names with non-ASCII characters. */
     @Test
-    fun theFolderKeepsTheLastTwoNamesBehindAnEllipsis() {
-        assertEquals("", shortFolderOf("song.mp3"))
-        assertEquals("Artist", shortFolderOf("Artist/song.mp3"))
-        assertEquals("Artist/Album", shortFolderOf("Artist/Album/song.mp3"))
-        assertEquals("…/Album/Disc 1", shortFolderOf("Artist/Album/Disc 1/song.mp3"))
+    fun detailsKeepTheWholeFolder() {
+        assertEquals("Library root", fileDetailsFolder("song.mp3"))
+        assertEquals("音楽/Artist/Album/Disc 1", fileDetailsFolder("音楽/Artist/Album/Disc 1/song.mp3"))
     }
 
+    /** Preserve the header length until a measured length arrives. */
     @Test
-    fun detailsNameTheFileTheSizeAndTheFolderAsANotice() {
-        val message = trackDetailsMessage("song.mp3", 3L * 1024 * 1024, "Artist/Album/song.mp3")
-        assertEquals("song.mp3\n3.0 MB · Artist/Album", message.text)
-        assertEquals(FeedbackKind.NOTICE, message.kind)
-        assertEquals(TRACK_DETAILS_ID, message.id)
+    fun detailsUseTheInspectedTracksAudioFacts() {
+        val info = TrackFileInfo(sizeBytes = 1536, durationSec = 84.0, sampleRate = 48000, channels = 2)
+        assertEquals(
+            listOf(
+                "File size" to "1.5 KB",
+                "Duration" to "1:24",
+                "Sample rate" to "48000 Hz",
+                "Channels" to "2",
+                "True peak" to MEASURE_NOT_MEASURED_TEXT,
+            ),
+            fileDetailRows(info, null),
+        )
+        // A more accurate analysis can finish while the popup is open.
+        val measure = TrackMeasure(durationSec = 85.0, peakDbtp = -1.5, peakExact = false)
+        val rows = fileDetailRows(info, measure).toMap()
+        assertEquals("1:25", rows["Duration"])
+        assertEquals("−1.5 dBTP (sampled)", rows["True peak"])
     }
 
+    /** An inaccessible file must keep its available analysis, without inventing a size or a sample rate. */
     @Test
-    fun detailsSaySizeUnknownAndLibraryRootWhenTheyAreMissing() {
-        val message = trackDetailsMessage("song.mp3", null, "song.mp3")
-        assertEquals("song.mp3\nsize unknown · library root", message.text)
+    fun detailsDistinguishPendingFromUnavailableFields() {
+        val measure = TrackMeasure(durationSec = null, peakDbtp = -1.5, peakExact = true)
+        val pending = fileDetailRows(null, measure).toMap()
+        assertEquals("Reading…", pending["File size"])
+        val rows = fileDetailRows(TrackFileInfo(sizeBytes = null), measure).toMap()
+        for (label in listOf("File size", "Duration", "Sample rate", "Channels")) {
+            assertEquals(label, "Unknown", rows[label])
+        }
+        assertEquals("−1.5 dBTP", rows["True peak"])
     }
 
     @Test

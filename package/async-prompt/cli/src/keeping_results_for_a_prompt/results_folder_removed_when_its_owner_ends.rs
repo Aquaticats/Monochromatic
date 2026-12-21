@@ -153,9 +153,13 @@ impl ResultsFolder {
         // if (runtime === undefined) throw new Error('...');
         // ```
         let Some(folder_path) = runtime_directory() else {
-            return Err(String::from(
-                "XDG_RUNTIME_DIR is unset, empty or not an absolute path, so no results folder was made",
-            ));
+            // `missing_runtime_message` names the Windows variables on Windows and the XDG variable on Unix.
+            let missing_runtime_message: &str = if cfg!(windows) {
+                "neither an absolute XDG_RUNTIME_DIR nor an absolute TEMP or TMP is set, so no results folder was made"
+            } else {
+                "XDG_RUNTIME_DIR is unset, empty or not an absolute path, so no results folder was made"
+            };
+            return Err(String::from(missing_runtime_message));
         };
         // `ResultsFolder::create_in(&folder_path)` makes the folder under that runtime folder;
         // `&folder_path` lends the path to the call.

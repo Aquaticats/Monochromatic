@@ -10,6 +10,11 @@
  @module
  */
 
+import { isDeepStrictEqual, } from 'node:util';
+import {
+  DAEMON_NAME,
+  startArguments,
+} from '@monochromatic-dev/mvm-cli/ts/libvirt-session-policy/index.ts';
 import {
   type AProgramTheGuardStandsInFor,
   callAsWritten,
@@ -221,6 +226,62 @@ export function refusedForAUnitWithoutProperties({
     'The guard chooses no value and writes no number: size each property to the command.',
     THE_REFUSAL_COMES_FROM_THE_GUARD,
   ].join('\n',);
+}
+
+/**
+ Checks a user unit's limits after the guard has checked its command and manager.
+ One shared service can outlive the requesting run and serve guests of other clients.
+ Only mvm's exact argument list with the independently calculated ceiling qualifies.
+
+ @param words - full launch arguments before the guard adds its slice
+
+ @param properties - settings the command passes to the manager
+
+ @param sessionMemoryMax - ceiling mvm derives from this host's physical memory
+
+ @returns acceptance or a refusal naming the missing limits
+
+ @example
+ ```ts
+ const why = checkUnitLimits({ words: ['--user', 'true'], properties: new Map(), sessionMemoryMax: '47364M' });
+ ```
+ */
+export function checkUnitLimits({
+  words,
+  properties,
+  sessionMemoryMax,
+}: {
+  readonly words: readonly string[];
+  readonly properties: ReadonlyMap<string, string>;
+  readonly sessionMemoryMax?: string;
+},): { readonly accepted: true } | { readonly refused: string } {
+  if (sessionMemoryMax !== undefined) {
+    /**
+     Rebuild the request from mvm's own settings without trusting any user-supplied arguments.
+     */
+    const standard = startArguments({
+      daemon: [DAEMON_NAME,],
+      memoryMax: sessionMemoryMax,
+    },);
+    if (isDeepStrictEqual(
+      words,
+      standard,
+    ))
+      return { accepted: true, };
+  }
+  /**
+   An ordinary unit must carry all the settings for its job.
+   */
+  const missing = missingRequiredPropertiesIn({ properties, },);
+  if (missing.length === 0)
+    return { accepted: true, };
+  return {
+    refused: refusedForAUnitWithoutProperties({
+      program: 'systemd-run',
+      words,
+      missing,
+    },),
+  };
 }
 
 //endregion Reading assignments

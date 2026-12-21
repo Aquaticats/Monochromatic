@@ -24,6 +24,7 @@
 
 use super::commit::{
     git_text,
+    keep_maintenance_in_the_foreground,
     remove_settled,
 };
 use super::hold_at_prepare::{
@@ -40,6 +41,7 @@ use super::hold_at_prepare::{
     wait_held,
     write,
 };
+use super::dependent_version::publish_set;
 use super::service_commit::{
     Running,
     start,
@@ -60,7 +62,10 @@ use crate::support_running_a_command_and_reading_the_answer::{
 use std::ffi::OsStr;
 /// The descriptor whose waiting bytes a control counts.
 use std::os::fd::AsRawFd;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  A repository whose branch has no commit yet,
@@ -711,6 +716,67 @@ fn a_reword_fixup_lands_on_a_branch_that_moved_with_the_branchs_own_tree() {
 }
 
 /// What:
+///  A repository on `main` with one publishable package whose version is `0.0.162`,
+///  configured so a shipped source change raises that version automatically.
+/// Why:
+///  The commit of one source file is the shape the landing mismatch of issue 7155 had:
+///  the package manifest is added and raised by the commit policy,
+///  and the worktree copy is the original input the bump was computed against.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const repo = repository(fixture, 'repo'); writeWorkspaceManifest(repo, '0.0.162'); ...
+/// ```
+fn changed_package_repository(fixture: &Fixture) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    write_nested(
+        &repo,
+        "package/module/driver/package.json",
+        "{\n  \"name\": \"@s/driver\",\n  \"version\": \"0.0.162\",\n  \"files\": [\"src\"]\n}\n",
+    );
+    write_nested(
+        &repo,
+        "package/module/driver/src/index.ts",
+        "export const value = 1;\n",
+    );
+    write_nested(
+        &repo,
+        "package/config/pnpr/config.yaml",
+        &publish_set(&["@s/driver"]),
+    );
+    write_nested(
+        &repo,
+        "monochromatic-git-policy-cli.config.jsonc",
+        "{ \"policies\": { \"mono/changed-package-version-bump\": \"error\" } }\n",
+    );
+    git(fixture, repo.as_path(), &["add", "--all"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=workspace"],
+    );
+    keep_maintenance_in_the_foreground(fixture, repo.as_path());
+    write_nested(
+        &repo,
+        "package/module/driver/src/index.ts",
+        "export const value = 2;\n",
+    );
+    return repo;
+}
+
+/// Write a file below a repository,
+/// creating its directory.
+fn write_nested(
+    repo: &Path,
+    path: &str,
+    text: &str,
+) {
+    let file: PathBuf = repo.join(path);
+    std::fs::create_dir_all(file.parent().expect("parent")).expect("directories");
+    std::fs::write(file, text).expect("file");
+}
+
+/// What:
 ///  A commit whose branch moved under its build,
 ///  whose standard error is a full pipe nobody drains,
 ///  returns and lands on the branch as it is now.
@@ -792,6 +858,182 @@ fn a_commit_rebuilt_on_a_moved_branch_holds_nobody_with_its_standard_error_full(
     // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
     // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
     //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A commit whose automatic package version bump races another session's commit
+///  lands that winning version and writes it into the worktree.
+/// Why:
+///  On the retry the private index already holds the raised manifest,
+///  so the policy sees the version as higher than the new base and proposes no correction,
+///  while the worktree copy still holds the original input the bump was computed against
+///  (issue 7155).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = heldCommit(...); await waitHeld(held); await throughService(commitOther); const ended = release(held);
+/// expect(headManifest).toBe(bumped); expect(worktreeManifest).toBe(bumped); expect(status).toBe('');
+/// ```
+#[test]
+fn an_automatic_bump_on_a_moved_branch_reaches_the_worktree() {
+    let fixture: Fixture = fixture("auto-bump-moved-worktree");
+    let repo: PathBuf = changed_package_repository(&fixture);
+    let name: String = format!("abm-{}", std::process::id());
+    let mut service: Running = start(&fixture, name.as_str());
+    let markers: PathBuf = marker_directory(&fixture);
+    let mut held: Held = held_commit(
+        &fixture,
+        &repo,
+        name.as_str(),
+        markers.as_path(),
+        &Hold {
+            arguments: &[
+                "commit",
+                "--verbose",
+                "--message=bump",
+                "--",
+                "package/module/driver/src/index.ts",
+            ],
+            stdin: None,
+            environment: &[],
+        },
+    );
+    wait_held(&mut held);
+    write(&repo, "other.txt", "landed by another session\n");
+    let landed: std::process::Output = through_service(
+        &fixture,
+        &repo,
+        name.as_str(),
+        &["commit", "--message=unrelated", "--", "other.txt"],
+    );
+    assert_eq!(
+        landed.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&landed.stderr)
+    );
+    let ended: Ended = release(held);
+    assert_eq!(ended.code, Some(0), "{}", ended.stderr);
+    let bumped: String =
+        "{\n  \"name\": \"@s/driver\",\n  \"version\": \"0.0.163\",\n  \"files\": [\"src\"]\n}\n"
+            .to_string();
+    assert_eq!(
+        git_text(
+            &fixture,
+            &repo,
+            &["show", "HEAD:package/module/driver/package.json"],
+        ),
+        bumped,
+        "the landed commit holds the automatic version"
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join("package/module/driver/package.json"))
+            .expect("the worktree manifest"),
+        bumped,
+        "the worktree copy takes the winning automatic version: {}",
+        ended.stderr
+    );
+    assert_eq!(
+        git_text(&fixture, &repo, &["status", "--porcelain"]),
+        "",
+        "the worktree, index and HEAD agree after the retry"
+    );
+    assert!(
+        ended.stderr.contains("did not land"),
+        "the retry notice names the build that did not land: {}",
+        ended.stderr
+    );
+    let _killed = service.kill();
+    drop(service);
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A concurrent edit to the manifest while an automatic bump is rebuilt on a moved branch
+///  is kept and reported,
+///  and the commit still lands its own version.
+/// Why:
+///  The retry must not overwrite work somebody changed while the commit waited,
+///  and it must tell the person the copy differs from HEAD (issue 7155).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = heldCommit(...); await waitHeld(held); write(manifest, edited); await throughService(commitOther); const ended = release(held);
+/// expect(headManifest).toBe(bumped); expect(worktreeManifest).toBe(edited); expect(ended.stderr).toContain(manifestPath);
+/// ```
+#[test]
+fn a_concurrent_edit_to_an_automatic_bump_is_kept_and_reported() {
+    let fixture: Fixture = fixture("auto-bump-concurrent-edit");
+    let repo: PathBuf = changed_package_repository(&fixture);
+    let manifest_path: &str = "package/module/driver/package.json";
+    let edited: String = format!(
+        "{} ",
+        "{\n  \"name\": \"@s/driver\",\n  \"version\": \"0.0.162\",\n  \"files\": [\"src\"]\n}\n"
+    );
+    let name: String = format!("abe-{}", std::process::id());
+    let mut service: Running = start(&fixture, name.as_str());
+    let markers: PathBuf = marker_directory(&fixture);
+    let mut held: Held = held_commit(
+        &fixture,
+        &repo,
+        name.as_str(),
+        markers.as_path(),
+        &Hold {
+            arguments: &[
+                "commit",
+                "--verbose",
+                "--message=bump",
+                "--",
+                "package/module/driver/src/index.ts",
+            ],
+            stdin: None,
+            environment: &[],
+        },
+    );
+    wait_held(&mut held);
+    std::fs::write(repo.join(manifest_path), &edited).expect("the concurrent edit");
+    write(&repo, "other.txt", "landed by another session\n");
+    let landed: std::process::Output = through_service(
+        &fixture,
+        &repo,
+        name.as_str(),
+        &["commit", "--message=unrelated", "--", "other.txt"],
+    );
+    assert_eq!(
+        landed.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&landed.stderr)
+    );
+    let ended: Ended = release(held);
+    assert_eq!(ended.code, Some(0), "{}", ended.stderr);
+    assert_eq!(
+        git_text(
+            &fixture,
+            &repo,
+            &["show", "HEAD:package/module/driver/package.json"],
+        ),
+        "{\n  \"name\": \"@s/driver\",\n  \"version\": \"0.0.163\",\n  \"files\": [\"src\"]\n}\n",
+        "the landed commit holds the automatic version"
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join(manifest_path)).expect("the worktree manifest"),
+        edited,
+        "the concurrent edit is kept"
+    );
+    assert!(
+        ended.stderr.contains(manifest_path),
+        "the report names the manifest it kept: {}",
+        ended.stderr
+    );
+    assert!(
+        ended.stderr.contains("worktree state was kept") || ended.stderr.contains("edit was kept"),
+        "the report says the worktree copy was kept: {}",
+        ended.stderr
+    );
+    let _killed = service.kill();
     drop(service);
     remove_settled(&fixture);
 }

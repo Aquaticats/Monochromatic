@@ -229,7 +229,7 @@ pub struct PaintingOptions {
     /// The terminal width in screen columns when the prompt appeared.
     /// `Option<usize>` is absent when no painting options were passed.
     /// Why:
-    /// The layout wraps segments and cuts over-wide ones to this column count.
+    /// The layout wraps segments and over-wide ones to this column count.
     #[arg(
         long = "window-width",
         value_name = "columns",
@@ -240,7 +240,7 @@ pub struct PaintingOptions {
     /// The number of rows the shell reserved when the prompt appeared.
     /// `Option<usize>` is absent when no painting options were passed.
     /// Why:
-    /// The worker never paints more rows than were reserved.
+    /// The worker inserts missing rows above the prompt row when a late result needs more than this count.
     #[arg(
         long = "reserved-rows",
         value_name = "rows",
@@ -410,7 +410,7 @@ pub struct RenderArguments {
     /// The shell whose prompt will receive the rows.
     /// `PromptShell` is this program's closed shell enum (siblings: a plain `String`, which could carry a mistyped name).
     /// Why:
-    /// It picks the row encoding and whether rows are cut to a reserved count.
+    /// It picks the row encoding for the shell whose prompt receives the rows.
     #[arg(
         long = "shell",
         value_name = "shell",
@@ -422,7 +422,7 @@ pub struct RenderArguments {
     /// The terminal width in screen columns.
     /// `usize` is the unsigned count type the layout uses (siblings: `u16`, `u32`, `u64`).
     /// Why:
-    /// The prompt wraps segments and cuts over-wide ones to this column count.
+    /// The prompt wraps segments and over-wide ones to this column count.
     #[arg(
         long = "window-width",
         value_name = "columns",

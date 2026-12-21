@@ -9,9 +9,7 @@ in place of Starship.
 The prompt appears at once with every segment whose value is known at once.
 A slow segment runs in one worker,
 and its fresh result replaces only its own segment when it arrives.
-PowerShell on Windows is not built yet;
-its worker will hold its own job object,
-made with the `windows` crate.
+PowerShell on Windows starts its worker as one .NET process whose standard input keeps it and its job object alive.
 
 The design is
 [async-prompt: a shell prompt whose segments arrive on their own](../../../doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md),
@@ -26,8 +24,8 @@ with the colour escape sequences and trailing spaces removed:
 
 ```text
 # output of the render command
-~/example-project                                                   at 23:31:08
-fsh  ❯
+~/example-project                                                      13:55:28
+fi  ❯
 ```
 
 The first row holds the segments whose values are known at once,
@@ -42,9 +40,8 @@ The second row holds `shell` and `character`.
   whatever the other segments are doing.
 - When a line is too narrow,
   whole segments flow onto more rows,
-  and the `end` group sits at the right edge of the last row.
-- One segment wider than the window is cut,
-  with `…` at the end its `cut` setting names.
+  a segment wider than the window wraps across rows at its edge,
+  and the `end` group sits at the right edge of the last row or on a row of its own.
 - When a command starts,
   or a new prompt appears without one,
   the work the earlier prompt started ends,
@@ -95,9 +92,8 @@ PowerShell on Linux:
 Invoke-Expression (async-prompt init pwsh | Out-String)
 ```
 
-`async-prompt init powershell` prints the same hook as `init pwsh`.
-PowerShell on Windows currently gets a hook that only returns a plain prompt,
-because the Windows worker is not built yet.
+`async-prompt init powershell` prints the same hook as `init pwsh`,
+on Windows too.
 
 ## Configuration
 
@@ -144,11 +140,11 @@ Its second line has `shell` and `character` in its `start` list.
   For each line,
   `start` segments go from the left in order with a one-column gap,
   and a segment that does not fit starts a new row.
+  A segment wider than the window wraps across rows at its edge without splitting a character.
   `end` segments sit at the right edge of the last row,
   or on a row of their own at its right edge when they do not fit.
 - `segments.<name>`:
   `rewrite`,
-  `cut`,
   `when-folder-has`,
   `when-folder-has-extension`,
   `when-folder-has-folder`,
@@ -160,18 +156,26 @@ Its second line has `shell` and `character` in its `start` list.
 - `rewrite`:
   `replace` is a pattern and `with` is the text put in every match.
   `$1`,
-  `${name}` and `$$` expand as they do in `before-enter`.
+  `${1}`,
+  `${name}` and `${len:name}` expand as they do in `before-enter`,
+  and `$$` writes one literal `$`.
+  `${len:name}` writes,
+  as decimal digits,
+  how many characters (Unicode scalar values) the named group matched,
+  or `0` when it took no part;
+  a group number works there too,
+  as in `${len:1}`,
+  and the `len:` prefix inside braces is reserved.
+  A template naming a group the pattern does not hold is refused when the configuration is read,
+  with a notice.
   `value` names which value of a multi-value segment the rewrite applies to,
   so a `gcloud` rewrite names `account` or `region`;
   any other segment's rewrite names no value.
   Patterns are those of the Rust `regex` library,
   which has no look-around and no backreferences.
 - `cut`:
-  `"end"` the default,
-  or `"start"`.
-  It names the end removed when a segment is wider than the window.
-  The shipped default sets `"start"` on `git-branch`,
-  so the readable end of a branch name stays.
+  removed, because segments wrap instead of being cut.
+  A configuration that still names it gets a notice and is otherwise read.
 - `when-folder-has`,
   `when-folder-has-extension`,
   `when-folder-has-folder` and `when-env`:
@@ -191,6 +195,8 @@ On Windows an absolute `XDG_STATE_HOME` wins over `%LOCALAPPDATA%`,
 as on Linux.
 It holds the rows each window width needed and the last shown value of each slow segment,
 after that value's rewrites.
+In bash and PowerShell on Linux a late result that needs more rows than were reserved inserts them above the prompt row
+and records the larger count for the next prompt in that folder.
 A file that cannot be read is treated as missing.
 A prompt's fresh results live in a private folder under `$XDG_RUNTIME_DIR`
 until its worker ends.
@@ -204,16 +210,24 @@ The shipped default masks the `gcloud` account with this rewrite:
 {
   "rewrite": {
     "value": "account",
-    "replace": "(?<first>^.)?(?<middle>.)(?<last>.$)?",
-    "with": "${first}*${last}",
+    "replace": "^(?<first>.)(?<middle>.+)(?<last>.)$",
+    "with": "${first}*(x${len:middle})${last}",
   },
 }
 ```
 
-It keeps the first and last character of the account and replaces every character between them with `*`,
-so the shown account has the same length.
-A one-character account becomes one star,
+For an account of three or more characters it keeps the first and last character
+and writes a star followed by the count of hidden characters in parentheses after `x`,
+so `b` with 20 hidden characters and `m` shows as `b*(x20)m`.
+The count is the number of Unicode scalar values the middle group matched,
+which is how the pattern's `.` counts characters,
+so a multi-byte character counts as one.
+An account of fewer than three characters does not match this pattern:
+a one-character account becomes one star,
 and a two-character account keeps its first character and stars the second.
+A rewrite whose pattern matches nothing in the account
+shows that same earlier mask,
+not the address.
 
 Replace `segments.gcloud.rewrite` in your own file to change the mask,
 keeping `"value": "account"`.
@@ -313,20 +327,21 @@ so `render` draws them without starting a child process:
 - `clock`:
   the local time when the prompt appeared,
   as `HH:MM:SS`,
-  in `at ... ` bold yellow.
+  alone,
+  in bold yellow.
 - `duration`:
   the time since the command started,
   from the time the shell hook noted.
   It shows only at two seconds or more,
-  as `took ... ` in yellow bold,
+  as the number alone in yellow bold,
   with days,
   hours,
   minutes and seconds.
 - `shell`:
   the shell indicator:
-  `bsh` for bash,
-  `zsh` for zsh,
-  `fsh` for fish and `psh` for PowerShell,
+  `ba` for bash,
+  `z` for zsh,
+  `fi` for fish and `pw` for PowerShell,
   white bold.
 - `character`:
   `❯`,
@@ -368,17 +383,20 @@ The worker runs these slow segments in one process group and writes each result 
 
 - `git-status`:
   one `git --no-optional-locks status --porcelain=v2 --branch --show-stash` child in the working folder.
-  Its result holds the branch name or `(detached)` or `(unknown)`,
-  the upstream name,
-  `ahead N` and `behind N` when known,
-  and the nonzero counts:
-  `stash`,
-  `staged`,
-  `changed`,
-  `renamed`,
-  `deleted`,
-  `conflicted` and `untracked`,
-  separated by spaces.
+  It draws Starship 1.28.0's default marks,
+  one for each kind of change present,
+  in this order:
+  `=` conflicted,
+  `$` stashed,
+  `✘` deleted,
+  `»` renamed,
+  `!` modified,
+  `+` staged and `?` untracked,
+  then `⇡` ahead,
+  `⇣` behind or `⇕` diverged.
+  A type change draws no mark,
+  as in Starship,
+  and a clean tree level with its upstream draws nothing.
   Red bold in `[...]`.
   Git can start its submodule children and a configured file-system monitor's hook;
   they end with the worker.
@@ -456,10 +474,21 @@ The worker runs these slow segments in one process group and writes each result 
 
 The look is Starship 1.28.0's default style,
 symbol and format for each segment,
-with the owner's choice of the `no-nerd-font` preset.
+with the owner's choice of the `no-nerd-font` preset
+and the owner's choices for the shell names,
+the clock and durations
+([owner answers](../../../doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+section `What the prompt says for each shell, the clock and durations, and how the masked account reads`).
 Among the segments drawn here,
 that preset changes only `nodejs`'s symbol to `⬢ `.
-The segment descriptions above give each symbol and style.
+The `shell` segment reads `ba` for bash,
+`z` for zsh,
+`fi` for fish and `pw` for PowerShell.
+The `clock` shows the time alone,
+with no `at ` before it,
+and a duration shows the number alone,
+with no `took ` before it.
+Each segment keeps its Starship style.
 Colours and boldness are written as ANSI SGR sequences,
 marked as zero-width for bash's readline and zsh's prompt.
 
@@ -501,7 +530,9 @@ the segment shows nothing until its fresh result arrives.
   A notice names the file and rule and never the address.
   Notices are printed to standard error when `start` runs,
   not on every repaint.
-  The bash, zsh, fish and PowerShell hooks leave those notices visible.
+  The bash,
+  zsh,
+  fish and PowerShell hooks leave those notices visible.
 - A wrong rewrite,
   unknown rewrite value,
   empty switch entry,
@@ -514,8 +545,6 @@ the segment shows nothing until its fresh result arrives.
 
 ## What stays wrong
 
-- In every shell,
-  one segment wider than the window is cut.
 - In zsh,
   the first line is not drawn again while a command of several lines is being typed,
   nor while `before-enter`'s check or question is up;
@@ -523,9 +552,10 @@ the segment shows nothing until its fresh result arrives.
   or not at all if the command starts first.
 - In fish,
   a result that arrives while `before-enter`'s check or question is up is shown when it returns.
-- In fish,
-  after a change of window size,
-  a line wider than the window is cut from the left until the next prompt.
+- In bash and PowerShell on Linux,
+  when a late result inserts rows above the prompt row,
+  the shell does not know its prompt moved,
+  so until the next prompt its own redraws (a wrapped typed line, a completion listing, clear screen) can land that many rows off.
 - In bash,
   after clear screen and after a completion listing,
   the rows painted late are missing or off the prompt until another result arrives;
@@ -539,15 +569,11 @@ the segment shows nothing until its fresh result arrives.
   the worker ends when `PS2` is shown.
 - In bash,
   after a change of window size,
-  and with the prompt on the bottom row,
-  a late result can be laid out for the old width or scroll the screen;
+  a late result can be laid out for the old width;
   the worker does not follow the window's size between results.
 - In PowerShell on Linux,
   with a wrapped typed line or a command of several lines the worker paints over the prompt row,
-  and after a change of window size and at the bottom row the picture is wrong and stays so.
-- In bash and PowerShell,
-  the first prompt in a folder not seen before can have a row too few,
-  and the last reserved row is cut until the next prompt.
+  and after a change of window size the picture is wrong and stays so.
 - In PowerShell,
   a repaint after a change of window size is wrong.
 
@@ -576,4 +602,4 @@ Written by Pi on 2026-12-20T23:31:08-05:00.
 Built,
 linted and tested on Linux by Pi;
 no reviewer from another vendor has read it.
-The PowerShell on Windows hook is not built yet.
+The PowerShell on Windows hook is built and tested on Windows x86-64 with PowerShell 7.7.1.

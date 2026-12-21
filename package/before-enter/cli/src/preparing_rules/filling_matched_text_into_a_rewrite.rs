@@ -2,10 +2,12 @@
 //! Parses and expands the `with` template of a rewrite:
 //! `$1`,
 //! `${name}`,
-//! `${1}` and `$$`.
+//! `${1}`,
+//! `${len:name}` and `$$`.
 //! Why:
 //! Naming a group the replace pattern does not hold is a mistake in the rule,
-//! and `$$` must stay one plain dollar sign.
+//! `$$` must stay one plain dollar sign,
+//! and `${len:name}` writes how many characters the group matched.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -65,6 +67,13 @@ pub enum TemplatePart {
     /// whose text goes here.
     Group(
         /// The capture group name or number.
+        String,
+    ),
+    /// A group of the pattern,
+    /// by name or number,
+    /// whose matched length in characters goes here as decimal digits.
+    GroupLength(
+        /// The capture group name or number whose length goes here.
         String,
     ),
 }
@@ -138,7 +147,33 @@ pub fn parse_template(template: &str) -> Result<Vec<TemplatePart>, String> {
             }
             // The text in front of the group has to come before it in the list.
             flush_literal(&mut literal, &mut parts);
-            parts.push(TemplatePart::Group(name.to_string()));
+            // What:
+            // `strip_prefix` gives the rest of the text without its first part,
+            // or `None` when it does not start with that part.
+            // Why:
+            // `len:` at the start of a braced name asks for a group's length,
+            // while every other braced name asks for the group's matched text.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const lengthGroup = name.startsWith('len:') ? name.slice(4) : undefined;
+            // ```
+            if let Some(length_group) = name.strip_prefix("len:") {
+                // What:
+                // `.to_string()` allocates an owned `String` copied from the borrowed slice.
+                // Its sibling `&str` is the borrowed slice itself.
+                // Why:
+                // The part outlives the template text it was read from.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // parts.push({ groupLength: lengthGroup });
+                // ```
+                parts.push(TemplatePart::GroupLength(length_group.to_string()));
+            } else {
+                // `.to_string()` copies this borrowed name for the same reason as above.
+                parts.push(TemplatePart::Group(name.to_string()));
+            }
             index = close + 1;
             continue;
         }
@@ -235,11 +270,23 @@ pub fn validate_template(
 ) -> Result<(), String> {
     let parts: Vec<TemplatePart> = parse_template(template)?;
     for part in parts {
-        // Plain text cannot be wrong.
-        let TemplatePart::Group(name) = part else {
-            continue;
+        // What:
+        // `match` picks the literal, group, or length piece and gives its group name if it has one.
+        // Why:
+        // Plain text cannot be wrong,
+        // while both group forms must name a group the pattern holds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const name = part.literal !== undefined ? undefined : part.group ?? part.groupLength;
+        // if (name === undefined) continue;
+        // ```
+        let name: &str = match &part {
+            TemplatePart::Literal(_) => continue,
+            TemplatePart::Group(group_name) => group_name,
+            TemplatePart::GroupLength(group_name) => group_name,
         };
-        if resolve_group(&name, regex).is_none() {
+        if resolve_group(name, regex).is_none() {
             return Err(format!(
                 "capture group \"{name}\" does not exist in the replace pattern"
             ));
@@ -252,7 +299,8 @@ pub fn validate_template(
 /// Appends one match's replacement text with its captured groups filled in.
 /// Why:
 /// An optional group that did not take part expands to the empty string,
-/// as a shell expansion would.
+/// as a shell expansion would,
+/// while its length expands to `0`.
 pub fn expand_template(
     template: &str,
     regex: &Regex,
@@ -275,6 +323,41 @@ pub fn expand_template(
                 if let Some(matched) = captures.get(index) {
                     out.push_str(matched.as_str());
                 }
+            }
+            TemplatePart::GroupLength(name) => {
+                let Some(index) = resolve_group(&name, regex) else {
+                    return Err(format!(
+                        "capture group \"{name}\" does not exist in the replace pattern"
+                    ));
+                };
+                // What:
+                // `captures.get(index)` is the matched text or `None` when the group took no part,
+                // and `chars().count()` counts whole Unicode characters rather than bytes.
+                // Why:
+                // `${len:name}` writes how many characters the pattern's `.` counted,
+                // and a group that took no part writes `0`.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const length = captures[index] === undefined ? 0 : [...captures[index]].length;
+                // ```
+                let length: usize = match captures.get(index) {
+                    Some(matched) => matched.as_str().chars().count(),
+                    // What:
+                    // `None` is the other case of the `match` from `Some(...)` above.
+                    // Why:
+                    // An optional group that did not match still writes a decimal count,
+                    // which is `0`.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // 0
+                    // ```
+                    None => 0,
+                };
+                // `.to_string()` turns the count into decimal digits for the output text.
+                let digits: String = length.to_string();
+                out.push_str(&digits);
             }
         }
     }

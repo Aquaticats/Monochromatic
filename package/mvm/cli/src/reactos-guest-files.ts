@@ -8,8 +8,8 @@
  (`doc/troubleshooting/qemu-ga-in-current-virtio-win-does-not-start-on-reactos.md`), so the
  agent comes from Fedora's archive at version 7.6.2, which ran on ReactOS on 2026-12-18. The owner chose it
  that day (`doc/planning/mvm-creates-reactos-guests-from-nightly-builds.md`).
- Both are checked against the fingerprints below, because neither address
- promises the same bytes forever and `virtio-win.iso` is not pinned at all.
+ The agent package and the extracted serial drivers have separate fingerprints.
+ The registry also checks the entire VirtIO ISO before extraction.
 
  Everything is unpacked with `bsdtar`, the program the owner chose for ReactOS's
  own archives.
@@ -195,12 +195,11 @@ export async function ensureReactosAgentPackage(): Promise<string> {
     ),
     refresh: false,
     tag: ensureReactosAgentPackage.name,
+    integrity: {
+      algorithm: 'sha256',
+      hex: REACTOS_AGENT_PACKAGE.sha256,
+    },
     url: REACTOS_AGENT_PACKAGE.url,
-  },);
-  refuseUnlessFingerprint({
-    bytes: await readFile(path,),
-    expected: REACTOS_AGENT_PACKAGE.sha256,
-    what: path,
   },);
   return path;
 }

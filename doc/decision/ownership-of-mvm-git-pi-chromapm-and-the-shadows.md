@@ -25,6 +25,19 @@ The [handover][queue] records current work and the evidence needed to finish it.
 [guests]: owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md
 [queue]: ../handover/cli-git-rust-implementation.md
 
+## Starting the shared daemon at 2026-12-21T14:22:38-05:00
+
+For [issue 7156](https://github.com/Aquaticats/Monochromatic/issues/7156)
+the owner chose
+"A. Allow only mvm’s exact standard daemon command, arguments and memory ceiling.
+Keep the guard for every other job.
+This adds a shared-service exception to maintain. (Recommended)"
+
+Codex recorded the [cold start options](../planning/mvm-starting-a-shared-libvirt-daemon-under-the-pi-guard.md).
+The exception is for the standard `virtqemud` invocation with the limit `mvm` calculates for the host.
+A unit name alone does not qualify.
+The driver's slice and user manager checks still apply.
+
 ## Stopping verified test services recorded at 2026-12-20T23:27:24-05:00
 
 For the merged prompt worktrees in issue 7135 the owner chose
@@ -86,3 +99,27 @@ This check cites no owner sign-off on the implementation.
 [release]: https://github.com/Aquaticats/Monochromatic/actions/runs/50852900349
 [use]: https://github.com/Aquaticats/Monochromatic/issues/6660#issuecomment-7920107832
 [guide]: https://github.com/Aquaticats/Monochromatic/actions/runs/50855110643
+
+## Checking mvm guest downloads at 2026-12-21T15:00:33-05:00
+
+Codex recorded the decisions on [image and installer verification][verify-guests].
+The owner answered each question on [issue 194](https://github.com/Aquaticats/Monochromatic/issues/194).
+
+For old cache entries the answer was
+"A. Verify old downloads before use.
+If the original digest is unavailable, fetch and verify a replacement when online.
+Offline use can be blocked for an old file. (Recommended)"
+
+For the Windows Server and VirtIO ISOs the answer was
+"A. Compare both cached ISOs to fresh HTTPS downloads and pin matching copies in the repository.
+This costs about 6.9 GB of downloads and requires review when a file changes. (Recommended)"
+
+For the moving ReactOS build the answer was
+"A. Keep following nightlies.
+Identify the first download as unverified, then record its digest for later corruption checks. (Recommended)"
+
+Preserve the existing file when a replacement fails verification.
+A digest computed from a new nightly does not authenticate that first download.
+The existing checks on the guest agent and serial drivers still apply.
+
+[verify-guests]: ../planning/mvm-verifying-images-and-guest-installers.md

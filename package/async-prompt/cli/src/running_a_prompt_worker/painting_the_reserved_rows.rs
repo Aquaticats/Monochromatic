@@ -1,12 +1,12 @@
 //! What:
-//! Paints the rows a prompt reserved when bash or PowerShell on Linux receives a late result,
+//! Paints the rows above the prompt row when bash or PowerShell on Linux receives a late result,
 //! using the rows `render` would draw at that moment.
 //! Why:
 //! Bash with readline and PowerShell on Linux cannot redraw their own prompt when a result arrives,
-//! so the worker saves the cursor,
-//! moves up to the first reserved row,
-//! paints at most the reserved rows,
-//! and restores the cursor.
+//! so the worker moves to the first reserved row above the prompt row,
+//! inserts any missing rows there,
+//! paints the rows with erase-to-end,
+//! and restores the cursor while leaving the prompt row and typed text intact.
 //! zsh,
 //! fish and PowerShell on Windows are left to their own redraw.
 //!
@@ -15,7 +15,7 @@
 //! // painting_the_reserved_rows.ts
 //! type PaintingSettings = { shell: PromptShell; windowWidth: number; reservedRows: number; exitStatus: number; commandStartedAt?: string; backgroundJobs: number };
 //! class ReservedRowsPainter { paint(...): void }
-//! function paintBytes(rows: string[], reservedRows: number): Uint8Array;
+//! function paintBytes(rowsAbovePrompt: string[], reservedRows: number): Uint8Array;
 //! ```
 
 /// Import the file type and its options builder.
@@ -102,22 +102,17 @@ use crate::reading_the_configuration::configuration_ready_to_use::Configuration;
 /// ```
 use crate::reading_what_is_known_at_once::the_machine_the_prompt_runs_on::MachineThePromptRunsOn;
 
-/// Import the shared render step and its row-count choice.
+/// Import the shared render step.
 /// What:
-/// `render_from_files` draws the rows and records a larger row need;
-/// `ReservedRowsForRender::Fixed` makes it cut to the rows this prompt reserved.
+/// `render_from_files` draws every row and records a larger row need.
 /// Why:
-/// The worker paints exactly what `render` would draw at that moment,
-/// never past its reserved rows.
+/// The worker paints the rows above the prompt from what `render` would draw at that moment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { renderFromFiles, ReservedRowsForRender } from '../rendering_the_prompt/rendering_the_prompt_from_the_command_line.ts';
+/// import { renderFromFiles } from '../rendering_the_prompt/rendering_the_prompt_from_the_command_line.ts';
 /// ```
-use crate::rendering_the_prompt::rendering_the_prompt_from_the_command_line::{
-    ReservedRowsForRender,
-    render_from_files,
-};
+use crate::rendering_the_prompt::rendering_the_prompt_from_the_command_line::render_from_files;
 
 /// Import the render answer type.
 /// What:
@@ -217,10 +212,23 @@ const ERASE_TO_END_OF_ROW: &str = "\x1b[K";
 const MOVE_DOWN_ONE_ROW: &str = "\x1b[1B";
 
 /// What:
-/// Every value `start` gives the worker to paint a prompt's reserved rows.
+/// Moves the cursor down one row, scrolling the screen up when it is on the bottom row:
+/// ESC then the letter D.
+/// `&str` is used for the same reason as `SAVE_CURSOR`.
+/// Why:
+/// Repeating this for each missing row makes room for new rows and scrolls only when the prompt reaches the bottom edge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MOVE_DOWN_ONE_ROW_OR_SCROLL = '\x1bD';
+/// ```
+const MOVE_DOWN_ONE_ROW_OR_SCROLL: &str = "\x1bD";
+
+/// What:
+/// Every value `start` gives the worker to paint a prompt's rows above the prompt row.
 /// Why:
 /// The worker needs the shell to know whether to paint,
-/// the width and reserved count to cut rows,
+/// the width and reserved count to paint and insert rows,
 /// and the values `render` takes for the same prompt.
 ///
 /// In TS you'd write (pseudocode):
@@ -281,102 +289,150 @@ pub fn worker_paints_the_prompt(shell: PromptShell) -> bool {
 }
 
 /// What:
-/// Turns the rows a render produced into one terminal paint sequence.
-/// `rows` is borrowed encoded row text;
-/// `reserved_rows` is the copied count the prompt reserved;
+/// Turns the rows above the prompt row into one terminal paint sequence.
+/// `rows_above_prompt` is borrowed encoded row text for every row above the prompt row;
+/// `reserved_rows` is the copied count of rows the shell reserved above the prompt row;
 /// `Vec<u8>` is the owned bytes to write to the terminal (sibling:
 /// `&[u8]`,
 /// borrowed).
 /// Why:
-/// The prototype's escape sequence saves the cursor,
-/// moves up to the first reserved row,
-/// paints each row with erase-to-end,
-/// and restores the cursor,
-/// and this is the one place that builds it.
+/// This is the one place that builds the terminal sequence for a late result:
+/// it moves down and scrolls first when more rows are needed than reserved,
+/// saves the cursor at the prompt row,
+/// moves up to the first row above the prompt,
+/// inserts the missing rows there,
+/// paints every row above the prompt with erase-to-end,
+/// and restores the cursor on the prompt row so typed text stays intact.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function paintBytes(rows: string[], reservedRows: number): Uint8Array {
-///   if (reservedRows === 0) return new Uint8Array();
-///   let out = '\x1b7' + `\x1b[${reservedRows}A`;
-///   for (let i = 0; i < reservedRows; i++) {
-///     out += '\r' + stripReadlineMarkers(rows[i] ?? '') + '\x1b[K';
-///     if (i + 1 < reservedRows) out += '\x1b[1B';
+/// function paintBytes(rowsAbovePrompt: string[], reservedRows: number): Uint8Array {
+///   const neededRows = rowsAbovePrompt.length;
+///   const rowsToPaint = Math.max(reservedRows, neededRows);
+///   if (rowsToPaint === 0) return new Uint8Array();
+///   const missingRows = Math.max(0, neededRows - reservedRows);
+///   let out = '';
+///   for (let i = 0; i < missingRows; i++) out += '\x1bD';
+///   out += '\x1b7' + `\x1b[${rowsToPaint}A`;
+///   if (missingRows > 0) out += `\x1b[${missingRows}L`;
+///   for (let i = 0; i < rowsToPaint; i++) {
+///     out += '\r\x1b[K' + stripReadlineMarkers(rowsAbovePrompt[i] ?? '');
+///     if (i + 1 < rowsToPaint) out += '\x1b[1B';
 ///   }
 ///   return encode(out + '\x1b8');
 /// }
 /// ```
 pub fn paint_bytes(
-    rows: &[String],
+    rows_above_prompt: &[String],
     reserved_rows: usize,
 ) -> Vec<u8> {
     // What:
-    // With no reserved rows there is nowhere to paint, so an empty byte list is returned.
+    // `rows_above_prompt.len()` counts the rows the current layout needs above the prompt row.
     // Why:
-    // A prompt that reserved zero rows must receive no bytes at all.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (reservedRows === 0) return new Uint8Array();
-    // ```
-    if reserved_rows == 0 {
+    // Comparing that count with the reserved rows decides whether and how many rows to insert.
+    let needed_rows: usize = rows_above_prompt.len();
+    // What:
+    // `reserved_rows.max(needed_rows)` picks the rows to paint: enough for the layout and at least the old block.
+    // Why:
+    // Extra old rows are erased so a shorter layout leaves no stale text above the prompt.
+    let rows_to_paint: usize = reserved_rows.max(needed_rows);
+    // What:
+    // `if rows_to_paint == 0` returns an empty byte list when nothing stands above the prompt row.
+    // Why:
+    // A one-row prompt with no new rows above needs no terminal write at all.
+    if rows_to_paint == 0 {
         // `Vec::new()` starts an empty growable byte list.
         return Vec::new();
     }
+    // What:
+    // `needed_rows.saturating_sub(reserved_rows)` counts how many rows must be inserted above the prompt row.
+    // Why:
+    // That many insert-line rows make room for a late result that needs more rows than were reserved.
+    let missing_rows: usize = needed_rows.saturating_sub(reserved_rows);
     // `Vec::new()` starts the byte list that grows with every sequence piece.
     let mut bytes: Vec<u8> = Vec::new();
     // What:
-    // `bytes.extend_from_slice(SAVE_CURSOR.as_bytes())` appends ESC 7.
+    // `for _ in 0..missing_rows` moves the cursor down one row or scrolls the screen up one row per missing row.
     // Why:
-    // The shell's cursor position is remembered before the worker moves it.
-    bytes.extend_from_slice(SAVE_CURSOR.as_bytes());
-    // What:
-    // `format!("\x1b[{reserved_rows}A")` builds CSI, the row count and the letter A.
-    // Why:
-    // Moving up by the reserved row count lands on the first reserved row above the prompt row.
-    let move_up: String = format!("\x1b[{reserved_rows}A");
-    // `bytes.extend_from_slice(move_up.as_bytes())` appends the CSI A move.
-    bytes.extend_from_slice(move_up.as_bytes());
-    // What:
-    // `for index in 0..reserved_rows` paints each reserved row once, in order.
-    // Why:
-    // The worker never paints more rows than were reserved, even when the render had fewer rows.
+    // When the prompt sits on the bottom row, these scrolls make room first so inserting rows does not push it off the screen.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (let index = 0; index < reservedRows; index++) { ... }
+    // for (let i = 0; i < missingRows; i++) out += MOVE_DOWN_ONE_ROW_OR_SCROLL;
     // ```
-    for index in 0..reserved_rows {
+    for _ in 0..missing_rows {
+        // `bytes.extend_from_slice(MOVE_DOWN_ONE_ROW_OR_SCROLL.as_bytes())` appends ESC D.
+        bytes.extend_from_slice(MOVE_DOWN_ONE_ROW_OR_SCROLL.as_bytes());
+    }
+    // What:
+    // `bytes.extend_from_slice(SAVE_CURSOR.as_bytes())` appends ESC 7 after any scrolling.
+    // Why:
+    // Saving after the scrolls records the prompt row's final position so restoring the cursor lands on it.
+    bytes.extend_from_slice(SAVE_CURSOR.as_bytes());
+    // What:
+    // `format!("\x1b[{rows_to_paint}A")` builds CSI, the row count and the letter A.
+    // Why:
+    // Moving up by the rows to paint lands on the first row above the prompt row after the shift.
+    let move_up: String = format!("\x1b[{rows_to_paint}A");
+    // `bytes.extend_from_slice(move_up.as_bytes())` appends the CSI A move.
+    bytes.extend_from_slice(move_up.as_bytes());
+    // What:
+    // `if missing_rows > 0` runs only when new rows must appear above the prompt row.
+    // Why:
+    // The insert-line sequence opens blank rows above the prompt row without touching its text.
+    if missing_rows > 0 {
         // What:
-        // `bytes.push(b'\r')` moves the cursor to column zero of this reserved row.
+        // `format!("\x1b[{missing_rows}L")` builds CSI, the count and the letter L.
+        // Why:
+        // Inserting that many lines shifts the prompt row and typed text down intact.
+        let insert_lines: String = format!("\x1b[{missing_rows}L");
+        // `bytes.extend_from_slice(insert_lines.as_bytes())` appends the insert-line sequence.
+        bytes.extend_from_slice(insert_lines.as_bytes());
+    }
+    // What:
+    // `for index in 0..rows_to_paint` paints each row above the prompt row once, in order.
+    // Why:
+    // Every row above the prompt gets its new text or is erased, while the prompt row itself is left untouched.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let index = 0; index < rowsToPaint; index++) { ... }
+    // ```
+    for index in 0..rows_to_paint {
+        // What:
+        // `bytes.push(b'\r')` moves the cursor to column zero of this row.
         // Why:
         // CSI A keeps the prompt's column, so a carriage return is needed to start the row at its left edge.
         bytes.push(b'\r');
         // What:
-        // `rows.get(index)` borrows the row at this position, or `None` when the layout has fewer rows.
+        // `bytes.extend_from_slice(ERASE_TO_END_OF_ROW.as_bytes())` appends CSI K before the row's text.
         // Why:
-        // A missing row is painted empty so any older longer text is erased.
+        // Erasing while the cursor stands at column zero leaves no old tail behind,
+        // unlike erasing after a full-width row leaves the cursor on the last column with a wrap pending.
+        bytes.extend_from_slice(ERASE_TO_END_OF_ROW.as_bytes());
+        // What:
+        // `rows_above_prompt.get(index)` borrows the row at this position, or `None` when the layout has fewer rows.
+        // Why:
+        // A missing row writes no text, so the erase above cleared it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const row = rows[index] ?? '';
+        // const row = rowsAbovePrompt[index] ?? '';
         // ```
-        if let Some(row) = rows.get(index) {
+        if let Some(row) = rows_above_prompt.get(index) {
             // `append_terminal_row(row, &mut bytes)` copies the row without Readline's markers.
             append_terminal_row(row, &mut bytes);
         }
-        // `bytes.extend_from_slice(ERASE_TO_END_OF_ROW.as_bytes())` appends CSI K.
-        bytes.extend_from_slice(ERASE_TO_END_OF_ROW.as_bytes());
         // What:
-        // `if index + 1 < reserved_rows` checks whether another reserved row follows.
+        // `if index + 1 < rows_to_paint` checks whether another row above the prompt follows.
         // Why:
         // The last painted row needs no downward move before the cursor restore.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (index + 1 < reservedRows) out += '\x1b[1B';
+        // if (index + 1 < rowsToPaint) out += '\x1b[1B';
         // ```
-        if index + 1 < reserved_rows {
+        if index + 1 < rows_to_paint {
             // `bytes.extend_from_slice(MOVE_DOWN_ONE_ROW.as_bytes())` appends CSI 1 B;
             // the next turn's carriage return resets the column.
             bytes.extend_from_slice(MOVE_DOWN_ONE_ROW.as_bytes());
@@ -385,7 +441,7 @@ pub fn paint_bytes(
     // What:
     // `bytes.extend_from_slice(RESTORE_CURSOR.as_bytes())` appends ESC 8.
     // Why:
-    // The cursor returns to the prompt row where readline or PSReadLine left it.
+    // The cursor returns to the prompt row where readline or PSReadLine left it, with typed text intact.
     bytes.extend_from_slice(RESTORE_CURSOR.as_bytes());
     // `return bytes;` hands the complete paint sequence to the caller.
     return bytes;
@@ -470,6 +526,8 @@ pub struct ReservedRowsPainter {
     /// width,
     /// reserved count and render values this prompt started with.
     settings: PaintingSettings,
+    /// How many rows now stand above the prompt row, growing when rows are inserted.
+    reserved_rows: usize,
     /// The write-only terminal opened for painting,
     /// or `None` for a shell that is not painted.
     terminal: Option<File>,
@@ -530,29 +588,38 @@ impl ReservedRowsPainter {
             // `None` means this shell is not painted by the worker.
             None
         };
-        // `ReservedRowsPainter { settings, terminal }` builds the painter value.
+        // `reserved_rows` starts from the count the shell reserved when this prompt appeared.
+        let reserved_rows: usize = settings.reserved_rows;
+        // What:
+        // `ReservedRowsPainter { settings, reserved_rows, terminal }` builds the painter value.
+        // Why:
+        // The painter remembers how many rows now stand above the prompt as it inserts more.
         return ReservedRowsPainter {
             settings,
+            reserved_rows,
             terminal,
         };
     }
 
     /// What:
-    /// Draws the prompt as `render` would at this moment and paints it on the terminal.
+    /// Draws the prompt as `render` would at this moment and paints its rows above the prompt row.
     /// `configuration`,
     /// `working_folder`,
     /// `machine`,
     /// `results_folder` and `state_folder` are borrowed render inputs.
     /// Why:
-    /// Each slow result that arrives makes the worker repaint the reserved rows without asking the shell.
+    /// Each slow result that arrives makes the worker repaint the rows above the prompt without asking the shell,
+    /// inserting missing rows when a late result needs more than were reserved.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// paint(configuration, workingFolder, machine, resultsFolder, stateFolder): void {
     ///   const terminal = this.terminal;
     ///   if (!terminal) return;
-    ///   const answer = renderFromFiles(..., { kind: 'fixed', rows: this.settings.reservedRows });
-    ///   terminal.write(paintBytes(answer.rows, this.settings.reservedRows));
+    ///   const answer = renderFromFiles(...);
+    ///   const rowsAbovePrompt = answer.rows.slice(0, -1);
+    ///   terminal.write(paintBytes(rowsAbovePrompt, this.reservedRows));
+    ///   this.reservedRows = Math.max(this.reservedRows, rowsAbovePrompt.length);
     /// }
     /// ```
     pub fn paint(
@@ -577,10 +644,10 @@ impl ReservedRowsPainter {
             return;
         };
         // What:
-        // `render_from_files(...)` produces the rows cut to this prompt's reserved count.
+        // `render_from_files(...)` produces every row `render` would draw at this moment.
         // `match` returns on a render failure so a failed paint never ends the worker.
         // Why:
-        // The painted rows are exactly what `render` would draw at that moment,
+        // The painted rows above the prompt are exactly what `render` would draw,
         // including a larger row need recorded by the shared render.
         //
         // In TS you'd write (pseudocode):
@@ -599,7 +666,6 @@ impl ReservedRowsPainter {
             self.settings.command_started_at.as_deref(),
             Some(results_folder),
             self.settings.background_jobs,
-            ReservedRowsForRender::Fixed(self.settings.reserved_rows),
         ) {
             // `Ok(answer)` carries the drawn rows and needed count to paint.
             Ok(answer) => answer,
@@ -607,15 +673,37 @@ impl ReservedRowsPainter {
             Err(_error) => return,
         };
         // What:
-        // `paint_bytes(&answer.rows, self.settings.reserved_rows)` builds one cursor-save-to-restore sequence.
+        // `answer.rows.len().saturating_sub(1)` is how many rows stand above the prompt row, the last layout row.
+        // `rows_above_prompt` borrows that prefix; the prompt row itself is left untouched.
+        // Why:
+        // The typed text waits on the prompt row and must stay intact while rows above it are painted.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const rowsAbovePrompt = answer.rows.slice(0, Math.max(0, answer.rows.length - 1));
+        // ```
+        let rows_above_prompt: &[String] = if answer.rows.is_empty() {
+            // `&answer.rows[..]` is the empty slice when the layout produced no row.
+            &answer.rows[..]
+        } else {
+            // `&answer.rows[..answer.rows.len() - 1]` borrows every row except the prompt row.
+            &answer.rows[..answer.rows.len() - 1]
+        };
+        // What:
+        // `paint_bytes(rows_above_prompt, self.reserved_rows)` builds one paint sequence with any missing rows inserted.
         // Why:
         // Writing it as one block keeps the terminal cursor anchored on the prompt row.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const bytes = paintBytes(answer.rows, this.settings.reservedRows);
+        // const bytes = paintBytes(rowsAbovePrompt, this.reservedRows);
         // ```
-        let bytes: Vec<u8> = paint_bytes(&answer.rows, self.settings.reserved_rows);
+        let bytes: Vec<u8> = paint_bytes(rows_above_prompt, self.reserved_rows);
+        // What:
+        // `self.reserved_rows = self.reserved_rows.max(rows_above_prompt.len())` records the rows now above the prompt.
+        // Why:
+        // A later result in the same prompt knows the inserted rows are already there and does not insert again.
+        self.reserved_rows = self.reserved_rows.max(rows_above_prompt.len());
         // What:
         // `terminal.write_all(&bytes)` writes every byte and `terminal.flush()` sends them now;
         // `let _ = ...` ignores a terminal write failure so prompt work continues.

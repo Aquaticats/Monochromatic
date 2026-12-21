@@ -109,6 +109,7 @@ export async function ovhClone({
     ...((serverType === undefined) ? {} : { serverType, }),
   },);
   validateOvhName(destination,);
+  validateOvhName(source,);
   /**
    Logger scoped to this clone so steps are namespaced.
    */

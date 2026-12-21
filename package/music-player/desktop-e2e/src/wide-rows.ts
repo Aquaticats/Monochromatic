@@ -242,7 +242,7 @@ export async function checkRowChords(
   },);
   await recorder.check({
     id: 'row/menu-access-key',
-    title: 'the access letter D of File details runs that row and closes the menu',
+    title: 'the access letter D replaces the row menu with the File details dialog',
     body: async function accessLetterRunsRow(): Promise<string> {
       await press({
         session,
@@ -273,10 +273,22 @@ export async function checkRowChords(
       },);
 
       /**
-       Screenshot with the notice that File details shows.
+       The desktop logs this line from `ui_menu::show_details` once the dialog is open.
        */
-      const after = await session.shot('access-key-notice',);
-      return `the menu closed after one use of an access letter; ${after}`;
+      const lines = await session.lines();
+      expect({
+        condition: lines.some(function openedDetails(line,): boolean {
+          return line.includes('file details shown',);
+        },),
+        message: 'the menu closed without showing file details',
+      },);
+
+      /**
+       The dialog stays on screen until dismissed, including across the next shortcut.
+       */
+      const after = await session.shot('access-key-details',);
+      await session.tap('escape',);
+      return `the menu opened File details and Escape dismissed it. ${after}`;
     },
   },);
 }

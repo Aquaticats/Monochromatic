@@ -22,10 +22,19 @@ const directory = await mkdtemp(
 
 ## Where it points
 
-Inside a project it is `<nearest ancestor node_modules>/.monochromatic/<name>`.
+Inside a project it is `<nearest ancestor node_modules>/.monochromatic/<name>`
+when that directory can be written.
 Outside any project it is `<user cache>/monochromatic-dev/<name>`,
 where the user cache is an absolute `XDG_CACHE_HOME`,
 else `.cache` in the home directory.
+The same user cache is used when the project scratch directory cannot be created or written,
+for example on a read-only project mount or a directory whose write permission is denied.
+Existing files there are left in place.
+The writability check uses `access` on the final directory after `mkdir`,
+never by writing a probe file,
+because recursive `mkdir` succeeds on an existing directory even on a read-only filesystem.
+The check is point-in-time.
+A mount or permission change after it can still make the caller's next write fail.
 An empty or relative `XDG_CACHE_HOME` is ignored,
 as the XDG Base Directory Specification requires.
 The same user cache is used when the project's nearest `node_modules` lies inside

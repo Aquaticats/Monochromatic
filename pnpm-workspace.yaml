@@ -269,33 +269,12 @@ overrides:
   # operating system with every processor, so leaving out macOS on x64 takes a removal by package name.
   '*darwin-x64*:optional': '-'
   '@anthropic-ai/sdk': 'catalog:'
-  # Drop @earendil-works/pi-* transitive deps that this workspace does not
-  # exercise: either unused in the published dist, loaded only via lazy
-  # `import()` inside provider modules, or loaded through an optional fallback.
-  # Statically-imported deps that are reachable from each pi-* package's entry
-  # (pi-ai/dist/index.js, pi-coding-agent/dist/index.js, pi-tui/dist/index.js)
-  # must stay installed or the package crashes at module load with
-  # `Cannot find package ...`.
-  # `package/pi-plugin/auto-mode` imports both pi-ai and pi-coding-agent at runtime;
-  # `package/pi-plugin/terminal-title` and the paused
-  # `package-paused/pi-plugin/morph-compact` use pi-coding-agent type-only
-  # and re-implement the runtime helpers locally in
-  # `package-paused/pi-plugin/morph-compact/src/pi-utils.ts`.
-  # See doc/troubleshooting/dependencies.md for the audit.
+  # The workspace loads pi-ai's entry and lazy wrappers without these provider SDKs.
+  # Calling the corresponding providers directly needs the SDKs.
+  # Keep marked installed. pi-tui re-exports Marked at entry and imports marked in its Markdown renderer.
+  # See doc/troubleshooting/dependencies.md and the lint.pnpm-overrides target in BUILD.
   '@earendil-works/pi-ai>@aws-sdk/client-bedrock-runtime': '-'
   '@earendil-works/pi-ai>@google/genai': '-'
-  '@earendil-works/pi-ai>@mistralai/mistralai': '-'
-  '@earendil-works/pi-ai>chalk': '-'
-  '@earendil-works/pi-ai>proxy-agent': '-'
-  '@earendil-works/pi-ai>undici': '-'
-  '@earendil-works/pi-ai>zod-to-json-schema': '-'
-  '@earendil-works/pi-coding-agent>@mariozechner/clipboard': '-'
-  '@earendil-works/pi-coding-agent>marked': '-'
-  '@earendil-works/pi-tui>chalk': '-'
-  # pi-tui only reaches koffi inside enableWindowsVTInput() on win32; the
-  # dynamic require is wrapped in try/catch and degrades Shift+Tab handling.
-  '@earendil-works/pi-tui>koffi': '-'
-  '@earendil-works/pi-tui>mime-types': '-'
   # Remove texture-compressor from @loaders.gl/textures@4.4.4. The sole
   # integration launches its CLI by name through npx; no JavaScript import
   # requires the package, and deps-cube uses SimpleMeshLayer rather than the
@@ -484,13 +463,8 @@ overrides:
   # and GHSA-vmh5-mc38-953g / CVE-2026-9697: undici >=8.0.0 <8.5.0
   # carries WebSocket denial-of-service, shared-cache information disclosure,
   # and SOCKS5 ProxyAgent TLS certificate validation bypass advisories.
-  # The resolved graph reaches undici 8.12.4, above this floor, through
-  # @earendil-works/pi-coding-agent 1.5.0 (catalog '>=1.5.0') and
-  # @electron/get 5.1.0 (via @electron/packager and electron 45.2.3);
-  # openai 7.19.0 lists undici only as an optional peer. The floor was
-  # written when pi-coding-agent 0.79.7 pinned undici 8.3.0. pi-ai's own
-  # undici request is dropped by the '@earendil-works/pi-ai>undici' entry
-  # above.
+  # Keep this floor across the graph, including pi-coding-agent's direct dependency.
+  # pi-ai reaches undici only through a transitive peer in the installed graph.
   'undici': '>=8.5.0'
   # Patch GHSA-58qx-3vcg-4xpx / CVE-2026-45736: ws <8.20.1 discloses
   # uninitialized memory when a non-Uint8Array TypedArray (e.g.

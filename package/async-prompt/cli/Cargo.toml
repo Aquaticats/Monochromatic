@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-async-prompt"
-version = "0.1.0-alpha.3"
+version = "0.1.0-alpha.8"
 authors = ["Aquaticat"]
 categories = ["command-line-utilities"]
 edition = "2024"
@@ -110,11 +110,14 @@ rustix = { workspace = true, features = ["fs", "process", "system", "pty", "term
 
 # Windows calls the standard library does not expose: the worker's job object and ending a child it started.
 [target.'cfg(windows)'.dependencies]
-windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_System_Diagnostics_ToolHelp", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 [dev-dependencies]
 # Disposable directories for configuration fixtures.
 tempfile = { workspace = true }
+
+# Real PowerShell on a pseudo console in the Windows screen tests (tests/windows_powershell_hook_fixtures/).
+portable-pty = { workspace = true }
 
 # Reads the screen the shell draws in the screen tests (tests/screen_reading_fixtures/).
 # Default features are off because the default `serde` feature has an open soundness issue
@@ -140,6 +143,7 @@ overflow-checks = true
 alacritty_terminal = { version = ">=0.26.0", default-features = false }
 clap = ">=4.6.10"
 jiff = { version = ">=1.1.1", default-features = false }
+portable-pty = { git = "https://github.com/wezterm/wezterm", rev = "f78f72f2f18bf459561e3681f016365273d3e281" }
 quick-xml = ">=0.42.0"
 regex = ">=1.13.2"
 rust-ini = ">=0.21.3"

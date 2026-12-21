@@ -40,18 +40,12 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### Coordination at 2026-12-21T00:53:58-05:00
+### Coordination at 2026-12-21T15:31:12-05:00
 
 The [assignment][ownership] includes relevant older issues.
-The Pi investigations from this pass have ended.
 The [worktree cleanup record][holders] distinguishes open service files from propagated mounts.
-Issue 7136 and issue 6785 closed after separate production runs exercised the fixes.
-The [guest run][interrupted-adds] closed issue 7130.
-The post-merge driver check and a [real archive check][cargo-pass] closed issues 6747 and 7052.
-Codex verified the [incoming package merges][repairs] and closed issue 7034.
-The normal `chromapm` package run passed all three issue 7030 prune controls,
-with 1,572 tests passed and eight skipped.
-Codex closed issue 7030.
+Keep the [shared libvirt service][daemon] independent of the lifetime of each Pi client.
+Use a fresh run for verification because a running guard retains the source it copied at startup.
 
 #### Check delivery and ordinary use
 
@@ -70,16 +64,28 @@ Codex closed issue 7030.
   The CLI and MCP suites passed.
   A real Windows guest passed drive and share transfers using a cached template.
   Check the next ordinary bake and transfers before closure.
-- **Check Beam cleanup.**
-  Pi verified issue 7045 with the Beam stand-ins,
-  including refusal, unreadable creation result and timeout.
-  Confirm a real failure's cleanup in ordinary use.
+- **Verify downloads before using them.**
+  The owner [chose the verification policy][ownership] for issue 194.
+  The fresh Windows and VirtIO downloads matched the cache byte for byte.
+  Check interrupted updates, offline use, nightly builds and a clean guest bake before shipping.
+- **Verify guest names and transfers.**
+  Issue 645 now checks OVH clone sources before contacting the provider.
+  Verify the shipped CLI and the Beam name diagnostic for issue 7150.
+  Issue 7045 closed after real Beam failures and cleanup.
+- **Finish Pi configuration checks.**
+  Compare the path and error handling of the remaining readers for issue 624.
+  Keep the owner decisions about the decryption and response deadlines separate from issue 6556.
+- **Verify Git cleanup and commit retries.**
+  Check the safety and timing of the retry for kept worktrees in issue 6387.
+  Issue 7155 reached main at `cc8a380f249`.
+  Check delivery on the next release and exercise the retried bump.
 - **Check Pi use after the router change.**
   The live `auto` refusal and reply for issue 6966 are [recorded with the Qwen decision][router].
   Keep using the [post-merge start][pi-start] after driver changes.
 - **Keep the separate sign-off hold on issue 6376.**
   Codex checked the [scheduled passes][cargo-pass] on the installed release.
 
+[daemon]: ../../package/pi-shared/subagent-driver/doc/how-ending-a-run-stopped-another-clients-libvirt-guest.md
 [first-night]: https://github.com/Aquaticats/Monochromatic/issues/7117#issuecomment-7920149555
 [gnu-archives]: ../../package/chromapm/cli/doc/choosing-linux-archives-for-the-supported-glibc-2026-12-21.md
 [global-node]: ../decision/chromapm-adoption.md#machine-wide-node-selection-verified-at-2026-12-21t120445-0500
@@ -158,7 +164,9 @@ Codex closed issue 7030.
 - **Interrupted ZFS adds (issue 7133).**
   Pi corrected the claim and clone identity checks.
   Codex verified the [guest and landing results][recovery-checks] and merged the fix at 2026-12-20T21:07:10-05:00.
-  The installed `0.6.1-alpha.125` includes this fix and bounds open directories during a scan.
+  The installed `0.6.1-alpha.127` also protects copied administration and working drafts during retries.
+  Check issues 7148 and 7152 after an ordinary interrupted add.
+  Recheck the explanation of an incomplete proof before the next release.
   Check the next ordinary interrupted add for issue 7133.
   The merged code walks the mounted tree at mount, after leave-outs and after restore.
   Codex [timed ordinary adds][recovery-timing] on the same revision with the same root handler.
@@ -261,7 +269,7 @@ Codex closed issue 7030.
   never to be merged.
   The worktree is gone.
 - **The Git wrapper.**
-  Codex installed [published `0.6.1-alpha.126`][repairs] through `native.install`.
+  Codex installed [published `0.6.1-alpha.127`][cheaper-proof] through `native.install`.
   Both locks and the root handler moved.
   A detached add under a 1,024-descriptor limit and normal removal passed on [the preceding release][cheaper-proof].
   The [standing handler authorization][handler] covers future replacements without a manual backup.

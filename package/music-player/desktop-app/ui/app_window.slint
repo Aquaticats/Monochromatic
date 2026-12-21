@@ -14,6 +14,7 @@ import { Focus } from "focus.slint";
 import { TrackListPane, TrackListRow } from "tracks.slint";
 import { SearchPage, SearchRow } from "search.slint";
 import { FeedbackOverlay, FeedbackItem } from "overlays.slint";
+import { FileDetails, FileDetailsDialog } from "file_details.slint";
 import { FirstRunPane } from "first_run.slint";
 import { TrackMenu, TrackMenuItem } from "menu.slint";
 import { SettingsPage, SettingsTemplateRow } from "settings.slint";
@@ -265,6 +266,13 @@ export component AppWindow inherits Window {
     // visible time and starts the whole time again once both focus and the pointer have left (D8 as amended on
     // 2026-12-04).
     callback feedback-pill-in-use(string, bool);
+    in property <FileDetails> file-details;
+    in-out property <bool> details-open;
+    changed details-open => {
+        if (root.details-open) {
+            details-panel.reset(Focus.ring-visible);
+        }
+    }
     callback menu-request(int);
     callback menu-select(int);
     callback menu-dismiss();
@@ -367,6 +375,10 @@ export component AppWindow inherits Window {
             Focus.label = "";
         }
         capture-key-pressed(event) => {
+            if (root.details-open) {
+                details-panel.handle-key(event.text);
+                return accept;
+            }
             if (root.key-pressed(event.text, event.modifiers.control, event.modifiers.meta, event.modifiers.alt, event.modifiers.shift, event.repeat, track-menu-popup.is-open)) {
                 return accept;
             }
@@ -714,6 +726,13 @@ export component AppWindow inherits Window {
         dismiss(id) => { root.feedback-dismiss(id); }
         action(id) => { root.feedback-action(id); }
         pill-in-use(id, in-use) => { root.feedback-pill-in-use(id, in-use); }
+    }
+
+    // This stays inside the key scope so the list keeps its focus when the dialog closes.
+    details-panel := FileDetailsDialog {
+        visible: root.details-open;
+        details: root.file-details;
+        dismiss => { root.details-open = false; }
     }
 
     }

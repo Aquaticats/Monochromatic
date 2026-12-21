@@ -277,6 +277,18 @@ use async_prompt::keeping_results_for_a_prompt::where_the_results_folder_of_a_pr
     runtime_directory_from,
 };
 
+/// Import the operating system choice for the pure runtime-folder tests.
+/// What:
+/// `OperatingSystem` names Unix and Windows so tests on Linux can exercise both folder rules.
+/// Why:
+/// Windows picks its per-user temporary folder while Unix keeps `XDG_RUNTIME_DIR` alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OperatingSystem } from '../src/knowing_the_operating_system/operating_system.ts';
+/// ```
+use async_prompt::knowing_the_operating_system::operating_system::OperatingSystem;
+
 /// What:
 /// The mode that leaves the owner every permission, used as the fixture runtime folder's own mode.
 /// Why:
@@ -1014,19 +1026,32 @@ fn writers_and_a_reader_work_at_once() {
 #[test]
 fn an_unusable_runtime_folder_makes_no_folder() {
     // `OsStr::new` borrows a fixed text as an operating system text for the pure builder.
-    assert_eq!(runtime_directory_from(None), None);
+    assert_eq!(runtime_directory_from(OperatingSystem::Unix, None, None), None);
     assert_eq!(
-        runtime_directory_from(Some(OsStr::new(""))),
+        runtime_directory_from(OperatingSystem::Unix, Some(OsStr::new("")), None),
         None
     );
     assert_eq!(
-        runtime_directory_from(Some(OsStr::new("relative-runtime"))),
+        runtime_directory_from(OperatingSystem::Unix, Some(OsStr::new("relative-runtime")), None),
         None
     );
     let absolute_runtime: PathBuf = PathBuf::from("/run/user/example");
     assert_eq!(
-        runtime_directory_from(Some(absolute_runtime.as_os_str())),
+        runtime_directory_from(
+            OperatingSystem::Unix,
+            Some(absolute_runtime.as_os_str()),
+            None
+        ),
         Some(absolute_runtime.clone())
+    );
+    // Unix ignores a temporary-folder value and still requires an absolute XDG runtime folder.
+    assert_eq!(
+        runtime_directory_from(
+            OperatingSystem::Unix,
+            None,
+            Some(absolute_runtime.as_os_str())
+        ),
+        None
     );
     // `DisposableFolder::new` makes this test's scratch folder.
     let fixture: DisposableFolder = DisposableFolder::new("unusable-runtime");
@@ -1043,6 +1068,84 @@ fn an_unusable_runtime_folder_makes_no_folder() {
     assert!(create_results_folder_in(Path::new(RELATIVE_RUNTIME_VALUE)).is_err());
     // Reading a folder that does not exist gives an empty map.
     assert!(read_results(&missing_runtime).is_empty());
+}
+
+/// On Windows an absolute XDG runtime folder wins over the per-user temporary folder.
+#[test]
+fn windows_runtime_directory_prefers_an_absolute_xdg_runtime_folder() {
+    let xdg: PathBuf = PathBuf::from("C:\\Users\\example\\runtime");
+    let temp: PathBuf = PathBuf::from("C:\\Users\\example\\AppData\\Local\\Temp");
+    assert_eq!(
+        runtime_directory_from(
+            OperatingSystem::Windows,
+            Some(xdg.as_os_str()),
+            Some(temp.as_os_str())
+        ),
+        Some(xdg.clone())
+    );
+    assert_eq!(
+        runtime_directory_from(
+            OperatingSystem::Windows,
+            Some(xdg.as_os_str()),
+            None
+        ),
+        Some(xdg)
+    );
+}
+
+/// On Windows a relative or empty XDG runtime folder falls back to the per-user temporary folder.
+#[test]
+fn windows_runtime_directory_falls_back_to_the_per_user_temporary_folder() {
+    let temp: PathBuf = PathBuf::from("C:\\Users\\example\\AppData\\Local\\Temp");
+    assert_eq!(
+        runtime_directory_from(
+            OperatingSystem::Windows,
+            Some(OsStr::new("relative\\runtime")),
+            Some(temp.as_os_str())
+        ),
+        Some(temp.clone())
+    );
+    assert_eq!(
+        runtime_directory_from(
+            OperatingSystem::Windows,
+            Some(OsStr::new("")),
+            Some(temp.as_os_str())
+        ),
+        Some(temp.clone())
+    );
+    assert_eq!(
+        runtime_directory_from(OperatingSystem::Windows, None, Some(temp.as_os_str())),
+        Some(temp)
+    );
+}
+
+/// Windows without an absolute XDG runtime folder or an absolute temporary folder has no runtime folder.
+#[test]
+fn windows_runtime_directory_refuses_unusable_values() {
+    assert_eq!(
+        runtime_directory_from(OperatingSystem::Windows, None, None),
+        None
+    );
+    assert_eq!(
+        runtime_directory_from(OperatingSystem::Windows, None, Some(OsStr::new(""))),
+        None
+    );
+    assert_eq!(
+        runtime_directory_from(
+            OperatingSystem::Windows,
+            None,
+            Some(OsStr::new("relative\\temp"))
+        ),
+        None
+    );
+    assert_eq!(
+        runtime_directory_from(
+            OperatingSystem::Windows,
+            Some(OsStr::new("relative\\runtime")),
+            Some(OsStr::new("relative\\temp"))
+        ),
+        None
+    );
 }
 
 /// The owner removes the folder on drop, on an explicit call and when it ends by a panic.

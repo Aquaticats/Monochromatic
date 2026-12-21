@@ -1,5 +1,5 @@
 /**
- The steps of the states the main device shows beyond its pages: the notices a row menu action shows, the paused deck,
+ The steps of the states the main device shows beyond its pages: the File details dialog, the paused deck,
  the mode control's Shuffle segment, and Search with no results.
 
  They sit beside the page steps in `steps-views.ts`, which composes them into the main device's session.
@@ -19,8 +19,6 @@ import {
   DECK_PLAY,
   description,
   descriptionPrefix,
-  DISMISS_PREFIX,
-  FEEDBACK_EXPIRY_MS,
   LABEL_WAIT_MS,
   MENU_DETAILS_ACTION,
   MENU_FIRST_ACTION,
@@ -37,12 +35,13 @@ import {
 } from './steps.ts';
 
 /**
- The steps of the File details notice: hold the playing row, wait for the menu, run its File details row, wait for the
- card, shoot it, and let the card expire.
+ The text of the button in `FileDetailsDialog.kt` that dismisses the dialog on the selected track.
+ */
+const CLOSE_DETAILS = 'Close';
 
- The action is matched on the part of its label it starts with, because the File details row carries the track's true
- peak after its name (`"File details · -3.5 dBTP"`). The card is waited on by the dismiss description its kind carries,
- and it is then left to expire: a tap on the dismiss control after the shot raced the four seconds a card stays.
+/**
+ Hold the playing row and select File details by its text, which can include a true peak after the action name.
+ Wait for the dialog's Close button, capture the facts, then tap Close to return to the library.
 
  Copy filename has no step set here because Android shows no message when a clipboard write succeeds: the row's only
  message is its failure, which the inventory records as an error state the gallery does not show.
@@ -71,7 +70,7 @@ export function detailsSteps(): readonly AndroidStep[] {
     },
     {
       does: 'waitFor',
-      label: descriptionPrefix(DISMISS_PREFIX,),
+      label: text(CLOSE_DETAILS,),
       timeoutMs: LABEL_WAIT_MS,
     },
     {
@@ -83,8 +82,12 @@ export function detailsSteps(): readonly AndroidStep[] {
       view: 'details',
     },
     {
+      does: 'tap',
+      label: text(CLOSE_DETAILS,),
+    },
+    {
       does: 'wait',
-      ms: FEEDBACK_EXPIRY_MS,
+      ms: PANEL_SETTLE_MS,
     },
   ];
 }

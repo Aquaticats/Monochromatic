@@ -459,16 +459,6 @@ overrides:
   '@anthropic-ai/sdk': '>=1.23.0'
   '@earendil-works/pi-ai>@aws-sdk/client-bedrock-runtime': '-'
   '@earendil-works/pi-ai>@google/genai': '-'
-  '@earendil-works/pi-ai>@mistralai/mistralai': '-'
-  '@earendil-works/pi-ai>chalk': '-'
-  '@earendil-works/pi-ai>proxy-agent': '-'
-  '@earendil-works/pi-ai>undici': '-'
-  '@earendil-works/pi-ai>zod-to-json-schema': '-'
-  '@earendil-works/pi-coding-agent>@mariozechner/clipboard': '-'
-  '@earendil-works/pi-coding-agent>marked': '-'
-  '@earendil-works/pi-tui>chalk': '-'
-  '@earendil-works/pi-tui>koffi': '-'
-  '@earendil-works/pi-tui>mime-types': '-'
   '@loaders.gl/textures>texture-compressor': '-'
   '@ungap/structured-clone': link:package/pnpm-override/shim-ungap-structured-clone
   abort-controller: '-'
@@ -4767,6 +4757,9 @@ importers:
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
+      '@monochromatic-dev/mvm-cli':
+        specifier: workspace:*
+        version: link:../../mvm/cli
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed

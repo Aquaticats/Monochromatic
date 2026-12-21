@@ -682,11 +682,25 @@ Unapproved and non-final:
 an agent round wrote this paragraph,
 and it stands open until the owner checks it.
 
+## File details
+
+Long press a track and choose **File details**.
+The [dialog](app/src/main/kotlin/dev/monochromatic/musicplayer/FileDetailsDialog.kt)
+shows the name and folder within the library.
+The player reads the provider's file size and the first audio stream's duration,
+sample rate and channel count in the background.
+Measurements for the chosen URI update the duration and true peak while the dialog stays open.
+Use **Close**,
+Back or a tap outside to dismiss it.
+
+Run `pants --no-pantsd export-codegen //package/music-player/android-app:test.file-details`
+to check the file facts,
+row menu and feedback timers.
+
 ## The feedback overlay
 
 The transient feedback messages
 ([`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt):
-`Copy filename` and `File details` copies,
 the `Move to trash` Undo,
 and the two-line errors) float over the list,
 not at the player's bottom edge (D29,
@@ -785,10 +799,7 @@ reads both signals in composition,
 and reports each change through `onInUseChange`,
 which `PlayerHost` passes to the host's `hold` and `release`.
 The report watches the message itself as well as the two signals (`LaunchedEffect(message, inUse)`),
-so a message that appears again under the same id keeps the stop:
-File details names every track by the one id `TRACK_DETAILS_ID` in `core/TrackFileMessages.kt`,
-so a second File details notice replaces the first inside the surface the user is still on,
-and with a report that watched the id alone the queue's fresh entry for it would expire under the user.
+so a replacement message with the same id also stays visible while the pointer rests on it.
 `core/FeedbackQueue.kt` keeps the stop on the entry itself,
 so a message that is dismissed,
 expired or replaced takes its stop with it,
@@ -800,7 +811,7 @@ and three cases drive the real pill,
 each reading the queue it left:
 one focuses its `Undo` control,
 one rests a pointer on its text and then on that control,
-and one rests a pointer on a File details notice and shows that notice again for another track.
+and one changes the text of a notice under the pointer while keeping its id.
 
 ### What colour the Undo and notice pill takes
 

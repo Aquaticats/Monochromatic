@@ -4,10 +4,25 @@ Unapproved and non-final.
 Captured with the gallery at commit `2f752e08a704` in the nested Wayland compositor (monochromatic-nested-wayland-session 0.7.1),
 headless,
 with a private appearance portal and a private PipeWire null sink.
-Every desktop image below was written by `mise run //package/music-player/readme-gallery:capture:desktop`,
+Except for the File details refresh,
+the desktop images were written by `mise run //package/music-player/readme-gallery:capture:desktop`,
 which builds the invented library,
 drives the app and strips each screenshot;
 `avif` then searches the AVIF settings of each capture.
+
+## File details refresh (2026-12-21T14:55:24-05:00)
+
+Codex captured and checked the dialogs in both schemes with the generated `01 Midnight Train.flac`.
+The player builds report `0.1.21`.
+The desktop release build includes the window fix at `806db13368c`.
+The Android debug builds use `a77df42f859` for dark and `d863661c5be` for light.
+No separate owner review of the captures is recorded.
+
+The nested desktop session used a private mount at `/mnt/Music` to keep host paths out of the frame.
+The Android session used a private Fold emulator and cropped the system bars.
+Only the `details` views were refreshed.
+The gallery's `avif --only` task measured the stripped captures in isolation,
+preserving all other entries.
 
 ## The window shapes
 
@@ -71,7 +86,8 @@ so a README `<picture>` can pick one scheme per reader.
 Captured with the gallery at commit `40296125e92c` on an Android emulator (Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)),
 headful on the host GPU,
 from a private copy-on-write copy of the owned Pixel 9 Pro Fold AVD and a 360 dp phone AVD made from the installed system image.
-Every Android image below was written by `mise run //package/music-player/readme-gallery:capture:android`,
+Except for the File details refresh,
+the Android images were written by `mise run //package/music-player/readme-gallery:capture:android`,
 which pushes the invented library into the emulator,
 rescans MediaStore,
 drives the app over adb,
@@ -195,9 +211,12 @@ open over the track list
 
 ### details
 
-the File details notice over the track list,
-naming the file,
-its size and its folder
+the File details dialog with the filename,
+folder,
+size,
+duration,
+sample rate,
+channels and true peak
 
 ### copy
 
@@ -283,9 +302,12 @@ with the playing track still selected
 
 ### details (Android)
 
-the File details notice over the library,
-naming the file,
-its size and its folder
+the File details dialog with the filename,
+folder,
+size,
+duration,
+sample rate,
+channels and true peak
 
 ### trash (Android)
 
@@ -500,9 +522,12 @@ drawn from the same session and cropped to the app's own card
 ### `desktop-details-two-pane-light.avif`
 
 - View:
-  the File details notice over the track list,
-  naming the file,
-  its size and its folder
+  the File details dialog with the filename,
+  folder,
+  size,
+  duration,
+  sample rate,
+  channels and true peak
 - Window shape:
   two-pane,
   3036 by 2400 pixels
@@ -517,10 +542,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-details-two-pane-light.png`,
-  315070 bytes
+  210207 bytes
 - AVIF:
-  76873 bytes,
-  SSIMULACRA 2 85.52 at `q60 s6 444 ssim`
+  44062 bytes,
+  SSIMULACRA 2 85.22 at `q60 s6 420 ssim`
 
 ### `desktop-mode-repeat-two-pane-light.avif`
 
@@ -855,9 +880,12 @@ drawn from the same session and cropped to the app's own card
 ### `desktop-details-two-pane-dark.avif`
 
 - View:
-  the File details notice over the track list,
-  naming the file,
-  its size and its folder
+  the File details dialog with the filename,
+  folder,
+  size,
+  duration,
+  sample rate,
+  channels and true peak
 - Window shape:
   two-pane,
   3036 by 2400 pixels
@@ -872,10 +900,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-details-two-pane-dark.png`,
-  315927 bytes
+  210930 bytes
 - AVIF:
-  78268 bytes,
-  SSIMULACRA 2 86.39 at `q60 s6 420 iq`
+  46731 bytes,
+  SSIMULACRA 2 85.19 at `q60 s6 420 ssim`
 
 ### `desktop-mode-repeat-two-pane-dark.avif`
 
@@ -1845,9 +1873,12 @@ drawn from the same session and cropped to the app's own card
 ### `android-details-fold-cover-light.avif`
 
 - View:
-  the File details notice over the library,
-  naming the file,
-  its size and its folder
+  the File details dialog with the filename,
+  folder,
+  size,
+  duration,
+  sample rate,
+  channels and true peak
 - Setup:
   fold-cover,
   1080 by 2424 pixels
@@ -1864,10 +1895,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-details-fold-cover-light.png`,
-  161990 bytes
+  118707 bytes
 - AVIF:
-  28094 bytes,
-  SSIMULACRA 2 85.78 at `q60 s6 420 ssim`
+  19196 bytes,
+  SSIMULACRA 2 86.68 at `q60 s6 420 ssim`
 
 ### `android-paused-fold-cover-light.avif`
 
@@ -2107,9 +2138,12 @@ drawn from the same session and cropped to the app's own card
 ### `android-details-fold-cover-dark.avif`
 
 - View:
-  the File details notice over the library,
-  naming the file,
-  its size and its folder
+  the File details dialog with the filename,
+  folder,
+  size,
+  duration,
+  sample rate,
+  channels and true peak
 - Setup:
   fold-cover,
   1080 by 2424 pixels
@@ -2126,10 +2160,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-details-fold-cover-dark.png`,
-  160977 bytes
+  119602 bytes
 - AVIF:
-  29645 bytes,
-  SSIMULACRA 2 85.06 at `q60 s6 422 ssim`
+  19196 bytes,
+  SSIMULACRA 2 87.08 at `q60 s6 420 ssim`
 
 ### `android-paused-fold-cover-dark.avif`
 

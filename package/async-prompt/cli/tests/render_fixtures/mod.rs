@@ -553,7 +553,6 @@ pub fn prompt_input(
         known_at_once: known,
         results: Default::default(),
         last_values: Default::default(),
-        reserved_rows: None,
     };
 }
 

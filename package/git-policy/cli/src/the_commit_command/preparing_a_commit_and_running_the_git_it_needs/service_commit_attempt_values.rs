@@ -40,6 +40,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
     standard_input_for,
 };
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_replay_the_captured_change::Captured;
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::AddedPath;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::ClientConfig;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::ServiceHost;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
@@ -111,6 +112,9 @@ pub(crate) struct TheAttempt {
     /// What the previous preparation captured when the service sent the commit back because the branch moved:
     /// the next preparation merges it onto the branch as it is and never reads the worktree again.
     pub(crate) retry: Option<Captured>,
+    /// The worktree records earlier attempts made,
+    /// whose original bytes a retry keeps for the copy a policy raised.
+    pub(crate) worktree_records: Vec<AddedPath>,
     /// The branch (or `HEAD`) the first preparation found,
     /// which every later preparation must find again.
     pub(crate) first_reference: Option<crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName>,
@@ -199,6 +203,7 @@ pub(crate) fn the_attempt(
         reissued_line: None,
         last_message: None,
         retry: None,
+        worktree_records: Vec::new(),
         first_reference: None,
         unlanded: Vec::new(),
         amended: None,

@@ -2,15 +2,23 @@
 //! Parses and expands the `with` template of a rewrite:
 //! `$1`,
 //! `${name}`,
-//! `${1}` and `$$`.
+//! `${1}`,
+//! `${len:name}`,
+//! `${len:1}` and `$$`.
 //! Why:
 //! Naming a group the replace pattern does not hold is a mistake in the configuration,
 //! and `$$` must stay one plain dollar sign.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type TemplatePart = { literal: string } | { group: string };
-//! type ResolvedTemplatePart = { literal: string } | { group: number };
+//! type TemplatePart =
+//!   | { literal: string }
+//!   | { group: string }
+//!   | { lengthOfGroup: string };
+//! type ResolvedTemplatePart =
+//!   | { literal: string }
+//!   | { group: number }
+//!   | { lengthOfGroup: number };
 //! function parseTemplate(template: string): TemplatePart[];
 //! function resolveTemplateParts(template: string, regex: RegExp): ResolvedTemplatePart[];
 //! function expandResolvedTemplate(parts: ResolvedTemplatePart[], captures: RegExpExecArray): string;
@@ -70,6 +78,20 @@ pub enum TemplatePart {
         /// The capture group name or number.
         String,
     ),
+    /// What:
+    /// A group of the pattern whose matched character count goes here.
+    /// Why:
+    /// The account mask shows how many characters the middle group hid.
+    /// The token is written as `${len:name}` or `${len:1}`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { lengthOfGroup: string }
+    /// ```
+    GroupLength(
+        /// The capture group name or number whose length is written.
+        String,
+    ),
 }
 
 /// What:
@@ -87,6 +109,20 @@ pub enum ResolvedTemplatePart {
     /// A group of the pattern,
     /// by the number the compiled pattern gives it.
     Group(
+        /// The capture group's number.
+        usize,
+    ),
+    /// What:
+    /// A group of the pattern whose matched character count is written,
+    /// named by the number the compiled pattern gives it.
+    /// Why:
+    /// Resolving every group reference before matching lets expansion never fail.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { lengthOfGroup: number }
+    /// ```
+    GroupLength(
         /// The capture group's number.
         usize,
     ),
@@ -202,6 +238,35 @@ pub fn parse_template(template: &str) -> Result<Vec<TemplatePart>, String> {
             let name: &str = &template[index + 2..close];
             if name.is_empty() {
                 return Err(String::from("template has an empty ${}"));
+            }
+            // What:
+            // `strip_prefix("len:")` takes the reserved prefix off the braced token,
+            // or gives `None` when the token names a group directly.
+            // Why:
+            // `${len:name}` asks for a count while every other braced text names a group's text.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const lengthGroup = name.startsWith('len:') ? name.slice(4) : undefined;
+            // ```
+            if let Some(length_name) = name.strip_prefix("len:") {
+                if length_name.is_empty() {
+                    return Err(String::from("template has an empty group name in ${len:}"));
+                }
+                // The text in front of the group has to come before it in the list.
+                flush_literal(&mut literal, &mut parts);
+                // What:
+                // `.to_string()` copies the borrowed group name into an owned `String`.
+                // Why:
+                // The template can be dropped while the part stays in the list.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // parts.push({ lengthOfGroup: lengthName });
+                // ```
+                parts.push(TemplatePart::GroupLength(length_name.to_string()));
+                index = close + 1;
+                continue;
             }
             // The text in front of the group has to come before it in the list.
             flush_literal(&mut literal, &mut parts);
@@ -376,6 +441,33 @@ pub fn resolve_template_parts(
                 };
                 resolved.push(ResolvedTemplatePart::Group(index));
             }
+            TemplatePart::GroupLength(name) => {
+                // What:
+                // `let ... else` returns early when the pattern has no such group.
+                // Why:
+                // A length token naming a missing group is refused like any other missing group.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const index = resolveGroup(name, regex);
+                // if (index === undefined) throw new Error(`capture group "${name}" does not exist in the replace pattern`);
+                // ```
+                let Some(index) = resolve_group(&name, regex) else {
+                    return Err(format!(
+                        "capture group \"{name}\" does not exist in the replace pattern"
+                    ));
+                };
+                // What:
+                // `GroupLength(index)` keeps the resolved group number for the length token.
+                // Why:
+                // Expansion reads the matched text by number without looking up names again.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // resolved.push({ lengthOfGroup: index });
+                // ```
+                resolved.push(ResolvedTemplatePart::GroupLength(index));
+            }
         }
     }
     return Ok(resolved);
@@ -385,7 +477,8 @@ pub fn resolve_template_parts(
 /// Fills one match's captured text into the resolved template.
 /// Why:
 /// An optional group that did not take part expands to the empty string,
-/// as a shell expansion would.
+/// as a shell expansion would,
+/// and its length token writes `0`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -431,6 +524,52 @@ pub fn expand_resolved_template(
                 // ```
                 if let Some(matched) = captures.get(*index) {
                     out.push_str(matched.as_str());
+                }
+            }
+            ResolvedTemplatePart::GroupLength(index) => {
+                // What:
+                // `captures.get(*index)` looks up the group by its resolved number.
+                // Why:
+                // A group that did not take part has no match to count.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const matched = captures[part.lengthOfGroup];
+                // ```
+                if let Some(matched) = captures.get(*index) {
+                    // What:
+                    // `.chars().count()` counts Unicode scalar values,
+                    // the same units the pattern's `.` matches.
+                    // Why:
+                    // A multi-byte character must count as one character, not several bytes.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const length = [...matched].length;
+                    // ```
+                    let length: usize = matched.as_str().chars().count();
+                    // What:
+                    // `.to_string()` turns the number into decimal digits.
+                    // Why:
+                    // The template writes the count as text into the prompt.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // out += String(length);
+                    // ```
+                    let length_text: String = length.to_string();
+                    out.push_str(&length_text);
+                } else {
+                    // What:
+                    // `push('0')` writes the digit zero for a group that did not take part.
+                    // Why:
+                    // The token always writes a decimal count, and an absent group matched nothing.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // out += '0';
+                    // ```
+                    out.push('0');
                 }
             }
         }

@@ -8,21 +8,20 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type CutEnd = 'start' | 'end';
 //! type LineOfTheConfiguration = { start: string[]; end: string[] };
-//! type SegmentForLayout = { text?: string; cut: CutEnd };
+//! type SegmentForLayout = { text?: string };
 //! type LaidOutLines = { rows: string[]; neededRows: number };
 //! const ELLIPSIS = '…';
 //! const SEGMENT_GAP = ' ';
 //! ```
 
 /// What:
-/// `ELLIPSIS` is the one-character mark that shows where text was cut away.
+/// `ELLIPSIS` is the one-character mark a cut used to leave behind.
 /// `&str` is a borrowed text slice that lives for the whole run;
 /// its sibling `String` is a growable owned buffer and would allocate a copy for this fixed text.
 /// Why:
-/// A cut segment and a cut last row both end at this same mark,
-/// and the tests read its text from here instead of writing another copy.
+/// The layout never cuts or marks a row with it,
+/// while tests read this same mark to check no row carries one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -43,35 +42,6 @@ pub const ELLIPSIS: &str = "…";
 /// const SEGMENT_GAP: string = ' ';
 /// ```
 pub const SEGMENT_GAP: &str = " ";
-
-/// What:
-/// `CutEnd` names which end of a segment wider than the window is removed.
-/// It has the two variants `Start` and `End`;
-/// a string such as `"start"` would let a mistyped spelling reach the layout.
-/// Why:
-/// The configuration's `cut` setting chooses which end of a branch name a person needs to see.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type CutEnd = 'start' | 'end';
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum CutEnd {
-    /// What:
-    /// `CutEnd::Start` removes the start of the segment and keeps its end,
-    /// with `…` placed at the start.
-    /// Why:
-    /// A branch name differs at its end,
-    /// so `"cut": "start"` keeps the part that tells branches apart.
-    Start,
-    /// What:
-    /// `CutEnd::End` removes the end of the segment and keeps its start,
-    /// with `…` placed at the end.
-    /// Why:
-    /// Most texts are read from their start,
-    /// so this is the end most segments cut away.
-    End,
-}
 
 /// What:
 /// `LineOfTheConfiguration` is one configured prompt line:
@@ -102,16 +72,16 @@ pub struct LineOfTheConfiguration {
 }
 
 /// What:
-/// `SegmentForLayout` is the text of one segment and the end its cut setting removes.
+/// `SegmentForLayout` is the styled text of one segment.
 /// `Option<String>` is either an owned text or nothing (`None`);
 /// its sibling `String` alone could not tell "no value yet" from an empty value.
 /// Why:
 /// A segment without a value takes no room,
-/// and a segment wider than the window needs its `cut` setting to choose which end stays.
+/// and a segment wider than the window wraps across rows without being cut.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SegmentForLayout = { text: string | undefined; cut: CutEnd };
+/// type SegmentForLayout = { text: string | undefined };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SegmentForLayout {
@@ -121,21 +91,15 @@ pub struct SegmentForLayout {
     /// Why:
     /// The layout counts the width of this text and never rewrites its characters.
     pub text: Option<String>,
-    /// What:
-    /// Which end is removed when this segment alone is wider than the window.
-    /// Why:
-    /// The `cut` setting names the end that goes,
-    /// so this value decides where `…` stands in an over-wide segment.
-    pub cut: CutEnd,
 }
 
 /// What:
-/// `LaidOutLines` is the rows the layout returns and the count of rows it would need.
+/// `LaidOutLines` is the rows the layout returns and the count of rows it needed.
 /// `Vec<String>` is a growable owned list;
 /// the slice `&[String]` is its borrowed sibling and cannot be built up while wrapping.
 /// Why:
-/// A shell paints at most the rows it reserved,
-/// and the state file records the larger count so the next prompt reserves enough rows.
+/// A shell prints or paints these rows,
+/// and the state file records their count so the next prompt in this folder knows what was needed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -144,14 +108,14 @@ pub struct SegmentForLayout {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LaidOutLines {
     /// What:
-    /// The rows to show,
-    /// at most the configured reserved count when one was given.
+    /// Every row the layout produced,
+    /// with no segment dropped and no text cut.
     /// Why:
-    /// The shell prints these rows or paints this many reserved rows.
+    /// The shell prints these rows or the worker paints the rows above the prompt row.
     pub rows: Vec<String>,
     /// What:
-    /// How many rows the layout would have taken before it was cut to the reserved count.
+    /// How many rows the layout took.
     /// Why:
-    /// The next prompt in this folder reserves this larger count.
+    /// The next prompt in this folder records this larger count when it grows.
     pub needed_rows: usize,
 }

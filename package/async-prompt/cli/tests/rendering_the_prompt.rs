@@ -145,17 +145,33 @@ use async_prompt::reading_what_is_known_at_once::reading_the_container_or_networ
 /// ```
 use async_prompt::rendering_the_prompt::what_render_is_given_and_gives::PromptRenderInput;
 
-/// Import the state reader.
+/// Import the state reader and writer.
 /// What:
-/// `read_kept_state` reads a folder's row counts and kept last values from its state file.
+/// `read_kept_state` reads a folder's row counts and kept last values from its state file,
+/// and `write_kept_state` replaces that file whole.
 /// Why:
-/// The command line test checks the larger row count was recorded.
+/// The command line tests check the recorded row count and seed an older remembered count before rendering.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readKeptState } from '../src/keeping_what_a_folder_needed/reading_and_writing_a_folders_state.ts';
+/// import { readKeptState, writeKeptState } from '../src/keeping_what_a_folder_needed/reading_and_writing_a_folders_state.ts';
 /// ```
-use async_prompt::keeping_what_a_folder_needed::reading_and_writing_a_folders_state::read_kept_state;
+use async_prompt::keeping_what_a_folder_needed::reading_and_writing_a_folders_state::{
+    read_kept_state,
+    write_kept_state,
+};
+
+/// Import the folder's kept state type.
+/// What:
+/// `KeptForFolder` holds the row counts by width and the last shown slow segment values.
+/// Why:
+/// A test seeds remembered rows and a kept slow value to check which row count a render reserves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { KeptForFolder } from '../src/keeping_what_a_folder_needed/kept_for_a_folder.ts';
+/// ```
+use async_prompt::keeping_what_a_folder_needed::kept_for_a_folder::KeptForFolder;
 
 /// Import the fixture helpers.
 /// What:
@@ -210,15 +226,17 @@ fn no_row_is_wider_than_the_window_over_many_widths() {
     // `home` is a home folder used to check `~` contraction is not needed here (folder is outside).
     let home: PathBuf = scratch.dir("home");
     // What:
-    // `min_width` and `max_width` bound the loop; `1..=140` covers rows from one column to wide terminals.
+    // `min_width` and `max_width` bound the loop; `2..=140` covers rows from the narrowest window
+    // that can hold one wide character up to wide terminals.
     // Why:
-    // Many widths catch wrapping, cutting and right-alignment boundary mistakes.
+    // Many widths catch wrapping and right-alignment boundary mistakes,
+    // while a two-column character cannot fit a one-column window without being split.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (let width = 1; width <= 140; width++) { ... }
+    // for (let width = 2; width <= 140; width++) { ... }
     // ```
-    let min_width: usize = 1;
+    let min_width: usize = 2;
     let max_width: usize = 140;
     for width in min_width..=max_width {
         for shell in ALL_SHELLS {
@@ -517,6 +535,178 @@ fn hostile_text_stays_inert_in_every_shell_encoding() {
     assert_eq!(custom_fresh.rows, vec![String::from("NEW")]);
 }
 
+/// The owner's observed row draws its segments with single spaces and the clock at the right edge.
+#[test]
+fn the_owner_row_draws_single_spaces_between_segments_and_keeps_the_clock_at_the_right_edge() {
+    // `scratch` owns this test's disposable folders.
+    let scratch: RenderScratch = RenderScratch::new("owner-row-spacing");
+    // `home` is the disposable home folder the folder segment contracts to `~`.
+    let home: PathBuf = scratch.dir("home");
+    // `folder` is the working folder `~/Monochromatic` the owner's row shows.
+    let folder: PathBuf = scratch.dir("home/Monochromatic");
+    // What:
+    // `config` places the owner's segments on one line with the clock in its end group.
+    // Why:
+    // This reproduces the row the owner reported doubled spaces on.
+    let config = configuration_from(
+        &scratch,
+        r#"{"lines": [{"start": ["folder", "git-branch", "git-status", "bun", "gcloud"], "end": ["clock"]}]}"#,
+    );
+    // `window_width` leaves room for right-alignment padding before the clock.
+    let window_width: usize = 100;
+    // `input` renders the row for fish with fixed status, version and cloud values.
+    let mut input: PromptRenderInput =
+        prompt_input(config, folder, PromptShell::Fish, window_width);
+    input.home_folder = Some(home);
+    input.exit_status = 0;
+    input.known_at_once.git_branch = Some(BranchFromHead::OnBranch(String::from("main")));
+    input
+        .results
+        .insert(String::from("git-status"), String::from("$?"));
+    input
+        .results
+        .insert(String::from("bun"), String::from("1.5.0"));
+    input
+        .last_values
+        .insert(String::from("gcloud"), String::from("b*(x25)m us-east1"));
+    // `answer` draws the owner's row.
+    let answer = render_the_prompt(&input);
+    assert_eq!(answer.rows.len(), 1, "one configured line draws one row");
+    // `visible_row` is the row's decoded visible text as the terminal shows it.
+    let visible_row: String = visible_text_of_row(PromptShell::Fish, &answer.rows[0]);
+    // What:
+    // `expected_prefix` is the owner's row through the cloud segment with single spaces,
+    // before the right-aligned clock and its padding.
+    // Why:
+    // The test checks the segment spacing and symbol run collapse without fixing the clock moment.
+    let expected_prefix: &str =
+        "~/Monochromatic on  main [$?] via 🥟 v1.5.0 on ☁️ b*(x25)m(us-east1)";
+    let clock_width: usize = "HH:MM:SS".len();
+    let clock_start: usize = visible_row.len() - clock_width;
+    let before_clock: &str = visible_row[..clock_start].trim_end();
+    assert_eq!(
+        before_clock, expected_prefix,
+        "the segment row must have one space between segments and one after the cloud: {visible_row:?}"
+    );
+    let clock_text: &str = &visible_row[clock_start..];
+    let clock_bytes: &[u8] = clock_text.as_bytes();
+    let clock_shape_matches: bool = clock_bytes.iter().enumerate().all(|(index, byte)| {
+        if index == 2 || index == 5 {
+            return *byte == b':';
+        }
+        return byte.is_ascii_digit();
+    });
+    assert!(
+        clock_shape_matches,
+        "the right edge must hold the clock with no trailing space: {visible_row:?}"
+    );
+    assert!(
+        !visible_row.ends_with(' '),
+        "the last segment must end with no trailing space: {visible_row:?}"
+    );
+    let visible_width: usize = visible_width_of_row(PromptShell::Fish, &answer.rows[0]);
+    assert!(
+        visible_width <= window_width,
+        "the row must fit the window: {visible_row:?}"
+    );
+}
+
+/// Every shell's character row leaves one space before typed text, and no other row ends with a space.
+#[test]
+fn the_character_row_leaves_one_space_before_typed_text_in_every_shell() {
+    // `scratch` owns this test's disposable folders.
+    let scratch: RenderScratch = RenderScratch::new("render-character-space");
+    // `folder` is the stand-in working folder.
+    let folder: PathBuf = scratch.dir("work");
+    // `home` is a disposable home folder for the real bash check.
+    let home: PathBuf = scratch.dir("home");
+    // `config` places the clock at the right edge of the first row and shell and character on the last row.
+    let config = configuration_from(
+        &scratch,
+        r#"{"lines": [{"start": ["folder"], "end": ["clock"]}, {"start": ["shell", "character"]}]}"#,
+    );
+    // `window_width` is wide enough for both rows and the right-aligned clock.
+    let window_width: usize = 80;
+    // `typed` is the text a person types after the prompt character without Enter.
+    let typed: &str = "ls";
+    for shell in ALL_SHELLS {
+        // `input` renders the two configured rows for this shell.
+        let input: PromptRenderInput =
+            prompt_input(config.clone(), folder.clone(), shell, window_width);
+        // `answer` holds the encoded rows for this shell.
+        let answer = render_the_prompt(&input);
+        assert_eq!(answer.rows.len(), 2, "two lines draw two rows for {shell:?}");
+        // `clock_row` is the first row decoded as the shell draws it.
+        let clock_row: String = visible_text_of_row(shell, &answer.rows[0]);
+        assert!(
+            !clock_row.ends_with(' '),
+            "the clock row must end with no trailing space for {shell:?}: {clock_row:?}"
+        );
+        assert_eq!(
+            visible_width_of_row(shell, &answer.rows[0]),
+            window_width,
+            "the clock must touch the right edge for {shell:?}: {clock_row:?}"
+        );
+        // `character_row` is the last row decoded as the shell draws it.
+        let character_row: String = visible_text_of_row(shell, &answer.rows[1]);
+        // What:
+        // `expected_character_row` is the shell name, one gap, the prompt character and its one trailing space.
+        // `String` is owned text (sibling: `&str`, borrowed).
+        // Why:
+        // The test checks the exact spacing before typed text for this shell.
+        let expected_character_row: String = format!("{} ❯ ", shell_name(shell));
+        assert_eq!(
+            character_row, expected_character_row,
+            "the character row must leave one space after the prompt character for {shell:?}"
+        );
+        // What:
+        // `typed_row` appends the typed text to the encoded prompt row as the shell prints it.
+        // Why:
+        // Decoding it shows the typed text stands one space after the prompt character.
+        let typed_row: String = format!("{}{typed}", answer.rows[1]);
+        let typed_visible: String = visible_text_of_row(shell, &typed_row);
+        assert_eq!(
+            typed_visible,
+            format!("{expected_character_row}{typed}"),
+            "typed text must start one space after the prompt character for {shell:?}"
+        );
+        if shell == PromptShell::Bash {
+            // `bash_output` is the real interactive bash output after typing at this rendered row.
+            let bash_output: Vec<u8> =
+                bash_pty_output(&home, &answer.rows[1], typed, window_width as u16);
+            // `bash_text` is bash's output decoded as visible text.
+            let bash_text: String = String::from_utf8_lossy(&strip_sgr(&bash_output)).into_owned();
+            assert!(
+                bash_text.contains(&format!("❯ {typed}")),
+                "real bash must echo typed text one space after the prompt character: {bash_text:?}"
+            );
+        }
+    }
+}
+
+/// What:
+/// Returns the short shell name the owner chose for a shell.
+/// `PromptShell` is copied because it is a small Copy enum (sibling: `&PromptShell`, borrowed);
+/// `&str` is borrowed fixed text (sibling: `String`, owned).
+/// Why:
+/// The spacing test compares each shell's rendered row with that shell's name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function shellName(shell: PromptShell): string {
+///   return { bash: 'ba', zsh: 'z', fish: 'fi', powershell: 'pw' }[shell];
+/// }
+/// ```
+fn shell_name(shell: PromptShell) -> &'static str {
+    // `match shell` selects the short name the owner chose for this shell.
+    return match shell {
+        PromptShell::Bash => "ba",
+        PromptShell::Zsh => "z",
+        PromptShell::Fish => "fi",
+        PromptShell::PowerShell => "pw",
+    };
+}
+
 /// Real bash counts render's marked style bytes as zero width, matching its visible prompt text.
 #[test]
 fn real_bash_counts_the_prompt_width_as_the_visible_text() {
@@ -538,7 +728,7 @@ fn real_bash_counts_the_prompt_width_as_the_visible_text() {
     let visible_prompt: String = visible_text_of_row(PromptShell::Bash, rendered_row);
     assert_eq!(visible_prompt, "❯ ", "rendered prompt character text");
     // What:
-    // `typed` is 18 `a` characters; with the two-column prompt the line exactly fills a 20-column window.
+    // `typed` is 18 `a` characters; with the two-column prompt and its space the line exactly fills a 20-column window.
     // Why:
     // Readline's wrap handling at that boundary differs if it counts style bytes as columns.
     //
@@ -577,9 +767,9 @@ fn real_bash_counts_the_prompt_width_as_the_visible_text() {
     );
 }
 
-/// The command line renders both configured lines, records the larger row need, and next time shows both rows.
+/// The command line shows both configured rows on the first prompt and records the row count.
 #[test]
-fn render_command_line_records_a_larger_row_need() {
+fn render_command_line_shows_known_rows_and_records_their_count() {
     // `scratch` owns this test's disposable folder.
     let scratch: RenderScratch = RenderScratch::new("render-command-line");
     // `folder` is the stand-in working folder the command runs in.
@@ -651,7 +841,7 @@ fn render_command_line_records_a_larger_row_need() {
     // What:
     // `first_lines` splits the output into its printed row lines, dropping one trailing empty piece.
     // Why:
-    // The first prompt reserved one row and the layout needed two, so only one marked row prints.
+    // The first prompt in a new folder reserves the rows known at once, so both configured rows print uncut.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -660,15 +850,20 @@ fn render_command_line_records_a_larger_row_need() {
     let first_lines: Vec<&str> = first_stdout.trim_end_matches('\n').split('\n').collect();
     assert_eq!(
         first_lines.len(),
-        1,
-        "first render in a new folder cuts to one reserved row: {first_stdout:?}"
+        2,
+        "first render in a new folder shows both known rows: {first_stdout:?}"
     );
     assert!(
-        visible_text_of_row(PromptShell::Bash, first_lines[0]).ends_with('…'),
-        "the cut row must end with the ellipsis mark: {:?}",
+        !visible_text_of_row(PromptShell::Bash, first_lines[0]).ends_with('…'),
+        "the first known row must not be cut: {:?}",
         visible_text_of_row(PromptShell::Bash, first_lines[0])
     );
-    // `kept` is the state file read after the first render recorded the larger need.
+    assert!(
+        !visible_text_of_row(PromptShell::Bash, first_lines[1]).ends_with('…'),
+        "the character row must not be cut: {:?}",
+        visible_text_of_row(PromptShell::Bash, first_lines[1])
+    );
+    // `kept` is the state file read after the first render recorded the rows it needed.
     let kept = read_kept_state(&folder, &state_folder);
     assert_eq!(
         kept.rows_by_width.get(&40).copied(),
@@ -694,6 +889,304 @@ fn render_command_line_records_a_larger_row_need() {
         !visible_text_of_row(PromptShell::Bash, second_lines[1]).ends_with('…'),
         "the fitting layout must not be cut: {second_stdout:?}"
     );
+}
+
+/// A render raises a smaller remembered row count to the rows the current prompt draws.
+#[test]
+fn render_command_line_raises_a_smaller_remembered_row_count() {
+    // `scratch` owns this test's disposable folder.
+    let scratch: RenderScratch = RenderScratch::new("render-command-line-smaller-remembered");
+    // `folder` is the stand-in working folder the command runs in.
+    let folder: PathBuf = scratch.dir("work");
+    // `home` is the disposable home folder.
+    let home: PathBuf = scratch.dir("home");
+    // `config_root` is the XDG config folder root.
+    let config_root: PathBuf = scratch.dir("config-root");
+    // `config_folder` is the configuration folder `async-prompt` reads under `config_root`.
+    let config_folder: PathBuf = config_root.join("monochromatic-dev").join("async-prompt");
+    fs::create_dir_all(&config_folder).expect("make configuration folder");
+    // Two configured lines always need two rows at once.
+    fs::write(
+        config_folder.join("prompt.jsonc"),
+        r#"{"lines": [{"start": ["character"]}, {"start": ["shell"]}]}"#,
+    )
+    .expect("write configuration");
+    // `state_root` is the XDG state folder root.
+    let state_root: PathBuf = scratch.dir("state-root");
+    // `state_folder` is the state folder `async-prompt` reads and writes under `state_root`.
+    let state_folder: PathBuf = state_root.join("monochromatic-dev").join("async-prompt");
+    // What:
+    // `remembered` is the old folder state with only one row remembered at width 40.
+    // Its sibling from disk is read by `read_kept_state`; this owned record is handed back to its writer.
+    // Why:
+    // A shell whose state remembers fewer rows than the prompt knows must reserve the rows known now.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const remembered = { rowsByWidth: new Map([[40, 1]]), lastValues: new Map() };
+    // ```
+    let mut remembered: KeptForFolder = KeptForFolder::default();
+    remembered.rows_by_width.insert(40, 1);
+    write_kept_state(&folder, &state_folder, &remembered).expect("write remembered state");
+    // `binary` is the built program's path Cargo chose for this test.
+    let binary: &str = env!("CARGO_BIN_EXE_async-prompt");
+    // `command` describes starting the built `async-prompt` program for one render.
+    let mut command: Command = Command::new(binary);
+    command.args([
+        "render",
+        "--shell",
+        "bash",
+        "--window-width",
+        "40",
+        "--exit-status",
+        "0",
+    ]);
+    command.env_clear();
+    command.env("HOME", &home);
+    command.env("XDG_CONFIG_HOME", &config_root);
+    command.env("XDG_STATE_HOME", &state_root);
+    command.env("PATH", "/usr/bin:/bin");
+    command.current_dir(&folder);
+    // `output` is the first render's finished streams.
+    let output: Output = command.output().expect("start async-prompt render");
+    assert!(
+        output.status.success(),
+        "render failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // `stdout` is the render's printed rows as text.
+    let stdout: String = String::from_utf8_lossy(&output.stdout).into_owned();
+    // `lines` splits the output into its printed row lines.
+    let lines: Vec<&str> = stdout.trim_end_matches('\n').split('\n').collect();
+    assert_eq!(
+        lines.len(),
+        2,
+        "a smaller remembered count still shows both rows known at once: {stdout:?}"
+    );
+    assert!(
+        !visible_text_of_row(PromptShell::Bash, lines[0]).ends_with('…'),
+        "the character row must not be cut when remembered rows are fewer: {stdout:?}"
+    );
+    // `kept` is the state file after the render raised the remembered count to the two rows drawn.
+    let kept = read_kept_state(&folder, &state_folder);
+    assert_eq!(
+        kept.rows_by_width.get(&40).copied(),
+        Some(2),
+        "the state file must record the two rows drawn at width 40"
+    );
+}
+
+/// A render keeps every wrapped row and records the larger count in the folder's state.
+#[test]
+fn render_command_line_keeps_a_larger_remembered_row_count() {
+    // `scratch` owns this test's disposable folder.
+    let scratch: RenderScratch = RenderScratch::new("render-command-line-larger-remembered");
+    // `folder` is the stand-in working folder the command runs in.
+    let folder: PathBuf = scratch.dir("work");
+    // `home` is the disposable home folder.
+    let home: PathBuf = scratch.dir("home");
+    // `config_root` is the XDG config folder root.
+    let config_root: PathBuf = scratch.dir("config-root");
+    // `config_folder` is the configuration folder `async-prompt` reads under `config_root`.
+    let config_folder: PathBuf = config_root.join("monochromatic-dev").join("async-prompt");
+    fs::create_dir_all(&config_folder).expect("make configuration folder");
+    // The long folder and old slow status value wrap across rows above the shell and character row.
+    fs::write(
+        config_folder.join("prompt.jsonc"),
+        r#"{"lines": [{"start": ["folder", "git-status"]}, {"start": ["shell", "character"]}]}"#,
+    )
+    .expect("write configuration");
+    // `state_root` is the XDG state folder root.
+    let state_root: PathBuf = scratch.dir("state-root");
+    // `state_folder` is the state folder `async-prompt` reads and writes under `state_root`.
+    let state_folder: PathBuf = state_root.join("monochromatic-dev").join("async-prompt");
+    // `remembered` is the old folder state that remembered three rows and an old status value.
+    let mut remembered: KeptForFolder = KeptForFolder::default();
+    remembered.rows_by_width.insert(40, 3);
+    remembered.last_values.insert(
+        String::from("git-status"),
+        String::from("main staged 2 changed 3 untracked 4"),
+    );
+    write_kept_state(&folder, &state_folder, &remembered).expect("write remembered state");
+    // `binary` is the built program's path Cargo chose for this test.
+    let binary: &str = env!("CARGO_BIN_EXE_async-prompt");
+    // `command` describes starting the built `async-prompt` program for one render.
+    let mut command: Command = Command::new(binary);
+    command.args([
+        "render",
+        "--shell",
+        "bash",
+        "--window-width",
+        "40",
+        "--exit-status",
+        "0",
+    ]);
+    command.env_clear();
+    command.env("HOME", &home);
+    command.env("XDG_CONFIG_HOME", &config_root);
+    command.env("XDG_STATE_HOME", &state_root);
+    command.env("PATH", "/usr/bin:/bin");
+    command.current_dir(&folder);
+    // `output` is the render's finished streams.
+    let output: Output = command.output().expect("start async-prompt render");
+    assert!(
+        output.status.success(),
+        "render failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // `stdout` is the render's printed rows as text.
+    let stdout: String = String::from_utf8_lossy(&output.stdout).into_owned();
+    // `lines` splits the output into its printed row lines.
+    let lines: Vec<&str> = stdout.trim_end_matches('\n').split('\n').collect();
+    let visible_rows: Vec<String> = lines
+        .iter()
+        .map(|line| return visible_text_of_row(PromptShell::Bash, line))
+        .collect();
+    assert!(
+        visible_rows.len() >= 3,
+        "the wrapped folder, status and character rows all show: {stdout:?}"
+    );
+    assert!(
+        !visible_rows.iter().any(|row| return row.contains('…')),
+        "no row may be cut with a mark: {stdout:?}"
+    );
+    let joined_rows: String = visible_rows.concat();
+    assert!(
+        joined_rows.contains("main staged 2 changed 3 untracked 4"),
+        "every character of the old status must show across the wrapped rows: {stdout:?}"
+    );
+    let last_row: &str = visible_rows.last().expect("the character row is printed");
+    assert!(
+        last_row.contains("ba") && last_row.contains('❯'),
+        "the character row stays as the last row: {stdout:?}"
+    );
+    // `kept` is the state file after the render recorded the rows the wrapped layout needed.
+    let kept = read_kept_state(&folder, &state_folder);
+    assert_eq!(
+        kept.rows_by_width.get(&40).copied(),
+        Some(lines.len()),
+        "the state file records the larger row count for the next prompt"
+    );
+}
+
+/// The shell names, clock and duration texts read as the owner chose in every shell.
+#[test]
+fn shell_names_clock_and_duration_read_as_the_owner_chose() {
+    // `scratch` owns this test's disposable configuration folder.
+    let scratch: RenderScratch = RenderScratch::new("owner-shell-clock-duration");
+    // `folder` is the stand-in working folder every render shows.
+    let folder: PathBuf = scratch.dir("work");
+    // What:
+    // `config` gives the shell, clock and duration segments one line each.
+    // Why:
+    // A line with one segment shows that segment alone without an `at ` or `took ` prefix.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const config = configurationFrom(scratch, '{"lines": [{"start": ["shell"]}, {"start": ["clock"]}, {"start": ["duration"]}]}');
+    // ```
+    let config = configuration_from(
+        &scratch,
+        r#"{"lines": [{"start": ["shell"]}, {"start": ["clock"]}, {"start": ["duration"]}]}"#,
+    );
+    // `now_millis` is a fixed epoch millisecond moment, so every run uses the same instant.
+    let now_millis: i64 = 1_700_000_000_000;
+    for shell in ALL_SHELLS {
+        // `input` renders the three lines for this shell at a wide window.
+        let mut input: PromptRenderInput =
+            prompt_input(config.clone(), folder.clone(), shell, 80);
+        input.now_ms = now_millis;
+        // `Some(now_millis - 5_000)` sets the command's start five seconds before now for the duration.
+        input.command_started_at_ms = Some(now_millis - 5_000);
+        // `answer` holds the three rows, one for each configured line.
+        let answer = render_the_prompt(&input);
+        assert_eq!(
+            answer.rows.len(),
+            3,
+            "one row per configured line for {shell:?}"
+        );
+        // What:
+        // `match shell` picks the short shell name the owner chose for this shell.
+        // Why:
+        // Each shell's prompt row must show its own name, not the old Starship indicator.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const expectedName = { bash: 'ba', zsh: 'z', fish: 'fi', powershell: 'pw' }[shell];
+        // ```
+        let expected_name: &str = match shell {
+            PromptShell::Bash => "ba",
+            PromptShell::Zsh => "z",
+            PromptShell::Fish => "fi",
+            PromptShell::PowerShell => "pw",
+        };
+        // `shell_visible` is the first row's decoded visible text with its trailing gap space.
+        let shell_visible: String = visible_text_of_row(shell, &answer.rows[0]);
+        // What:
+        // `shell_visible.trim_end()` lends the row text without its trailing spaces as `&str`
+        // (sibling: owned `String`, which would allocate a copy).
+        // Why:
+        // Removing the segment's trailing space leaves the shell name alone for comparison.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const shellText = shellVisible.trimEnd();
+        // ```
+        let shell_text: &str = shell_visible.trim_end();
+        assert_eq!(
+            shell_text,
+            expected_name,
+            "the shell segment for {shell:?} must read {expected_name:?}"
+        );
+        // `clock_visible` is the second row's decoded visible text with its trailing gap space.
+        let clock_visible: String = visible_text_of_row(shell, &answer.rows[1]);
+        // `clock_text` is the clock row without its trailing space.
+        let clock_text: &str = clock_visible.trim_end();
+        // What:
+        // `clock_text.as_bytes()` lends the clock's UTF-8 bytes as a borrowed slice;
+        // `&[u8]` is borrowed bytes (sibling: owned `Vec<u8>`, which would allocate a copy).
+        // Why:
+        // The `%T` time is ASCII, so its seven characters and two colons can be checked by byte position.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const clockBytes = new TextEncoder().encode(clockText);
+        // ```
+        let clock_bytes: &[u8] = clock_text.as_bytes();
+        assert_eq!(
+            clock_bytes.len(),
+            8,
+            "the clock must show HH:MM:SS alone for {shell:?}: {clock_text:?}"
+        );
+        // What:
+        // `clock_bytes.iter().enumerate().all(...)` checks every byte and its index, stopping at the first wrong one.
+        // Why:
+        // The clock is digits with colons in the third and sixth places and no `at ` prefix.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const clockShapeMatches = clockBytes.every((byte, index) => index === 2 || index === 5 ? byte === 58 : byte >= 48 && byte <= 57);
+        // ```
+        let clock_shape_matches: bool = clock_bytes.iter().enumerate().all(|(index, byte)| {
+            if index == 2 || index == 5 {
+                return *byte == b':';
+            }
+            return byte.is_ascii_digit();
+        });
+        assert!(
+            clock_shape_matches && !clock_text.contains("at "),
+            "the clock must show the time alone with no `at ` for {shell:?}: {clock_text:?}"
+        );
+        // `duration_visible` is the third row's decoded visible text with its trailing gap space.
+        let duration_visible: String = visible_text_of_row(shell, &answer.rows[2]);
+        // `duration_text` is the duration row without its trailing space.
+        let duration_text: &str = duration_visible.trim_end();
+        assert_eq!(
+            duration_text,
+            "5s",
+            "a duration must show the number alone with no `took ` for {shell:?}: {duration_text:?}"
+        );
+    }
 }
 
 /// The shell-name parser accepts the four shell words and refuses an unknown word.

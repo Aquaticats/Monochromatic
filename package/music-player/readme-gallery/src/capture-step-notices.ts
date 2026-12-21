@@ -1,5 +1,5 @@
 /**
- The steps of the messages a track row's actions show: the Copy filename notice, the File details notice, and the
+ The steps for the Copy filename notice, the File details dialog, and the
  Undo message after a file went to the trash.
 
  File details has no chord of its own (D114), so it is reached by the access letter of its menu row while the menu is
@@ -35,8 +35,7 @@ import {
  Time a feedback message is given before the next step, so two notices never stand in one frame.
 
  A notice stays `visible_time_ms` from `ui_overlays_model`: 2 s plus 60 ms for each character, never under 4 s and never
- over 15 s. The copy notice's text is about 45 characters (4.7 s) and File details' about 55 at its 8 s floor, so each
- wait is a little longer than the longest of its kind. Producer:
+ over 15 s. The copy notice must be gone before the dialog opens. Producer:
  `package/music-player/desktop-app/src/ui_overlays_model.rs`, `visible_time_ms`.
  */
 export const FEEDBACK_EXPIRY_MS = 16_000;
@@ -50,15 +49,13 @@ export const DETAILS_ACCESS_LETTER = 'd';
 
 
 /**
- The steps of the two notices a track row's menu shows, and of the Undo message after Move to trash: Copy filename,
- File details, and Move to trash, each shot while its message is on screen.
+ Shows the copy confirmation, waits for it to expire, then opens and closes the File details dialog.
 
  The row has to have the keyboard ring for the copy chord and the trash key, and opening a track from Search leaves
  the list with no ring at all, so Ctrl+G (the jump-to-the-playing-track key of D102) puts it back before Alt+2 focuses
  the list. File details has no chord of its own (D114), so it is reached through the track menu's access letters: the
  menu opens on the ringed row, and typing `DETAILS_ACCESS_LETTER` runs its File details row.
 
- Move to trash runs last, because it takes its file out of the library the session opened.
 
  @returns the steps, in order
 
@@ -122,8 +119,8 @@ export function trackMessageSteps(): readonly CaptureStep[] {
       view: 'details',
     },
     {
-      does: 'wait',
-      ms: FEEDBACK_EXPIRY_MS,
+      does: 'tap',
+      key: 'escape',
     },
   ];
 }

@@ -625,6 +625,25 @@ pub fn prepare_configuration(
             unmask_account,
         } = segment_written;
         // What:
+        // `if let Some(sourced) = &cut` runs when any file still named the removed `cut` setting.
+        // Why:
+        // The owner ruled out cutting because segments wrap instead, and the notice names the file while the rest is read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (cut !== undefined) notices.push({ path: cut.source, rule: `segment "${segmentName}"`, message: 'cut was removed ...' });
+        // ```
+        if let Some(sourced) = &cut {
+            // `notices.push(Notice { ... })` records the notice with the file and segment rule.
+            notices.push(Notice {
+                path: sourced.source.clone(),
+                rule: Some(segment_rule(&segment_name)),
+                message: String::from(
+                    "\"cut\" was removed: segments wrap across rows instead of being cut",
+                ),
+            });
+        }
+        // What:
         // `match` on `&rewrite` compiles it when present and keeps `None` when absent.
         // Why:
         // A segment without a rewrite needs none.
@@ -733,7 +752,6 @@ pub fn prepare_configuration(
         // In TS you'd write (pseudocode):
         // ```ts
         // preparedSegments.set(segmentName, {
-        //   cut,
         //   rewrite: compiledRewrite,
         //   switches,
         //   run: compiledRun,
@@ -743,7 +761,6 @@ pub fn prepare_configuration(
         prepared_segments.insert(
             segment_name.clone(),
             SegmentSettings {
-                cut,
                 rewrite: compiled_rewrite,
                 switches,
                 run: compiled_run,

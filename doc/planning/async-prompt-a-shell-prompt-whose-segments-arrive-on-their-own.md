@@ -53,9 +53,8 @@ This page says how the pieces fit.
   whatever the others are doing.
 - When a line is too narrow,
   whole segments flow onto more rows,
-  and the group at the right edge sits at the right edge of the last row.
-  One segment wider than the window is cut,
-  with `…` where the cut is.
+  a segment wider than the window wraps across rows at its edge,
+  and the group at the right edge sits at the right edge of the last row or on a row of its own.
 - When a command starts,
   or a new prompt appears without one,
   the work the earlier prompt started ends,
@@ -74,9 +73,15 @@ This page says how the pieces fit.
   a single long line that wraps still can be.
 
 Each segment looks as Starship 1.28.0 draws it with its no-nerd-font preset,
-and an old value is dimmed
+except the shell segment reads `ba`,
+`z`,
+`fi` and `pw`,
+the clock shows the time alone
+and a duration shows the number alone
 ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
-section "How the segments look, and how an old value is marked").
+sections "How the segments look, and how an old value is marked" and
+"What the prompt says for each shell, the clock and durations, and how the masked account reads");
+an old value is dimmed.
 
 ## The parts
 
@@ -394,34 +399,42 @@ For each line,
 the program places the `start` segments from the left in order,
 with a gap of one column between them.
 A segment that does not fit starts a new row.
+A segment wider than the window wraps across rows at the window's edge,
+never splitting a character or a style sequence.
 The `end` segments go at the right edge of the last row,
 in their order,
 or,
 when they do not fit there,
-on a row of their own,
-at its right edge.
+on rows of their own,
+at their right edge,
+wrapping any segment wider than the window there too.
 A segment with no value takes no room.
-One segment wider than the window is cut to the window with `…`.
-Proposal:
-its `cut` setting names the end that is removed,
-so `"cut": "start"` keeps the end of a branch name,
-where branch names differ.
 Width is counted with the `unicode-width` crate.
+The `cut` setting is removed,
+because the owner ruled that nothing is hidden just because the window is narrow
+([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+section "Nothing is hidden because the window is narrow").
+A configuration that still names `cut` gets a notice and is otherwise read.
 
-In bash and PowerShell the reserved rows are fixed when the prompt appears.
-Proposal:
-the worker never paints more rows than were reserved.
-When a layout needs more,
-the last reserved row is cut with `…`,
-the segments latest in the configuration's order going first,
-and the state file records the larger count for the next prompt in that folder.
-The prototypes that painted past their reserved rows erased the prompt row or moved it down;
-cutting is what keeps it.
+In bash and PowerShell on Linux the rows above the prompt row are fixed when the prompt appears.
+When a late result makes the layout need more rows than were reserved,
+the worker inserts the missing rows above the prompt row with the terminal's insert-line,
+moves the prompt row and the typed text down intact,
+and paints the rows above the prompt row there.
+When the prompt sits on the window's bottom row,
+the screen scrolls first so inserting rows does not push the prompt off it,
+and the saved cursor follows the prompt row.
+The state file records the larger count for the next prompt in that folder.
+zsh,
+fish and PowerShell on Windows draw their own prompt again when a result arrives,
+so their prompt grows or wraps instead of cutting.
 
 The layout is code of our own that needs no terminal,
 so it is tested as `before-enter` tests its question's layout:
 over many window sizes,
-no row wider than the window and no segment split.
+every row fits the window where a single character fits,
+no row carries `…`,
+and no character or segment is dropped.
 
 ### Configuration
 
@@ -438,7 +451,17 @@ and an absolute `XDG_CONFIG_HOME` wins there as on Linux.
 A `rewrite` has `replace` and `with`,
 replaces every match,
 and takes `$1`,
-`${name}` and `$$` as `before-enter` does.
+`${1}`,
+`${name}`,
+`${len:name}` and `$$`:
+`$1`,
+`${1}` and `${name}` expand as in `before-enter`,
+`$$` writes one literal `$`,
+and `${len:name}` writes,
+as decimal digits,
+the number of Unicode scalar values the named or numbered group matched,
+or `0` when it took no part;
+an unknown group is refused with a notice when the configuration is read.
 Proposal:
 a segment with more than one value,
 as `gcloud` has an account and a region,
@@ -447,6 +470,16 @@ names the value a rewrite applies to with `value`.
 Proposal:
 the account mask is in the shipped default,
 so the address is masked before any configuration is written.
+Its rewrite replaces `^(?<first>.)(?<middle>.+)(?<last>.)$` with `${first}*(x${len:middle})${last}`,
+so an account of three or more characters shows its first character,
+a star,
+the count of hidden characters in `(xN)`,
+and its last character,
+as `b*(x20)m`.
+An account under three characters keeps the earlier stars:
+one star for one character,
+and the first character and a star for two.
+A rewrite whose pattern matches nothing in the account shows the earlier stars.
 A person's own configuration can replace that rewrite but not remove masking without saying so in a setting of its own.
 When a rewrite of the account cannot run,
 because its pattern is wrong,
@@ -680,8 +713,10 @@ it saves the cursor,
 moves up to the reserved row,
 paints,
 and restores.
-How many rows are reserved is what the last prompt in the same folder at the same window width needed,
-as the owner chose.
+How many rows are reserved is the larger of what the last prompt in the same folder at the same window width needed
+and what the prompt needs as it is drawn,
+so a first prompt in a folder or a new shell keeps every row known at once,
+the character row included.
 Proposal:
 `PS1` holds the rows as they can be drawn at once,
 encoded as section `Text that reaches the shell and the terminal` gives,
@@ -731,8 +766,6 @@ This is not yet tested in bash.
 From the prototypes,
 with a worker that ends when a command starts:
 
-- In every shell,
-  one segment wider than the window is cut.
 - In zsh,
   the first line is not drawn again while a command of several lines is being typed,
   nor while `before-enter`'s check or question is up;
@@ -740,9 +773,10 @@ with a worker that ends when a command starts:
   or not at all if the command starts first.
 - In fish,
   a result that arrives while `before-enter`'s check or question is up is shown when it returns.
-- In fish,
-  after a change of window size,
-  a line wider than the window is cut from the left until the next prompt.
+- In bash and PowerShell on Linux,
+  when a late result inserts rows above the prompt row,
+  the shell does not know its prompt moved,
+  so until the next prompt its own redraws (a wrapped typed line, a completion listing, clear screen) can land that many rows off.
 - In bash,
   after clear screen and after a completion listing,
   the rows painted late are missing or off the prompt until another result arrives;
@@ -756,15 +790,11 @@ with a worker that ends when a command starts:
   the worker ends when `PS2` is shown.
 - In bash,
   after a change of window size,
-  and with the prompt on the bottom row,
-  a late result can be laid out for the old width or scroll the screen;
+  a late result can be laid out for the old width;
   the worker does not follow the window's size between results.
 - In PowerShell on Linux,
   with a wrapped typed line or a command of several lines the writer paints over the prompt row,
-  and after a change of window size and at the bottom row the picture is wrong and stays so.
-- In bash and PowerShell,
-  the first prompt in a folder not seen before can have a row too few,
-  and the last reserved row is cut until the next prompt.
+  and after a change of window size the picture is wrong and stays so.
 - In PowerShell,
   a repaint after a change of window size is wrong.
 

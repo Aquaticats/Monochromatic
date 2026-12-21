@@ -173,7 +173,7 @@ fn painting_settings(options: &PaintingOptions) -> Result<Option<PaintingSetting
     // What:
     // `let Some(window_width) = options.window_width` takes the copied width or fails with a message.
     // Why:
-    // The layout cannot wrap or cut rows without the shell's window width.
+    // The layout cannot wrap rows without the shell's window width.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -187,7 +187,7 @@ fn painting_settings(options: &PaintingOptions) -> Result<Option<PaintingSetting
     // What:
     // `let Some(reserved_rows) = options.reserved_rows` takes the copied count or fails with a message.
     // Why:
-    // The worker must never paint past the rows the shell reserved.
+    // The worker needs the reserved count to know how many rows to insert above the prompt row.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -195,7 +195,7 @@ fn painting_settings(options: &PaintingOptions) -> Result<Option<PaintingSetting
     // ```
     let Some(reserved_rows) = options.reserved_rows else {
         return Err(String::from(
-            "--shell needs --reserved-rows so the worker never paints past them",
+            "--shell needs --reserved-rows so the worker knows how many rows were reserved",
         ));
     };
     // What:

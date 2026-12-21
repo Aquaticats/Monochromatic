@@ -8,6 +8,21 @@
 //! No test writes under `/tmp` or touches a real home,
 //! and checking the bytes the worker writes needs a real controlling terminal owned by the shell.
 
+/// Import the shared fixture search path builder.
+/// What:
+/// `a_search_path_without_an_installed_async_prompt` builds a fixture `PATH` from the machine's folders
+/// with every installed `async-prompt` copy left out of reach.
+/// Why:
+/// The missing-program test must find no `async-prompt` on the fixture's `PATH`,
+/// although the machine has one installed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { withOnlyTheFixturesAsyncPrompt } from './a_search_path_without_an_installed_async_prompt/mod.ts';
+/// ```
+#[path = "../a_search_path_without_an_installed_async_prompt/mod.rs"]
+mod a_search_path_without_an_installed_async_prompt;
+
 /// Import the file functions.
 /// What:
 /// `fs` makes folders,
@@ -421,9 +436,19 @@ impl PaintedPromptScratch {
             .get(&OsString::from("PATH"))
             .cloned()
             .unwrap_or_else(|| return OsString::from("/usr/bin:/bin"));
-        let mut new_path: OsString = bin.clone().into_os_string();
-        new_path.push(":");
-        new_path.push(old_path);
+        // What: `with_only_the_fixtures_async_prompt(&bin, old_path.as_os_str(), &root)` builds the fixture `PATH` (each `&` borrows a path, `.as_os_str()` borrows the owned `PATH` as `OsStr`).
+        // Why: the fixture bin comes first and the machine folders must hold no installed `async-prompt`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const newPath = withOnlyTheFixturesAsyncPrompt(bin, oldPath, root);
+        // environment.set('PATH', newPath);
+        // ```
+        let new_path: OsString = a_search_path_without_an_installed_async_prompt::with_only_the_fixtures_async_prompt(
+            &bin,
+            old_path.as_os_str(),
+            &root,
+        );
         environment.insert(OsString::from("PATH"), new_path);
         // The start script is written into the fixture and made executable.
         let start_script: PathBuf = root.join("start_a_painted_worker_in_bash.bash");
@@ -951,15 +976,19 @@ impl Drop for InteractiveBash {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PaintSequence = { reservedRows: number; rows: string[]; raw: Uint8Array };
+/// type PaintSequence = { movedDownRows: number; movedUpRows: number; insertedRows: number; rows: string[]; raw: Uint8Array };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PaintSequence {
+    /// How many index-down moves came before the save when rows were inserted.
+    pub moved_down_rows: usize,
     /// The row count the CSI A move named.
-    pub reserved_rows: usize,
+    pub moved_up_rows: usize,
+    /// How many insert-line rows the CSI L sequence named, zero when none.
+    pub inserted_rows: usize,
     /// Each painted row's visible text with style sequences removed.
     pub rows: Vec<String>,
-    /// The whole raw sequence from ESC 7 through ESC 8.
+    /// The whole raw sequence from the first move through ESC 8.
     pub raw: Vec<u8>,
 }
 
@@ -1050,44 +1079,88 @@ pub fn paint_sequences(bytes: &[u8]) -> Vec<PaintSequence> {
     let mut position: usize = 0;
     while position < bytes.len() {
         let prefix = b"\x1b7\x1b[";
-        if !bytes[position..].starts_with(prefix) {
-            position += 1;
+        let save_position: usize = match find_bytes(&bytes[position..], b"\x1b7\x1b[") {
+            Some(offset) => position + offset,
+            None => break,
+        };
+        let mut raw_start: usize = save_position;
+        while raw_start >= position + 2
+            && &bytes[raw_start - 2..raw_start] == b"\x1bD"
+        {
+            raw_start -= 2;
+        }
+        // Only count the index moves directly before the save.
+        let moved_down_rows: usize = (save_position - raw_start) / 2;
+        if !bytes[save_position..].starts_with(prefix) {
+            position = save_position + 1;
             continue;
         }
-        let digits_start: usize = position + prefix.len();
+        let digits_start: usize = save_position + prefix.len();
         let mut cursor: usize = digits_start;
         while cursor < bytes.len() && bytes[cursor].is_ascii_digit() {
             cursor += 1;
         }
         if cursor == digits_start || bytes.get(cursor) != Some(&b'A') {
-            position += 1;
+            position = save_position + 1;
             continue;
         }
         let digits_text: &str =
             std::str::from_utf8(&bytes[digits_start..cursor]).expect("digit text is UTF-8");
-        let reserved_rows: usize = digits_text.parse().expect("row count is a number");
+        let moved_up_rows: usize = digits_text.parse().expect("row count is a number");
         let mut row_cursor: usize = cursor + 1;
+        let mut inserted_rows: usize = 0;
+        if bytes.get(row_cursor) == Some(&0x1b)
+            && bytes.get(row_cursor + 1) == Some(&b'[')
+        {
+            let count_start: usize = row_cursor + 2;
+            let mut count_cursor: usize = count_start;
+            while count_cursor < bytes.len() && bytes[count_cursor].is_ascii_digit() {
+                count_cursor += 1;
+            }
+            if count_cursor > count_start && bytes.get(count_cursor) == Some(&b'L') {
+                let count_text: &str =
+                    std::str::from_utf8(&bytes[count_start..count_cursor]).expect("digit text is UTF-8");
+                inserted_rows = count_text.parse().expect("insert count is a number");
+                row_cursor = count_cursor + 1;
+            }
+        }
         let mut rows: Vec<String> = Vec::new();
         let mut parsed: bool = true;
-        for index in 0..reserved_rows {
-            if bytes.get(row_cursor) != Some(&b'\r') {
+        for index in 0..moved_up_rows {
+            // What:
+            // `b"\r\x1b[K"` is the carriage return and erase-to-end that precedes each row's text.
+            // `&[u8]` is borrowed bytes (sibling: `Vec<u8>`, owned).
+            // Why:
+            // The worker erases at column zero before writing a row so no erase follows a full-width row.
+            if !bytes[row_cursor..].starts_with(b"\r\x1b[K") {
                 parsed = false;
                 break;
             }
-            row_cursor += 1;
-            let Some(offset) = find_bytes(&bytes[row_cursor..], b"\x1b[K") else {
-                parsed = false;
-                break;
-            };
-            rows.push(visible_row(&bytes[row_cursor..row_cursor + offset]));
-            row_cursor += offset + 3;
-            if index + 1 < reserved_rows {
-                if !bytes[row_cursor..].starts_with(b"\x1b[1B") {
+            row_cursor += b"\r\x1b[K".len();
+            let row_start: usize = row_cursor;
+            // What:
+            // `row_end` is where this row's text ends before the next row move or the cursor restore.
+            // `usize` indexes the borrowed paint bytes (siblings: `u32`, `u64`).
+            // Why:
+            // The parser reads each row's text between its erase and its terminator.
+            let row_end: usize = if index + 1 < moved_up_rows {
+                let Some(offset) = find_bytes(&bytes[row_cursor..], b"\x1b[1B") else {
                     parsed = false;
                     break;
-                }
-                row_cursor += 4;
-            }
+                };
+                let end: usize = row_cursor + offset;
+                row_cursor = end + b"\x1b[1B".len();
+                end
+            } else {
+                let Some(offset) = find_bytes(&bytes[row_cursor..], b"\x1b8") else {
+                    parsed = false;
+                    break;
+                };
+                let end: usize = row_cursor + offset;
+                row_cursor = end;
+                end
+            };
+            rows.push(visible_row(&bytes[row_start..row_end]));
         }
         if parsed
             && bytes.get(row_cursor) == Some(&0x1b)
@@ -1095,14 +1168,16 @@ pub fn paint_sequences(bytes: &[u8]) -> Vec<PaintSequence> {
         {
             let raw_end: usize = row_cursor + 2;
             sequences.push(PaintSequence {
-                reserved_rows,
+                moved_down_rows,
+                moved_up_rows,
+                inserted_rows,
                 rows,
-                raw: bytes[position..raw_end].to_vec(),
+                raw: bytes[raw_start..raw_end].to_vec(),
             });
             position = raw_end;
             continue;
         }
-        position += 1;
+        position = save_position + 1;
     }
     return sequences;
 }

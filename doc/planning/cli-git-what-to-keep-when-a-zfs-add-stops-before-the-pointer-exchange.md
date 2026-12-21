@@ -195,3 +195,125 @@ It has no interleaved timing control and cannot establish a speed improvement.
 [build125]: https://github.com/Aquaticats/Monochromatic/actions/runs/50736050251
 [publish125]: https://github.com/Aquaticats/Monochromatic/actions/runs/50736263963
 [handler125]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
+
+## Retain the first digest of copied Git files at 2026-12-21T14:11:21-05:00
+
+Codex implemented and checked the change under the [automatic rollback decision][automatic].
+The owner chose "Keep automatic rollback of untouched clones."
+There is no separate acceptance of this implementation.
+
+The private index and the registration live outside the clone.
+The fill has no reason to edit the contents of the copied top-level `.git`.
+In `241e540cc3c` the [tree walk][walk] records its descendants separately at mount.
+It keeps that part across leave-outs and restore.
+The working files still include the top-level entry itself,
+nested repositories and ignored files.
+Before rollback the live tree is read in full.
+A previous record with a single digest still uses the previous byte order.
+An older wrapper cannot match its single digest against the new pair and keeps the clone.
+
+### Interrupted commands on an encrypted guest
+
+A disposable libvirt guest reproduced data loss in [issue 7148][copied-draft].
+Codex stopped the first add after creating its private index,
+saved a draft under `.git` and stopped a repeated add after restore.
+With retention disabled the next `git status` reported rollback and the draft was gone.
+With retention restored the draft survived.
+A separate working file still disappeared in the same sequence ([issue 7152][working-draft]).
+
+The retry now checks both parts before it changes working files or writes a replacement record.
+Rechecking an inventory previously moved the phase back to `cloned`,
+so the first version of the check refused an exchange the add had already prepared.
+The guest caught that regression at `trash-entry`.
+Commit `9f189b1a127` preserves the mounted phase across both inventory writes.
+An add interrupted before its first durable digest has no proof and stays intact.
+This checks what changed between commands.
+The walks do not make concurrent file writes atomic.
+
+Codex checked the following on the checkout with that commit.
+
+- The host nextest selection passed 343 tests including the source rules.
+  Clippy passed.
+- The guest nextest selection passed eight tests.
+  Both kinds of draft prevented the retry from reaching restore,
+  survived `status` and allowed ordinary rollback after removal of the draft.
+  The other controls checked an overwrite of the same size,
+  a new file,
+  a changed clone identity,
+  the exchange,
+  interruptions throughout the add and retries after kills.
+- With just the retry check disabled,
+  the working draft test failed because the retry reached restore.
+  Rebuilding with the check restored passed both draft cases and the phase interruptions again.
+
+For [issue 7151][device],
+replacing the guest pool left a parent record on the root disk naming device 58 while the new parent used 55.
+The test setup now uses the explicit handover only when the mounted checkout starts empty
+and only the device differs.
+A fresh pool passed seven recovery cases with the old record present.
+Putting the same stale record back with a repository present produced `ParentAlreadyRecorded`
+and left the record unchanged.
+No production identity check changed.
+After [interruption of the shared daemon][shared],
+Codex restarted the test guest,
+imported its healthy test pool and finished the controls.
+Teardown listed no remaining pool or mount.
+The guest listing and disk directory check both confirmed removal.
+
+### Ordinary add measurements
+
+Codex used the installed `0.6.1-alpha.126` as the control,
+the release build of `241e540cc3c` for the change,
+the same root handler and the same source commit `e01f24040d4`.
+Each add produced a pointer file at the chosen commit and finished relinking.
+Each worktree was removed normally.
+The sequence was control,
+control,
+change,
+control,
+change,
+control.
+The wrapper step records gave these elapsed seconds in that order.
+
+- Complete adds took 78.554, 74.363, 19.407, 23.535, 22.880 and 65.555.
+- `zfsMount` took 23.482, 47.676, 11.033, 10.767, 11.737 and 23.354.
+- `zfsFill` took 40.407, 12.284, 3.609, 8.298, 5.326 and 27.380.
+  That includes `zfsLeaveOuts` at 7.045, 6.779, 0.802, 0.831, 0.868 and 7.289.
+  The corresponding `zfsRestore` times were 0.474, 0.320, 0.308, 0.304, 0.322 and 0.331.
+
+The changed adds took 0.26 to 0.97 times each adjacent control.
+Their fill times were 0.19 to 0.64 times the adjacent fill times.
+The controls alone ranged from 23.535 to 78.554 seconds for the whole add
+and 8.298 to 40.407 seconds for the fill.
+The spread and changes in unrelated steps preclude a stable speedup estimate.
+The measured change omits both repeated walks of the copied administration.
+The initial walk and repeated working file checks still cost time.
+
+[automatic]: ../decision/cli-git-automatic-rollback-of-an-untouched-mounted-clone.md
+[copied-draft]: https://github.com/Aquaticats/Monochromatic/issues/7148
+[working-draft]: https://github.com/Aquaticats/Monochromatic/issues/7152
+[device]: https://github.com/Aquaticats/Monochromatic/issues/7151
+[shared]: https://github.com/Aquaticats/Monochromatic/issues/7154
+
+## Publication and first add at 2026-12-21T15:31:12-05:00
+
+Codex ran the host checks and the interrupted guest cases.
+The host selection passed 343 tests including 310 source checks.
+The last change to the proof names passed 29 affected tests.
+Clippy and the package lint passed.
+The guest controls covered the lost drafts and a repeated interruption of recovery.
+This release used the affected controls without repeating the whole container suite.
+No separate acceptance of the release is recorded.
+
+The [build][build127] and [publication][publish127] delivered `0.6.1-alpha.127` from `dc2cc709485`.
+Codex matched the Linux x86-64 archive to its release checksum and verified the GitHub attestation.
+The `native.install` task updated the toolchain at `4b82acfd4e7`.
+After replacing the handler by rename,
+the owner's binary and the root-owned mode `755` handler had identical SHA-256 digests.
+The wrapper's doctor accepted the handler.
+The installed wrapper created the worktree for mvm issue 194 with a pointer file and usable package links.
+That run did not exercise an interruption.
+Continue to preserve the original draft from issue 7134.
+
+[build127]: https://github.com/Aquaticats/Monochromatic/actions/runs/50880907681
+[publish127]: https://github.com/Aquaticats/Monochromatic/actions/runs/50881228834

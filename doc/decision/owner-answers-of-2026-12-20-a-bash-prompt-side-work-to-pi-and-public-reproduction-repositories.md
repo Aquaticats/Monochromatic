@@ -749,3 +749,139 @@ Cons:
 a truly hung command leaves a dimmed value,
 and its process,
 for as long as you sit at the prompt."
+
+## What the prompt says for each shell, the clock and durations, and how the masked account reads
+
+On 2026-12-21,
+trying `0.1.0-alpha.4` in bash,
+the owner wrote:
+"it should read "ba" for "bash",
+"fi" for "fish",
+and so on."
+Their `~/.config/starship.toml` sets `bash_indicator = "ba"`,
+`zsh_indicator = "z"` and `fish_indicator = "fi"`,
+the clock's format as `[$time]($style)` and the duration's as `[$duration]($style) `.
+Asked whether async-prompt's built-in look takes all of those or only the shell names,
+the owner answered in the question's own words field:
+"The shell names,
+pw for pwsh.
+Duration and clock doesn't keep at or took."
+So the shell segment reads `ba`,
+`z`,
+`fi` and `pw`,
+the clock shows the time alone,
+and a duration shows the number alone.
+
+The owner also wrote:
+"And I want to make the masking be like b*(x20)m or something."
+Asked how the masked account reads,
+with "b*(x20)m (Recommended)" and "b*20*m" offered,
+the owner chose "b*(x20)m (Recommended)":
+the first character,
+one star,
+the count of hidden characters in parentheses after `x`,
+and the last character.
+
+The question on how the configuration says that count began
+"A regular-expression replacement cannot write a count";
+the owner answered "that's not necessarily true?",
+and the session agreed the claim was too wide:
+one replacement with the `regex` crate's template syntax can only place literal text and captured text,
+but a chain of rewrites,
+or one rule for each length,
+can write a count.
+The owner's answer to that question:
+"Pending further investigation.
+I am thinking another regex engine might be able to do this."
+Both async-prompt and `before-enter` use the `regex` crate
+(`package/async-prompt/cli/Cargo.toml`, `package/before-enter/cli/Cargo.toml`),
+and a segment holds one `rewrite`.
+
+Asked whether a mask that cannot run should shorten the same way,
+the owner answered "N/A";
+that case stays one star per character.
+
+## How the configuration writes the count in the masked account
+
+Research for the owner's question:
+`doc/planning/a-regex-replacement-that-writes-a-match-length-for-the-account-mask.md` (commit `5d7b58c651d`)
+found no regex engine whose replacement template writes a match length;
+only host code does it.
+Asked on 2026-12-21 how the configuration writes `b*(x20)m`,
+with "A length token (Recommended)",
+"A built-in mask setting" and "A list of rewrites" offered,
+the owner chose "A length token (Recommended)".
+The option's text:
+"The template gains ${len:name},
+the number of characters a named group matched.
+The shipped mask:
+replace ^(?<first>.)(?<middle>.+)(?<last>.)$ with ${first}*(x${len:middle})${last};
+an account under three characters keeps today's stars (an email always has three or more).
+Pros:
+one readable rewrite,
+any length,
+stays in the Rust regex engine,
+no language.
+Cons:
+a new construct in the template syntax,
+its parser and docs;
+the len:
+prefix is reserved."
+Asked whether `before-enter`'s templates get the same token,
+the owner chose "Both (Recommended)".
+The option's text:
+"The same ${len:name} token in before-enter's templates,
+built and tested there too.
+Pros:
+one template syntax across both programs.
+Cons:
+a change and a release in a second package."
+
+## Nothing is hidden because the window is narrow
+
+On 2026-12-21,
+trying `0.1.0-alpha.6`,
+the owner showed a prompt whose first row ended in `…` after a late tool version pushed the clock off the row,
+and wrote:
+"This shouldn't be ellpised:
+We should never hide info just because display area is too narrow.
+Always wrap".
+That replaces the answer "Cut with an ellipsis (Recommended)" for long segments
+(section "How a narrow line is laid out, which tools get a built-in, and the name"):
+a segment wider than the window wraps,
+and no row is cut with `…`.
+
+Asked what happens in bash and PowerShell on Linux when a late result needs more rows than were reserved,
+with "Insert rows (Recommended)",
+"Show it at the next prompt" and "Reserve a spare row" offered,
+the owner chose "Insert rows (Recommended)".
+The option's text:
+"The worker inserts the missing rows above the prompt row (the terminal's insert-line),
+moving the prompt and your typed text down intact,
+and paints the late value there.
+Pros:
+nothing hidden,
+nothing delayed.
+Cons:
+the shell does not know its prompt moved,
+so until the next prompt its own redraws (a wrapped typed line,
+a completion listing,
+clear screen) can land that many rows off;
+the earlier prototypes that painted past the reserved rows erased the prompt row,
+so the run must prove with screen tests that inserting keeps it."
+
+## One space between things by default
+
+On 2026-12-21 the owner asked "And what's up with the extra spaces?";
+the layout put one space between segments on top of the trailing space each Starship format ends with.
+Shown that Starship's branch symbol is the glyph U+E0A0 and its cloud symbol is "☁️" with two spaces after it,
+the owner wrote "The branch glyph displays fine." and,
+in the question's own words field,
+"Keep Starship's,
+and trim to one space by default."
+Asked to confirm the setting that "by default" implied,
+the owner wrote:
+"No setting available."
+So Starship's symbols stay,
+and every run of spaces in the drawn prompt becomes one space,
+with no setting to keep Starship's spacing.

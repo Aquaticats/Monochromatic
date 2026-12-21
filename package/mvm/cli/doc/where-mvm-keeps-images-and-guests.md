@@ -31,9 +31,10 @@ Its `images/` folder holds every file `mvm` can make again:
 - dated `template-<image>-<date>.qcow2` files for each registry image,
   which `mvm` bakes from that image on first use and on each update,
   with an undated `template-<image>.qcow2` from an earlier `mvm` counting as the oldest;
-- `virtio-win.iso`,
-  `winfsp.msi` and `mise.exe`,
-  the installers a Windows guest needs.
+- `virtio-win.iso` for the Windows guest tools and the ReactOS serial driver,
+  `winfsp.msi` for the Windows share and `qemu-ga-x64-7.6.2.msi` for ReactOS.
+- `.verification/` holds the [download checks](how-mvm-checks-guest-downloads.md)
+  for Ubuntu, WinFsp and ReactOS builds.
 
 The data folder is `~/.local/share/mvm`,
 and it holds every file a wipe would cost more than a download:
@@ -128,8 +129,10 @@ and leaves the links where they are.
 
 ## What a cache wipe costs
 
-Everything in the cache folder is a download and a bake,
-never a file only a person can make again.
+A cache wipe costs downloads and bakes.
+It also removes the locally recorded fingerprints.
+Ubuntu and WinFsp can be checked online against the current publisher metadata.
+The first download of a ReactOS nightly after a wipe is unverified again.
 The session that asked the owner for this measured the account's folder on 2026-11-29
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`):
 

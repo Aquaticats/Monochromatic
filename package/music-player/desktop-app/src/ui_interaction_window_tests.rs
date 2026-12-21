@@ -284,7 +284,7 @@ fn load_long_library(app: &AppWindow) {
 fn a_toast_body_swallows_the_click_that_would_reach_the_track_row_under_it() {
     let (app, host) = fresh_window_at(1200.0, 800.0);
     load_long_library(&app);
-    crate::ui_overlays::show_long_notice(
+    crate::ui_overlays::show_notice(
         &app,
         "04 Quo Vadis.wav \u{b7} 1.3 MB \u{b7} \u{2026}/lib-main/Camellia",
     );
@@ -346,7 +346,7 @@ fn a_toast_still_dismisses_from_its_own_button() {
 #[test]
 fn on_the_two_pane_layout_a_toast_stays_over_the_track_pane() {
     let (app, _host) = library_window(1200.0, 800.0);
-    crate::ui_overlays::show_long_notice(
+    crate::ui_overlays::show_notice(
         &app,
         "04 Quo Vadis with a long title that would run across the whole window.wav \u{b7} 1.3 MB \u{b7} \u{2026}/lib-main/Camellia",
     );
@@ -1112,16 +1112,46 @@ fn a_failed_copy_or_show_gives_the_error_and_no_confirmation() {
 }
 
 #[test]
-fn file_details_names_the_file_its_size_and_a_short_folder() {
+fn file_details_stay_open_on_the_requested_row_and_follow_its_measurements() {
     let (app, _host, _effects) =
         run_menu_action(false, music_player::track_menu::TrackMenuAction::Details);
-    let separator = std::path::MAIN_SEPARATOR;
-    assert_eq!(
-        toast_texts(&app),
-        [format!(
-            "01 Waterloo.mp3 \u{b7} size unknown \u{b7} nonexistent-library{separator}Abba"
-        )]
-    );
+    // The window closes the context menu after dispatching its action.
+    app.invoke_close_menu();
+    advance(20_000);
+    assert!(app.get_details_open());
+    assert!(toast_texts(&app).is_empty());
+    // A centered header would draw over the duration row instead of preceding the file name.
+    let header = elements(&app, "FileDetailsDialog::header").pop().expect("heading");
+    let name = elements(&app, "FileDetailsDialog::file-name").pop().expect("name");
+    let (_, top, _, height) = box_of(&header);
+    let (_, name_top, _, _) = box_of(&name);
+    assert!(top + height <= name_top, "the heading overlaps the file details");
+    // The playing track is Fernando. The menu belongs to Waterloo.
+    let path = read_state(|state| return state.paths[0].clone());
+    let details = app.get_file_details();
+    assert_eq!(details.name, "01 Waterloo.mp3");
+    assert_eq!(details.folder, path.parent().expect("a folder").display().to_string());
+    assert_eq!(details.duration, "Unknown");
+    assert_eq!(details.peak, "Not measured yet");
+    // Feed the same updates as the background analysis, first estimated and then exact.
+    for exact in [false, true] {
+        let measure = music_player::track_measure::TrackMeasure {
+            duration_secs: Some(125.0),
+            peak_dbtp: Some(-1.5),
+            peak_exact: exact,
+        };
+        crate::ui_screen::apply_update(
+            &app,
+            &music_player::command::Update::Measures(vec![(path.clone(), measure)]),
+        );
+        let updated = app.get_file_details();
+        assert_eq!(updated.duration, "2:05");
+        let suffix = if exact { "" } else { " (sampled)" };
+        assert_eq!(updated.peak, format!("−1.5 dBTP{suffix}"));
+    }
+    // Keyboard dismissal is confined to the dialog.
+    tap(&app, "Escape");
+    assert!(!app.get_details_open());
 }
 
 // ---- MN3: how long a toast stays ----
@@ -1159,9 +1189,8 @@ fn a_message_with_undo_stays_longer() {
 
 #[test]
 fn a_plain_notice_does_not_replace_the_undo_pill() {
-    let notice_functions: [(&str, fn(&AppWindow, &str)); 3] = [
+    let notice_functions: [(&str, fn(&AppWindow, &str)); 2] = [
         ("notice", crate::ui_overlays::show_notice),
-        ("long notice", crate::ui_overlays::show_long_notice),
         ("trash notice", crate::ui_overlays::show_trash_notice),
     ];
     for (what, show) in notice_functions {
@@ -1184,11 +1213,26 @@ fn a_plain_notice_does_not_replace_the_undo_pill() {
 }
 
 #[test]
-fn file_details_stays_long_enough_to_read_a_path() {
-    let (app, _host, _effects) =
-        run_menu_action(false, music_player::track_menu::TrackMenuAction::Details);
-    assert_eq!(toast_texts(&app).len(), 1);
-    stays_about(7_800, 15_000);
+fn file_details_close_button_and_backdrop_dismiss_without_playing_a_track() {
+    for backdrop in [false, true] {
+        let (app, host, _effects) =
+            run_menu_action(false, music_player::track_menu::TrackMenuAction::Details);
+        app.invoke_close_menu();
+        settle();
+        // A click within the card must leave it open.
+        left_click(&app, 600.0, 400.0);
+        assert!(app.get_details_open());
+        let close = elements(&app, "FileDetailsDialog::close-touch").pop().expect("Close");
+        let (x, y, width, height) = box_of(&close);
+        assert!(width >= 48.0 && height >= 48.0);
+        if backdrop {
+            left_click(&app, 16.0, 16.0);
+        } else {
+            left_click(&app, x + width / 2.0, y + height / 2.0);
+        }
+        assert!(!app.get_details_open());
+        assert!(host.sent_texts().is_empty());
+    }
 }
 
 // ---- D8 as amended on 2026-12-04: the pill's time stops while the user is on it ----

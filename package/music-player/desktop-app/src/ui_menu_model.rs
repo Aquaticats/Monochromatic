@@ -152,62 +152,6 @@ pub fn menu_items(
 }
 
 /// What:
-/// `short_folder` shortens a folder path to its last two folders,
-/// with a leading ellipsis when folders were dropped.
-/// Why:
-/// a message about a file names where it sits,
-/// but the whole path of a deep library does not fit a toast;
-/// the full path stays in the log and one click away in the file manager.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const shortFolder = (folder: string) => { const names = splitPath(folder); return names.length > 2 ? "\u2026/" + names.slice(-2).join("/") : names.join("/"); };
-/// ```
-pub fn short_folder(folder: &str) -> String {
-    let mut names: Vec<String> = Vec::new();
-    for part in std::path::Path::new(folder).components() {
-        if let std::path::Component::Normal(name) = part {
-            names.push(name.to_string_lossy().into_owned());
-        }
-    }
-    let separator = std::path::MAIN_SEPARATOR.to_string();
-    if names.is_empty() {
-        return folder.to_string();
-    }
-    if names.len() <= 2 {
-        return names.join(&separator);
-    }
-    return format!(
-        "\u{2026}{separator}{}",
-        names[names.len() - 2..].join(&separator)
-    );
-}
-
-/// What:
-/// `details_text` writes the File details message:
-/// the file name,
-/// its size and the folder it sits in.
-/// Why:
-/// the message has to fit a toast of two lines (D83),
-/// so the folder is shortened to its last two folders.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const detailsText = (file: string, size: string | null, folder: string) => `${file} \u00b7 ${size ?? "size unknown"} \u00b7 ${shortFolder(folder)}`;
-/// ```
-pub fn details_text(
-    file_name: &str,
-    size: Option<&str>,
-    folder: &str,
-) -> String {
-    return format!(
-        "{file_name} \u{b7} {} \u{b7} {}",
-        size.unwrap_or("size unknown"),
-        short_folder(folder)
-    );
-}
-
-/// What:
 /// `copied_text` writes the message shown after Copy filename worked.
 /// Why:
 /// the clipboard changes where the user cannot see it,

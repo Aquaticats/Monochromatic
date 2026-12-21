@@ -74,10 +74,8 @@ export const FILES_THE_GUARDS_COPY_HOLDS: readonly string[] = [
 /**
  One package the copy's files import, and where the copy keeps it.
 
- The guard's files import one thing that is not a file of this package and not a program `node:` provides:
- `caughtValueText` from `@monochromatic-dev/caught-value-core`. A copy that left it to the resolver would read a file under a
- checkout after arming, which is the whole of what this copy prevents, so the copy carries that file too and answers the specifier
- from its own `node_modules`.
+ Each imported package entry must resolve inside the detached copy. Each entry's
+ folder holds every relative import it needs and depends only on Node built-ins.
  */
 export type APackageTheGuardsCopyHolds = {
   /**
@@ -104,6 +102,11 @@ export const PACKAGES_THE_GUARDS_COPY_HOLDS: readonly APackageTheGuardsCopyHolds
     specifier: '@monochromatic-dev/caught-value-core/ts',
     packageName: '@monochromatic-dev/caught-value-core',
     subpath: 'ts',
+  },
+  {
+    specifier: '@monochromatic-dev/mvm-cli/ts/libvirt-session-policy/index.ts',
+    packageName: '@monochromatic-dev/mvm-cli',
+    subpath: 'ts/libvirt-session-policy/index.ts',
   },
 ];
 

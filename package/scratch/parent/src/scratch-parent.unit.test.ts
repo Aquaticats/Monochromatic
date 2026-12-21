@@ -7,10 +7,14 @@
  */
 
 import {
+  chmod,
   mkdir,
+  readFile,
+  readdir,
   realpath,
   stat,
   symlink,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
@@ -116,6 +120,114 @@ async function fixtureOf({ name, }: { readonly name: string; },): Promise<{
  */
 const PROJECT_TOOL_NAME = 'scratch-parent-project-tool';
 
+/**
+ Whether the test process is the superuser, which passes every file mode
+ check, so `chmod` cannot make a fixture read-only.
+ */
+const IS_SUPERUSER = ((typeof process.getuid) === 'function') && (process.getuid() === 0);
+
+/**
+ Mode of a read-only directory fixture: read and traverse, no write.
+ */
+const READ_ONLY_DIRECTORY_MODE = 0o555;
+
+/**
+ Mode that lets the fixture's owner clean up a directory after a read-only
+ case.
+ */
+const WRITABLE_DIRECTORY_MODE = 0o755;
+
+/**
+ Changes each directory to the fixture's read-only mode.
+
+ @param directories - directories to make read-only
+
+ @returns resolves after every mode change
+
+ @example
+ ```ts
+ await makeReadOnly([
+   join(project, 'node_modules'),
+ ],);
+ ```
+ */
+async function makeReadOnly(directories: readonly string[],): Promise<void> {
+  await Promise.all(directories.map(function makeDirectoryReadOnly(directory,) {
+    return chmod(directory, READ_ONLY_DIRECTORY_MODE,);
+  },),);
+}
+
+/**
+ Restores owner write access to fixture directories before cleanup.
+
+ @param directories - directories made read-only by the case
+
+ @returns resolves after every mode change
+
+ @example
+ ```ts
+ await restoreWritable([
+   join(project, 'node_modules'),
+ ],);
+ ```
+ */
+async function restoreWritable(directories: readonly string[],): Promise<void> {
+  await Promise.all(directories.map(function restoreDirectoryWritable(directory,) {
+    return chmod(directory, WRITABLE_DIRECTORY_MODE,);
+  },),);
+}
+
+/**
+ Makes fixture directories read-only and returns a scope that restores their
+ write access on disposal, so cleanup removes them.
+
+ @param directories - directories the case makes read-only
+
+ @returns async disposable scope restoring owner write access
+
+ @example
+ ```ts
+ await using readOnlyLock = await lockDirectories([nodeModules,],);
+ ```
+ */
+async function lockDirectories(directories: readonly string[],): Promise<AsyncDisposable> {
+  await makeReadOnly(directories,);
+  return {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await restoreWritable(directories,);
+    },
+  };
+}
+
+/**
+ Runs an operation and returns what it threw.
+
+ @param operation - operation expected to throw
+
+ @returns the caught value, or undefined when the operation did not throw
+
+ @example
+ ```ts
+ const caught = await caughtFrom(() => stat(missingPath));
+ ```
+ */
+async function caughtFrom(operation: () => Promise<unknown>,): Promise<unknown> {
+  try {
+    await operation();
+    return undefined;
+  }
+  catch (error: unknown) {
+    return error;
+  }
+}
+
+/**
+ Skip reason for cases whose read-only fixture depends on file modes.
+ */
+const READ_ONLY_SKIP = IS_SUPERUSER
+  ? 'the superuser passes every file mode check'
+  : false;
+
 await describe({
   name: scratchParent.name,
   // One at a time: each case changes the process working directory and environment.
@@ -177,6 +289,230 @@ await describe({
         expect((await stat(parent,)).isDirectory(),).toBe(true,);
         // The directory was made through the link, not beside it.
         expect(await realpath(parent,),).toBe(join(store, '.monochromatic', PROJECT_TOOL_NAME,),);
+      },
+    },),
+
+    it({
+      name: 'keeps an existing writable project parent with its work and writes no probe file there',
+      fn: async () => {
+        await using fixture = await fixtureOf({ name: 'existing-writable-project-', },);
+        /**
+         Project root holding the writable node_modules directory.
+         */
+        const project = join(fixture.directory, 'project',);
+        /**
+         Nested working directory under the project.
+         */
+        const nested = join(project, 'src', 'deep',);
+        /**
+         Existing scratch parent under the project.
+         */
+        const projectParent = join(project, 'node_modules', '.monochromatic', PROJECT_TOOL_NAME,);
+        /**
+         Work already stored in the project scratch parent.
+         */
+        const existingWork = join(projectParent, 'existing-work.txt',);
+        await mkdir(projectParent, { recursive: true, },);
+        await mkdir(nested, { recursive: true, },);
+        await writeFile(existingWork, 'kept in project',);
+        process.chdir(nested,);
+        delete process.env.XDG_CACHE_HOME;
+        /**
+         The resolved scratch parent.
+         */
+        const parent = await scratchParent({ name: PROJECT_TOOL_NAME, },);
+        expect(parent,).toBe(projectParent,);
+        expect(await readFile(existingWork, 'utf8',),).toBe('kept in project',);
+        expect(await readdir(projectParent,),).toEqual(['existing-work.txt',],);
+        const cacheError = await caughtFrom(() => stat(
+          join(fixture.home, '.cache', 'monochromatic-dev', PROJECT_TOOL_NAME,),
+        ),);
+        expect(cacheError,).toHaveProperty('code', 'ENOENT',);
+      },
+    },),
+
+    it({
+      name: 'falls back to the home cache when an existing project parent is read-only and keeps its work',
+      skip: READ_ONLY_SKIP,
+      fn: async () => {
+        await using fixture = await fixtureOf({ name: 'existing-read-only-project-', },);
+        /**
+         Project root holding the read-only scratch tree.
+         */
+        const project = join(fixture.directory, 'project',);
+        /**
+         Nested working directory under the project.
+         */
+        const nested = join(project, 'src', 'deep',);
+        /**
+         Project node_modules directory, read-only with the scratch tree.
+         */
+        const nodeModules = join(project, 'node_modules',);
+        /**
+         Directory under node_modules that holds tool scratch.
+         */
+        const monochromatic = join(nodeModules, '.monochromatic',);
+        /**
+         Existing scratch parent under the project.
+         */
+        const projectParent = join(monochromatic, PROJECT_TOOL_NAME,);
+        /**
+         Work already stored in the project scratch parent.
+         */
+        const existingWork = join(projectParent, 'existing-work.txt',);
+        await mkdir(projectParent, { recursive: true, },);
+        await mkdir(nested, { recursive: true, },);
+        await writeFile(existingWork, 'kept across fallback',);
+        await using readOnlyLock = await lockDirectories([
+          projectParent,
+          monochromatic,
+          nodeModules,
+        ],);
+        process.chdir(nested,);
+        delete process.env.XDG_CACHE_HOME;
+        /**
+         The resolved scratch parent.
+         */
+        const parent = await scratchParent({ name: PROJECT_TOOL_NAME, },);
+        expect(parent,).toBe(
+          join(fixture.home, '.cache', 'monochromatic-dev', PROJECT_TOOL_NAME,),
+        );
+        expect((await stat(parent,)).isDirectory(),).toBe(true,);
+        expect(await readFile(existingWork, 'utf8',),).toBe('kept across fallback',);
+      },
+    },),
+
+    it({
+      name: 'falls back to the home cache when an absent project parent is under a read-only project',
+      skip: READ_ONLY_SKIP,
+      fn: async () => {
+        await using fixture = await fixtureOf({ name: 'absent-read-only-project-', },);
+        /**
+         Project root whose node_modules is read-only.
+         */
+        const project = join(fixture.directory, 'project',);
+        /**
+         Nested working directory under the project.
+         */
+        const nested = join(project, 'src', 'deep',);
+        /**
+         Read-only node_modules directory with no scratch tree yet.
+         */
+        const nodeModules = join(project, 'node_modules',);
+        /**
+         Project scratch parent the call must not create.
+         */
+        const projectParent = join(nodeModules, '.monochromatic', PROJECT_TOOL_NAME,);
+        await mkdir(nested, { recursive: true, },);
+        await mkdir(nodeModules, { recursive: true, },);
+        await using readOnlyLock = await lockDirectories([nodeModules,],);
+        process.chdir(nested,);
+        delete process.env.XDG_CACHE_HOME;
+        /**
+         The resolved scratch parent.
+         */
+        const parent = await scratchParent({ name: PROJECT_TOOL_NAME, },);
+        expect(parent,).toBe(
+          join(fixture.home, '.cache', 'monochromatic-dev', PROJECT_TOOL_NAME,),
+        );
+        expect((await stat(parent,)).isDirectory(),).toBe(true,);
+        const projectParentError = await caughtFrom(() => stat(projectParent,),);
+        expect(projectParentError,).toHaveProperty('code', 'ENOENT',);
+      },
+    },),
+
+    it({
+      name: 'reports both failures when the read-only project fallback is also unusable',
+      skip: READ_ONLY_SKIP,
+      fn: async () => {
+        await using fixture = await fixtureOf({ name: 'unusable-fallback-', },);
+        /**
+         Project root whose scratch directory is read-only.
+         */
+        const project = join(fixture.directory, 'project',);
+        /**
+         Nested working directory under the project.
+         */
+        const nested = join(project, 'src', 'deep',);
+        /**
+         Project node_modules directory, read-only with the scratch tree.
+         */
+        const nodeModules = join(project, 'node_modules',);
+        /**
+         Directory under node_modules that holds tool scratch.
+         */
+        const monochromatic = join(nodeModules, '.monochromatic',);
+        /**
+         Existing scratch parent under the project.
+         */
+        const projectParent = join(monochromatic, PROJECT_TOOL_NAME,);
+        /**
+         Work already stored in the project scratch parent.
+         */
+        const existingWork = join(projectParent, 'existing-work.txt',);
+        /**
+         Read-only user cache directory used as the fallback.
+         */
+        const cache = join(fixture.directory, 'cache',);
+        /**
+         Fallback path the call tries to create.
+         */
+        const cacheParent = join(cache, 'monochromatic-dev', PROJECT_TOOL_NAME,);
+        await mkdir(projectParent, { recursive: true, },);
+        await mkdir(nested, { recursive: true, },);
+        await mkdir(cache, { recursive: true, },);
+        await writeFile(existingWork, 'kept when fallback fails',);
+        await using readOnlyLock = await lockDirectories([
+          projectParent,
+          monochromatic,
+          nodeModules,
+          cache,
+        ],);
+        process.chdir(nested,);
+        process.env.XDG_CACHE_HOME = cache;
+        const caught = await caughtFrom(() => scratchParent({ name: PROJECT_TOOL_NAME, },),);
+        expect(caught,).toBeInstanceOf(Error,);
+        const failure = caught as Error;
+        expect(failure.message,).toContain(projectParent,);
+        expect(failure.message,).toContain(cacheParent,);
+        expect(failure.message,).toContain('EACCES',);
+        expect(failure.cause,).toHaveProperty('code', 'EACCES',);
+        expect(await readFile(existingWork, 'utf8',),).toBe('kept when fallback fails',);
+      },
+    },),
+
+    it({
+      name: 'propagates an unrelated project directory error without trying the fallback',
+      fn: async () => {
+        await using fixture = await fixtureOf({ name: 'unrelated-project-error-', },);
+        /**
+         Project root whose scratch container is a regular file.
+         */
+        const project = join(fixture.directory, 'project',);
+        /**
+         Nested working directory under the project.
+         */
+        const nested = join(project, 'src', 'deep',);
+        /**
+         Project node_modules directory.
+         */
+        const nodeModules = join(project, 'node_modules',);
+        /**
+         Regular file occupying the .monochromatic directory path.
+         */
+        const blocker = join(nodeModules, '.monochromatic',);
+        await mkdir(nested, { recursive: true, },);
+        await mkdir(nodeModules, { recursive: true, },);
+        await writeFile(blocker, 'not a directory',);
+        process.chdir(nested,);
+        delete process.env.XDG_CACHE_HOME;
+        const caught = await caughtFrom(() => scratchParent({ name: PROJECT_TOOL_NAME, },),);
+        expect(caught,).toHaveProperty('code', 'ENOTDIR',);
+        expect(await readFile(blocker, 'utf8',),).toBe('not a directory',);
+        const cacheError = await caughtFrom(() => stat(
+          join(fixture.home, '.cache', 'monochromatic-dev', PROJECT_TOOL_NAME,),
+        ),);
+        expect(cacheError,).toHaveProperty('code', 'ENOENT',);
       },
     },),
 

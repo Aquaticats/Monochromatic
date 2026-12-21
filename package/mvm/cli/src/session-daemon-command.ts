@@ -8,10 +8,7 @@
  @module
  */
 
-import {
-  SESSION_DAEMON_IDLE_TIMEOUT_SECONDS,
-  SESSION_DAEMON_UNIT,
-} from './config.ts';
+import { DAEMON_NAME, } from './libvirt-session-policy/unit.ts';
 import { SessionDaemonCommandError, } from './libvirt-errors.ts';
 import {
   parseToolCommand,
@@ -52,11 +49,6 @@ export const SYSTEMD_RUN_DEADLINE_MS = 30_000;
  Name of the tool mvm asks libvirt through, spelled as it appears in a command.
  */
 const VIRSH_NAME = 'virsh';
-/**
- Name of the daemon that tool becomes.
- */
-const DAEMON_NAME = 'virtqemud';
-
 /**
  Example value shown when {@link VIRTQEMUD_COMMAND_ENV} cannot be read.
  */
@@ -137,47 +129,6 @@ export function sessionDaemonCommand({
   ];
 }
 
-/**
- Renders the arguments `systemd-run` gets: the unit name with its settings, then
- the daemon command, then the daemon's idle timeout.
-
- @param daemon - Command that runs `virtqemud`, then its leading arguments
-
- @param memoryMax - Cap on the memory of every guest together, as the decided
- fraction of the machine's memory is read at start time
-
- @returns Arguments after the executable name
-
- @example
- ```ts
- startArguments({ daemon: ['virtqemud'], memoryMax: '47364M' }); // => ['--user', '--unit=mvm-libvirt-session', ..., 'virtqemud', '--timeout=120']
- ```
- */
-export function startArguments({
-  daemon,
-  memoryMax,
-}: {
-  readonly daemon: readonly string[];
-  readonly memoryMax: string;
-},): readonly string[] {
-  return [
-    '--user',
-    `--unit=${SESSION_DAEMON_UNIT}`,
-    // Removes the unit when the daemon exits, so the fixed name is free for the next start.
-    '--collect',
-    // Keeps the manager from reading a `${NAME}`, a whole `$NAME` or a `$$` in the daemon command or its arguments; a daemon
-    // path holding a dollar then reaches virsh's daemon as it was written.
-    '--expand-environment=no',
-    `--property=MemoryMax=${memoryMax}`,
-    // `continue`: a guest the kernel kills for the cap must not stop the daemon and every other guest.
-    '--property=OOMPolicy=continue',
-    // `cgroup`: the unit stays up while any guest process lives after the daemon exits, as it did before the unit
-    // existed. systemd.service(5) on systemd 262: "If set to cgroup, the service will be considered running as long as
-    // at least one process in the cgroup has not exited".
-    '--property=ExitType=cgroup',
-    ...daemon,
-    `--timeout=${String(SESSION_DAEMON_IDLE_TIMEOUT_SECONDS,)}`,
-  ];
-}
+export { startArguments, } from './libvirt-session-policy/unit.ts';
 
 //endregion The daemon command

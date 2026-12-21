@@ -17,6 +17,28 @@ fn fixture(name: &str) -> PathBuf {
         .join(name);
 }
 
+/// What: Check the popup's stream information against the playback decoder.
+/// Why: A file can have a different channel layout from the audio device.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const file of fixtures) assertSameFormat(probe(file), decode(file));
+/// ```
+#[test]
+fn file_details_match_the_audio_stream_in_wav_and_flac() {
+    for name in ["tone.wav", "tone.flac"] {
+        let path = fixture(name);
+        // Read the same fixture through the two independent entry points.
+        let header = probe_audio_header(&path).expect("fixture has a readable header");
+        // The decoder reports its source format before playback conversion.
+        let spec = open(&path).expect("fixture decodes").spec();
+        // Match the original rate in Hz.
+        assert_eq!(header.sample_rate, Some(spec.rate));
+        // Widen the decoder's channel count for comparison.
+        assert_eq!(header.channels, Some(usize::from(spec.channels)));
+    }
+}
+
 #[test]
 fn probe_matches_the_decoder_length_for_wav() {
     let path = fixture("tone.wav");

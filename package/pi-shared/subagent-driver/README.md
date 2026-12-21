@@ -1187,7 +1187,21 @@ including a hostile spelling for each property and a property that only stands a
 A run's environment names `<run folder>/system-manager-units.jsonl` and a unit prefix made from the run folder's name.
 For a `systemd-run --user` call whose words name no unit,
 the guard adds `--unit=<prefix>-<pid>-<hex>` in front of the call's words,
-and for every call it lets through it appends `{"unit":"<name>"}` to that manifest.
+and it appends `{"unit":"<name>"}` for each run unit it lets through.
+The [libvirt session service](../../mvm/cli/src/libvirt-session-policy/unit.ts) is shared across runs.
+The guard omits it from new cleanup manifests.
+The driver skips its full and short names in old manifests before asking for a control group.
+This preserves every client's running guests even when the first client exits.
+The [cold start decision][shared-cold-start] lets the first client start the standard daemon.
+The guard uses `mvm`'s own argument list and recalculates the memory ceiling from this host.
+Only the exact `virtqemud` start with that ceiling can omit the per-run limits.
+The normal slice and user manager checks remain in force.
+A different program,
+another unit name,
+a different cap or an extra option still faces the ordinary guard.
+
+[shared-cold-start]: ../../../doc/decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md#starting-the-shared-daemon-at-2026-12-21t142238-0500
+
 The driver reads the manifest when the run ends,
 asks `systemctl --user show` for each unit's `ControlGroup`,
 and writes `1` to that control group's `cgroup.kill`,
@@ -1411,9 +1425,9 @@ The copy is
   with the mode that lets the kernel run the entry;
 - a `package.json` saying `{"type": "module"}`,
   because Node reads a `.ts` file as an ES module only where the nearest manifest says so;
-- the one package those files import,
-  `@monochromatic-dev/caught-value-core`,
-  copied whole under `the-packages-the-guard-imports/` with a `node_modules` link that leads out of `node_modules`,
+- the source folders for `@monochromatic-dev/caught-value-core`
+  and [mvm's libvirt service policy](../../mvm/cli/src/libvirt-session-policy/index.ts),
+  copied under `the-packages-the-guard-imports/` with links leading out of `node_modules`,
   because Node refuses to strip the types of a file under `node_modules`
   (`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`);
 - `armed-from.json`,
@@ -2609,16 +2623,20 @@ they use a stand-in `podman` that prints a container list and writes down what i
 with a stand-in `systemd-run`,
 so no real podman command and no manager is asked.
 They also write a fixture process tree in which a scope's parent shell is in the run's unit,
-and check that the guard, the create label and the start binding use that run's unit.
+and check that the guard,
+the create label and the start binding use that run's unit.
 `src/a-podman-hand-over-answers-version-with-no-search-path.unit.test.ts` starts the run's `bin/podman` link with no
 `PATH` and checks that it answers `--version` through the account's podman recorded beside the link,
 both inside a run's unit and outside one,
 and that a record naming the hand-over itself is refused.
 The owning-unit walk is controlled by `src/the-run-unit-of-a-hand-over.unit.test.ts`,
-which feeds fixture process records and checks the run unit above a scope, nested scopes, no run unit above,
+which feeds fixture process records and checks the run unit above a scope,
+nested scopes,
+no run unit above,
 a loop and the bound.
 `src/containers-of-a-run-that-ended.unit.test.ts` hands the cleanup a stand-in run command,
-and checks the run unit label it asks podman for, what it removes and what it reports on each answer.
+and checks the run unit label it asks podman for,
+what it removes and what it reports on each answer.
 The container lifetime control is `src/an-agent-container-ends-when-its-run-ends.unit.test.ts`:
 it starts its own named container through the hand-over,
 ends the unit named to the hand-over,
@@ -3854,9 +3872,20 @@ the day is read from the name and never typed into the command.
 A name that no list carries is refused in the line this command already printed for a list that is not there,
 and a name that two lists carry is refused with both lists named,
 because one batch name names one list and a round started from the wrong list is worse than one not started.
-For each batch,
-in order:
-it waits until no `git worktree add` is in flight and until the rounds going plus this batch's rounds stay within the cap,
+The launcher checks each batch in order.
+If the batch alone exceeds `--most-rounds-at-once`,
+it refuses that batch before counting running processes or waiting for room.
+The launcher checks the remaining batches and exits with status `1`.
+Split that batch or set the cap high enough for all its rounds.
+A batch exactly at the cap can start when no other rounds or worktree adds are running.
+
+For a batch that fits,
+it waits until no `git worktree add` is in flight
+and until the running rounds plus the batch fit the cap,
+for at most `--wait-deadline-seconds`:
+a wait that reaches its deadline refuses to start the batch,
+prints the line below naming the batch that remains unstarted and what the wait last saw,
+and ends `1` without starting the batch or reporting any round as started,
 starts the batch through `start-a-batch-in-its-own-unit`,
 then waits,
 for at most forty minutes,
@@ -3894,7 +3923,17 @@ and does not wait for rounds of a batch that is not up:
 2026-12-04T09:00:31-05:00 the start of a-batch ended with status 1; its unit launch-batch-of-2026-11-29-a-batch.service is failed, so the batch did not start, and the unit's own reason is in /runs/batch-of-2026-11-29-a-batch.out
 ```
 
+When the wait for room reaches `--wait-deadline-seconds`,
+the batch is not started,
+no round is looked at or reported as started,
+and the command ends `1`:
+
+```text
+2026-12-02T09:00:30-05:00 a-batch was not started: --wait-deadline-seconds=86400 expired while waiting for room (worktree adds in flight: 1, rounds running: 5, room for 62); its 2 rounds did not start
+```
+
 The command ends `1` when a batch's unit is not `active` or `activating` after its start,
+or when the wait for room reached `--wait-deadline-seconds` before a start,
 and `0` otherwise,
 so a caller that keeps a batch's file until the batch has started is never told `0` of a batch that started nothing.
 
@@ -3908,10 +3947,14 @@ kept because it is what the queue was started under.
 A caller names its own,
 which is what this round's own task means by a starter that reads no number of its own for the cap.
 `--wait-deadline-seconds` is 86,400,
-which this command reads and does not apply:
-the wait for room before a start is bounded by whoever bounded the launcher,
-which is the pass's `--launcher-seconds` (3,000 seconds) when the pass starts it,
-and the unit's own `RuntimeMaxSec` when a unit does.
+which bounds the wait for room before each batch in turn starts:
+a ready batch,
+with no worktree add in flight and room inside the cap,
+starts without waiting,
+and a wait that reaches the deadline refuses to start that batch and ends `1`.
+A caller that bounds the whole launcher,
+such as the pass's `--launcher-seconds` (3,000 seconds) or a unit's `RuntimeMaxSec`,
+still bounds the command too.
 `--period-seconds` is 11,
 which is the session's own pause;
 the count of worktree adds is read again after forty-one seconds,

@@ -15,18 +15,6 @@
 
 import { readFile, } from 'node:fs/promises';
 
-import { tagged, } from '@monochromatic-dev/logger-core/ts';
-
-/**
- Logger root for mvm after removing the package log shim.
-
- @example
- ```ts
- const rl = tagged({ tag: someFunction.name, l, },);
- ```
- */
-const l = tagged({ tag: 'mvm', },);
-
 //region Names
 
 /**
@@ -290,13 +278,6 @@ export async function sessionDaemonMemoryMax({ path = MEMINFO_PATH, }: {
   readonly path?: string;
 } = {},): Promise<string> {
   /**
-   Logger scoped to the read so the value is attributable.
-   */
-  const rl = tagged({
-    tag: sessionDaemonMemoryMax.name,
-    l,
-  },);
-  /**
    Content of the file, read once for both the total and its unit.
    */
   const text = await readMeminfoText({ path, },);
@@ -309,7 +290,6 @@ export async function sessionDaemonMemoryMax({ path = MEMINFO_PATH, }: {
       text,
     },),
   },);
-  rl.debug(`the machine's total memory gives the session daemon unit MemoryMax=${cap}`,);
   return cap;
 }
 

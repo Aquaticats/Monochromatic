@@ -12,7 +12,11 @@
  */
 
 import { once, } from 'node:events';
-import { chmod, writeFile, } from 'node:fs/promises';
+import {
+  chmod,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 import { PassThrough, } from 'node:stream';
 import { setTimeout as delay, } from 'node:timers/promises';
@@ -30,7 +34,9 @@ import {
 import {
   collectChildStdout,
   EnvLocalJsonDecryptError,
+  MAX_SOPS_OUTPUT_BYTES,
   runSopsDecrypt,
+  SOPS_TIMEOUT_MS,
 } from '../dist/final/node/testing.mjs';
 
 //region Constants
@@ -59,6 +65,41 @@ const CONCURRENT_PAYLOAD_TEXT_BYTES = 2 ** 18;
  synthetic document so no overflow path can fire.
  */
 const SYNTHETIC_CAPTURE_BOUND = 2 ** 16;
+
+/**
+ How long a caller-abort synthetic child stays alive if no signal ends it.
+ */
+const CALLER_ABORT_CHILD_LIFETIME_MS = 1_500;
+
+/**
+ How long after the caller abort the test waits before inspecting the child.
+ */
+const CALLER_ABORT_SETTLE_MS = 100;
+
+/**
+ Extra time a late-reply child lives past the real sops timeout.
+ */
+const LATE_REPLY_EXTRA_MS = 10_000;
+
+/**
+ Grace above the real sops timeout for the timed-out read to settle.
+ */
+const TIMEOUT_SETTLE_GRACE_MS = 5_000;
+
+/**
+ How long an oversized-output child stays alive if no signal ends it.
+ */
+const OVERFLOW_CHILD_LIFETIME_MS = 8_000;
+
+/**
+ Grace for the oversized-output read to settle and stop its child.
+ */
+const OVERFLOW_SETTLE_GRACE_MS = 5_000;
+
+/**
+ Marker inside fake reply documents that must never reach an error.
+ */
+const SYNTHETIC_REPLY_MARKER = 'synthetic-dummy-reply-marker';
 
 //endregion Constants
 
@@ -124,6 +165,165 @@ async function writeFakeSops({
 }
 
 /**
+ Paths a synthetic child uses to leave process evidence in its disposable root.
+ */
+type SyntheticChildPaths = {
+  /**
+   Executable script path.
+   */
+  readonly executablePath: string;
+
+  /**
+   File holding the child's own process id from when it started.
+   */
+  readonly pidPath: string;
+
+  /**
+   File the child writes when its finite lifetime ends naturally.
+   */
+  readonly finishedPath: string;
+};
+
+/**
+ Writes a finite synthetic executable that ignores SIGTERM, prints a fixed
+ reply, records its process id, and marks only a natural end.
+
+ @param root - disposable directory holding the executable and markers
+
+ @param fileName - unique name prefix for the executable and marker files
+
+ @param stdoutText - text the executable prints to standard output
+
+ @param lifetimeMilliseconds - how long it waits before ending naturally
+
+ @returns executable and evidence paths
+
+ @example
+ ```ts
+ const fake = await writeSyntheticSops({ root, fileName: 'fake', stdoutText: '{}', lifetimeMilliseconds: 0 });
+ ```
+ */
+async function writeSyntheticSops({
+  root,
+  fileName,
+  stdoutText,
+  lifetimeMilliseconds,
+}: {
+  readonly root: string;
+  readonly fileName: string;
+  readonly stdoutText: string;
+  readonly lifetimeMilliseconds: number;
+},): Promise<SyntheticChildPaths> {
+  /**
+   Path of the synthetic executable.
+   */
+  const executablePath = join(
+    root,
+    `${fileName}.mjs`,
+  );
+  /**
+   Marker files this synthetic child writes under the disposable root.
+   */
+  const paths = {
+    executablePath,
+    finishedPath: join(
+      root,
+      `${fileName}.finished`,
+    ),
+    pidPath: join(
+      root,
+      `${fileName}.pid`,
+    ),
+  };
+  /**
+   Script that ignores SIGTERM, prints the reply, and ends only after its
+   finite lifetime so a leaked process eventually stops on its own.
+   */
+  const script = [
+    '#!/usr/bin/env node',
+    'import { writeFileSync } from "node:fs";',
+    `const root = ${JSON.stringify(root,)};`,
+    `writeFileSync(root + '/${fileName}.pid', String(process.pid));`,
+    `process.on('SIGTERM', () => { writeFileSync(root + '/${fileName}.sigterm', String(Date.now())); });`,
+    'process.stdout.on(\'error\', () => {});',
+    `process.stdout.write(${JSON.stringify(stdoutText,)});`,
+    `setTimeout(() => { writeFileSync(root + '/${fileName}.finished', String(Date.now())); process.exitCode = 0; }, ${String(lifetimeMilliseconds,)});`,
+    '',
+  ]
+    .join('\n',);
+  await writeFile(
+    executablePath,
+    script,
+    { mode: 0o700, },
+  );
+  await chmod(
+    executablePath,
+    0o700,
+  );
+  return paths;
+}
+
+/**
+ Tells whether a synthetic child's process record still exists.
+
+ @param pid - process id the child wrote at startup
+
+ @returns `true` while `/proc` still holds the process record
+ */
+async function processIsAlive(pid: number,): Promise<boolean> {
+  try {
+    await readFile(
+      `/proc/${String(pid,)}/stat`,
+      'utf8',
+    );
+    return true;
+  }
+  catch (error) {
+    if (Error.isError(error,))
+      return false;
+    throw error;
+  }
+}
+
+/**
+ Tells whether a marker file exists.
+
+ @param path - marker path
+
+ @returns `true` when the file can be read
+ */
+async function markerExists(path: string,): Promise<boolean> {
+  try {
+    await readFile(
+      path,
+      'utf8',
+    );
+    return true;
+  }
+  catch (error) {
+    if (Error.isError(error,))
+      return false;
+    throw error;
+  }
+}
+
+/**
+ Reads the process id a synthetic child wrote at startup.
+
+ @param pidPath - pid marker path
+
+ @returns numeric process id
+ */
+async function childPid(pidPath: string,): Promise<number> {
+  return Number(
+    await readFile(
+      pidPath,
+      'utf8',
+    ),
+  );
+}
+
+/**
  Captures the rejection of a decrypt run.
 
  @param options - decrypt options for the expected-failure run
@@ -142,6 +342,7 @@ async function captureDecryptError(
     readonly sopsPath: string;
     readonly storePath: string;
     readonly childEnv: Readonly<Record<string, string>>;
+    readonly signal?: AbortSignal;
   }>,
 ): Promise<unknown> {
   try {
@@ -151,6 +352,29 @@ async function captureDecryptError(
     return error;
   }
   throw new Error('expected the sops decrypt to fail',);
+}
+
+/**
+ Writes the distinct dummy store file a synthetic decrypt run names.
+
+ @param root - disposable directory holding the dummy file
+
+ @returns path of the dummy store file
+ */
+async function writeDummyStore(root: string,): Promise<string> {
+  /**
+   Distinct dummy file path, never a real store.
+   */
+  const storePath = join(
+    root,
+    'dummy-store.json',
+  );
+  await writeFile(
+    storePath,
+    'synthetic dummy file, not a real store\n',
+    'utf8',
+  );
+  return storePath;
 }
 
 //endregion Helpers
@@ -307,6 +531,213 @@ await describe({
           .toBe(3,);
       },
       name: 'classifies a non-zero child end as a decrypt failure carrying its exit code',
+    },),
+    it({
+      fn: async () => {
+        await using temp = await createTempRoot({ prefix: 'env-local-json-sops-', },);
+        /**
+         Distinct dummy file named by the synthetic run.
+         */
+        const storePath = await writeDummyStore(temp.root,);
+        /**
+         Reply the synthetic child prints before its finite end.
+         */
+        const payload = `{"dummy":"${SYNTHETIC_REPLY_MARKER}-ordinary"}`;
+        const fake = await writeSyntheticSops({
+          root: temp.root,
+          fileName: 'ordinary-child',
+          stdoutText: payload,
+          lifetimeMilliseconds: 0,
+        },);
+        const decrypted = await runSopsDecrypt({
+          sopsPath: fake.executablePath,
+          storePath,
+          childEnv: readerEnvironment({ home: temp.root, }),
+        },);
+        expect(decrypted,)
+          .toBe(payload,);
+        /**
+         Process id the child left behind.
+         */
+        const pid = await childPid(fake.pidPath,);
+        expect(await processIsAlive(pid,),)
+          .toBe(false,);
+        expect(await markerExists(fake.finishedPath,),)
+          .toBe(true,);
+      },
+      name: 'returns an ordinary reply whole and leaves no child process behind',
+    },),
+    it({
+      fn: async () => {
+        await using temp = await createTempRoot({ prefix: 'env-local-json-sops-', },);
+        /**
+         Distinct dummy file named by the synthetic run.
+         */
+        const storePath = await writeDummyStore(temp.root,);
+        const fake = await writeSyntheticSops({
+          root: temp.root,
+          fileName: 'pre-aborted-child',
+          stdoutText: `{"dummy":"${SYNTHETIC_REPLY_MARKER}-pre-aborted"}`,
+          lifetimeMilliseconds: 0,
+        },);
+        const controller = new AbortController();
+        controller.abort(new Error('synthetic pre-start abort'),);
+        const error = await captureDecryptError({
+          sopsPath: fake.executablePath,
+          storePath,
+          childEnv: readerEnvironment({ home: temp.root, }),
+          signal: controller.signal,
+        },);
+        expect(error instanceof EnvLocalJsonDecryptError,)
+          .toBe(true,);
+        if (!(error instanceof EnvLocalJsonDecryptError))
+          throw new Error('expected aborted decrypt error',);
+        expect(error.kind,)
+          .toBe('aborted',);
+        expect(await markerExists(fake.pidPath,),)
+          .toBe(false,);
+      },
+      name: 'rejects an already aborted caller signal without starting the child',
+    },),
+    it({
+      fn: async () => {
+        await using temp = await createTempRoot({ prefix: 'env-local-json-sops-', },);
+        /**
+         Distinct dummy file named by the synthetic run.
+         */
+        const storePath = await writeDummyStore(temp.root,);
+        const fake = await writeSyntheticSops({
+          root: temp.root,
+          fileName: 'caller-abort-child',
+          stdoutText: `{"dummy":"${SYNTHETIC_REPLY_MARKER}-late-after-abort"}`,
+          lifetimeMilliseconds: CALLER_ABORT_CHILD_LIFETIME_MS,
+        },);
+        const controller = new AbortController();
+        const abortTimer = setTimeout(
+          function abortCaller() {
+            controller.abort(new Error('synthetic caller abort'),);
+          },
+          CALLER_ABORT_SETTLE_MS,
+        );
+        const error = await captureDecryptError({
+          sopsPath: fake.executablePath,
+          storePath,
+          childEnv: readerEnvironment({ home: temp.root, }),
+          signal: controller.signal,
+        },);
+        clearTimeout(abortTimer,);
+        expect(error instanceof EnvLocalJsonDecryptError,)
+          .toBe(true,);
+        if (!(error instanceof EnvLocalJsonDecryptError))
+          throw new Error('expected aborted decrypt error',);
+        expect(error.kind,)
+          .toBe('aborted',);
+        expect(error.message,)
+          .not.toContain(SYNTHETIC_REPLY_MARKER,);
+        /**
+         Process id the child left behind.
+         */
+        const pid = await childPid(fake.pidPath,);
+        /**
+         Whether the child still exists after the aborted read settled.
+         */
+        const alive = await processIsAlive(pid,);
+        if (alive) {
+          // Let the finite child end naturally so a red run leaks no process.
+          await delay(CALLER_ABORT_CHILD_LIFETIME_MS,);
+        }
+        expect(alive,)
+          .toBe(false,);
+        expect(await markerExists(fake.finishedPath,),)
+          .toBe(false,);
+      },
+      name: 'rejects a caller abort and kills a child that ignores SIGTERM',
+    },),
+    it({
+      fn: async () => {
+        await using temp = await createTempRoot({ prefix: 'env-local-json-sops-', },);
+        /**
+         Distinct dummy file named by the synthetic run.
+         */
+        const storePath = await writeDummyStore(temp.root,);
+        const fake = await writeSyntheticSops({
+          root: temp.root,
+          fileName: 'late-timeout-child',
+          stdoutText: `{"dummy":"${SYNTHETIC_REPLY_MARKER}-late-after-timeout"}`,
+          lifetimeMilliseconds: SOPS_TIMEOUT_MS + LATE_REPLY_EXTRA_MS,
+        },);
+        const started = performance.now();
+        const error = await captureDecryptError({
+          sopsPath: fake.executablePath,
+          storePath,
+          childEnv: readerEnvironment({ home: temp.root, }),
+        },);
+        /**
+         Milliseconds the timed read took to settle.
+         */
+        const elapsed = performance.now() - started;
+        expect(error instanceof EnvLocalJsonDecryptError,)
+          .toBe(true,);
+        if (!(error instanceof EnvLocalJsonDecryptError))
+          throw new Error('expected timeout decrypt error',);
+        expect(error.kind,)
+          .toBe('timeout',);
+        expect(error.message,)
+          .not.toContain(SYNTHETIC_REPLY_MARKER,);
+        expect(elapsed,)
+          .toBeLessThan(SOPS_TIMEOUT_MS + TIMEOUT_SETTLE_GRACE_MS,);
+        /**
+         Process id the child left behind.
+         */
+        const pid = await childPid(fake.pidPath,);
+        expect(await processIsAlive(pid,),)
+          .toBe(false,);
+        expect(await markerExists(fake.finishedPath,),)
+          .toBe(false,);
+      },
+      name: 'stops a child that ignores SIGTERM at the real sops timeout instead of accepting its late reply',
+    },),
+    it({
+      fn: async () => {
+        await using temp = await createTempRoot({ prefix: 'env-local-json-sops-', },);
+        /**
+         Distinct dummy file named by the synthetic run.
+         */
+        const storePath = await writeDummyStore(temp.root,);
+        const fake = await writeSyntheticSops({
+          root: temp.root,
+          fileName: 'overflow-child',
+          stdoutText: 'x'.repeat(MAX_SOPS_OUTPUT_BYTES + 1,),
+          lifetimeMilliseconds: OVERFLOW_CHILD_LIFETIME_MS,
+        },);
+        const started = performance.now();
+        const error = await captureDecryptError({
+          sopsPath: fake.executablePath,
+          storePath,
+          childEnv: readerEnvironment({ home: temp.root, }),
+        },);
+        /**
+         Milliseconds the oversized read took to settle.
+         */
+        const elapsed = performance.now() - started;
+        expect(error instanceof EnvLocalJsonDecryptError,)
+          .toBe(true,);
+        if (!(error instanceof EnvLocalJsonDecryptError))
+          throw new Error('expected output-limit decrypt error',);
+        expect(error.kind,)
+          .toBe('output-limit',);
+        expect(elapsed,)
+          .toBeLessThan(OVERFLOW_SETTLE_GRACE_MS,);
+        /**
+         Process id the child left behind.
+         */
+        const pid = await childPid(fake.pidPath,);
+        expect(await processIsAlive(pid,),)
+          .toBe(false,);
+        expect(await markerExists(fake.finishedPath,),)
+          .toBe(false,);
+      },
+      name: 'stops an oversized reply from a child that ignores SIGTERM with the output limit',
     },),
   ],
   name: 'sops decrypt stdout capture',

@@ -17,6 +17,33 @@
 //! ```
 
 mod screen_reading_fixtures;
+mod first_prompt_keeps_known_rows_fixtures;
+mod wrapping_and_inserting_rows_fixtures;
+
+/// Import the shared wrapping and row-insertion test helpers.
+/// What:
+/// `OVERFLOW_RESULT` and `WRAPPING_SCREEN_WIDTH` are the shared test value and window width,
+/// `overflow_configuration` and `wide_result_configuration` build the two configurations,
+/// `find_prompt_row` and `wait_for_prompt_ready` read the prompt row,
+/// `prompt_on_bottom_row` moves the prompt to the bottom,
+/// and `assert_result_shown_without_cut` checks every character shows with no `…`.
+/// Why:
+/// The bash and PowerShell screen tests share these pieces for the same late-result behaviour.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OVERFLOW_RESULT, WRAPPING_SCREEN_WIDTH, overflowConfiguration, wideResultConfiguration, findPromptRow, waitForPromptReady, promptOnBottomRow, assertResultShownWithoutCut } from './wrapping_and_inserting_rows_fixtures/mod.ts';
+/// ```
+use crate::wrapping_and_inserting_rows_fixtures::{
+    OVERFLOW_RESULT,
+    WRAPPING_SCREEN_WIDTH,
+    assert_result_shown_without_cut,
+    find_prompt_row,
+    overflow_configuration,
+    prompt_on_bottom_row,
+    wait_for_prompt_ready,
+    wide_result_configuration,
+};
 
 /// Import the file functions.
 /// What:
@@ -97,8 +124,21 @@ use crate::screen_reading_fixtures::{
     ShellOnScreen,
     WAITING_COMMAND_PROGRAM,
     WORK_FOLDER_NAME,
+    quote_path,
     slow_segment_run_json,
 };
+
+/// Import the shared first-prompt assertion.
+/// What:
+/// `wait_for_first_prompt_with_typing` types the test line and checks the folder and character rows.
+/// Why:
+/// The first prompt of a new shell and after `cd` must show both known rows with typing on the character row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitForFirstPromptWithTyping } from './first_prompt_keeps_known_rows_fixtures/mod.ts';
+/// ```
+use crate::first_prompt_keeps_known_rows_fixtures::wait_for_first_prompt_with_typing;
 
 /// What:
 /// The limit on every screen and shell wait in these tests.
@@ -152,12 +192,12 @@ fn start_bash_with_hook(
 }
 
 /// What:
-/// Switches slow segments on and asks bash for the next prompt,
-/// whose reserved row count now includes both configured prompt lines.
+/// Switches slow segments on and asks bash for the next prompt below the current one.
 /// `session` is borrowed mutably; `scratch` is borrowed.
 /// Why:
-/// The first prompt in a new folder reserves one row and cuts a two-line prompt;
-/// an empty Enter asks again after the state records the two rows the layout needed.
+/// The first prompt already shows both configured rows;
+/// an empty Enter starts a fresh worker with the slow segments switched on,
+/// and waiting below the earlier prompt row avoids matching that older prompt on the screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -167,16 +207,49 @@ fn get_two_row_prompt(
     session: &mut ScreenSession,
     scratch: &ScreenReadingScratch,
 ) {
+    // Wait for the complete first prompt frame before finding the row the next prompt must follow.
+    let before_screen: ScreenSnapshot = session.wait_for_screen(
+        "complete first prompt before empty Enter",
+        WAIT_LIMIT,
+        |screen| {
+            // `prompt_row` is the lowest row holding bash's prompt markers, the current prompt.
+            let prompt_row: Option<usize> = screen
+                .rows
+                .iter()
+                .rposition(|row| return row.contains("ba") && row.contains('❯'));
+            // `folder_above` asks whether the row directly above it holds the fixture folder.
+            let folder_above: bool = prompt_row
+                .and_then(|index| return index.checked_sub(1))
+                .and_then(|index| return screen.rows.get(index))
+                .is_some_and(|row| return row.contains(WORK_FOLDER_NAME));
+            // `cursor_on_prompt` asks whether bash placed the cursor on that prompt row.
+            let cursor_on_prompt: bool = prompt_row == Some(screen.cursor_row);
+            return folder_above && cursor_on_prompt;
+        },
+    );
+    // `before_prompt_row` is the current prompt row before the empty Enter draws the next one.
+    let before_prompt_row: usize = bash_prompt_row(&before_screen);
     // The marker switches slow segments on in the working folder.
     scratch.write_file(&scratch.work().join("slow-marker"), "");
     // An empty Enter ends the first prompt's worker and draws the next prompt.
     session.send_line("");
-    // The next prompt shows the shell marker and prompt character on its own row.
+    // The next prompt lies below the old prompt row, with its folder row directly above it.
     session.wait_for_screen("two-row hook prompt", WAIT_LIMIT, |screen| {
-        return screen
+        // `prompt_row` is the lowest row holding bash's prompt markers, the current prompt.
+        let prompt_row: Option<usize> = screen
             .rows
             .iter()
-            .any(|row| return row.contains("bsh") && row.contains('❯'));
+            .rposition(|row| return row.contains("ba") && row.contains('❯'));
+        // `new_prompt` asks whether that current prompt lies below the prompt before the empty Enter.
+        let new_prompt: bool = prompt_row.is_some_and(|index| return index > before_prompt_row);
+        // `folder_above` asks whether the row directly above it holds the fixture folder.
+        let folder_above: bool = prompt_row
+            .and_then(|index| return index.checked_sub(1))
+            .and_then(|index| return screen.rows.get(index))
+            .is_some_and(|row| return row.contains(WORK_FOLDER_NAME));
+        // `cursor_on_prompt` asks whether bash placed the cursor on that prompt row.
+        let cursor_on_prompt: bool = prompt_row == Some(screen.cursor_row);
+        return new_prompt && folder_above && cursor_on_prompt;
     });
 }
 
@@ -205,22 +278,22 @@ fn wait_for_file(
 }
 
 /// What:
-/// Finds the row holding bash's prompt marker and prompt character.
+/// Finds the lowest row holding bash's prompt marker and prompt character, the current prompt.
 /// `snapshot` is borrowed; `usize` is its zero-based row index.
 /// Why:
-/// Several tests check that painting a result leaves this row and typed text unchanged.
+/// Older prompt rows stay on the screen, and painting a result must keep the current row and typed text unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function bashPromptRow(snapshot: ScreenSnapshot): number {
-///   return snapshot.rows.findIndex((row) => row.includes('bsh') && row.includes('❯'));
+///   return snapshot.rows.findIndex((row) => row.includes('ba') && row.includes('❯'));
 /// }
 /// ```
 fn bash_prompt_row(snapshot: &ScreenSnapshot) -> usize {
     let found: Option<usize> = snapshot
         .rows
         .iter()
-        .position(|row| return row.contains("bsh") && row.contains('❯'));
+        .rposition(|row| return row.contains("ba") && row.contains('❯'));
     // `match` takes the prompt row index or reports the whole screen.
     match found {
         Some(index) => return index,
@@ -283,18 +356,32 @@ fn segments_land_in_their_places_as_their_results_arrive() {
         before_trigger.rows[folder_row]
     );
     assert!(
-        prompt_text_before.contains("bsh") && prompt_text_before.contains('❯'),
+        prompt_text_before.contains("ba") && prompt_text_before.contains('❯'),
         "the prompt row holds the shell marker and character: {prompt_text_before:?}"
     );
     // Trigger the second segment first; its result arrives while the first segment has no value.
     scratch.write_file(&trigger_second, "go");
-    // `after_second` waits until the folder row holds the second result.
+    // `after_second` waits until the folder row holds the second result and the prompt row is redrawn.
     let after_second: ScreenSnapshot =
         session.wait_for_screen("second result on the prompt row", WAIT_LIMIT, |screen| {
-            return screen
+            // `prompt_row_is_current` asks whether bash's prompt row stayed on its row.
+            let prompt_row_is_current: bool = screen
                 .rows
                 .iter()
-                .any(|row| return row.contains(WORK_FOLDER_NAME) && row.contains("SEG-SECOND"));
+                .rposition(|row| return row.contains("ba") && row.contains('❯'))
+                == Some(prompt_row);
+            // `prompt_text_matches` asks whether the prompt row again holds its pre-result text.
+            let prompt_text_matches: bool = screen
+                .rows
+                .get(prompt_row)
+                .is_some_and(|row| return row == &prompt_text_before);
+            // `folder_matches` asks whether the segment row shows only the second result.
+            let folder_matches: bool = screen.rows.get(folder_row).is_some_and(|row| {
+                return row.contains(WORK_FOLDER_NAME)
+                    && row.contains("SEG-SECOND")
+                    && !row.contains("SEG-FIRST");
+            });
+            return prompt_row_is_current && prompt_text_matches && folder_matches;
         });
     // The second result lands on the segment row, leaving the prompt row unchanged.
     assert_eq!(
@@ -322,16 +409,30 @@ fn segments_land_in_their_places_as_their_results_arrive() {
     );
     // Trigger the first segment; the row now holds both results in configured order.
     scratch.write_file(&trigger_first, "go");
-    // `after_first` waits until the folder row holds both results.
+    // `after_first` waits until the folder row holds both results and the prompt row is redrawn.
     let after_first: ScreenSnapshot = session.wait_for_screen(
         "first and second results on the prompt row",
         WAIT_LIMIT,
         |screen| {
-            return screen.rows.iter().any(|row| {
+            // `prompt_row_is_current` asks whether bash's prompt row stayed on its row.
+            let prompt_row_is_current: bool = screen
+                .rows
+                .iter()
+                .rposition(|row| return row.contains("ba") && row.contains('❯'))
+                == Some(prompt_row);
+            // `prompt_text_matches` asks whether the prompt row again holds its pre-result text.
+            let prompt_text_matches: bool = screen
+                .rows
+                .get(prompt_row)
+                .is_some_and(|row| return row == &prompt_text_before);
+            // `folder_matches` asks whether the segment row shows both results in configured order.
+            let folder_matches: bool = screen.rows.get(folder_row).is_some_and(|row| {
                 return row.contains(WORK_FOLDER_NAME)
-                    && row.contains("SEG-FIRST")
-                    && row.contains("SEG-SECOND");
+                    && row.find("SEG-FIRST").is_some_and(|first| {
+                        return row.find("SEG-SECOND").is_some_and(|second| return first < second);
+                    });
             });
+            return prompt_row_is_current && prompt_text_matches && folder_matches;
         },
     );
     assert_eq!(
@@ -390,13 +491,19 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
     wait_for_file("slow segment started", &started);
     // Type a line without Enter so readline holds typed text on the prompt row.
     session.send("echo kept");
-    // `typed_screen` is the screen after bash echoed the typed text.
+    // `typed_screen` is the screen after bash echoed the typed text and placed the cursor after it.
     let typed_screen: ScreenSnapshot =
         session.wait_for_screen("typed text on the prompt row", WAIT_LIMIT, |screen| {
-            return screen
-                .rows
-                .iter()
-                .any(|row| return row.contains("echo kept"));
+            return screen.rows.iter().enumerate().any(|(index, row)| {
+                // `row_matches` asks whether this row is the prompt row holding the typed text.
+                let row_matches: bool = row.contains("ba")
+                    && row.contains('❯')
+                    && row.contains("echo kept");
+                // `cursor_matches` asks whether bash placed the cursor at the typed text's end.
+                let cursor_matches: bool = screen.cursor_row == index
+                    && screen.cursor_column == row.chars().count();
+                return row_matches && cursor_matches;
+            });
         });
     let prompt_row: usize = bash_prompt_row(&typed_screen);
     assert!(
@@ -414,18 +521,36 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
         "the cursor must sit after the typed text: {:?}",
         typed_screen.rows[prompt_row]
     );
-    // `typed_prompt_text` and `typed_cursor` are the row text and cursor the result must preserve.
+    // `typed_prompt_text`, `typed_cursor` and `folder_row` are the state the result must preserve.
     let typed_prompt_text: String = typed_screen.rows[prompt_row].clone();
     let typed_cursor: (usize, usize) = (typed_screen.cursor_row, typed_screen.cursor_column);
+    let folder_row: usize = prompt_row - 1;
     // Trigger the slow result while the typed text waits.
     scratch.write_file(&trigger, "go");
-    // `after_result` waits until the slow result appears on the segment row.
+    // `after_result` waits until the result is shown and the whole prompt row is redrawn.
     let after_result: ScreenSnapshot =
         session.wait_for_screen("slow result above typed text", WAIT_LIMIT, |screen| {
-            return screen
+            // `prompt_row_is_current` asks whether bash's prompt row stayed on its row.
+            let prompt_row_is_current: bool = screen
                 .rows
                 .iter()
-                .any(|row| return row.contains(WORK_FOLDER_NAME) && row.contains("ARRIVED"));
+                .rposition(|row| return row.contains("ba") && row.contains('❯'))
+                == Some(prompt_row);
+            // `prompt_text_matches` asks whether the prompt row again holds the typed text.
+            let prompt_text_matches: bool = screen
+                .rows
+                .get(prompt_row)
+                .is_some_and(|row| return row == &typed_prompt_text);
+            // `cursor_matches` asks whether bash returned the cursor to the typed text's end.
+            let cursor_matches: bool = (screen.cursor_row, screen.cursor_column) == typed_cursor;
+            // `result_on_segment_row` asks whether the segment row shows the fresh result.
+            let result_on_segment_row: bool = screen.rows.get(folder_row).is_some_and(|row| {
+                return row.contains(WORK_FOLDER_NAME) && row.contains("ARRIVED");
+            });
+            return prompt_row_is_current
+                && prompt_text_matches
+                && cursor_matches
+                && result_on_segment_row;
         });
     assert_eq!(
         bash_prompt_row(&after_result),
@@ -444,7 +569,6 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
         typed_cursor,
         "the cursor must return to the typed text's end"
     );
-    let folder_row: usize = prompt_row - 1;
     assert!(
         after_result.rows[folder_row].contains(WORK_FOLDER_NAME)
             && after_result.rows[folder_row].contains("ARRIVED"),
@@ -500,11 +624,15 @@ fn no_row_changes_after_a_command_starts() {
     // `command_running` is the screen while the command is held with no output.
     let command_running: ScreenSnapshot =
         session.wait_for_screen("waiting command running", WAIT_LIMIT, |screen| {
-            return screen
+            // `command_row_matches` asks whether the prompt row shows the typed command.
+            let command_row_matches: bool = screen
                 .rows
-                .iter()
-                .any(|row| return row.contains(WAITING_COMMAND_PROGRAM))
-                && screen.cursor_row > prompt_row_before;
+                .get(prompt_row_before)
+                .is_some_and(|row| return row.contains(WAITING_COMMAND_PROGRAM));
+            // `cursor_after_enter` asks whether bash moved the cursor to the next row's first column.
+            let cursor_after_enter: bool = screen.cursor_row == prompt_row_before + 1
+                && screen.cursor_column == 0;
+            return command_row_matches && cursor_after_enter;
         });
     // Trigger the dead worker's slow result while the command runs.
     scratch.write_file(&trigger, "go");
@@ -534,12 +662,25 @@ fn no_row_changes_after_a_command_starts() {
     fs::remove_file(&trigger).expect("remove the old trigger file");
     // Release the waiting command so bash returns to a new prompt.
     scratch.write_file(&command_release, "go");
-    // `after_command` waits for the next prompt's segment row below the old prompt row.
+    // `after_command` waits for the next prompt's complete frame below the old prompt row.
     let after_command: ScreenSnapshot =
         session.wait_for_screen("prompt after waiting command", WAIT_LIMIT, |screen| {
-            return screen.rows.iter().enumerate().any(|(index, row)| {
-                return index > prompt_row_before && row.contains(WORK_FOLDER_NAME);
-            });
+            // `prompt_row` is the lowest row holding bash's prompt markers, the current prompt.
+            let prompt_row: Option<usize> = screen
+                .rows
+                .iter()
+                .rposition(|row| return row.contains("ba") && row.contains('❯'));
+            // `prompt_below_old` asks whether that prompt lies below the old prompt row.
+            let prompt_below_old: bool =
+                prompt_row.is_some_and(|index| return index > prompt_row_before);
+            // `folder_above` asks whether the segment row directly above it holds the folder.
+            let folder_above: bool = prompt_row
+                .and_then(|index| return index.checked_sub(1))
+                .and_then(|index| return screen.rows.get(index))
+                .is_some_and(|row| return row.contains(WORK_FOLDER_NAME));
+            // `cursor_on_prompt` asks whether bash placed the cursor on that prompt row.
+            let cursor_on_prompt: bool = prompt_row == Some(screen.cursor_row);
+            return prompt_below_old && folder_above && cursor_on_prompt;
         });
     assert!(
         !after_command.text().contains("SEG-LATE"),
@@ -586,20 +727,8 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
     let before_result: ScreenSnapshot = session.snapshot();
     let prompt_row: usize = bash_prompt_row(&before_result);
     let prompt_cursor: (usize, usize) = (before_result.cursor_row, before_result.cursor_column);
-    // Trigger the hostile value.
-    scratch.write_file(&trigger, "go");
-    // `after_result` waits for the visible name of the erase-screen escape to appear.
-    let after_result: ScreenSnapshot =
-        session.wait_for_screen("hostile value shows visible names", WAIT_LIMIT, |screen| {
-            return screen.text().contains("^[[2J");
-        });
-    // The marker file proves no command substitution in the value was ever run.
-    assert!(
-        !scratch.work().join(marker_name).exists(),
-        "a command substitution from the segment value ran"
-    );
-    // `shown` is the whole screen text after the hostile value arrives.
-    let shown: String = after_result.text();
+    // `folder_row` is the segment row directly above the prompt row.
+    let folder_row: usize = prompt_row - 1;
     // `expected_visible` lists each visible name the hostile value must show.
     let expected_visible: Vec<String> = vec![
         format!("$(touch {marker_name})"),
@@ -610,6 +739,46 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
         String::from("^M"),
         String::from("^[[2J"),
     ];
+    // Trigger the hostile value.
+    scratch.write_file(&trigger, "go");
+    // `after_result` waits for every visible name, the prompt row and the restored cursor.
+    let after_result: ScreenSnapshot =
+        session.wait_for_screen("hostile value shows visible names", WAIT_LIMIT, |screen| {
+            // `shown` is the whole screen text at this snapshot.
+            let shown: String = screen.text();
+            // `all_visible_names_shown` asks whether every visible name reached the screen.
+            let all_visible_names_shown: bool = expected_visible
+                .iter()
+                .all(|expected| return shown.contains(expected.as_str()));
+            // `prompt_is_current` asks whether bash's prompt row stayed on its row.
+            let prompt_is_current: bool = screen
+                .rows
+                .iter()
+                .rposition(|row| return row.contains("ba") && row.contains('❯'))
+                == Some(prompt_row);
+            // `segment_row_matches` asks whether the hostile value landed on the segment row.
+            let segment_row_matches: bool = screen.rows.get(folder_row).is_some_and(|row| {
+                return row.contains(WORK_FOLDER_NAME) && row.contains("^[[2J");
+            });
+            // `prompt_intact` asks whether the prompt row still holds bash's markers.
+            let prompt_intact: bool = screen.rows.get(prompt_row).is_some_and(|row| {
+                return row.contains("ba") && row.contains('❯');
+            });
+            // `cursor_matches` asks whether the cursor returned to where typing left it.
+            let cursor_matches: bool = (screen.cursor_row, screen.cursor_column) == prompt_cursor;
+            return all_visible_names_shown
+                && prompt_is_current
+                && segment_row_matches
+                && prompt_intact
+                && cursor_matches;
+        });
+    // The marker file proves no command substitution in the value was ever run.
+    assert!(
+        !scratch.work().join(marker_name).exists(),
+        "a command substitution from the segment value ran"
+    );
+    // `shown` is the whole screen text after the hostile value arrives.
+    let shown: String = after_result.text();
     for expected in &expected_visible {
         assert!(
             shown.contains(expected.as_str()),
@@ -617,7 +786,6 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
         );
     }
     // The erase-screen sequence became text, so the folder and prompt rows still stand.
-    let folder_row: usize = prompt_row - 1;
     assert!(
         after_result.rows[folder_row].contains(WORK_FOLDER_NAME)
             && after_result.rows[folder_row].contains("^[[2J"),
@@ -631,7 +799,7 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
         after_result.text()
     );
     assert!(
-        after_result.rows[prompt_row].contains("bsh")
+        after_result.rows[prompt_row].contains("ba")
             && after_result.rows[prompt_row].contains('❯'),
         "the prompt must survive the hostile value: {:?}",
         after_result.rows[prompt_row]
@@ -675,12 +843,44 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
     get_two_row_prompt(&mut session, &scratch);
     // `expected_stars` is one star for each character of the account.
     let expected_stars: String = "*".repeat(account.chars().count());
-    // `after_result` waits until the masked account and region reach the prompt row.
+    // `after_result` waits until the masked account and region reach the redrawn prompt's segment row.
     let after_result: ScreenSnapshot = session.wait_for_screen(
         "masked account and region on the prompt",
         WAIT_LIMIT,
         |screen| {
-            return screen.text().contains(&expected_stars) && screen.text().contains(region);
+            // `prompt_row` is the row holding bash's prompt markers.
+            let prompt_row: Option<usize> = screen
+                .rows
+                .iter()
+                .rposition(|row| return row.contains("ba") && row.contains('❯'));
+            // `old_and_current_prompt_rows` asks whether the earlier prompt row and the current prompt row are both on the screen.
+            let old_and_current_prompt_rows: bool = screen
+                .rows
+                .iter()
+                .filter(|row| return row.contains("ba") && row.contains('❯'))
+                .count()
+                == 2;
+            // `prompt_intact` asks whether that prompt row still holds bash's markers.
+            let prompt_intact: bool = prompt_row.is_some_and(|index| {
+                return screen.rows.get(index).is_some_and(|row| {
+                    return row.contains("ba") && row.contains('❯');
+                });
+            });
+            // `segment_row_matches` asks whether the row directly above it holds the stars and region.
+            // The current prompt is the lowest row with bash's markers, so an older prompt row does not hide it.
+            let segment_row_matches: bool = prompt_row
+                .and_then(|index| return index.checked_sub(1))
+                .and_then(|index| return screen.rows.get(index))
+                .is_some_and(|row| {
+                    return row.contains(&expected_stars) && row.contains(region);
+                });
+            // `shown_notice` asks whether the configuration notice is on the screen.
+            let shown_notice: bool = screen.text().contains("prompt.jsonc")
+                && screen.text().contains("gcloud");
+            return old_and_current_prompt_rows
+                && prompt_intact
+                && segment_row_matches
+                && shown_notice;
         },
     );
     // `shown` is the whole screen text, including configuration notices.
@@ -694,10 +894,10 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
         after_result
             .rows
             .iter()
-            .filter(|row| return row.contains("bsh") && row.contains('❯'))
+            .filter(|row| return row.contains("ba") && row.contains('❯'))
             .count(),
-        1,
-        "there must be one prompt row in its place; screen:\n{}",
+        2,
+        "there must be the old prompt row and one current prompt row; screen:\n{}",
         after_result.text()
     );
     let gcloud_row: usize = prompt_row - 1;
@@ -716,10 +916,341 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
         "a notice must name the configuration file and the segment:\n{shown}"
     );
     assert!(
-        after_result.rows[prompt_row].contains("bsh")
+        after_result.rows[prompt_row].contains("ba")
             && after_result.rows[prompt_row].contains('❯'),
         "the prompt row must stay intact: {:?}",
         after_result.rows[prompt_row]
+    );
+    let _output: Vec<u8> = session.finish();
+}
+
+/// The first prompt of a new shell in a folder with nothing remembered keeps every known row.
+#[test]
+fn first_prompt_of_a_new_shell_keeps_every_known_row() {
+    // `scratch` owns this test's disposable home, folders and fresh state for a new shell.
+    let scratch: ScreenReadingScratch = ScreenReadingScratch::new("bash-first-prompt-rows");
+    // `session` is a new interactive bash whose first prompt is in a folder with nothing remembered.
+    let mut session: ScreenSession = start_bash_with_hook(&scratch, 200);
+    // `first_prompt` is the checked screen after typing `ls` on that first prompt.
+    let _first_prompt: ScreenSnapshot =
+        wait_for_first_prompt_with_typing(&mut session, "ba", WORK_FOLDER_NAME, WAIT_LIMIT);
+    // Ctrl+C cancels the typed line before ending the shell cleanly.
+    session.send("\u{3}");
+    let _output: Vec<u8> = session.finish();
+}
+
+/// The first prompt after `cd` into a folder with nothing remembered keeps every known row.
+#[test]
+fn first_prompt_after_cd_keeps_every_known_row() {
+    // `scratch` owns this test's disposable home, folders and state.
+    let scratch: ScreenReadingScratch = ScreenReadingScratch::new("bash-after-cd-first-prompt-rows");
+    // `session` is a new interactive bash whose first prompt is in the fixture working folder.
+    let mut session: ScreenSession = start_bash_with_hook(&scratch, 200);
+    // `second_folder_name` is a folder this shell has not shown yet, so nothing is remembered for it.
+    let second_folder_name: &str = "second-screen-work-folder";
+    // `second_folder` is that folder's path under the fixture root.
+    let second_folder: PathBuf = scratch.root().join(second_folder_name);
+    // `scratch.write_file(...)` makes the folder and one child file so `cd` can enter it.
+    scratch.write_file(&second_folder.join("keep"), "");
+    // `cd_command` changes into the new folder with the path quoted as one bash word.
+    let cd_command: String = format!("cd -- {}", quote_path(&second_folder));
+    session.send_line(&cd_command);
+    // Wait for the new folder's prompt row, which carries the clock, rather than the typed cd line.
+    session.wait_for_screen("first prompt in the second folder", WAIT_LIMIT, |screen| {
+        return screen
+            .rows
+            .iter()
+            .any(|row| return row.contains(second_folder_name) && row.contains(":"));
+    });
+    // `second_prompt` is the checked screen after typing `ls` on the first prompt in that new folder.
+    let _second_prompt: ScreenSnapshot =
+        wait_for_first_prompt_with_typing(&mut session, "ba", second_folder_name, WAIT_LIMIT);
+    // Ctrl+C cancels the typed line before ending the shell cleanly.
+    session.send("\u{3}");
+    let _output: Vec<u8> = session.finish();
+}
+
+/// A late result that overflows the reserved rows inserts rows with the prompt row and typed text intact.
+#[test]
+fn a_late_result_that_overflows_reserved_rows_inserts_rows_with_prompt_and_typed_text_intact() {
+    // `scratch` owns this test's disposable home, folders and environment.
+    let scratch: ScreenReadingScratch = ScreenReadingScratch::new("bash-overflow-rows");
+    // `started` and `trigger` control the one slow segment's result.
+    let started: PathBuf = scratch.root().join("overflow-started");
+    let trigger: PathBuf = scratch.root().join("overflow-trigger");
+    // `run` is the JSON command array for the slow segment.
+    let run: String = slow_segment_run_json(&started, &trigger, OVERFLOW_RESULT);
+    scratch.write_configuration(&overflow_configuration(&run));
+    // `session` is the live shell with the hook loaded.
+    let mut session: ScreenSession = start_bash_with_hook(&scratch, WRAPPING_SCREEN_WIDTH);
+    let before: ScreenSnapshot = wait_for_prompt_ready(&mut session, "ba", WAIT_LIMIT);
+    // The marker switches the slow segment on in the working folder.
+    scratch.write_file(&scratch.work().join("slow-marker"), "");
+    // An empty Enter draws the next prompt, whose worker starts the slow segment.
+    session.send_line("");
+    let _new_prompt: ScreenSnapshot = session.wait_for_screen(
+        "next prompt after empty Enter",
+        WAIT_LIMIT,
+        |screen| {
+            // `screen_changed` asks whether the shell has processed the empty Enter and redrawn.
+            let screen_changed: bool = screen.rows != before.rows;
+            // `prompt_ready` asks whether the cursor rests on a painted prompt row.
+            let prompt_ready: bool = find_prompt_row(screen, "ba")
+                .is_some_and(|index| return screen.cursor_row == index);
+            return screen_changed && prompt_ready;
+        },
+    );
+    wait_for_file("overflow slow segment started", &started);
+    // Type a line without Enter so the typed text waits on the prompt row.
+    session.send("echo kept");
+    let typed_screen: ScreenSnapshot =
+        session.wait_for_screen("typed text on the prompt row", WAIT_LIMIT, |screen| {
+            // `prompt_row` is the current prompt row, if painted.
+            let Some(prompt_row) = find_prompt_row(screen, "ba") else {
+                return false;
+            };
+            // `row` borrows the prompt row's text.
+            let Some(row) = screen.rows.get(prompt_row) else {
+                return false;
+            };
+            // `cursor_matches` checks the cursor sits after the typed text.
+            let cursor_matches: bool = screen.cursor_row == prompt_row
+                && screen.cursor_column == row.chars().count();
+            return row.contains("echo kept") && cursor_matches;
+        });
+    let prompt_row_before: usize = find_prompt_row(&typed_screen, "ba")
+        .expect("typed prompt row is visible");
+    let typed_text: String = typed_screen.rows[prompt_row_before].clone();
+    let typed_column: usize = typed_screen.cursor_column;
+    // Trigger the long slow result while the typed text waits.
+    scratch.write_file(&trigger, "go");
+    let after_result: ScreenSnapshot =
+        session.wait_for_screen("overflow result inserted", WAIT_LIMIT, |screen| {
+            // `prompt_row` is the current prompt row, if painted.
+            let Some(prompt_row) = find_prompt_row(screen, "ba") else {
+                return false;
+            };
+            // `prompt_text_matches` asks whether the prompt row holds the same typed text.
+            let prompt_text_matches: bool = screen
+                .rows
+                .get(prompt_row)
+                .is_some_and(|row| return row == &typed_text);
+            // `cursor_matches` asks whether the cursor stayed after the typed text.
+            let cursor_matches: bool = screen.cursor_row == prompt_row
+                && screen.cursor_column == typed_column;
+            // `joined` collects the trimmed screen rows without separators to find the wrapped result.
+            let mut joined: String = String::new();
+            for row in &screen.rows {
+                joined.push_str(row.trim_end());
+            }
+            let result_shown: bool = joined.contains(OVERFLOW_RESULT);
+            return prompt_row > prompt_row_before
+                && prompt_text_matches
+                && cursor_matches
+                && result_shown
+                && !screen.text().contains('…');
+        });
+    let prompt_row_after: usize = find_prompt_row(&after_result, "ba")
+        .expect("the moved prompt row is visible");
+    assert!(
+        prompt_row_after > prompt_row_before,
+        "the prompt row must move down when rows are inserted; screen:\n{}",
+        after_result.text()
+    );
+    assert_eq!(
+        after_result.rows[prompt_row_after],
+        typed_text,
+        "the prompt row and typed text must stay intact; screen:\n{}",
+        after_result.text()
+    );
+    assert_eq!(
+        (after_result.cursor_row, after_result.cursor_column),
+        (prompt_row_after, typed_column),
+        "the cursor must follow the prompt row to the end of the typed text"
+    );
+    assert_result_shown_without_cut(&after_result, OVERFLOW_RESULT);
+    let _output: Vec<u8> = session.finish();
+}
+
+/// A late result on the bottom prompt row scrolls first and inserts rows with the prompt row intact.
+#[test]
+fn a_late_result_on_the_bottom_prompt_row_scrolls_and_inserts_rows_intact() {
+    // `scratch` owns this test's disposable home, folders and environment.
+    let scratch: ScreenReadingScratch = ScreenReadingScratch::new("bash-bottom-row-insert");
+    // `started` and `trigger` control the one slow segment's result.
+    let started: PathBuf = scratch.root().join("bottom-started");
+    let trigger: PathBuf = scratch.root().join("bottom-trigger");
+    // `run` is the JSON command array for the slow segment.
+    let run: String = slow_segment_run_json(&started, &trigger, OVERFLOW_RESULT);
+    scratch.write_configuration(&overflow_configuration(&run));
+    // `session` is the live shell with the hook loaded.
+    let mut session: ScreenSession = start_bash_with_hook(&scratch, WRAPPING_SCREEN_WIDTH);
+    let _ready: ScreenSnapshot = wait_for_prompt_ready(&mut session, "ba", WAIT_LIMIT);
+    // Move the prompt to the screen's bottom row with filler echo commands.
+    let bottom_screen: ScreenSnapshot =
+        prompt_on_bottom_row(&mut session, "ba", WAIT_LIMIT);
+    let bottom_row: usize = bottom_screen.rows.len() - 1;
+    assert_eq!(
+        find_prompt_row(&bottom_screen, "ba"),
+        Some(bottom_row),
+        "the prompt must stand on the bottom row before the result arrives"
+    );
+    // The marker switches the slow segment on in the working folder.
+    scratch.write_file(&scratch.work().join("slow-marker"), "");
+    // An empty Enter draws the next prompt at the bottom row and starts the slow segment's worker.
+    session.send_line("");
+    let _new_prompt: ScreenSnapshot = session.wait_for_screen(
+        "next prompt at the bottom row",
+        WAIT_LIMIT,
+        |screen| {
+            // `screen_changed` asks whether the shell has processed the empty Enter and redrawn.
+            let screen_changed: bool = screen.rows != bottom_screen.rows;
+            // `prompt_ready` asks whether the cursor rests on the prompt row at the bottom.
+            let prompt_ready: bool = find_prompt_row(screen, "ba")
+                .is_some_and(|index| return index == bottom_row && screen.cursor_row == index);
+            return screen_changed && prompt_ready;
+        },
+    );
+    wait_for_file("bottom slow segment started", &started);
+    // Type a line without Enter so the typed text waits on the bottom prompt row.
+    session.send("echo kept");
+    let typed_screen: ScreenSnapshot =
+        session.wait_for_screen("typed text on the bottom prompt row", WAIT_LIMIT, |screen| {
+            // `prompt_row` is the current prompt row, if painted.
+            let Some(prompt_row) = find_prompt_row(screen, "ba") else {
+                return false;
+            };
+            // `row` borrows the prompt row's text.
+            let Some(row) = screen.rows.get(prompt_row) else {
+                return false;
+            };
+            // `cursor_matches` checks the cursor sits after the typed text on the bottom row.
+            let cursor_matches: bool = screen.cursor_row == prompt_row
+                && screen.cursor_column == row.chars().count();
+            return prompt_row == bottom_row && row.contains("echo kept") && cursor_matches;
+        });
+    let typed_text: String = typed_screen.rows[bottom_row].clone();
+    let typed_column: usize = typed_screen.cursor_column;
+    // Trigger the long slow result while the typed text waits on the bottom row.
+    scratch.write_file(&trigger, "go");
+    let after_result: ScreenSnapshot =
+        session.wait_for_screen("bottom row scrolled and inserted", WAIT_LIMIT, |screen| {
+            // `prompt_row` is the current prompt row, if painted.
+            let Some(prompt_row) = find_prompt_row(screen, "ba") else {
+                return false;
+            };
+            // `prompt_text_matches` asks whether the bottom prompt row holds the same typed text.
+            let prompt_text_matches: bool = screen
+                .rows
+                .get(prompt_row)
+                .is_some_and(|row| return row == &typed_text);
+            // `cursor_matches` asks whether the cursor stayed after the typed text.
+            let cursor_matches: bool = screen.cursor_row == prompt_row
+                && screen.cursor_column == typed_column;
+            // `joined` collects the trimmed screen rows without separators to find the wrapped result.
+            let mut joined: String = String::new();
+            for row in &screen.rows {
+                joined.push_str(row.trim_end());
+            }
+            let result_shown: bool = joined.contains(OVERFLOW_RESULT);
+            return prompt_row == bottom_row
+                && prompt_text_matches
+                && cursor_matches
+                && result_shown
+                && !screen.text().contains('…');
+        });
+    assert_eq!(
+        find_prompt_row(&after_result, "ba"),
+        Some(bottom_row),
+        "the prompt must stay on the bottom row after the screen scrolls; screen:\n{}",
+        after_result.text()
+    );
+    assert_eq!(
+        after_result.rows[bottom_row],
+        typed_text,
+        "the bottom prompt row and typed text must stay intact; screen:\n{}",
+        after_result.text()
+    );
+    assert_eq!(
+        (after_result.cursor_row, after_result.cursor_column),
+        (bottom_row, typed_column),
+        "the cursor must return to the typed text on the bottom row"
+    );
+    assert_result_shown_without_cut(&after_result, OVERFLOW_RESULT);
+    let _output: Vec<u8> = session.finish();
+}
+
+/// A segment wider than the window wraps across rows without `…` and keeps every value.
+#[test]
+fn a_segment_wider_than_the_window_wraps_across_rows_without_cutting() {
+    // `scratch` owns this test's disposable home, folders and environment.
+    let scratch: ScreenReadingScratch = ScreenReadingScratch::new("bash-wide-segment-wraps");
+    // `started` and `trigger` control the one slow segment's result.
+    let started: PathBuf = scratch.root().join("wide-started");
+    let trigger: PathBuf = scratch.root().join("wide-trigger");
+    // `run` is the JSON command array for the slow segment.
+    let run: String = slow_segment_run_json(&started, &trigger, OVERFLOW_RESULT);
+    scratch.write_configuration(&wide_result_configuration(&run));
+    // `session` is the live shell with the hook loaded.
+    let mut session: ScreenSession = start_bash_with_hook(&scratch, WRAPPING_SCREEN_WIDTH);
+    let before: ScreenSnapshot = wait_for_prompt_ready(&mut session, "ba", WAIT_LIMIT);
+    // The marker switches the slow segment on in the working folder.
+    scratch.write_file(&scratch.work().join("slow-marker"), "");
+    // An empty Enter draws the next prompt, whose worker starts the slow segment.
+    session.send_line("");
+    let _new_prompt: ScreenSnapshot = session.wait_for_screen(
+        "next prompt after empty Enter",
+        WAIT_LIMIT,
+        |screen| {
+            // `screen_changed` asks whether the shell has processed the empty Enter and redrawn.
+            let screen_changed: bool = screen.rows != before.rows;
+            // `prompt_ready` asks whether the cursor rests on a painted prompt row.
+            let prompt_ready: bool = find_prompt_row(screen, "ba")
+                .is_some_and(|index| return screen.cursor_row == index);
+            return screen_changed && prompt_ready;
+        },
+    );
+    wait_for_file("wide slow segment started", &started);
+    // Trigger the wide slow result.
+    scratch.write_file(&trigger, "go");
+    let after_result: ScreenSnapshot =
+        session.wait_for_screen("wide result wrapped over rows", WAIT_LIMIT, |screen| {
+            // `prompt_row` is the current prompt row, if painted.
+            let Some(prompt_row) = find_prompt_row(screen, "ba") else {
+                return false;
+            };
+            // `prompt_row_matches` asks whether the folder and prompt character stay on the prompt row.
+            let prompt_row_matches: bool = screen
+                .rows
+                .get(prompt_row)
+                .is_some_and(|row| {
+                    return row.contains(WORK_FOLDER_NAME)
+                        && row.contains("ba")
+                        && row.contains('❯');
+                });
+            // `joined` collects the trimmed screen rows without separators to find the wrapped result.
+            let mut joined: String = String::new();
+            for row in &screen.rows {
+                joined.push_str(row.trim_end());
+            }
+            return prompt_row_matches
+                && joined.contains(OVERFLOW_RESULT)
+                && !screen.text().contains('…');
+        });
+    assert_result_shown_without_cut(&after_result, OVERFLOW_RESULT);
+    assert!(
+        !after_result.rows.iter().any(|row| return row.contains(OVERFLOW_RESULT)),
+        "a segment wider than the window must span more than one row; screen:\n{}",
+        after_result.text()
+    );
+    let prompt_row: usize = find_prompt_row(&after_result, "ba")
+        .expect("the prompt row is visible");
+    assert!(
+        after_result.rows[prompt_row].contains(WORK_FOLDER_NAME)
+            && after_result.rows[prompt_row].contains("ba")
+            && after_result.rows[prompt_row].contains('❯'),
+        "the prompt row must stay intact; screen:\n{}",
+        after_result.text()
     );
     let _output: Vec<u8> = session.finish();
 }
