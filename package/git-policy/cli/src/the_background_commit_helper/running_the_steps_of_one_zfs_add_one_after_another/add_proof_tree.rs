@@ -10,6 +10,9 @@
 //!  its snapshot and the tree when they differ,
 //!  naming the slot and the objects kept.
 //!  Directory times are left out of the digest so a file added and then removed leaves the tree the add made.
+//!  The copied index at `.git/index` is left out,
+//!  so Git's own statistic refresh there is not a worktree change,
+//!  while every other path in the copied administration stays in the digest.
 //! Gotcha:
 //!  The walk is descriptor-relative and follows no link,
 //!  so a name swapped for a link cannot redirect it.
@@ -140,6 +143,11 @@ pub(crate) fn digest_of_the_tree(root_path: &Path) -> Result<String, String> {
         };
         names.sort_unstable_by(os_string_bytes_order);
         for name in names {
+            // Git refreshes the copied index's statistic data on a plain read-only status,
+            // which is not a change of the worktree; objects, refs and every other entry stay covered.
+            if relative.as_os_str().as_bytes() == b".git" && name.as_bytes() == b"index" {
+                continue;
+            }
             let metadata: std::fs::Metadata = match entry_metadata_at(&folder, name.as_os_str()) {
                 Ok(metadata) => metadata,
                 Err(error) => {

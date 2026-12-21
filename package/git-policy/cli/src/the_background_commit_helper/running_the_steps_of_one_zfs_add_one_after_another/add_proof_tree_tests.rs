@@ -36,6 +36,52 @@ fn a_write_changes_the_tree_digest_and_adding_then_removing_a_file_restores_it()
 }
 
 #[test]
+fn a_copied_index_refresh_is_not_a_worktree_change_but_git_files_and_worktree_edits_are() {
+    let root: PathBuf = fixture("proof-tree-index-refresh");
+    std::fs::create_dir_all(root.join(".git").join("refs").join("heads"))
+        .expect("the copied Git administration");
+    std::fs::write(root.join(".git").join("index"), b"first index bytes\n")
+        .expect("the copied index");
+    std::fs::write(root.join("plain.txt"), b"plain\n").expect("the worktree file");
+    let baseline: String = digest_of_the_tree(root.as_path()).expect("the tree digests");
+    std::fs::write(
+        root.join(".git").join("index"),
+        b"a longer copied index after a refresh\n",
+    )
+    .expect("a refreshed copied index");
+    let after_index: String = digest_of_the_tree(root.as_path()).expect("the tree digests");
+    assert_eq!(
+        after_index, baseline,
+        "Git's statistic refresh of the copied index is not a worktree change"
+    );
+    let topic_ref: PathBuf = root.join(".git").join("refs").join("heads").join("topic");
+    std::fs::write(
+        topic_ref.as_path(),
+        b"0123456789012345678901234567890123456789\n",
+    )
+    .expect("a ref in the copied administration");
+    let after_ref: String = digest_of_the_tree(root.as_path()).expect("the tree digests");
+    assert_ne!(
+        after_ref, baseline,
+        "a ref written in the copied administration still changes the tree digest"
+    );
+    std::fs::remove_file(topic_ref.as_path()).expect("the ref goes");
+    assert_eq!(
+        digest_of_the_tree(root.as_path()).expect("the restored tree digests"),
+        baseline,
+        "removing the ref restores the digest"
+    );
+    std::fs::write(root.join("plain.txt"), b"a person's changed worktree file\n")
+        .expect("the person's edit");
+    let after_worktree: String = digest_of_the_tree(root.as_path()).expect("the tree digests");
+    assert_ne!(
+        after_worktree, baseline,
+        "a person's edit in the worktree still changes the tree digest"
+    );
+    remove(root.as_path());
+}
+
+#[test]
 fn the_kept_tree_refusal_names_the_slot_the_clone_the_snapshot_and_both_ways_out() {
     let slot: &str = "topic";
     let line: String = the_tree_is_kept_line(
