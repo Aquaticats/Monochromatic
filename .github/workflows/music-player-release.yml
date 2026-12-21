@@ -212,6 +212,12 @@ jobs:
           echo "::notice::Tag $tag already exists; skipping the release. Releases are immutable, so it is never overwritten."
           should_build=false
         fi
+        # A rehearsal may precede writing the release notes. Check a real release before the platform jobs start.
+        changes="package/music-player/changelog/${after}.md"
+        if [ "$should_build" = true ] && [ "$dry_run" = false ] && ! grep --quiet '[^[:space:]]' "$changes"; then
+          echo "::error::Write the changes since the previous Music Player release in $changes before publishing $tag."
+          exit 1
+        fi
         {
           echo "should_build=$should_build"
           echo "dry_run=$dry_run"
@@ -840,13 +846,15 @@ jobs:
     steps:
     # The test jobs also upload their smoke screenshots and logs as workflow artifacts (0.1.11 shipped eight of
     # them as release assets under the old pattern '*'), so the release names only the asset and checksum artifacts.
-    # The step programs below live in this repository, and a job that only downloads artifacts has no checkout: run
-    # 47664608533 failed here with "Cannot find module". Only the folder those programs import from is checked out.
-    - name: Check out the step programs
+    # Run 47664608533 failed with "Cannot find module" without the step programs.
+    # Read the changelog from the same commit as the binaries.
+    - name: Check out the step programs and changelog
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
         persist-credentials: false
-        sparse-checkout: package/monorepo-task/core-exec/src
+        sparse-checkout: |
+          package/monorepo-task/core-exec/src
+          package/music-player/changelog
 
     - name: Download all assets
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
@@ -880,12 +888,18 @@ jobs:
       run: |
         set -euo pipefail
         cert="$EXPECTED_ANDROID_CERT_SHA256"
+        changes="package/music-player/changelog/${VERSION}.md"
+        if [ "$DRY_RUN" = false ]; then
+          grep --quiet '[^[:space:]]' "$changes"
+        fi
         cat > notes.md <<'NOTES'
         Music Player @VERSION@, a **pre-release**. The project is under active development.
 
         Built by CI from commit @SHA@ ([workflow run](@RUN_URL@)). Source: [@TAG@](https://github.com/@REPO@/tree/@TAG@).
 
         [![#MadeWithSlint](https://raw.githubusercontent.com/slint-ui/slint/7577a165d15b7a097789cb7c417691ed3f8c1bcf/logo/MadeWithSlint-logo-whitebg.png)](https://slint.dev)
+
+        @CHANGES@
 
         ## Downloads
 
@@ -960,6 +974,7 @@ jobs:
         if [ "$musl_archives" -eq 0 ]; then
           alpine_branch='(no Alpine archive in this run)'
         fi
+        # Read Markdown as data so punctuation and examples in the changelog stay literal.
         sed --in-place \
           --expression="s|@VERSION@|${VERSION}|g" \
           --expression="s|@ALPINE_BRANCH@|${alpine_branch}|g" \
@@ -968,6 +983,8 @@ jobs:
           --expression="s|@TAG@|${TAG}|g" \
           --expression="s|@REPO@|${REPO}|g" \
           --expression="s|@CERT@|${cert}|g" \
+          --expression="/^@CHANGES@$/r $changes" \
+          --expression='/^@CHANGES@$/d' \
           notes.md
         cat notes.md
 
