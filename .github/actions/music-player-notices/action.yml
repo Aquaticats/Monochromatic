@@ -27,7 +27,7 @@ runs:
           music-player-notices-v1-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Set up node, Rust and the task CLI
-      uses: ./.github/actions/task-cli-setup
+      uses: ./.github/actions/pants-setup
       with:
         install-dependencies: 'false'
     - name: Install the Rust toolchain and cargo-about pinned in chromapm.lock.json

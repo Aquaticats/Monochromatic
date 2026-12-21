@@ -44,8 +44,7 @@ const WORKFLOW_FOLDER = '.github/workflows/';
 const ACTIONS_FOLDER = '.github/actions/';
 
 /**
- The task orchestration package: the task CLI every job runs its tasks through, and the programs the composite actions
- run.
+ The shared Pants task helpers and the programs that run the composite actions.
 
  A change here reaches every job, which is why the plan names this package a shared input rather than following each
  task's dependency on it.

@@ -2,7 +2,7 @@
  The Windows program lookup the workflow step support uses to start a program.
 
  Node's `child_process.spawn` without `shell` starts only a Portable Executable (`.exe` or `.com`) on Windows. A `.cmd`
- or `.bat` shim such as the launcher `.github/actions/task-cli-setup` writes on `PATH` is not found, and the start ends
+ or `.bat` shim such as `pnpm.cmd` on `PATH` is not found, and the start ends
  `spawn <program> ENOENT`, as hosted run 50276460644's `semantic-bridge-windows` step logged. This module
  resolves the program along `PATH` and `PATHEXT`, starts a native executable directly, and starts a batch shim through
  the shell with the quoting `github-actions-step-support-windows-quoting.ts` holds.

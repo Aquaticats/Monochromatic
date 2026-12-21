@@ -167,7 +167,7 @@ jobs:
     # The program is TypeScript, so it needs the Node chromapm.lock.json pins rather than whatever the image
     # carries, and it imports workspace packages, so the frozen install brings those. Nothing is compiled.
     - name: Set up the pinned Node and the workspace packages the program imports
-      uses: ./.github/actions/task-cli-setup
+      uses: ./.github/actions/pants-setup
       with:
         install-dependencies: 'false'
         install-filter: '@monochromatic-dev/crate-release-cli...'
@@ -2824,7 +2824,7 @@ jobs:
     # shell body it replaces needed three pipes, which is one more than this file's `shell/no-pipe` ratchet allows
     # (issue 6706, `.github/workflows/monochromatic-lint.config.jsonc`).
     - name: Set up the pinned Node for the smoke step
-      uses: ./.github/actions/task-cli-setup
+      uses: ./.github/actions/pants-setup
       with:
         install-dependencies: false
 

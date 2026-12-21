@@ -88,7 +88,7 @@ const NARROW_CHECKOUT_JOB = 'release';
  cone mode keeps `chromapm.lock.json` with every file at the root.
  */
 const NARROW_CHECKOUT_FOLDERS = [
-  '.github/actions/task-cli-setup',
+  '.github/actions/pants-setup',
 ] as const;
 
 /**

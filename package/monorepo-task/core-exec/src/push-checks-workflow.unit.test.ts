@@ -1724,7 +1724,7 @@ await describe({
               return (step.fields.get('id',) ?? '') === 'forbidden-strings';
             },);
             const setupAt = steps.findIndex(function isSetup(step: WorkflowStep,): boolean {
-              return (step.fields.get('uses',) ?? '').endsWith('task-cli-setup',);
+              return (step.fields.get('uses',) ?? '').endsWith('pants-setup',);
             },);
             expect(scanAt,).toBeGreaterThan((-1),);
             expect(setupAt,).toBeGreaterThan((-1),);

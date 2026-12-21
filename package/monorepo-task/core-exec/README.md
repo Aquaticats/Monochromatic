@@ -414,7 +414,7 @@ task-tsrs
 When set to a truthy value,
 the wrapper injects `--singleThreaded` unless the caller already passed it.
 The root `pants --no-pantsd export-codegen //:lint` fanout sets this env var beside `OXLINT_THREADS`,
-so package-local `lint:types` tasks do not stack TypeScript 7 worker pools on top of mise's package-level parallelism.
+so package-local `lint:types` tasks do not stack TypeScript 7 worker pools on top of the packages Pants runs in parallel.
 Values `0`,
 `false`,
 `no`,
@@ -958,11 +958,11 @@ and each unread answer is said rather than guessed:
 
 Wrapper for `oxlint` that augments diagnostics with extra guidance from `oxlint-augment.ts`.
 The repository runs lint through this wrapper,
-so the mise `lint:oxlint` task is the consumer boundary that matters.
+so the Pants `lint.oxlint` target is the consumer boundary that matters.
 The wrapper never removes diagnostics or converts Oxlint failures to success.
 
 ```sh
-# Type-aware lint from the shared config (what the mise lint:oxlint task runs)
+# Type-aware lint from the shared config (what the Pants lint.oxlint target runs)
 task-oxlint
 
 # Auto-fix
@@ -1092,7 +1092,7 @@ and each one starts the programs it needs through `src/github-actions-step-suppo
 as the shell steps it replaced did.
 On Windows,
 `spawn` without `shell` starts only a `.exe` or `.com` image,
-so a `.cmd` or `.bat` shim on `PATH` such as a launcher `.github/actions/task-cli-setup` writes
+so a `.cmd` or `.bat` shim on `PATH` such as `pnpm.cmd`
 ended the step with `spawn <program> ENOENT`
 (`doc/troubleshooting/node-spawn-cannot-start-a-windows-cmd-shim.md`).
 `src/github-actions-step-support-windows-program.ts` therefore resolves the program along `PATH` and `PATHEXT`,
@@ -1420,7 +1420,7 @@ no reviewer from another vendor has read it.
   `fs-id-linux` and `semantic-bridge-linux`,
   share one job,
   `host-evidence-linux`,
-  with one checkout and one task-cli setup,
+  with one checkout and one `pants-setup` step,
   conditional age,
   sops and podman setup,
   and one step and one record step per check.
@@ -1886,7 +1886,7 @@ an unresolved alias,
 malformed YAML,
 or a permission access the parser does not know is a violation,
 never read as no write access.
-The quick job of `push-checks.yml` runs the `task-cli-setup` action before the lint step;
+The quick job of `push-checks.yml` runs the `pants-setup` action before the lint step;
 that action installs the workspace dependencies by default,
 so `yaml` is present when the step starts the checked-in source on the runner's Node,
 and the built testing seam leaves declared dependencies external.
