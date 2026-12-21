@@ -6,7 +6,6 @@
 
 import { readFile, } from 'node:fs/promises';
 import { basename, } from 'node:path';
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { FILE_NOT_FOUND_CODE, } from './constants.ts';
@@ -104,6 +103,38 @@ async function readOptionalConfigJson(
 }
 
 /**
+ Build a config parse failure that names the file without retaining parser details.
+ 
+ The cause keeps only the parser error class name so file contents
+ and the native parser message stay out of rendered errors.
+ 
+ @param parserErrorName - class name of the caught parser error
+ 
+ @param configPath - config file path used in diagnostics
+ 
+ @returns parse failure error
+ 
+ @example
+ ```typescript
+ configParseErrorWithoutParserInput({ parserErrorName: 'SyntaxError', configPath: '/tmp/pi-guardrail.json' });
+ ```
+ */
+function configParseErrorWithoutParserInput(
+  {
+    parserErrorName,
+    configPath,
+  }: {
+    readonly parserErrorName: string;
+    readonly configPath: string;
+  },
+): Error {
+  return new Error(
+    `${basename(configPath,)} parsing failed at ${configPath}`,
+    { cause: { name: parserErrorName, }, },
+  );
+}
+
+/**
  Parses config JSON with file-path context in errors.
  
  @param content - raw JSON text
@@ -130,14 +161,12 @@ function parseConfigJson(
     return JSON.parse(content,) as unknown;
   }
   catch (error: unknown) {
-    /**
-     Human-readable parse error detail.
-     */
-    const detail = caughtValueText(error,);
-    throw new Error(
-      `${basename(configPath,)} parsing failed at ${configPath}: ${detail}`,
-      { cause: error, },
-    );
+    if (!(error instanceof SyntaxError))
+      throw error;
+    throw configParseErrorWithoutParserInput({
+      parserErrorName: error.name,
+      configPath,
+    },);
   }
 }
 

@@ -536,6 +536,10 @@ Use `.gitignore` negation to unguard a built-in rule:
 }
 ```
 
+Malformed config JSON reports the config file name and full path.
+The message and its cause omit the file contents and native parser error;
+the cause retains only the parser error class name.
+
 ## Source structure
 
 ```text

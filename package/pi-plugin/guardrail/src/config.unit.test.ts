@@ -4,6 +4,7 @@
  @module
  */
 
+import { inspect, } from 'node:util';
 import {
   describe,
   expect,
@@ -21,6 +22,66 @@ import {
  Config path used by normalization tests.
  */
 const CONFIG_PATH = '/fixture/homedir/.pi/agent/extensions/pi-guardrail.json';
+
+/**
+ Dummy invalid JSON input absent from fixture paths, shared with the search-fetch privacy test.
+ */
+const PARSER_INPUT_SENTINEL = 'q7z9k2';
+
+/**
+ Parse invalid JSON directly and return the native parser error for a positive control.
+
+ @param content - invalid JSON text
+
+ @returns native parser error
+
+ @throws when content parses or the parser throws a non-Error value
+ */
+function nativeJsonParseError(content: string,): Error {
+  try {
+    JSON.parse(content,);
+  }
+  catch (error: unknown) {
+    if (Error.isError(error,))
+      return error;
+    throw error;
+  }
+  throw new Error('expected invalid JSON for the parser privacy control',);
+}
+
+/**
+ Capture the value an action throws for assertions.
+
+ @param action - action expected to throw
+
+ @returns the thrown value
+
+ @throws when the action returns normally
+ */
+function caughtErrorOf(action: () => void,): unknown {
+  try {
+    action();
+  }
+  catch (error: unknown) {
+    return error;
+  }
+  throw new Error('expected the action to throw',);
+}
+
+/**
+ Require a caught value to be an Error for assertions.
+
+ @param value - caught value
+
+ @returns the caught Error
+
+ @throws when the caught value is not an Error
+ */
+function requireError(value: unknown,): Error {
+  if (!Error.isError(value,))
+    throw new Error(`expected an Error, received ${String(value,)}`,);
+  return value;
+}
 
 /**
  Builds a config reader that returns fixed content.
@@ -117,6 +178,46 @@ await describe({
           pattern: 'Cargo.lock',
           message: 'run cargo update intentionally',
         },);
+      },
+    },),
+    it({
+      name: 'reports invalid JSON path without exposing parser input in message, cause, or inspect',
+      fn: async function testInvalidJsonPrivacy() {
+        /**
+         Native parser error proving the sentinel reaches an unsanitized diagnostic.
+         */
+        const nativeError = nativeJsonParseError(PARSER_INPUT_SENTINEL,);
+        expect(nativeError.message,).toContain(PARSER_INPUT_SENTINEL,);
+        expect(inspect(nativeError, { depth: 5, },),).toContain(PARSER_INPUT_SENTINEL,);
+
+        /**
+         Caught parse failure from the built config parser.
+         */
+        const caught = caughtErrorOf(function parseInvalidConfig() {
+          parseConfigJson({
+            content: PARSER_INPUT_SENTINEL,
+            configPath: CONFIG_PATH,
+          },);
+        },);
+
+        /**
+         Sanitized config parse error.
+         */
+        const error = requireError(caught,);
+        /**
+         Rendered inspect output of the wrapped error and its cause.
+         */
+        const rendered = inspect(error, { depth: 5, },);
+        expect(error.message,).toContain('pi-guardrail.json',);
+        expect(error.message,).toContain(CONFIG_PATH,);
+        expect(error.message,).toContain('parsing failed',);
+        expect(error.message,).not.toContain(PARSER_INPUT_SENTINEL,);
+        expect(error.message,).not.toContain('Unexpected token',);
+        expect(error.cause,).toEqual({ name: 'SyntaxError', },);
+        expect(error.cause,).not.toBeInstanceOf(SyntaxError,);
+        expect(rendered,).not.toContain(PARSER_INPUT_SENTINEL,);
+        expect(rendered,).not.toContain('Unexpected token',);
+        expect(inspect(error.cause, { depth: 5, },),).not.toContain(PARSER_INPUT_SENTINEL,);
       },
     },),
     it({
