@@ -190,3 +190,37 @@ reload the profile,
 and read AppArmor's entries only if a removal was still refused,
 which was not needed.
 [What was seen and how to undo it](../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md).
+
+## Codex may update the root handler without saving a copy, 2026-12-20T18:58:59-05:00
+
+On taking over the coordinating session,
+Codex asked whether it could replace the root handler with the published `0.6.1-alpha.123`.
+The owner answered,
+"Update the handler and I'm giving standing authorization for you too,
+and don't keep the old copy manually - because we have zfs snapshots."
+
+This covers replacing the handler as releases reach the account.
+It changes the backup step in [the release procedure][release-procedure].
+Boot units, mount settings and the removal of any older backups are outside that instruction.
+
+Codex installed the published release for the account through `native.install`
+and replaced the handler through a temporary file in its own directory.
+Codex checked both comparisons with `cmp` and read the handler's version at the time of this entry.
+It reported `monochromatic-git-policy-cli zfs-root 0.6.1-alpha.123`.
+The file was owned by `root:root` with mode `0755`.
+No manual backup was made.
+
+The hourly snapshot of the root dataset from 18:00 was listed before replacement,
+but the handler was inaccessible through its `.zfs/snapshot` path.
+The 19:00 listing no longer included that snapshot.
+The toolchain's installed `0.6.1-alpha.122` still answered its version command,
+and `gh release view monochromatic-git-policy-cli-v0.6.1-alpha.122` listed the Linux archives.
+No restore was performed.
+
+Codex ran `git worktree add --detach` through the installed wrapper,
+checked the new slot's `.git` pointer and ran a build there.
+`git worktree remove` proved the clone and origin snapshot gone,
+removed the registration and exited successfully at 2026-12-20T19:02:18-05:00.
+The slot no longer appeared in `git worktree list --porcelain`.
+
+[release-procedure]: ../runbook/zfs-checkout-migration-and-boot-setup.md#the-release-that-unmounts-at-the-slot

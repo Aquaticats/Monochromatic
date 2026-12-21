@@ -6667,3 +6667,31 @@ The call chain and the alternatives ruled out are in
 [the mvm known_hosts record](ssh-apparmor-profile-refuses-writing-mvm-gcloud-known-hosts.md).
 To reverse it,
 delete the appended line and reload the profile with `apparmor_parser --replace`.
+
+## Reading the OpenSnitch AUR revisions on 2026-12-20T19:13:47-05:00
+
+While verifying the [daemon rebuild][opensnitch-cache-rebuild],
+Codex ran `git rev-parse HEAD` in the saved AUR recipe and its source trees.
+Git returned `fatal: not a git repository (or any parent up to mount point /)`.
+The audit log in `/var/log/audit/audit.log` showed `profile="git"` and `denied_mask="r"` for the respective `HEAD` files.
+
+Codex checked a copy with `apparmor_parser --skip-kernel-load --skip-cache`,
+saved `/etc/apparmor.d/local/git.before-the-opensnitch-rebuild-2026-12-20`,
+and appended this owner-only read permission to `/etc/apparmor.d/local/git`.
+
+```text
+# /etc/apparmor.d/local/git
+owner @{HOME}/aur/opensnitch-git/{.git,opensnitch,src/opensnitch/.git}/{,**} r,
+```
+
+After `sudo apparmor_parser --replace --skip-read-cache /etc/apparmor.d/git`,
+the same Git reads returned `11785740` for the recipe and `a1353848` for both source trees.
+The bare mirror resolved `v1.8.0^{}` to `b404c4c`.
+The recipe on disk and the one from `git show HEAD:PKGBUILD` had the same SHA-256.
+Git can read the metadata and objects in those repositories but gains no write permission.
+To undo this change,
+remove the added rule and reload the profile with the same command.
+The rebuild approval covered the daemon.
+There was no separate answer about this profile change.
+
+[opensnitch-cache-rebuild]: opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.md

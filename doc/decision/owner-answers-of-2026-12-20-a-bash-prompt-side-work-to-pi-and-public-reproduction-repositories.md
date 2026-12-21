@@ -529,3 +529,45 @@ Told that a readiness item had not been run because a reproduction repository ne
 the owner wrote:
 "I'm permitting public repro repos."
 The `troubleshooting-doc` skill now states it as a standing permission.
+
+## A dependency younger than the release-age rule, and no new brief rule
+
+A run that built the configuration piece met `cargo-shadow` refusing to check release age offline,
+regenerated `Cargo.lock` with `/usr/bin/cargo` instead,
+and so locked `libc` 0.2.192,
+published less than a day earlier.
+The session caught it before merging,
+held the merge until that version came of age,
+and asked whether every Pi brief should carry a rule against running cargo around the shadow.
+Answered at about 2026-12-20T23:09Z,
+the owner wrote:
+"No,
+and we shouldn't wait for that version to come of age;
+go back to an allowed ver instead for now."
+So no rule was added,
+and the session locked `libc` at 0.2.191,
+the version `package/before-enter/cli` already locks;
+`cargo-shadow` then verified every version newly locked against `main`,
+and the piece merged.
+
+## The session-start hook that failed at resume
+
+After Claude Code re-read this session's context at about 2026-12-20T23:56Z,
+the owner wrote:
+"And fix this too:
+SessionStart:resume hook failed
+The hook exited with code 144.
+See /hooks."
+The session read it as authority to fix the failure.
+The CPU watcher (`claude-cpu-watch`) had ended the hook:
+its `file-enforcer` child waits on the `file-enforcer` daemon's answer over a socket,
+with no processor time or I/O of its own,
+and the watcher ends a hook run whose process tree stands still for two of its intervals
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"A hook run makes no progress when nothing of it moved across two of the watcher's own intervals").
+The fix takes the narrower of two readings:
+the session-start entry writes the claim deciding hooks already write,
+so the watcher leaves it alone until its own deadline;
+every other hook that decides nothing keeps the old rule.
+Letting every hook claim its deadline is the broader reading,
+not built.
