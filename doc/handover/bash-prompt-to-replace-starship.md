@@ -128,9 +128,10 @@ Each Pi unit has its run folder under `~/temp/agent/pi-runs/`.
 - The `file-enforcer` fix is merged:
   a no-op write answers from cached snapshots instead of scanning the repository again
   (`package/file-enforcer/core-rust/README.md`).
-  Its core release `0.1.3-alpha.11` is dispatched
-  (<https://github.com/Aquaticats/Monochromatic/actions/runs/50761443826>),
-  and the user unit `release-file-enforcer-core-wait` follows it to crates.io.
+  Its core release `0.1.3-alpha.11` is published:
+  the bump is on `main`,
+  and an alpha goes neither to crates.io nor to a GitHub release for a library crate
+  (`release.wait` printed `PUBLISHED monochromatic-file-enforcer-v0.1.3-alpha.11` on 2026-12-21).
   The CLI release `0.1.4-alpha.11` and its lock update are held:
   in the run that made the fix,
   one full test run of the fixed code failed
