@@ -932,7 +932,7 @@ run the real Git unchanged.
   and cleans that folder and claim after it;
   the handler unmounts the clone at its slot;
   its marker records a digest of the mounted clone's worktree,
-  leaving out the copied index at `.git/index`,
+  preserving staged data in `.git/index` across a refresh of Git's file statistics,
   so a later resume keeps the tree,
   the clone and its snapshot when a person wrote into the half-filled worktree,
   and names them.
@@ -991,11 +991,13 @@ run the real Git unchanged.
   snapshot and records.
   The digest walks every entry of the mounted worktree,
   ignored files included,
-  leaving out the copied index at `.git/index`,
+  including staged entries in `.git/index`,
   when the mount is verified,
   after the leave-outs and after the restore,
   so an ordinary add makes those three whole-tree walks.
-  It records each file's length,
+  It compares the index by staged entries, modes, flags and extensions other than rebuildable caches.
+  It compares unrecognized index formats byte for byte.
+  For other files it records each file's length,
   mode,
   modification time and change time,
   so writing the old bytes back after an in-place edit still differs;

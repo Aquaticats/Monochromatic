@@ -10,9 +10,8 @@
 //!  its snapshot and the tree when they differ,
 //!  naming the slot and the objects kept.
 //!  Directory times are left out of the digest so a file added and then removed leaves the tree the add made.
-//!  The copied index at `.git/index` is left out,
-//!  so Git's own statistic refresh there is not a worktree change,
-//!  while every other path in the copied administration stays in the digest.
+//!  The copied index contributes its staged data, including a staged mode change.
+//!  Refreshing only its cached file times leaves this evidence unchanged.
 //! Gotcha:
 //!  The walk is descriptor-relative and follows no link,
 //!  so a name swapped for a link cannot redirect it.

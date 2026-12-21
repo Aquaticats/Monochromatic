@@ -165,6 +165,8 @@ pub fn repository_hash_length(git_directory: &Path) -> Option<usize> {
     }
     return Some(20);
 }
+
+/// What:
 ///  Fingerprint a copied index by the staged data that must survive a rollback.
 /// Why:
 ///  A status refresh rewrites cached stat fields even for an untouched tree.
@@ -246,5 +248,3 @@ fn index_without_refresh_data(bytes: &[u8]) -> Option<Vec<u8>> {
     }
     return Some(kept);
 }
-
-/// What:
