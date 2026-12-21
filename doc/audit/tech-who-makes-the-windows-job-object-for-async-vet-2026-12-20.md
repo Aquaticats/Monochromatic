@@ -22,19 +22,25 @@ Only the project declares work complete (rule `SGO`).
   `pi-rescreen-new-job-object-candidates-by-category-1`
   with category fit screening of every new candidate from its own manifest at the recorded commit,
   the exit of the category mismatches,
-  and the list of serious alternatives under
-  `Serious alternatives after category screening`;
+  and the list of serious alternatives under `Serious alternatives after category screening`;
+  updated by the owner-constraint run `apply-the-worker-holds-its-job-to-the-job-object-vet-1`
+  applying the owner's 2026-12-21 choice that the worker creates the job
+  and assigns itself before starting children,
+  recording every earlier and new finalist against that constraint from its own evidence file,
+  exiting every finalist that cannot assign its own process and every PowerShell hook or .NET library finalist,
+  and listing the finalists that remain split by Windows guest validation state;
   not final and not approved.
 - Lifecycle phase:
-  discovery saturated and category fit screening completed for the new candidates;
-  the seven earlier serious alternatives keep their targeted source evidence,
-  and the new serious alternatives that passed category screening are pending targeted source evidence;
-  candidates that failed category fit exited and are no longer serious alternatives;
-  no new serious alternative is a finalist until targeted evidence confirms its hard gates.
-  No candidate is hard-gate confirmed by runtime evidence,
-  validated,
-  scored,
-  or recommended.
+  discovery saturated and category fit screening completed;
+  targeted source evidence is recorded for each new finalist in the report's targeted-evidence folder;
+  Windows guest validation records are recorded for the earlier finalists in the report's finalist-validation folder;
+  the owner's 2026-12-21 worker-self-assignment constraint is applied to every earlier and new finalist in section
+  `Owner constraint: the worker holds its own job`;
+  the finalists that remain are listed under `Finalists that remain`;
+  the other finalists exited under that constraint or the decision's exclusion
+  of the PowerShell hook route and .NET libraries;
+  no candidate is scored,
+  ranked or recommended.
 - Candidate ownership:
   this report owns every candidate in its ledger and records each candidate's
   screening and targeted source evidence here.
@@ -90,21 +96,27 @@ Only the project declares work complete (rule `SGO`).
   nor a loadable .NET assembly or PowerShell module,
   listed the remaining serious alternatives,
   verified the two Rust dependency edge cases with throwaway local Cargo packages,
-  and ran no third-party code.
+  and ran no third-party code;
+  then the owner-constraint run read the owner's 2026-12-21 choice in
+  [`doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md`](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+  read every finalist's targeted-evidence or finalist-validation record,
+  recorded for every earlier and new finalist whether a Rust program can use it
+  to create a kill-on-close job and assign its own process to it before starting children,
+  exited each finalist that cannot,
+  exited the PowerShell hook route and the .NET libraries under the decision,
+  listed the finalists that remain split by Windows guest validation state,
+  and ran no third-party code,
+  no scoring and no recommendation.
 - What is open:
-  every finalist's Windows guest validation,
-  including a prompt ending by Enter,
-  by an empty Enter,
-  by Ctrl+C at the prompt,
-  and by killing the PowerShell host;
-  the PowerShell pipe path for the program-made candidates;
-  closing the start-to-assignment race for the hook candidate;
-  targeted source evidence for every new serious alternative that passed category screening,
-  including the PowerShell 7 loadability of the .NET Framework-targeted class libraries,
-  the owner's scope choice among them,
+  Windows guest validation for each remaining new finalist listed under `Finalists that remain`;
+  the prompt cycle and pipe,
+  host exit or kill,
+  and start-to-assignment details
+  for those remaining finalists;
   scoring,
   sensitivity,
-  the owner's choice,
+  ranking,
+  the owner's choice among the remaining finalists,
   and the transitive license closures named under evidence limits.
 
 ## Report metadata
@@ -127,12 +139,14 @@ Only the project declares work complete (rule `SGO`).
   and the other candidates named by sources read.
   It reaches saturated discovery,
   category fit screening of the new candidates from their own manifests,
-  and stops before targeted evidence for the new serious alternatives,
-  and stops before finalist validation and scoring.
+  the targeted source evidence in the report's targeted-evidence folder,
+  the Windows guest validation evidence in the report's finalist-validation folder,
+  and applies the owner's 2026-12-21 worker-self-assignment constraint;
+  it does not score or recommend.
 - Started:
   2026-12-20T19:16:46-05:00.
 - Last updated:
-  2026-12-20T21:04:40-05:00.
+  2026-12-20T21:26:47-05:00.
 - Governing skill:
   [`.agents/skills/choosing-technology/SKILL.md`](../../.agents/skills/choosing-technology/SKILL.md)
   at commit `9524be5311bee11b7bde87592be71d759f64db14`,
@@ -147,13 +161,14 @@ Only the project declares work complete (rule `SGO`).
   no value repeats.
   The computation ran from the same printed input and produced that value.
 - Active audit owner:
-  the Pi category screening run `pi-rescreen-new-job-object-candidates-by-category-1`
-  completing category fit screening in the main checkout `~/Monochromatic` on branch `main` with no worktree;
-  the earlier discovery run was `pi-discover-ways-to-make-the-windows-job-object-1`,
-  and the earlier targeted-evidence report was written by
-  `pi-vet-who-makes-the-windows-job-object-for-async-prompt-1`.
+  the Pi owner-constraint run `apply-the-worker-holds-its-job-to-the-job-object-vet-1`
+  applying the 2026-12-21 worker-self-assignment choice in the main checkout
+  `~/Monochromatic` on branch `main` with no worktree;
+  earlier runs were `pi-rescreen-new-job-object-candidates-by-category-1`,
+  `pi-discover-ways-to-make-the-windows-job-object-1`,
+  and `pi-vet-who-makes-the-windows-job-object-for-async-prompt-1`.
   No second agent reviewed this report;
-  another session is writing finalist-validation evidence in the report's evidence folder.
+  other sessions wrote the finalist-validation and targeted-evidence records.
 - Prior compatible report:
   none.
   No other file under `doc/audit/` carries the subject slug
@@ -438,18 +453,11 @@ No criterion is removed from any denominator.
 
 ## Unresolved preferences
 
-- Whether the owner permits a supervisor or launcher process in front of the worker
-  for `process-wrap`,
-  `command-group` or `processkit`,
-  which wrap a spawned `Command` and expose no way to assign the current process.
-  The accepted design starts the worker directly as a .NET `Process`.
-- Whether the PowerShell hook may compile C# through `Add-Type` at shell startup
-  for the hook-made job object,
-  and what startup cost that adds.
-- Whether a job object must enroll the worker at process creation,
-  or whether a suspended start,
-  assignment and resume is enough,
-  accepting the narrow crash window between creation and assignment.
+- The owner's 2026-12-21 choice that the worker creates the job and assigns
+  itself before starting children resolved the supervisor question,
+  ruled out the PowerShell hook route and the .NET libraries,
+  and makes worker self-assignment before children the acceptance test.
+  Candidates that exit under it are recorded under `Owner constraint: the worker holds its own job`.
 - How the PowerShell hook creates and holds the pipe on Windows
   for the program-made candidates,
   since the prototype used no pipe and closed its job at Enter instead.
@@ -458,7 +466,7 @@ No criterion is removed from any denominator.
   or whether the shell also closes something job-related.
 - All scoring,
   sensitivity,
-  and ranking wait on finalist validation.
+  and ranking wait on validation of the remaining finalists.
 
 ## Query schedule and discovery records
 
@@ -2208,10 +2216,11 @@ Candidates that fit remain serious alternatives under
 `Serious alternatives after category screening`;
 candidates that failed category fit exit under
 `Category mismatches exited after category screening` and supersede the earlier result.
-These candidates have not received targeted source evidence,
-are not finalists yet,
-and are not validated,
-scored or recommended.
+Each remaining serious alternative now has targeted source evidence in the report's targeted-evidence folder,
+and the owner's 2026-12-21 worker-self-assignment constraint applied under
+`Owner constraint: the worker holds its own job` records which finalists remain
+or exit.
+No candidate is scored or recommended.
 Earlier discovery clones were made under the discovery run scratch folder with
 `gh repo clone <owner>/<repo> <scratch>/<name> -- --depth 1`;
 the category screening read manifests at the recorded commits through the GitHub contents API
@@ -3897,9 +3906,10 @@ and ran no candidate code.
 These new candidates fit the category for the Rust worker or the PowerShell 7 hook:
 each is a Rust crate the program can depend on or a .NET class-library assembly
 whose PowerShell 7 loadability is noted in its subsection.
-Each remains a serious alternative pending targeted source evidence;
-its manifest evidence and recorded outcome are in its subsection under
-`New discovery candidates and screening ledger`.
+Each has targeted source evidence in the report's targeted-evidence folder,
+and the owner's 2026-12-21 worker-self-assignment constraint applied under
+`Owner constraint: the worker holds its own job` records whether each remains;
+its manifest evidence and recorded outcome are in its subsection under `New discovery candidates and screening ledger`.
 
 - `a3s-sandbox`:
   Rust Cargo library crate (native).
@@ -4199,6 +4209,342 @@ formerly listed as registry-only hits,
 are entered as new candidates in `New discovery candidates and screening ledger`
 after broad discovery.
 
+## Owner constraint: the worker holds its own job
+
+The owner chose on 2026-12-21
+([decision record](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md):621-638,
+section `The worker holds its own job on Windows`):
+"The worker creates the job and assigns itself before starting children;
+candidates that can only contain children they start exit."
+The session's reading at decision lines 636-638 also rules out the PowerShell hook
+making the job and the .NET libraries that route would load.
+That choice is applied here as a hard constraint over every earlier finalist and every new finalist.
+A finalist stays only when its own evidence shows a Rust program can create a
+kill-on-close job and assign its own process to it before starting children.
+Citations marked with a `.md:<lines>` name point to files in the
+[targeted-evidence folder](tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.targeted-evidence)
+for new finalists or the
+[finalist-validation folder](tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.finalist-validation)
+for earlier finalists;
+decision line numbers point to the linked decision record.
+No candidate is scored,
+ranked or recommended here.
+
+### Earlier finalists
+
+- `PowerShell hook makes the job object`:
+  exits under the decision,
+  which requires the worker itself to create the job and assign itself and reads
+  as ruling out the PowerShell hook making the job (decision lines 627-638).
+- `windows-sys` `0.101.0`:
+  remains.
+  Its validation stand-in creates the job with kill-on-close,
+  assigns itself with `GetCurrentProcess` and `AssignProcessToJobObject`,
+  and only then starts children
+  (`windows-sys.md:316-318,727`).
+- `windows` `0.101.0`:
+  remains.
+  Its validation stand-in creates the job with kill-on-close,
+  assigns itself with `GetCurrentProcess` and `AssignProcessToJobObject`,
+  and only then starts children
+  (`windows.md:356-360,700`).
+- `win32job` `2.1.0`:
+  remains.
+  Its validation stand-in uses `Job::create_with_limit_info` with kill-on-close
+  and `job.assign_current_process()` before starting children
+  (`win32job.md:192-193,534-536`).
+- `process-wrap` `11.1.0`:
+  exits.
+  It wraps a spawned `Command` and exposes no assign-current-process call;
+  the worker must be a child of a supervisor or re-exec launcher
+  (section `Screening: process-wrap`,
+  lines 4364-4365;
+  section `Targeted source evidence: process-wrap`,
+  lines 5171-5177;
+  `process-wrap.md:262-263` records the supervisor outside the job).
+- `command-group` `5.0.1`:
+  exits.
+  It wraps a spawned `Command` and has no assign-current-process call;
+  the validation needed a supervisor outside the job
+  (section `Targeted source evidence: command-group`,
+  line 5372;
+  `command-group.md:876-878`).
+- `processkit` `3.3.4`:
+  exits.
+  `adopt_external` refuses pid 0 and the caller's own pid,
+  and its spawn wrapper needs a supervisor outside the job
+  (section `Targeted source evidence: processkit`,
+  lines 5507-5513;
+  `processkit.md:876-880`).
+
+### New finalists assessed
+
+#### New finalists that remain
+
+- `adk-sandbox` `3.0.0`:
+  remains.
+  `JobObject::new` sets kill-on-close and the public
+  `JobObject::assign(&self, process: BorrowedHandle<'_>)` accepts any borrowed process handle;
+  a caller can pass its own process handle obtained outside the crate (`adk-sandbox.md:359-365,427-438`).
+- `cosca` `0.11.0`:
+  remains.
+  `Job::assign` takes any borrowed process handle and does not reject the current process;
+  self-assignment is undocumented and needs the worker's own Win32 handle (`cosca.md:218-232`).
+- `firehazard`:
+  remains.
+  The crate accepts `assign_process_to_job_object(&job, get_current_process())`
+  and its job-object path can set kill-on-close and assign the caller before
+  it spawns children (`firehazard.md:303-318,532`).
+- `prick-exec` `2026.1213.0`:
+  remains.
+  The public `winjob::Job::create_kill_on_close` and unsafe public `Job::assign` accept a caller-supplied handle,
+  so the worker can pass its own handle from its own Win32 call before starting children
+  (`prick-exec.md:388-397,430-434`).
+- `shep-tree` `0.25.2`:
+  remains.
+  The public `Job::create_kill_on_close` and `Job::assign(RawHandle)` accept any live process handle;
+  the worker can supply its own handle from outside the
+  crate before starting children (`shep-tree.md:447-469,858-864`).
+- `winbelt-core` `0.4.0`:
+  remains.
+  `ProcessJob` sets kill-on-close and public `assign_pid` or `assign_raw_handle`
+  can assign `std::process::id()` or the worker's own handle before spawning
+  children (`winbelt-core.md:344-353,558-560,593`).
+- `win-custody` `0.1.7`:
+  remains.
+  `JobLimits::kill_on_close(true)` sets kill-on-close and
+  `Job::assign_current_process` assigns the caller itself before children start (`win-custody.md:211-252,362-364`).
+
+#### New finalists that exit because they cannot assign their own process
+
+- `a3s-sandbox` `0.3.0`:
+  exits;
+  it contains only the PowerShell child it starts and cannot contain the caller itself (`a3s-sandbox.md:678-679`).
+- `active-rpc-process-tree`:
+  exits;
+  `Job::assign_and_resume` takes a `&Child`,
+  creates a job for that one child,
+  and cannot contain the calling worker
+  (`active-rpc-process-tree.md:284-295`).
+- `agent-supervisor`:
+  exits;
+  `adopt_process` rejects the current process id and there is no public
+  assign-current-process method (`agent-supervisor.md:341-376`).
+- `aster-forge-process`:
+  exits;
+  it can contain only children it starts itself
+  (`aster-forge-process.md:403-405`).
+- `bonsai-windows-process` `0.1.12`:
+  exits;
+  it contains only children it starts itself
+  (`bonsai-windows-process.md:392-393`).
+- `cageforge` `0.15.0`:
+  exits;
+  it can contain only a command it starts through `WindowsBackend::spawn` (`cageforge.md:448`).
+- `cargo-gamma-process` `0.9.3`:
+  exits;
+  it can contain only children it starts through its own launch path
+  and cannot adopt an already-running process
+  (`cargo-gamma-process.md:398-401`).
+- `child-tree` `0.2.5`:
+  exits;
+  no public method assigns the current process,
+  and `Job::adopt` on the running caller fails its single-suspended-thread and resume contract
+  (`child-tree.md:330-338`).
+- `cocoon-sandbox`:
+  exits;
+  its public API spawns one child and never assigns the caller
+  (`cocoon-sandbox.md:202-222`).
+- `confinery-sandbox` `0.1.1`:
+  exits;
+  it contains only children it starts through `Command::spawn`
+  (`confinery-sandbox.md:425-428`).
+- `crabpot-windows` `0.11.0`:
+  exits;
+  the job module is crate-private,
+  there is no public job API,
+  and `Job::assign` is called only for children the sandbox starts
+  (`crabpot-windows.md:274-275,747-753`).
+- `job-limits` `0.1.0`:
+  exits;
+  it can contain only children it starts,
+  never the caller itself
+  (`job-limits.md:514-515`).
+- `leptoskit_plugin_shell`:
+  exits;
+  it can contain only children it starts,
+  not the caller itself
+  (`leptoskit-plugin-shell.md:486-489`).
+- `mcp-reaper-core`:
+  exits;
+  it has no self-assignment path and contains only children it starts
+  through `CreateProcessW` (`mcp-reaper-core.md:302-315`).
+- `memcordon-platform` `0.5.8-rc.31`:
+  exits;
+  its private job contains only a child it starts and exposes no
+  assign-current-process path (`memcordon-platform.md:526-529`).
+- `mxc-sdk` `1.3.0`:
+  exits;
+  it can contain only children it starts and no public API assigns the current process (`mxc-sdk.md:383-394`).
+- `nanosandbox` `0.4.0`:
+  exits;
+  it can contain only a child it starts and cannot enroll the caller
+  (`nanosandbox.md:418-434`).
+- `ovid-native-process`:
+  exits;
+  it contains only children it starts and has no assign-current-process path (`ovid-native-process.md:258-272`).
+- `process-tree-guard`:
+  exits;
+  it contains only children it creates
+  (`process-tree-guard.md:324-326`).
+- `procstream` `0.9.0`:
+  exits;
+  it can contain only a child it starts through `CommandJobExt::spawn_job` (`procstream.md:223-232`).
+- `sandboxrs-windows` `0.1.1`:
+  exits;
+  it contains only children it spawns,
+  has no assign-current-process call and exposes no public job handle
+  (`sandboxrs-windows.md:719-724,790-795`).
+- `sunaba` `0.1.2`:
+  exits;
+  it has no method that assigns the current process and can only
+  sandbox children the worker starts (`sunaba.md:436-457`).
+- `sysprims-timeout` `0.7.0`:
+  exits;
+  no public API puts the caller's own process into the job and it contains only children it starts or adopts
+  (`sysprims-timeout.md:398-414`).
+- `tauri-kit-sidecar`:
+  exits;
+  no public API accepts the current process and the job contains only a
+  child it spawns (`tauri-kit-sidecar.md:274-281`).
+- `tokio-process-tools`:
+  exits;
+  it can contain only children it starts,
+  not the caller itself
+  (`tokio-process-tools.md:288-315`).
+- `verirun-platform` `0.4.0`:
+  exits;
+  `ProcessGroup::attach` takes a `&Child` and can contain only child processes the caller has already spawned
+  (`verirun-platform.md:391-406`).
+- `warrantor` `1.0.0`:
+  exits;
+  there is no public `assign_current_process` or public `assign` API,
+  and it cannot put the calling process itself in the job
+  (`warrantor.md:455-468`).
+- `weavatrix-lsp-client`:
+  exits;
+  it contains only children it starts and its job is private
+  (`weavatrix-lsp-client.md:428-430`).
+- `windows-spawn` `0.1.0`:
+  exits;
+  the published API cannot assign the caller itself,
+  has no public constructor for the caller's own process handle,
+  and contains only children it starts (`windows-spawn.md:355-360`).
+- `with-limits` `0.2.0`:
+  exits;
+  the job object is not exposed in the library API and the worker itself
+  cannot call the crate to put its own process into a job
+  (`with-limits.md:383-384,826-828`).
+
+#### New finalists that exit as .NET libraries
+
+The decision reads the worker-self-assignment choice as ruling out the
+PowerShell hook making the job and the .NET libraries that route would load
+(decision lines 627-638).
+Every .NET library finalist exits under that decision.
+
+- `child-process-guard` `1.5.0`:
+  exits under decision lines 627-638;
+  its evidence records a C# .NET library
+  whose public surface can contain only children it starts
+  (`child-process-guard.md:399-407`).
+- `fs-processes`:
+  exits under decision lines 627-638;
+  its evidence records a C# .NET library with no current-process helper and no `AssignCurrentProcess` method
+  (`fs-processes.md:452-456`).
+- `job-list-dotnet`:
+  exits under decision lines 627-638;
+  its evidence records a C# .NET library
+  that can contain only a child process the caller starts
+  (`job-list-dotnet.md:318-324`).
+- `jobobject-net`:
+  exits under decision lines 627-638;
+  its evidence records a C# .NET Framework class library (`jobobject-net.md:332-339`).
+- `jobobject-sharp` `1.1.0`:
+  exits under decision lines 627-638;
+  its evidence records a C# .NET library
+  (`jobobject-sharp.md:290-304`).
+- `managed-sandbox`:
+  exits under decision lines 627-638;
+  its evidence records a C# .NET Framework class library with no current-process helper and no self-assignment method
+  (`managed-sandbox.md:393-398`).
+- `restricted-process-net` `2.0.0`:
+  exits under decision lines 627-638;
+  its evidence records a C# .NET library
+  that can contain only children it starts
+  (`restricted-process-net.md:359-362`).
+- `windows-job-api` `7.1.0`:
+  exits under decision lines 627-638;
+  its evidence records a C# .NET library
+  (`windows-job-api.md:274-291`).
+
+## Finalists that remain
+
+Each bullet names one finalist for a later Windows guest validation task.
+
+### Already validated in a Windows guest
+
+- `windows-sys` `0.101.0`:
+  validated in a Windows guest;
+  its stand-in creates the job with kill-on-close,
+  assigns itself with `GetCurrentProcess` and `AssignProcessToJobObject`,
+  and starts children afterward
+  (`windows-sys.md:316-318,727`).
+- `windows` `0.101.0`:
+  validated in a Windows guest;
+  its stand-in creates the job with kill-on-close,
+  assigns itself with `GetCurrentProcess` and `AssignProcessToJobObject`,
+  and starts children afterward
+  (`windows.md:356-360,700`).
+- `win32job` `2.1.0`:
+  validated in a Windows guest;
+  its stand-in creates the job with kill-on-close
+  and calls `assign_current_process()` before starting children
+  (`win32job.md:192-193,534-536`).
+
+### Still needing a Windows guest validation
+
+- `adk-sandbox` `3.0.0`:
+  needs a Windows guest validation;
+  creates a kill-on-close job and its public `JobObject::assign` accepts the worker's own handle
+  (`adk-sandbox.md:359-365,427-438`).
+- `cosca` `0.11.0`:
+  needs a Windows guest validation;
+  creates a kill-on-close job and `Job::assign` accepts the worker's own handle,
+  undocumented and untested
+  (`cosca.md:218-232`).
+- `firehazard`:
+  needs a Windows guest validation;
+  creates a kill-on-close job and accepts `assign_process_to_job_object(&job, get_current_process())`
+  (`firehazard.md:303-318,532`).
+- `prick-exec` `2026.1213.0`:
+  needs a Windows guest validation;
+  public `Job::create_kill_on_close` and unsafe `Job::assign` accept the worker's own handle
+  (`prick-exec.md:388-397,430-434`).
+- `shep-tree` `0.25.2`:
+  needs a Windows guest validation;
+  public `Job::create_kill_on_close` and `Job::assign` accept any caller-supplied live process handle
+  (`shep-tree.md:447-469,858-864`).
+- `winbelt-core` `0.4.0`:
+  needs a Windows guest validation;
+  sets kill-on-close and public `assign_pid`
+  or `assign_raw_handle` accepts the worker's own process
+  (`winbelt-core.md:344-353,558-560,593`).
+- `win-custody` `0.1.7`:
+  needs a Windows guest validation;
+  `JobLimits::kill_on_close(true)` and `Job::assign_current_process` assign the caller itself
+  (`win-custody.md:211-252,362-364`).
+
 ## Screening gates
 
 Screening facts come from crates.io metadata,
@@ -4207,6 +4553,10 @@ repository manifests,
 licence files,
 and the cited source;
 no candidate code was executed.
+
+These screening outcomes predate the owner's 2026-12-21 worker-self-assignment constraint;
+any finalist that exits under `Owner constraint: the worker holds its own job` is no longer a finalist
+regardless of its screening outcome.
 
 ### Screening: PowerShell hook makes the job object
 
@@ -5842,7 +6192,7 @@ including `git` and a child that starts a grandchild.
 
 ## Evidence limits and what was not done
 
-- No candidate code was executed:
+- This report's runs executed no candidate code:
   no build,
   test,
   binary,
@@ -5850,12 +6200,14 @@ including `git` and a child that starts a grandchild.
   cargo command or Windows guest run of any candidate,
   the prototype,
   or watchexec.
-  Finalist validation,
-  scoring,
+  The Windows guest finalist-validation records in the report's
+  finalist-validation folder were written by other sessions;
+  this report read them for the validation-state split only and ran no candidate code itself.
+  Scoring,
   sensitivity,
   ranking and recommendation are not reached.
-- No Windows host or guest was started by this run.
-  The prototype's recorded guest results are evidence from another run;
+- No Windows host or guest was started by this report.
+  The prototype's recorded guest results and the finalist-validation records are evidence from other runs;
   this report did not replay them.
 - Source citations come from shallow clones at the tags and commits in section `Pinned releases and source records`.
   The clones expire;
@@ -5872,16 +6224,17 @@ including `git` and a child that starts a grandchild.
 - The repository records search covered the whole `doc/` and `package/` trees at the time of the query,
   including the frozen schedule in this report and concurrent finalist-validation evidence written by another session;
   no new external candidate was named there.
-- New candidates from round 1 and the expansion round received screening by metadata and source only,
-  plus the 2026-12-20 category fit screening from their own manifests;
-  they have no targeted source evidence yet,
-  and their maintenance,
+- New candidates from round 1 and the expansion round received targeted source
+  evidence in the report's targeted-evidence folder;
+  this report read each file for the worker self-assignment result only and did not re-audit maintenance,
   tests,
   CI,
-  dependency closure and runtime behavior are not audited in this report.
-- The .NET class libraries that remain serious alternatives are C# assemblies:
-  `jobobject-net` targets .NET Framework 4.5 and `managed-sandbox` targets .NET Framework 4.7.2,
-  so their loadability under the PowerShell 7 modern .NET runtime is pending targeted evidence.
+  dependency closure or runtime behavior.
+  None of the new candidates has a Windows guest validation yet.
+- The .NET class libraries in the targeted-evidence folder are C# assemblies:
+  `jobobject-net` targets .NET Framework 4.5 and `managed-sandbox` targets .NET Framework 4.7.2.
+  All of them exit under the owner's decision lines 627-638;
+  their targeted evidence records also note PowerShell 7 loadability where examined.
   `opencode-job-shell` and `jobobject-wrapper` exited on category mismatch because they are
   a .NET Framework wrapper executable and a C++/CLI .NET Framework 4.0 mixed-mode library.
   No candidate from Go,
@@ -5925,7 +6278,7 @@ including `git` and a child that starts a grandchild.
   such as pipe inheritance on the chosen PowerShell pipe,
   host kill timing,
   and nested job behaviour in the owner's actual terminal process tree,
-  remains for the Windows guest finalist validations.
+  remains for the Windows guest validations listed under `Finalists that remain`.
 
 ## Terminal result for this report
 
@@ -5936,29 +6289,21 @@ including `git` and a child that starts a grandchild.
   the single terminal discovery result is recorded in section
   `Saturation and terminal discovery result`.
 - Lifecycle outcome:
-  stopped after saturated discovery and category fit screening of the new candidates.
-  The seven earlier candidates with no screening hard-gate failure remain finalists for the later Windows guest validation tasks,
-  one task per finalist:
-  the PowerShell hook making the job object,
-  `windows-sys`,
-  `windows`,
-  `win32job`,
-  `process-wrap`,
-  `command-group`,
-  and `processkit`.
-  The new candidates listed under `Serious alternatives after category screening`
-  remain serious alternatives pending targeted source evidence;
-  they are not finalists until that evidence confirms their hard gates.
+  the owner's 2026-12-21 worker-self-assignment constraint is applied to every earlier and new finalist in section
+  `Owner constraint: the worker holds its own job`.
+  Every finalist that cannot create a kill-on-close job and assign its own
+  process before starting children exited there,
+  and the PowerShell hook route and the .NET libraries exited under the owner's decision.
+  The finalists that remain are listed under `Finalists that remain`,
+  split into those already validated in a Windows guest and those still needing one.
   The new candidates listed under `Category mismatches exited after category screening` exit on category mismatch.
   `kill_tree` exits on H1 and H2.
   `pueue` exits on category mismatch.
-  No candidate is hard-gate confirmed by runtime evidence,
-  validated,
-  scored,
-  or recommended.
+  No candidate is scored,
+  ranked or recommended.
 - Recommendation:
   none.
 - Score:
   not applicable;
-  no finalist validation and no scoring.
+  no scoring.
 - The project decides completion (rule `SGO`).
