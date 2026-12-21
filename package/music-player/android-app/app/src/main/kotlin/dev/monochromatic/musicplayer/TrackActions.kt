@@ -281,8 +281,9 @@ internal fun trackFileSizeBytes(context: Context, track: Track): Long? {
  * ```
  */
 internal fun readTrackFileInfo(context: Context, track: Track): TrackFileInfo {
-    // Keep the size even for files that have no readable audio track.
+    /** File size, retained even for files that have no readable audio track. */
     val info = TrackFileInfo(sizeBytes = trackFileSizeBytes(context, track)?.takeIf { bytes -> bytes >= 0 })
+    /** Container reader owned by this request and released even after a provider failure. */
     val extractor = MediaExtractor()
     try {
         // Use the same path or library grant that the player already holds.
@@ -293,9 +294,10 @@ internal fun readTrackFileInfo(context: Context, track: Track): TrackFileInfo {
         }
         // A container can also carry a video stream. Only audio fields belong here.
         for (index in 0 until extractor.trackCount) {
+            /** Stream type and header fields of this track in the container. */
             val format: MediaFormat = extractor.getTrackFormat(index)
             if (format.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true) {
-                // KEY_DURATION is in microseconds. Retain fractional seconds for the player clock.
+                /** Header duration converted from microseconds to fractional seconds for the player clock. */
                 val duration: Double? = if (format.containsKey(MediaFormat.KEY_DURATION)) {
                     format.getLong(MediaFormat.KEY_DURATION).takeIf { it > 0 }?.let { micros ->
                         micros.toDouble() / java.util.concurrent.TimeUnit.SECONDS.toMicros(1)
@@ -313,8 +315,14 @@ internal fun readTrackFileInfo(context: Context, track: Track): TrackFileInfo {
         }
     } catch (failure: java.io.IOException) {
         Log.w(TRACK_ACTION_TAG, "Could not read the file details header", failure)
-    } catch (failure: RuntimeException) {
-        Log.w(TRACK_ACTION_TAG, "Audio format unavailable for file details", failure)
+    } catch (failure: SecurityException) {
+        Log.w(TRACK_ACTION_TAG, "Access to the file details header was denied", failure)
+    } catch (failure: IllegalArgumentException) {
+        Log.w(TRACK_ACTION_TAG, "The media reader rejected the file details source", failure)
+    } catch (failure: IllegalStateException) {
+        Log.w(TRACK_ACTION_TAG, "The media reader could not inspect the audio stream", failure)
+    } catch (failure: ClassCastException) {
+        Log.w(TRACK_ACTION_TAG, "The audio header has an unexpected field type", failure)
     } finally {
         // The extractor owns a native file descriptor even when the lookup returns early.
         extractor.release()

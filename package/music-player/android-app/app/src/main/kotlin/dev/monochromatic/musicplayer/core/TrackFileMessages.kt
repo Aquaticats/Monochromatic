@@ -312,9 +312,9 @@ internal data class TrackFileInfo(
  * ```
  */
 internal fun fileDetailRows(info: TrackFileInfo?, measure: TrackMeasure?): List<Pair<String, String>> {
-    // A null result represents the pending read. A completed result may have individual null fields.
+    /** Placeholder for facts that are pending or absent from a completed result. */
     val missing: String = if (info == null) "Reading…" else "Unknown"
-    // Prefer the measured length and use the container duration while analysis is pending.
+    /** Measured length, falling back to the container duration while analysis runs. */
     val duration: Double? = measure?.durationSec ?: info?.durationSec
     // Keep the established file units and distinguish sampled peaks from exact measurements.
     return listOf(

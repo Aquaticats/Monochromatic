@@ -248,8 +248,9 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 internal fun fileDetailsDialog(track: Track, measure: TrackMeasure?, onDismiss: () -> Unit) {
+    /** Context holding the existing library grant. */
     val context = LocalContext.current
-    // Reset the pending value when the track changes, independently of playback.
+    /** File facts for this row only, initially pending even if a different row just finished loading. */
     var info: TrackFileInfo? by remember(track) { mutableStateOf(null) }
     // Leaving the composition cancels the handoff from the worker to the dialog.
     LaunchedEffect(track) {
