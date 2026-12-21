@@ -663,3 +663,145 @@ fn a_sha256_repository_records_its_corrections_with_its_own_object_names() {
     );
     remove(root.as_path());
 }
+
+/// A carried record whose path this retry does not correct still reaches the install,
+/// even when the worktree copy holds a concurrent edit,
+/// so the install can keep and report it.
+#[test]
+fn a_carried_record_still_reaches_the_install_after_a_concurrent_edit() {
+    let root: PathBuf = fixture("worktree-records-carried-edit");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("a.txt"), b"one").expect("a");
+    git(repo.as_path(), &["add", "--", "a.txt"]);
+    let index: PathBuf = repo.join(".git/index");
+    let corrected: String = hash_object(repo.as_path(), b"one\n");
+    git(
+        repo.as_path(),
+        &[
+            "update-index",
+            "--cacheinfo",
+            "100644",
+            corrected.as_str(),
+            "a.txt",
+        ],
+    );
+    let original_oid: String = hash_object(repo.as_path(), b"one");
+    let carried: AddedPath = AddedPath {
+        path: b"a.txt".to_vec(),
+        git_mode: String::from("100644"),
+        original_oid: original_oid.clone(),
+        original: Rc::from(b"one".as_slice()),
+        intended: Rc::from(b"one\n".as_slice()),
+    };
+    std::fs::write(repo.join("a.txt"), b"edited").expect("the concurrent edit");
+    let records: Vec<AddedPath> = selected_worktree_records_after_a_retry(
+        &context(),
+        repo.as_path(),
+        repo.as_path(),
+        index.as_path(),
+        ObjectFormat::Sha1,
+        &[],
+        &[carried],
+    )
+    .expect("records");
+    assert_eq!(records.len(), 1, "{records:?}");
+    assert_eq!(records[0].original_oid, original_oid);
+    assert_eq!(records[0].original.as_ref(), b"one");
+    assert_eq!(records[0].intended.as_ref(), b"one\n");
+    remove(root.as_path());
+}
+
+/// A carried record whose winning committed blob changed gets the committed bytes,
+/// while its original stays the bytes the first bump was computed against.
+#[test]
+fn a_carried_record_reads_the_winning_committed_bytes() {
+    let root: PathBuf = fixture("worktree-records-carried-winning");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("a.txt"), b"one").expect("a");
+    git(repo.as_path(), &["add", "--", "a.txt"]);
+    let index: PathBuf = repo.join(".git/index");
+    let winning: String = hash_object(repo.as_path(), b"two\n");
+    git(
+        repo.as_path(),
+        &[
+            "update-index",
+            "--cacheinfo",
+            "100644",
+            winning.as_str(),
+            "a.txt",
+        ],
+    );
+    let original_oid: String = hash_object(repo.as_path(), b"one");
+    let carried: AddedPath = AddedPath {
+        path: b"a.txt".to_vec(),
+        git_mode: String::from("100644"),
+        original_oid: original_oid.clone(),
+        original: Rc::from(b"one".as_slice()),
+        intended: Rc::from(b"one\n".as_slice()),
+    };
+    let records: Vec<AddedPath> = selected_worktree_records_after_a_retry(
+        &context(),
+        repo.as_path(),
+        repo.as_path(),
+        index.as_path(),
+        ObjectFormat::Sha1,
+        &[],
+        &[carried],
+    )
+    .expect("records");
+    assert_eq!(records.len(), 1, "{records:?}");
+    assert_eq!(records[0].original_oid, original_oid);
+    assert_eq!(records[0].original.as_ref(), b"one");
+    assert_eq!(records[0].intended.as_ref(), b"two\n");
+    remove(root.as_path());
+}
+
+/// A retry whose policy corrects a carried path again keeps the earlier original bytes
+/// and takes this pass's winning replacement.
+#[test]
+fn a_retry_correction_keeps_the_earlier_original_bytes() {
+    let root: PathBuf = fixture("worktree-records-carried-recorrected");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("a.txt"), b"one").expect("a");
+    git(repo.as_path(), &["add", "--", "a.txt"]);
+    let index: PathBuf = repo.join(".git/index");
+    let corrected: String = hash_object(repo.as_path(), b"one\n\n");
+    git(
+        repo.as_path(),
+        &[
+            "update-index",
+            "--cacheinfo",
+            "100644",
+            corrected.as_str(),
+            "a.txt",
+        ],
+    );
+    let original_oid: String = hash_object(repo.as_path(), b"one");
+    let carried: AddedPath = AddedPath {
+        path: b"a.txt".to_vec(),
+        git_mode: String::from("100644"),
+        original_oid: original_oid.clone(),
+        original: Rc::from(b"one".as_slice()),
+        intended: Rc::from(b"one\n".as_slice()),
+    };
+    let records: Vec<AddedPath> = selected_worktree_records_after_a_retry(
+        &context(),
+        repo.as_path(),
+        repo.as_path(),
+        index.as_path(),
+        ObjectFormat::Sha1,
+        &[InstallChange {
+            path: b"a.txt".to_vec(),
+            mode: CandidateMode::Regular,
+            original: Rc::from(b"one\n".as_slice()),
+            replacement: Rc::from(b"one\n\n".as_slice()),
+        }],
+        &[carried],
+    )
+    .expect("records");
+    assert_eq!(records.len(), 1, "{records:?}");
+    assert_eq!(records[0].original_oid, original_oid);
+    assert_eq!(records[0].original.as_ref(), b"one");
+    assert_eq!(records[0].intended.as_ref(), b"one\n\n");
+    remove(root.as_path());
+}
