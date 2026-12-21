@@ -7,8 +7,8 @@ The record cites no owner acceptance,
 rejection,
 or requested edits.
 What is open:
-readiness item 7 in section `Readiness check before anyone files` was not run,
-because this task forbids posting anywhere.
+readiness item 7 in section `Readiness check before anyone files` ran on 2026-12-21,
+and the reproduction repository stays private until the coordinating session has read it.
 
 ## Symptom
 
@@ -868,7 +868,7 @@ and a maintainer who judges an agent-written report low-effort can still react b
 The reproduction,
 source trace,
 and prototype lower that risk but do not remove it.
-No filing is recommended now because readiness item 7 did not run;
+No filing is recommended now because the reproduction repository is private until the coordinating session reads it;
 filing is the poster's decision.
 
 ### Readiness check before anyone files
@@ -938,25 +938,42 @@ and default branch commit `b637d26a511fe038ff21722d55f691b39113b488`:
     pinned tool version and checksum,
     two failing runs,
     and a public handover:
-    not run.
-    This task says "Post nothing anywhere;
-    drafts stay in the doc",
-    and creating a repository in the poster's account is an external action that instruction forbids.
-    No repository link or visibility change exists yet.
-    Clearing this needs the poster's authorization to create a private repository,
-    switch it public,
-    and record two failing runs.
+    run on 2026-12-21.
+    The repository is [odytty-erase-in-line-keeps-pending-wrap-reproduction][repro-repo],
+    created private in the poster's account on 2026-12-21.
+    Its workflow `.github/workflows/reproduce.yml` runs on push and on `workflow_dispatch`,
+    checks out `ghreprimand/odytty` at tag `v0.17.5`
+    and fails unless the checked-out commit is `a12b66dfdc97e2789677c973ce19e1289af6c696`,
+    installs the Linux build packages (`pkg-config`, `libfontconfig1-dev`, `libfreetype6-dev`)
+    and OdyTTY's pinned Rust toolchain from `rust-toolchain.toml`,
+    builds the test binary in its own step,
+    and runs `odytty_el_probe` in the last step.
+    Two runs each failed on the `Run asserting test` step while all earlier steps succeeded:
+    the [push run][repro-push-run] and the [workflow_dispatch run][repro-dispatch-run].
+    Both logs show `erase_line_clears_pending_wrap` panicking at `src/core/tests/odytty_el_probe.rs:27:5`,
+    the failed assertion `left == right`,
+    `left: "12345678901234567890123 "`,
+    `right: "12345678901234567890123X"`,
+    and `test result: FAILED. 3 passed; 1 failed`.
+    Every file, commit message, author and committer was read on 2026-12-21:
+    the repository holds only `README.md`,
+    `odytty_el_probe.rs` (the harness above),
+    and `.github/workflows/reproduce.yml`;
+    its three commits are authored and committed by `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`;
+    nothing names code from this repository, a local path, a host name or an account other than `Aquaticat`.
 8.  Verdict:
     not ready to file because item 7 did not run and the user instruction forbids posting.
     All 6 constraints hold and constraints 1 through 6 of this checklist are recorded with evidence,
     but the missing clean-runner workflow leaves the filing evidence incomplete.
     Nothing was posted.
 
+The reproduction repository is private, and becomes public when the coordinating session has read it.
+
 ### Draft issue
 
 The draft in this section is kept as the audit record.
 It is not marked "do not file as-is" because all 6 constraints hold,
-but readiness item 7 is not met,
+but the reproduction repository stays private until the coordinating session has read it,
 so it is not fileable yet.
 On the form,
 select `yes - confirm approach` for the implementation-intent dropdown and tick both report checks.
@@ -992,6 +1009,12 @@ OdyTTY source at commit `b637d26a511fe038ff21722d55f691b39113b488`:
 - [`src/core/screen/cluster.rs:124-131`](https://github.com/ghreprimand/odytty/blob/b637d26a511fe038ff21722d55f691b39113b488/src/core/screen/cluster.rs#L124-L131) consumes `pending_wrap` on the next printable and moves to the next row.
 
 ## Reproduction steps
+
+The same test runs in a clean GitHub Actions runner at [Aquaticat/odytty-erase-in-line-keeps-pending-wrap-reproduction](https://github.com/Aquaticat/odytty-erase-in-line-keeps-pending-wrap-reproduction);
+the [push run](https://github.com/Aquaticat/odytty-erase-in-line-keeps-pending-wrap-reproduction/actions/runs/50902907261)
+and the [workflow_dispatch run](https://github.com/Aquaticat/odytty-erase-in-line-keeps-pending-wrap-reproduction/actions/runs/50902946424)
+fail on the asserting step with the assertion below.
+Or run locally:
 
 1. Clone `ghreprimand/odytty` at tag `v0.17.5` (`a12b66dfdc97e2789677c973ce19e1289af6c696`),
    or use `master` at `b637d26a511fe038ff21722d55f691b39113b488`.
@@ -1137,6 +1160,9 @@ The full OdyTTY suite was not run.
 ~~~
 
 [issue-7]: https://github.com/ghreprimand/odytty/issues/7
+[repro-repo]: https://github.com/Aquaticat/odytty-erase-in-line-keeps-pending-wrap-reproduction
+[repro-push-run]: https://github.com/Aquaticat/odytty-erase-in-line-keeps-pending-wrap-reproduction/actions/runs/50902907261
+[repro-dispatch-run]: https://github.com/Aquaticat/odytty-erase-in-line-keeps-pending-wrap-reproduction/actions/runs/50902946424
 [dec-auto-wrap]: https://archive.org/stream/bitsavers_decstandar0VideoSystemsReferenceManualDec91_74264381/EL-SM070-00_DEC_STD_070_Video_Systems_Reference_Manual_Dec91_djvu.txt#:~:text=The%20Last%20Column%20Flag%20should%20also%20be%20reset
 [dec-el]: https://archive.org/stream/bitsavers_decstandar0VideoSystemsReferenceManualDec91_74264381/EL-SM070-00_DEC_STD_070_Video_Systems_Reference_Manual_Dec91_djvu.txt#:~:text=affect%20character%20positions%20from%20the%20Active%20Column%20to%20the%20end%20of
 [vt510-el]: https://vt100.net/docs/vt510-rm/EL.html#:~:text=From%20the%20cursor%20through%20the%20end%20of%20the%20line
