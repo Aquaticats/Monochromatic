@@ -545,9 +545,6 @@ the segment shows nothing until its fresh result arrives.
 - In PowerShell on Linux,
   with a wrapped typed line or a command of several lines the worker paints over the prompt row,
   and after a change of window size and at the bottom row the picture is wrong and stays so.
-- In bash and PowerShell,
-  the first prompt in a folder not seen before can have a row too few,
-  and the last reserved row is cut until the next prompt.
 - In PowerShell,
   a repaint after a change of window size is wrong.
 
