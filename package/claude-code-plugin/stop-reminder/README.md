@@ -165,9 +165,11 @@ the `step_dependency` question asks whether the reply's next action waits on tha
 A `dependent` answer at 0.60 or higher releases a block whose situation is
 `announces_own_next_step` or `waits_on_background_work`,
 including the actionable-work rescue from the pairs.
-It leaves `leaves_open_work`, `waits_on_user` and other situations unchanged.
+It leaves `leaves_open_work`,
+`waits_on_user` and other situations unchanged.
 The [running-job dependency measurement](doc/running-job-step-dependency.md)
-records the real-message rates, the case-set replay and the alternatives measured.
+records the real-message rates,
+the case-set replay and the alternatives measured.
 
 The `ownership` question distinguishes a promise to act from a report of what remains.
 Only an existing `announces_own_next_step` or `leaves_open_work` block can use that answer.

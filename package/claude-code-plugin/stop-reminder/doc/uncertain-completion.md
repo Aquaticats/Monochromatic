@@ -5,11 +5,13 @@
 Codex presented the results of a firewall experiment and recommended testing executable attribution.
 It could already test that in a disposable VM.
 The owner replied,
-"Do it, and you're stopping too early, and that's a fault in the stop hook too, and enhance the stop hook too."
+"Do it,
+and you're stopping too early,
+and that's a fault in the stop hook too,
+and enhance the stop hook too."
 
 The synchronous hook ran and released the reply.
-The local verdict for `2026-12-21T00:49:15.055Z` says
-`probability 0.53 for work_closed is below 0.6`.
+The verdict at `2026-12-21T00:49:15.055Z` reads `probability 0.53 for work_closed is below 0.6`.
 The three ordinarily blocking labels totalled 0.22.
 There was no open or declined question.
 Codex had no background task registry.
