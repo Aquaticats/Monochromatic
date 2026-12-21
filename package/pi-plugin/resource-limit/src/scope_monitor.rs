@@ -100,7 +100,7 @@ fn monitor() -> io::Result<ExitCode> {
     let profile = profile_word.to_string_lossy();
     if !matches!(profile.as_ref(), "session" | "command" | "process")
         || nonce.is_empty()
-        || !nonce.bytes().all(|b| b.is_ascii_hexdigit())
+        || !nonce.bytes().all(|b| return b.is_ascii_hexdigit())
     {
         return Err(io::Error::other("Pi's monitor received an invalid launch identity"));
     }
