@@ -1,5 +1,5 @@
 /**
- One check of `.github/workflows/push-checks.yml` whose work is several `mise` tasks: the tasks the replaced workflow ran
+ One check of `.github/workflows/push-checks.yml` whose work is several Pants tasks: the tasks the replaced workflow ran
  in its own steps, run one after another, each one starting whatever the tasks before it did.
 
  The plan gives each of these checks one step, because a check is one record: `logger-fuzz` runs the runtime build, the

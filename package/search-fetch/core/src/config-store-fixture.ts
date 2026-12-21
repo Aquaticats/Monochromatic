@@ -66,7 +66,7 @@ async function requireTool(command: string,): Promise<void> {
   }
   catch (error: unknown) {
     throw new Error(
-      `${command} is required for these tests; run them from a mise shell where sops and age are installed.`,
+      `${command} is required for these tests; run pants --no-pantsd run //:chromapm.install from the repository root and add .cache/chromapm-bin to PATH.`,
       { cause: error, },
     );
   }

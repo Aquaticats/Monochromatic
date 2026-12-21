@@ -60,6 +60,16 @@ The CLI and MCP unit suites passed,
 including the CLI cases for an unsafe clone and a listener replaced after definition.
 Ordinary use of the change is still unverified.
 
+### Control and cleanup at 2026-12-20T21:27:27-05:00
+
+Pi also confirmed the unmodified CLI placed a new guest under the unrelated limit
+while the dedicated unit still had a surviving guest and no main PID.
+The built CLI from `df96acafa8b` passed the same 31 checks with the final diagnostics.
+Codex checked each scenario's result and the container list after teardown.
+Pi removed its test containers and images.
+The [issue report][placement-report] records the limits of the run.
+
+[placement-report]: https://github.com/Aquaticats/Monochromatic/issues/7136#issuecomment-7899517163
 [listener-checks]: ../../package/mvm/cli/README.md#session-daemon
 [placement]: ../../package/mvm/cli/src/session-daemon-placement.ts
 [virsh]: ../../package/mvm/cli/src/virsh.ts

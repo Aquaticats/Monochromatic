@@ -42,7 +42,7 @@ export const FAST_SUBSET_MARKER = 'ci-push-checks-task-v1';
 const LOOP_JOB = 'heavy-linux';
 
 /**
- One task this loop runs: the check it belongs to and the `mise` task the check names.
+ One task this loop runs: the check it belongs to and the Pants task the check names.
  */
 export type SubsetTask = {
   /**
@@ -50,7 +50,7 @@ export type SubsetTask = {
    */
   readonly id: string;
   /**
-   The `mise` task the job runs, as the catalogue spells it.
+   The Pants task the job runs, as the catalogue spells it.
    */
   readonly task: string;
   /**
@@ -151,7 +151,7 @@ const OUTCOME_SUFFIX = '-outcome';
  */
 export type TaskOutcome = {
   /**
-   The task that ran, as `mise` names it.
+   The task that ran, as the catalogue names it.
    */
   readonly task: string;
   /**

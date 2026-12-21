@@ -561,8 +561,8 @@ src/
   value.ts                         # Shared value-shape helpers
   types.ts                         # Shared config and decision types
   *.unit.test.ts                   # Unit tests
-  mise.verify-extension.ts         # Built extension smoke verification
-  mise.verify-pi-runtime.ts        # Real Pi session in a throwaway repository
+  verify-extension.ts         # Built extension smoke verification
+  verify-pi-runtime.ts        # Real Pi session in a throwaway repository
   pi-runtime-verifier-literal-rm.ts # The bash, write and codemode arms of that session
   pi-runtime-verifier-literal-rm-session.ts # The session, its code-mode extension, and its recorder
   pi-runtime-verifier-session.ts   # Real agent session running scripted Bash calls

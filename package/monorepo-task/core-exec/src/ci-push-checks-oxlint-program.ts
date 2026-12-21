@@ -69,7 +69,7 @@ export type OxlintProgramAnswer = {
    */
   readonly stdout: string;
   /**
-   Why the program could not be started at all, when the package cannot be built on a mise-free runner.
+   Why the program could not be started at all, when the package cannot be built on a CI runner.
    */
   readonly unavailable?: string;
 };
@@ -350,7 +350,7 @@ export async function buildTaskNameOf({
 
  @param useFullBuild - whether the package's lint needs generated source, forcing the full build task when declared
 
- @returns the build's status and captured standard output, or an unavailable reason when no mise-free task can run
+ @returns the build's status and captured standard output, or an unavailable reason when the CI runner cannot start the build
 
  @example
  ```ts

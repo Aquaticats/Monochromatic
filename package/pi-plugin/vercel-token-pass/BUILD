@@ -264,7 +264,7 @@ adhoc_tool(
 adhoc_tool(
     name="verify.extension",
     runnable="//:node",
-    args=["src/mise.verify-extension.ts"],
+    args=["src/verify-extension.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":build"],
     workdir=".",
     environment="workspace",

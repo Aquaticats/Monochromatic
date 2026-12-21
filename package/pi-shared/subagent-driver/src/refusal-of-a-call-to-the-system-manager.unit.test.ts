@@ -321,9 +321,10 @@ const CALLS_THAT_RUN_UNTOUCHED: readonly {
       '--property=TasksMax=256',
       '--property=RuntimeMaxSec=600',
       '--',
-      'mise',
-      'run',
-      'build',
+      'pants',
+      '--no-pantsd',
+      'export-codegen',
+      '//:build',
     ],
   },
   {

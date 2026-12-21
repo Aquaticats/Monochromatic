@@ -2,8 +2,8 @@
 // compositor (package/nested-wayland-session/cli), with a private session bus whose settings
 // portal answers the color-scheme read late and dark, and asserts that the first shown frame
 // already carries the dark ground instead of a white default flash. Exempt from
-// require-rustdoc/max-lines because it lives under tests/. Run via the package's `test:wayland`
-// mise task; `#[ignore]` keeps it out of plain unit-test runs since it needs the compositor
+// require-rustdoc/max-lines because it lives under tests/. Run via the package's `test.wayland`
+// Pants target; `#[ignore]` keeps it out of plain unit-test runs since it needs the compositor
 // release binary.
 
 use std::{
@@ -397,7 +397,7 @@ fn frame_files(frames_dir: &Path) -> Vec<PathBuf> {
 }
 
 #[test]
-#[ignore = "needs the nested-wayland-session release binary; run via the test:wayland mise task"]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
 fn first_shown_frame_keeps_the_dark_ground_when_the_portal_answers_late() {
     assert!(
         compositor_binary().exists(),

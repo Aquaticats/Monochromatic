@@ -2,7 +2,7 @@
  Registration and lifecycle tests for the NeuralWatt pi extension entry.
 
  The fake extension API follows the built-module verification pattern in
- `package/pi-plugin/thinking-default/src/mise.verify-extension.ts`.
+ `package/pi-plugin/thinking-default/src/verify-extension.ts`.
 
  @module
  */

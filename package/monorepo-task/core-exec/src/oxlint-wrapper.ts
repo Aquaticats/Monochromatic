@@ -52,10 +52,9 @@ import {
  count to rayon's `ThreadPoolBuilder`, so this env var is the only way
  to control threads without modifying every call site.
  
- @example Set in a mise task env block:
- ```toml
- [tasks.lint.env]
- OXLINT_THREADS = "1"
+ @example Set in a Pants target:
+ ```python
+ extra_env_vars=["OXLINT_THREADS=1"]
  ```
  */
 const threadOverride = process.env

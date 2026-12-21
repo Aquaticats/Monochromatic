@@ -350,7 +350,7 @@ await describe({
       name: unitCommandOf.name,
       children: [
         it({
-          name: 'starts the driver as a unit with every cap, the mise PATH and the home it runs with',
+          name: 'starts the driver as a unit with every cap, the checkout PATH and the home it runs with',
           fn: async () => {
             /**
              What starting one run answers.
@@ -361,9 +361,9 @@ await describe({
               memory: '12G',
               taskCount: 3_000,
               wallSeconds: 7_200,
-              pathOfSession: '/mise/bin:/usr/bin',
+              pathOfSession: '/checkout/.cache/chromapm-bin:/usr/bin',
               home: '/fixture/homedir',
-              node: '/mise/bin/node',
+              node: '/checkout/.cache/chromapm-bin/node',
               driverEntry: '/pkg/src/drive-pi-subagent.ts',
               runFolder: '/runs/copy-route-4',
               workingFolder: '/repo/.claude/worktrees/pi-copy-route',
@@ -398,9 +398,9 @@ await describe({
               '--property=ReadOnlyPaths="/repo"',
               '--property=ReadWritePaths="/repo/.claude/worktrees/pi-copy-route"',
               '--property=ReadWritePaths="/repo/.cache"',
-              '--setenv=PATH=/mise/bin:/usr/bin',
+              '--setenv=PATH=/checkout/.cache/chromapm-bin:/usr/bin',
               '--setenv=HOME=/fixture/homedir',
-              '/mise/bin/node',
+              '/checkout/.cache/chromapm-bin/node',
               '/pkg/src/drive-pi-subagent.ts',
               '--run-folder=/runs/copy-route-4',
               '--working-folder=/repo/.claude/worktrees/pi-copy-route',
@@ -432,9 +432,9 @@ await describe({
                 memory,
                 taskCount: 3_000,
                 wallSeconds: 7_200,
-                pathOfSession: '/mise/bin:/usr/bin',
+                pathOfSession: '/checkout/.cache/chromapm-bin:/usr/bin',
                 home: '/fixture/homedir',
-                node: '/mise/bin/node',
+                node: '/checkout/.cache/chromapm-bin/node',
                 driverEntry: '/pkg/src/drive-pi-subagent.ts',
                 runFolder: '/runs/copy-route-4',
                 workingFolder: '/repo/.claude/worktrees/pi-copy-route',
@@ -466,9 +466,9 @@ await describe({
               memory: '12G',
               taskCount: 3_000,
               wallSeconds: 7_200,
-              pathOfSession: '/mise/bin:/usr/bin',
+              pathOfSession: '/checkout/.cache/chromapm-bin:/usr/bin',
               home: '/fixture/homedir',
-              node: '/mise/bin/node',
+              node: '/checkout/.cache/chromapm-bin/node',
               driverEntry: '/pkg/src/drive-pi-subagent.ts',
               runFolder: '/runs/copy-route-4',
               workingFolder: '/repo/.claude/worktrees/pi-copy-route',
@@ -503,9 +503,9 @@ await describe({
               memory: '12G',
               taskCount: 3_000,
               wallSeconds: 7_200,
-              pathOfSession: '/mise/bin:/usr/bin',
+              pathOfSession: '/checkout/.cache/chromapm-bin:/usr/bin',
               home: '/fixture/homedir',
-              node: '/mise/bin/node',
+              node: '/checkout/.cache/chromapm-bin/node',
               driverEntry: '/pkg/src/drive-pi-subagent.ts',
               runFolder: '/runs/copy-route-4',
               workingFolder: '/repo/.claude/worktrees/pi-copy-route',
@@ -542,9 +542,9 @@ await describe({
               memory: '12G',
               taskCount: 3_000,
               wallSeconds: 7_200,
-              pathOfSession: '/mise/bin:/usr/bin',
+              pathOfSession: '/checkout/.cache/chromapm-bin:/usr/bin',
               home: '/fixture/homedir',
-              node: '/mise/bin/node',
+              node: '/checkout/.cache/chromapm-bin/node',
               driverEntry: '/pkg/src/drive-pi-subagent.ts',
               runFolder: `/runs/a-${forms[0]}`,
               workingFolder: `/repo/${forms[1]}`,
@@ -558,7 +558,7 @@ await describe({
             },);
             expect(command.words,).toContain('--expand-environment=no',);
             expect(command.words.indexOf('--expand-environment=no',),).toBeLessThan(
-              command.words.indexOf('/mise/bin/node',),
+              command.words.indexOf('/checkout/.cache/chromapm-bin/node',),
             );
             expect(command.words,).toContain(`--run-folder=/runs/a-${forms[0]}`,);
             expect(command.words,).toContain(`--working-folder=/repo/${forms[1]}`,);

@@ -19,14 +19,12 @@
 /**
  Environment variable that asks `task-tsrs` to pass TypeScript's `--singleThreaded` flag.
  
- Root mise fanout tasks set this at the outer orchestration boundary so package-local
- `lint:types` tasks do not multiply TypeScript 7 worker pools under mise's own
- package-level parallelism. Direct package-local invocations leave it unset.
+ The root Pants target sets this so concurrently running `lint.types` targets
+ do not each start a full TypeScript worker pool. Direct package-local invocations leave it unset.
  
  @example
- ```toml
- [tasks.lint.env]
- TSRS_SINGLE_THREADED = "1"
+ ```python
+ extra_env_vars=["TSRS_SINGLE_THREADED=1"]
  ```
  */
 export const SINGLE_THREADED_ENV = 'TSRS_SINGLE_THREADED';

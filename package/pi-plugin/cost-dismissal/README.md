@@ -145,4 +145,4 @@ pants --no-pantsd export-codegen //package/pi-plugin/cost-dismissal:verify.exten
 which states the registrations the built factory makes:
 none while the extension is off,
 and the four events its `recordCostDismissals` export registers when the extension is on
-(`src/mise.verify-extension.ts`).
+(`src/verify-extension.ts`).
