@@ -2609,16 +2609,20 @@ they use a stand-in `podman` that prints a container list and writes down what i
 with a stand-in `systemd-run`,
 so no real podman command and no manager is asked.
 They also write a fixture process tree in which a scope's parent shell is in the run's unit,
-and check that the guard, the create label and the start binding use that run's unit.
+and check that the guard,
+the create label and the start binding use that run's unit.
 `src/a-podman-hand-over-answers-version-with-no-search-path.unit.test.ts` starts the run's `bin/podman` link with no
 `PATH` and checks that it answers `--version` through the account's podman recorded beside the link,
 both inside a run's unit and outside one,
 and that a record naming the hand-over itself is refused.
 The owning-unit walk is controlled by `src/the-run-unit-of-a-hand-over.unit.test.ts`,
-which feeds fixture process records and checks the run unit above a scope, nested scopes, no run unit above,
+which feeds fixture process records and checks the run unit above a scope,
+nested scopes,
+no run unit above,
 a loop and the bound.
 `src/containers-of-a-run-that-ended.unit.test.ts` hands the cleanup a stand-in run command,
-and checks the run unit label it asks podman for, what it removes and what it reports on each answer.
+and checks the run unit label it asks podman for,
+what it removes and what it reports on each answer.
 The container lifetime control is `src/an-agent-container-ends-when-its-run-ends.unit.test.ts`:
 it starts its own named container through the hand-over,
 ends the unit named to the hand-over,
@@ -3923,7 +3927,9 @@ A caller names its own,
 which is what this round's own task means by a starter that reads no number of its own for the cap.
 `--wait-deadline-seconds` is 86,400,
 which bounds the wait for room before each batch in turn starts:
-a ready batch, with no worktree add in flight and room inside the cap, starts without waiting,
+a ready batch,
+with no worktree add in flight and room inside the cap,
+starts without waiting,
 and a wait that reaches the deadline refuses to start that batch and ends `1`.
 A caller that bounds the whole launcher,
 such as the pass's `--launcher-seconds` (3,000 seconds) or a unit's `RuntimeMaxSec`,
