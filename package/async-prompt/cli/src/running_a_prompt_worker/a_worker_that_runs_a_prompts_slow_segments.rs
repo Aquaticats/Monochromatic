@@ -1114,7 +1114,7 @@ pub fn run_the_worker(
                     // ```
                     let text: Option<String> = match status {
                         Some(git_status) => {
-                            // `git_status_text(&git_status)` borrows the status and returns its plain text.
+                            // `git_status_text(&git_status)` borrows the status and returns Starship's default status marks.
                             let summary: String = git_status_text(&git_status);
                             // What:
                             // `rewrite.as_ref()` borrows the optional rewrite as `Option<&CompiledRewrite>`.

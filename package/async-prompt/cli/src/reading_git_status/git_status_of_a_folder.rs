@@ -4,14 +4,16 @@
 //! its upstream with ahead and behind counts,
 //! the stash count,
 //! and counts of staged,
-//! changed,
+//! modified,
 //! renamed,
 //! deleted,
-//! conflicted and untracked entries.
+//! conflicted,
+//! untracked and type-changed entries,
+//! counted the way Starship 1.28.0's `git_status` module counts them.
 //! Why:
-//! The parser builds these values and later layout code reads them;
+//! The parser builds these values and later result text code reads them;
 //! this file writes no prompt text,
-//! because the design leaves symbols and colours undecided.
+//! because the segment's symbols live in the result text and rendering steps.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -20,11 +22,12 @@
 //!   branch: GitBranchStatus;
 //!   stashCount: number;
 //!   staged: number;
-//!   changed: number;
+//!   modified: number;
 //!   renamed: number;
 //!   deleted: number;
 //!   conflicted: number;
 //!   untracked: number;
+//!   typeChanged: number;
 //! };
 //! type GitBranchStatus = { head: GitBranchHead; upstream?: GitUpstream };
 //! type GitBranchHead =
@@ -184,7 +187,7 @@ pub struct GitAheadAndBehind {
 /// Everything the `git-status` segment takes from one completed status call.
 /// Why:
 /// The worker passes this one record to the segment instead of text,
-/// since symbols and colours are not chosen.
+/// so result text code can map each count to Starship's default symbol.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -192,11 +195,12 @@ pub struct GitAheadAndBehind {
 ///   branch: GitBranchStatus;
 ///   stashCount: number;
 ///   staged: number;
-///   changed: number;
+///   modified: number;
 ///   renamed: number;
 ///   deleted: number;
 ///   conflicted: number;
 ///   untracked: number;
+///   typeChanged: number;
 /// };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -228,16 +232,15 @@ pub struct GitStatus {
     pub stash_count: usize,
 
     /// What:
-    /// How many entries have an index-side status other than unchanged,
-    /// including additions,
-    /// modifications,
-    /// type changes,
-    /// renames,
-    /// copies and deletions.
+    /// How many entries Starship 1.28.0 counts as staged:
+    /// index-side additions,
+    /// modifications and type changes.
+    /// Deleted, renamed and copied index entries are not counted here,
+    /// matching `RepoStatus::parse_normal_status` at `src/modules/git_status.rs:741-744`.
     /// `usize` counts entries and matches the parser's collection counts.
     /// Why:
-    /// The segment shows a staged marker when the index holds changes,
-    /// while renamed and deleted entries also have their own counts.
+    /// Starship's default `staged` symbol `+` shows for these entries only,
+    /// while a staged deletion shows only `✘` and a staged rename shows only `»`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -246,22 +249,19 @@ pub struct GitStatus {
     pub staged: usize,
 
     /// What:
-    /// How many entries have a working-tree-side status other than unchanged,
-    /// including additions,
-    /// modifications,
-    /// type changes,
-    /// renames,
-    /// copies and deletions.
+    /// How many entries Starship 1.28.0 counts as modified:
+    /// working-tree modifications and additions.
+    /// Working-tree deletions are counted under `deleted` and working-tree type changes
+    /// under `type_changed`, matching `src/modules/git_status.rs:741-744`.
     /// `usize` is used for the same reason as `staged`.
     /// Why:
-    /// The segment shows a changed marker when the working tree holds changes,
-    /// while renamed and deleted entries also have their own counts.
+    /// Starship's default `modified` symbol `!` shows for these entries only.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const changed: number = 0;
+    /// const modified: number = 0;
     /// ```
-    pub changed: usize,
+    pub modified: usize,
 
     /// What:
     /// How many rename or copy entries Git printed,
@@ -277,7 +277,8 @@ pub struct GitStatus {
     pub renamed: usize,
 
     /// What:
-    /// How many entries hold a deletion on either the index or working-tree side.
+    /// How many deletion sides appear in the index or working tree together,
+    /// matching Starship 1.28.0's `worktree_deleted + index_deleted`.
     /// `usize` is used for the same reason as `staged`.
     /// Why:
     /// The segment shows a deleted marker when tracked files are gone.
@@ -311,4 +312,18 @@ pub struct GitStatus {
     /// const untracked: number = 0;
     /// ```
     pub untracked: usize,
+
+    /// What:
+    /// How many entries have a working-tree type change,
+    /// Starship 1.28.0's `typechanged` count, from working-tree `T` statuses only.
+    /// `usize` is used for the same reason as `staged`.
+    /// Why:
+    /// Starship's default `typechanged` symbol is empty,
+    /// so a type change alone draws nothing while an index-side type change counts as staged.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const typeChanged: number = 0;
+    /// ```
+    pub type_changed: usize,
 }
