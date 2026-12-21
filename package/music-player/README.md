@@ -1010,7 +1010,6 @@ which binds its exact bytes to the workflow run that built it:
 # Fails if the file was changed after the workflow built it.
 gh attestation verify <file> --repo Aquaticats/Monochromatic
 
-
 # Compare against the checksum file attached to the release.
 sha256sum --check --ignore-missing SHA256SUMS
 ```
