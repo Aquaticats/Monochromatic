@@ -18,6 +18,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { GuestAgentUnreachableError, } from './agent-command.ts';
 import { domainPresence, } from './guest-exec-status.ts';
+import type { GuestFile, } from './guest-file.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -322,6 +323,41 @@ export async function answered<const Result,>({
     );
   }
   throw new Error('the series of tries ended without an outcome, which it never does',);
+}
+
+/**
+ Ask for the final length after a push or pull, with the same retry budget as the transfer.
+ A repeated seek to the end returns an absolute offset even if the previous reply was lost.
+
+ @param file - open guest file at the end of a transfer
+
+ @param patience - transfer's existing response deadline and progress
+
+ @returns guest's count of bytes at the end of the file
+
+ @throws GuestAgentSilentError when the guest stops answering
+
+ @example
+ ```ts
+ const size = await measureGuestFileSize({ file, patience });
+ ```
+ */
+export function measureGuestFileSize({
+  file,
+  patience,
+}: {
+  readonly file: GuestFile;
+  readonly patience: Patience;
+},): Promise<number> {
+  return answered({
+    patience,
+    run: function measure() {
+      return file.seek({
+        offset: 0,
+        whence: 'end',
+      },);
+    },
+  },);
 }
 
 //endregion Attempts

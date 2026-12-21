@@ -23,6 +23,7 @@ import {
   DEFAULT_GUEST_FILE_TRANSFER_LIMITS,
   GuestAgentSilentError,
   type GuestFileTransferLimits,
+  measureGuestFileSize,
   type Patience,
 } from './guest-file-retry.ts';
 import {
@@ -269,14 +270,9 @@ export async function pushThroughAgent({
     /**
      Length of the guest file as the guest reports it.
      */
-    const guestSize = await answered({
+    const guestSize = await measureGuestFileSize({
+      file,
       patience,
-      run: function measure() {
-        return file.seek({
-          offset: 0,
-          whence: 'end',
-        },);
-      },
     },);
     await file.close();
     if (guestSize !== size) {

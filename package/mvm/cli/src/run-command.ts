@@ -15,10 +15,39 @@
  */
 
 import type { Backend, } from './backend/types.ts';
+import type { ExecResult, } from './exec.ts';
 import type { MvmArgs, } from './index-parsers.ts';
 import { MACHINE_MAY_STILL_STAND_EXIT_STATUS, } from './machine-may-still-stand.ts';
 
 //region The command
+
+/**
+ Write each captured stream once and keep the guest's failing exit status.
+
+ @param result - guest command output to forward unchanged for exec and run
+
+ @mutates process.exitCode - set only when the guest command failed
+
+ @example
+ ```ts
+ forwardBackendResult({ stdout: 'done', stderr: '', exitCode: 0 });
+ ```
+ */
+export function forwardBackendResult(result: ExecResult,): void {
+  if (result.stdout
+    .length
+    > 0)
+    process.stdout
+      .write(result.stdout,);
+  if (result.stderr
+    .length
+    > 0)
+    process.stderr
+      .write(result.stderr,);
+  if (result.exitCode
+    !== 0)
+    process.exitCode = result.exitCode;
+}
 
 /**
  The parsed arguments of one `run`, which the union narrows to that command.
@@ -74,21 +103,8 @@ export async function runOneShotInAMachine({
    Captured stdout and exit code of the guest command, which are the caller's.
    */
   const { result, } = outcome;
-  if (result.stdout
-    .length
-    > 0)
-    process.stdout
-      .write(result.stdout,);
-  if (result.stderr
-    .length
-    > 0)
-    process.stderr
-      .write(result.stderr,);
-  if (result.exitCode
-    !== 0)
-    process.exitCode = result.exitCode;
-  else if (outcome.machineGone
-    !== true)
+  forwardBackendResult(result,);
+  if ((result.exitCode === 0) && (outcome.machineGone !== true))
     // The command succeeded, but the machine it ran in may still stand, so the run
     // must not read as a success: the sentence naming that machine is already on
     // standard error, and this status is the run's own.

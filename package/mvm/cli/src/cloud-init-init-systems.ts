@@ -98,6 +98,11 @@ function guestAgentCommandOomDropInEntry(): string {
 
 //endregion Guest agent's survival of a command the kernel's OOM killer ends
 
+/**
+ Both serial consoles return control to the same virsh client on logout.
+ */
+const LOGOUT_NOTICE = 'Session ended. Press Ctrl+] to disconnect.';
+
 //region Systemd user-data helpers
 
 /**
@@ -163,7 +168,7 @@ function vmAutologinSystemd(user: string,): string {
     owner: ${user}:${user}
     content: |
       echo ""
-      echo "Session ended. Press Ctrl+] to disconnect."
+      echo "${LOGOUT_NOTICE}"
 runcmd:
   - systemctl daemon-reload
   - systemctl restart serial-getty@ttyS0.service
@@ -214,7 +219,7 @@ function vmAutologinOpenrc(user: string,): string {
     owner: ${user}:${user}
     content: |
       echo ""
-      echo "Session ended. Press Ctrl+] to disconnect."
+      echo "${LOGOUT_NOTICE}"
 runcmd:
   - kill -HUP 1
 `;

@@ -21,6 +21,7 @@ import {
   IMAGES,
   type LinuxImageSpec,
   templateUserData,
+  vmAutologin,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -93,6 +94,18 @@ function wrappedExecStartFor(guest: LinuxImageSpec,): string {
 await describe({
   name: '',
   children: [
+    it({
+      name: 'Bash and ash both tell a serial console user how to disconnect after logout',
+      fn: async () => {
+        const user = 'guest';
+        const logout = 'echo "Session ended. Press Ctrl+] to disconnect."';
+        for (const [initSystem, shell,] of [['openrc', 'ash',], ['systemd', 'bash',],] as const) {
+          const data = vmAutologin({ initSystem, user, },);
+          expect(data,).toContain(`/home/${user}/.${shell}_logout`,);
+          expect(data,).toContain(logout,);
+        }
+      },
+    },),
     describe({
       name: templateUserData.name,
       children: [

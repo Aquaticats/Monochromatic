@@ -38,7 +38,10 @@ import {
 } from './network-mode.ts';
 import { refuseScreenOnAClone, } from './screen-mode.ts';
 import { runCommitInAMachine, } from './run-commit-command.ts';
-import { runOneShotInAMachine, } from './run-command.ts';
+import {
+  forwardBackendResult,
+  runOneShotInAMachine,
+} from './run-command.ts';
 import { REFUSAL_EXIT_STATUS, } from './branch-scan.ts';
 
 
@@ -286,19 +289,7 @@ async function dispatch(): Promise<void> {
       standardInput: args.standardInput ? 'forward' : 'end',
       words: args.words,
     },);
-    if (result.stdout
-      .length
-      > 0)
-      process.stdout
-        .write(result.stdout,);
-    if (result.stderr
-      .length
-      > 0)
-      process.stderr
-        .write(result.stderr,);
-    if (result.exitCode
-      !== 0)
-      process.exitCode = result.exitCode;
+    forwardBackendResult(result,);
   }
   else if (args.cmd
     === 'runCommit')

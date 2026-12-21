@@ -327,6 +327,7 @@ export {
 export {
   GUEST_AGENT_COMMAND_OOM_DROP_IN_PATH,
   GUEST_AGENT_DROP_IN_PATH,
+  vmAutologin,
 } from './cloud-init-init-systems.ts';
 /**
  The session daemon's unit name and idle limit, exposed for built-artifact
