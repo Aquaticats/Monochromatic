@@ -869,3 +869,16 @@ a completion listing,
 clear screen) can land that many rows off;
 the earlier prototypes that painted past the reserved rows erased the prompt row,
 so the run must prove with screen tests that inserting keeps it."
+
+## One space between things by default
+
+On 2026-12-21 the owner asked "And what's up with the extra spaces?";
+the layout put one space between segments on top of the trailing space each Starship format ends with.
+Shown that Starship's branch symbol is the glyph U+E0A0 and its cloud symbol is "☁️" with two spaces after it,
+the owner wrote "The branch glyph displays fine." and,
+in the question's own words field,
+"Keep Starship's,
+and trim to one space by default."
+So Starship's symbols stay,
+and by default every run of spaces in the drawn prompt becomes one space,
+with a setting that keeps Starship's spacing exactly.
