@@ -2609,16 +2609,20 @@ they use a stand-in `podman` that prints a container list and writes down what i
 with a stand-in `systemd-run`,
 so no real podman command and no manager is asked.
 They also write a fixture process tree in which a scope's parent shell is in the run's unit,
-and check that the guard, the create label and the start binding use that run's unit.
+and check that the guard,
+the create label and the start binding use that run's unit.
 `src/a-podman-hand-over-answers-version-with-no-search-path.unit.test.ts` starts the run's `bin/podman` link with no
 `PATH` and checks that it answers `--version` through the account's podman recorded beside the link,
 both inside a run's unit and outside one,
 and that a record naming the hand-over itself is refused.
 The owning-unit walk is controlled by `src/the-run-unit-of-a-hand-over.unit.test.ts`,
-which feeds fixture process records and checks the run unit above a scope, nested scopes, no run unit above,
+which feeds fixture process records and checks the run unit above a scope,
+nested scopes,
+no run unit above,
 a loop and the bound.
 `src/containers-of-a-run-that-ended.unit.test.ts` hands the cleanup a stand-in run command,
-and checks the run unit label it asks podman for, what it removes and what it reports on each answer.
+and checks the run unit label it asks podman for,
+what it removes and what it reports on each answer.
 The container lifetime control is `src/an-agent-container-ends-when-its-run-ends.unit.test.ts`:
 it starts its own named container through the hand-over,
 ends the unit named to the hand-over,
@@ -3857,6 +3861,10 @@ because one batch name names one list and a round started from the wrong list is
 For each batch,
 in order:
 it waits until no `git worktree add` is in flight and until the rounds going plus this batch's rounds stay within the cap,
+for at most `--wait-deadline-seconds`:
+a wait that reaches its deadline refuses to start the batch,
+prints the line below naming the batch that remains unstarted and what the wait last saw,
+and ends `1` without starting the batch or reporting any round as started,
 starts the batch through `start-a-batch-in-its-own-unit`,
 then waits,
 for at most forty minutes,
@@ -3894,7 +3902,17 @@ and does not wait for rounds of a batch that is not up:
 2026-12-04T09:00:31-05:00 the start of a-batch ended with status 1; its unit launch-batch-of-2026-11-29-a-batch.service is failed, so the batch did not start, and the unit's own reason is in /runs/batch-of-2026-11-29-a-batch.out
 ```
 
+When the wait for room reaches `--wait-deadline-seconds`,
+the batch is not started,
+no round is looked at or reported as started,
+and the command ends `1`:
+
+```text
+2026-12-02T09:00:30-05:00 a-batch was not started: --wait-deadline-seconds=86400 expired while waiting for room (worktree adds in flight: 1, rounds running: 5, room for 62); its 2 rounds did not start
+```
+
 The command ends `1` when a batch's unit is not `active` or `activating` after its start,
+or when the wait for room reached `--wait-deadline-seconds` before a start,
 and `0` otherwise,
 so a caller that keeps a batch's file until the batch has started is never told `0` of a batch that started nothing.
 
@@ -3908,10 +3926,14 @@ kept because it is what the queue was started under.
 A caller names its own,
 which is what this round's own task means by a starter that reads no number of its own for the cap.
 `--wait-deadline-seconds` is 86,400,
-which this command reads and does not apply:
-the wait for room before a start is bounded by whoever bounded the launcher,
-which is the pass's `--launcher-seconds` (3,000 seconds) when the pass starts it,
-and the unit's own `RuntimeMaxSec` when a unit does.
+which bounds the wait for room before each batch in turn starts:
+a ready batch,
+with no worktree add in flight and room inside the cap,
+starts without waiting,
+and a wait that reaches the deadline refuses to start that batch and ends `1`.
+A caller that bounds the whole launcher,
+such as the pass's `--launcher-seconds` (3,000 seconds) or a unit's `RuntimeMaxSec`,
+still bounds the command too.
 `--period-seconds` is 11,
 which is the session's own pause;
 the count of worktree adds is read again after forty-one seconds,
