@@ -209,7 +209,8 @@ export async function previousDigest(source: Receipt,): Promise<{ readonly diges
       tagged({
         tag: previousDigest.name,
         l,
-      },).warn(`Checking ${source.url} against its publisher because the local record is invalid. ${String(error,)}`,);
+      },)
+        .warn(`Checking ${source.url} against its publisher because the local record is invalid. ${String(error,)}`,);
       return {};
     }
     if (!hasErrorCode({

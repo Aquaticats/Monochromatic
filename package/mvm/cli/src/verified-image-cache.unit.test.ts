@@ -88,7 +88,7 @@ await describe({
       },
     },),
     it({
-      name: 'refreshes unreadable publisher evidence and checks the replacement body before publishing it',
+      name: 'refreshes malformed publisher evidence and checks the replacement body before publishing it',
       fn: async ctx => {
         const file = 'changed.img';
         const request = ubuntu(file,);
@@ -140,15 +140,17 @@ await describe({
         const api = fetch.withArgs('https://api.github.com/repos/winfsp/winfsp/releases/latest',);
         api.resolves(Response.json({ release: true, },),);
         await expect(ensureWinFsp(),).rejects.toThrow('No WinFsp asset list',);
-        for (const assets of [
+        const invalid = [
           [{ ...asset, digest: null, },],
           [{ ...asset, browser_download_url: url.replace('https:', 'http:',), },],
           [{ ...asset, name: 'winfsp-different.msi', },],
           [asset, asset,],
-        ]) {
-          api.resolves(Response.json({ assets, },),);
+        ];
+        for (const [index, assets,] of invalid.entries())
+          api.onCall(api.callCount + index,).resolves(Response.json({ assets, },),);
+        await Promise.all(invalid.map(async function rejectAsset() {
           await expect(ensureWinFsp(),).rejects.toThrow('Expected one HTTPS WinFsp installer',);
-        }
+        },),);
         expect(fetch.calledWith(url,),).toBe(false,);
         api.resolves(Response.json({ assets: [{ name: 'winfsp-tests.zip', }, asset,], },),);
         const path = await ensureWinFsp();
@@ -177,6 +179,30 @@ await describe({
         await writeFile(record, 'damaged',);
         await expect(downloadIfMissing(initial,),).rejects.toThrow('invalid SHA-256',);
         expect(fetch.calledThrice,).toBe(true,);
+      },
+    },),
+    it({
+      name: 'concurrent first downloads of a nightly cannot publish two different archives for one build',
+      fn: async ctx => {
+        const left = { ...nightly('first-client',), url: 'https://builds.invalid/racing.7z', };
+        const right = { ...left, destPath: nightly('second-client',).destPath, };
+        const fetch = ctx.sinon.stub(globalThis, 'fetch',);
+        fetch.onFirstCall().resolves(new Response('first response',),);
+        fetch.onSecondCall().resolves(new Response('second response',),);
+        const results = await Promise.allSettled([downloadIfMissing(left,), downloadIfMissing(right,),],);
+        const successes = results.filter(result => result.status === 'fulfilled',);
+        const failures = results.filter(result => result.status === 'rejected',);
+        expect(successes,).toHaveLength(1,);
+        expect(failures,).toHaveLength(1,);
+        expect(String(failures[0]?.reason,),).toContain('digest mismatch',);
+        const [winner,] = successes;
+        if (winner === undefined)
+          throw new Error('neither download was published',);
+        const record = join(images, '.verification', left.integrity, digest(left.url,),);
+        const winningBody = await readFile(winner.value, 'utf8',);
+        expect(await readFile(record, 'utf8',),).toBe(digest(winningBody,),);
+        const loser = winner.value === left.destPath ? right : left;
+        await expect(readFile(loser.destPath,),).rejects.toThrow('ENOENT',);
       },
     },),
   ],
