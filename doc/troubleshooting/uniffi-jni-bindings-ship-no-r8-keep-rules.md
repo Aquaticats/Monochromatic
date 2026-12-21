@@ -253,9 +253,9 @@ The phone and the real library remain untested.
 
 [integration]: ../planning/music-player-shared-search-on-uniffis-jni-backend.md#9-documentation-and-verification-on-2026-12-20t191806-0500
 
-The step 8 device run must build and install the minified release APK from
-`pants --no-pantsd export-codegen //package/music-player/android-app:build.release`
-on the Pixel 6.
+For the Pixel 6,
+build the minified APK with `pants --no-pantsd export-codegen //package/music-player/android-app:build.release`.
+Install the arm64 APK on the phone.
 It must run a search that calls the generated `SharedSearchIndex` constructor,
 `append` and `search` (and `searchTerms` for an empty-query path),
 confirm the search returns the expected rows,
