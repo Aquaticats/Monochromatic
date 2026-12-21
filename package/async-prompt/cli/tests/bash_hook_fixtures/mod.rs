@@ -9,6 +9,21 @@
 //! and only a real interactive bash with a controlling terminal shows whether the hook
 //! starts and ends workers, keeps `$?` and works beside `before-enter`.
 
+/// Import the shared fixture search path builder.
+/// What:
+/// `a_search_path_without_an_installed_async_prompt` builds a fixture `PATH` from the machine's folders
+/// with every installed `async-prompt` copy left out of reach.
+/// Why:
+/// The missing-program test must find no `async-prompt` on the fixture's `PATH`,
+/// although the machine has one installed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { withOnlyTheFixturesAsyncPrompt } from './a_search_path_without_an_installed_async_prompt/mod.ts';
+/// ```
+#[path = "../a_search_path_without_an_installed_async_prompt/mod.rs"]
+pub(crate) mod a_search_path_without_an_installed_async_prompt;
+
 /// Import the sorted environment map.
 /// What:
 /// `BTreeMap` owns its keys and keeps them sorted;
@@ -662,9 +677,19 @@ impl BashHookScratch {
             .get(&OsString::from("PATH"))
             .cloned()
             .unwrap_or_else(|| return OsString::from("/usr/bin:/bin"));
-        let mut new_path: OsString = bin.clone().into_os_string();
-        new_path.push(":");
-        new_path.push(old_path);
+        // What: `with_only_the_fixtures_async_prompt(&bin, old_path.as_os_str(), &root)` builds the fixture `PATH` (each `&` borrows a path, `.as_os_str()` borrows the owned `PATH` as `OsStr`).
+        // Why: the fixture bin comes first and the machine folders must hold no installed `async-prompt`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const newPath = withOnlyTheFixturesAsyncPrompt(bin, oldPath, root);
+        // environment.set('PATH', newPath);
+        // ```
+        let new_path: OsString = a_search_path_without_an_installed_async_prompt::with_only_the_fixtures_async_prompt(
+            &bin,
+            old_path.as_os_str(),
+            &root,
+        );
         environment.insert(OsString::from("PATH"), new_path);
         // The slow stand-in appends its process and group to the log named by this variable.
         let slow_log: PathBuf = root.join("slow.log");
