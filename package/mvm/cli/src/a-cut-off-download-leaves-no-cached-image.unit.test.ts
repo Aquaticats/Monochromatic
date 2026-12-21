@@ -13,11 +13,14 @@
  @module
  */
 
+import { createHash, } from 'node:crypto';
 import {
+  mkdir,
   mkdtemp,
   readFile,
   readdir,
   rm,
+  writeFile,
 } from 'node:fs/promises';
 import {
   createServer,
@@ -198,6 +201,7 @@ async function namesIfPresent(folder: string,): Promise<readonly string[]> {
 function probeSpec({ url, }: { readonly url: string; },): {
   readonly defaultUser: string;
   readonly fileName: string;
+  readonly integrity: { readonly algorithm: 'sha256'; readonly hex: string };
   readonly initSystem: 'systemd';
   readonly osFamily: 'linux';
   readonly shell: string;
@@ -207,6 +211,10 @@ function probeSpec({ url, }: { readonly url: string; },): {
   return {
     defaultUser: 'ubuntu',
     fileName: IMAGE_FILE_NAME,
+    integrity: {
+      algorithm: 'sha256',
+      hex: createHash('sha256',).update(WHOLE_BODY,).digest('hex',),
+    },
     initSystem: 'systemd',
     osFamily: 'linux',
     shell: '/bin/bash',
@@ -221,6 +229,41 @@ await describe({
   name: 'a download that was cut off leaves no cached image',
   concurrency: 1,
   children: [
+    it({
+      name: 'refuses an intact response with the wrong digest before publication and preserves an old file',
+      fn: async () => {
+        await rm(IMAGES, { force: true, recursive: true, },);
+        await mkdir(IMAGES, { recursive: true, },);
+        const old = 'previous cached image';
+        const path = join(IMAGES, IMAGE_FILE_NAME,);
+        await writeFile(path, old,);
+        await using source = await startSource(function otherFile(_request, response,) {
+          response.end('wrong bytes from the right address',);
+        },);
+        const spec = probeSpec({ url: `${source.url}/image.qcow2`, },);
+        await expect(ensureImage(spec,),).rejects.toThrow('digest mismatch',);
+        expect(source.requests(),).toBe(1,);
+        expect(await readFile(path, 'utf8',),).toBe(old,);
+        expect(await readdir(IMAGES,),).toEqual([IMAGE_FILE_NAME,],);
+      },
+    },),
+    it({
+      name: 'replaces a corrupt cache entry with a checked download and recognizes an intact offline copy',
+      fn: async () => {
+        await rm(IMAGES, { force: true, recursive: true, },);
+        await mkdir(IMAGES, { recursive: true, },);
+        const path = join(IMAGES, IMAGE_FILE_NAME,);
+        await writeFile(path, 'truncated',);
+        await using source = await startSource(function whole(_request, response,) {
+          response.end(WHOLE_BODY,);
+        },);
+        const spec = probeSpec({ url: `${source.url}/image.qcow2`, },);
+        await ensureImage(spec,);
+        expect(await readFile(path, 'utf8',),).toBe(WHOLE_BODY,);
+        await ensureImage(spec,);
+        expect(source.requests(),).toBe(1,);
+      },
+    },),
     it({
       name: 'leaves the cached path absent when the connection ends after some bytes',
       fn: async () => {
