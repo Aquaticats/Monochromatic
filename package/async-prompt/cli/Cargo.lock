@@ -183,6 +183,7 @@ dependencies = [
  "clap",
  "monochromatic-jsonc-edit",
  "regex",
+ "rustix",
  "serde",
  "tempfile",
  "unicode-width",

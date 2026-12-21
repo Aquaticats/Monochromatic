@@ -53,6 +53,10 @@ monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.
 # Matches rewrite patterns and output patterns (src/reading_the_configuration/).
 regex = { workspace = true }
 
+# Makes the worker the leader of its own process group and ends that group when the shell's pipe closes
+# (src/running_a_prompt_worker/).
+rustix = { workspace = true, features = ["process"] }
+
 # Writes the code that fills in the configuration types.
 serde = { workspace = true, features = ["derive"] }
 
@@ -81,6 +85,7 @@ overflow-checks = true
 [workspace.dependencies]
 clap = ">=4.6.10"
 regex = ">=1.13.2"
+rustix = ">=1.1.6"
 serde = ">=1.0.230"
 tempfile = ">=3.27.0"
 unicode-width = ">=0.2.3"

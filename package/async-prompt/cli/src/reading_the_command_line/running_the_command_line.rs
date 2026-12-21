@@ -34,6 +34,18 @@ use clap::Parser;
 /// ```
 use std::ffi::OsString;
 
+/// Import the write trait for diagnostics.
+/// What:
+/// `Write` gives `writeln!` on standard error.
+/// Why:
+/// A failed `start` or worker prints the plain reason to standard error before returning a nonzero code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `process.stderr.write` writes.
+/// ```
+use std::io::Write;
+
 /// Import the description of this program's command line.
 /// What:
 /// `CommandLine` is the type deriving `Parser` that names the program and its texts.
@@ -45,6 +57,42 @@ use std::ffi::OsString;
 /// import { commandLine } from './command_line.ts';
 /// ```
 use crate::reading_the_command_line::command_line::CommandLine;
+
+/// Import the subcommand choices.
+/// What:
+/// `Command` names `Start` and the hidden `Worker` command.
+/// Why:
+/// This file dispatches each chosen subcommand to the function that runs it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Command } from './command_line.ts';
+/// ```
+use crate::reading_the_command_line::command_line::Command;
+
+/// Import the start function.
+/// What:
+/// `start_the_worker` reads configuration, makes the results folder, starts the detached worker, and prints the folder path.
+/// Why:
+/// The `start` subcommand is what a shell hook runs before each prompt.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startTheWorker } from '../running_a_prompt_worker/starting_the_worker_and_returning_at_once.ts';
+/// ```
+use crate::running_a_prompt_worker::starting_the_worker_and_returning_at_once::start_the_worker;
+
+/// Import the worker function.
+/// What:
+/// `run_the_worker` runs the slow segments in the detached process `start` began.
+/// Why:
+/// The hidden `worker` subcommand is what `start` runs with its liveness descriptor and folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runTheWorker } from '../running_a_prompt_worker/a_worker_that_runs_a_prompts_slow_segments.ts';
+/// ```
+use crate::running_a_prompt_worker::a_worker_that_runs_a_prompts_slow_segments::run_the_worker;
 
 /// What:
 /// Reads the arguments and answers the exit code the program ends with.
@@ -66,24 +114,62 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
     // For `--version`, `--help` or a wrong option it prints the text and ends the program by itself,
     // with the exit code clap chose.
     // Why:
-    // The one thing this package promises so far is that `--version` prints its name and version,
-    // and clap builds that line from the description in `command_line.rs`.
+    // The one description in `command_line.rs` gives the version line, the help and the chosen subcommand.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // // `run` prints --version / --help itself and returns the parsed options otherwise.
-    // const commandLine = run(parsedCommandLine, arguments);
+    // const commandLine = parseCommandLine(arguments);
     // ```
-    CommandLine::parse_from(arguments);
+    let command_line: CommandLine = CommandLine::parse_from(arguments);
     // What:
-    // `0` is the convention for "the program did what was asked".
-    // `return` is written out because the clippy settings deny implicit returns.
+    // `match command_line.command` picks the chosen job and runs it,
+    // and the `let result: Result<(), String>` binding keeps the outcome for the exit code.
     // Why:
-    // A shell hook reads this code and knows the program answered normally.
+    // Both commands report plain failure messages and do nothing else in this file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
+    // const result = commandLine.command.kind === 'start'
+    //   ? startTheWorker(commandLine.command.livenessFd)
+    //   : runTheWorker(commandLine.command.livenessFd, commandLine.command.resultsFolder, commandLine.command.folder);
+    // ```
+    let result: Result<(), String> = match command_line.command {
+        Command::Start(start_arguments) => start_the_worker(start_arguments.liveness_fd),
+        Command::Worker(worker_arguments) => run_the_worker(
+            worker_arguments.liveness_fd,
+            worker_arguments.results_folder,
+            worker_arguments.folder,
+        ),
+    };
+    // What:
+    // `match result` turns success into exit code zero and a failure into a stderr line and exit code one.
+    // Why:
+    // A shell hook reads zero as the program worked and any other code as a failed start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (result instanceof Error) { console.error(result.message); return 1; }
     // return 0;
     // ```
-    return 0;
+    match result {
+        Ok(()) => {
+            // `0` is the convention for "the program did what was asked", written out because clippy denies implicit returns.
+            return 0;
+        }
+        Err(error) => {
+            // What:
+            // `writeln!(std::io::stderr(), "{error}")` prints the plain failure line to standard error;
+            // `let _ = ...` ignores a closed stream because the exit code already reports the failure.
+            // Why:
+            // A person sees why `start` or the worker failed without a panic or a buried code.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // process.stderr.write(`${error.message}\n`);
+            // ```
+            let _written: std::io::Result<()> = writeln!(std::io::stderr(), "{error}");
+            // `1` is the general failure exit code for a command that could not do its job.
+            return 1;
+        }
+    }
 }
