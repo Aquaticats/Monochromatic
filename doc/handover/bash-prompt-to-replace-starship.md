@@ -106,53 +106,36 @@ not in OdyTTY.
 
 Each Pi unit has its run folder under `~/temp/agent/pi-runs/`.
 
-- `pi-score-the-windows-job-object-finalists-1` scores the ten validated finalists in
-  `doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md`
-  with the criteria and weights frozen there:
-  `windows-sys`,
-  `windows`,
-  `win32job`,
-  `adk-sandbox`,
-  `cosca`,
-  `firehazard`,
-  `prick-exec`,
-  `shep-tree`,
-  `winbelt-core` and `win-custody`.
+- The Windows job-object vet is scored,
+  and its recommendation (`win-custody`) is suspended:
+  only two of its seven weights name a source,
+  and at the skill's default weights,
+  valuing dependency surface or catalog fit at 3 or more puts `windows-sys` or `windows` first
+  (the report's section "Status and lifecycle phase").
+  The owner's preference decides;
+  the session recommends `windows`,
+  then `windows-sys`,
+  then `win-custody`.
+- `pi-score-the-screen-reading-finalists-3` scores `wezterm-term`,
+  whose Windows part now passed,
+  beside `alacritty_terminal` (76.6) and `vt100` (75.8),
+  both standing after one rule for resize differences,
+  and runs each unsourced weight from 1 to 5.
   When it ends,
-  put its ranking to the owner.
-- The screen-reading scoring went back once.
-  Its first pass recommended `vt100` after rejecting `alacritty_terminal` for resize differences
-  that it forgave in `vt100` as a scored limit,
-  and rejecting `wezterm-term` only because its Windows part never ran,
-  which was a failure of this machine's guests.
-  `pi-score-the-screen-reading-finalists-2` diagnoses both resize cases to one depth and applies one rule;
-  `pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-3` runs the Windows part on a private libvirt daemon.
-  When both end,
-  resume the scoring session to score `wezterm-term` and finish the ranking,
-  then put it to the owner.
-- The `file-enforcer` fix is merged:
-  a no-op write answers from cached snapshots instead of scanning the repository again
-  (`package/file-enforcer/core-rust/README.md`).
-  Its core release `0.1.3-alpha.11` is published:
-  the bump is on `main`,
-  and an alpha goes neither to crates.io nor to a GitHub release for a library crate
-  (`release.wait` printed `PUBLISHED monochromatic-file-enforcer-v0.1.3-alpha.11` on 2026-12-21).
-  The CLI release `0.1.4-alpha.11` and its lock update are held:
-  in the run that made the fix,
-  one full test run of the fixed code failed
-  `server_watch_tests::watch_keeps_waiting_for_an_open_write_while_a_watched_folder_is_renamed`
-  ("no file-written event within 10 seconds"),
-  in watch code the fix changed,
-  and nobody has shown it could fail before.
-  `pi-fix-file-enforcer-watch-renamed-folder-test-1` makes that failure deterministic and fixes its cause.
-  When it lands,
-  dispatch the CLI release,
-  run `node package/monorepo-task/core-exec/src/chromapm.ts update -- cargo:monochromatic-file-enforcer-cli`,
-  review and commit the lock,
+  put the ranking or the controlling preference to the owner.
+- The user unit `merge-and-release-file-enforcer-fixes` merges the watch fix
+  (branch `fix/file-enforcer-core-rust-watch-renamed-folder-test`:
+  a rename's rescan forgot every watch and re-armed a loop later,
+  so a write closing in that gap was lost;
+  the code before the no-op fix fails its deterministic test the same way),
+  then releases the core as `0.1.3-alpha.12` and the CLI as `0.1.4-alpha.11`,
+  then updates the CLI's lock;
+  its log is `~/temp/agent/starship-prompt-cost-in-monochromatic-2026-12-20/keep/merge-and-release-file-enforcer.log`.
+  When it ends,
+  review and commit the `chromapm.lock.json` diff,
   install,
-  and time the installed no-op write in the main checkout against a `file-enforcer --version` control.
-  Before,
-  on 2026-12-21,
+  and time the installed no-op write in the main checkout against a `file-enforcer --version` control;
+  before,
   `0.1.4-alpha.10` took 2.207,
   1.680 and 1.803 s against a 0.002 s control.
 
@@ -203,10 +186,12 @@ Keep system services running.
 - Piece 5,
   the screen tests,
   waits for the owner's choice of screen-reading library after its scoring run.
-- Pieces 3 and 4 on Windows wait for the owner's choice of who makes the job object after its scoring run;
-  the owner chose that the worker holds its own job object
-  (`doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md`,
+- Pieces 3 and 4 on Windows wait for the owner's choice of job-object library
+  (the owner chose that the worker holds its own job object:
+  `doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md`,
   "The worker holds its own job object on Windows").
+  The question went out on 2026-12-21 with the one about trying async-prompt,
+  and its wait ended after two hours unanswered.
 - Piece 6,
   installing and the OdyTTY check,
   waits for the owner's answer on trying it.
