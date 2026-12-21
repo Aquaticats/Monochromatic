@@ -1276,7 +1276,7 @@ adhoc_tool(
     name="lint",
     runnable="//:node",
     args=["-e", ""],
-    execution_dependencies=["//:gitignore", ":_lint_step_6"],
+    execution_dependencies=["//:gitignore", ":_lint_step_6", ":lint.pnpm-overrides"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -1374,6 +1374,84 @@ adhoc_tool(
     outputs_match_mode="allow_empty",
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,
+    log_output=True,
+)
+
+# Reads the installed parent manifests before pnpm applied its overrides.
+adhoc_tool(
+    name="lint.pnpm-overrides",
+    runnable="//:node",
+    args=["--input-type=module-typescript", "-e", r"""
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { YAMLMap, parseDocument } from 'yaml';
+
+const workspace = parseDocument(readFileSync('pnpm-workspace.yaml', 'utf8'));
+if (workspace.errors.length) throw workspace.errors[0];
+const overrides = workspace.get('overrides');
+if (!(overrides instanceof YAMLMap)) throw new Error('pnpm-workspace.yaml needs its overrides mapping.');
+const selectors = [];
+const parents = new Set();
+for (const [key, entry] of overrides.values) {
+  if (typeof key !== 'string' || !key.includes('>')) continue;
+  const [parent, child, extra] = key.split('>');
+  if (!parent || !child || extra !== undefined || parent.startsWith('-')) {
+    throw new Error('Cannot check the parent and child of ' + key + '. Check the selector syntax.');
+  }
+  selectors.push({ key, parent, child, note: entry.value?.comment?.trim() ?? '' });
+  parents.add(parent);
+}
+if (!selectors.length) process.exit(0);
+
+// Ask pnpm for dependency paths in this install, then resolve the real links.
+// pnpm 12 shows synthetic virtual store paths for transitive entries in a global store.
+const graph = JSON.parse(execFileSync('pnpm', [
+  'list', '--recursive', '--include-workspace-root', '--json', '--depth', 'Infinity', ...parents,
+], { encoding: 'utf8' }));
+const queue = graph.map(node => ({ node, folder: node.path }));
+const manifests = new Map();
+const edges = new Set();
+while (queue.length) {
+  const { node, folder } = queue.pop();
+  const from = createRequire(join(folder, 'package.json'));
+  for (const field of ['dependencies', 'devDependencies', 'optionalDependencies']) {
+    for (const [name, next] of Object.entries(node[field] ?? {})) {
+      const link = from.resolve.paths(name)?.map(base => join(base, name)).find(path => existsSync(join(path, 'package.json')));
+      if (!link) throw new Error('Install the locked dependencies. Missing ' + name + ' from ' + folder);
+      const path = realpathSync(link);
+      queue.push({ node: next, folder: path });
+      if (!parents.has(name) || manifests.has(path)) continue;
+      const manifest = JSON.parse(readFileSync(join(path, 'package.json'), 'utf8'));
+      if (manifest.name !== name || manifest.version !== next.version) {
+        throw new Error('Installed manifest disagrees with pnpm list for ' + name + ' at ' + path);
+      }
+      manifests.set(path, manifest.version);
+      // pnpm already removed the dependency from the resolved snapshot.
+      // Check the source declaration, excluding dependencies used only to develop this parent.
+      for (const group of [manifest.dependencies, manifest.optionalDependencies, manifest.peerDependencies]) {
+        for (const child of Object.keys(group ?? {})) edges.add(name + '>' + child);
+      }
+    }
+  }
+}
+const problems = [];
+const prefix = 'future guard:';
+for (const { key, note } of selectors) {
+  const deliberate = note.startsWith(prefix) && note.slice(prefix.length).trim() !== '';
+  if (!edges.has(key) && !deliberate) problems.push(key + ' matches no installed dependency. Remove it or explain the intended future guard in a trailing comment.');
+  if (edges.has(key) && deliberate) problems.push(key + ' now applies. Replace the future guard comment with the current reason.');
+}
+console.log('Checked ' + selectors.length + ' parent-scoped overrides across ' + manifests.size + ' installed package folders.');
+if (problems.length) throw new Error(problems.join('\n'));
+"""],
+    execution_dependencies=["//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "PNPM_CONFIG_STORE_DIR"],
     log_output=True,
 )
 
