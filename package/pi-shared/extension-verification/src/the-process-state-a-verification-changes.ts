@@ -70,7 +70,10 @@ export async function installProcessState(
    */
   const environment = withEnvironmentVariables({
     changes: [
-      { name: 'HOME', value: directory.path, },
+      {
+        name: 'HOME',
+        value: directory.path,
+      },
       { name: 'PI_CODING_AGENT_DIR', },
     ],
   },);

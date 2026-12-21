@@ -133,8 +133,9 @@ and the thinking level a host reports before an extension sets one:
 - `processState` is what a verification does with the process-wide state it runs under:
   `unchanged`,
   which twelve of the fourteen verifications that faked the host did,
-  or `home-restored` (`guardrail` and `search-fetch`),
-  which puts back the `HOME` it found.
+  or `home-restored`,
+  which temporarily clears `PI_CODING_AGENT_DIR` and uses a throwaway `HOME`.
+  It restores both variables after the check.
 
 `policy.ts` names each value with the plugins that behave that way,
 so a round that moves one of them reads its answer off that file.
@@ -230,10 +231,10 @@ pants --no-pantsd export-codegen //package/pi-shared/extension-verification:test
   naming that check's file,
   test name and line.
 - A plugin whose verification sets no `HOME` states `processState: 'unchanged'`;
-  `guardrail`,
-  `search-fetch`,
-  `bash-poke` and `rate-limit-fallback` state `'home-restored'`,
-  and no value leaves `HOME` changed.
+  a plugin that reads the active Pi profile during registration states `'home-restored'`.
+  The latter includes `ask-user-question`, `bash-poke`, `guardrail`, `openai-fast`,
+  `rate-limit-fallback` and `search-fetch`.
+  Neither setting leaves a changed home or agent directory.
 - A plugin registers a provider object,
   a name or neither,
   and the host records the object's own `id`,
