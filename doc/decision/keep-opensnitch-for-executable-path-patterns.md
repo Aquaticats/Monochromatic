@@ -2,7 +2,8 @@
 
 ## Decision on 2026-12-20T19:23:12-05:00
 
-The owner said "Okay. Don't go with Colony because it doesn't support pattern matching."
+The owner said "Okay.
+Don't go with Colony because it doesn't support pattern matching."
 
 Keep OpenSnitch on this workstation.
 Colony Firewall Control `v0.10.1` cannot carry executable path regular expressions across upgrades,

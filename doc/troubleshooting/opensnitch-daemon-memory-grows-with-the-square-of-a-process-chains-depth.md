@@ -461,8 +461,7 @@ the upstream source at `a1353848`.
 The build used Go 1.27.5,
 the saved Go protocol bindings and the original package for the non-daemon files.
 `makepkg` checked the input hashes and `go mod verify` passed.
-Extracting both packages and running `diff --recursive --brief` found differences in
-`.BUILDINFO`,
+Extracting both packages and running `diff --recursive --brief` found differences in `.BUILDINFO`,
 `.MTREE`,
 `.PKGINFO` and `usr/bin/opensnitchd` only.
 The dependencies in `go version -m` matched.
@@ -470,8 +469,8 @@ The new binary was built from a checksum-verified source archive and has no embe
 
 Codex ran the same `TestProcessTreeCopyGrowth` as in [the public reproduction][repro]
 on stock source and on the package build tree inside isolated containers.
-The direct test executable ran as PID 1,
-so the counts differ from a test started under the Go tool.
+The public image runs the test directly.
+The ancestor counts differ from the runs under the Go tool.
 At depths 100,
 200 and 400 the stock test failed with 5,050,
 20,100 and 80,200 distinct parent objects.
@@ -720,7 +719,7 @@ Its title would be "[Bug Report] OpenSnitch's process cache grows quadratically 
 ~~~markdown
 ## Describe the bug
 
-With the eBPF monitor enabled, a deep chain of waiting processes causes the daemon to retain many copies of the same ancestors. I observed a desktop freeze and the kernel killing browser processes. The daemon went from 201,864 KiB resident to 42,116,816 KiB resident plus 10,686,252 KiB swapped within ten minutes. One sample showed about 5,800 waiting processes in a single chain that was still growing.
+With the eBPF monitor enabled, a deep chain of waiting processes causes the daemon to retain many copies of the same ancestors. During the desktop freeze the kernel killed browser processes. The daemon went from 201,864 KiB resident to 42,116,816 KiB resident plus 10,686,252 KiB swapped within ten minutes. One sample showed about 5,800 waiting processes in a single chain that was still growing.
 
 - OpenSnitch version: master `a1353848` (daemon reports 1.9.0). The ancestor copy growth also occurs on `v1.8.0`.
 - OS: CachyOS Linux
@@ -741,7 +740,7 @@ podman run --rm --network none --cpus 2 --memory 4g --pids-limit 1000 --blkio-we
   localhost/opensnitch-cache-test-20261220
 ```
 
-[Run one](https://github.com/Aquaticat/opensnitch-process-chain-memory-reproduction/actions/runs/50699623187) and [run two](https://github.com/Aquaticat/opensnitch-process-chain-memory-reproduction/actions/runs/50699684240) test both pinned revisions. The assertion compares retained objects at depths 100, 200 and 400. On both versions the number of distinct parent objects grows from 5,050 to 20,100 to 80,200. On master the number of tree entries also grows from 5,150 to 20,300 to 80,600.
+[Run one](https://github.com/Aquaticat/opensnitch-process-chain-memory-reproduction/actions/runs/50699623187) and [run two](https://github.com/Aquaticat/opensnitch-process-chain-memory-reproduction/actions/runs/50699684240) test both pinned revisions. The test checks every parent ID and requires a nonempty path, then compares retained objects at depths 100, 200 and 400. On both versions the number of distinct parent objects grows from 5,050 to 20,100 to 80,200. On master the number of tree entries also grows from 5,150 to 20,300 to 80,600.
 
 ## Post error logs
 
@@ -763,7 +762,7 @@ The measurements are in the linked test logs.
 
 ## Additional context
 
-There is [prior work on reusing cached ancestors](https://github.com/evilsocket/opensnitch/commit/01edd361fe8de88ac0fe05e549203a01a6b7a778). A local prototype reuses the cached parent chain when present and bounds the tree used for display to 32 entries including the current process. The limit is a proposal. [Parent path rules](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/rule/operator.go#L518-L525) still walk the full linked chain. The test checks every parent ID and path. In the same container layout the patched build tree held 400 parent objects at depth 400. A shared cached chain can retain the old ancestry after reparenting.
+There is [prior work on reusing cached ancestors](https://github.com/evilsocket/opensnitch/commit/01edd361fe8de88ac0fe05e549203a01a6b7a778). A local prototype reuses the cached parent chain when present and bounds the tree used for display to 32 entries including the current process. The limit is a proposal. [Parent path rules](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/rule/operator.go#L518-L525) still walk the full linked chain. In the same container layout the patched build tree held 400 parent objects at depth 400. A shared cached chain can retain the old ancestry after reparenting.
 
 AI agents assisted with the investigation, test, patch, verification and report.
 ~~~
@@ -845,8 +844,7 @@ Codex and Pi completed the remaining checks on 2026-12-20.
     which builds and runs `sudo PRIVILEGED_TESTS=1 NETLINK_TESTS=1 go test ./...` on `ubuntu-latest` with Go 1.23.0.
 5.  **Searches on 2026-12-20.**
     The Pi run `opensnitch-process-cache-upstream-readiness-and-draft-2026-12-20`
-    checked open and closed issues and pull requests with the "Duplicate search" terms plus
-    `processExecEvent`,
+    checked open and closed issues and pull requests with the "Duplicate search" terms plus `processExecEvent`,
     `IsInStoreByPID`,
     `process chain`,
     `parent chain`,

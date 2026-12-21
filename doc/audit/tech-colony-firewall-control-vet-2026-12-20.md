@@ -2,8 +2,7 @@
 
 ## Report metadata
 
-- Status
-  Closed by the [decision to retain OpenSnitch](../decision/keep-opensnitch-for-executable-path-patterns.md).
+- Closed by the [decision to retain OpenSnitch](../decision/keep-opensnitch-for-executable-path-patterns.md).
 - Subject:
   Colony Firewall Control.
 - Scope:
@@ -19,8 +18,7 @@
   SHA-256 `2ef488429a6e61b3f714e3298532c70a847d4f9fed780f19b3059adabb36c0df`.
 - Compatibility fingerprint:
   `522931358c1b0e507745b3e10aadca4884f59ceaf9919efcdf90c882398fe5c8` (input kept in the section "Fingerprint input").
-- Audit started by
-  the session "Freeze lasting 10+ minutes" (Claude Code),
+- The audit began with the session "Freeze lasting 10+ minutes" (Claude Code),
   with the Pi runs named in "Validation".
 - Prior compatible report:
   none;
@@ -151,7 +149,8 @@ writing evidence records under its scratch folder:
 
 ## Executable path patterns on 2026-12-20T19:23:12-05:00
 
-The owner said "Okay. Don't go with Colony because it doesn't support pattern matching."
+The owner said "Okay.
+Don't go with Colony because it doesn't support pattern matching."
 This closes the comparison.
 The criteria in "Frozen criteria and weights" describe the original scope.
 The pattern requirement came from the owner after validation started.
