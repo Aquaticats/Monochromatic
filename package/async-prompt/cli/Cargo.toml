@@ -83,6 +83,7 @@ clap = ">=4.6.10"
 regex = ">=1.13.2"
 serde = ">=1.0.230"
 tempfile = ">=3.27.0"
+unicode-width = ">=0.2.3"
 
 # cargo-binstall's default release paths probe <version>/ and v<version>/, not this repository's per-crate
 # <name>-v<version>/ tag, so without this table cargo-binstall finds no archive and compiles from source
