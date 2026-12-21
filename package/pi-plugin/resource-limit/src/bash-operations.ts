@@ -4,7 +4,10 @@
  */
 
 import { access, } from 'node:fs/promises';
-import { delimiter, join, } from 'node:path';
+import {
+  delimiter,
+  join,
+} from 'node:path';
 
 import {
   type BashOperations,
@@ -46,17 +49,25 @@ const MAX_TIMER_MS = 2_147_483_647;
 /**
  The host supplies its computed environment for the model tool.
  Interactive calls omit it and use the Pi agent's bin path.
+
+ @returns environment for an interactive call
  */
 function interactiveEnvironment(): NodeJS.ProcessEnv {
   /**
    Same bin folder prepended by Pi's getShellEnv on Linux.
    */
-  const bin = join(getAgentDir(), 'bin',);
+  const bin = join(
+    getAgentDir(),
+    'bin',
+  );
   /**
    Keep a caller-provided bin location in the same position.
    */
-  const current = process.env.PATH ?? '';
-  if (current.split(delimiter,).includes(bin,)) return process.env;
+  const current = process.env
+    .PATH
+    ?? '';
+  if (current.split(delimiter,)
+    .includes(bin,)) return process.env;
   return {
     ...process.env,
     PATH: (current === '') ? bin : `${bin}${delimiter}${current}`,
@@ -82,11 +93,14 @@ function commandSignal(options: Pick<Parameters<BashOperations['exec']>[2], 'tim
    Preserve fractional seconds accepted by the host.
    */
   const milliseconds = options.timeout * MILLISECONDS_PER_SECOND;
-  if (!Number.isFinite(milliseconds,) || (milliseconds <= 0))
+  if ((!Number.isFinite(milliseconds,)) || (milliseconds <= 0))
     throw new ResourceSetupError('Invalid timeout: must be a finite number of seconds',);
   if (milliseconds > MAX_TIMER_MS)
     throw new ResourceSetupError(`Invalid timeout: maximum is ${MAX_TIMER_MS / MILLISECONDS_PER_SECOND} seconds`,);
-  return AbortSignal.any([cancellation, AbortSignal.timeout(Math.ceil(milliseconds,),),],);
+  return AbortSignal.any([
+    cancellation,
+    AbortSignal.timeout(Math.ceil(milliseconds,),),
+  ],);
 }
 
 /**
@@ -106,7 +120,9 @@ function checkCancelled({
   readonly options: Pick<Parameters<BashOperations['exec']>[2], 'timeout' | 'signal'>;
 },): void {
   if (!signal.aborted) return;
-  if ((options.signal?.aborted === true) || (options.timeout === undefined))
+  if ((options.signal
+    ?.aborted
+    === true) || (options.timeout === undefined))
     throw new ResourceSetupError('aborted',);
   throw new ResourceSetupError(`timeout:${options.timeout}`,);
 }
@@ -143,22 +159,33 @@ export function commandOperations({
    */
   const local = createLocalBashOperations((shellPath === undefined) ? {} : { shellPath, },);
   return {
-    async exec(command, cwd, options,) {
+    async exec(
+      command,
+      cwd,
+      options,
+    ): ReturnType<BashOperations['exec']> {
       /**
        One deadline covers the attempt and, if necessary, the fallback.
        */
       const signal = commandSignal(options,);
-      checkCancelled({ signal, options, },);
+      checkCancelled({
+        signal,
+        options,
+      },);
       try {
         await access(cwd,);
       } catch (error) {
-        tagged({ tag: commandOperations.name, },).debug(String(error,),);
+        tagged({ tag: commandOperations.name, },)
+          .debug(String(error,),);
         throw new ResourceSetupError(`Working directory does not exist: ${cwd}\nCannot execute bash commands.`,);
       }
       /**
        Save the parent fact even if creating the command scope fails.
        */
-      const state: { session?: Session; result?: Execution; } = {};
+      const state: {
+        session?: Session;
+        result?: Execution
+      } = {};
       try {
         state.session = await inheritedSession();
         /**
@@ -172,7 +199,10 @@ export function commandOperations({
           profile: 'command',
           monitor: MONITOR,
           executable: configured.shell,
-          args: [...configured.args, command,],
+          args: [
+            ...configured.args,
+            command,
+          ],
           cwd,
           env: options.env ?? interactiveEnvironment(),
           onData: options.onData,
@@ -180,29 +210,57 @@ export function commandOperations({
         },);
       } catch (error) {
         if (signal.aborted) {
-          tagged({ tag: commandOperations.name, },).debug(String(error,),);
-          checkCancelled({ signal, options, },);
+          tagged({ tag: commandOperations.name, },)
+            .debug(String(error,),);
+          checkCancelled({
+            signal,
+            options,
+          },);
         }
         /**
          Failed setup is visible in the tool's own output.
          */
-        const warning = fallbackNotice({ surface, error, parent: state.session !== undefined, },);
-        tagged({ tag: commandOperations.name, },).warn(warning,);
+        const warning = fallbackNotice({
+          surface,
+          error,
+          parent: state.session !== undefined,
+        },);
+        tagged({ tag: commandOperations.name, },)
+          .warn(warning,);
         options.onData(Buffer.from(`${warning}\n`,),);
         try {
-          return await local.exec(command, cwd, { ...options, signal, },);
+          return await local.exec(
+            command,
+            cwd,
+            {
+              ...options,
+              signal,
+            },
+          );
         } catch (directError) {
           if (signal.aborted) {
-            tagged({ tag: commandOperations.name, },).debug(String(directError,),);
-            checkCancelled({ signal, options, },);
+            tagged({ tag: commandOperations.name, },)
+              .debug(String(directError,),);
+            checkCancelled({
+              signal,
+              options,
+            },);
           }
           throw directError;
         }
       }
-      checkCancelled({ signal, options, },);
-      if (state.result.diagnostic.length > 0)
-        options.onData(Buffer.from(`\n${state.result.diagnostic}\n`,),);
-      return { exitCode: state.result.exitCode, };
+      checkCancelled({
+        signal,
+        options,
+      },);
+      if (state.result
+        .diagnostic
+        .length
+        > 0)
+        options.onData(Buffer.from(`\n${state.result
+          .diagnostic}\n`,),);
+      return { exitCode: state.result
+        .exitCode, };
     },
   };
 }
@@ -225,7 +283,13 @@ export function registerBash(pi: ExtensionAPI,): void {
   const definition = createBashToolDefinition(process.cwd(),);
   pi.registerTool({
     ...definition,
-    async execute(id, params, signal, update, ctx,) {
+    async execute(
+      id,
+      params,
+      signal,
+      update,
+      ctx,
+    ) {
       /**
        This snapshot has Pi's global and trusted project settings applied.
        */
@@ -241,23 +305,39 @@ export function registerBash(pi: ExtensionAPI,): void {
       /**
        Build the current definition only after settings initialization.
        */
-      const tool = createBashToolDefinition(ctx.cwd, {
-        operations: commandOperations({ surface: 'Bash', ...((shellPath === undefined) ? {} : { shellPath, }), },),
-        ...((prefix === undefined) ? {} : { commandPrefix: prefix, }),
-      },);
-      return await tool.execute(id, params, signal, update, ctx,);
+      const tool = createBashToolDefinition(
+        ctx.cwd,
+        {
+          operations: commandOperations({
+            surface: 'Bash',
+            ...((shellPath === undefined) ? {} : { shellPath, }),
+          },),
+          ...((prefix === undefined) ? {} : { commandPrefix: prefix, }),
+        },
+      );
+      return await tool.execute(
+        id,
+        params,
+        signal,
+        update,
+        ctx,
+      );
     },
   },);
-  pi.on('user_bash', function interactiveBash() {
+  pi.on(
+    'user_bash',
+    function interactiveBash() {
     /**
      Pi's interactive executor has already applied the command prefix.
      */
-    const shellPath = SettingsManager.inMemory(pi.getSettings(),).getShellPath();
-    return { operations: commandOperations({
-      surface: 'interactive Bash',
-      ...((shellPath === undefined) ? {} : { shellPath, }),
-    },), };
-  },);
+      const shellPath = SettingsManager.inMemory(pi.getSettings(),)
+        .getShellPath();
+      return { operations: commandOperations({
+        surface: 'interactive Bash',
+        ...((shellPath === undefined) ? {} : { shellPath, }),
+      },), };
+    },
+  );
 }
 
 //endregion Operations

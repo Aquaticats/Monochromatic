@@ -45,7 +45,8 @@ const ENTERING = 'MONOCHROMATIC_PI_ENTERING_SESSION';
  @returns whether the installed CLI exposes its setup function
  */
 function isCliSetup(setup: unknown,): setup is { readonly setupCli: () => void; } {
-  return ((typeof setup) === 'object') && (setup !== null) && ('setupCli' in setup)
+  return ((typeof setup) === 'object') && (setup !== null)
+    && ('setupCli' in setup)
     && ((typeof setup.setupCli) === 'function');
 }
 
@@ -89,7 +90,10 @@ async function alreadyInside(): Promise<boolean> {
    This marker exists only across the outer to inner transition.
    */
   const entering = process.env[ENTERING];
-  Reflect.deleteProperty(process.env, ENTERING,);
+  Reflect.deleteProperty(
+    process.env,
+    ENTERING,
+  );
   if ((entering === undefined) && (process.env[SESSION_VARIABLE] === undefined)) return false;
   try {
     await inheritedSession();
@@ -100,8 +104,14 @@ async function alreadyInside(): Promise<boolean> {
       parent: false,
       error,
     },),);
-    Reflect.deleteProperty(process.env, SESSION_VARIABLE,);
-    Reflect.deleteProperty(process.env, NONCE_VARIABLE,);
+    Reflect.deleteProperty(
+      process.env,
+      SESSION_VARIABLE,
+    );
+    Reflect.deleteProperty(
+      process.env,
+      NONCE_VARIABLE,
+    );
     return entering !== undefined;
   }
 }
