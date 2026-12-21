@@ -140,7 +140,8 @@ Landed on 2026-12-21:
 the adoption records of `alacritty_terminal` and `windows` (`package/async-prompt/cli/doc/`),
 the release wiring,
 the Windows folders for configuration and state,
-the worker's job object on Windows (the crate builds for Windows; a guest test ended a child and a grandchild both ways),
+the worker's job object on Windows
+(the crate builds for Windows; a guest test ended a child and a grandchild both ways),
 and the screen tests on `alacritty_terminal` for bash,
 fish and PowerShell on Linux,
 which found and fixed three hook defects:
