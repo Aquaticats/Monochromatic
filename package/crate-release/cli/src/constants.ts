@@ -115,6 +115,12 @@ export const registryFileName = 'releasable-crates.json';
 export const releaseWorkflow = 'crate-release.yml';
 
 /**
+ Name GitHub reports for the release workflow, which `gh run view --json workflowName` prints and a wait compares with
+ the run it was given.
+ */
+export const releaseWorkflowName = 'crate-release';
+
+/**
  Names of the release workflow's inputs, which the dispatch command fills and the workflow file declares.
  */
 export const releaseWorkflowInputs = {

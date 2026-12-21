@@ -36,6 +36,7 @@ import type { WaitOptions } from './wait-options.ts';
 export {
   failureReason,
   followRunOutcome,
+  readRunOutcome,
   repositoryScope,
   type WaitRunner,
 } from './follow-run.ts';

@@ -37,6 +37,7 @@ import {
   discardFailedCreate,
 } from './create-failure.ts';
 import {
+  beamCreateReason,
   beamSizeLineOf,
   throwNoTierFailure,
 } from './create-failure-messages.ts';
@@ -363,7 +364,7 @@ export async function beamCreate({
       /**
        Why this create failed, masked.
        */
-      const reason = beamFailureText(answer,);
+      const reason = beamCreateReason(beamFailureText(answer,),);
       /**
        Whether the refusal says another machine already holds this name.
        */

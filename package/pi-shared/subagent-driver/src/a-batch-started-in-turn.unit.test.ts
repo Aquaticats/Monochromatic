@@ -94,10 +94,47 @@ async function writeProgram({
 }
 
 /**
+ A clock a case reads and moves by hand, and the waits asked of it.
+
+ @param startsAt - the time the clock is set to first
+
+ @returns the clock, its waits, and how a wait moves it
+
+ @example
+ ```ts
+ const clock = clockAt(0,);
+ ```
+ */
+function clockAt(startsAt: number,): {
+  readonly now: () => number;
+  readonly waits: readonly number[];
+  readonly wait: (milliseconds: number) => Promise<void>;
+} {
+  /**
+   What changes as the case runs: the time, and every wait asked of it.
+   */
+  const state: { at: number; waits: number[] } = {
+    at: startsAt,
+    waits: [],
+  };
+  return {
+    now: function now() {
+      return state.at;
+    },
+    waits: state.waits,
+    wait: async function wait(milliseconds,) {
+      state.waits.push(milliseconds,);
+      state.at += milliseconds;
+    },
+  };
+}
+
+/**
  Makes one folder for a test, with a batch list of one round and the programs that play each fate.
 
  @param request - the batch's name, the rounds it names and what each round does, whether the stand-in `systemd-run` starts the unit
- at all, what the stand-in `systemctl` says the batch's unit is doing, and whether the rounds' own units are up
+ at all, what the stand-in `systemctl` says the batch's unit is doing, whether the rounds' own units are up, and whether the
+ stand-in `ps` reports a worktree add in flight
 
  @returns the folder and how to remove it
 
@@ -112,12 +149,14 @@ async function makeFolder({
   startsTheUnit = true,
   batchUnitState = 'inactive',
   roundsAreRunning = false,
+  worktreeAddInFlight = false,
 }: {
   readonly batch: string;
   readonly rounds: Readonly<Record<string, RoundFate>>;
   readonly startsTheUnit?: boolean;
   readonly batchUnitState?: string;
   readonly roundsAreRunning?: boolean;
+  readonly worktreeAddInFlight?: boolean;
 },): Promise<TestFolder> {
   /**
    The folder.
@@ -166,7 +205,7 @@ async function makeFolder({
   await writeProgram({
     folder: bins,
     name: 'ps',
-    body: `printf '%s\\n' 'node    node a-command-that-adds-nothing'`,
+    body: `printf '%s\\n' '${worktreeAddInFlight ? 'git     git worktree add /w feat/a' : 'node    node a-command-that-adds-nothing'}'`,
   },);
   await writeProgram({
     folder: bins,
@@ -196,7 +235,8 @@ async function makeFolder({
 /**
  Runs the launcher as a program.
 
- @param request - the folder it works in, the batch, and how long it may wait for the batch's rounds
+ @param request - the folder it works in, the batch, how long it may wait for room before its start, the pause between looks, how
+ long it may wait for the batch's rounds, and how long the test lets it run
 
  @returns the status and both streams
 
@@ -208,9 +248,17 @@ async function makeFolder({
 async function runTheLauncher({
   folder,
   batch,
+  waitDeadlineSeconds,
+  periodSeconds = 1,
+  startDeadlineSeconds = 2,
+  timeoutMilliseconds = 120_000,
 }: {
   readonly folder: TestFolder;
   readonly batch: string;
+  readonly waitDeadlineSeconds?: number;
+  readonly periodSeconds?: number;
+  readonly startDeadlineSeconds?: number;
+  readonly timeoutMilliseconds?: number;
 }): Promise<{
   readonly status: number;
   readonly stdout: string;
@@ -225,8 +273,9 @@ async function runTheLauncher({
       `--batch=${batch}`,
       `--runs-folder=${folder.runs}`,
       '--most-rounds-at-once=64',
-      '--period-seconds=1',
-      '--start-deadline-seconds=2',
+      `--period-seconds=${String(periodSeconds,)}`,
+      `--start-deadline-seconds=${String(startDeadlineSeconds,)}`,
+      ...((waitDeadlineSeconds === undefined) ? [] : [`--wait-deadline-seconds=${String(waitDeadlineSeconds,)}`,]),
     ], {
       cwd: folder.path,
       env: {
@@ -235,7 +284,7 @@ async function runTheLauncher({
         DBUS_SESSION_BUS_ADDRESS: '',
       },
       encoding: 'utf8',
-      timeout: 120_000,
+      timeout: timeoutMilliseconds,
     },);
     return {
       status: 0,
@@ -399,6 +448,7 @@ await describe({
               batchFile: '/runs/batch-of-2026-11-29-a-batch.json',
               rounds: ['a-round', 'b-round',],
               mostRoundsAtOnce: 64,
+              waitDeadlineMilliseconds: 60_000,
               addsInFlight: async function addsInFlight() {
                 return asked.adds.shift() ?? 0;
               },
@@ -459,6 +509,7 @@ await describe({
               batchFile: '/runs/batch-of-2026-11-29-a-batch.json',
               rounds: ['a-round',],
               mostRoundsAtOnce: 64,
+              waitDeadlineMilliseconds: 60_000,
               addsInFlight: async function addsInFlight() {
                 return 0;
               },
@@ -499,6 +550,227 @@ await describe({
           },
         },),
         it({
+          name: 'starts a ready batch without waiting, and waits for room only up to the wait deadline',
+          fn: async () => {
+            /**
+             The clock that moves by what the wait asks of it.
+             */
+            const readyClock = clockAt(0,);
+            /**
+             A ready batch that fits exactly on an idle machine.
+             */
+            const readyRounds = ['a-round',] as const;
+            const ready = await startOneBatchInTurn({
+              batch: 'a-batch',
+              batchFile: '/runs/batch-of-2026-11-29-a-batch.json',
+              rounds: readyRounds,
+              mostRoundsAtOnce: readyRounds.length,
+              waitDeadlineMilliseconds: 1_000,
+              addsInFlight: async function addsInFlight() {
+                return 0;
+              },
+              roundsGoing: async function roundsGoing() {
+                return 0;
+              },
+              startUnit: async function startUnit() {
+                return 0;
+              },
+              batchUnitState: async function batchUnitState() {
+                throw new Error('the unit of a batch whose start answered 0 is not asked about',);
+              },
+              roundStanding: async function roundStanding(name,) {
+                return {
+                  name,
+                  unitActive: true,
+                  foldersBefore: 0,
+                  foldersNow: 0,
+                  failedAfterTheStartBegan: false,
+                };
+              },
+              wait: readyClock.wait,
+              periodMilliseconds: 10_000,
+              deadlineMilliseconds: 10_000,
+              now: readyClock.now,
+            },);
+            expect(ready.started,).toBe(true,);
+            expect(readyClock.waits,).toEqual([],);
+            /**
+             The clock of a wait that finds room on its last look before the deadline.
+             */
+            const roomClock = clockAt(0,);
+            /**
+             How many worktree adds are in flight at each look.
+             */
+            const adds = [1, 1, 0,];
+            /**
+             What starting the batch's unit answered.
+             */
+            let starts = 0;
+            /**
+             What the turn that waited for room and then started did.
+             */
+            const ending = await startOneBatchInTurn({
+              batch: 'a-batch',
+              batchFile: '/runs/batch-of-2026-11-29-a-batch.json',
+              rounds: ['a-round',],
+              mostRoundsAtOnce: 64,
+              waitDeadlineMilliseconds: 25_000,
+              addsInFlight: async function addsInFlight() {
+                return adds.shift() ?? 0;
+              },
+              roundsGoing: async function roundsGoing() {
+                return 4;
+              },
+              startUnit: async function startUnit() {
+                starts += 1;
+                return 0;
+              },
+              batchUnitState: async function batchUnitState() {
+                throw new Error('the unit of a batch whose start answered 0 is not asked about',);
+              },
+              roundStanding: async function roundStanding(name,) {
+                return {
+                  name,
+                  unitActive: true,
+                  foldersBefore: 0,
+                  foldersNow: 0,
+                  failedAfterTheStartBegan: false,
+                };
+              },
+              wait: roomClock.wait,
+              periodMilliseconds: 10_000,
+              deadlineMilliseconds: 10_000,
+              now: roomClock.now,
+            },);
+            expect(starts,).toBe(1,);
+            expect(roomClock.waits,).toEqual([10_000, 10_000,],);
+            expect(ending.started,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'refuses a batch larger than its cap without polling, sleeping or starting anything',
+          fn: async () => {
+            const rounds = ['a-round', 'another-round',] as const;
+            const mostRoundsAtOnce = rounds.length - 1;
+            async function unexpectedCall(): Promise<never> {
+              throw new Error('waiting or launching cannot make this batch fit',);
+            }
+            const ending = await startOneBatchInTurn({
+              batch: 'too-many',
+              batchFile: '/runs/too-many.json',
+              rounds,
+              mostRoundsAtOnce,
+              waitDeadlineMilliseconds: 1_000,
+              addsInFlight: unexpectedCall,
+              roundsGoing: unexpectedCall,
+              startUnit: unexpectedCall,
+              batchUnitState: unexpectedCall,
+              roundStanding: unexpectedCall,
+              wait: unexpectedCall,
+              periodMilliseconds: 1_000,
+              deadlineMilliseconds: 1_000,
+              now: Date.now,
+            },);
+            expect(ending.started,).toBe(false,);
+            expect(ending.open,).toBe(rounds.length,);
+            expect(ending.failed,).toEqual([],);
+            expect(ending.lines,).toEqual([
+              'too-many was not started: its 2 rounds exceed --most-rounds-at-once=1. Split the batch or raise the cap to at least 2.',
+            ],);
+          },
+        },),
+        it({
+          name: 'refuses a batch when a slow count first finds room at the deadline',
+          fn: async () => {
+            const clock = clockAt(0,);
+            const waitDeadlineMilliseconds = 1_000;
+            const rounds = ['a-round',] as const;
+            const ending = await startOneBatchInTurn({
+              batch: 'a-batch',
+              batchFile: '/runs/a-batch.json',
+              rounds,
+              mostRoundsAtOnce: rounds.length,
+              waitDeadlineMilliseconds,
+              addsInFlight: async () => 0,
+              roundsGoing: async function slowCount() {
+                await clock.wait(waitDeadlineMilliseconds,);
+                return 0;
+              },
+              startUnit: async function lateStart() {
+                throw new Error('the count arrived too late to launch the batch',);
+              },
+              batchUnitState: async function unexpectedState() {
+                throw new Error('nothing started',);
+              },
+              roundStanding: async function unexpectedRound() {
+                throw new Error('no round was started',);
+              },
+              wait: clock.wait,
+              periodMilliseconds: waitDeadlineMilliseconds,
+              deadlineMilliseconds: waitDeadlineMilliseconds,
+              now: clock.now,
+            },);
+            expect(ending.started,).toBe(false,);
+            expect(ending.open,).toBe(rounds.length,);
+            expect(clock.waits,).toEqual([waitDeadlineMilliseconds,],);
+          },
+        },),
+        it({
+          name: 'refuses to start a batch whose wait for room expires, names what it waited for, and looks at no round',
+          fn: async () => {
+            /**
+             The clock that moves by what the wait asks of it.
+             */
+            const clock = clockAt(0,);
+            /**
+             How many waits the wait asked for, which an old loop that never read the deadline would spend for ever.
+             */
+            let waits = 0;
+            /**
+             What starting the batch's unit answered.
+             */
+            const ending = await startOneBatchInTurn({
+              batch: 'a-batch',
+              batchFile: '/runs/batch-of-2026-11-29-a-batch.json',
+              rounds: ['a-round', 'b-round',],
+              mostRoundsAtOnce: 64,
+              waitDeadlineMilliseconds: 15_000,
+              addsInFlight: async function addsInFlight() {
+                return 1;
+              },
+              roundsGoing: async function roundsGoing() {
+                return 4;
+              },
+              startUnit: async function startUnit() {
+                throw new Error('a batch whose wait for room expired was started',);
+              },
+              batchUnitState: async function batchUnitState() {
+                throw new Error('a batch whose wait for room expired was asked about its unit',);
+              },
+              roundStanding: async function roundStanding(name,) {
+                throw new Error(`a batch whose wait for room expired was looked at for its round ${name}`,);
+              },
+              wait: async function wait(milliseconds,) {
+                waits += 1;
+                if (waits > 2) {
+                  throw new Error('the wait for room did not end at --wait-deadline-seconds',);
+                }
+                await clock.wait(milliseconds,);
+              },
+              periodMilliseconds: 10_000,
+              deadlineMilliseconds: 10_000,
+              now: clock.now,
+            },);
+            expect(clock.waits,).toEqual([10_000, 5_000,],);
+            expect(ending.lines,).toEqual([
+              'a-batch was not started: --wait-deadline-seconds=15 expired while waiting for room (worktree adds in flight: 1, rounds running: 4, room for 62); its 2 rounds did not start',
+            ],);
+            expect(ending.started,).toBe(false,);
+            expect(ending.open,).toBe(2,);
+            expect(ending.failed,).toEqual([],);
+          },
+        },),
+        it({
           name: 'reads a batch whose unit the manager could not bring up as not started, names the unit and its output, and waits for nothing',
           fn: async () => {
             /**
@@ -510,6 +782,7 @@ await describe({
               batchFile: '/runs/batch-of-2026-11-29-a-batch.json',
               rounds: ['a-round', 'b-round',],
               mostRoundsAtOnce: 64,
+              waitDeadlineMilliseconds: 60_000,
               addsInFlight: async function addsInFlight() {
                 return 0;
               },
@@ -633,6 +906,32 @@ await describe({
             // The round whose unit is up was read as started, so no look waited for it, and nothing of the batch was started again:
             // the stand-in systemd-run left no run folder for the round it was asked about.
             expect(ran.stdout,).toContain('a-batch: 0 of 1 rounds not yet started, 0 failed to start; 1 rounds running',);
+            expect(await readdir(folder.runs,),).not.toContain('a-round-1',);
+          },
+        },),
+        it({
+          name: 'refuses a batch whose wait for room exceeds --wait-deadline-seconds, prints why, exits 1, and starts nothing',
+          fn: async () => {
+            await using folder = await makeFolder({
+              batch: 'a-batch',
+              rounds: { 'a-round': 'starts', },
+              worktreeAddInFlight: true,
+            },);
+            /**
+             What the launcher printed for a batch whose wait for room expired before any round was looked at.
+             */
+            const ran = await runTheLauncher({
+              folder,
+              batch: 'a-batch',
+              waitDeadlineSeconds: 0.05,
+              periodSeconds: 0.01,
+              timeoutMilliseconds: 2_000,
+            },);
+            expect(ran.status,).toBe(1,);
+            expect(ran.stdout,).toContain('a-batch was not started: --wait-deadline-seconds=0.05 expired while waiting for room (worktree adds in flight: 1, rounds running: 1, room for 63); its 1 rounds did not start',);
+            expect(ran.stdout,).not.toContain('starting a-batch',);
+            expect(ran.stdout,).not.toContain('the start of a-batch',);
+            expect(ran.stdout,).not.toContain('rounds not yet started',);
             expect(await readdir(folder.runs,),).not.toContain('a-round-1',);
           },
         },),

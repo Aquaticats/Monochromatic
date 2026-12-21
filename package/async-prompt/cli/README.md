@@ -26,8 +26,8 @@ with the colour escape sequences and trailing spaces removed:
 
 ```text
 # output of the render command
-~/example-project                                                   at 23:31:08
-fsh  ❯
+~/example-project                                                      13:55:28
+fi  ❯
 ```
 
 The first row holds the segments whose values are known at once,
@@ -313,20 +313,21 @@ so `render` draws them without starting a child process:
 - `clock`:
   the local time when the prompt appeared,
   as `HH:MM:SS`,
-  in `at ... ` bold yellow.
+  alone,
+  in bold yellow.
 - `duration`:
   the time since the command started,
   from the time the shell hook noted.
   It shows only at two seconds or more,
-  as `took ... ` in yellow bold,
+  as the number alone in yellow bold,
   with days,
   hours,
   minutes and seconds.
 - `shell`:
   the shell indicator:
-  `bsh` for bash,
-  `zsh` for zsh,
-  `fsh` for fish and `psh` for PowerShell,
+  `ba` for bash,
+  `z` for zsh,
+  `fi` for fish and `pw` for PowerShell,
   white bold.
 - `character`:
   `❯`,
@@ -456,10 +457,21 @@ The worker runs these slow segments in one process group and writes each result 
 
 The look is Starship 1.28.0's default style,
 symbol and format for each segment,
-with the owner's choice of the `no-nerd-font` preset.
+with the owner's choice of the `no-nerd-font` preset
+and the owner's choices for the shell names,
+the clock and durations
+([owner answers](../../../doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+section "What the prompt says for each shell, the clock and durations, and how the masked account reads").
 Among the segments drawn here,
 that preset changes only `nodejs`'s symbol to `⬢ `.
-The segment descriptions above give each symbol and style.
+The `shell` segment reads `ba` for bash,
+`z` for zsh,
+`fi` for fish and `pw` for PowerShell.
+The `clock` shows the time alone,
+with no `at ` before it,
+and a duration shows the number alone,
+with no `took ` before it.
+Each segment keeps its Starship style.
 Colours and boldness are written as ANSI SGR sequences,
 marked as zero-width for bash's readline and zsh's prompt.
 
@@ -501,8 +513,7 @@ the segment shows nothing until its fresh result arrives.
   A notice names the file and rule and never the address.
   Notices are printed to standard error when `start` runs,
   not on every repaint.
-  The bash and zsh hooks leave those notices visible;
-  the fish and PowerShell hooks discard `start`'s standard error.
+  The bash, zsh, fish and PowerShell hooks leave those notices visible.
 - A wrong rewrite,
   unknown rewrite value,
   empty switch entry,

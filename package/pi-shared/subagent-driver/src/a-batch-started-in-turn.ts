@@ -1,6 +1,8 @@
 /**
- One batch started in turn: waiting until no worktree add is in flight and the rounds going leave room for the whole batch,
- starting it, and then saying which of its rounds did not start.
+ One batch started in turn: waiting until no worktree add is in flight and the rounds going leave room for the whole batch, up to
+ its wait deadline, starting it, and then saying which of its rounds did not start.
+
+ A wait for room that reaches its deadline refuses to start the batch, names what it waited for, and looks at no round.
 
  A round has started when its unit is active or it has one more run folder than it had before the start. An earlier shape took any
  run folder as a start, so a round resumed from a finished run, whose first folder already stood, read as started when its start
@@ -14,6 +16,14 @@ import {
   batchUnitServiceNameOf,
 } from './batch-run-as-a-unit.ts';
 import { wordsInCommand, } from './launchers-whose-unit-has-ended.ts';
+import {
+  batchStartedOf,
+  batchStandingLineOf,
+  failedToStartLineOf,
+  startEndedLineOf,
+  startingLineOf,
+  waitForRoomExpiredLineOf,
+} from './the-lines-a-batch-turn-prints.ts';
 
 /**
  The words a worktree add is written with, which is what tells one from every other call of Git.
@@ -265,151 +275,6 @@ export function standingOfRound(round: RoundStanding,): 'started' | 'failed' | t
 }
 
 /**
- Reads the line a launcher prints when it starts one batch, naming the batch, its rounds, and the rounds going.
-
- @param batch - the batch list's name
-
- @param rounds - how many rounds it starts
-
- @param roundsGoing - how many rounds were going at that moment
-
- @returns the line
-
- @example
- ```ts
- const line = startingLineOf({ batch: 'a', rounds: 2, roundsGoing: 7 },);
- ```
- */
-export function startingLineOf({
-  batch,
-  rounds,
-  roundsGoing,
-}: {
-  readonly batch: string;
-  readonly rounds: number;
-  readonly roundsGoing: number;
-},): string {
-  return `starting ${batch} (${String(rounds,)} rounds; ${String(roundsGoing,)} running)`;
-}
-
-/**
- Reads the line a launcher prints when the command that starts the batch's unit has ended.
-
- A start whose command answered `0` has started the batch: that command waits for the unit's start-up to be over, so a status of
- `0` is the manager's own word that the unit came up. A start whose command answered anything else says which state the unit is in
- instead, because the one refusal that is no failure is a unit that was already running: the manager names a unit once, so a batch
- whose unit stands is a batch that already started, and this start started nothing.
-
- @param batch - the batch list's name
-
- @param status - the status the command that starts the batch's unit ended with
-
- @param unit - the batch's unit, with its suffix
-
- @param unitState - what the manager says the unit is doing, which the caller reads only when the status is not `0`
-
- @param outputFile - where the unit writes both of its streams
-
- @returns the line
-
- @example
- ```ts
- const line = startEndedLineOf({ batch: 'a', status: 0, unit: 'launch-a.service', outputFile: '/runs/a.out' },);
- ```
- */
-export function startEndedLineOf({
-  batch,
-  status,
-  unit,
-  unitState,
-  outputFile,
-}: {
-  readonly batch: string;
-  readonly status: number;
-  readonly unit: string;
-  readonly unitState?: string;
-  readonly outputFile: string;
-},): string {
-  if (unitState === undefined) {
-    return `the start of ${batch} ended with status ${String(status,)}`;
-  }
-  return batchStartedOf({ unitState, },)
-    ? `the start of ${batch} ended with status ${String(status,)}; its unit ${unit} is ${unitState}, so the batch is already running and this start started nothing`
-    : `the start of ${batch} ended with status ${String(status,)}; its unit ${unit} is ${unitState}, so the batch did not start, and the unit's own reason is in ${outputFile}`;
-}
-
-/**
- Says whether a unit's state is one of a unit that is up, which is what a batch started in its own unit leaves behind.
-
- `active` is a unit that is working and `activating` one the manager has started and is still bringing up; a unit that is
- `inactive`, `failed`, `deactivating` or `unknown` is not one this answers for.
-
- @param unitState - what the manager says the unit is doing
-
- @returns whether the batch's unit is up
-
- @example
- ```ts
- const up = batchStartedOf({ unitState: 'active' },);
- ```
- */
-export function batchStartedOf({ unitState, }: { readonly unitState: string },): boolean {
-  return (unitState === 'active') || (unitState === 'activating');
-}
-
-/**
- Reads the line a launcher prints for one round that did not start.
-
- @param name - the round's name
-
- @returns the line
-
- @example
- ```ts
- const line = failedToStartLineOf({ name: 'a' },);
- ```
- */
-export function failedToStartLineOf({ name, }: { readonly name: string },): string {
-  return `FAILED TO START: ${name} (see ${name}-start-failure.log)`;
-}
-
-/**
- Reads the line a launcher prints once it has waited out its bound: how many of its rounds have not started, and how many failed.
-
- @param batch - the batch list's name
-
- @param open - how many rounds have not started
-
- @param rounds - how many rounds the batch names
-
- @param failed - how many rounds failed to start
-
- @param roundsGoing - how many rounds are going now
-
- @returns the line
-
- @example
- ```ts
- const line = batchStandingLineOf({ batch: 'a', open: 0, rounds: 2, failed: 0, roundsGoing: 9 },);
- ```
- */
-export function batchStandingLineOf({
-  batch,
-  open,
-  rounds,
-  failed,
-  roundsGoing,
-}: {
-  readonly batch: string;
-  readonly open: number;
-  readonly rounds: number;
-  readonly failed: number;
-  readonly roundsGoing: number;
-},): string {
-  return `${batch}: ${String(open,)} of ${String(rounds,)} rounds not yet started, ${String(failed,)} failed to start; ${String(roundsGoing,)} rounds running`;
-}
-
-/**
  What starting one batch in turn ended with: the lines a reader acts on, whether the batch started, and how many of the batch's
  rounds have not started.
  */
@@ -420,8 +285,9 @@ export type BatchTurnEnding = {
   readonly lines: readonly string[];
 
   /**
-   Whether the batch's unit was up once the start had gone: a batch whose unit stands is a batch that started, and one whose unit
-   the manager could not bring up started nothing.
+   Whether the batch started: its unit was up once the start had gone, or false when the manager could not bring it up or the
+   wait for room reached its deadline. A batch whose unit stands is a batch that started, and one whose unit the manager could not
+   bring up or whose wait expired started nothing.
    */
   readonly started: boolean;
 
@@ -512,6 +378,9 @@ async function lookUntilStarted({
  command that starts the batch's unit, and the state that unit is in once the start has gone. A test hands each one over, so no test
  starts a batch, asks a manager or reads a real folder.
 
+ A batch whose wait for room reaches its deadline starts nothing, looks at no round, and answers one line naming the batch that
+ remains unstarted and what the last look at the machine saw.
+
  A batch whose unit is not up once the start has gone is not waited on: nothing of it is running, so there are no rounds to look
  for, and the batch's ending line is the whole of what a reader is given. Its own reason is in the unit's output file, which that
  line names.
@@ -523,6 +392,8 @@ async function lookUntilStarted({
  @param rounds - the rounds the list names
 
  @param mostRoundsAtOnce - how many rounds may be going at once, counting this batch's
+
+ @param waitDeadlineMilliseconds - how long the wait for room before the start may take
 
  @param addsInFlight - how many worktree adds are in flight
 
@@ -546,7 +417,7 @@ async function lookUntilStarted({
 
  @example
  ```ts
- const ending = await startOneBatchInTurn({ batch: 'a', batchFile: '/runs/a.json', rounds: ['r'], mostRoundsAtOnce: 64, addsInFlight, roundsGoing, startUnit, batchUnitState, roundStanding, wait });
+ const ending = await startOneBatchInTurn({ batch: 'a', batchFile: '/runs/a.json', rounds: ['r'], mostRoundsAtOnce: 64, waitDeadlineMilliseconds: 86_400_000, addsInFlight, roundsGoing, startUnit, batchUnitState, roundStanding, wait, periodMilliseconds: 11_000, deadlineMilliseconds: 2_400_000, now: Date.now });
  ```
  */
 export async function startOneBatchInTurn({
@@ -554,6 +425,7 @@ export async function startOneBatchInTurn({
   batchFile,
   rounds,
   mostRoundsAtOnce,
+  waitDeadlineMilliseconds,
   addsInFlight,
   roundsGoing,
   startUnit,
@@ -568,6 +440,7 @@ export async function startOneBatchInTurn({
   readonly batchFile: string;
   readonly rounds: readonly string[];
   readonly mostRoundsAtOnce: number;
+  readonly waitDeadlineMilliseconds: number;
   readonly addsInFlight: () => Promise<number>;
   readonly roundsGoing: () => Promise<number>;
   readonly startUnit: () => Promise<number>;
@@ -585,24 +458,80 @@ export async function startOneBatchInTurn({
     mostRoundsAtOnce,
     rounds: rounds.length,
   },);
+  if (room < 0) {
+    /**
+     Smallest cap that admits the whole batch on an idle machine.
+     */
+    const size = String(rounds.length,);
+    /**
+     Setting to change when the batch must stay together.
+     */
+    const cap = String(mostRoundsAtOnce,);
+    return {
+      lines: [
+        `${batch} was not started: its ${size} rounds exceed --most-rounds-at-once=${cap}. Split the batch or raise the cap to at least ${size}.`,
+      ],
+      started: false,
+      open: rounds.length,
+      failed: [],
+    };
+  }
+  /**
+   When the wait for room gives up.
+   */
+  const waitDeadline = now() + waitDeadlineMilliseconds;
+  /**
+   Reuse the count that admitted the batch. A second read could take us past the deadline.
+   */
+  const lines: string[] = [];
   /* oxlint-disable eslint/no-await-in-loop -- the wait is the point: a worktree add in flight or a full machine is waited for,
      not asked about twice at once. See doc/lint/sequential-awaits.md. */
-  while (!mayStartNow({
-    adds: await addsInFlight(),
-    roundsGoing: await roundsGoing(),
-    room,
-  },)) {
-    await wait(periodMilliseconds,);
+  for (;;) {
+    /**
+     How many worktree adds are in flight at this look.
+     */
+    const adds = await addsInFlight();
+    /**
+     How many rounds are going at this look.
+     */
+    const going = await roundsGoing();
+    /**
+     How much of the wait deadline is left.
+     */
+    const left = waitDeadline - now();
+    if (left <= 0) {
+      return {
+        lines: [waitForRoomExpiredLineOf({
+          batch,
+          waitDeadlineMilliseconds,
+          adds,
+          roundsGoing: going,
+          room,
+          rounds: rounds.length,
+        },),],
+        started: false,
+        open: rounds.length,
+        failed: [],
+      };
+    }
+    if (mayStartNow({
+      adds,
+      roundsGoing: going,
+      room,
+    },)) {
+      lines.push(startingLineOf({
+        batch,
+        rounds: rounds.length,
+        roundsGoing: going,
+      },),);
+      break;
+    }
+    await wait(Math.min(
+      periodMilliseconds,
+      left,
+    ),);
   }
   /* oxlint-enable eslint/no-await-in-loop */
-  /**
-   The lines this batch's start prints, in the order they happened.
-   */
-  const lines: string[] = [startingLineOf({
-    batch,
-    rounds: rounds.length,
-    roundsGoing: await roundsGoing(),
-  },),];
   /**
    The status the command that starts the batch's unit ended with.
    */

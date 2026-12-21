@@ -8,6 +8,21 @@
 //! No test writes under `/tmp` or touches a real home,
 //! and checking the bytes the worker writes needs a real controlling terminal owned by the shell.
 
+/// Import the shared fixture search path builder.
+/// What:
+/// `a_search_path_without_an_installed_async_prompt` builds a fixture `PATH` from the machine's folders
+/// with every installed `async-prompt` copy left out of reach.
+/// Why:
+/// The missing-program test must find no `async-prompt` on the fixture's `PATH`,
+/// although the machine has one installed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { withOnlyTheFixturesAsyncPrompt } from './a_search_path_without_an_installed_async_prompt/mod.ts';
+/// ```
+#[path = "../a_search_path_without_an_installed_async_prompt/mod.rs"]
+mod a_search_path_without_an_installed_async_prompt;
+
 /// Import the file functions.
 /// What:
 /// `fs` makes folders,
@@ -421,9 +436,19 @@ impl PaintedPromptScratch {
             .get(&OsString::from("PATH"))
             .cloned()
             .unwrap_or_else(|| return OsString::from("/usr/bin:/bin"));
-        let mut new_path: OsString = bin.clone().into_os_string();
-        new_path.push(":");
-        new_path.push(old_path);
+        // What: `with_only_the_fixtures_async_prompt(&bin, old_path.as_os_str(), &root)` builds the fixture `PATH` (each `&` borrows a path, `.as_os_str()` borrows the owned `PATH` as `OsStr`).
+        // Why: the fixture bin comes first and the machine folders must hold no installed `async-prompt`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const newPath = withOnlyTheFixturesAsyncPrompt(bin, oldPath, root);
+        // environment.set('PATH', newPath);
+        // ```
+        let new_path: OsString = a_search_path_without_an_installed_async_prompt::with_only_the_fixtures_async_prompt(
+            &bin,
+            old_path.as_os_str(),
+            &root,
+        );
         environment.insert(OsString::from("PATH"), new_path);
         // The start script is written into the fixture and made executable.
         let start_script: PathBuf = root.join("start_a_painted_worker_in_bash.bash");

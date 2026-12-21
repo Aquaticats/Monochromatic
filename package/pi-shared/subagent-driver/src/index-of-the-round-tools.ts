@@ -93,18 +93,21 @@ export {
   type RoundStanding,
   START_DEADLINE_SECONDS,
   addsInFlightOf,
-  batchStartedOf,
-  batchStandingLineOf,
-  failedToStartLineOf,
   mayStartNow,
   roomForBatch,
   roundsGoingOf,
   roundsNamedInUnitListingOf,
   standingOfRound,
-  startEndedLineOf,
   startOneBatchInTurn,
-  startingLineOf,
 } from './a-batch-started-in-turn.ts';
+export {
+  batchStartedOf,
+  batchStandingLineOf,
+  failedToStartLineOf,
+  startEndedLineOf,
+  startingLineOf,
+  waitForRoomExpiredLineOf,
+} from './the-lines-a-batch-turn-prints.ts';
 export {
   type HandledBrief,
   type PlanOfABriefsFile,

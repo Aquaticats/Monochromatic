@@ -74,9 +74,15 @@ This page says how the pieces fit.
   a single long line that wraps still can be.
 
 Each segment looks as Starship 1.28.0 draws it with its no-nerd-font preset,
-and an old value is dimmed
+except the shell segment reads `ba`,
+`z`,
+`fi` and `pw`,
+the clock shows the time alone
+and a duration shows the number alone
 ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
-section "How the segments look, and how an old value is marked").
+sections "How the segments look, and how an old value is marked" and
+"What the prompt says for each shell, the clock and durations, and how the masked account reads");
+an old value is dimmed.
 
 ## The parts
 

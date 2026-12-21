@@ -1,13 +1,15 @@
 //! What:
 //! Builds one segment's visible, styled text using Starship 1.28.0's default style, symbol and format,
-//! with the owner's `no-nerd-font` preset changes.
+//! with the owner's `no-nerd-font` preset changes and the owner's shell names, clock and duration texts.
 //! Why:
 //! The owner chose
-//! "https://starship.rs/presets/no-nerd-font , because it's the future default of starship."
-//! and chose "Dimmed (Recommended)" for a slow segment's old value.
-//! Every default below is cited to the Starship 1.28.0 clone at tag v1.28.0
+//! "https://starship.rs/presets/no-nerd-font , because it's the future default of starship.",
+//! chose "Dimmed (Recommended)" for a slow segment's old value,
+//! and chose "The shell names, pw for pwsh. Duration and clock doesn't keep at or took."
+//! Every Starship default below is cited to the Starship 1.28.0 clone at tag v1.28.0
 //! (`docs/public/presets/toml/no-nerd-font.toml` and `src/configs/<module>.rs`),
-//! and the preset changes only `nodejs` among the segments this prompt draws.
+//! the preset changes only `nodejs` among the segments this prompt draws,
+//! and the shell names, clock and duration follow the owner's answer instead.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -631,12 +633,13 @@ fn git_operation_segment(
 /// Starship 1.28.0 `src/configs/time.rs:33-39` defaults:
 /// `format: "at [$time]($style) "`, `style: "bold yellow"`, `use_12hr: false`, `time_format: None`,
 /// and `src/modules/time.rs:29-30` uses `%T` (24-hour `HH:MM:SS`) when `time_format` is `None`.
+/// The owner's answer removes `at ` from the format, leaving `[$time]($style) `.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function clockSegment(nowMs: number): string {
 ///   const time = formatLocalTime(nowMs, '%T');
-///   return `at ${paint(time, styleFromStarship('bold yellow'), false)} `;
+///   return `${paint(time, styleFromStarship('bold yellow'), false)} `;
 /// }
 /// ```
 fn clock_segment(now_ms: i64) -> String {
@@ -675,15 +678,15 @@ fn clock_segment(now_ms: i64) -> String {
     // `paint(&time_text, style_from_starship("bold yellow"), false)` styles the time.
     let painted: String = paint(&time_text, style_from_starship("bold yellow"), false);
     // What:
-    // `format!("at {painted} ")` adds Starship's unstyled `"at "` prefix and trailing space.
+    // `format!("{painted} ")` keeps Starship's trailing space with no `at ` prefix.
     // Why:
-    // `time.format` is `at [$time]($style) `.
+    // The owner's answer removes `at ` from Starship's `time.format`, leaving `[$time]($style) `.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `at ${painted} `;
+    // return `${painted} `;
     // ```
-    return format!("at {painted} ");
+    return format!("{painted} ");
 }
 
 /// What:
@@ -693,12 +696,13 @@ fn clock_segment(now_ms: i64) -> String {
 /// Why:
 /// Starship 1.28.0 `src/configs/cmd_duration.rs:26-29` defaults:
 /// `min_time: 2_000`, `format: "took [$duration]($style) "`, `show_milliseconds: false`, `style: "yellow bold"`.
+/// The owner's answer removes `took ` from the format, leaving `[$duration]($style) `.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function durationSegment(elapsedMs: number): string | undefined {
 ///   if (elapsedMs < 2000) return undefined;
-///   return `took ${paint(renderDuration(elapsedMs), styleFromStarship('yellow bold'), false)} `;
+///   return `${paint(renderDuration(elapsedMs), styleFromStarship('yellow bold'), false)} `;
 /// }
 /// ```
 fn duration_segment(elapsed_ms: u128) -> Option<String> {
@@ -721,15 +725,15 @@ fn duration_segment(elapsed_ms: u128) -> Option<String> {
     // `paint(&duration_text, style_from_starship("yellow bold"), false)` styles it.
     let painted: String = paint(&duration_text, style_from_starship("yellow bold"), false);
     // What:
-    // `Some(format!("took {painted} "))` adds Starship's prefix and trailing space and wraps the text as present.
+    // `Some(format!("{painted} "))` keeps Starship's trailing space and wraps the text as present.
     // Why:
-    // `cmd_duration.format` is `took [$duration]($style) `.
+    // The owner's answer removes `took ` from `cmd_duration.format`, leaving `[$duration]($style) `.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `took ${painted} `;
+    // return `${painted} `;
     // ```
-    return Some(format!("took {painted} "));
+    return Some(format!("{painted} "));
 }
 
 /// What:
@@ -738,30 +742,30 @@ fn duration_segment(elapsed_ms: u128) -> Option<String> {
 /// Why:
 /// Starship 1.28.0 `src/configs/shell.rs:32-46` defaults:
 /// `format: "[$indicator]($style) "`, indicators `bsh`, `fsh`, `zsh`, `psh`, `style: "white bold"`.
+/// The owner's answer chooses `ba`, `z`, `fi` and `pw` for those indicators.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function shellSegment(shell: PromptShell): string {
-///   const indicator = { bash: 'bsh', zsh: 'zsh', fish: 'fsh', powershell: 'psh' }[shell];
+///   const indicator = { bash: 'ba', zsh: 'z', fish: 'fi', powershell: 'pw' }[shell];
 ///   return paint(indicator, styleFromStarship('white bold'), false) + ' ';
 /// }
 /// ```
 fn shell_segment(shell: PromptShell) -> String {
     // What:
-    // `match shell` selects Starship's default indicator word for each shell.
+    // `match shell` selects the owner's indicator word for each shell.
     // Why:
-    // `shell.bash_indicator` is `bsh`, `zsh_indicator` `zsh`, `fish_indicator` `fsh`,
-    // and `powershell_indicator` `psh` in `src/configs/shell.rs:33-36`.
+    // The owner's answer chooses `ba` for bash, `z` for zsh, `fi` for fish and `pw` for PowerShell.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const indicator = shell === 'bash' ? 'bsh' : ...;
+    // const indicator = shell === 'bash' ? 'ba' : ...;
     // ```
     let indicator: &str = match shell {
-        PromptShell::Bash => "bsh",
-        PromptShell::Zsh => "zsh",
-        PromptShell::Fish => "fsh",
-        PromptShell::PowerShell => "psh",
+        PromptShell::Bash => "ba",
+        PromptShell::Zsh => "z",
+        PromptShell::Fish => "fi",
+        PromptShell::PowerShell => "pw",
     };
     // `paint(indicator, style_from_starship("white bold"), false)` styles the indicator.
     let painted: String = paint(indicator, style_from_starship("white bold"), false);

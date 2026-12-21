@@ -696,6 +696,126 @@ fn render_command_line_records_a_larger_row_need() {
     );
 }
 
+/// The shell names, clock and duration texts read as the owner chose in every shell.
+#[test]
+fn shell_names_clock_and_duration_read_as_the_owner_chose() {
+    // `scratch` owns this test's disposable configuration folder.
+    let scratch: RenderScratch = RenderScratch::new("owner-shell-clock-duration");
+    // `folder` is the stand-in working folder every render shows.
+    let folder: PathBuf = scratch.dir("work");
+    // What:
+    // `config` gives the shell, clock and duration segments one line each.
+    // Why:
+    // A line with one segment shows that segment alone without an `at ` or `took ` prefix.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const config = configurationFrom(scratch, '{"lines": [{"start": ["shell"]}, {"start": ["clock"]}, {"start": ["duration"]}]}');
+    // ```
+    let config = configuration_from(
+        &scratch,
+        r#"{"lines": [{"start": ["shell"]}, {"start": ["clock"]}, {"start": ["duration"]}]}"#,
+    );
+    // `now_millis` is a fixed epoch millisecond moment, so every run uses the same instant.
+    let now_millis: i64 = 1_700_000_000_000;
+    for shell in ALL_SHELLS {
+        // `input` renders the three lines for this shell at a wide window.
+        let mut input: PromptRenderInput =
+            prompt_input(config.clone(), folder.clone(), shell, 80);
+        input.now_ms = now_millis;
+        // `Some(now_millis - 5_000)` sets the command's start five seconds before now for the duration.
+        input.command_started_at_ms = Some(now_millis - 5_000);
+        // `answer` holds the three rows, one for each configured line.
+        let answer = render_the_prompt(&input);
+        assert_eq!(
+            answer.rows.len(),
+            3,
+            "one row per configured line for {shell:?}"
+        );
+        // What:
+        // `match shell` picks the short shell name the owner chose for this shell.
+        // Why:
+        // Each shell's prompt row must show its own name, not the old Starship indicator.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const expectedName = { bash: 'ba', zsh: 'z', fish: 'fi', powershell: 'pw' }[shell];
+        // ```
+        let expected_name: &str = match shell {
+            PromptShell::Bash => "ba",
+            PromptShell::Zsh => "z",
+            PromptShell::Fish => "fi",
+            PromptShell::PowerShell => "pw",
+        };
+        // `shell_visible` is the first row's decoded visible text with its trailing gap space.
+        let shell_visible: String = visible_text_of_row(shell, &answer.rows[0]);
+        // What:
+        // `shell_visible.trim_end()` lends the row text without its trailing spaces as `&str`
+        // (sibling: owned `String`, which would allocate a copy).
+        // Why:
+        // Removing the segment's trailing space leaves the shell name alone for comparison.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const shellText = shellVisible.trimEnd();
+        // ```
+        let shell_text: &str = shell_visible.trim_end();
+        assert_eq!(
+            shell_text,
+            expected_name,
+            "the shell segment for {shell:?} must read {expected_name:?}"
+        );
+        // `clock_visible` is the second row's decoded visible text with its trailing gap space.
+        let clock_visible: String = visible_text_of_row(shell, &answer.rows[1]);
+        // `clock_text` is the clock row without its trailing space.
+        let clock_text: &str = clock_visible.trim_end();
+        // What:
+        // `clock_text.as_bytes()` lends the clock's UTF-8 bytes as a borrowed slice;
+        // `&[u8]` is borrowed bytes (sibling: owned `Vec<u8>`, which would allocate a copy).
+        // Why:
+        // The `%T` time is ASCII, so its seven characters and two colons can be checked by byte position.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const clockBytes = new TextEncoder().encode(clockText);
+        // ```
+        let clock_bytes: &[u8] = clock_text.as_bytes();
+        assert_eq!(
+            clock_bytes.len(),
+            8,
+            "the clock must show HH:MM:SS alone for {shell:?}: {clock_text:?}"
+        );
+        // What:
+        // `clock_bytes.iter().enumerate().all(...)` checks every byte and its index, stopping at the first wrong one.
+        // Why:
+        // The clock is digits with colons in the third and sixth places and no `at ` prefix.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const clockShapeMatches = clockBytes.every((byte, index) => index === 2 || index === 5 ? byte === 58 : byte >= 48 && byte <= 57);
+        // ```
+        let clock_shape_matches: bool = clock_bytes.iter().enumerate().all(|(index, byte)| {
+            if index == 2 || index == 5 {
+                return *byte == b':';
+            }
+            return byte.is_ascii_digit();
+        });
+        assert!(
+            clock_shape_matches && !clock_text.contains("at "),
+            "the clock must show the time alone with no `at ` for {shell:?}: {clock_text:?}"
+        );
+        // `duration_visible` is the third row's decoded visible text with its trailing gap space.
+        let duration_visible: String = visible_text_of_row(shell, &answer.rows[2]);
+        // `duration_text` is the duration row without its trailing space.
+        let duration_text: &str = duration_visible.trim_end();
+        assert_eq!(
+            duration_text,
+            "5s",
+            "a duration must show the number alone with no `took ` for {shell:?}: {duration_text:?}"
+        );
+    }
+}
+
 /// The shell-name parser accepts the four shell words and refuses an unknown word.
 #[test]
 fn shell_names_parse_to_the_four_shells() {
