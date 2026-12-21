@@ -15,6 +15,7 @@ import {
 // TODO: deprecate Optique
 import type { Parser, } from '@optique/core/parser';
 
+import { BACKEND_FLAG, } from './backend/registry.ts';
 import type { VirtualMachineNeed, } from './backend/machine-kind.ts';
 import type { DestroyReading, } from './backend/types.ts';
 import {
@@ -195,7 +196,10 @@ const scanBranchCmd: SubcommandParser = command(
   map(
     passThrough({ format: 'greedy', },),
     function toBranchScan(argv,): MvmArgs {
-      return { cmd: 'scan-a-branch', argv, };
+      return {
+        cmd: 'scan-a-branch',
+        argv,
+      };
     },
   ),
   { brief: message`Check a Git branch for machine details that must stay out of a push`, },
@@ -236,3 +240,99 @@ export const parser: Parser<'sync', MvmArgs, any> = or(
   ),
 );
 /* oxlint-enable typescript-eslint/no-explicit-any */
+
+//region Global flags before the guest command
+
+/**
+ Valueless flags consumed by infrastructure rather than the argument parser.
+ Only stripped from tokens before `--` so that VM commands like
+ `mvm exec myvm -- --verbose cmd` preserve `--verbose` for the guest.
+
+ @example
+ ```ts
+ INFRA_FLAGS.has('--verbose'); // true
+ ```
+ */
+const INFRA_FLAGS: ReadonlySet<string> = new Set(['--verbose',],);
+
+/**
+ Inline form `--backend=value`.
+ */
+const BACKEND_FLAG_EQ = `${BACKEND_FLAG}=`;
+
+/**
+ Separate global flags from the arguments parsed by each subcommand.
+ The branch scanner owns its own backend flag and the guest owns everything after `--`.
+
+ @param rawArgs - user arguments following the program name
+ @param boundary - index where the guest command starts, or the end of the arguments
+ @returns backend named globally and words for the subcommand parser
+
+ @example
+ ```ts
+ const rawArgs = ['--verbose', 'list'];
+ splitGlobalFlags({ rawArgs, boundary: rawArgs.length });
+ ```
+ */
+export function splitGlobalFlags({ rawArgs, boundary, }: {
+  readonly rawArgs: readonly string[];
+  readonly boundary: number;
+},): {
+  readonly backendValue: string;
+  readonly filteredArgs: readonly string[];
+} {
+  /**
+   Backend value captured from `--backend`, empty until found.
+   */
+  let captured = '';
+  /**
+   Args surviving the infra strip, handed to the optique parser.
+   */
+  const kept: string[] = [];
+  /**
+   Scan cursor; advances by two when consuming `--backend value`.
+   */
+  let idx = 0;
+  while (idx < rawArgs.length) {
+    /**
+     Current token; guarded for the indexed-access undefined case.
+     */
+    const arg = rawArgs[idx];
+    if (arg === undefined) {
+      break;
+    }
+    if (idx >= boundary) {
+      kept.push(arg,);
+      idx += 1;
+      continue;
+    }
+    if (INFRA_FLAGS.has(arg,)) {
+      idx += 1;
+      continue;
+    }
+    // After the scan command its parser owns --backend, including a missing value.
+    if (kept[0] === 'scan-a-branch') {
+      kept.push(arg,);
+      idx += 1;
+      continue;
+    }
+    if (arg === BACKEND_FLAG) {
+      captured = rawArgs[idx + 1] ?? '';
+      idx += 2;
+      continue;
+    }
+    if (arg.startsWith(BACKEND_FLAG_EQ,)) {
+      captured = arg.slice(BACKEND_FLAG_EQ.length,);
+      idx += 1;
+      continue;
+    }
+    kept.push(arg,);
+    idx += 1;
+  }
+  return {
+    backendValue: captured,
+    filteredArgs: kept,
+  };
+}
+
+//endregion Global flags before the guest command

@@ -22,7 +22,10 @@ import {
   type SizeRequest,
 } from './backend/size-request.ts';
 import { runDestroy, } from './destroy-command.ts';
-import { parser, } from './index-parsers.ts';
+import {
+  parser,
+  splitGlobalFlags,
+} from './index-parsers.ts';
 import { leftoverLine, } from './leftover-removal.ts';
 import { printListing, } from './list-command.ts';
 import {
@@ -37,23 +40,6 @@ import { REFUSAL_EXIT_STATUS, } from './branch-scan.ts';
 
 
 //region Infra flags: stripped before parsing (logger reads --verbose from raw argv; --backend selects the backend)
-
-/**
- Valueless flags consumed by infrastructure rather than the argument parser.
- Only stripped from tokens before `--` so that VM commands like
- `mvm exec myvm -- --verbose cmd` preserve `--verbose` for the guest.
- 
- @example
- ```ts
- INFRA_FLAGS.has('--verbose'); // true
- ```
- */
-const INFRA_FLAGS: ReadonlySet<string> = new Set(['--verbose',],);
-
-/**
- Inline form `--backend=value`.
- */
-const BACKEND_FLAG_EQ = `${BACKEND_FLAG}=`;
 
 /**
  How many levels of nested causes a --verbose failure report shows.
@@ -77,74 +63,14 @@ const doubleDashIndex = rawArgs.indexOf('--',);
  */
 const boundary = (doubleDashIndex === (-1)) ? rawArgs.length : doubleDashIndex;
 
-/**
- TODO: deprecate Optique
- Captured backend value (`''` when `--backend` is absent) and the args handed
- to the optique parser, after stripping infrastructure flags from the
- mvm-owned prefix. Tokens at or past the `--` boundary are preserved verbatim.
- The scan runs in a named IIFE so its cursor/accumulator `let`s do not leak to
- the module body.
- */
+/** Keep guest arguments intact when parsing global flags. */
 const {
   backendValue,
   filteredArgs,
-} = (function extractInfra(): {
-  readonly backendValue: string;
-  readonly filteredArgs: readonly string[];
-} {
-  /**
-   Backend value captured from `--backend`, empty until found.
-   */
-  let captured = '';
-  /**
-   Args surviving the infra strip, handed to the optique parser.
-   */
-  const kept: string[] = [];
-  /**
-   Scan cursor; advances by two when consuming `--backend value`.
-   */
-  let idx = 0;
-  while (idx < rawArgs.length) {
-    /**
-     Current token; guarded for the indexed-access undefined case.
-     */
-    const arg = rawArgs[idx];
-    if (arg === undefined) {
-      break;
-    }
-    if (idx >= boundary) {
-      kept.push(arg,);
-      idx += 1;
-      continue;
-    }
-    if (INFRA_FLAGS.has(arg,)) {
-      idx += 1;
-      continue;
-    }
-    // After the scan command its parser owns --backend, including a missing value.
-    if (kept[0] === 'scan-a-branch') {
-      kept.push(arg,);
-      idx += 1;
-      continue;
-    }
-    if (arg === BACKEND_FLAG) {
-      captured = rawArgs[idx + 1] ?? '';
-      idx += 2;
-      continue;
-    }
-    if (arg.startsWith(BACKEND_FLAG_EQ,)) {
-      captured = arg.slice(BACKEND_FLAG_EQ.length,);
-      idx += 1;
-      continue;
-    }
-    kept.push(arg,);
-    idx += 1;
-  }
-  return {
-    backendValue: captured,
-    filteredArgs: kept,
-  };
-})();
+} = splitGlobalFlags({
+  rawArgs,
+  boundary,
+},);
 
 //endregion Infra flags
 
@@ -180,11 +106,11 @@ const args = runSync(
  */
 async function dispatch(): Promise<void> {
   if (args.cmd === 'scan-a-branch') {
-    // A supplied listing needs no credentials and must never contact a provider.
+    /** A supplied listing needs no credentials and must never contact a provider. */
     const { runBranchScan, } = await import('./branch-scan-main.ts');
     process.exitCode = await runBranchScan({
       argv: backendValue === '' ? args.argv : [
-        `${BACKEND_FLAG_EQ}${backendValue}`,
+        `${BACKEND_FLAG}=${backendValue}`,
         ...args.argv,
       ],
     },);

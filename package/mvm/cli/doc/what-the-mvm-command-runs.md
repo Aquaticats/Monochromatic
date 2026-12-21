@@ -1,39 +1,50 @@
 # What the `mvm` command runs
 
-Status:
-unapproved and non-final.
-A Pi round wrote this on 2026-11-28
-and the owner declares completion.
-What is done:
-the manifest's `bin` names `src/cli.ts`,
-the build writes `dist/final/node/cli.mjs` as a launcher for that source,
-and `src/the-mvm-command-runs-the-source-beside-it.unit.test.ts` holds it.
-What is checked:
-that test,
-the build,
-both lints,
-the unit suite,
-and real runs of `mvm --help` and `mvm --backend libvirt list`
-(section "How it was checked").
-The [private registry check][private-check] records what an install outside the checkout receives.
+Use `mvm` for both virtual machines and [branch scans](../README.md#scanning-a-branch-before-it-is-pushed).
+Call `mvm scan-a-branch` with the same options the standalone command took.
+The checkout runs the local TypeScript source.
+A private registry install runs the compiled program.
+
+## Registry command checked at 2026-12-21T11:57:44-05:00
+
+For issue 6660 the [owner's decision][choice] replaces the standalone command without an alias.
+External scripts need to put `scan-a-branch` after `mvm`.
+The scan runs before backend selection so a supplied listing needs no provider credentials.
+It still checks added lines, file names and commit messages for information a push would disclose.
+The status is `0` for a clean scan, `1` for findings and `2` when the scan cannot run.
+
+Codex implemented the change and checked the private registry from a disposable npm consumer.
+The `0.0.154` archive still contained `src/index.ts`.
+Both help commands and a library import worked after moving the source directory out of that install.
+The `0.0.156` install contained no `src` directory and exposed only `mvm` from this package.
+A clean scan returned `0`.
+A fixture using the scanner suite's address returned `1`,
+printing the path, line and class without the address.
+A documentation address was correctly ignored.
+An unknown option, missing backend value, missing listing and absent backend without a listing returned `2`.
+The supplied listing worked even with an invalid provider name.
+The publisher suite checked the packed command and refused the unmodified source manifest.
+These checks use the [private registry policy][registry].
+The decision covers the command shape and cites no owner review of this implementation.
+
+[choice]: ../../../../doc/decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md
 
 ## Private registry check at 2026-12-21T00:45:17-05:00
 
 Codex checked issue 6660 against the [private registry policy][registry] and the publisher.
 `private: true` keeps the package out of the public release path.
 The private publisher prepares a separate manifest.
-It accepts this package without the `mvm` and `mvm-scan-a-branch` commands under an explicit exception
+At that point it accepted this package without the `mvm` and `mvm-scan-a-branch` commands under an explicit exception
 in `package/config/pnpr/src/generated-config-settings.ts`.
-The workspace still runs `src/cli.ts` and `src/scan-a-branch.ts`.
+The workspace then ran `src/cli.ts` and `src/scan-a-branch.ts`.
 
 Codex ran the publisher's `published-without-typescript-commands.unit.test.ts`.
 It checked the exception against the workspace manifests and passed.
 The workspace `mvm --help` printed its command list.
 The [MCP package][mcp] already maps its registry command to a built copy through `publishConfig.bin`.
-Whether to expose the two CLI commands through the private registry remains an owner question.
-This check did not change the package surface.
+The [owner's decision][choice] on 2026-12-21 supersedes that exception and both paths now use `mvm`.
 
-[private-check]: #private-registry-check-at-2026-12-21t004517-0500
+[private-check]: #registry-command-checked-at-2026-12-21t115744-0500
 [registry]: ../../../../doc/decision/private-npm-registry.md#tarball-shape
 [mcp]: ../../../mcp/mvm/package.json
 
@@ -144,42 +155,23 @@ on a machine where many rounds start at once.
 
 ## What the repository does now
 
-- `package/mvm/cli/package.json` names `src/cli.ts` in `bin`.
-- The build keeps both entries,
-  so `cli.d.mts` is still emitted,
-  and replaces the CLI entry chunk's code with the launcher
-  (`rolldown.node.config.ts`,
-  `theCommandRunsTheSourceBesideItPlugin`).
-- `pnpm install` in a checkout writes a shim that names `src/cli.ts` directly.
-  Until it runs,
-  `node_modules/.bin/mvm` reaches the launcher,
-  which runs the same source.
-  No install ran in the round that wrote this (it is banned in a worktree),
-  so the fresh shim itself is unexercised here.
-  The repository already carries that shape:
-  `package/claude-code-plugin/source` declares `"bin": { "spawn-claude": "./src/cli/spawn-claude.ts" }`
-  and the installed shim for it ends `exec node .../package/claude-code-plugin/source/src/cli/spawn-claude.ts`.
-- A published `mvm` would be the exception,
-  below.
+- The [checkout manifest](../package.json) maps `mvm` to `src/cli.ts`.
+- The [shared build plugin](../../../config/rolldown/src/the-command-runs-the-source-beside-it.ts)
+  writes the launcher at `dist/final/node/cli.mjs` for old checkout shims.
+  It sets the entry path and imports that same source.
+- The manifest's `publishConfig.bin` maps `mvm` to `dist/final/node/cli.published.mjs`.
+  Its `publishConfig.main` names the built library so packing need not include the source entry.
 
 ## What holds it
 
-`src/the-mvm-command-runs-the-source-beside-it.unit.test.ts` has three cases:
+[The launcher check](../src/the-mvm-command-runs-the-source-beside-it.unit.test.ts)
+checks the checkout command, its help and the complete executable part of the launcher.
+It refuses a stale bundle even if the bundle also imports the current source.
+[The command tests](../src/cli.unit.test.ts) copy the built chunks into a directory without source,
+link the runtime dependencies and exercise the registry entry there.
+[The publisher test][publisher] checks the bin map after packing and forbids dropping the checkout command.
 
-- the manifest's `bin` names `src/cli.ts`,
-  so no build output stands between the command
-  and its code;
-- that file starts and answers `--help` when it is run;
-- the built entry a shim an older install wrote names imports exactly that file,
-  which a bundle written by an older build would not.
-
-The third case refuses two shapes a built entry can wrongly have:
-one with no import line at all,
-which is a bundle,
-and one holding the import line *beside* a program of its own,
-which would run that program as well as the source.
-Every line other than the shebang,
-the comments and the one import must be absent.
+[publisher]: ../../../config/pnpr/src/published-without-typescript-commands.unit.test.ts
 
 Pointing `bin` back at the built copy turned the first and third red,
 replacing the launcher with a real bundle turned the third red,

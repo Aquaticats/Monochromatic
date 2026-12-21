@@ -1,5 +1,5 @@
 /**
- The checkout’s `mvm` command runs the TypeScript source beside it, never a built copy of it.
+ The checkout's `mvm` command runs the TypeScript source beside it, never a built copy of it.
 
  Free page reporting landed in `src/domain-xml-builders.ts` on 2026-11-25 (commit
  `269b812807`, `doc/decision/mvm-guests-report-free-pages.md`), and six guests made two
@@ -171,7 +171,7 @@ function checkLauncher({ builtEntryText, declared, }: {
   const specifier = relative(from, declared,).replaceAll('\\', '/',);
   const program = builtEntryText.split('\n',)
     .filter(function isCode(line,) {
-      return line !== '' && !line.startsWith('//',);
+      return (line !== '') && (!line.startsWith('//',));
     },);
   expect(program,).toEqual([
     '#!/usr/bin/env node',
