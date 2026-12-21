@@ -4,6 +4,8 @@
  @module
  */
 
+import { messageContentText, } from '@monochromatic-dev/agent-harness-shared-text-scan/ts';
+
 //region Types
 
 /**
@@ -97,17 +99,10 @@ function isAssistantMessage(value: unknown,): value is AssistantMessageLike {
  ```
  */
 function assistantContentText(content: AssistantMessageLike['content'],): string {
-  if ((typeof content) === 'string')
-    return content;
-
-  return content
-    .filter(function keepTextBlock(block,): block is TextBlockLike {
-      return isTextBlock(block,);
-    },)
-    .map(function blockText(block,): string {
-      return block.text;
-    },)
-    .join('\n',);
+  return messageContentText({
+    content,
+    emptyText: 'keep',
+  },);
 }
 
 /**

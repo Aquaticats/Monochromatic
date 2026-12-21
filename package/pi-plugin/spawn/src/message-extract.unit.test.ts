@@ -58,6 +58,32 @@ await describe({
             ],),).toBe('first\nsecond',);
           },
         },),
+        it({
+          name: 'keeps empty text blocks as blank lines',
+          fn: async function testEmptyTextBlocks() {
+            expect(assistantContentText([
+              { type: 'text', text: '', },
+              { type: 'text', text: 'kept', },
+            ],),).toBe('\nkept',);
+            expect(assistantContentText([
+              { type: 'text', text: 'one', },
+              { type: 'text', text: '', },
+              { type: 'text', text: 'two', },
+            ],),).toBe('one\n\ntwo',);
+          },
+        },),
+        it({
+          name: 'omits non-text and ill-shaped blocks',
+          fn: async function testIllShapedBlocks() {
+            expect(assistantContentText([
+              null,
+              {},
+              { type: 'text', text: 42, },
+              { type: 'image', mimeType: 'image/png', },
+              { type: 'text', text: 'kept', },
+            ],),).toBe('kept',);
+          },
+        },),
       ],
     },),
     describe({
@@ -80,6 +106,46 @@ await describe({
               { role: 'user', content: 'ignored', },
               { role: 'assistant', content: [{ type: 'thinking', thinking: 'hidden', },], },
             ],),).toBe('',);
+          },
+        },),
+        it({
+          name: 'preserves blank lines from the newest assistant message',
+          fn: async function testNewestBlankLines() {
+            expect(extractLastAssistantText([
+              { role: 'assistant', content: [{ type: 'text', text: 'old', },], },
+              {
+                role: 'assistant',
+                content: [
+                  { type: 'text', text: 'first', },
+                  { type: 'text', text: '', },
+                  { type: 'text', text: 'second', },
+                ],
+              },
+            ],),).toBe('first\n\nsecond',);
+          },
+        },),
+        it({
+          name: 'skips a newest assistant whose only text block is empty',
+          fn: async function testSingleEmptyBlockSkips() {
+            expect(extractLastAssistantText([
+              { role: 'assistant', content: [{ type: 'text', text: 'older', },], },
+              { role: 'assistant', content: [{ type: 'text', text: '', },], },
+            ],),).toBe('older',);
+          },
+        },),
+        it({
+          name: 'treats several empty blocks in the newest assistant as newline text',
+          fn: async function testSeveralEmptyBlocksSelect() {
+            expect(extractLastAssistantText([
+              { role: 'assistant', content: [{ type: 'text', text: 'older', },], },
+              {
+                role: 'assistant',
+                content: [
+                  { type: 'text', text: '', },
+                  { type: 'text', text: '', },
+                ],
+              },
+            ],),).toBe('\n',);
           },
         },),
       ],
