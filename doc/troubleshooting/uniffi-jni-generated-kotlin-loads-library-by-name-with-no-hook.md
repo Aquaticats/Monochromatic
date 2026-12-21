@@ -571,6 +571,16 @@ template derives of `uniffi_bindgen`.
 The successful check used matching Cargo,
 rustc and Clippy binaries and a separate build directory.
 
+The owner chose "A.
+Push the follow-up (Recommended)."
+Codex pushed the [loader change][udl-fix] and [regression test][udl-test] to the fork.
+At 2026-12-20T19:52:32-05:00 GitHub reported the new commit as the head of [pull request 3130][upstream-pr].
+CircleCI had started fresh checks and maintainer review remained open.
+The music player still pins the original loader commit.
+No review reply was posted.
+
+[udl-fix]: https://github.com/Aquaticat/uniffi-rs/blob/1e1d1dcd681a10fb3a4cdc6e40e0166b571a20d1/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt#L22-L30
+[udl-test]: https://github.com/Aquaticat/uniffi-rs/blob/1e1d1dcd681a10fb3a4cdc6e40e0166b571a20d1/uniffi-bindgen-kotlin-jni/src/bindings/mod.rs#L147-L155
 [udl-comment]: https://github.com/mozilla/uniffi-rs/pull/3130#discussion_r4995864286
 [udl-source]: https://github.com/mozilla/uniffi-rs/blob/39baae76c21fc47603f890d702072254592f7dd8/uniffi_bindgen/src/loader.rs#L315-L323
 [udl-early]: https://github.com/Aquaticat/uniffi-rs/blob/5e58bb004d0b8bf822142bc5d42d85568d8e268d/uniffi-bindgen-kotlin-jni/src/bindings/mod.rs#L59-L68

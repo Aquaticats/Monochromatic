@@ -65,6 +65,8 @@ The desktop's restore notice handles both answer orders and its cache actor dele
   Record counts and timings only.
   The 16 KB Fold emulator used invented names and cannot settle phone performance.
 - [UniFFI pull request 3130](https://github.com/mozilla/uniffi-rs/pull/3130) is open.
+  The follow-up for interface files without a library name is on the pull request.
+  The app uses Rust sources and still pins the original loader change.
   Keep the fork pin until a release contains the loader setting.
   [The loader record][loader] has the reproduction and verification.
 - The cache treats a first launch with no sealed secret as a lost key before it asks the keystore.
