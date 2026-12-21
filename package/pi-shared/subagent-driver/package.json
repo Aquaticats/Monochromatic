@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/pi-shared-subagent-driver",
   "description": "Starts Pi agents in worktrees within the provider pools' room, runs one unattended over RPC, records a feed and a summary, and reads the runs folder afterwards: the runs that should have come back, and where one that has not stands.",
   "type": "module",
-  "version": "0.0.145",
+  "version": "0.0.146",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {
@@ -91,7 +91,6 @@
           "bash",
           "git",
           "gh",
-          "mise",
           "pi",
           "ps",
           "sh",
@@ -159,7 +158,6 @@
         "binaries": [
           "git",
           "gh",
-          "mise",
           "pants",
           "pi",
           "ps",
@@ -247,8 +245,7 @@
         "session": true,
         "manual": true,
         "binaries": [
-          "git",
-          "mise"
+          "git"
         ],
         "env": [
           "FORBIDDEN_STRINGS_RULES",
@@ -262,8 +259,7 @@
         "session": true,
         "manual": true,
         "binaries": [
-          "git",
-          "mise"
+          "git"
         ],
         "env": [
           "FORBIDDEN_STRINGS_RULES",
@@ -312,7 +308,6 @@
         "manual": true,
         "binaries": [
           "git",
-          "mise",
           "pi",
           "ps",
           "systemctl",
@@ -331,7 +326,6 @@
         "manual": true,
         "binaries": [
           "git",
-          "mise",
           "pi",
           "ps",
           "systemctl",
@@ -377,7 +371,6 @@
         "manual": true,
         "binaries": [
           "git",
-          "mise",
           "pi",
           "podman",
           "ps",
@@ -396,7 +389,6 @@
         "session": true,
         "manual": true,
         "binaries": [
-          "mise",
           "systemd-run"
         ],
         "env": [
@@ -412,7 +404,6 @@
         "manual": true,
         "binaries": [
           "git",
-          "mise",
           "pi",
           "ps",
           "systemctl",
@@ -431,7 +422,6 @@
         "manual": true,
         "binaries": [
           "git",
-          "mise",
           "pi",
           "ps",
           "python3",
@@ -451,7 +441,6 @@
         "manual": true,
         "binaries": [
           "git",
-          "mise",
           "pi",
           "ps",
           "systemctl",
@@ -470,7 +459,6 @@
         "manual": true,
         "binaries": [
           "git",
-          "mise",
           "notify-send",
           "pi",
           "podman",
@@ -491,7 +479,6 @@
         "manual": true,
         "binaries": [
           "git",
-          "mise",
           "pi",
           "ps",
           "systemctl",
@@ -521,7 +508,6 @@
         "manual": true,
         "binaries": [
           "git",
-          "mise",
           "pi",
           "ps",
           "systemctl",
@@ -540,7 +526,6 @@
         "manual": true,
         "binaries": [
           "git",
-          "mise",
           "pi",
           "ps",
           "systemctl",
@@ -564,7 +549,6 @@
         "manual": true,
         "binaries": [
           "git",
-          "mise",
           "pi",
           "podman",
           "ps",
