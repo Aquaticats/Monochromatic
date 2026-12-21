@@ -4430,46 +4430,41 @@ fn a_kept_worktree_added_after_the_retrying_merge_stays_for_a_later_sweep() {
 }
 
 /// What:
-///  One opt-in measurement of the process read for an already kept worktree.
+///  A later sweep respects a lock and then a new commit made in the kept worktree.
 /// Why:
-///  A real process table belongs in a measurement only. An ignored draft keeps
-///  this disposable worktree independent of what the live check finds.
+///  Neither a clean status nor removal of the original blocker proves the worktree is finished.
 #[test]
-#[ignore = "measure the host table explicitly for issue 6387"]
-fn measure_a_retry_of_a_worktree_with_an_ignored_draft() {
-    let landed: Landed =
-        a_repository_with_a_worktree_and_ignore_rules("measure-kept-retry", ".env\n");
+fn a_kept_worktree_that_was_locked_then_used_again_stays() {
+    let landed: Landed = a_repository_with_a_worktree("landed-kept-retry-new-work");
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
-    let draft: PathBuf = landed.worktree.join(".env");
-    std::fs::write(draft.as_path(), b"kept draft\n").expect("a persistent ignored file");
-    let empty: PathBuf = an_empty_process_table(landed.root.as_path());
-    let table: &Path = Path::new("/proc");
-    let feature: String = head_of(landed.worktree.as_path());
-    let other: String = head_of(landed.main.as_path());
+    let lock: PathBuf = admin_of(landed.worktree.as_path()).join("locked");
+    std::fs::write(lock.as_path(), b"still in use\n").expect("a private lock");
+    let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    let tip: String = head_of(landed.worktree.as_path());
     let first: LandedSweep = sweep_with_recorded_candidates(
         &landed,
-        &[("refs/heads/feature", feature.as_str())],
-        empty.as_path(),
+        &[("refs/heads/feature", tip.as_str())],
+        table.as_path(),
     );
-    assert_eq!(first.kept.len(), 1, "the first merge leaves a record");
-    for live in [false, false, true, false, true, false, true, false] {
-        let processes: usize = std::fs::read_dir(table)
-            .expect("a live Linux process table")
-            .flatten()
-            .filter(|entry| return entry.file_name().as_encoded_bytes().iter().all(u8::is_ascii_digit))
-            .count();
-        let proc_root: &Path = if live { table } else { empty.as_path() };
-        let start: std::time::Instant = std::time::Instant::now();
-        let sweep: LandedSweep = sweep_with_recorded_candidates(
-            &landed,
-            &[("refs/heads/other", other.as_str())],
-            proc_root,
-        );
-        let elapsed: u128 = start.elapsed().as_micros();
-        assert_eq!(sweep.kept.len(), 1, "the draft still belongs to the fixture");
-        assert_eq!(std::fs::read(draft.as_path()).expect("the draft"), b"kept draft\n");
-        eprintln!("retry-measurement live={live} processes={processes} elapsed-us={elapsed}");
-    }
+    assert_eq!(first.kept.len(), 1, "the worktree lock prevents removal");
+    let other: [(&str, &str); 1] = [("refs/heads/other", tip.as_str())];
+    let locked: LandedSweep = sweep_with_recorded_candidates(&landed, &other, table.as_path());
+    assert_eq!(locked.kept.len(), 1, "the lock still holds on retry");
+    std::fs::remove_file(lock.as_path()).expect("the user released the lock");
+    git(
+        landed.worktree.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=new work"],
+    );
+    let next: String = head_of(landed.worktree.as_path());
+    assert_ne!(next, tip, "the user advanced the branch");
+    let changed: LandedSweep = sweep_with_recorded_candidates(&landed, &other, table.as_path());
+    assert!(changed.removed.is_empty() && changed.handed_over.is_empty());
+    assert_eq!(changed.kept.len(), 1);
+    assert!(changed.kept[0].why.contains("moved"));
+    assert_eq!(head_of(landed.worktree.as_path()), next);
+    let later: LandedSweep = sweep_with_recorded_candidates(&landed, &other, table.as_path());
+    assert!(later.kept.is_empty() && later.handed_over.is_empty() && later.removed.is_empty());
+    assert_eq!(head_of(landed.worktree.as_path()), next);
     remove(landed.root.as_path());
 }

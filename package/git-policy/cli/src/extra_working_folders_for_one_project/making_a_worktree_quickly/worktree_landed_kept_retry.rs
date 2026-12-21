@@ -21,12 +21,8 @@
 //!  Only the commit service's landed sweep reads these records:
 //!  an ordinary Git command does not try a kept worktree again,
 //!  so issue 6996's promise that no command repeats a held removal stands.
-//!  The process-table cost is the one a landed sweep already pays:
-//!  `worktree_process_inside.rs` measured five rounds of 137.7,
-//!  113.4,
-//!  108.0,
-//!  97.7 and 95.5 ms with 1567 processes,
-//!  and each later landed sweep pays that read only for the kept candidates still registered.
+//!  A measured retry of one still registered worktree added 25.277 to 26.730 ms over the same test
+//!  with an empty process table. The interleaved measurements and their scope are in SPEC.md.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

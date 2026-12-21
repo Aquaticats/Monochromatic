@@ -4380,6 +4380,8 @@ Only a later landed-worktree sweep reads these records:
 an ordinary Git command does not try a kept worktree again,
 so issue 6996's held removals stay with the holder retry alone.
 A later sweep examines a remembered worktree only when its path is still registered,
+the registration existed before the retrying merge began,
+the saved record name agrees with the path inside it,
 its device and inode identity still equals the recorded identity,
 its branch still holds the recorded tip,
 and it is not the worktree the later command runs in;
@@ -4395,11 +4397,20 @@ even when the superseded request is done or the new branch and tip match,
 and the record is dropped.
 A worktree kept again writes its kept-worktree notice again,
 so each keep names it again on the next command.
-The process-table read costs what the sweep's own read costs:
-95.5 to 137.7 milliseconds across five rounds with 1567 processes,
-measured in `worktree_process_inside.rs`,
-and only landed sweeps pay it,
-never an ordinary Git command.
+A foreign or misplaced file at a retry path stays untouched,
+including when the service finishes a removal after writing the record failed.
+Only landed sweeps read the retry list.
+Codex measured one kept worktree with an ignored draft in the debug build at `f9c938cd5a8`
+on 2026-12-21T16:09:10-05:00.
+The same nextest case alternated an empty process table with the live one.
+Empty controls took 18.636 and 18.785 ms,
+then live, empty, live, empty, live and empty took 44.453, 19.176, 45.128, 19.302, 44.945 and 18.215 ms.
+The host had 1,036 to 1,037 processes.
+Using the live table took 2.32 to 2.47 times each adjacent control,
+a difference of 25.277 to 26.730 ms.
+This includes the whole retry after the fixture was prepared.
+It measures the added cost of checking real processes in this test,
+without estimating the duration of a production merge.
 A ZFS clone whose removal found its clone held by other mount namespaces is the exception:
 that attempt records each holder's process number,
 start time,
