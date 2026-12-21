@@ -21,6 +21,7 @@
 
 use super::add_route_report::end_step_with;
 use super::add_route_steps_waiting::{
+    finish_mount,
     record_mounted,
     wait_for_the_mount,
 };
@@ -310,8 +311,7 @@ pub fn step_mount(
     if let Some(filed) = recorded_wait {
         filed.answered();
     }
-    steps.stops.after("mount");
-    return record_mounted(steps, record);
+    return finish_mount(steps, record);
 }
 
 /// What:

@@ -15,6 +15,7 @@ use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
 
+use super::add_proof_tree::record_the_mounted_tree;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
     StepRefusal,
     Steps,
@@ -73,11 +74,39 @@ where
     return wait_for_the_mount_answer(slot, clone, still_waiting);
 }
 
-/// Record the verified mount.
+/// Record the verified mount and the tree digest the fill starts from.
 pub(super) fn record_mounted(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
 ) -> Result<(), StepRefusal> {
+    if record.phase != Phase::Mounted {
+        record_the_mounted_tree(
+            steps.home_path,
+            steps.route.slot.as_str(),
+            &record.nonce,
+            steps.route.destination.as_path(),
+        )
+        .map_err(StepRefusal::refused)?;
+    }
     record.phase = Phase::Mounted;
     return write_the_record(steps, record);
+}
+
+/// Digest the mounted tree,
+/// let a stop control end the add after the mount,
+/// and record the mounted phase.
+pub(super) fn finish_mount(
+    steps: &Steps<'_>,
+    record: &mut BindingRecord,
+) -> Result<(), StepRefusal> {
+    record_the_mounted_tree(
+        steps.home_path,
+        steps.route.slot.as_str(),
+        &record.nonce,
+        steps.route.destination.as_path(),
+    )
+    .map_err(StepRefusal::refused)?;
+    steps.stops.after("mount");
+    record.phase = Phase::Mounted;
+    return record_mounted(steps, record);
 }

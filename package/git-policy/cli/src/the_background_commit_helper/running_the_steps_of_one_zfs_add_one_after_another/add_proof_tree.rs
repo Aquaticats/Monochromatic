@@ -24,6 +24,8 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     entry_metadata_at,
     read_link_at,
 };
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::publish_fill_tree;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
     open_directory_at,
     open_root,
@@ -165,6 +167,26 @@ pub(crate) fn digest_of_the_tree(root_path: &Path) -> Result<String, String> {
     return Ok(hexadecimal(sha256_digest(hasher)));
 }
 
+/// What:
+///  Digest the mounted clone's tree and publish it as this add's fill tree record.
+/// Why:
+///  The fill changes the tree in steps,
+///  and each step publishes the tree it left
+///  so a killed fill can be rolled back only while the tree still matches.
+///
+/// # Errors
+/// The tree cannot be read,
+/// or its record cannot be written.
+pub(crate) fn record_the_mounted_tree(
+    home: &Path,
+    slot: &str,
+    nonce: &RequestNonce,
+    clone_root: &Path,
+) -> Result<(), String> {
+    let digest: String = digest_of_the_tree(clone_root)?;
+    return publish_fill_tree(home, slot, nonce, digest.as_str());
+}
+
 /// Finish the hasher's digest.
 fn sha256_digest(hasher: sha2::Sha256) -> [u8; 32] {
     return hasher.finalize().into();
@@ -195,7 +217,7 @@ pub(crate) fn the_tree_is_kept_line(
     why: &str,
 ) -> String {
     return format!(
-        "the worktree at `{slot}` ({}) holds a tree the refused add did not put there ({why}), so the tree, the clone `{clone_dataset}` and its snapshot `{origin_snapshot}` are kept. Ways forward: save or move anything you wrote there, then run the add again at `{slot}` to continue this settle, or remove the worktree with `git worktree remove -- {slot}` (adding `--force` if Git refuses it)",
+        "the worktree at `{slot}` ({}) holds a tree the refused add did not put there ({why}), so the tree, the clone `{clone_dataset}` and its snapshot `{origin_snapshot}` are kept. The digest records each file's length, mode, modification time and change time, so a file rewritten in place stays different even when its old bytes are written back. Ways forward: move out any new file you added and run the add again at `{slot}` to continue this settle, or save the work you wrote elsewhere and remove the worktree with `git worktree remove --force -- {slot}`",
         slot_path.display()
     );
 }

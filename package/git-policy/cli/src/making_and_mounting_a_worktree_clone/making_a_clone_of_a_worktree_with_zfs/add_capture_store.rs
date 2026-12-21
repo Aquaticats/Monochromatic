@@ -267,6 +267,7 @@ pub fn remove_capture(
 ) {
     let _marker: std::io::Result<()> = std::fs::remove_file(home.join(marker_name(slot)));
     let _capture: std::io::Result<()> = std::fs::remove_file(home.join(capture_name(slot)));
+    super::add_fill_tree_store::remove_the_fill_tree(home, slot);
 }
 
 /// What:
@@ -288,11 +289,12 @@ pub fn clear_other_adds_records(
     slot: &str,
     nonce: &RequestNonce,
 ) -> Result<(), String> {
-    let names: [String; 4] = [
+    let names: [String; 5] = [
         capture_name(slot),
         marker_name(slot),
         settle_name(slot),
         capture_staging_name(slot),
+        super::add_fill_tree_store::fill_tree_name(slot),
     ];
     for name in names {
         let path: PathBuf = home.join(name.as_str());

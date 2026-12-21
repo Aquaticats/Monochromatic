@@ -163,7 +163,7 @@ fn the_lines_name_the_attempt_the_reason_and_the_route_that_finished() {
     );
     assert!(failed.contains("continues this settle"), "{failed}");
     assert!(
-        failed.contains(&format!("git worktree remove -- {SLOT}")),
+        failed.contains(&format!("git worktree remove --force -- {SLOT}")),
         "the refusal names the removal that gets the slot out: {failed}"
     );
     let retry_refused: String = settle_refused_line(SLOT, "the clone could not be unmounted");
@@ -172,7 +172,7 @@ fn the_lines_name_the_attempt_the_reason_and_the_route_that_finished() {
         "{retry_refused}"
     );
     assert!(
-        retry_refused.contains(&format!("git worktree remove -- {SLOT}")),
+        retry_refused.contains(&format!("git worktree remove --force -- {SLOT}")),
         "{retry_refused}"
     );
 }

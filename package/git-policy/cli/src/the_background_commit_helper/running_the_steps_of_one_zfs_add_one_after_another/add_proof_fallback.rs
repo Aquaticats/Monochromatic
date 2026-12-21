@@ -32,9 +32,11 @@ use super::add_proof_kept_clone::{
     keep_the_clone_whose_tree_was_just_recorded,
 };
 use super::add_proof_objects::{
-    AddedCloneUnmount,
     destroy_the_added_objects,
     keep_a_tree_the_add_did_not_write,
+};
+use super::add_proof_unmount::{
+    AddedCloneUnmount,
     unmount_the_added_clone,
 };
 use super::add_route_report::end_step_with;

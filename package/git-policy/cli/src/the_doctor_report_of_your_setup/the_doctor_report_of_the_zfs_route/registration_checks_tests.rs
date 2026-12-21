@@ -49,7 +49,35 @@ fn standing() -> RegistrationFacts {
         },
         gitdir: Some(slot_path().join(".git")),
         slot_git: slot_path().join(".git"),
+        slot_git_state: PathState::File {
+            owner: 1000,
+            mode: 0o644,
+        },
     };
+}
+
+/// A copied Git administration at the slot's `.git` is a finding that names the repair.
+#[test]
+fn a_copied_git_administration_at_the_slot_is_a_finding() {
+    let mut facts: RegistrationFacts = standing();
+    facts.slot_git_state = PathState::Directory {
+        owner: 1000,
+        mode: 0o755,
+    };
+    let answer: CheckOutcome = check_registration(&facts);
+    let CheckOutcome::Finding {
+        field,
+        detail,
+    } = answer
+    else {
+        panic!("a copied administration is a finding: {answer:?}");
+    };
+    assert_eq!(field, "registration");
+    assert!(detail.contains("copied Git administration"), "{detail}");
+    assert!(
+        detail.contains("finishes the exchange or rolls the unfinished add back"),
+        "{detail}"
+    );
 }
 
 /// A complete registration passes.

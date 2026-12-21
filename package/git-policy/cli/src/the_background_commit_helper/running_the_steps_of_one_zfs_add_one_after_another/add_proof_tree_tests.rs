@@ -53,8 +53,9 @@ fn the_kept_tree_refusal_names_the_slot_the_clone_the_snapshot_and_both_ways_out
         line.contains(&format!("run the add again at `{slot}`")),
         "{line}"
     );
+    assert!(line.contains("modification time and change time"), "{line}");
     assert!(
-        line.contains(&format!("git worktree remove -- {slot}")),
+        line.contains(&format!("git worktree remove --force -- {slot}")),
         "{line}"
     );
 }
