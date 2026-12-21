@@ -539,9 +539,8 @@ fn late_result_redraws_the_whole_prompt_and_moves_the_input_line() {
         after_result.cursor_column, cursor_column_before,
         "the cursor must stay at the typed text's end"
     );
-    assert_eq!(
+    assert!(
         after_result.rows[prompt_row_after - 1].contains("ARRIVED"),
-        true,
         "the slow result must sit on the new row above the prompt: {:?}",
         after_result.rows[prompt_row_after - 1]
     );
@@ -871,9 +870,8 @@ fn a_result_arriving_during_a_question_waits_and_shows_after_a_drop() {
         after_drop.text()
     );
     let prompt_row: usize = zsh_prompt_row(&after_drop);
-    assert_eq!(
+    assert!(
         after_drop.rows[prompt_row - 1].contains("SEG-WAITED"),
-        true,
         "the waited result must land on the segment row: {:?}",
         after_drop.rows[prompt_row - 1]
     );

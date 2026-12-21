@@ -905,11 +905,29 @@ pub fn run_the_worker(
                 // for (const byte of bytes) sender.send(byte === 0x0a ? { kind: 'result-acknowledged' } : { kind: 'pipe-closed' });
                 // ```
                 Ok(bytes_read) => {
+                    // What:
                     // `saw_stop_byte` records whether any byte other than the acknowledgement arrived.
+                    // Why:
+                    // A stop byte still has to end the whole process group after any acknowledgements.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // let sawStopByte = false;
+                    // ```
                     let mut saw_stop_byte: bool = false;
-                    for byte_index in 0..bytes_read {
-                        // `buf[byte_index]` reads this one received byte by index.
-                        let received_byte: u8 = buf[byte_index];
+                    // What:
+                    // `buf.iter().take(bytes_read)` borrows the received bytes as an iterator ending after this read;
+                    // `received_byte_ref` borrows one byte and `*received_byte_ref` reads its value.
+                    // Why:
+                    // Walking each received byte lets a newline acknowledge a notification and any other byte stop the worker.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // for (const byte of buf.slice(0, bytesRead)) { ... }
+                    // ```
+                    for received_byte_ref in buf.iter().take(bytes_read) {
+                        // `*received_byte_ref` copies out the one byte behind the borrowed reference.
+                        let received_byte: u8 = *received_byte_ref;
                         if received_byte == RESULT_ACKNOWLEDGED_BYTE {
                             // `liveness_sender.send(WorkerEvent::ResultAcknowledged)` tells the main loop one result was drawn.
                             let _send_result = liveness_sender.send(WorkerEvent::ResultAcknowledged);
