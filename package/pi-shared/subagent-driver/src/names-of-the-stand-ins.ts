@@ -107,6 +107,11 @@ export const UNITS_STARTED_FILE_NAME = 'system-manager-units.jsonl';
  @param unit - name a manager call or cleanup record supplied
 
  @returns whether the service must outlive individual runs
+
+ @example
+ ```ts
+ const shared = isSharedLibvirtService('mvm-libvirt-session.service',); // true
+ ```
  */
 export function isSharedLibvirtService(unit: string,): boolean {
   return (unit === SESSION_DAEMON_UNIT) || (unit === `${SESSION_DAEMON_UNIT}.service`);

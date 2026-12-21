@@ -524,7 +524,7 @@ export async function outcomeOfACallToTheSystemManager({
       `the system-manager guard stands in for \`${program}\` and cannot find the real \`${program}\`: ${REAL_SYSTEMCTL_VARIABLE} and ${REAL_SYSTEMD_RUN_VARIABLE} name no runnable path, and no folder of this run's PATH holds one but this guard. Nothing was sent, so no dialog was opened.`,
     );
   }
-  if ((decision.startedUnit !== undefined) && !isSharedLibvirtService(decision.startedUnit,)) {
+  if ((decision.startedUnit !== undefined) && (!isSharedLibvirtService(decision.startedUnit,))) {
     /**
      What recording this call's unit left, when it left a problem.
      */

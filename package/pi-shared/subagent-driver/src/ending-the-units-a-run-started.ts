@@ -400,7 +400,7 @@ export async function endTheUnitsOfARun({
    */
   const units = unitsRecordedIn({ text: read.text, },)
     .filter(function ownedByThisRun(unit,) {
-      return (unit !== ownUnit) && (unit !== '') && !isSharedLibvirtService(unit,);
+      return (unit !== ownUnit) && (!isSharedLibvirtService(unit,));
     },);
   /**
    What each unit came to.
