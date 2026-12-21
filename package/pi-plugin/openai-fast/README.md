@@ -154,7 +154,7 @@ A companion count or order that the installed Pi's catalog does not give fails i
 The companion count is read from Pi's own model reader,
 with no `models.json` and no credential,
 so a Pi release that adds a model changes the catalog this task reads and the extension's registrations together.
-`src/mise.verify-extension.ts` says how that read works and what each refusal means.
+`src/verify-extension.ts` says how that read works and what each refusal means.
 The real-SDK cases that drive actual sessions against synthetic providers stay in `test:unit`
 (`src/host.unit.test.ts`),
 where a command or a tool the extension registered still fails a case.

@@ -198,5 +198,5 @@ the login prompt that stores a key under this provider id,
 registration against the shared fake Pi host
 (`@monochromatic-dev/pi-shared-extension-verification`),
 and the refusals Pi's retry and `rate-limit-fallback` read.
-`src/mise.verify-extension.ts` verifies the built extension registers only
+`src/verify-extension.ts` verifies the built extension registers only
 `provider:vercel-token-pass`.

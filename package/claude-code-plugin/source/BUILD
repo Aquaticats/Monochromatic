@@ -88,7 +88,7 @@ adhoc_tool(
 adhoc_tool(
     name="verify.hook-deadline",
     runnable="//:node",
-    args=["src/runtime/mise.verify-hook-deadline.ts"],
+    args=["src/runtime/verify-hook-deadline.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     runnable_dependencies=["//:claude"],
@@ -105,7 +105,7 @@ adhoc_tool(
 adhoc_tool(
     name="verify.guardrail-hook-deadline",
     runnable="//:node",
-    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "src/runtime/mise.verify-guardrail-hook-deadline.ts"],
+    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "src/runtime/verify-guardrail-hook-deadline.ts"],
     execution_dependencies=[":sources", "//:gitignore", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_claude-code-plugin_source", "//:external_inputs_package_claude-code-plugin_source"],
     workdir=".",
     cache_scope="success",
@@ -119,7 +119,7 @@ adhoc_tool(
 adhoc_tool(
     name="verify.guardrail-watcher",
     runnable="//:node",
-    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "src/runtime/mise.verify-guardrail-watcher.ts"],
+    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "src/runtime/verify-guardrail-watcher.ts"],
     execution_dependencies=[":sources", "//:gitignore", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_claude-code-plugin_source", "//:external_inputs_package_claude-code-plugin_source"],
     workdir=".",
     cache_scope="success",

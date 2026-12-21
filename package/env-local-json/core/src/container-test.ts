@@ -11,7 +11,7 @@
  
  @example
  ```bash
- node src/mise.container-test.ts
+ node src/container-test.ts
  ```
  */
 

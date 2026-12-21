@@ -1,6 +1,6 @@
 /**
  Verify discovery, request-time registry authentication and the actual session record.
- Invoked only by mise.verify-extension.ts, in a disposable offline home.
+ Invoked only by verify-extension.ts, in a disposable offline home.
  @module
  */
 
