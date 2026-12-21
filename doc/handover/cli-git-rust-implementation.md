@@ -40,7 +40,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### Coordination at 2026-12-21T00:14:45-05:00
+### Coordination at 2026-12-21T00:38:16-05:00
 
 The [assignment][ownership] includes relevant older issues.
 The Pi investigations from this pass have ended.
@@ -48,6 +48,10 @@ The [worktree cleanup record][holders] distinguishes open service files from pro
 Issue 7136 and issue 6785 closed after separate production runs exercised the fixes.
 The [guest run][interrupted-adds] closed issue 7130.
 The post-merge driver check and a [real archive check][cargo-pass] closed issues 6747 and 7052.
+Codex verified the [incoming package merges][repairs] and closed issue 7034.
+The normal `chromapm` package run passed all three issue 7030 prune controls,
+with 1,572 tests passed and eight skipped.
+Codex closed issue 7030.
 
 #### Check delivery and ordinary use
 
@@ -74,15 +78,15 @@ The post-merge driver check and a [real archive check][cargo-pass] closed issues
   The live `auto` refusal and reply for issue 6966 are [recorded with the Qwen decision][router].
   Keep using the [post-merge start][pi-start] after driver changes.
 - **Check the scheduled Cargo cleanup.**
-  The [installed one-minute dry run][cargo-pass] on `0.1.5-alpha.59` ended in 60.010 seconds.
-  The progress wording fix in `d64866b17cf` follows that release.
-  A dry run saves no position.
-  Check the scheduled pass under the updated binary for issue 6376.
-- **Verify the chromapm process table.**
-  Codex ran the three named issue 7030 prune tests through `test.filter` on the current checkout.
-  All passed.
-  Check ordinary package test usage of the isolated process table.
+  The scheduled job started `0.1.5-alpha.59` without intervention.
+  The [installed dry run][cargo-pass] under `0.1.5-alpha.60` ended in 60.009 seconds.
+  Check the scheduled pass's own ending before relying on it for issue 6376.
+- **Keep registry commands separate from checkout launchers.**
+  Issue 6660 has an owner question about the private registry's explicit exception for
+  `mvm` and `mvm-scan-a-branch`.
+  Checkout commands continue to use the TypeScript source.
 
+[repairs]: ../../package/git-policy/cli/doc/checks-of-the-installed-merge-and-worktree-repairs-2026-12-21.md
 [holders]: ../../package/git-policy/cli/doc/why-git-test-services-held-merged-zfs-worktrees-2026-12-20.md
 [router]: ../decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md#live-router-refusal-at-2026-12-20t223239-0500
 [interrupted-adds]: ../../package/git-policy/cli/doc/checking-interrupted-zfs-adds-on-a-real-guest-2026-12-20.md
@@ -431,25 +435,17 @@ The old Mise hold quoted in these entries is historical.
   then goes the way that was open at once.
   Fix on `main` since 2026-12-16;
   open to work since the hold ended.
-- 7010 git-policy-cli:
-  the package links of a new worktree lead nowhere for minutes,
-  because the repair waits for a service that is not there.
-  Fix carried by `0.6.1-alpha.118`;
-  open to work since the hold ended.
-- 7019 git-policy-cli:
-  a push that could not ask Git says the branch names no commit,
-  and hides the reason.
-  Fix carried by `0.6.1-alpha.118`;
-  open to work since the hold ended.
+- 7010 Git link repair.
+  The [service measurement][repairs] covers successful calls.
+  Check a real handover where no service claimed the request.
+- 7019 Git branch query.
+  The [retry controls][repairs] passed.
+  Check the report on an actual failed query through the installed version.
 - 7022 ssg-aquati.cat:
   a commit that only moves line breaks marks posts as updated
   and reorders the front page.
   Fix landed 2026-12-19 and stays:
   owner chose "Keep both (Recommended)";
-  open to work since the hold ended.
-- 7034 git-policy-cli:
-  mono/dependent-version-bump never settles on a merge of main that brings a new package.
-  Fix carried by `0.6.1-alpha.118`;
   open to work since the hold ended.
 - 7038 git-policy-cli:
   the real-ZFS guest recipe cannot prepare on Beam's current image,
