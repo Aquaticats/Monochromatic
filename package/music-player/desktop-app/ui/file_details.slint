@@ -1,0 +1,166 @@
+// Read-only facts for the row whose menu was opened. The header and Close stay visible while long paths scroll.
+import { Theme } from "theme.slint";
+import { Scrollbar } from "scrollbar.slint";
+import { StateLayer } from "state_layer.slint";
+import { FocusRing } from "focus.slint";
+
+export struct FileDetails {
+    name: string,
+    folder: string,
+    size: string,
+    duration: string,
+    sample-rate: string,
+    channels: string,
+    peak: string,
+}
+
+component Fact inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+    spacing: 12px;
+    Text {
+        text: root.label;
+        font-size: Theme.body-medium;
+        color: Theme.on-surface-variant;
+        accessible-role: text;
+    }
+    Text {
+        text: root.value;
+        font-size: Theme.body-medium;
+        font-weight: 600;
+        color: Theme.on-surface;
+        horizontal-alignment: right;
+        horizontal-stretch: 1;
+        wrap: word-wrap;
+        accessible-role: text;
+    }
+}
+
+export component FileDetailsDialog inherits Rectangle {
+    in property <FileDetails> details;
+    callback dismiss();
+    property <bool> keyboard;
+    background: #00000052;
+
+    public function reset(by-key: bool) {
+        root.keyboard = by-key;
+        body.content-y = 0px;
+    }
+
+    // The enclosing window captures these before any shortcut or list navigation.
+    public function handle-key(key: string) {
+        root.keyboard = true;
+        if (key == Key.Escape || key == Key.Return || key == " ") {
+            root.dismiss();
+        } else if (key == Key.UpArrow || key == Key.PageUp || key == Key.Home) {
+            body.content-y = key == Key.Home ? 0px : min(0px, body.content-y + (key == Key.PageUp ? body.height : Theme.touch-target));
+        } else if (key == Key.DownArrow || key == Key.PageDown || key == Key.End) {
+            let bottom = min(0px, body.height - body.content-height);
+            body.content-y = key == Key.End ? bottom : max(bottom, body.content-y - (key == Key.PageDown ? body.height : Theme.touch-target));
+        }
+    }
+
+    TouchArea {
+        clicked => { root.dismiss(); }
+        scroll-event(event) => { return accept; }
+    }
+    card := Rectangle {
+        width: min(448px, root.width - 32px);
+        height: min(root.height - 32px, header.height + content.preferred-height + footer.height);
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        border-radius: 24px;
+        background: Theme.canvas;
+        border-color: Theme.outline-variant;
+        border-width: 1px;
+        // Consume presses on the panel itself, including the gaps around labels.
+        TouchArea { }
+        header := Text {
+            x: 24px;
+            width: parent.width - 2 * self.x;
+            height: self.preferred-height + 40px;
+            vertical-alignment: center;
+            text: "File details";
+            color: Theme.on-surface;
+            font-size: Theme.title-large;
+            accessible-role: text;
+        }
+        body := Flickable {
+            y: header.height;
+            width: parent.width;
+            height: max(0px, footer.y - self.y);
+            content-width: self.width;
+            content-height: content.preferred-height;
+            clip: true;
+            content := VerticalLayout {
+                x: 24px;
+                width: body.width - 2 * self.x;
+                spacing: 14px;
+                alignment: start;
+                VerticalLayout {
+                    spacing: 6px;
+                    file-name := Text {
+                        text: root.details.name;
+                        color: Theme.on-surface;
+                        font-size: Theme.title-medium;
+                        font-weight: 700;
+                        wrap: char-wrap;
+                        accessible-role: text;
+                    }
+                    folder := Text {
+                        text: root.details.folder;
+                        color: Theme.on-surface-variant;
+                        font-size: Theme.body-medium;
+                        wrap: char-wrap;
+                        accessible-role: text;
+                    }
+                }
+                Rectangle { height: 1px; background: Theme.outline-variant; }
+                Fact { label: "File size"; value: root.details.size; }
+                Fact { label: "Duration"; value: root.details.duration; }
+                Fact { label: "Sample rate"; value: root.details.sample-rate; }
+                Fact { label: "Channels"; value: root.details.channels; }
+                Fact { label: "True peak"; value: root.details.peak; }
+            }
+        }
+        Scrollbar {
+            x: parent.width - self.width - 4px;
+            y: body.y;
+            height: body.height;
+            content-y: body.content-y;
+            content-height: body.content-height;
+            scroll-to(y) => { body.content-y = y; }
+        }
+        footer := Rectangle {
+            y: parent.height - self.height;
+            height: Theme.touch-target + 24px;
+            close-button := Rectangle {
+                width: max(Theme.touch-target, close-label.preferred-width + 40px);
+                height: Theme.touch-target;
+                x: parent.width - self.width - 16px;
+                y: 12px;
+                StateLayer {
+                    tint: Theme.primary;
+                    radius: parent.height / 2;
+                    hovered: close-touch.has-hover;
+                    pressed: close-touch.pressed;
+                }
+                close-label := Text {
+                    text: "Close";
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    font-size: Theme.label-large;
+                    font-weight: 700;
+                    color: Theme.primary;
+                }
+                FocusRing { active: root.keyboard; round: true; }
+                close-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    accessible-role: button;
+                    accessible-label: "Close file details";
+                    clicked => { root.dismiss(); }
+                }
+            }
+        }
+    }
+}
