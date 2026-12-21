@@ -109,6 +109,40 @@ The normal retry in `package/mvm/cli/src/session-daemon-retry.ts` allows a short
 A service whose guest keeps the name indefinitely still needs investigation.
 The status here is unapproved.
 
+## The starting run's user namespace stops `virtiofsd`, 2026-12-21
+
+The `newuidmap` refusal in "A TCP attribution guest on 2026-12-20T20:24:36-05:00" has a cause:
+the daemon that answers the session socket runs in the user namespace of the command that started it,
+and a Pi run's commands run in a namespace that maps only uid 1000.
+Read on 2026-12-21:
+
+- A finalist validation found `mvm-libvirt-session.service` active with `MainPID=0`
+  and the socket answered by `virtqemud` pid 3604598,
+  started from another run's scope,
+  whose `/proc/3604598/uid_map` held `1000 1000 1`;
+  its guest's `virtiofsd` then failed with
+  `newuidmap: write to uid_map failed: Operation not permitted`
+  (`doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.finalist-validation/powershell-hook.md`).
+- At 2026-12-21T01:40Z the socket `/run/user/1000/libvirt/virtqemud-sock` belonged to `virtqemud` pid 1450689,
+  45 seconds old,
+  in the cgroup of another session's Pi run unit,
+  with `uid_map` `1000 1000 1`,
+  while the dedicated unit still showed `MainPID=0`.
+  Four private daemons that runs started for themselves under their own runtime folders had `0 0 4294967295`.
+
+So a guest started through a daemon some run started cannot map the subordinate ids its shared folder needs,
+on top of being charged to that run's memory cap.
+
+Workaround the validation runs used:
+start a private `/usr/bin/virtqemud --timeout=<seconds>` as a capped transient user unit,
+with `XDG_RUNTIME_DIR` set to a folder short enough for libvirt's `virtqemud-admin-sock` path,
+a private `virtlogd` beside it,
+and `stdio_handler = "file"` in its `qemu.conf`,
+then run every `mvm` command with that `XDG_RUNTIME_DIR` and without `DBUS_SESSION_BUS_ADDRESS`.
+It costs one daemon per run and skips the dedicated unit's memory cap,
+and the run must stop its daemon when it ends.
+The fix belongs to `mvm` (issue 7136).
+
 ## Symptom
 
 Plasma shows a persistent notification titled "Memory Shortage Avoided",
