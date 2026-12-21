@@ -457,8 +457,9 @@ The open write stays pending through a wakeup,
 a newly armed watch and a watched folder removed,
 created or renamed;
 only a lost-event flag drops it,
-because its close may have been lost,
-and a pending path that no longer exists is dropped as well.
+because its close may have been lost.
+A pending path whose watched directory was replaced is dropped,
+and so is one that no longer exists.
 Only an open write to the config,
 a file the last run read or an entry under a listed directory holds the cycle;
 a dot-file swap or a backup ending in `~` does not.
@@ -543,13 +544,17 @@ so a watch round never publishes from a stale copy.
 
 A changed metadata stamp invalidates its copy and rule dependency.
 The notify queue overflow flag (`Flag::Rescan`,
-`Event::need_rescan`),
-a watched directory that is removed,
-created or renamed,
-and a wall-clock jump of more than 5 s against monotonic time,
-which means the machine slept or the clock stepped,
-each clear the whole cache and forget every watch registration;
+`Event::need_rescan`)
+clears the whole cache and forgets every watch registration,
+because a lost event may have hidden a folder replacement;
 the next sync re-registers the watches.
+A watched directory that is removed,
+created or renamed clears the whole cache and forgets only that directory's registration,
+leaving every other watch armed so a close event beside it is not lost;
+the next sync re-registers that directory.
+A wall-clock jump of more than 5 s against monotonic time,
+which means the machine slept or the clock stepped,
+clears the whole cache and keeps every registration armed.
 A full round then reads everything again,
 unless an open write is still pending,
 which holds it back like any other cycle.

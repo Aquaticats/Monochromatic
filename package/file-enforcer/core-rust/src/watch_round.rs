@@ -204,6 +204,30 @@ pub(crate) fn forget_watches(
 }
 
 /// What:
+///  Drop only the named watch registrations.
+/// Why:
+///  Renaming one watched folder leaves every other registration armed,
+/// so events beside it keep arriving while the moved path is re-registered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function forgetRegisteredWatches(watcher: Watcher, current: Set<string>, forget: Set<string>): void {
+///   for (const path of forget) { if (current.delete(path)) watcher.unwatch(path); }
+/// }
+/// ```
+pub(crate) fn forget_registered_watches(
+    watcher: &mut RecommendedWatcher,
+    current: &mut BTreeSet<PathBuf>,
+    forget: &BTreeSet<PathBuf>,
+) {
+    for path in forget {
+        if current.remove(path) {
+            let _ = watcher.unwatch(path);
+        }
+    }
+}
+
+/// What:
 ///  Render one path as display text.
 /// Why:
 ///  The configuration path outside the watched root is dropped,

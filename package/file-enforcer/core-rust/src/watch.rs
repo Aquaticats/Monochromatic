@@ -40,6 +40,7 @@ use crate::server_connection::RpcSink;
 use crate::view_types::Observed;
 /// Imports the change classification helpers from `crate::watch_changes`.
 use crate::watch_changes::{
+    changed_watched_directories,
     collect_changed,
     events_lost,
     needs_full_rescan,
@@ -51,6 +52,7 @@ use crate::watch_notification::WatchNotifier;
 use crate::watch_round::{
     cycle,
     emit_waiting,
+    forget_registered_watches,
     forget_watches,
     path_text,
     sync_watches,
@@ -217,6 +219,43 @@ fn prune_missing_pending(
 }
 
 /// What:
+///  Drop pending open writes under a watch registration that was just forgotten.
+/// Why:
+///  A close event for such a path could have been lost while its directory was unwatched,
+/// and a path that still exists there belongs to a different entry the old write never named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function prunePendingInForgotten(root: string, pending: Set<string>, forgotten: Set<string>): void {
+///   for (const path of pending) {
+///     const parent = join(root, dirname(path));
+///     if (forgotten.has(parent)) pending.delete(path);
+///   }
+/// }
+/// ```
+fn prune_pending_in_forgotten(
+    root: &Path,
+    pending: &mut BTreeSet<String>,
+    forgotten: &BTreeSet<PathBuf>,
+) {
+    if forgotten.is_empty() {
+        return;
+    }
+    let mut dropped: Vec<String> = Vec::new();
+    for path in pending.iter() {
+        let absolute = root.join(path);
+        if let Some(parent) = absolute.parent()
+            && forgotten.contains(parent)
+        {
+            dropped.push(path.clone());
+        }
+    }
+    for path in &dropped {
+        pending.remove(path);
+    }
+}
+
+/// What:
 ///  Registers one watch connection's cache in the server state and removes it when the watch ends.
 /// Why:
 ///  Client requests share the cache only while a watch is attached;
@@ -365,7 +404,6 @@ pub fn watch_connection(
                 Ok(mut guard) => guard.clear_all(),
                 Err(poisoned) => poisoned.into_inner().clear_all(),
             }
-            forget_watches(&mut watcher, &mut current);
             changed.clear();
             announced.clear();
             prune_missing_pending(&root, &mut pending);
@@ -422,6 +460,10 @@ pub fn watch_connection(
         match receiver.recv_timeout(TICK) {
             Ok(first) => {
                 let mut lost = events_lost(&first);
+                let mut forgotten: BTreeSet<PathBuf> = BTreeSet::new();
+                for path in changed_watched_directories(&first, &current) {
+                    forgotten.insert(path);
+                }
                 let mut rescan = needs_full_rescan(&first, &current);
                 rescan |= collect_changed(&root, first, &mut changed, &mut pending, &mut announced);
                 let debounce_started = Instant::now();
@@ -430,6 +472,9 @@ pub fn watch_connection(
                         break;
                     };
                     lost |= events_lost(&next);
+                    for path in changed_watched_directories(&next, &current) {
+                        forgotten.insert(path);
+                    }
                     rescan |= needs_full_rescan(&next, &current);
                     rescan |=
                         collect_changed(&root, next, &mut changed, &mut pending, &mut announced);
@@ -441,7 +486,14 @@ pub fn watch_connection(
                         Ok(mut guard) => guard.clear_all(),
                         Err(poisoned) => poisoned.into_inner().clear_all(),
                     }
-                    forget_watches(&mut watcher, &mut current);
+                    // What: Forget every registration only when events were lost; otherwise forget just the changed watched directories.
+                    // Why: A lost queue may have dropped a directory rename, while keeping unrelated registrations armed preserves their events.
+                    if lost {
+                        forget_watches(&mut watcher, &mut current);
+                    } else {
+                        forget_registered_watches(&mut watcher, &mut current, &forgotten);
+                        prune_pending_in_forgotten(&root, &mut pending, &forgotten);
+                    }
                     changed.clear();
                     if lost {
                         pending.clear();
@@ -461,6 +513,12 @@ pub fn watch_connection(
                             &mut last_written,
                             cache.as_ref(),
                         );
+                    }
+                    // What: In a test, pause here after a rescan dropped its changed watchers and emitted its waiting events.
+                    // Why: A control closes an open source before the next sync re-registers the dropped directory.
+                    #[cfg(test)]
+                    {
+                        crate::test_support::reach_watch_gap(&root);
                     }
                     last_wall = SystemTime::now()
                         .duration_since(UNIX_EPOCH)

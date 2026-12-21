@@ -32,6 +32,46 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// Imports `Mutex` from `std::sync`.
+/// What:
+///     `Mutex` is a lock around one value that several threads share.
+/// Why:
+///     One test arms the hook and the watch thread consumes it, so the slot needs a lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // TS runs one event loop; no lock is needed.
+/// ```
+use std::sync::Mutex;
+/// Imports `Receiver`,
+/// `Sender`,
+/// `channel` from `std::sync::mpsc`.
+/// What:
+///     A channel is a one-way queue between threads,
+///     with `Sender` the writing end and `Receiver` the reading end.
+/// Why:
+///     The hook tells the test it reached the gap and waits until the test releases it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // TS would use two promises or an EventEmitter.
+/// ```
+use std::sync::mpsc::{
+    Receiver,
+    Sender,
+    channel,
+};
+/// Imports `Duration` from `std::time`.
+/// What:
+///     `Duration` is a span of time (TS: a number of milliseconds).
+/// Why:
+///     A released test must not leave the watch thread blocked forever if the test panics first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const timeout = 10_000;
+/// ```
+use std::time::Duration;
 /// Imports `TempDir` from `tempfile`.
 use tempfile::TempDir;
 
@@ -152,4 +192,171 @@ pub fn count_code(
         .iter()
         .filter(|event| return event.code == code)
         .count();
+}
+
+/// What:
+///  One armed hook that pauses the watch thread after a full rescan emitted its waiting events.
+/// Why:
+///  A test must close a source after a rescan dropped watchers and before the watch re-arms,
+/// so the test controls the timing instead of racing the watch loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PendingWatchGap = { root: string; reached: Sender<void>; resume: Receiver<void> };
+/// ```
+struct PendingWatchGap {
+    /// The worktree root whose watch reaches this hook.
+    root: PathBuf,
+    /// The signal the watch sends when it is paused.
+    reached: Sender<()>,
+    /// The signal that lets the watch continue.
+    resume: Receiver<()>,
+}
+
+/// What:
+///  The one armed hook a test expects the watch loop to reach.
+/// Why:
+///  A static slot lets the watch loop reach the test without threading a test-only parameter through production code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let armedWatchGap: PendingWatchGap | undefined;
+/// ```
+static WATCH_GAP: Mutex<Option<PendingWatchGap>> = Mutex::new(None);
+
+/// What:
+///  The test side of one armed watch-gap hook.
+/// Why:
+///  The test waits until the watch is paused,
+/// performs the file change in the gap,
+/// and releases the watch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class WatchGapControl { waitReached(): void; release(): void }
+/// ```
+pub struct WatchGapControl {
+    /// The signal the watch sends when it is paused.
+    reached: Receiver<()>,
+    /// The signal that lets the watch continue,
+    /// kept until the control releases it or drops.
+    resume: Option<Sender<()>>,
+}
+
+/// What:
+///  The control's two moves and its panic-safe release.
+/// Why:
+///  A failed assertion before release must not leave the watch thread waiting for its deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class WatchGapControl { waitReached(): void; release(): void; [Symbol.dispose](): void }
+/// ```
+impl WatchGapControl {
+    /// What:
+    ///  Wait for the watch thread to reach the gap.
+    /// Why:
+    ///  The test writes the source only once the watch has forgotten its registrations.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitReached(): void { await reached; }
+    /// ```
+    pub fn wait_reached(&self) {
+        self.reached
+            .recv_timeout(Duration::from_secs(10))
+            .expect("the watch reaches the armed gap");
+    }
+
+    /// What:
+    ///  Let the watch thread continue.
+    /// Why:
+    ///  The test changes the file while the watch is paused and then unblocks the loop.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// release(): void { resume.send(); }
+    /// ```
+    pub fn release(&mut self) {
+        if let Some(resume) = self.resume.take() {
+            let _ = resume.send(());
+        }
+    }
+}
+
+/// What:
+///  Releasing the control when it drops.
+/// Why:
+///  A panicking test still lets the watch thread finish its loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// dispose(): void { this.release(); }
+/// ```
+impl Drop for WatchGapControl {
+    /// Release the watch thread.
+    fn drop(&mut self) {
+        self.release();
+    }
+}
+
+/// What:
+///  Arm the watch-gap hook for the watch serving `root`.
+/// Why:
+///  The test calls this before the event that starts a full rescan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function armWatchGap(root: string): WatchGapControl
+/// ```
+pub fn arm_watch_gap(root: &Path) -> WatchGapControl {
+    let (reached_sender, reached) = channel();
+    let (resume, resume_receiver) = channel();
+    let mut slot = WATCH_GAP
+        .lock()
+        .expect("the watch-gap slot is not poisoned");
+    *slot = Some(PendingWatchGap {
+        root: root.to_path_buf(),
+        reached: reached_sender,
+        resume: resume_receiver,
+    });
+    return WatchGapControl {
+        reached,
+        resume: Some(resume),
+    };
+}
+
+/// What:
+///  Pause the watch thread when it reaches the armed gap for `root`.
+/// Why:
+///  A test-only callback lets the control choose the order of a source close and the watch re-arming.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reachWatchGap(root: string): void {
+///   if (!armedWatchGap || armedWatchGap.root !== root) return;
+///   const gap = armedWatchGap; armedWatchGap = undefined;
+///   gap.reached.send(); gap.resume.receive(10_000);
+/// }
+/// ```
+pub(crate) fn reach_watch_gap(root: &Path) {
+    let armed_gap = {
+        let mut slot = match WATCH_GAP.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        let matches_root = slot
+            .as_ref()
+            .is_some_and(|pending| return pending.root == root);
+        if matches_root {
+            slot.take()
+        } else {
+            None
+        }
+    };
+    let Some(gap) = armed_gap else {
+        return;
+    };
+    let _ = gap.reached.send(());
+    let _ = gap.resume.recv_timeout(Duration::from_secs(10));
 }

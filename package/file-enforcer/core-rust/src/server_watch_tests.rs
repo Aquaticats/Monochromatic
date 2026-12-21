@@ -42,6 +42,7 @@ use crate::server_tests::{
     short_runtime_dir,
 };
 use crate::test_support::{
+    arm_watch_gap,
     read_text,
     scratch_dir,
     write_files,
@@ -527,6 +528,10 @@ fn watch_keeps_waiting_for_an_open_write_while_a_watched_folder_is_renamed() {
         "a-ready\n",
         "the last whole copy stays while the write is open"
     );
+    // The control pauses the watch after the rescan dropped the renamed folder's watcher
+    // and announced its waiting path, so the source's close below lands inside that gap.
+    // The watch must still notice it because the source's own directory stayed armed.
+    let mut gap = arm_watch_gap(dir.path());
     // Rename another watched folder; the rescan this asks for must not read the truncated source,
     // and names the source it still waits for.
     std::fs::rename(dir.path().join("optional"), dir.path().join("moved"))
@@ -541,8 +546,10 @@ fn watch_keeps_waiting_for_an_open_write_while_a_watched_folder_is_renamed() {
         "a-ready\n",
         "the open write still holds the copy back after a watched folder is renamed"
     );
+    gap.wait_reached();
     handle.write_all(b"a-new\n").expect("finish the write");
     drop(handle);
+    gap.release();
     watch.wait_for("file-written", 10);
     assert_eq!(read_text(dir.path(), "a/out.txt"), "a-new\n");
     stop(server);

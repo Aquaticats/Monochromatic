@@ -38,9 +38,11 @@ use crate::view::View;
 use crate::view_types::Planned;
 /// Imports `WatchCache` from `crate::watch_cache`.
 use crate::watch_cache::WatchCache;
-/// Imports `events_lost`,
+/// Imports `changed_watched_directories`,
+/// `events_lost`,
 /// `needs_full_rescan` from `crate::watch_changes`.
 use crate::watch_changes::{
+    changed_watched_directories,
     events_lost,
     needs_full_rescan,
 };
@@ -280,7 +282,11 @@ fn lost_events_require_a_full_rescan() {
     let replaced = Event::new(EventKind::Remove(RemoveKind::Folder))
         .add_path(PathBuf::from("/repo/pkg"));
     assert!(!events_lost(&Ok(replaced.clone())));
-    assert!(needs_full_rescan(&Ok(replaced), &watched));
+    assert!(needs_full_rescan(&Ok(replaced.clone()), &watched));
+    assert_eq!(
+        changed_watched_directories(&Ok(replaced), &watched),
+        vec![PathBuf::from("/repo/pkg")]
+    );
     let moved = Event::new(EventKind::Modify(ModifyKind::Name(RenameMode::From)))
         .add_path(PathBuf::from("/repo/pkg"));
     assert!(!events_lost(&Ok(moved.clone())));
@@ -290,7 +296,8 @@ fn lost_events_require_a_full_rescan() {
     )))
     .add_path(PathBuf::from("/repo/pkg/a.txt"));
     assert!(!events_lost(&Ok(ordinary.clone())));
-    assert!(!needs_full_rescan(&Ok(ordinary), &watched));
+    assert!(!needs_full_rescan(&Ok(ordinary.clone()), &watched));
+    assert!(changed_watched_directories(&Ok(ordinary), &watched).is_empty());
     let mut cache = WatchCache {
         config_digest: Some("digest".to_string()),
         ..WatchCache::default()

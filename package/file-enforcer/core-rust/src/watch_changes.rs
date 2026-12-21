@@ -206,6 +206,47 @@ pub fn events_lost(received: &Result<notify::Event, notify::Error>) -> bool {
 }
 
 /// What:
+///  The watched directories one received event says were removed, created or renamed.
+/// Why:
+///  A registration for such a directory may still name an old inode;
+/// only those registrations are dropped while the rest stay armed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function changedWatchedDirectories(received, watched: Set<string>): string[] {
+///   if (!received.ok) return [];
+///   const event = received.ok;
+///   if (!isDirectoryChange(event.kind)) return [];
+///   return event.paths.filter((path) => watched.has(path));
+/// }
+/// ```
+pub fn changed_watched_directories(
+    received: &Result<notify::Event, notify::Error>,
+    watched: &BTreeSet<PathBuf>,
+) -> Vec<PathBuf> {
+    let Ok(event) = received else {
+        return Vec::new();
+    };
+    let directory_kind = matches!(
+        &event.kind,
+        EventKind::Remove(RemoveKind::Folder)
+            | EventKind::Create(CreateKind::Folder)
+            | EventKind::Modify(ModifyKind::Name(_))
+            | EventKind::Other
+    );
+    if !directory_kind {
+        return Vec::new();
+    }
+    let mut changed: Vec<PathBuf> = Vec::new();
+    for path in &event.paths {
+        if watched.contains(path) {
+            changed.push(path.clone());
+        }
+    }
+    return changed;
+}
+
+/// What:
 ///  Whether one received event means the watch lost events or a watched directory was replaced.
 /// Why:
 ///  A queue overflow or a folder moved away and recreated leaves cached copies and registrations untrustworthy,
@@ -217,7 +258,7 @@ pub fn events_lost(received: &Result<notify::Event, notify::Error>) -> bool {
 ///   if (!received.ok) return false;
 ///   const event = received.ok;
 ///   if (event.needRescan()) return true;
-///   return event.paths.some((path) => watched.has(path) && isDirectoryChange(event.kind));
+///   return changedWatchedDirectories(received, watched).length > 0;
 /// }
 /// ```
 pub fn needs_full_rescan(
@@ -230,20 +271,5 @@ pub fn needs_full_rescan(
     if event.need_rescan() {
         return true;
     }
-    let directory_kind = matches!(
-        &event.kind,
-        EventKind::Remove(RemoveKind::Folder)
-            | EventKind::Create(CreateKind::Folder)
-            | EventKind::Modify(ModifyKind::Name(_))
-            | EventKind::Other
-    );
-    if !directory_kind {
-        return false;
-    }
-    for path in &event.paths {
-        if watched.contains(path) {
-            return true;
-        }
-    }
-    return false;
+    return !changed_watched_directories(received, watched).is_empty();
 }
