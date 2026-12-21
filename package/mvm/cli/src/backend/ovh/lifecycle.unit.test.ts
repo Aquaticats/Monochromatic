@@ -1460,7 +1460,9 @@ await describe({
       name: 'an invalid clone source is rejected before the provider or the destination is queried',
       fn: async () => {
         await using _env = await installEnv();
-        using standIn = installStandIn(routed(cloneRoutes(),),);
+        using standIn = installStandIn(
+          routed(cloneRoutes(),),
+        );
         const error = await errorFrom({
           run: () => ovhClone({
             destination: 'dev-2',
