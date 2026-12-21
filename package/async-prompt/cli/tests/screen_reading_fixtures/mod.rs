@@ -577,6 +577,7 @@ impl ShellOnScreen {
         // `match` picks the program for each shell variant.
         return match self {
             ShellOnScreen::Bash => PathBuf::from("bash"),
+            ShellOnScreen::Zsh => PathBuf::from("zsh"),
             ShellOnScreen::Fish => PathBuf::from("fish"),
             ShellOnScreen::Pwsh => find_pwsh(),
         };
