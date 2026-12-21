@@ -40,7 +40,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### Coordination at 2026-12-21T15:31:12-05:00
+### Coordination at 2026-12-21T17:36:31-05:00
 
 The [assignment][ownership] includes relevant older issues.
 The [worktree cleanup record][holders] distinguishes open service files from propagated mounts.
@@ -59,24 +59,30 @@ Use a fresh run for verification because a running guard retains the source it c
   Its `.git` is a directory.
   Do not run Git inside it.
   Older records can still refuse recovery.
-- **Finish guest naming checks.**
-  The [registry checks][mvm-guest] exercised OVHcloud validation for issue 645
-  and the response to the Beam name limit for issue 7150.
-  Check the remaining shared validation cases and the next real provider refusal.
-  Do not rent a machine just for a refusal.
-- **Finish Pi configuration checks.**
-  Compare the path and error handling of the remaining readers for issue 624.
+- **Check the next Beam name refusal.**
+  The [registry checks][mvm-guest] exercised the dynamic limit with a stand-in for issue 7150.
+  Check the next real provider refusal without renting a machine just for the check.
+- **Finish the Pi helper checks.**
+  The [guest and Pi checks][shared-commands] cover guest commands and the configuration part of issue 624.
+  Check the remaining message readers and the current owners of the retired auto-mode helpers.
   Keep the owner decisions about the decryption and response deadlines separate from issue 6556.
+  The [launcher plan][pi-limits] describes the current command lookup for issue 470.
+  Approval for the additional shell link is open.
+  Keep the cost-dismissal extension off while checking issue 3583 in disposable fixtures.
 - **Verify Git cleanup and commit retries.**
-  Check the safety and timing of the retry for kept worktrees in issue 6387.
-  Issue 7155 reached main at `cc8a380f249`.
-  Check delivery on the next release and exercise the retried bump.
+  The [recovery checks][retries] cover the rewound merge, queued removal, mount reply and prepared pointer.
+  Issue 7155 still reproduced when the winner changed the manifest in the test at `b33bd81eba8`.
+  Exercise that case, concurrent edits and deletions before shipping the next release.
+  Verify the published command and handler together.
 - **Check Pi use after the router change.**
   The live `auto` refusal and reply for issue 6966 are [recorded with the Qwen decision][router].
   Keep using the [post-merge start][pi-start] after driver changes.
 - **Keep the separate sign-off hold on issue 6376.**
   Codex checked the [scheduled passes][cargo-pass] on the installed release.
 
+[shared-commands]: ../planning/sharing-guest-operations-and-pi-configuration-across-commands.md
+[pi-limits]: ../planning/pi-resource-limited-execution.md
+[retries]: ../planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md
 [mvm-guest]: ../../package/mvm/cli/doc/how-mvm-checks-guest-downloads.md
 [daemon]: ../../package/pi-shared/subagent-driver/doc/how-ending-a-run-stopped-another-clients-libvirt-guest.md
 [first-night]: https://github.com/Aquaticats/Monochromatic/issues/7117#issuecomment-7920149555
