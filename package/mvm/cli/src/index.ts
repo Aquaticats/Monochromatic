@@ -375,6 +375,7 @@ export * from './guest-exec-errors.ts';
 export * from './guest-exec.ts';
 export * from './guest-file-retry.ts';
 export * from './guest-file-transfer.ts';
+export * from './host-guest-file-transfer.ts';
 /**
  The ISO 9660 writer used for cloud-init seed images, exposed for
  built-artifact verification.

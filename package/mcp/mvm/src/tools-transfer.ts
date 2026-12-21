@@ -7,6 +7,10 @@ import {
   strictArguments,
   type ToolEntry,
 } from '@monochromatic-dev/mcp-stdio/ts';
+import {
+  pullFromVm,
+  pushToVm,
+} from '@monochromatic-dev/mvm-cli/ts';
 
 import {
   BACKEND_ARGUMENT,
@@ -55,12 +59,18 @@ export const pushTool: ToolEntry = defineTool({
          to fall back on.
          */
         const backend = await backendFromArgs(args,);
-        await backend.pushFile({
+        /**
+         Transfer result whose requested guest path is the one this reply names.
+         */
+        const pushed = await pushToVm({
+          backend,
           name,
           hostPath,
           guestPath,
         },);
-        return textResponse(`Pushed ${hostPath} -> ${guestPath} in VM ${name}`,);
+        return textResponse(
+          `Pushed ${pushed.hostPath} -> ${pushed.requestedGuestPath} in VM ${pushed.name}`,
+        );
       }
       catch (err: unknown) {
         return errorResponse({
@@ -107,22 +117,20 @@ export const pullTool: ToolEntry = defineTool({
          */
         const backend = await backendFromArgs(args,);
         /**
-         Raw file bytes pulled from the guest, written to the host below.
+         Transfer result whose pulled bytes were already written to the host path.
          */
-        const content = await backend.pullFile({
+        const pulled = await pullFromVm({
+          backend,
           name,
           guestPath,
+          hostPath,
         },);
         /**
-         Lazy-imported `writeFile` so the heavy fs/promises module loads only on the pull path.
+         Pulled bytes whose length is the reply's byte count.
          */
-        const { writeFile, } = await import('node:fs/promises');
-        await writeFile(
-          hostPath,
-          content,
-        );
+        const { content, } = pulled;
         return textResponse(
-          `Pulled ${guestPath} -> ${hostPath} from VM ${name} (${
+          `Pulled ${pulled.guestPath} -> ${pulled.hostPath} from VM ${pulled.name} (${
             String(content.length,)
           } bytes)`,
         );
