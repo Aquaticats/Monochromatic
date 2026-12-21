@@ -647,6 +647,42 @@ await describe({
           },
         },),
         it({
+          name: 'refuses a batch when a slow count first finds room at the deadline',
+          fn: async () => {
+            const clock = clockAt(0,);
+            const waitDeadlineMilliseconds = 1_000;
+            const rounds = ['a-round',] as const;
+            const ending = await startOneBatchInTurn({
+              batch: 'a-batch',
+              batchFile: '/runs/a-batch.json',
+              rounds,
+              mostRoundsAtOnce: rounds.length,
+              waitDeadlineMilliseconds,
+              addsInFlight: async () => 0,
+              roundsGoing: async function slowCount() {
+                await clock.wait(waitDeadlineMilliseconds,);
+                return 0;
+              },
+              startUnit: async function lateStart() {
+                throw new Error('the count arrived too late to launch the batch',);
+              },
+              batchUnitState: async function unexpectedState() {
+                throw new Error('nothing started',);
+              },
+              roundStanding: async function unexpectedRound() {
+                throw new Error('no round was started',);
+              },
+              wait: clock.wait,
+              periodMilliseconds: waitDeadlineMilliseconds,
+              deadlineMilliseconds: waitDeadlineMilliseconds,
+              now: clock.now,
+            },);
+            expect(ending.started,).toBe(false,);
+            expect(ending.open,).toBe(rounds.length,);
+            expect(clock.waits,).toEqual([waitDeadlineMilliseconds,],);
+          },
+        },),
+        it({
           name: 'refuses to start a batch whose wait for room expires, names what it waited for, and looks at no round',
           fn: async () => {
             /**
