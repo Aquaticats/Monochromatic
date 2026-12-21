@@ -4,7 +4,6 @@
 //! The command is always an argument vector. The socket carries no command.
 
 use std::env;
-use std::ffi::OsString;
 use std::fs;
 use std::io::{self, Read, Write};
 use std::os::unix::net::UnixStream;
@@ -34,7 +33,7 @@ fn delta(before: &str, after: &str, key: &str) -> String {
     let Some(start) = counter(before, key) else {
         return String::from("-");
     };
-    let Some(amount) = counter(after, key).and_then(|value| value.checked_sub(start)) else {
+    let Some(amount) = counter(after, key).and_then(|value| return value.checked_sub(start)) else {
         return String::from("-");
     };
     return amount.to_string();
@@ -47,7 +46,7 @@ fn membership<'a>(text: &'a str, expected: &str) -> io::Result<&'a str> {
         if let Some(path) = line.strip_prefix("0::")
             && path == expected
             && path.starts_with('/')
-            && !path.split('/').any(|part| matches!(part, ".." | "."))
+            && !path.split('/').any(|part| return matches!(part, ".." | "."))
         {
             return Ok(path);
         }
@@ -92,8 +91,8 @@ fn exit_code(status: ExitStatus) -> ExitCode {
 /// Read command arguments as bytes, including the executable and the cwd.
 fn monitor() -> io::Result<ExitCode> {
     let mut args = env::args_os().skip(1);
-    let Some([endpoint, nonce_word, profile_word, group_word, cwd, executable]) =
-        args.by_ref().take(6).collect::<Vec<OsString>>().try_into().ok()
+    let [Some(endpoint), Some(nonce_word), Some(profile_word), Some(group_word), Some(cwd), Some(executable)] =
+        std::array::from_fn(|_| return args.next())
     else {
         return Err(io::Error::other("Pi's monitor needs a launch endpoint, nonce, profile, cgroup, folder and executable"));
     };
@@ -118,7 +117,9 @@ fn monitor() -> io::Result<ExitCode> {
     let mut socket = UnixStream::connect(endpoint)?;
     writeln!(socket, "ready {nonce} {profile} {actual}")?;
     await_start(&mut socket, &nonce)?;
-    let status = Command::new(executable).args(args).status()?;
+    let status = Command::new(&executable).args(args).status().map_err(|error| {
+        return io::Error::other(format!("starting {} failed after approval ({error})", executable.to_string_lossy()));
+    })?;
     let after = events(&group);
     // Losing the listener after launch cannot change the command's status.
     let _reported = writeln!(
@@ -142,3 +143,7 @@ fn main() -> ExitCode {
         }
     };
 }
+
+#[cfg(test)]
+#[path = "scope_monitor_tests.rs"]
+mod tests;
