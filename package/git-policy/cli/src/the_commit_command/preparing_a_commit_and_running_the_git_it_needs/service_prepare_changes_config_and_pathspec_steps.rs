@@ -42,7 +42,16 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_v
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::AddedPath;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion::install_added_worktree_files;
+/// The worktree completion install that also accepts a retry's winning commit bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { installAddedWorktreeFiles, installAddedWorktreeFilesAfterACommit } from './worktree_completion';
+/// ```
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion::{
+    install_added_worktree_files,
+    install_added_worktree_files_after_a_commit,
+};
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -292,6 +301,7 @@ pub(crate) fn normalized(
     base: &str,
     committed: &[Vec<u8>],
     records: &[AddedPath],
+    winning_commit: Option<&str>,
     settled: &(Vec<PolicyEvent>, u64, Vec<Vec<u8>>),
 ) -> Result<Prepared, TransactionStop> {
     let (events, passes, changed_paths) = settled;
@@ -307,11 +317,20 @@ pub(crate) fn normalized(
             code.word()
         )));
     }
-    let completion =
-        match install_added_worktree_files(capture.layout.repository_root.as_path(), records) {
-            Ok(done) => done,
-            Err(error) => return Err(TransactionStop::Message(error.0)),
-        };
+    let completed = match winning_commit {
+        Some(commit) => install_added_worktree_files_after_a_commit(
+            invocation.context,
+            invocation.cwd,
+            capture.layout.repository_root.as_path(),
+            records,
+            commit,
+        ),
+        None => install_added_worktree_files(capture.layout.repository_root.as_path(), records),
+    };
+    let completion = match completed {
+        Ok(done) => done,
+        Err(error) => return Err(TransactionStop::Message(error.0)),
+    };
     let mut summary: Vec<PolicyEvent> =
         events_with_summary(events.clone(), *passes, changed_paths.as_slice());
     summary.push(PolicyEvent::CoreFinding {

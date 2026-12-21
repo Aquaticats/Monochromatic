@@ -50,7 +50,17 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
 /// The kind of operation a commit concludes.
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::Conclusion;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion::install_added_worktree_files;
+/// The worktree completion installs:
+///  the ordinary one and the retry's winning-commit one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { installAddedWorktreeFiles, installAddedWorktreeFilesAfterACommit } from './worktree_completion';
+/// ```
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion::{
+    install_added_worktree_files,
+    install_added_worktree_files_after_a_commit,
+};
 use std::io::Write;
 use std::path::PathBuf;
 
@@ -228,11 +238,25 @@ pub(crate) fn report_landing(
     }
     let _flushed = notes.flush();
     // The corrections a policy made reach the worktree once the commit has landed, as the earlier landing did.
-    install_added_worktree_files(
-        ready.repository.as_path(),
-        ready.worktree_records.as_slice(),
-    )
-    .map_err(message_stop)?;
+    // A retry also accepts the winning commit's exact tree bytes only when that commit is the landed commit's first parent.
+    let winning_commit: Option<&str> = match ready.winning_commit.as_deref() {
+        Some(winning) if winning == first_parent => Some(winning),
+        _ => None,
+    };
+    let completed = match winning_commit {
+        Some(winning) => install_added_worktree_files_after_a_commit(
+            invocation.context,
+            invocation.cwd,
+            ready.repository.as_path(),
+            ready.worktree_records.as_slice(),
+            winning,
+        ),
+        None => install_added_worktree_files(
+            ready.repository.as_path(),
+            ready.worktree_records.as_slice(),
+        ),
+    };
+    completed.map_err(message_stop)?;
     return Ok(());
 }
 
