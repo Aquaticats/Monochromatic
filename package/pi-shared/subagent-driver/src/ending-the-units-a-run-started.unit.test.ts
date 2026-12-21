@@ -110,6 +110,7 @@ await describe({
                 JSON.stringify({ unit: 'probe-inactive.scope', },),
                 JSON.stringify({ unit: 'pi-own.service', },),
                 JSON.stringify({ unit: 'mvm-libvirt-session.service', },),
+                JSON.stringify({ unit: 'mvm-libvirt-session', },),
               ].join('\n',),
             );
             /**
@@ -205,7 +206,7 @@ await describe({
               return line.includes('pi-own.service',);
             },),).toBe(false,);
             expect(asked.some(function mentionsSharedDaemon(line,) {
-              return line.includes('mvm-libvirt-session.service',);
+              return line.includes('mvm-libvirt-session',);
             },),).toBe(false,);
           },
         },),

@@ -165,13 +165,7 @@ export const WINDOWS_GUEST_MOUNT_POINT = 'Z:\\';
  */
 export const LIBVIRT_URI = 'qemu:///session';
 
-/**
- Name of the user unit mvm runs libvirt's session daemon in, without `.service`.
-
- The name is what makes one daemon: a second `systemd-run` for the same name
- fails, and mvm then waits for the daemon the first starter began.
- */
-export const SESSION_DAEMON_UNIT = 'mvm-libvirt-session';
+export { SESSION_DAEMON_UNIT, } from './session-daemon-unit.ts';
 
 /**
  Seconds the session daemon may stay idle before it exits.

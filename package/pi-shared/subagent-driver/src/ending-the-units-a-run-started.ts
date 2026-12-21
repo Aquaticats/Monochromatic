@@ -1,5 +1,5 @@
 /**
- Ends every scope and unit one run started: reads the list its guard wrote for each `systemd-run --user` call it let through, asks the
+ Ends a run's own scopes and units: reads the list its guard wrote for each `systemd-run --user` call it let through, asks the
  manager for the control group of each unit still there, and writes `1` to that control group's `cgroup.kill` (falling back to
  `systemctl --user kill --signal=SIGKILL <unit>` where the cgroup file cannot be written).
 
@@ -20,7 +20,10 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts/tagged.ts';
 import { unitOfThisProcess, } from './a-container-name-of-a-run.ts';
 import { CGROUP_ROOT, } from './cpu-of-a-start.ts';
 import { errorCodeOf, } from './error-code-of.ts';
-import { UNITS_STARTED_FILE_NAME, } from './names-of-the-stand-ins.ts';
+import {
+  UNITS_STARTED_FILE_NAME,
+  isSharedLibvirtService,
+} from './names-of-the-stand-ins.ts';
 import { driverLogger, } from './the-logger-a-driver-reports-through.ts';
 import { cgroupOf, } from './work-the-run-left-running.ts';
 import {
@@ -333,7 +336,7 @@ async function manifestTextIn({ manifest }: { readonly manifest: string },): Pro
 }
 
 /**
- Ends every scope and unit one run started, from the manifest its guard wrote, excluding this driver's own unit.
+ Ends the units a run owns, excluding the driver itself and the shared libvirt daemon.
 
  @param runFolder - the folder this run writes, which holds the manifest
 
@@ -392,11 +395,12 @@ export async function endTheUnitsOfARun({
     entry: 'self',
   },),);
   /**
-   Every unit the run started that is not this driver's own unit.
+   Old guards recorded the shared service too. Exclude it before asking the manager
+   for a control group, even when the guard that wrote the file was replaced.
    */
   const units = unitsRecordedIn({ text: read.text, },)
-    .filter(function notThisDriversOwnUnit(unit,) {
-      return (unit !== ownUnit) && (unit !== '');
+    .filter(function ownedByThisRun(unit,) {
+      return (unit !== ownUnit) && (unit !== '') && !isSharedLibvirtService(unit,);
     },);
   /**
    What each unit came to.
