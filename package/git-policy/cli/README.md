@@ -1984,6 +1984,9 @@ what the service removed and what it left:
 a removed worktree from `monochromatic-git-policy-cli/removed-worktree-notices`,
 and a kept one from `monochromatic-git-policy-cli/kept-worktree-notices` with its reason,
 while Git's own sentence for a refusal stands in the service's journal.
+A kept worktree is recorded in `monochromatic-git-policy-cli/kept-landed-worktrees`,
+and a later landed-worktree sweep tries it again with the same checks once its blocker is gone;
+an ordinary Git command never tries it again.
 A service killed while it holds the sweep leaves the record claimed,
 and the next service of that worktree begins the sweep again.
 Two merges that bring in the same branches at the same tips hand over one piece of work.
@@ -6383,6 +6386,10 @@ a removed worktree from `monochromatic-git-policy-cli/removed-worktree-notices`,
 and a kept worktree,
 with its branch and reason,
 from `monochromatic-git-policy-cli/kept-worktree-notices`.
+A kept worktree is remembered in `monochromatic-git-policy-cli/kept-landed-worktrees`,
+and a later landed-worktree sweep tries it again with the same checks once its blocker is gone,
+leaving a changed registration or a new worktree at the same path alone;
+an ordinary Git command never tries it again.
 When no service can be reached the merge prints one line and returns;
 the worktrees stay until a later command wakes a service.
 A service killed while it held the sweep leaves its item claimed,

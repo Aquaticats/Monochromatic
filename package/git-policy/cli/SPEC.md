@@ -4369,6 +4369,48 @@ with the path,
 the branch and the reason,
 and that reason names every process that keeps the worktree,
 each by its number and the name of its program.
+A landed worktree a sweep keeps leaves a retry record under the common Git directory,
+`monochromatic-git-policy-cli/kept-landed-worktrees`,
+whose file name is the SHA-1 digest of the worktree path's bytes.
+The record holds the worktree path and its registration path,
+the device and inode identity of both directories,
+the branch and the tip the merge landed,
+and the worktree the ignored files were compared with.
+Only a later landed-worktree sweep reads these records:
+an ordinary Git command does not try a kept worktree again,
+so issue 6996's held removals stay with the holder retry alone.
+A later sweep examines a remembered worktree only when its path is still registered,
+the registration existed before the retrying merge began,
+the saved record name agrees with the path inside it,
+its device and inode identity still equals the recorded identity,
+its branch still holds the recorded tip,
+and it is not the worktree the later command runs in;
+then it repeats the creation proof,
+the nested-worktree check,
+the lock and unfinished-operation checks,
+the process-table read,
+the ignored-file comparison against the recorded worktree,
+the record copy,
+and the handed-over removal's second look.
+A changed registration or a new worktree at the same path is left alone,
+even when the superseded request is done or the new branch and tip match,
+and the record is dropped.
+A worktree kept again writes its kept-worktree notice again,
+so each keep names it again on the next command.
+A foreign or misplaced file at a retry path stays untouched,
+including when the service finishes a removal after writing the record failed.
+Only landed sweeps read the retry list.
+Codex measured one kept worktree with an ignored draft in the debug build at `f9c938cd5a8`
+on 2026-12-21T16:09:10-05:00.
+The same nextest case alternated an empty process table with the live one.
+Empty controls took 18.636 and 18.785 ms,
+then live, empty, live, empty, live and empty took 44.453, 19.176, 45.128, 19.302, 44.945 and 18.215 ms.
+The host had 1,036 to 1,037 processes.
+Using the live table took 2.32 to 2.47 times each adjacent control,
+a difference of 25.277 to 26.730 ms.
+This includes the whole retry after the fixture was prepared.
+It measures the added cost of checking real processes in this test,
+without estimating the duration of a production merge.
 A ZFS clone whose removal found its clone held by other mount namespaces is the exception:
 that attempt records each holder's process number,
 start time,

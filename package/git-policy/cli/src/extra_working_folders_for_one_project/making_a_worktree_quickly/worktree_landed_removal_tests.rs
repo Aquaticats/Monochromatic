@@ -15,6 +15,7 @@ use super::{
     examine_and_remove,
     holds_its_own_commits,
     sweep_landed_worktrees,
+    sweep_landed_worktrees_for_record,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
     Held,
@@ -2558,6 +2559,7 @@ fn a_nested_worktree_added_after_the_registrations_were_read_keeps_the_worktree_
         registered.as_slice(),
         &LinuxOperations,
         &mut Vec::new(),
+        place.current_root,
     );
     assert_eq!(
         std::fs::read(changed.as_path()).expect("the changed file is still there"),
@@ -2735,6 +2737,7 @@ fn a_nested_worktree_added_while_the_removal_proves_the_worktree_clean_keeps_the
         registered.as_slice(),
         &stand,
         &mut Vec::new(),
+        place.current_root,
     );
     let came_to: String = match &examined {
         Examined::Removed => String::from("removed"),
@@ -2826,6 +2829,7 @@ fn a_push_failure_recorded_after_the_removal_snapshot_reaches_the_person() {
         registered.as_slice(),
         &LinuxOperations,
         &mut Vec::new(),
+        place.current_root,
     );
     // The removal is Git's own read of every tracked file of the worktree, so the sweep records it and returns, and the
     //  service's call is where the worktree goes. The snapshot of the records it holds is taken before that record is
@@ -3954,5 +3958,513 @@ fn two_sweeps_of_the_same_branches_write_one_record() {
     )
     .expect("the record the merge wrote is read back");
     assert_eq!(read.candidates, first_record.candidates);
+    remove(landed.root.as_path());
+}
+
+/// What:
+///  Sweep one recorded set of candidate branches over a fixture repository.
+/// Why:
+///   A later landed sweep is the service's run of a durable sweep record,
+///  so a control that asks what a later sweep does calls the same entry point the service does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sweep = sweepWithRecordedCandidates(fixture, [['refs/heads/feature', tip]], '/proc');
+/// ```
+fn sweep_with_recorded_candidates(
+    landed: &Landed,
+    candidates: &[(&str, &str)],
+    proc_root: &Path,
+) -> LandedSweep {
+    // What: the registrations the later merge saw before it started.
+    // Why:  the sweep only examines worktrees that existed when its merge did.
+    let registered_before: RegisteredBefore = registrations_now(landed);
+    return sweep_with_registrations(landed, candidates, proc_root, &registered_before);
+}
+
+/// What:
+///  Run a queued sweep with the set of registrations its merge actually saw.
+/// Why:
+///  A delayed service may see worktrees added after that merge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const result = sweepWithRegistrations(fixture, branches, processTable, beforeMerge);
+/// ```
+fn sweep_with_registrations(
+    landed: &Landed,
+    candidates: &[(&str, &str)],
+    proc_root: &Path,
+    registered_before: &RegisteredBefore,
+) -> LandedSweep {
+    // What: the durable sweep record the service reads.
+    // Why:  a later sweep has no merge command to ask for heads or the source worktree.
+    let record = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord {
+        landed_branch: String::from("main"),
+        before: head_of(landed.main.as_path()),
+        after: head_of(landed.main.as_path()),
+        source_root: Some(landed.main.clone()),
+        candidates: candidates
+            .iter()
+            .map(|(reference, tip)| {
+                return crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate {
+                    reference: (*reference).to_owned(),
+                    tip: (*tip).to_owned(),
+                };
+            })
+            .collect(),
+        registered_before: registered_before.admins(),
+    };
+    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        git_context();
+    let place: LandedPlace<'_> = place_of(
+        landed,
+        &context,
+        registered_before,
+        proc_root,
+        landed.common.as_path(),
+    );
+    return sweep_landed_worktrees_for_record(&place, &record);
+}
+
+/// What:
+///  A landed worktree a sweep kept for an ignored file is tried again by a later sweep,
+///  and goes once that file is gone.
+/// Why:
+///   A sweep's candidates are the branches its merge brought in,
+///  so without a retry record a worktree kept by one sweep is never a candidate again
+///  and holds its snapshot for ever.
+///  The later sweep's record has another candidate and no feature worktree,
+///  so only the kept-worktree record can make it look at the worktree again.
+#[test]
+fn a_kept_landed_worktree_is_retried_by_a_later_sweep_after_its_blocker_goes() {
+    let landed: Landed =
+        a_repository_with_a_worktree_and_ignore_rules("landed-kept-retry", ".env\n");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let secret: PathBuf = landed.worktree.join(".env");
+    std::fs::write(secret.as_path(), b"PASSWORD=the person's own\n")
+        .expect("an ignored file the person wrote after the add");
+    let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    let feature_tip: String = head_of(landed.worktree.as_path());
+    let first: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/feature", feature_tip.as_str())],
+        table.as_path(),
+    );
+    assert_eq!(
+        first.kept.len(),
+        1,
+        "the ignored file keeps the worktree: {first:?}"
+    );
+    assert!(landed.worktree.is_dir(), "the kept worktree stays");
+    std::fs::remove_file(secret.as_path()).expect("the ignored file that kept it goes");
+    let later_tip: String = head_of(landed.main.as_path());
+    let later: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/other", later_tip.as_str())],
+        table.as_path(),
+    );
+    assert!(
+        later.kept.is_empty() && (!later.handed_over.is_empty() || !later.removed.is_empty()),
+        "the later sweep tries the kept worktree again and takes it once its blocker went: {later:?}"
+    );
+    if !later.handed_over.is_empty() {
+        let verdicts: Vec<Verdict> = let_the_service_finish(&later, &landed);
+        assert_eq!(
+            verdicts,
+            vec![Verdict::Done],
+            "the service finishes the retried removal"
+        );
+    }
+    assert!(
+        !landed.worktree.exists(),
+        "the retried removal takes the worktree"
+    );
+    remove(landed.root.as_path());
+}
+
+/// What:
+///  A worktree the service keeps after a sweep handed it over is tried again by a later sweep,
+///  and goes once the file that kept it goes.
+/// Why:
+///  Most ordinary worktrees reach the service instead of being destroyed by the sweep,
+///  and a service that keeps one must leave the same retry record the sweep's own keep leaves.
+#[test]
+fn a_worktree_kept_by_the_service_after_a_hand_over_is_retried_by_a_later_sweep() {
+    let landed: Landed =
+        a_repository_with_a_worktree_and_ignore_rules("landed-kept-retry-service", ".env\n");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    let feature_tip: String = head_of(landed.worktree.as_path());
+    let first: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/feature", feature_tip.as_str())],
+        table.as_path(),
+    );
+    assert_eq!(
+        first.handed_over.len(),
+        1,
+        "the clean worktree's removal waits for the service: {first:?}"
+    );
+    let late: PathBuf = landed.worktree.join(".env");
+    std::fs::write(late.as_path(), b"written after the hand-over\n")
+        .expect("an ignored file written before the service's second look");
+    let verdicts: Vec<Verdict> = let_the_service_finish(&first, &landed);
+    assert!(
+        matches!(verdicts.as_slice(), [Verdict::Failed(_)]),
+        "the service keeps the worktree because the ignored file is not in the merge worktree: {verdicts:?}"
+    );
+    assert!(landed.worktree.is_dir(), "the kept worktree stays");
+    std::fs::remove_file(late.as_path()).expect("the ignored file that kept it goes");
+    let later_tip: String = head_of(landed.main.as_path());
+    let later: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/other", later_tip.as_str())],
+        table.as_path(),
+    );
+    assert!(
+        later.kept.is_empty() && (!later.handed_over.is_empty() || !later.removed.is_empty()),
+        "the later sweep retries the worktree the service kept: {later:?}"
+    );
+    if !later.handed_over.is_empty() {
+        assert_eq!(
+            let_the_service_finish(&later, &landed),
+            vec![Verdict::Done],
+            "the service finishes the retried removal"
+        );
+    }
+    assert!(
+        !landed.worktree.exists(),
+        "the retried removal takes the worktree"
+    );
+    remove(landed.root.as_path());
+}
+
+/// What:
+///  A worktree kept again by a later sweep is named again on the next command.
+/// Why:
+///  The kept notice is shown once and taken away,
+///  so the owner's "named again each time it is kept" needs the later sweep to write its notice again.
+#[test]
+fn a_kept_worktree_kept_again_is_named_again() {
+    let landed: Landed =
+        a_repository_with_a_worktree_and_ignore_rules("landed-kept-retry-named-again", ".env\n");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let secret: PathBuf = landed.worktree.join(".env");
+    std::fs::write(secret.as_path(), b"PASSWORD=the person's own\n")
+        .expect("an ignored file the person wrote after the add");
+    let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    let feature_tip: String = head_of(landed.worktree.as_path());
+    let first_record = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord {
+        landed_branch: String::from("main"),
+        before: head_of(landed.main.as_path()),
+        after: head_of(landed.main.as_path()),
+        source_root: Some(landed.main.clone()),
+        candidates: vec![
+            crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate {
+                reference: String::from("refs/heads/feature"),
+                tip: feature_tip,
+            },
+        ],
+        registered_before: registrations_now(&landed).admins(),
+    };
+    let first = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::record_sweep(
+        landed.common.as_path(),
+        &first_record,
+    )
+    .expect("the first sweep record");
+    let first_verdict: Verdict =
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep(
+            Some(&git_context()),
+            &first,
+            table.as_path(),
+        );
+    assert_eq!(first_verdict, Verdict::Done, "the first sweep finished");
+    let first_notices: Vec<String> = shown_notices(
+        crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_worktree_notices(
+            landed.common.as_path(),
+        ),
+    );
+    assert_eq!(
+        first_notices.len(),
+        1,
+        "the first keep names it: {first_notices:?}"
+    );
+    assert!(
+        first_notices[0].contains(landed.worktree.display().to_string().as_str()),
+        "the first line names the worktree: {first_notices:?}"
+    );
+    let other_tip: String = head_of(landed.main.as_path());
+    let later_record = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord {
+        landed_branch: String::from("main"),
+        before: head_of(landed.main.as_path()),
+        after: head_of(landed.main.as_path()),
+        source_root: Some(landed.main.clone()),
+        candidates: vec![
+            crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate {
+                reference: String::from("refs/heads/other"),
+                tip: other_tip,
+            },
+        ],
+        registered_before: registrations_now(&landed).admins(),
+    };
+    let later = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::record_sweep(
+        landed.common.as_path(),
+        &later_record,
+    )
+    .expect("the later sweep record");
+    let later_verdict: Verdict =
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep(
+            Some(&git_context()),
+            &later,
+            table.as_path(),
+        );
+    assert_eq!(later_verdict, Verdict::Done, "the later sweep finished");
+    let later_notices: Vec<String> = shown_notices(
+        crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_worktree_notices(
+            landed.common.as_path(),
+        ),
+    );
+    assert_eq!(
+        later_notices.len(),
+        1,
+        "a worktree kept again is named again: {later_notices:?}"
+    );
+    assert!(
+        later_notices[0].contains(landed.worktree.display().to_string().as_str()),
+        "the later line names the worktree: {later_notices:?}"
+    );
+    remove(landed.root.as_path());
+}
+
+/// What:
+///  A new worktree a person added at the path of a kept one is not taken by the older retry record.
+/// Why:
+///  The path is the same and its branch and tip can be the same,
+///  so only the registration identity keeps the newer worktree out of the earlier sweep's retry.
+#[test]
+fn a_new_worktree_at_a_kept_path_is_not_taken_by_the_older_retry_record() {
+    let landed: Landed =
+        a_repository_with_a_worktree_and_ignore_rules("landed-kept-retry-new-identity", ".env\n");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let secret: PathBuf = landed.worktree.join(".env");
+    std::fs::write(secret.as_path(), b"PASSWORD=the person's own\n")
+        .expect("an ignored file the person wrote after the add");
+    let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    let feature_tip: String = head_of(landed.worktree.as_path());
+    let first: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/feature", feature_tip.as_str())],
+        table.as_path(),
+    );
+    assert_eq!(first.kept.len(), 1, "the first sweep kept it: {first:?}");
+    assert_eq!(
+        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::remembered_kept(
+            landed.common.as_path()
+        )
+        .len(),
+        1,
+        "one retry record stands"
+    );
+    std::fs::remove_file(secret.as_path()).expect("the ignored file that kept it goes");
+    let linked: String = landed.worktree.display().to_string();
+    git(
+        landed.main.as_path(),
+        &["worktree", "remove", linked.as_str()],
+    );
+    git(
+        landed.main.as_path(),
+        &["worktree", "add", linked.as_str(), "feature"],
+    );
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of the new worktree this program made");
+    let later_tip: String = head_of(landed.main.as_path());
+    let later: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/other", later_tip.as_str())],
+        table.as_path(),
+    );
+    assert!(
+        later.removed.is_empty() && later.handed_over.is_empty(),
+        "the new worktree is not removed or handed over: {later:?}"
+    );
+    assert_eq!(
+        later.kept.len(),
+        1,
+        "the changed identity keeps it with a reason: {later:?}"
+    );
+    assert!(
+        later.kept[0].why.contains("registration") || later.kept[0].why.contains("identity"),
+        "the reason names the identity check: {}",
+        later.kept[0].why
+    );
+    assert!(
+        landed.worktree.is_dir() && landed.worktree.join("README.md").is_file(),
+        "the new worktree and its files stand"
+    );
+    assert!(
+        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::remembered_kept(
+            landed.common.as_path()
+        )
+        .is_empty(),
+        "the old record is dropped once another worktree stands at its path"
+    );
+    remove(landed.root.as_path());
+}
+
+/// What:
+///  A kept worktree whose registration changed identity is left alone by a later sweep.
+/// Why:
+///  The worktree root and its branch are the same,
+///  and the registration directory is another directory at the same path;
+///  the changed registration is the state the specification says stays even when an earlier request settles as done.
+#[test]
+fn a_kept_worktree_whose_registration_changed_identity_is_left_alone() {
+    let landed: Landed = a_repository_with_a_worktree_and_ignore_rules(
+        "landed-kept-retry-changed-identity",
+        ".env\n",
+    );
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let secret: PathBuf = landed.worktree.join(".env");
+    std::fs::write(secret.as_path(), b"PASSWORD=the person's own\n")
+        .expect("an ignored file the person wrote after the add");
+    let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    let feature_tip: String = head_of(landed.worktree.as_path());
+    let first: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/feature", feature_tip.as_str())],
+        table.as_path(),
+    );
+    assert_eq!(first.kept.len(), 1, "the first sweep kept it: {first:?}");
+    std::fs::remove_file(secret.as_path()).expect("the ignored file that kept it goes");
+    let admin: PathBuf = admin_of(landed.worktree.as_path());
+    let aside: PathBuf = landed.root.join("registration-before-copy");
+    std::fs::rename(admin.as_path(), aside.as_path()).expect("the registration moves aside");
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_repository_copy::copy_a_fixture_repository(
+        aside.as_path(),
+        admin.as_path(),
+        None,
+    );
+    let later_tip: String = head_of(landed.main.as_path());
+    let later: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/other", later_tip.as_str())],
+        table.as_path(),
+    );
+    assert!(
+        later.removed.is_empty() && later.handed_over.is_empty(),
+        "the worktree whose registration changed is not removed or handed over: {later:?}"
+    );
+    assert_eq!(
+        later.kept.len(),
+        1,
+        "the changed identity keeps it with a reason: {later:?}"
+    );
+    assert!(
+        later.kept[0].why.contains("identity"),
+        "the reason names the changed identity: {}",
+        later.kept[0].why
+    );
+    assert!(
+        landed.worktree.is_dir() && landed.worktree.join("README.md").is_file(),
+        "the worktree and its files stand"
+    );
+    assert!(
+        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::remembered_kept(
+            landed.common.as_path()
+        )
+        .is_empty(),
+        "the old record is dropped once the registration changed"
+    );
+    remove(landed.root.as_path());
+}
+
+/// What:
+///  An older sweep that only runs after another merge cannot remove that merge's new worktree.
+/// Why:
+///  A durable retry can be newer than the queued sweep looking at it.
+///  Both new and retried candidates must belong to the set the merge saw before it started.
+#[test]
+fn a_kept_worktree_added_after_the_retrying_merge_stays_for_a_later_sweep() {
+    let landed: Landed =
+        a_repository_with_a_worktree_and_ignore_rules("landed-kept-retry-late-add", ".env\n");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let draft: PathBuf = landed.worktree.join(".env");
+    std::fs::write(draft.as_path(), b"uncommitted draft\n").expect("an ignored draft");
+    let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    let tip: String = head_of(landed.worktree.as_path());
+    let first: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/feature", tip.as_str())],
+        table.as_path(),
+    );
+    assert_eq!(first.kept.len(), 1, "the draft kept the worktree");
+    std::fs::remove_file(draft.as_path()).expect("the draft has been moved elsewhere");
+    let before_add: RegisteredBefore = RegisteredBefore::default();
+    let queued: LandedSweep = sweep_with_registrations(
+        &landed,
+        &[("refs/heads/other", tip.as_str())],
+        table.as_path(),
+        &before_add,
+    );
+    assert!(
+        queued.handed_over.is_empty() && queued.removed.is_empty() && landed.worktree.is_dir(),
+        "the sweep started without this registration: {queued:?}"
+    );
+    let later: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/other", tip.as_str())],
+        table.as_path(),
+    );
+    assert!(
+        !later.handed_over.is_empty() || !later.removed.is_empty(),
+        "a sweep whose merge knew the registration can still retry: {later:?}"
+    );
+    remove(landed.root.as_path());
+}
+
+/// What:
+///  A later sweep respects a lock and then a new commit made in the kept worktree.
+/// Why:
+///  Neither a clean status nor removal of the original blocker proves the worktree is finished.
+#[test]
+fn a_kept_worktree_that_was_locked_then_used_again_stays() {
+    let landed: Landed = a_repository_with_a_worktree("landed-kept-retry-new-work");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let lock: PathBuf = admin_of(landed.worktree.as_path()).join("locked");
+    std::fs::write(lock.as_path(), b"still in use\n").expect("a private lock");
+    let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    let tip: String = head_of(landed.worktree.as_path());
+    let first: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/feature", tip.as_str())],
+        table.as_path(),
+    );
+    assert_eq!(first.kept.len(), 1, "the worktree lock prevents removal");
+    let other: [(&str, &str); 1] = [("refs/heads/other", tip.as_str())];
+    let locked: LandedSweep = sweep_with_recorded_candidates(&landed, &other, table.as_path());
+    assert_eq!(locked.kept.len(), 1, "the lock still holds on retry");
+    std::fs::remove_file(lock.as_path()).expect("the user released the lock");
+    git(
+        landed.worktree.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=new work"],
+    );
+    let next: String = head_of(landed.worktree.as_path());
+    assert_ne!(next, tip, "the user advanced the branch");
+    let changed: LandedSweep = sweep_with_recorded_candidates(&landed, &other, table.as_path());
+    assert!(changed.removed.is_empty() && changed.handed_over.is_empty());
+    assert_eq!(changed.kept.len(), 1);
+    assert!(changed.kept[0].why.contains("moved"));
+    assert_eq!(head_of(landed.worktree.as_path()), next);
+    let later: LandedSweep = sweep_with_recorded_candidates(&landed, &other, table.as_path());
+    assert!(later.kept.is_empty() && later.handed_over.is_empty() && later.removed.is_empty());
+    assert_eq!(head_of(landed.worktree.as_path()), next);
     remove(landed.root.as_path());
 }

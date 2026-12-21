@@ -150,10 +150,17 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::RemovedWorktree;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::UnfinishedWorktree;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::UnprovenWorktree;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::{
+    RememberedKept,
+    forget_kept,
+    remember_kept,
+    remembered_kept,
+};
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::{
     LandedCandidate,
     LandedSweepRecord,
 };
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_commits::{
     KeptCommits,
     keep_held_commits,
@@ -164,7 +171,10 @@ use std::collections::{
     HashMap,
     HashSet,
 };
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  The worktrees whose branch this merge landed,
@@ -214,11 +224,7 @@ pub fn sweep_landed_worktrees(
             return sweep;
         }
     };
-    let mut candidates: HashSet<String> = HashSet::new();
-    for one in landed.iter() {
-        candidates.insert(one.reference.clone());
-    }
-    return sweep_selected(place, &candidates, None, sweep);
+    return sweep_selected(place, &landed, sweep);
 }
 
 /// What:
@@ -241,15 +247,7 @@ pub(crate) fn sweep_landed_worktrees_for_record(
         landed_branch: record.landed_branch.clone(),
         ..LandedSweep::default()
     };
-    let mut candidates: HashSet<String> = HashSet::new();
-    for one in record.candidates.iter() {
-        candidates.insert(one.reference.clone());
-    }
-    let mut tips: HashMap<String, String> = HashMap::new();
-    for one in record.candidates.iter() {
-        tips.insert(one.reference.clone(), one.tip.clone());
-    }
-    return sweep_selected(place, &candidates, Some(&tips), sweep);
+    return sweep_selected(place, &record.candidates, sweep);
 }
 
 /// What:
@@ -283,12 +281,11 @@ impl crate::extra_working_folders_for_one_project::removing_a_linked_worktree::w
 /// What:
 ///  Walk the registered worktrees of one candidate set and examine each one.
 /// Why:
-///   Both the merge-time sweep and the service's recorded sweep share every condition and every answer;
-///  only the branch tips a recorded sweep checks are extra.
+///  Both the immediate and the recorded sweep need the landed tip.
+///  One lookup checks membership and supplies the tip a later retry must still find.
 fn sweep_selected(
     place: &LandedPlace<'_>,
-    candidates: &HashSet<String>,
-    recorded_tips: Option<&HashMap<String, String>>,
+    candidates: &[LandedCandidate],
     mut sweep: LandedSweep,
 ) -> LandedSweep {
     if candidates.is_empty() {
@@ -323,11 +320,19 @@ fn sweep_selected(
     // (`HAND_OVER_GREETING_WAIT`, `wait_ceilings.rs`). A branch named for a merge that never waits on a removal had the
     // merge wait about two seconds for each of four candidates against a stopped service
     // (an audit of the release changeover, finding 7).
+    // What: the records earlier sweeps left are read before this sweep writes any of its own.
+    // Why:  a worktree kept a moment ago by this same sweep must not be examined a second time by the retry pass below.
+    let earlier_kept: Vec<RememberedKept> = remembered_kept(place.common_dir);
     let wake_failed: std::cell::RefCell<Option<String>> = std::cell::RefCell::new(None);
     let told = TellTheServiceOnce {
         wake_failed: &wake_failed,
         place,
     };
+    let mut tips: HashMap<&str, &str> = HashMap::new();
+    for candidate in candidates {
+        tips.insert(candidate.reference.as_str(), candidate.tip.as_str());
+    }
+    let mut examined_this_sweep: HashSet<PathBuf> = HashSet::new();
     for one in &registered {
         // Nothing can land on a branch a worktree does not have, so a registration on a detached `HEAD` is no candidate.
         // It stays in the list the nested-worktree question reads, because a worktree on a detached `HEAD` holds files that
@@ -335,9 +340,10 @@ fn sweep_selected(
         let Some(branch) = one.branch.clone() else {
             continue;
         };
-        if !candidates.contains(branch.as_str())
-            || place.current_root == Some(one.worktree.as_path())
-        {
+        let Some(&tip) = tips.get(branch.as_str()) else {
+            continue;
+        };
+        if place.current_root == Some(one.worktree.as_path()) {
             continue;
         }
         // A registration that was not there when the merge started belongs to work that began after it, so this merge is
@@ -347,78 +353,353 @@ fn sweep_selected(
         }
         // A branch whose tip moved after the merge landed it has work that began after that merge,
         // so the worktree stays with that reason: the service runs later than the merge and the person may have returned to it.
-        if let Some(tips) = recorded_tips {
-            let recorded: Option<&String> = tips.get(branch.as_str());
-            let current: Option<String> =
-                tip_of_branch(place.context, place.common_dir, branch.as_str());
-            if recorded.is_none() || current.as_deref() != recorded.map(String::as_str) {
-                sweep.kept.push(KeptWorktree {
-                    worktree: one.worktree.clone(),
-                    branch: branch.clone(),
-                    why: format!(
-                        "the branch {branch} moved after this merge landed it, so somebody began to work there again"
-                    ),
-                });
-                continue;
-            }
+        examined_this_sweep.insert(one.worktree.clone());
+        let current: Option<String> =
+            tip_of_branch(place.context, place.common_dir, branch.as_str());
+        if current.as_deref() != Some(tip) {
+            sweep.kept.push(KeptWorktree {
+                worktree: one.worktree.clone(),
+                branch: branch.clone(),
+                why: format!(
+                    "the branch {branch} moved after this merge landed it, so somebody began to work there again"
+                ),
+            });
+            continue;
         }
-        // The programs this candidate's proof went past whose working folders the kernel hides: the removal goes on
-        // past them, and the notice names each one beside the line about this worktree (issue 6321).
         let mut past: Vec<String> = Vec::new();
-        match examine_and_remove(
+        let examined: Examined = examine_and_remove(
             place,
             &told,
             one,
             registered.as_slice(),
             &LinuxOperations,
             &mut past,
-        ) {
-            Examined::Removed => sweep.removed.push(RemovedWorktree {
+            place.current_root,
+        );
+        record_examined(
+            place,
+            one,
+            OutcomeOfOne {
+                branch: branch.as_str(),
+                tip,
+                source_root: place.current_root,
+                examined,
+                past,
+            },
+            &mut sweep,
+        );
+    }
+    // A worktree an earlier sweep kept is examined again by this later sweep,
+    // with every guard the sweep uses now, and only after its original identity and landed tip still hold.
+    retry_remembered(
+        place,
+        &told,
+        earlier_kept.as_slice(),
+        registered.as_slice(),
+        &examined_this_sweep,
+        &mut sweep,
+    );
+    return sweep;
+}
+
+/// What:
+///  What one examined worktree came to,
+///  with the branch,
+///  landed tip,
+///  source worktree and past programs its outcome needs.
+/// Why:
+///  The current candidate and a remembered one record the same facts,
+///  and one value keeps the booking function within a readable parameter count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OutcomeOfOne = { branch: string; tip?: string; sourceRoot?: string; examined: Examined; past: string[] };
+/// ```
+struct OutcomeOfOne<'a> {
+    /// The branch the worktree held.
+    branch: &'a str,
+    /// The commit the merge landed on that branch.
+    tip: &'a str,
+    /// The worktree the ignored files were compared with.
+    source_root: Option<&'a Path>,
+    /// What the examination came to.
+    examined: Examined,
+    /// The programs its process proof went past.
+    past: Vec<String>,
+}
+
+/// What:
+///  Put what one examined worktree came to into the sweep's answer,
+///  and remember or forget its retry record by that answer.
+/// Why:
+///  A worktree kept now is tried again by a later sweep,
+///  one handed over is remembered until the service finishes it,
+///  and one that is gone or cannot be proven the wrapper made is answered for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordExamined(place, registration, outcome, sweep)
+/// ```
+fn record_examined(
+    place: &LandedPlace<'_>,
+    one: &RegisteredWorktree,
+    outcome: OutcomeOfOne<'_>,
+    sweep: &mut LandedSweep,
+) {
+    let OutcomeOfOne {
+        branch,
+        tip,
+        source_root,
+        examined,
+        past,
+    } = outcome;
+    match examined {
+        Examined::Removed => {
+            forget_kept(place.common_dir, one.worktree.as_path());
+            sweep.removed.push(RemovedWorktree {
                 worktree: one.worktree.clone(),
-                branch: branch.clone(),
+                branch: branch.to_owned(),
                 past_programs: past,
-            }),
-            Examined::RemovedAround(left) => sweep.removed_around.push(RemovedAroundWorktree {
+            });
+        }
+        Examined::RemovedAround(left) => {
+            forget_kept(place.common_dir, one.worktree.as_path());
+            sweep.removed_around.push(RemovedAroundWorktree {
                 worktree: one.worktree.clone(),
-                branch: branch.clone(),
+                branch: branch.to_owned(),
                 left,
                 past_programs: past,
-            }),
-            Examined::EmptiedAround => sweep.removed_emptied.push(RemovedWorktree {
+            });
+        }
+        Examined::EmptiedAround => {
+            forget_kept(place.common_dir, one.worktree.as_path());
+            sweep.removed_emptied.push(RemovedWorktree {
                 worktree: one.worktree.clone(),
-                branch: branch.clone(),
+                branch: branch.to_owned(),
                 past_programs: past,
-            }),
-            Examined::Unfinished(report) => sweep.unfinished.push(UnfinishedWorktree {
+            });
+        }
+        Examined::Unfinished(report) => {
+            forget_kept(place.common_dir, one.worktree.as_path());
+            sweep.unfinished.push(UnfinishedWorktree {
                 worktree: one.worktree.clone(),
-                branch: branch.clone(),
+                branch: branch.to_owned(),
                 report,
                 past_programs: past,
-            }),
-            Examined::Refused(report) => sweep.refused.push(KeptWorktree {
+            });
+        }
+        Examined::Refused(report) => {
+            remember_outcome(place, one, branch, tip, source_root);
+            sweep.refused.push(KeptWorktree {
                 worktree: one.worktree.clone(),
-                branch: branch.clone(),
+                branch: branch.to_owned(),
                 why: report,
-            }),
-            Examined::Handed(record) => sweep.handed_over.push(HandedOverWorktree {
+            });
+        }
+        Examined::Handed(record) => {
+            remember_outcome(place, one, branch, tip, source_root);
+            sweep.handed_over.push(HandedOverWorktree {
                 worktree: one.worktree.clone(),
-                branch: branch.clone(),
+                branch: branch.to_owned(),
                 record,
                 past_programs: past,
-            }),
-            Examined::Kept(why) => sweep.kept.push(KeptWorktree {
-                worktree: one.worktree.clone(),
-                branch: branch.clone(),
-                why,
-            }),
-            Examined::Unproven => sweep.unproven.push(UnprovenWorktree {
-                worktree: one.worktree.clone(),
-                branch: branch.clone(),
-            }),
-            Examined::Held => sweep.held += 1,
+            });
         }
+        Examined::Kept(why) => {
+            remember_outcome(place, one, branch, tip, source_root);
+            sweep.kept.push(KeptWorktree {
+                worktree: one.worktree.clone(),
+                branch: branch.to_owned(),
+                why,
+            });
+        }
+        Examined::Unproven => {
+            forget_kept(place.common_dir, one.worktree.as_path());
+            sweep.unproven.push(UnprovenWorktree {
+                worktree: one.worktree.clone(),
+                branch: branch.to_owned(),
+            });
+        }
+        Examined::Held => sweep.held += 1,
     }
-    return sweep;
+}
+
+/// What:
+///  Write the retry record of one kept worktree,
+///  or log why it could not be written.
+/// Why:
+///  The record is what a later sweep reads,
+///  and a write that fails costs only that retry and must not fail the merge whose sweep it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await rememberOutcome(place, registration, branch, tip, sourceRoot)
+/// ```
+fn remember_outcome(
+    place: &LandedPlace<'_>,
+    one: &RegisteredWorktree,
+    branch: &str,
+    tip: &str,
+    source_root: Option<&Path>,
+) {
+    let record: RememberedKept = RememberedKept {
+        worktree: one.worktree.clone(),
+        registration: one.admin.clone(),
+        identity: identity_standing_there(one.worktree.as_path(), one.admin.as_path()),
+        branch: branch.to_owned(),
+        tip: tip.to_owned(),
+        source_root: source_root.map(Path::to_path_buf),
+    };
+    if let Err(reason) = remember_kept(place.common_dir, &record) {
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            "worktreeLandedRemoval",
+            format!(
+                "the retry record of the kept worktree {} was not written: {reason}",
+                one.worktree.display()
+            )
+            .as_str(),
+        );
+    }
+}
+
+/// What:
+///  Examine every kept landed worktree a later sweep remembers,
+///  after proving the same worktree and branch still stand.
+/// Why:
+///  A person may remove a worktree and add another at the same path,
+///  or replace its registration,
+///  and a changed registration is left alone even if the earlier request settled as done.
+///  A branch that moved or changed since the merge landed it is somebody's new work,
+///  which keeps the worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// retryRemembered(place, told, earlierKept, registered, examinedThisSweep, sweep)
+/// ```
+fn retry_remembered(
+    place: &LandedPlace<'_>,
+    told: &TellTheServiceOnce<'_, '_>,
+    earlier_kept: &[RememberedKept],
+    registered: &[RegisteredWorktree],
+    examined_this_sweep: &HashSet<PathBuf>,
+    sweep: &mut LandedSweep,
+) {
+    for remembered in earlier_kept {
+        if examined_this_sweep.contains(&remembered.worktree) {
+            continue;
+        }
+        let Some(one) = registered
+            .iter()
+            .find(|one| return one.worktree == remembered.worktree)
+        else {
+            forget_kept(place.common_dir, remembered.worktree.as_path());
+            continue;
+        };
+        // Another landing can write this record after the queued merge took
+        // its registration list. Only a merge that saw the worktree can retry it.
+        if place.current_root == Some(one.worktree.as_path())
+            || !place.registered_before.holds(one.admin.as_path())
+        {
+            continue;
+        }
+        match one.worktree.try_exists() {
+            Ok(true) => {}
+            Ok(false) => {
+                forget_kept(place.common_dir, remembered.worktree.as_path());
+                continue;
+            }
+            Err(error) => {
+                sweep.kept.push(KeptWorktree {
+                    worktree: one.worktree.clone(),
+                    branch: remembered.branch.clone(),
+                    why: format!(
+                        "checking whether the worktree still exists failed ({error}), so the next sweep will check again"
+                    ),
+                });
+                continue;
+            }
+        }
+        if one.admin != remembered.registration {
+            let why: String = format!(
+                "the worktree {} changed its registration since a sweep kept it, and a changed registration is left alone even if the superseded request settles as done",
+                one.worktree.display()
+            );
+            forget_kept(place.common_dir, remembered.worktree.as_path());
+            sweep.kept.push(KeptWorktree {
+                worktree: one.worktree.clone(),
+                branch: remembered.branch.clone(),
+                why,
+            });
+            continue;
+        }
+        let standing: String = identity_standing_there(one.worktree.as_path(), one.admin.as_path());
+        if standing != remembered.identity {
+            let why: String = format!(
+                "the worktree {} changed its device and inode identity since a sweep kept it (was {}, now {}), so it is not the worktree the record was written for and it was left exactly as it is",
+                one.worktree.display(),
+                remembered.identity,
+                standing
+            );
+            forget_kept(place.common_dir, remembered.worktree.as_path());
+            sweep.kept.push(KeptWorktree {
+                worktree: one.worktree.clone(),
+                branch: remembered.branch.clone(),
+                why,
+            });
+            continue;
+        }
+        if one.branch.as_deref() != Some(remembered.branch.as_str()) {
+            let why: String = format!(
+                "the worktree {} holds another branch than {} which a sweep kept, so it was left as it is",
+                one.worktree.display(),
+                remembered.branch
+            );
+            forget_kept(place.common_dir, remembered.worktree.as_path());
+            sweep.kept.push(KeptWorktree {
+                worktree: one.worktree.clone(),
+                branch: remembered.branch.clone(),
+                why,
+            });
+            continue;
+        }
+        let current: Option<String> =
+            tip_of_branch(place.context, place.common_dir, remembered.branch.as_str());
+        if current.as_deref() != Some(remembered.tip.as_str()) {
+            let why: String = format!(
+                "the branch {} moved after this merge landed it, so somebody began to work there again",
+                remembered.branch
+            );
+            forget_kept(place.common_dir, remembered.worktree.as_path());
+            sweep.kept.push(KeptWorktree {
+                worktree: one.worktree.clone(),
+                branch: remembered.branch.clone(),
+                why,
+            });
+            continue;
+        }
+        let mut past: Vec<String> = Vec::new();
+        let examined: Examined = examine_and_remove(
+            place,
+            told,
+            one,
+            registered,
+            &LinuxOperations,
+            &mut past,
+            remembered.source_root.as_deref(),
+        );
+        record_examined(
+            place,
+            one,
+            OutcomeOfOne {
+                branch: remembered.branch.as_str(),
+                tip: remembered.tip.as_str(),
+                source_root: remembered.source_root.as_deref(),
+                examined,
+                past,
+            },
+            sweep,
+        );
+    }
 }
 
 /// The controls of the sweep stay out of the release executable.
