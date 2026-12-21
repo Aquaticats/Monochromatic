@@ -15,8 +15,8 @@
  @example
  ```ts
  await executeWithCollapsedOutput({
-   command: 'mise',
-   commandArgs: ['run', 'build'],
+   command: 'pants',
+   commandArgs: ['--no-pantsd', 'export-codegen', '//:build'],
    verbose: false,
    allowFailure: false,
    commandTimeoutMs: 3_600_000,
@@ -99,8 +99,8 @@ export type ExecuteOptions = {
  @example
  ```ts
  await executeWithCollapsedOutput({
-   command: 'mise',
-   commandArgs: ['run', 'build'],
+   command: 'pants',
+   commandArgs: ['--no-pantsd', 'export-codegen', '//:build'],
    verbose: true,
    allowFailure: false,
    commandTimeoutMs: 3_600_000,

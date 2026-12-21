@@ -118,7 +118,7 @@ async function removeStaleBuildInfo(): Promise<void> {
  */
 async function main(): Promise<void> {
   /**
-   Raw single-threaded env request inherited from root mise fanout, when present.
+   Single-threaded setting inherited from the root Pants target, when present.
    */
   const singleThreadedEnv = process.env[SINGLE_THREADED_ENV];
 

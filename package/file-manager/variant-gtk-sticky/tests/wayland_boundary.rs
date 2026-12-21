@@ -2,8 +2,8 @@
 // compositor (package/nested-wayland-session/cli) with synthetic keyboard input and asserts the
 // observed-state JSON the app mirrors, using the same steps and key set as the Electron
 // prototype's boundary test (package/file-manager/variant-electron). Exempt from
-// require-rustdoc/max-lines because it lives under tests/. Run via the package's `test:wayland`
-// mise task; `#[ignore]` keeps it out of plain unit-test runs since it needs a parent Wayland
+// require-rustdoc/max-lines because it lives under tests/. Run via the package's `test.wayland`
+// Pants target; `#[ignore]` keeps it out of plain unit-test runs since it needs a parent Wayland
 // session and the compositor release binary.
 
 use std::io::{
@@ -137,7 +137,7 @@ impl Drop for KillOnDrop {
 }
 
 #[test]
-#[ignore = "needs a parent Wayland session and the nested-wayland-session release binary; run via the test:wayland mise task"]
+#[ignore = "needs a parent Wayland session and the nested-wayland-session release binary; run via the test.wayland Pants target"]
 fn sticky_layout_boundary() {
     assert!(
         std::env::var_os("WAYLAND_DISPLAY").is_some(),

@@ -156,7 +156,7 @@ export type PushCheck = {
    */
   readonly alwaysRun: boolean;
   /**
-   The `mise` task the heavy job runs for this check, or no task for a check whose job runs its own steps.
+   The Pants task the heavy job runs for this check, or no task for a check whose job runs its own steps.
    */
   readonly task?: string;
 };

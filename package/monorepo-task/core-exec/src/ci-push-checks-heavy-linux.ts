@@ -42,7 +42,7 @@ import {
 const NO_FAILURES = 0;
 
 /**
- Runs one `mise` task through the Pants the job's setup put on `PATH`.
+ Runs one task through the Pants binary installed by the job.
 
  @param task - the task to run
 
