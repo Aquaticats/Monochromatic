@@ -104,38 +104,60 @@ not in OdyTTY.
 
 ## Runs still going
 
-Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
+Each Pi unit has its run folder under `~/temp/agent/pi-runs/`.
 
-- `pi-validate-vt100-for-reading-a-shells-screen-in-tests-1`,
-  `pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-1` and `pi-validate-alacritty-terminal-for-reading-a-shells-screen-in-tests-1` validate the three finalists for reading a shell's screen in tests,
-  one each;
-  no program the tests drive emits the sequences `vt100` lacks
-  (`doc/audit/which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md`).
-  When all three end:
-  score them with frozen criteria and sensitivity as the `choosing-technology` skill says,
-  then put the ranking to the owner.
-- `pi-file-enforcer-no-op-write-answers-fast-1` in `.claude/worktrees/file-enforcer-a-no-op-write-answers-fast`
-  finds why `file-enforcer write --outputs local` waited 23.2 s on its server's socket with nothing to write,
-  and fixes it in `file-enforcer`.
-  That wait is what made the CPU watcher end the session-start hook;
-  the hook now claims its own deadline
-  (`package/claude-code-plugin/session-start-housekeeping/README.md`,
-  "The CPU watcher's claim"),
-  so the run only makes the hook's warning about stale local files rarer.
+- `pi-score-the-windows-job-object-finalists-1` scores the ten validated finalists in
+  `doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md`
+  with the criteria and weights frozen there:
+  `windows-sys`,
+  `windows`,
+  `win32job`,
+  `adk-sandbox`,
+  `cosca`,
+  `firehazard`,
+  `prick-exec`,
+  `shep-tree`,
+  `winbelt-core` and `win-custody`.
+  When it ends,
+  put its ranking to the owner.
+- `pi-score-the-screen-reading-finalists-1` scores `vt100`,
+  `alacritty_terminal` and `wezterm-term` in
+  `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md`.
+  When it ends,
+  put its ranking to the owner.
+- The user unit `release-file-enforcer-no-op-write-fix` releases the `file-enforcer` core as `0.1.3-alpha.11`,
+  then the CLI as `0.1.4-alpha.11`,
+  then updates the CLI's lock;
+  its log is `~/temp/agent/starship-prompt-cost-in-monochromatic-2026-12-20/keep/release-file-enforcer.log`,
+  which also times the installed no-op write against a `file-enforcer --version` control before the release.
+  The fix is merged:
+  a no-op write answers from cached snapshots instead of scanning the repository again
+  (`package/file-enforcer/core-rust/README.md`).
+  When the unit ends,
+  review the `chromapm.lock.json` diff,
+  commit it,
+  install,
+  and time the installed write the same way.
 
 Merged into `main`:
+every piece of the design's section "How it is built" up to the hooks on Linux:
 the package,
 the state files,
-the text made safe for each shell
-(bash text reaches `PS1` through a variable),
-the configuration (`libc` locked at 0.2.191,
-the owner's choice over waiting),
-the segments known at once,
-the Google Cloud account and region
-(its test helpers live in `tests/google_cloud_fixtures/`,
-apart from the fast piece's `tests/common/`),
-and the layout.
-Step 2 of the build order is done.
+the text made safe for each shell,
+the configuration,
+the segments,
+the layout,
+the worker with every slow segment,
+`render`,
+the painting of late results,
+`init` and the hooks for bash,
+zsh,
+fish and PowerShell on Linux,
+and the package README.
+The PowerShell hook tests run PowerShell 7.7.1,
+which `chromapm` installs into the checkout;
+the test that loads `before-enter` beside the PowerShell hook is ignored until `before-enter` has a PowerShell hook
+(`package/async-prompt/cli/tests/pwsh_hook.rs`).
 
 ## Incomplete Git worktree
 
@@ -155,50 +177,19 @@ Keep system services running.
 
 ## Next
 
-- Piece 3 of the design's section `How it is built`,
-  the worker,
-  is merged on Linux:
-  `async-prompt start` starts the worker as a process-group leader holding the shell's pipe (`--liveness-fd`),
-  and the worker runs `git-status`,
-  `gcloud`,
-  every switched-on tool entry and the seven code-backed tool versions at once,
-  writes each result as it arrives,
-  and ends its group when the pipe closes.
-  The code-backed parts added `quick-xml` (locked at 0.42.0,
-  Starship 1.28.0's own pin),
-  `rust-ini`,
-  `semver`,
-  `versions` and `yaml-rust2`,
-  the crates Starship 1.28.0 reads those files with.
-- `async-prompt render` and the worker's painting of late results in bash and PowerShell on Linux are merged,
-  with the look the owner chose:
-  Starship's no-nerd-font preset,
-  old values dimmed.
-- Piece 4 on Linux:
-  `pi-build-async-prompt-init-bash-1` builds `async-prompt init <shell>` and the bash hook in `.claude/worktrees/async-prompt-cli-init-and-the-bash-hook`,
-  with a placeholder file each for zsh,
-  fish and `pwsh`;
-  when it lands,
-  start one run each to fill those three.
-  The owner's own shell startup files change only when the owner asks.
-- Before piece 3 on Windows:
-  choose who makes the job object,
-  the PowerShell hook or the program through a Windows library.
-  The vet (`doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md`) has seven finalists:
-  the PowerShell hook,
-  `windows-sys`,
-  `windows`,
-  `win32job`,
-  `process-wrap`,
-  `command-group` and `processkit`.
-  `pi-discover-ways-to-make-the-windows-job-object-1` completes its discovery,
-  as the owner chose a Pi run for it.
-  One validation per finalist runs now,
-  each in its own local Windows guest,
-  as the owner chose on 2026-12-21 ("Use Win vm locally anyway"):
-  the units `pi-validate-windows-job-object-<finalist>-1`,
-  each writing `doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.finalist-validation/<finalist>.md`.
-  A finalist the discovery run adds gets its own validation.
-  Then score them and put the choice to the owner.
-- When the three finalist validations end:
-  score them and put the choice of library to the owner.
+- Ask the owner how to try async-prompt:
+  release an alpha and install it the way `before-enter` is (recommended),
+  build and copy it here,
+  or wait.
+  The question went out twice on 2026-12-21 and each wait ended after two hours unanswered.
+  Installing it in the owner's shell start files stays the owner's step.
+- Piece 5,
+  the screen tests,
+  waits for the owner's choice of screen-reading library after its scoring run.
+- Pieces 3 and 4 on Windows wait for the owner's choice of who makes the job object after its scoring run;
+  the owner chose that the worker holds its own job object
+  (`doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md`,
+  "The worker holds its own job object on Windows").
+- Piece 6,
+  installing and the OdyTTY check,
+  waits for the owner's answer on trying it.
