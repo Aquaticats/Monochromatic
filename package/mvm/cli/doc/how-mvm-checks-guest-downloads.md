@@ -140,3 +140,17 @@ The shared daemon remained under its own idle policy.
 [boot]: https://github.com/Aquaticats/Monochromatic/issues/1109
 [paths]: https://github.com/Aquaticats/Monochromatic/issues/7137
 [release]: https://github.com/Aquaticats/Monochromatic/actions/runs/50894987059
+
+## Live ReactOS download at 2026-12-21T15:59:46-05:00
+
+Codex used the installed package's `newestReactosBuilds` and `downloadIfMissing`.
+The selected `x64-msvc-win-dbg` archive had 87,816,696 bytes.
+The first request logged “Unverified first download of ReactOS nightly”.
+A separate read of the archive matched the stored SHA-256.
+With network requests blocked,
+a copy in a new bake folder passed.
+After appending bytes to that copy the download check refused it offline.
+The recorded digest stayed intact.
+This tests the archive through the published library.
+It did not boot a ReactOS guest.
+Codex closed [issue 194][issue], [issue 1109][boot] and [issue 7137][paths] after the live checks.

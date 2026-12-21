@@ -123,3 +123,32 @@ A digest computed from a new nightly does not authenticate that first download.
 The existing checks on the guest agent and serial drivers still apply.
 
 [verify-guests]: ../planning/mvm-verifying-images-and-guest-installers.md
+
+## Guest commands and Pi configuration at 2026-12-21T16:03:54-05:00
+
+Codex asked about [the sharing options][share-plan].
+The [guest commands issue][commands] concerns `mvm`, `vmsync` and the mvm MCP server.
+
+The owner chose
+"A. Keep separate commands and packages, with one shared name checker.
+This keeps the releases independent and adds a small shared dependency. (Recommended)"
+
+For the backend boundary the owner chose
+"A. Share validation, transfer operations, result handling and ready messages.
+Keep provider-specific steps and the existing MCP byte counts.
+This leaves some repeated command structure. (Recommended)"
+
+For the [Pi readers][readers] the owner chose
+"A. Share a lightweight configuration package under `agent-harness-shared`.
+Preserve explicit home overrides and project precedence.
+Each reader gains a workspace dependency. (Recommended)"
+
+Resolve the normal Pi directory at use time.
+Keep errors useful without retaining the parser input.
+The probes and existing behavior are in [the comparison][share-plan].
+Codex will check the built consumers.
+This decision records the scope and cites no acceptance of the implementation.
+
+[commands]: https://github.com/Aquaticats/Monochromatic/issues/645
+[readers]: https://github.com/Aquaticats/Monochromatic/issues/624
+[share-plan]: ../planning/sharing-guest-operations-and-pi-configuration-across-commands.md

@@ -4,8 +4,8 @@
 
 Codex checked the current implementations with independent Pi probes.
 The [assignment](../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md) reopened the issues.
-It did not select a package design.
-This record cites no separate acceptance of these proposals.
+The owner chose separate guest commands, shared operations and a lightweight configuration reader.
+See the [decisions](../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md) for the exact scope.
 
 ## Sharing mvm operations
 
