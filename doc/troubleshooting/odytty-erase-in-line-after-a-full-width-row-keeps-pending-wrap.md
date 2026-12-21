@@ -990,14 +990,42 @@ and default branch commit `b637d26a511fe038ff21722d55f691b39113b488`:
     On the day of posting,
     run the duplicate,
     work-in-progress and trust-system searches again.
-    Nothing was posted.
+
+### Filed
+
+Asked whether to file under the owner's account,
+the owner chose "File issue and PR (Recommended)" on 2026-12-21
+([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+section `The OdyTTY erase-in-line report is filed with its fix`).
+A Pi run re-ran the duplicate,
+work-in-progress and trust-system searches that day and found nothing new,
+wrote the issue body to the bug form's fields,
+and built the fix branch with regression tests for EL 0,
+EL 1 and EL 2 in `src/core/tests/erase_scroll.rs`,
+which failed before the fix and passed after it,
+with `cargo fmt --check` and clippy passing.
+xterm resets the wrap for EL 1 and EL 2 too:
+`ClearInLine2`,
+which `ClearLeft` and `ClearLine` reach,
+calls `ResetWrap`
+(`util.c` at `fe8ad111`,
+about line 2224).
+The coordinating session read both bodies and the commit,
+put each paragraph on one line,
+and posted:
+
+- issue [ghreprimand/odytty#11](https://github.com/ghreprimand/odytty/issues/11),
+  opened 2026-12-21T21:56:15Z;
+- pull request [ghreprimand/odytty#12](https://github.com/ghreprimand/odytty/pull/12),
+  opened 2026-12-21T21:56:18Z
+  from `Aquaticat/odytty` branch `fix/erase-line-clears-pending-wrap`,
+  commit `1d32bc0272d`,
+  with `Refs #11`.
 
 ### Draft issue
 
-The draft in this section is kept as the audit record.
-It is not marked "do not file as-is" because all 6 constraints hold,
-but the reproduction repository stays private until the coordinating session has read it,
-so it is not fileable yet.
+The draft in this section is kept as the audit record of what was drafted;
+the posted text is issue #11.
 On the form,
 select `yes - confirm approach` for the implementation-intent dropdown and tick both report checks.
 
