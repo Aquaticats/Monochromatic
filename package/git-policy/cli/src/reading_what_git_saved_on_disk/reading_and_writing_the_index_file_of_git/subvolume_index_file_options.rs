@@ -170,10 +170,12 @@ pub fn repository_hash_length(git_directory: &Path) -> Option<usize> {
 ///  Fingerprint a copied index by the staged data that must survive a rollback.
 /// Why:
 ///  A status refresh rewrites cached stat fields even for an untouched tree.
-///  The mode in the middle of those fields is staged data. Keep it, the object
-///  ids, paths, merge stages, extended flags and every non-cache extension.
-///  Unknown formats use their exact bytes, so a bad index cannot earn a match
-///  by losing the parts we cannot interpret.
+///  The mode in the middle of those fields is staged data.
+///  Keep it alongside the object ids,
+///  paths,
+///  merge stages,
+///  extended flags and every non-cache extension.
+///  Unknown formats use their exact bytes so no part of the index goes unchecked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -202,8 +204,8 @@ pub(crate) fn copied_index_proof(
 ///  Keep Git's entry representation except the rebuildable stat and cache data.
 /// Why:
 ///  Only normalize a known index layout with an unambiguous checksum length.
-///  Split and sparse indexes can give entries a different meaning, so they
-///  take the same exact-byte fallback as a malformed index.
+///  Split and sparse indexes can give entries a different meaning.
+///  Compare their exact bytes as for a malformed index.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

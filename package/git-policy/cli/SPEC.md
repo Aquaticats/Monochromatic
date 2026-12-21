@@ -6167,7 +6167,11 @@ including staged data in `.git/index`,
 when the mount is verified,
 after the leave-outs and after the restore,
 so an ordinary add makes those three whole-tree walks.
-For a recognized index it keeps paths, modes, object names, merge stages, flags and non-cache extensions.
+For a recognized index it keeps paths,
+modes,
+object names,
+merge stages,
+flags and non-cache extensions.
 It compares unrecognized index formats byte for byte.
 For other files it records each file's length,
 mode,

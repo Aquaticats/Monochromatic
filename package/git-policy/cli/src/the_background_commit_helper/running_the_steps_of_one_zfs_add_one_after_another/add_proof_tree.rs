@@ -10,7 +10,8 @@
 //!  its snapshot and the tree when they differ,
 //!  naming the slot and the objects kept.
 //!  Directory times are left out of the digest so a file added and then removed leaves the tree the add made.
-//!  The copied index contributes its staged data, including a staged mode change.
+//!  The copied index contributes its staged data,
+//!  including a staged mode change.
 //!  Refreshing only its cached file times leaves this evidence unchanged.
 //! Gotcha:
 //!  The walk is descriptor-relative and follows no link,
@@ -97,11 +98,14 @@ fn add_entry(
         // ```ts
         // const { normalized, digest } = readCopiedIndexAt(folder, name);
         // ```
-        let (normalized, digest) = crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::copied_index_proof(
+        let proof = crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::copied_index_proof(
             folder,
             Path::new(name),
-        )
-        .map_err(|error| format!("the copied index could not be checked ({error})"))?;
+        );
+        let (normalized, digest) = match proof {
+            Ok(checked) => checked,
+            Err(error) => return Err(format!("the copied index could not be checked ({error})")),
+        };
         hasher.update([u8::from(normalized), u8::from(metadata.mode() & 0o100 != 0)]);
         hasher.update(digest);
         return Ok(());

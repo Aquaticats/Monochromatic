@@ -995,7 +995,9 @@ run the real Git unchanged.
   when the mount is verified,
   after the leave-outs and after the restore,
   so an ordinary add makes those three whole-tree walks.
-  It compares the index by staged entries, modes, flags and extensions other than rebuildable caches.
+  It compares the index by staged entries,
+  modes,
+  flags and extensions other than rebuildable caches.
   It compares unrecognized index formats byte for byte.
   For other files it records each file's length,
   mode,
