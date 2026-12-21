@@ -125,7 +125,6 @@ import dev.monochromatic.musicplayer.core.TrashRoute
 import dev.monochromatic.musicplayer.core.trackFileNameOf
 import dev.monochromatic.musicplayer.core.mimeTypeFor
 import dev.monochromatic.musicplayer.core.trackActionFailureMessage
-import dev.monochromatic.musicplayer.core.trackDetailsMessage
 import dev.monochromatic.musicplayer.core.trackLoadFailureMessage
 import dev.monochromatic.musicplayer.core.trackMenuActionsFor
 import dev.monochromatic.musicplayer.core.trashRouteFor
@@ -1039,6 +1038,16 @@ fun playerHost(
     val mediaStoreTrash: TrashMediaStoreRequest? = LocalTrashMediaStoreRequest.current
     /** Track whose context menu is open, bound to its URI at open time, or null when no menu is open. */
     var menuTarget: TrackMenuTarget? by remember { mutableStateOf<TrackMenuTarget?>(null) }
+    /**
+     * What: Keep the track the user inspected until the popup is dismissed.
+     * Why: Playback and rescans may change which item occupies the menu's row.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * const [detailsTrack, setDetailsTrack] = useState<Track | null>(null);
+     * ```
+     */
+    var detailsTrack: Track? by remember { mutableStateOf<Track?>(null) }
     /** Window-space bounds of the row that opened the menu, or null when no row has reported its bounds. */
     var menuAnchor: MenuAnchorRect? by remember { mutableStateOf<MenuAnchorRect?>(null) }
 
@@ -1382,33 +1391,6 @@ fun playerHost(
         }
     }
 
-    // What:     `fun showDetails(target: TrackMenuTarget)` shows the name, size and folder of one track file as a
-    //           notice.
-    // Why:      M5: choosing File details did nothing. The desktop shows these facts as a notice too; the size comes
-    //           from the file provider, so it is read off the main thread.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // async function showDetails(target) { feedback.show(trackDetailsMessage(name, await sizeOf(target), path)); }
-    // ```
-    /** Reads the size of the track file and shows its name, size and folder as a notice. */
-    fun showDetails(target: TrackMenuTarget) {
-        scope.launch {
-            /** Size the provider reports for the file, or null when it reports none. */
-            val size: Long? = withContext(Dispatchers.IO) {
-                trackFileSizeBytes(context = context, track = target.track)
-            }
-            Log.i(LOG_TAG, "player host file details shown index=${target.indexInLibrary} sizeKnown=${size != null}")
-            feedback.showFeedback(
-                trackDetailsMessage(
-                    fileName = trackFileNameOf(target.track.displayPath),
-                    sizeBytes = size,
-                    displayPath = target.track.displayPath,
-                ),
-            )
-        }
-    }
-
     // What:     `fun runMenuAction(...)` routes one selected menu action to its implementation.
     // Why:      Each action has one owner, and the two file-moving actions run on the host's scope while the rest run
     //           here.
@@ -1426,7 +1408,7 @@ fun playerHost(
             TrackMenuAction.PLAY -> controller.playIndex(target.indexInLibrary)
             TrackMenuAction.SHUFFLE_FROM_HERE ->
                 shuffleFromHere(controller = controller, indexInLibrary = target.indexInLibrary)
-            TrackMenuAction.DETAILS -> showDetails(target)
+            TrackMenuAction.DETAILS -> detailsTrack = target.track
             TrackMenuAction.SHOW_IN_FILE_MANAGER ->
                 attempt(name) { showInFileManager(context = context, track = target.track) }
             TrackMenuAction.COPY_FILENAME -> attempt(name) { copyFilename(context = context, track = target.track) }
@@ -1926,6 +1908,14 @@ fun playerHost(
                             0.dp
                         } else {
                             TRACK_MENU_INNER_INSET
+                        }
+                        // Key the live measure by the inspected URI even after playback advances.
+                        detailsTrack?.let { track ->
+                            fileDetailsDialog(
+                                track = track,
+                                measure = state.measures[track.uri],
+                                onDismiss = { detailsTrack = null },
+                            )
                         }
                         /** Track whose context menu is open in this frame, or null when no menu is shown. */
                         val openTarget: TrackMenuTarget? = menuTarget

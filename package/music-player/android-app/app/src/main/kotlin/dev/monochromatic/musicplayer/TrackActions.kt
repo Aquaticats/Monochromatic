@@ -22,6 +22,30 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+// What: MediaExtractor comes from android.media.
+// Why: Read only the chosen track's header without starting playback.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { MediaExtractor } from "android/media";
+// ```
+import android.media.MediaExtractor
+// What: MediaFormat comes from android.media.
+// Why: Use the format keys and units that Android reports for the audio stream.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { MediaFormat } from "android/media";
+// ```
+import android.media.MediaFormat
+// What: TrackFileInfo comes from dev.monochromatic.musicplayer.core.
+// Why: Keep size available when only the audio read fails.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { TrackFileInfo } from "dev/monochromatic/musicplayer/core";
+// ```
+import dev.monochromatic.musicplayer.core.TrackFileInfo
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
@@ -245,3 +269,67 @@ internal fun trackFileSizeBytes(context: Context, track: Track): Long? {
     }
     return null
 }
+
+/**
+ * What: Read size and the first audio stream's available format fields on the caller's IO dispatcher.
+ * Why: A provider or codec can fail independently of file size, and the popup must still be usable.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const info = { sizeBytes: sizeOf(track) };
+ * try { return { ...info, ...firstAudioStream(track) }; } finally { reader.close(); }
+ * ```
+ */
+internal fun readTrackFileInfo(context: Context, track: Track): TrackFileInfo {
+    // Keep the size even for files that have no readable audio track.
+    val info = TrackFileInfo(sizeBytes = trackFileSizeBytes(context, track)?.takeIf { bytes -> bytes >= 0 })
+    val extractor = MediaExtractor()
+    try {
+        // Use the same path or library grant that the player already holds.
+        if (track.uri.startsWith("/")) {
+            extractor.setDataSource(track.uri)
+        } else {
+            extractor.setDataSource(context, Uri.parse(track.uri), null)
+        }
+        // A container can also carry a video stream. Only audio fields belong here.
+        for (index in 0 until extractor.trackCount) {
+            val format: MediaFormat = extractor.getTrackFormat(index)
+            if (format.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true) {
+                // KEY_DURATION is in microseconds. Retain fractional seconds for the player clock.
+                val duration: Double? = if (format.containsKey(MediaFormat.KEY_DURATION)) {
+                    format.getLong(MediaFormat.KEY_DURATION).takeIf { it > 0 }?.let { micros ->
+                        micros.toDouble() / java.util.concurrent.TimeUnit.SECONDS.toMicros(1)
+                    }
+                } else {
+                    null
+                }
+                // Copy the known size alongside all available audio fields.
+                return info.copy(
+                    durationSec = duration,
+                    sampleRate = format.positiveField(MediaFormat.KEY_SAMPLE_RATE),
+                    channels = format.positiveField(MediaFormat.KEY_CHANNEL_COUNT),
+                )
+            }
+        }
+    } catch (failure: java.io.IOException) {
+        Log.w(TRACK_ACTION_TAG, "Could not read the file details header", failure)
+    } catch (failure: RuntimeException) {
+        Log.w(TRACK_ACTION_TAG, "Audio format unavailable for file details", failure)
+    } finally {
+        // The extractor owns a native file descriptor even when the lookup returns early.
+        extractor.release()
+    }
+    return info
+}
+
+/**
+ * What: Read a positive integer from a format, leaving absent fields unknown.
+ * Why: The overload accepting a default value is newer than the app's minimum Android version.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const positiveField = (format, key) => format[key] > 0 ? format[key] : null;
+ * ```
+ */
+private fun MediaFormat.positiveField(key: String): Int? =
+    if (containsKey(key)) getInteger(key).takeIf { value -> value > 0 } else null
