@@ -138,6 +138,13 @@ Each Pi unit has its run folder under `~/temp/agent/pi-runs/`.
   before,
   `0.1.4-alpha.10` took 2.207,
   1.680 and 1.803 s against a 0.002 s control.
+  On 2026-12-21 it stopped before merging:
+  with `main` merged in (only a version bump changed),
+  `watch::tests::a_hand_edit_beside_a_source_change_in_one_round_is_still_reported` failed once,
+  a test that passed on the same code before.
+  `pi-fix-file-enforcer-watch-renamed-folder-test-2` resumes the watch fix's session to make it deterministic and fix it;
+  when it lands,
+  start `~/temp/agent/starship-prompt-cost-in-monochromatic-2026-12-20/merge-and-release-file-enforcer.sh` again in that unit.
 
 Merged into `main`:
 every piece of the design's section "How it is built" up to the hooks on Linux:
