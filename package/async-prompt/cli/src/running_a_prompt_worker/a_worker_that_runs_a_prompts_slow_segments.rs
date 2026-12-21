@@ -107,21 +107,51 @@ use std::sync::mpsc::{
 /// ```
 use std::thread;
 
-/// Import the group ending call and its signal.
+/// Import the process and signal calls.
 /// What:
-/// `kill_current_process_group` sends a signal to every process in this process's group,
-/// and `Signal::KILL` is the signal that cannot be caught or ignored.
+/// `kill_current_process_group` sends a signal to every process in this process's group;
+/// `kill_process` sends one signal to one named process;
+/// `Pid` is a validated process number;
+/// `pidfd_open` and `PidfdFlags` open a descriptor that becomes readable when a process ends;
+/// `Signal::KILL` cannot be caught or ignored and `Signal::USR1` is fish's repaint signal.
 /// Why:
 /// Closing the liveness pipe must end the worker and every child it started,
-/// Git's own children included, with no process left behind.
+/// Git's own children included, with no process left behind,
+/// fish must be told of each result by signal, and its shell ending must end the worker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// process.kill(0, 'SIGKILL');
+/// process.kill(fishPid, 'SIGUSR1');
 /// ```
 use rustix::process::{
+    Pid,
+    PidfdFlags,
     Signal,
     kill_current_process_group,
+    kill_process,
+    pidfd_open,
+};
+
+/// Import the wait on a descriptor for one event.
+/// What:
+/// `poll` waits a bounded or unbounded time for readiness on descriptors,
+/// `PollFd` names one watched descriptor and its events,
+/// `PollFlags::IN` asks for readable data,
+/// and `Timespec` holds a timeout.
+/// Why:
+/// The worker checks without waiting whether the shell's liveness pipe has a stop byte pending
+/// and watches the fish shell's descriptor until the shell ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No Node equivalent; an event loop watches descriptors in the same role.
+/// ```
+use rustix::event::{
+    PollFd,
+    PollFlags,
+    Timespec,
+    poll,
 };
 
 /// Import the file descriptor flags for keeping the liveness pipe out of children.
@@ -400,6 +430,60 @@ use crate::running_a_prompt_worker::painting_the_reserved_rows::{
 const RESULT_NOTIFICATION_LINE: &[u8] = b"\n";
 
 /// What:
+/// Owns the fish liveness named-pipe path and removes it when the worker ends.
+/// Why:
+/// Fish writes one byte to that path to end the worker;
+/// removing it on every way the worker ends keeps the runtime folder clean and stops a later write blocking.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class LivenessPathToRemove {
+///   path: string | undefined;
+///   removeNow(): void;
+///   // a finalizer removes the file when the object is collected
+/// }
+/// ```
+struct LivenessPathToRemove {
+    /// The named-pipe path still to remove, or `None` after removal.
+    path: Option<PathBuf>,
+}
+
+impl LivenessPathToRemove {
+    /// What:
+    /// Removes the named-pipe path now when it has not been removed yet.
+    /// Why:
+    /// The worker calls this before ending its group, where a drop step cannot run after SIGKILL.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// removeNow(): void {
+    ///   if (this.path === undefined) return;
+    ///   const path = this.path;
+    ///   this.path = undefined;
+    ///   try { unlinkSync(path); } catch {}
+    /// }
+    /// ```
+    fn remove_now(&mut self) {
+        // `if let Some(path) = self.path.take()` moves the path out only when one remains.
+        if let Some(path) = self.path.take() {
+            // `std::fs::remove_file(&path)` deletes the named pipe;
+            // `let _ = ...` ignores a missing path because another end may have removed it first.
+            let _remove_result: Result<(), std::io::Error> = std::fs::remove_file(&path);
+        }
+    }
+}
+
+impl Drop for LivenessPathToRemove {
+    /// What:
+    /// Removes the named-pipe path when the owner value is dropped.
+    /// Why:
+    /// The worker removes it on every ordinary return, including an early error and a finished prompt.
+    fn drop(&mut self) {
+        self.remove_now();
+    }
+}
+
+/// What:
 /// The events the worker's main loop waits for.
 /// Why:
 /// Segment finishes and the liveness pipe's closure arrive on one channel,
@@ -425,7 +509,9 @@ enum WorkerEvent {
 
 /// What:
 /// Runs one prompt's slow segments until every one has a result or the liveness pipe closes.
+/// `liveness_path` is the optional named-pipe path fish passed and the worker removes when it ends.
 /// `result_pipe_fd` is the optional descriptor of the pipe the shell watches for results.
+/// `shell_pid` is the optional fish shell process number the worker signals after each stored result.
 /// `results_folder_path` is adopted as the folder the worker owns and removes when it ends.
 /// `working_folder` is the folder whose Git status, tool switches and state file the worker reads.
 /// `painting` is the optional settings for painting the reserved rows, or `None` when the shell redraws itself.
@@ -436,15 +522,29 @@ enum WorkerEvent {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runTheWorker(livenessFd: number, resultPipeFd: number | undefined, resultsFolder: string, workingFolder: string, painting: PaintingSettings | undefined): void | Error
+/// function runTheWorker(livenessFd: number, livenessPath: string | undefined, resultPipeFd: number | undefined, shellPid: number | undefined, resultsFolder: string, workingFolder: string, painting: PaintingSettings | undefined): void | Error
 /// ```
 pub fn run_the_worker(
     liveness_fd: i32,
+    liveness_path: Option<PathBuf>,
     result_pipe_fd: Option<i32>,
+    shell_pid: Option<i32>,
     results_folder_path: PathBuf,
     working_folder: PathBuf,
     painting: Option<PaintingSettings>,
 ) -> Result<(), String> {
+    // What:
+    // `liveness_path_to_remove` takes ownership of the fish named-pipe path for the worker's whole life.
+    // Why:
+    // Every return, including an early error, removes the path through its drop step.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const livenessPathToRemove = new LivenessPathToRemove(livenessPath);
+    // ```
+    let mut liveness_path_to_remove: LivenessPathToRemove = LivenessPathToRemove {
+        path: liveness_path,
+    };
     // What:
     // The `if` checks that the descriptor number names an entry this process holds before taking ownership of it.
     // Why:
@@ -483,6 +583,42 @@ pub fn run_the_worker(
     // // Node sets CLOEXEC on descriptors it opens itself.
     // ```
     let _close_on_exec_result = fcntl_setfd(&liveness_file, FdFlags::CLOEXEC);
+    // What:
+    // `shell_process` is the fish shell's validated process number, or `None` for a shell that redraws another way.
+    // Why:
+    // The worker signals this process after each result and watches it for its end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shellProcess = shellPid === undefined ? undefined : toPid(shellPid);
+    // ```
+    let shell_process: Option<Pid> = shell_pid.and_then(Pid::from_raw);
+    // What:
+    // `liveness_probe_file` duplicates the liveness descriptor for the main loop when it must signal the shell.
+    // `try_clone` returns a second owned handle to the same pipe, and close-on-exec keeps it out of children.
+    // Why:
+    // The main loop checks the pipe without waiting before it sends fish `SIGUSR1`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const livenessProbeFile = shellProcess === undefined ? undefined : tryCloneFile(livenessFile, /* cloexec */ true);
+    // ```
+    let liveness_probe_file: Option<File> = match shell_process {
+        // `Some(_)` means this prompt signals the shell, so the main loop needs its own handle.
+        Some(_) => match liveness_file.try_clone() {
+            // `Ok(probe_file)` owns the duplicated descriptor; it is marked close-on-exec before use.
+            Ok(probe_file) => {
+                let _probe_close_on_exec: Result<(), rustix::io::Errno> =
+                    fcntl_setfd(&probe_file, FdFlags::CLOEXEC);
+                // `Some(probe_file)` wraps the duplicated handle as present.
+                Some(probe_file)
+            }
+            // `Err(_)` keeps no probe; the worker still ends on its liveness pipe.
+            Err(_) => None,
+        },
+        // `None` means no shell is signalled and no probe handle is made.
+        None => None,
+    };
     // What:
     // `match result_pipe_fd` takes the optional result notification descriptor,
     // checks it is open, wraps it as a `File`, and marks it close-on-exec;
@@ -703,6 +839,42 @@ pub fn run_the_worker(
             }
         }
     });
+    // What:
+    // `if let Some(pid) = shell_process` starts one thread that watches the fish shell end.
+    // Why:
+    // Fish cannot hold the liveness pipe's writing end open, so the worker also ends when the shell process itself ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (shellProcess !== undefined) {
+    //   const pidfd = pidfdOpen(shellProcess);
+    //   spawnThread(() => { waitForReadable(pidfd); sender.send({ kind: 'pipe-closed' }); });
+    // }
+    // ```
+    if let Some(pid) = shell_process {
+        // `pidfd_open(pid, PidfdFlags::empty())` asks the kernel for a descriptor naming that process.
+        if let Ok(pidfd) = pidfd_open(pid, PidfdFlags::empty()) {
+            // `sender.clone()` gives the watcher thread its own writing end.
+            let shell_sender: Sender<WorkerEvent> = sender.clone();
+            // `thread::spawn(move || { ... })` waits on the descriptor until the process ends.
+            thread::spawn(move || {
+                // `watched` is the one-entry poll list: a readable pidfd means the process ended.
+                let mut watched: [PollFd<'_>; 1] = [PollFd::new(&pidfd, PollFlags::IN)];
+                // What:
+                // `poll(&mut watched, None)` blocks with no timeout until the shell ends.
+                // Why:
+                // The worker's group must end even if the shell was killed without running its exit handler.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // await waitForReadable(pidfd);
+                // ```
+                let _poll_result: Result<usize, rustix::io::Errno> = poll(&mut watched, None);
+                // `shell_sender.send(WorkerEvent::PipeClosed)` hands the end event to the main loop.
+                let _send_result = shell_sender.send(WorkerEvent::PipeClosed);
+            });
+        }
+    }
     // What:
     // `remaining` counts slow segments whose result or no-result event has not arrived yet.
     // `usize` is the whole number type `len` and collection counts use on this platform;
@@ -1170,6 +1342,8 @@ pub fn run_the_worker(
                 // ```ts
                 // try { resultsFolder.remove(); } catch {}
                 // ```
+                // `liveness_path_to_remove.remove_now()` removes fish's named pipe before the process is killed.
+                liveness_path_to_remove.remove_now();
                 let _remove_result = results_folder.remove();
                 // What:
                 // `kill_current_process_group(Signal::KILL)` sends SIGKILL to every process in the worker's process group,
@@ -1255,6 +1429,57 @@ pub fn run_the_worker(
                             let _flushed: std::io::Result<()> = result_pipe.flush();
                         }
                         // What:
+                        // `if let Some(pid) = shell_process` sends fish `SIGUSR1` while its liveness pipe has no stop pending.
+                        // Why:
+                        // Fish's `--on-signal SIGUSR1` handler asks for a repaint so a late result shows without a key press.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // if (shellProcess !== undefined && livenessPipeHasNoPendingEnd(livenessProbeFile)) {
+                        //   kill(shellProcess, 'SIGUSR1');
+                        // }
+                        // ```
+                        if let Some(pid) = shell_process {
+                            // What:
+                            // `pipe_has_pending_end` says whether the liveness pipe already holds a stop byte or closed.
+                            // Why:
+                            // The design sends the shell a signal only while its pipe is open and this prompt still runs.
+                            //
+                            // In TS you'd write (pseudocode):
+                            // ```ts
+                            // let pipeHasPendingEnd = false;
+                            // if (livenessProbeFile !== undefined) {
+                            //   const watched = [{ fd: livenessProbeFile, events: POLLIN }];
+                            //   pipeHasPendingEnd = poll(watched, 0) > 0;
+                            // }
+                            // ```
+                            let mut pipe_has_pending_end: bool = false;
+                            if let Some(probe_file) = liveness_probe_file.as_ref() {
+                                // `watched` asks for readable bytes on the liveness pipe with no wait.
+                                let mut watched: [PollFd<'_>; 1] =
+                                    [PollFd::new(probe_file, PollFlags::IN)];
+                                // `no_wait` is a zero timeout so the check returns at once.
+                                let no_wait: Timespec = Timespec {
+                                    tv_sec: 0,
+                                    tv_nsec: 0,
+                                };
+                                // `poll(&mut watched, Some(&no_wait))` answers how many watched descriptors are ready.
+                                match poll(&mut watched, Some(&no_wait)) {
+                                    // `Ok(ready_count)` treats any ready descriptor as a pending end or closure.
+                                    Ok(ready_count) => pipe_has_pending_end = ready_count > 0,
+                                    // `Err(_)` treats an unreadable pipe as closed so no stale signal is sent.
+                                    Err(_) => pipe_has_pending_end = true,
+                                }
+                            }
+                            // `if !pipe_has_pending_end` signals fish only when the pipe is still quiet and open.
+                            if !pipe_has_pending_end {
+                                // `kill_process(pid, Signal::USR1)` delivers fish's repaint signal;
+                                // `let _ = ...` ignores a shell that ended just before the signal.
+                                let _signal_result: Result<(), rustix::io::Errno> =
+                                    kill_process(pid, Signal::USR1);
+                            }
+                        }
+                        // What:
                         // `if let Some(painter) = reserved_rows_painter.as_mut()` paints when this prompt belongs to bash or PowerShell on Linux.
                         // Why:
                         // Each result that arrives repaints the reserved rows with the rows `render` would draw at that moment.
@@ -1301,6 +1526,8 @@ pub fn run_the_worker(
             }
         }
     }
+    // `liveness_path_to_remove.remove_now()` removes fish's named pipe at the worker's natural end.
+    liveness_path_to_remove.remove_now();
     // What:
     // `results_folder.remove()?` removes the folder at the worker's natural end.
     // Why:

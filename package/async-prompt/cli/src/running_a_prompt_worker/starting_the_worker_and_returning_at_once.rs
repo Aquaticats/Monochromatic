@@ -208,8 +208,10 @@ use crate::running_a_prompt_worker::painting_the_reserved_rows::PaintingSettings
 
 /// What:
 /// Starts one prompt's worker and prints the results folder path it will write into.
-/// `liveness_fd` is the descriptor number the shell passed for the pipe's reading end.
+/// `liveness_fd` is the optional descriptor number the shell passed for the pipe's reading end.
+/// `liveness_path` is the optional named-pipe path fish passes instead, which fish writes to and the worker removes.
 /// `result_pipe_fd` is the optional descriptor number of the pipe the shell watches for arriving results.
+/// `shell_pid` is the optional fish shell process number the worker signals after each stored result.
 /// `painting` is the optional settings the worker paints reserved rows with, or `None` when the shell redraws itself.
 /// `Result<(), String>` is success or a message; `Result` carries failure as a value
 /// and its sibling `Option` could not say why.
@@ -223,25 +225,30 @@ use crate::running_a_prompt_worker::painting_the_reserved_rows::PaintingSettings
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function startTheWorker(livenessFd: number, resultPipeFd: number | undefined, painting: PaintingSettings | undefined): void | Error
+/// function startTheWorker(livenessFd: number | undefined, livenessPath: string | undefined, resultPipeFd: number | undefined, shellPid: number | undefined, painting: PaintingSettings | undefined): void | Error
 /// ```
 pub fn start_the_worker(
-    liveness_fd: i32,
+    liveness_fd: Option<i32>,
+    liveness_path: Option<PathBuf>,
     result_pipe_fd: Option<i32>,
+    shell_pid: Option<i32>,
     painting: Option<PaintingSettings>,
 ) -> Result<(), String> {
     // What:
     // `remove_hook_pipe_path` removes the named-pipe paths the shell created for its liveness pipe
     // and for its optional result notification pipe, once this process holds their open descriptors.
     // Why:
-    // The paths must not stay in the runtime folder even when `start` fails later.
+    // Bash and zsh hold their liveness pipe on a descriptor, whose path must not stay after `start` takes it;
+    // fish passes a path the worker removes on every way it ends, so its path stands until then.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // removeHookPipePath(livenessFd, 'async-prompt-liveness-');
+    // if (livenessFd !== undefined) removeHookPipePath(livenessFd, 'async-prompt-liveness-');
     // if (resultPipeFd !== undefined) removeHookPipePath(resultPipeFd, 'async-prompt-results-');
     // ```
-    remove_hook_pipe_path(liveness_fd, "async-prompt-liveness-");
+    if let Some(fd) = liveness_fd {
+        remove_hook_pipe_path(fd, "async-prompt-liveness-");
+    }
     if let Some(result_fd) = result_pipe_fd {
         remove_hook_pipe_path(result_fd, "async-prompt-results-");
     }
@@ -317,7 +324,9 @@ pub fn start_the_worker(
     match spawn_the_worker(
         &results_folder_path,
         liveness_fd,
+        liveness_path.as_deref(),
         result_pipe_fd,
+        shell_pid,
         painting.as_ref(),
     ) {
         Ok(()) => {
@@ -373,6 +382,19 @@ pub fn start_the_worker(
             // ```
             let _removed: Result<(), String> = remove_results_folder(&results_folder_path);
             // What:
+            // `if let Some(path) = &liveness_path` removes the fish liveness named pipe this run did not hand to a worker.
+            // `let _ = std::fs::remove_file(path)` ignores a missing path because the failure to report is the start error.
+            // Why:
+            // A failed start leaves no named pipe in the runtime folder for the shell to write into later.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (livenessPath !== undefined) try { unlinkSync(livenessPath); } catch {}
+            // ```
+            if let Some(path) = &liveness_path {
+                let _remove_result: Result<(), std::io::Error> = std::fs::remove_file(path);
+            }
+            // What:
             // `Err(error)` hands the start failure back to the command line.
             // Why:
             // The hook then leaves a plain prompt.
@@ -388,55 +410,77 @@ pub fn start_the_worker(
 
 /// What:
 /// Starts the detached worker for one prompt and returns once the child has started.
+/// `liveness_fd` is the optional descriptor number the shell passed for the liveness pipe's reading end.
+/// `liveness_path` is the optional named-pipe path fish passed instead, opened read-write here.
 /// `result_pipe_fd` is the optional descriptor number of the pipe the shell watches for arriving results.
+/// `shell_pid` is the optional fish shell process number the worker signals after each stored result.
 /// `painting` is borrowed so the spawn passes its settings to the worker when present.
 /// Why:
 /// Starting is kept apart from the folder's creation so a spawn failure cleans that folder up in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function spawnTheWorker(resultsFolder: string, livenessFd: number, resultPipeFd: number | undefined, painting: PaintingSettings | undefined): void
+/// function spawnTheWorker(resultsFolder: string, livenessFd: number | undefined, livenessPath: string | undefined, resultPipeFd: number | undefined, shellPid: number | undefined, painting: PaintingSettings | undefined): void
 /// ```
 fn spawn_the_worker(
     results_folder: &Path,
-    liveness_fd: i32,
+    liveness_fd: Option<i32>,
+    liveness_path: Option<&Path>,
     result_pipe_fd: Option<i32>,
+    shell_pid: Option<i32>,
     painting: Option<&PaintingSettings>,
 ) -> Result<(), String> {
     // What:
-    // `format!` builds the `/proc/self/fd` path of the descriptor number the shell passed.
+    // `match (liveness_fd, liveness_path)` picks the one liveness source the shell gave:
+    // a descriptor number or fish's named-pipe path.
     // Why:
-    // Opening that path read-only gives a read end even when the shell opened its FIFO read-write.
+    // Bash and zsh hand a read descriptor; fish cannot hold one across prompts, so it names the pipe path.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const sourcePath = `/proc/self/fd/${livenessFd}`;
+    // let livenessFile: File;
+    // if (livenessFd !== undefined && livenessPath === undefined) {
+    //   livenessFile = openSync(`/proc/self/fd/${livenessFd}`, 'r');
+    // } else if (livenessFd === undefined && livenessPath !== undefined) {
+    //   livenessFile = openSync(livenessPath, 'rw');
+    // } else {
+    //   throw new Error('give exactly one of --liveness-fd and --liveness-path');
+    // }
     // ```
-    let liveness_path: String = format!("/proc/self/fd/{liveness_fd}");
-    // What:
-    // `File::open(&liveness_path)` opens a new read-only descriptor on the same pipe,
-    // returning `Result<File, io::Error>`; `.map_err(|error| ...)` turns its failure into this function's message.
-    // Why:
-    // A read-only duplicate never holds a writing end open, so closing the shell's end yields EOF at the worker.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const livenessFile = openSync(sourcePath, 'r');
-    // ```
-    let liveness_file: File = File::open(&liveness_path).map_err(|error| {
-        return format!("cannot open the liveness descriptor {liveness_fd}: {error}");
-    })?;
-    // What:
-    // `remove_hook_liveness_path(liveness_fd)` removes the named pipe path the
-    // bash hook made for this prompt, when the descriptor names one.
-    // Why:
-    // The hook opens a named pipe without starting a background process, and
-    // removing its path here leaves no file in the runtime folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // removeHookLivenessPath(livenessFd);
-    // ```
+    let liveness_file: File = match (liveness_fd, liveness_path) {
+        // `Some(fd)` names the inherited descriptor the shell opened for its FIFO.
+        (Some(fd), None) => {
+            // `format!` builds the `/proc/self/fd` path of the descriptor number the shell passed.
+            let descriptor_path: String = format!("/proc/self/fd/{fd}");
+            // What:
+            // `File::open(&descriptor_path)` opens a new read-only descriptor on the same pipe,
+            // returning `Result<File, io::Error>`; `.map_err(|error| ...)` turns its failure into this function's message.
+            // Why:
+            // A read-only duplicate never holds a writing end open, so closing the shell's end yields EOF at the worker.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const livenessFile = openSync(descriptorPath, 'r');
+            // ```
+            File::open(&descriptor_path).map_err(|error| {
+                return format!("cannot open the liveness descriptor {fd}: {error}");
+            })?
+        }
+        // `Some(path)` is fish's named pipe, opened read-write so its later write never blocks on no reader.
+        (None, Some(path)) => OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(path)
+            .map_err(|error| {
+                return format!("cannot open the liveness path {}: {error}", path.display());
+            })?,
+        // Any other pair gives neither source or both, which cannot identify one liveness pipe.
+        _ => {
+            return Err(String::from(
+                "give exactly one of --liveness-fd and --liveness-path",
+            ));
+        }
+    };
     // What:
     // `open_result_pipe(result_pipe_fd)?` opens the optional result notification pipe write-only,
     // removes the shell's named-pipe path when there was one, and returns its `File` or `None`.
@@ -547,6 +591,32 @@ fn spawn_the_worker(
     if let Some(result_fd) = result_worker_fd {
         // `.arg(...)` adds the option name and its decimal descriptor number.
         command.arg("--result-pipe-fd").arg(result_fd.to_string());
+    }
+    // What:
+    // `if let Some(path) = liveness_path` adds the named-pipe path the worker removes when it ends.
+    // Why:
+    // Fish's hook writes to that path to end the worker, and the worker removes it on every way it ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (livenessPath !== undefined) command.args(['--liveness-path', livenessPath]);
+    // ```
+    if let Some(path) = liveness_path {
+        // `.arg(...)` adds the option name and the named-pipe path.
+        command.arg("--liveness-path").arg(path);
+    }
+    // What:
+    // `if let Some(pid) = shell_pid` adds the fish shell process number the worker signals after each result.
+    // Why:
+    // Fish's `SIGUSR1` handler repaints its prompt when the worker reports a fresh result.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (shellPid !== undefined) command.args(['--shell-pid', String(shellPid)]);
+    // ```
+    if let Some(pid) = shell_pid {
+        // `.arg(...)` adds the option name and its decimal process number.
+        command.arg("--shell-pid").arg(pid.to_string());
     }
     command
         .arg("--results-folder")

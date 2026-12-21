@@ -13,7 +13,7 @@
 /// `HOOK_TEXT_FOR_FISH` is the hook file's whole text,
 /// copied in while the program is built by `include_str!`.
 /// Why:
-/// `async-prompt init fish` prints this text until fish's hook is built.
+/// `async-prompt init fish` prints this text for a fish start file to source.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -327,18 +327,33 @@ pub struct InitArguments {
 #[derive(Args)]
 pub struct StartArguments {
     /// What:
-    /// The open descriptor number of the liveness pipe's reading end.
-    /// `i32` is the descriptor number type Linux uses;
-    /// its siblings `u32` and `usize` would need conversion to the operating system call.
+    /// The open descriptor number of the liveness pipe's reading end,
+    /// or `None` when the shell names a named-pipe path with `--liveness-path` instead.
+    /// `Option<i32>` is the descriptor number or absence;
+    /// its siblings `i32` and `Option<u32>` would require a fixed descriptor or a conversion.
     /// Why:
-    /// The worker watches this descriptor and ends its whole group when the shell closes the pipe.
+    /// The worker watches this descriptor and ends its whole group when the shell closes the pipe,
+    /// and fish, which cannot hold a descriptor open across prompts, passes a path instead.
     #[arg(
         long = "liveness-fd",
         value_name = "descriptor",
         help = "Open descriptor of the pipe's reading end; closing the other end ends the worker's group",
         long_help = None
     )]
-    pub liveness_fd: i32,
+    pub liveness_fd: Option<i32>,
+    /// What:
+    /// The path of the liveness named pipe fish opens read-write for this prompt,
+    /// or `None` when the shell passes `--liveness-fd` instead.
+    /// `Option<PathBuf>` owns the optional path (siblings: `Option<String>`, which could not hold any path bytes).
+    /// Why:
+    /// Fish writes one byte to this path to end the worker, and cannot pass an open descriptor like bash and zsh.
+    #[arg(
+        long = "liveness-path",
+        value_name = "path",
+        help = "Named-pipe path the shell writes to, or removes, to end the worker",
+        long_help = None
+    )]
+    pub liveness_path: Option<PathBuf>,
     /// What:
     /// The open descriptor number of the pipe the shell watches for arriving results.
     /// `Option<i32>` is the descriptor number or `None` when this shell learns of results another way.
@@ -351,6 +366,19 @@ pub struct StartArguments {
         long_help = None
     )]
     pub result_pipe_fd: Option<i32>,
+    /// What:
+    /// The process number of the fish shell to signal when a result arrives,
+    /// or `None` when the shell redraws itself another way.
+    /// `Option<i32>` is the process number or absence (siblings: `Option<u32>`, `Option<pid_t>`).
+    /// Why:
+    /// `start` hands this number to the worker so fish receives `SIGUSR1` and repaints.
+    #[arg(
+        long = "shell-pid",
+        value_name = "process",
+        help = "Process number of the fish shell to signal when a result arrives",
+        long_help = None
+    )]
+    pub shell_pid: Option<i32>,
     /// What:
     /// The shell, width, reserved row count and render values the worker paints with.
     /// Why:
@@ -474,6 +502,18 @@ pub struct WorkerArguments {
     )]
     pub liveness_fd: i32,
     /// What:
+    /// The named-pipe path the worker removes when it ends,
+    /// or `None` when the shell passed a descriptor whose path `start` already removed.
+    /// `Option<PathBuf>` owns the optional path (siblings: `Option<String>`, which could not hold any path bytes).
+    /// Why:
+    /// Fish writes one byte to this path to end the worker, and the worker removes the path on every way it ends.
+    #[arg(
+        long = "liveness-path",
+        value_name = "path",
+        help = "Named-pipe path removed when the worker ends"
+    )]
+    pub liveness_path: Option<PathBuf>,
+    /// What:
     /// The inherited descriptor number of the pipe the shell watches for arriving results.
     /// `Option<i32>` is the descriptor number or `None` when this shell learns of results another way.
     /// Why:
@@ -484,6 +524,18 @@ pub struct WorkerArguments {
         help = "Inherited descriptor of the pipe the shell watches for arriving results"
     )]
     pub result_pipe_fd: Option<i32>,
+    /// What:
+    /// The process number of the fish shell to signal when a result arrives,
+    /// or `None` when the shell redraws itself another way.
+    /// `Option<i32>` is the process number or absence (siblings: `Option<u32>`, `Option<pid_t>`).
+    /// Why:
+    /// The worker sends `SIGUSR1` to fish after storing each result so its handler repaints.
+    #[arg(
+        long = "shell-pid",
+        value_name = "process",
+        help = "Process number of the fish shell to signal when a result arrives"
+    )]
+    pub shell_pid: Option<i32>,
     /// What:
     /// The private results folder `start` made for this prompt.
     /// `PathBuf` owns the path because the worker adopts the folder for its lifetime.

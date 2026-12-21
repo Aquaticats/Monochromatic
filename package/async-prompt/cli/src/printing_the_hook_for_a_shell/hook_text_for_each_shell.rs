@@ -50,7 +50,7 @@ use crate::hook_for_zsh::hook_text_for_zsh::HOOK_TEXT_FOR_ZSH;
 /// What:
 /// `HOOK_TEXT_FOR_FISH` is the text of the hook fish sources.
 /// Why:
-/// `init fish` prints it until fish's hook is built.
+/// `init fish` prints it for a fish start file to source.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,7 +105,7 @@ pub fn hook_text(shell: PromptShell) -> &'static str {
         PromptShell::Bash => HOOK_TEXT_FOR_BASH,
         // Zsh's hook is the built zsh hook.
         PromptShell::Zsh => HOOK_TEXT_FOR_ZSH,
-        // Fish's hook is its placeholder until fish's hook is built.
+        // Fish's hook is the built fish hook.
         PromptShell::Fish => HOOK_TEXT_FOR_FISH,
         // PowerShell's hook is its placeholder until PowerShell's hook is built.
         PromptShell::PowerShell => HOOK_TEXT_FOR_PWSH,
