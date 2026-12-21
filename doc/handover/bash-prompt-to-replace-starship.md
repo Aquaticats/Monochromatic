@@ -139,7 +139,8 @@ Step 2 of the build order is done.
 
 ## Worktrees the Git wrapper could not remove
 
-- `async-prompt-cli-the-package-and-its-version` and `async-prompt-cli-tool-versions-from-entries`:
+- `async-prompt-cli-the-package-and-its-version`,
+  `async-prompt-cli-tool-versions-from-entries` and `async-prompt-cli-reading-git-status`:
   their branches are merged;
   system services' mount namespaces hold their clones mounted
   (issue 7135;
