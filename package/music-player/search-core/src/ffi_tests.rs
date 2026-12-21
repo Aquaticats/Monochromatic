@@ -9,7 +9,7 @@
 //! track count and memory methods,
 //! the UTF-16 highlight conversion,
 //! the five answer states,
-//! the free `search_terms` function,
+//! the free `search_terms` and `folder_order_keys` functions,
 //! and that two callers racing on the expected track count both publish through the retry.
 //! Why:
 //! the surface is the Kotlin-facing contract on top of the parts index,
@@ -27,6 +27,7 @@ use super::{
     SharedSearchIndex,
     Utf16Range,
     answer_of,
+    folder_order_keys,
     search_terms,
     utf16_ranges,
 };
@@ -249,6 +250,15 @@ fn empty_index_reports_zero_tracks_and_empty_query_state() {
     assert_eq!(index.track_count(), 0, "a new index holds no tracks");
     assert!(matches!(index.search("generated".to_string()), SearchAnswer::EmptyInventory), "an empty index reports an empty inventory");
     assert_eq!(index.heap_bytes(), 0, "an empty index counts no part or folder storage");
+}
+
+#[test]
+fn picker_keys_preserve_input_positions_and_primary_ties() {
+    let names = ["aA", "a~", "É", "e", "aA"].map(String::from);
+    let expected = names.each_ref().map(|name| crate::folder_rail::collation_key(name));
+    let keys = folder_order_keys(Vec::from(names));
+    assert_eq!(keys, expected, "every position gets its own shared key");
+    assert!(folder_order_keys(Vec::new()).is_empty(), "empty groups have no keys");
 }
 
 #[test]

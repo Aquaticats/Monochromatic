@@ -82,6 +82,10 @@ checks and measurements live in the round's report.
   `SearchRow` and `Utf16Range` carry the five page states,
   rows and UTF-16 highlight offsets,
   and free `search_terms(query)` returns the normalized query terms.
+  Android passes the names of a group to `ffi::folder_order_keys` in one call.
+  Each position receives the same key as `folder_rail::collation_key` gives Search.
+  A character encodes one byte of the key,
+  so Kotlin can compare the keys as strings.
   Warm-up is not exported yet:
   each parts snapshot holds its one-character answers,
   but that surface exports no warm-up call.

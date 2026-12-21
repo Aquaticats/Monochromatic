@@ -8,6 +8,7 @@
 //! search,
 //! generation,
 //! track count and memory estimate to Kotlin.
+//! The picker asks for root-order sort keys in batches through `folder_order_keys`.
 //! `SearchAnswer` and `SearchRow` carry the page states and rows across the boundary,
 //! and highlights cross as UTF-16 offsets,
 //! the unit Kotlin strings and Compose `TextRange` use.
@@ -647,6 +648,29 @@ impl SharedSearchIndex {
 #[uniffi::export]
 pub fn search_terms(query: String) -> Vec<String> {
     return crate::search_matcher::search_terms(&query);
+}
+
+/// What:
+/// `folder_order_keys` receives an owned list of names from Kotlin and returns one key per name in input order.
+/// Why:
+/// Android can sort a group with one JNI call and keep its own tie rules for labels and folder names.
+/// Each key character encodes one byte,
+/// so comparing these strings by UTF-16 unit gives the same order as comparing the bytes in Rust.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function folderOrderKeys(names: string[]): string[] { return names.map(collationKey); }
+/// ```
+#[uniffi::export]
+pub fn folder_order_keys(names: Vec<String>) -> Vec<String> {
+    // What: Map borrowed names through the same key function that ranks Search results.
+    // Why: Collecting the keys preserves duplicates and positions without copying the original names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return names.map(name => collationKey(name));
+    // ```
+    return names.iter().map(|name| crate::folder_rail::collation_key(name)).collect();
 }
 
 /// What:
