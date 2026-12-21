@@ -874,6 +874,22 @@ async function defineDomain(xmlPath: string,): Promise<string> {
     ),
     xml,
   );
+  // Keep every definition in order, so a test of a machine redefined around a
+  // disk it boots again can read the XML of each definition, not only the last.
+  await appendFile(
+    join(
+      definedDirectory,
+      'definitions.jsonl',
+    ),
+    `${
+      JSON.stringify(
+        {
+          name,
+          xml,
+        },
+      )
+    }\n`,
+  );
   process.stdout
     .write(`Domain '${name}' defined from ${xmlPath}\n\n`,);
   return name;

@@ -29,6 +29,7 @@ import {
   linuxTemplateDefinition,
   update,
   windowsInstallTemplateDefinition,
+  windowsVirtioBindTemplateDefinition,
   windowsVirtioVerifyTemplateDefinition,
 } from '../dist/final/node/index.mjs';
 
@@ -52,6 +53,7 @@ const INTERFACE_ELEMENT = '<interface';
  the template machine's folder under the vms directory, and the images folder.
  */
 const DISK_PATH = '/vms/template-setup/disk.qcow2';
+const BIND_DISK_PATH = '/vms/template-setup/virtio-bind.qcow2';
 const SEED_ISO_PATH = '/vms/template-setup/seed.iso';
 const AUTOUNATTEND_ISO_PATH = '/vms/template-setup/autounattend.iso';
 const WINDOWS_ISO_PATH = '/images/windows.iso';
@@ -83,6 +85,15 @@ const BAKE_DEFINITIONS = [
       },);
     },
     name: 'the Windows install bake',
+  },
+  {
+    build: function buildWindowsVirtioBindTemplateDefinition() {
+      return windowsVirtioBindTemplateDefinition({
+        bindDiskPath: BIND_DISK_PATH,
+        diskPath: DISK_PATH,
+      },);
+    },
+    name: 'the Windows VirtIO driver-binding pass',
   },
   {
     build: function buildWindowsVirtioVerifyTemplateDefinition() {
@@ -165,6 +176,8 @@ await describe({
           fn: async () => {
             expectTypeOf<Parameters<typeof linuxTemplateDefinition>[0]>().not.toHaveProperty('network',);
             expectTypeOf<Parameters<typeof windowsInstallTemplateDefinition>[0]>()
+              .not.toHaveProperty('network',);
+            expectTypeOf<Parameters<typeof windowsVirtioBindTemplateDefinition>[0]>()
               .not.toHaveProperty('network',);
             expectTypeOf<Parameters<typeof windowsVirtioVerifyTemplateDefinition>[0]>()
               .not.toHaveProperty('network',);

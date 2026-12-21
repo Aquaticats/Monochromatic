@@ -55,7 +55,7 @@ export function linuxTemplateDefinition({
 
 //endregion The Linux bake
 
-//region The two Windows bakes
+//region The three Windows bakes
 
 /**
  The definition the Windows bake installs from: an empty disk on the SATA bus, booting from
@@ -111,6 +111,46 @@ export function windowsInstallTemplateDefinition({
 }
 
 /**
+ The definition the Windows bake binds its storage driver with: the installed disk
+ still on the SATA bus beside a throwaway disk on the VirtIO bus, so Windows Plug and
+ Play attaches the viostor driver to a real device before the boot disk moves.
+
+ @param bindDiskPath - throwaway disk on the VirtIO bus the guest never uses
+
+ @param diskPath - disk the install wrote Windows onto
+
+ @returns complete libvirt domain XML for the binding machine
+
+ @example
+ ```ts
+ const xml = windowsVirtioBindTemplateDefinition({
+   bindDiskPath: '/vms/template-setup/virtio-bind.qcow2',
+   diskPath: '/vms/template-setup/disk.qcow2',
+ });
+ ```
+ */
+export function windowsVirtioBindTemplateDefinition({
+  bindDiskPath,
+  diskPath,
+}: {
+  readonly bindDiskPath: string;
+  readonly diskPath: string;
+},): string {
+  return domainXml({
+    diskBus: 'sata',
+    diskPath,
+    extraDisks: [
+      {
+        diskBus: 'virtio',
+        path: bindDiskPath,
+      },
+    ],
+    name: TEMPLATE_VM_NAME,
+    osFamily: 'windows',
+  },);
+}
+
+/**
  The definition the Windows bake's second pass boots: the installed disk on the VirtIO bus,
  with no CDROM attached, so the bake proves the guest starts on the drivers it installed.
 
@@ -135,7 +175,7 @@ export function windowsVirtioVerifyTemplateDefinition({
   },);
 }
 
-//endregion The two Windows bakes
+//endregion The three Windows bakes
 
 //region The ReactOS bake
 
