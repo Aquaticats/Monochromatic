@@ -567,7 +567,15 @@ After checking the new guest's identity,
 set its hostname and `/etc/hostname` inside the guest to the name passed to `create`.
 Otherwise the hostname check stops `prepare` before it writes the first line of its log.
 
+The wrapper build also needs `rustup` to select the compiler from the repository lock.
+The template used for the [worktree checks][worktree-run] had Cargo and nextest but no `rustup`.
+In that disposable guest Codex copied the host's `rustup` through the share to `/root/.cargo/bin`
+and pointed the `cargo` and `rustc` links there at it.
+The template image itself stayed unchanged.
+Without the manager the build exited 127 with `rustup: command not found`.
+
 [fixed-name]: ../../../../doc/planning/cli-git-zfs-step-23-host-kernel-qualification-run.md
+[worktree-run]: ../../../git-policy/cli/doc/checking-interrupted-zfs-adds-on-a-real-guest-2026-12-20.md
 
 `prepare --image <template> --kernel-release <release>` runs `prepareFromTemplate`,
 which loads the module the template installs and says which one it loaded,
