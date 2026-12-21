@@ -2,43 +2,567 @@
 
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
-Nothing of the prompt works yet.
-The only thing this package builds is an `async-prompt` program whose `--version` prints its name and version.
-
-## What the program will be
-
-`async-prompt` will draw the prompt in bash,
+Draws a shell prompt in bash,
 zsh,
-fish and PowerShell,
-on Linux and for PowerShell on Windows too,
+fish and PowerShell on Linux,
 in place of Starship.
-Every segment whose value is known at once will appear at once,
-a slow segment will show its last value until its fresh result arrives,
-and each fresh result will replace its own segment when it arrives.
-The design that says how the pieces fit is
+The prompt appears at once with every segment whose value is known at once.
+A slow segment runs in one worker,
+and its fresh result replaces only its own segment when it arrives.
+PowerShell on Windows is not built yet:
+who makes its job object is still being chosen.
+
+The design is
 [async-prompt: a shell prompt whose segments arrive on their own](../../../doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md),
-which the owner accepted as the plan to build from on 2026-12-20
+accepted by the owner on 2026-12-20
 ([owner answers](../../../doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md)).
 
-## What stands in this package
+## What it looks like
 
-- `src/naming_the_program/` holds the name of the program once.
-- `src/reading_the_command_line/` describes the command line and turns its arguments into an exit code.
-- `tests/version.rs` starts the built binary with `--version`.
+With the shipped default in a clean folder,
+one real run of `async-prompt render --shell fish --window-width 80 --exit-status 0` printed this,
+with the colour escape sequences and trailing spaces removed:
+
+```text
+# output of the render command
+~/example-project                                                   at 23:31:08
+fsh  ❯
+```
+
+The first row holds the segments whose values are known at once,
+with `clock` at its right edge.
+The second row holds `shell` and `character`.
+
+- A slow segment shows its last value from the same folder,
+  dimmed,
+  until its fresh result arrives.
+  In a folder seen for the first time it shows nothing until then.
+- Each fresh result replaces its own segment when it arrives,
+  whatever the other segments are doing.
+- When a line is too narrow,
+  whole segments flow onto more rows,
+  and the `end` group sits at the right edge of the last row.
+- One segment wider than the window is cut,
+  with `…` at the end its `cut` setting names.
+- When a command starts,
+  or a new prompt appears without one,
+  the work the earlier prompt started ends,
+  and nothing of it is painted afterwards.
+
+## Install
+
+Put `async-prompt` in a folder on your `PATH`.
+Add the line for your shell to its start file yourself.
+The bash,
+zsh and fish hooks do nothing in a non-interactive shell,
+and loading a hook more than once adds no duplicate hook.
+The zsh and PowerShell hooks keep a handler the shell already has,
+such as a `TRAPWINCH` or an Enter binding,
+and call it.
+
+Bash:
+
+```sh
+# ~/.bashrc
+eval "$(async-prompt init bash)"
+```
+
+Zsh:
+
+```sh
+# ~/.zshrc
+eval "$(async-prompt init zsh)"
+```
+
+Fish:
+
+```fish
+# ~/.config/fish/config.fish
+async-prompt init fish | source
+```
+
+PowerShell on Linux:
+
+```powershell
+# ~/.config/powershell/Microsoft.PowerShell_profile.ps1
+Invoke-Expression (async-prompt init pwsh | Out-String)
+```
+
+`async-prompt init powershell` prints the same hook as `init pwsh`.
+PowerShell on Windows currently gets a hook that only returns a plain prompt,
+because who makes the job object there is not chosen yet.
+
+## Configuration
+
+Configuration files are `.jsonc` files directly in `${XDG_CONFIG_HOME:-~/.config}/monochromatic-dev/async-prompt/`.
+Hidden files and folders are skipped,
+and files apply in byte order of their names.
+Each file is merged onto the shipped default,
+so a file names only what it changes.
+A missing folder means the shipped default.
+A file that cannot be read or does not parse is skipped with a notice naming the file,
+and every other file still counts.
+`lines` replaces the whole line list when a file names it;
+each field of a segment replaces that field alone.
+
+The shipped default places these segments on its first line:
+`folder`,
+`git-branch`,
+`git-status`,
+`git-operation`,
+`bun`,
+`nodejs`,
+`rust`,
+`zig`,
+`python`,
+`kotlin`,
+`c`,
+`java`,
+`gradle`,
+`deno`,
+`terraform`,
+`typst`,
+`package`,
+`gcloud` and `duration` in its `start` list,
+and `clock` in its `end` list.
+Its second line has `shell` and `character` in its `start` list.
+
+### Keys
+
+- `lines`:
+  an array of `{ "start": [...], "end": [...] }`.
+  For each line,
+  `start` segments go from the left in order with a one-column gap,
+  and a segment that does not fit starts a new row.
+  `end` segments sit at the right edge of the last row,
+  or on a row of their own at its right edge when they do not fit.
+- `segments.<name>`:
+  `rewrite`,
+  `cut`,
+  `when-folder-has`,
+  `when-folder-has-extension`,
+  `when-folder-has-folder`,
+  `when-env`,
+  `run`,
+  `output-pattern` and,
+  for `gcloud` only,
+  `unmask-account`.
+- `rewrite`:
+  `replace` is a pattern and `with` is the text put in every match.
+  `$1`,
+  `${name}` and `$$` expand as they do in `before-enter`.
+  `value` names which value of a multi-value segment the rewrite applies to,
+  so a `gcloud` rewrite names `account` or `region`;
+  any other segment's rewrite names no value.
+  Patterns are those of the Rust `regex` library,
+  which has no look-around and no backreferences.
+- `cut`:
+  `"end"` the default,
+  or `"start"`.
+  It names the end removed when a segment is wider than the window.
+  The shipped default sets `"start"` on `git-branch`,
+  so the readable end of a branch name stays.
+- `when-folder-has`,
+  `when-folder-has-extension`,
+  `when-folder-has-folder` and `when-env`:
+  lists that switch an entry on when present.
+  An entry starting with `!` switches it off when present.
+- `run`:
+  the program and its arguments for a declared segment.
+- `output-pattern`:
+  a pattern whose first capture group,
+  or whole match when it has none,
+  is kept from the command's output as the version text.
+
+The state file for a folder lives under `${XDG_STATE_HOME:-~/.local/state}/monochromatic-dev/async-prompt/`,
+readable by its owner alone.
+It holds the rows each window width needed and the last shown value of each slow segment,
+after that value's rewrites.
+A file that cannot be read is treated as missing.
+A prompt's fresh results live in a private folder under `$XDG_RUNTIME_DIR`
+until its worker ends.
+
+### The account mask and how to change it
+
+The shipped default masks the `gcloud` account with this rewrite:
+
+```jsonc
+// shipped default, segments.gcloud
+{
+  "rewrite": {
+    "value": "account",
+    "replace": "(?<first>^.)?(?<middle>.)(?<last>.$)?",
+    "with": "${first}*${last}",
+  },
+}
+```
+
+It keeps the first and last character of the account and replaces every character between them with `*`,
+so the shown account has the same length.
+A one-character account becomes one star,
+and a two-character account keeps its first character and stars the second.
+
+Replace `segments.gcloud.rewrite` in your own file to change the mask,
+keeping `"value": "account"`.
+This example turns every character into a star while keeping the length:
+
+```jsonc
+// ~/.config/monochromatic-dev/async-prompt/prompt.jsonc
+{
+  "segments": {
+    "gcloud": {
+      "rewrite": {
+        "value": "account",
+        "replace": ".",
+        "with": "*",
+      },
+    },
+  },
+}
+```
+
+To show the account as it is,
+add `"unmask-account": true` beside `rewrite` under `segments.gcloud` in a valid file.
+When the account rewrite is missing,
+names another value,
+has a pattern or template that does not compile,
+or any configuration file fails to parse,
+the account shows as one `*` per character and a notice names the file and rule.
+The address is never written to a notice,
+a log or the state file,
+and the mask runs before the result reaches the results folder.
+`"unmask-account"` on any segment other than `gcloud` is a notice and is ignored.
+
+### Google Cloud account and region
+
+The account and region come from Google Cloud's configuration files,
+in the order `gcloud` reads them:
+
+- The configuration folder is `CLOUDSDK_CONFIG` when non-empty,
+  else `~/.config/gcloud` on Unix,
+  else `%APPDATA%\gcloud` on Windows,
+  or `%SystemDrive%\gcloud` when `APPDATA` is unset.
+- The active configuration name is `CLOUDSDK_ACTIVE_CONFIG_NAME`,
+  else the `active_config` file,
+  else `default`.
+  A name `gcloud` would refuse,
+  or `NONE`,
+  gives no active configuration.
+- The account is `CLOUDSDK_CORE_ACCOUNT`,
+  else `[core] account` in the active configuration,
+  else the installation's own `properties` file.
+- The region is `CLOUDSDK_COMPUTE_REGION`,
+  else `[compute] region` in the active configuration,
+  else the installation's own `properties` file.
+
+A non-empty `CLOUDSDK_CONFIG` or `CLOUDSDK_ACTIVE_CONFIG_NAME` wins;
+an empty one counts as unset.
+An empty `CLOUDSDK_CORE_ACCOUNT` or `CLOUDSDK_COMPUTE_REGION` counts as set,
+and hides the file's value.
+The active configuration overrides the installation's file key by key.
+A flag given to one `gcloud` command is not seen by the prompt.
+The segment shows the account and region when both are known,
+or only the one that is known.
+
+## Segments and where their values come from
+
+These built-in segments are known when the prompt appears,
+so `render` draws them without starting a child process:
+
+- `folder`:
+  the working folder,
+  with your home folder shown as `~` and the last three path components kept.
+  Cyan bold;
+  a red `🔒` is added when the folder is not writable.
+- `git-branch`:
+  the branch name from `HEAD`,
+  or a detached head's seven-character short object id.
+  Its Git folder is found as Git finds it:
+  from `GIT_DIR`,
+  else by looking for `.git` in the working folder and each folder over it,
+  stopping at `GIT_CEILING_DIRECTORIES` and at a file system boundary unless `GIT_DISCOVERY_ACROSS_FILESYSTEM` is set.
+  A `.git` file's `gitdir:` line names the Git folder of a linked worktree.
+  A repository that keeps references in reftable holds `ref: refs/heads/.invalid` in `HEAD`;
+  the design waits for the status call's branch line there,
+  and the branch segment on `main` currently shows nothing for that case.
+  Bold purple ` name` after `on `.
+- `git-operation`:
+  an unfinished Git operation from marker files in the same Git folder,
+  with no second Git process.
+  Labels are `REBASING`,
+  `AM`,
+  `AM/REBASE`,
+  `MERGING`,
+  `CHERRY-PICKING`,
+  `REVERTING` and `BISECTING`,
+  with `step/total` when the progress files give both.
+  Bold yellow in parentheses.
+- `clock`:
+  the local time when the prompt appeared,
+  as `HH:MM:SS`,
+  in `at ... ` bold yellow.
+- `duration`:
+  the time since the command started,
+  from the time the shell hook noted.
+  It shows only at two seconds or more,
+  as `took ... ` in yellow bold,
+  with days,
+  hours,
+  minutes and seconds.
+- `shell`:
+  the shell indicator:
+  `bsh` for bash,
+  `zsh` for zsh,
+  `fsh` for fish and `psh` for PowerShell,
+  white bold.
+- `character`:
+  `❯`,
+  bold green when the last exit status is zero and bold red otherwise.
+
+These built-in segments are not in the shipped default lines,
+but can be added to a line in your configuration:
+
+- `user` or `username`:
+  your user name under Starship's condition,
+  which shows for root,
+  over SSH,
+  or when `LOGNAME` differs from `USER`.
+  Yellow bold,
+  red bold for root,
+  followed by ` in `.
+- `host` or `hostname`:
+  the host name only over SSH,
+  cut at its first `.`.
+  Green dimmed bold `🌐 host` followed by ` in `.
+- `container`:
+  a container marker when Starship detects one from `/proc/vz`,
+  `/run/host/container-manager`,
+  `/dev/incus/sock`,
+  `/run/.containerenv`,
+  `/run/systemd/container` or `/.dockerenv`.
+  Red bold dimmed `⬢ [name]`.
+- `netns`:
+  a network namespace marker when Starship detects one and no container marker won,
+  by matching the current network namespace in `/proc/self/ns/net` against `/var/run/netns` entries.
+  Blue bold dimmed `🛜 [name]`.
+- `jobs`:
+  the shell's background job count,
+  hidden at zero,
+  showing `✦` at one job and the count after that symbol at two or more,
+  bold blue.
+
+The worker runs these slow segments in one process group and writes each result when it arrives:
+
+- `git-status`:
+  one `git --no-optional-locks status --porcelain=v2 --branch --show-stash` child in the working folder.
+  Its result holds the branch name or `(detached)` or `(unknown)`,
+  the upstream name,
+  `ahead N` and `behind N` when known,
+  and the nonzero counts:
+  `stash`,
+  `staged`,
+  `changed`,
+  `renamed`,
+  `deleted`,
+  `conflicted` and `untracked`,
+  separated by spaces.
+  Red bold in `[...]`.
+  Git can start its submodule children and a configured file-system monitor's hook;
+  they end with the worker.
+  A child that exits nonzero or is ended early writes no fresh result.
+- `gcloud`:
+  the account and region from the files in the section `The account mask and how to change it`,
+  with the account masked before the result is written.
+  Bold blue `on ☁️  account(region) `,
+  or only the known value.
+- `bun`:
+  switches on by `bun.lock`,
+  `bun.lockb` or `bunfig.toml`;
+  runs `bun --version`.
+- `nodejs`:
+  switches on by `package.json`,
+  `.node-version`,
+  `.nvmrc`,
+  a JavaScript or TypeScript extension,
+  or a `node_modules` folder,
+  and switches off by the bun and deno names.
+  Runs `node --version`.
+  The `no-nerd-font` preset changes its symbol to `⬢ `.
+- `rust`:
+  switches on by `Cargo.toml` or a Rust extension.
+  Code selects the toolchain `rustup` would choose and reads its compiler version,
+  with `RUSTUP_AUTO_INSTALL=0` so the prompt never installs a toolchain.
+- `zig`:
+  switches on by `build.zig`;
+  runs `zig version`.
+- `python`:
+  switches on by the Python manifest names,
+  a Python or notebook extension,
+  or `VIRTUAL_ENV`.
+  Code tries `python`,
+  `python3` and `python2` for the version,
+  and reads the virtual environment's name from `VIRTUAL_ENV` and `pyvenv.cfg`.
+- `kotlin`:
+  switches on by a Kotlin extension;
+  runs `kotlin -version`.
+- `c`:
+  switches on by a C extension;
+  code tries `cc`,
+  `gcc` and `clang` and keeps the compiler suffix.
+- `java`:
+  switches on by the Java manifest names or extensions;
+  code runs `$JAVA_HOME/bin/java -version`,
+  or `java -version` without `JAVA_HOME`.
+- `gradle`:
+  switches on by a Gradle extension or a `gradle` folder;
+  code reads `gradle/wrapper/gradle-wrapper.properties` and runs no command.
+- `deno`:
+  switches on by a Deno manifest or entry file;
+  runs `deno -V`.
+- `terraform`:
+  switches on by a Terraform extension or a `.terraform` folder;
+  code reads the workspace from `TF_WORKSPACE`,
+  `TF_DATA_DIR` or `.terraform/environment`,
+  and runs no command for its default text.
+- `typst`:
+  switches on by `template.typ` or a Typst extension;
+  runs `typst --version`.
+- `package`:
+  its shipped switch list is empty,
+  so it stays on wherever a manifest gives a version.
+  It reads the manifests Starship reads in Starship's order,
+  and runs `nimble dump --json` only for a Nimble manifest.
+- A segment name your configuration declares:
+  its switch lists decide when it runs,
+  `run` starts its command,
+  `output-pattern` picks its value from the output,
+  and `rewrite` applies before the result is written.
+  A custom name shows its result text with no symbol or colour.
+
+## The look and old values
+
+The look is Starship 1.28.0's default style,
+symbol and format for each segment,
+with the owner's choice of the `no-nerd-font` preset.
+Among the segments drawn here,
+that preset changes only `nodejs`'s symbol to `⬢ `.
+The segment descriptions above give each symbol and style.
+Colours and boldness are written as ANSI SGR sequences,
+marked as zero-width for bash's readline and zsh's prompt.
+
+A slow segment whose fresh result has not arrived shows its last value from the folder's state file.
+It takes the same colour and boldness,
+with the terminal's dim attribute (SGR 2) added.
+Its width is unchanged,
+so nothing moves when the fresh result replaces it.
+On a terminal that ignores dim,
+an old value looks like a fresh one.
+In a folder with no kept value,
+the segment shows nothing until its fresh result arrives.
+
+## What happens when something fails
+
+- When `async-prompt` is missing,
+  `render` fails,
+  or `start` fails,
+  the hook leaves a plain prompt that the shell draws itself:
+  the folder and the shell's prompt character.
+  Typing works as before,
+  and the shell's last status is kept.
+- The hooks need a usable `XDG_RUNTIME_DIR`.
+  When it is unset,
+  empty,
+  relative or missing,
+  `start` makes no results folder and the hook leaves the plain prompt.
+- When the worker dies,
+  slow segments keep their old values,
+  dimmed,
+  until the next prompt.
+- When `git status` exits with a failure or is ended early,
+  it writes no fresh result for that prompt.
+  The segment shows nothing when the folder has no old value,
+  and otherwise its old value dimmed.
+- A configuration file that does not parse is skipped with a notice naming the file,
+  and the shipped default stands for what it would have set.
+  The account stays fail-closed as stars of its length.
+  A notice names the file and rule and never the address.
+  Notices are printed to standard error when `start` runs,
+  not on every repaint.
+  The bash and zsh hooks leave those notices visible;
+  the fish and PowerShell hooks discard `start`'s standard error.
+- A wrong rewrite,
+  unknown rewrite value,
+  empty switch entry,
+  missing `run` program name or wrong pattern becomes a notice and that setting or rewrite does not run.
+  The rest of the configuration still draws.
+- A configuration folder that cannot be listed makes `start` fail,
+  so the hook leaves the plain prompt.
+- A state file that cannot be read is treated as missing,
+  and a failed state write does not stop the prompt from drawing.
+
+## What stays wrong
+
+- In every shell,
+  one segment wider than the window is cut.
+- In zsh,
+  the first line is not drawn again while a command of several lines is being typed,
+  nor while `before-enter`'s check or question is up;
+  a result that arrives then is shown when it returns,
+  or not at all if the command starts first.
+- In fish,
+  a result that arrives while `before-enter`'s check or question is up is shown when it returns.
+- In fish,
+  after a change of window size,
+  a line wider than the window is cut from the left until the next prompt.
+- In bash,
+  after clear screen and after a completion listing,
+  the rows painted late are missing or off the prompt until another result arrives;
+  once the worker has every result,
+  they stay so until the next prompt.
+- In bash,
+  with a wrapped typed line,
+  the worker paints over the start of the typed text on the screen,
+  while what the shell runs is unchanged.
+  A command of several lines is not painted over:
+  the worker ends when `PS2` is shown.
+- In bash,
+  after a change of window size,
+  and with the prompt on the bottom row,
+  a late result can be laid out for the old width or scroll the screen;
+  the worker does not follow the window's size between results.
+- In PowerShell on Linux,
+  with a wrapped typed line or a command of several lines the worker paints over the prompt row,
+  and after a change of window size and at the bottom row the picture is wrong and stays so.
+- In bash and PowerShell,
+  the first prompt in a folder not seen before can have a row too few,
+  and the last reserved row is cut until the next prompt.
+- In PowerShell,
+  a repaint after a change of window size is wrong.
 
 ## Checks
 
+Run the package's checks from the repository root:
+
 ```text
+# package/async-prompt/cli/README.md
 pants --no-pantsd export-codegen //package/async-prompt/cli:lint
+pants --no-pantsd export-codegen //package/async-prompt/cli:lint.clippy
 pants --no-pantsd export-codegen //package/async-prompt/cli:test
 ```
+
+The tests start real bash,
+zsh,
+fish and PowerShell on pseudo-terminals in disposable folders.
+The PowerShell tests need `pwsh` on `PATH` or in this checkout's `.cache/chromapm-bin` folder;
+`pants --no-pantsd run //:chromapm.install` installs locked tools there.
+The README itself is checked with `monochromatic-lint package/async-prompt/cli/README.md`.
 
 ## Status
 
 Unapproved and non-final (rule `SGO`).
-Written by Pi on 2026-12-20T17:34:41-05:00.
+Written by Pi on 2026-12-20T23:31:08-05:00.
 Built,
 linted and tested on Linux by Pi;
 no reviewer from another vendor has read it.
-Nothing of the prompt's behaviour is built yet,
-and the rest of the design is open.
+The PowerShell on Windows hook is not built yet,
+and who makes its job object is still open.
