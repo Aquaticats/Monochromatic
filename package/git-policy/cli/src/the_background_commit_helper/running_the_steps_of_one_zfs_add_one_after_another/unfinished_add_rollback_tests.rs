@@ -34,9 +34,8 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 use std::path::PathBuf;
 
-/// The fill can change the working files but has no reason to put a draft in the
-/// copied administration. An interruption must keep such a draft even when it
-/// appeared before the fill published the result of its latest step.
+/// The fill never writes a draft into the copied administration.
+/// A later checkpoint must preserve evidence of a draft left between steps.
 #[test]
 fn the_fill_must_not_adopt_an_edit_in_the_copied_git_folder() {
     let root = fixture("fill-keeps-concurrent-draft");

@@ -1906,9 +1906,8 @@ fn a_draft_in_the_copied_git_folder_survives_another_fill_step() {
     a_draft_between_fill_steps("recover-intervening-draft", ".git/draft-before-restore");
 }
 
-/// An add can resume in the same mounted clone and publish another checkpoint
-/// before the exchange. A draft saved between those steps must not become
-/// part of the evidence a later rollback uses to destroy the clone.
+/// Retrying a mounted add checks for a draft before writing another checkpoint.
+/// A later rollback must still see the draft.
 fn a_draft_between_fill_steps(
     name: &str,
     relative: &str,
