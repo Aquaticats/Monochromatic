@@ -4,11 +4,11 @@
  @module
  */
 
-import { readFile, } from 'node:fs/promises';
-import { homedir, } from 'node:os';
-import { join, } from 'node:path';
 import * as v from 'valibot';
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  piConfigPaths,
+  readJsonFileOrAbsent,
+} from '@monochromatic-dev/agent-harness-shared-config-file/ts';
 import type {
   ForeignBorrowed,
   ForeignHostCapability,
@@ -140,29 +140,11 @@ export function getConfigPaths(
   readonly globalPath: string;
   readonly projectPath: string;
 } {
-  /**
-   Home directory used by pi for global agent config.
-   */
-  const home = options.home
-    ?? process
-      .env
-      .HOME
-    ?? homedir();
-  return {
-    globalPath: join(
-      home,
-      '.pi',
-      'agent',
-      'extensions',
-      CONFIG_FILE_NAME,
-    ),
-    projectPath: join(
-      options.cwd,
-      '.pi',
-      'extensions',
-      CONFIG_FILE_NAME,
-    ),
-  };
+  return piConfigPaths({
+    ...options,
+    extension: true,
+    fileName: CONFIG_FILE_NAME,
+  },);
 }
 
 //endregion Public API
@@ -260,7 +242,9 @@ async function loadConfigFile(
   /**
    Raw JSON data, or `undefined` when file is absent.
    */
-  const raw = await readJsonFile({
+  const raw = await readJsonFileOrAbsent({
+    noun: 'config',
+    errorPrefix: 'advisor',
     path,
     label,
   },);
@@ -278,65 +262,6 @@ async function loadConfigFile(
   throw new Error(
     `advisor: invalid ${label} config at ${path}: ${JSON.stringify(result.issues,)}`,
   );
-}
-
-/**
- Read and parse an optional JSON file.
- 
- @param path - JSON file path
- 
- @param label - config scope label
- 
- @returns parsed JSON data, or `undefined` when absent
- */
-async function readJsonFile(
-  {
-    path,
-    label,
-  }: {
-    readonly path: string;
-    readonly label: string;
-  },
-): Promise<unknown> {
-  try {
-    /**
-     UTF-8 JSON file contents.
-     */
-    const text = await readFile(
-      path,
-      'utf8',
-    );
-    return JSON.parse(text,);
-  }
-  catch (error) {
-    if (((typeof error) === 'object')
-      && (error !== null)
-      && isFileMissingError(error,))
-      return undefined;
-    throw new Error(
-      `advisor: failed to read ${label} config at ${path}: ${
-        caughtValueText(error,)
-      }`,
-      { cause: error, },
-    );
-  }
-}
-
-/**
- Detect Node ENOENT missing-file errors without unsafe assertion.
- 
- @param error - caught error value
- 
- @returns whether error reports a missing config file
- 
- @mutates error - `Error.isError` can inspect runtime-owned error capability
- */
-function isFileMissingError(
-  error: ForeignHostCapability<object>,
-): boolean {
-  if ((!(Error.isError(error,))) || (!('code' in error)))
-    return false;
-  return error.code === 'ENOENT';
 }
 
 //endregion Internal loading

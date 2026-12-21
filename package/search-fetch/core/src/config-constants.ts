@@ -4,8 +4,6 @@
  @module
  */
 
-import { join, } from 'node:path';
-
 /**
  Environment variable that wins over the encrypted store Exa API key.
  */
@@ -20,15 +18,6 @@ const LINKUP_API_KEY_ENV = 'LINKUP_API_KEY';
  Environment variable that wins over the encrypted store DeepSeek API key.
  */
 const DEEPSEEK_API_KEY_ENV = 'DEEPSEEK_API_KEY';
-
-/**
- Directory below home that stores global Pi extension config.
- */
-const PI_EXTENSION_CONFIG_DIR: string = join(
-  '.pi',
-  'agent',
-  'extensions',
-);
 
 /**
  Pi Search Fetch config filename.
@@ -79,6 +68,5 @@ export {
   FILE_NOT_FOUND_CODE,
   LEGACY_PI_LINKUP_CONFIG_FILE,
   LINKUP_API_KEY_ENV,
-  PI_EXTENSION_CONFIG_DIR,
   PI_SEARCH_FETCH_CONFIG_FILE,
 };

@@ -4,7 +4,11 @@
  @module
  */
 
-import { readFile, } from 'node:fs/promises';
+import {
+  defaultReadConfigFile,
+  parseConfigJson,
+  type PiLocation,
+} from '@monochromatic-dev/agent-harness-shared-config-file/ts';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
@@ -16,7 +20,10 @@ import {
   parseSettings,
 } from './config-schema.ts';
 import type { BashPokeSettings, } from './config-types.ts';
-import { FILE_NOT_FOUND_CODE, } from './constants.ts';
+import {
+  CONFIG_FILE_NAME,
+  FILE_NOT_FOUND_CODE,
+} from './constants.ts';
 import { bashPokeLogger, } from './logger.ts';
 import { isMissingFileCode, } from './system-error.ts';
 
@@ -85,10 +92,7 @@ async function readSettingsFile(
     /**
      Raw settings text.
      */
-    const text = await readFile(
-      path,
-      'utf8',
-    );
+    const text = await defaultReadConfigFile(path,);
     return {
       state: 'present',
       text,
@@ -131,7 +135,10 @@ function parseSettingsJson({ text, }: { readonly text: string; }, ): SettingsJso
   try {
     return {
       state: 'parsed',
-      value: JSON.parse(text, ) as unknown,
+      value: parseConfigJson({
+        configPath: CONFIG_FILE_NAME,
+        content: text,
+      },),
     };
   }
   catch (error: unknown) {
@@ -152,7 +159,7 @@ function parseSettingsJson({ text, }: { readonly text: string; }, ): SettingsJso
  A present but unreadable or invalid file fails loudly, because silently
  ignoring it would leave the user believing their knobs took effect.
  
- @param home - home directory the `.pi` tree lives below
+ @param location - caller-provided home or active Pi profile
  
  @returns settings with every key resolved
  
@@ -164,7 +171,7 @@ function parseSettingsJson({ text, }: { readonly text: string; }, ): SettingsJso
  ```
  */
 async function loadSettings(
-  { home, }: { readonly home: string; },
+  location: PiLocation = {},
 ): Promise<BashPokeSettings> {
   /**
    Function-scoped logger naming this boundary in every record.
@@ -177,7 +184,7 @@ async function loadSettings(
   /**
    Absolute settings path derived from the injected home.
    */
-  const path = configPathForHome({ home, }, );
+  const path = configPathForHome(location, );
 
   /**
    Outcome of reading that path.

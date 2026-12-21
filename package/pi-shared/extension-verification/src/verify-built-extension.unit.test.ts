@@ -15,6 +15,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { withEnvironmentVariable, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
+
 import {
   PROCESS_STATE_HANDLINGS,
   UnexpectedRegistrationError,
@@ -362,8 +364,13 @@ await describe({
     //region What it leaves of the process-wide state it changed
 
     it({
-      name: 'sets HOME to a throwaway folder and puts back the one it found',
+      name: 'isolates HOME and the Pi profile and restores both after checking an extension',
       fn: async function restoresHome() {
+        /**
+         This synthetic override would lead an extension outside the temporary home.
+         */
+        const other = 'other-agent-directory';
+        using _profile = withEnvironmentVariable({ name: 'PI_CODING_AGENT_DIR', value: other, },);
         /**
          `HOME` as this case found it.
          */
@@ -380,10 +387,12 @@ await describe({
         await verifyBuiltExtension({
           ...ONE_TOOL_VERIFICATION,
           afterRegistration: async function recordsHome() {
+            expect(process.env.PI_CODING_AGENT_DIR,).toBeUndefined();
             homesDuring.push(process.env.HOME ?? 'HOME was unset',);
           },
         },);
 
+        expect(process.env.PI_CODING_AGENT_DIR,).toBe(other,);
         expect(homesDuring,).toHaveLength(1,);
         expect(homesDuring[0],).not.toBe(homeBefore,);
         expect(process.env.HOME,).toBe(homeBefore,);

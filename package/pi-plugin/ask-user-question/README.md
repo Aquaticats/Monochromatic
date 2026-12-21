@@ -51,6 +51,10 @@ and print modes receive an unavailable-tool error rather than opening a desktop 
 
 ## Answer workflow
 
+With `--agent-dir` or `PI_CODING_AGENT_DIR`,
+Pi looks for `extensions/pi-ask-user-question.json` under the selected directory.
+The default directory is `~/.pi/agent`.
+
 The extension resolves the preferred terminal through `@monochromatic-dev/terminal-exec-cli`.
 It resolves the editor in this order:
 

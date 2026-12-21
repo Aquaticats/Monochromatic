@@ -4,7 +4,7 @@
   "description": "Tool-call guardrails for pi: block misleading bun test invocations, mutating Git through an absolute real-Git path, and config-driven edits or writes to protected paths",
   "type": "module",
   "private": true,
-  "version": "0.0.89",
+  "version": "0.0.90",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
@@ -34,6 +34,7 @@
     "@earendil-works/pi-coding-agent": "*"
   },
   "dependencies": {
+    "@monochromatic-dev/agent-harness-shared-config-file": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/agent-harness-shared-shell-command-analyzer": "workspace:*",

@@ -46,6 +46,7 @@
     "@types/node": "catalog:"
   },
   "dependencies": {
+    "@monochromatic-dev/mvm-guest-name": "workspace:*",
     "@monochromatic-dev/jsonc-edit-core-ts": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/const-core": "workspace:*",
@@ -54,7 +55,7 @@
     "@optique/core": "catalog:",
     "@optique/run": "catalog:"
   },
-  "version": "0.0.84",
+  "version": "0.0.85",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

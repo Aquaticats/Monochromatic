@@ -128,12 +128,11 @@ export type UnexpectedRegistrationHandling = 'accepted' | 'refused';
 
  `'unchanged'` sets no `HOME` and leaves the working folder where it is, which is
  what twelve of the fourteen verifications that faked the host did on 2026-12-01: they set no `HOME`.
- `'home-restored'` sets `HOME` to a throwaway folder and puts back the one it
- found, which is what `guardrail` did and what `search-fetch` does now.
+ `'home-restored'` sets `HOME` to a throwaway folder and clears
+ `PI_CODING_AGENT_DIR` while the extension reads its settings. This keeps an
+ explicit profile outside that temporary home out of the check too.
 
- No value leaves `HOME` or the working folder changed.
-
- A verification that sets `HOME` reads no user's Pi configuration through it.
+ Both variables and the working folder have their original values on return.
 
  A case that must run every value reads this list rather than typing a second
  one, so a value added later cannot escape it.

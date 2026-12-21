@@ -4,11 +4,11 @@
  @module
  */
 
-import { readFile, } from 'node:fs/promises';
-import { homedir, } from 'node:os';
-import { join, } from 'node:path';
 import * as v from 'valibot';
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  piConfigPaths,
+  readJsonFileOrAbsent,
+} from '@monochromatic-dev/agent-harness-shared-config-file/ts';
 import { cleanModelPatterns, } from './model-pattern-cleaning.ts';
 
 /**
@@ -153,36 +153,11 @@ export function getSettingsPaths(
   readonly globalPath: string;
   readonly projectPath: string;
 } {
-  /**
-   Process environment variables.
-   */
-  const { env, } = process;
-  /**
-   HOME environment variable value, when present.
-   */
-  const { HOME: envHome, } = env;
-  /**
-   Home directory used by pi for global settings: an explicit option wins, then
-   `HOME`, then the runtime user's home. A service environment without `HOME`
-   still reads the real global file instead of a literal `~` directory, which
-   `join` never expands and whose read fails as an absent file.
-   */
-  const home = options.home
-    ?? envHome
-    ?? homedir();
-  return {
-    globalPath: join(
-      home,
-      '.pi',
-      'agent',
-      'settings.json',
-    ),
-    projectPath: join(
-      options.cwd,
-      '.pi',
-      'settings.json',
-    ),
-  };
+  return piConfigPaths({
+    ...options,
+    extension: false,
+    fileName: 'settings.json',
+  },);
 }
 
 //endregion Public API
@@ -214,7 +189,8 @@ async function loadSettingsFile(
   /**
    Raw parsed JSON object, or `undefined` when absent.
    */
-  const raw = await readJsonFile({
+  const raw = await readJsonFileOrAbsent({
+    noun: 'settings',
     path,
     label,
     errorPrefix,
@@ -234,61 +210,6 @@ async function loadSettingsFile(
   throw new Error(
     `${errorPrefix}: invalid ${label} settings at ${path}: ${JSON.stringify(result.issues,)}`,
   );
-}
-
-/**
- Read one JSON settings file.
- 
- @param path - settings file path
- 
- @param label - settings scope label
- 
- @param errorPrefix - message prefix
- 
- @returns parsed JSON data, or `undefined` when absent
- */
-async function readJsonFile(
-  {
-    path,
-    label,
-    errorPrefix,
-  }: {
-    readonly path: string;
-    readonly label: string;
-    readonly errorPrefix: string;
-  },
-): Promise<unknown> {
-  try {
-    return JSON.parse(await readFile(
-      path,
-      'utf8',
-    ),);
-  }
-  catch (error) {
-    if (isFileMissingError(error,))
-      return undefined;
-    throw new Error(
-      `${errorPrefix}: failed to read ${label} settings at ${path}: ${
-        caughtValueText(error,)
-      }`,
-      { cause: error, },
-    );
-  }
-}
-
-/**
- Detect Node ENOENT missing-file errors without unsafe assertion.
- 
- @param error - caught error value
- 
- @returns whether error reports a missing settings file
- */
-function isFileMissingError(
-  error: unknown,
-): boolean {
-  if ((!(Error.isError(error,))) || (!('code' in error)))
-    return false;
-  return error.code === 'ENOENT';
 }
 
 //endregion Internal helpers

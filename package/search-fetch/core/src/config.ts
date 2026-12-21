@@ -5,6 +5,7 @@
  */
 
 import { homedir, } from 'node:os';
+import { readOptionalConfigJson, } from '@monochromatic-dev/agent-harness-shared-config-file/ts';
 import {
   EnvLocalJsonDecryptError,
   EnvLocalJsonMissingIdentityError,
@@ -22,10 +23,7 @@ import {
   EXA_API_KEY_ENV,
   LINKUP_API_KEY_ENV,
 } from './config-constants.ts';
-import {
-  fileExists,
-  readOptionalConfigJson,
-} from './config-file.ts';
+import { fileExists, } from './config-file.ts';
 import {
   configPathForHome,
   legacyConfigPathForHome,
@@ -37,7 +35,6 @@ import {
   validateConfigShape,
 } from './config-schema.ts';
 import type {
-  ConfigJsonReadResult,
   LinkupConfig,
   LinkupConfigSource,
   LoadLinkupConfigOptions,
@@ -87,17 +84,6 @@ async function loadLinkupConfig(options: LoadLinkupConfigOptions = {},): Promise
     l,
   },);
   /**
-   Local value for processHome.
-   */
-  const processHome = process.env
-    .HOME;
-  /**
-   Local value for home.
-   */
-  const home = options.home
-    ?? processHome
-    ?? homedir();
-  /**
    Local value for env.
    */
   const env = options.env
@@ -110,15 +96,15 @@ async function loadLinkupConfig(options: LoadLinkupConfigOptions = {},): Promise
   /**
    Local value for configPath.
    */
-  const configPath = configPathForHome({ home, },);
+  const configPath = configPathForHome(options,);
   /**
    Local value for readResult.
    */
-  const readResult: ConfigJsonReadResult = await readOptionalConfigJson({ configPath, },);
+  const readResult = await readOptionalConfigJson({ configPath, },);
   /**
    Local value for legacyPath.
    */
-  const legacyPath = legacyConfigPathForHome({ home, },);
+  const legacyPath = legacyConfigPathForHome(options,);
   if ((!readResult.loaded) && await fileExists({ filePath: legacyPath, },))
     throw new SearchFetchMigrationRequiredError({
       configPath: legacyPath,
@@ -155,6 +141,13 @@ async function loadLinkupConfig(options: LoadLinkupConfigOptions = {},): Promise
       ?.trim();
     return (value === undefined) || (value === '');
   },);
+  /**
+   The identity resolver uses the caller's home, independent of the active Pi directory.
+   */
+  const home = options.home
+    ?? process.env
+      .HOME
+    ?? homedir();
   /**
    Store values and facts, either read now or absent without discovery.
    */

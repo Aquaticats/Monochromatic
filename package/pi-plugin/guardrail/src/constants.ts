@@ -4,25 +4,9 @@
  @module
  */
 
-import { join, } from 'node:path';
-
 import type { PathRule, } from './types.ts';
 
 //region Config constants
-
-/**
- Directory below home that stores global pi extension configs.
- 
- @example
- ```typescript
- join(home, PI_EXTENSION_CONFIG_DIR, GUARDRAIL_CONFIG_FILE_NAME);
- ```
- */
-const PI_EXTENSION_CONFIG_DIR: string = join(
-  '.pi',
-  'agent',
-  'extensions',
-);
 
 /**
  Global pi guardrail config file name.
@@ -85,5 +69,4 @@ export {
   DEFAULT_PATH_RULES,
   FILE_NOT_FOUND_CODE,
   GUARDRAIL_CONFIG_FILE_NAME,
-  PI_EXTENSION_CONFIG_DIR,
 };

@@ -172,8 +172,8 @@ const { message, } = await verifyBuiltExtension({
   // had not listed; the expected list above names both, so anything else is
   // refused by the same comparison.
   unexpectedRegistrations: 'refused',
-  // This package's fake set no `HOME` and changed no working folder.
-  processState: 'unchanged',
+  // The factory loads the editor preference during registration.
+  processState: 'home-restored',
   host: {
     // The built extension calls no `getThinkingLevel()`; the host still requires
     // the thinking level to be stated, and this is the value this package's own

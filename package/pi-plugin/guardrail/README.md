@@ -501,7 +501,8 @@ Because matching follows `.gitignore` semantics,
 
 ## Global config
 
-Optional global config lives at:
+A custom `--agent-dir` or `PI_CODING_AGENT_DIR` selects the folder holding `extensions/pi-guardrail.json`.
+By default the optional file is at
 
 ```text
 ~/.pi/agent/extensions/pi-guardrail.json
@@ -558,7 +559,6 @@ src/
   path-guard.ts                    # `ignore`-backed protected-path matching
   path-normalize.ts                # Tool path extraction and cwd-relative normalization
   config.ts                        # Global config loader orchestration
-  config-file.ts                   # Optional JSON config reading
   config-normalize.ts              # Config shape validation and normalization
   config-paths.ts                  # Global config path helper
   constants.ts                     # Built-in rules and messages

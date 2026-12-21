@@ -12,7 +12,6 @@
  @module
  */
 
-import { homedir, } from 'node:os';
 
 import type { ExtensionAPI, } from '@earendil-works/pi-coding-agent';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
@@ -56,7 +55,7 @@ export default async function bashPoke(
   /**
    Settings for this extension instance, resolved from the global config file.
    */
-  const settings = await loadSettings({ home: homedir(), }, );
+  const settings = await loadSettings();
 
   /**
    Shell every job in this instance runs through.

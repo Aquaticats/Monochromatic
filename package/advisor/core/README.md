@@ -471,6 +471,9 @@ stays the recovery policy's decision;
 
 ## Config policy
 
+Pi’s `--agent-dir` or `PI_CODING_AGENT_DIR` selects the global folder in place of `~/.pi/agent`.
+Project settings stay in the project.
+
 `defaultReviewerModel` stays user config only,
 settable in the global config file at `~/.pi/agent/extensions/pi-advisor.json` and overridable per project in
 `.pi/extensions/pi-advisor.json`.

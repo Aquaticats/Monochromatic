@@ -69,11 +69,11 @@ async function runMigration(): Promise<void> {
   /**
    Local value for piConfigPath.
    */
-  const piConfigPath = configPathForHome({ home, },);
+  const piConfigPath = configPathForHome();
   /**
    Local value for legacyConfigPath.
    */
-  const legacyConfigPath = legacyConfigPathForHome({ home, },);
+  const legacyConfigPath = legacyConfigPathForHome();
   /**
    Local value for storePath.
    */

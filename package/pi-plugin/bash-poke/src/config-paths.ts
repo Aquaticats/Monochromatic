@@ -1,38 +1,32 @@
 /**
- Bash-poke settings path helpers.
+ Global configuration file for bash-poke.
+ The active profile can change after loading this module.
 
  @module
  */
 
-import { join, } from 'node:path';
-
 import {
-  CONFIG_FILE_NAME,
-  PI_EXTENSION_CONFIG_DIR,
-} from './constants.ts';
+  piExtensionConfigPath,
+  type PiLocation,
+} from '@monochromatic-dev/agent-harness-shared-config-file/ts';
 
-//region Path helpers
+import { CONFIG_FILE_NAME, } from './constants.ts';
 
 /**
- Resolves global bash-poke settings path for a home directory.
- 
- @param home - home directory the `.pi` tree lives below
- 
- @returns absolute settings path
- 
+ Resolve the extension file for this invocation.
+
+ @param location - explicit home or environment for an isolated reader
+
+ @returns configuration path beneath the active Pi agent directory
+
  @example
  ```ts
- configPathForHome({ home: '~', },);
+ const path = configPathForHome();
  ```
  */
-function configPathForHome({ home, }: { readonly home: string; },): string {
-  return join(
-    home,
-    PI_EXTENSION_CONFIG_DIR,
-    CONFIG_FILE_NAME,
-  );
+export function configPathForHome(location: PiLocation = {},): string {
+  return piExtensionConfigPath({
+    ...location,
+    fileName: CONFIG_FILE_NAME,
+  },);
 }
-
-//endregion Path helpers
-
-export { configPathForHome, };

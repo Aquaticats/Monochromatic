@@ -1,58 +1,54 @@
 /**
- Pi Search Fetch config path helpers.
- 
+ Global configuration files for the search clients.
+ The active profile can change after loading this module.
+
  @module
  */
 
-import { join, } from 'node:path';
+import {
+  piExtensionConfigPath,
+  type PiLocation,
+} from '@monochromatic-dev/agent-harness-shared-config-file/ts';
 
 import {
-  LEGACY_PI_LINKUP_CONFIG_FILE,
-  PI_EXTENSION_CONFIG_DIR,
   PI_SEARCH_FETCH_CONFIG_FILE,
+  LEGACY_PI_LINKUP_CONFIG_FILE,
 } from './config-constants.ts';
 
 /**
- Resolve global Pi Search Fetch config path for a home directory.
- 
- @param home - home directory
- 
- @returns absolute config path
- 
+ Resolve the extension file for this invocation.
+
+ @param location - explicit home or environment for an isolated reader
+
+ @returns configuration path beneath the active Pi agent directory
+
  @example
  ```ts
- configPathForHome({ home: '/home/user' });
+ const path = configPathForHome();
  ```
  */
-function configPathForHome({ home, }: { readonly home: string; }): string {
-  return join(
-    home,
-    PI_EXTENSION_CONFIG_DIR,
-    PI_SEARCH_FETCH_CONFIG_FILE,
-  );
+export function configPathForHome(location: PiLocation = {},): string {
+  return piExtensionConfigPath({
+    ...location,
+    fileName: PI_SEARCH_FETCH_CONFIG_FILE,
+  },);
 }
 
 /**
- Resolve legacy Pi Linkup config path for a home directory.
- 
- @param home - home directory
- 
- @returns absolute legacy config path
- 
+ Resolve the legacy Linkup file for this invocation.
+
+ @param location - explicit home or environment for an isolated reader
+
+ @returns configuration path beneath the active Pi agent directory
+
  @example
  ```ts
- legacyConfigPathForHome({ home: '/home/user' });
+ const path = legacyConfigPathForHome();
  ```
  */
-function legacyConfigPathForHome({ home, }: { readonly home: string; }): string {
-  return join(
-    home,
-    PI_EXTENSION_CONFIG_DIR,
-    LEGACY_PI_LINKUP_CONFIG_FILE,
-  );
+export function legacyConfigPathForHome(location: PiLocation = {},): string {
+  return piExtensionConfigPath({
+    ...location,
+    fileName: LEGACY_PI_LINKUP_CONFIG_FILE,
+  },);
 }
-
-export {
-  configPathForHome,
-  legacyConfigPathForHome,
-};
