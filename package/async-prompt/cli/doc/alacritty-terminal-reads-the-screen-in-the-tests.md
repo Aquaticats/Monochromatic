@@ -392,6 +392,17 @@ It was rejected for those limits and its lower score.
   Revisit if build cost or audit surface becomes controlling,
   if a feature or release can exclude them,
   or if the relative weight of C5 changes from baseline weight 1.
+- Erase at a pending wrap:
+  `alacritty_terminal` 0.26.0 leaves the last cell and keeps the wrap pending
+  when `CSI K` comes after a row as wide as the window,
+  where DEC STD 070 and xterm blank that cell
+  ([the OdyTTY troubleshooting doc](../../../../doc/troubleshooting/odytty-erase-in-line-after-a-full-width-row-keeps-pending-wrap.md),
+  section `alacritty_terminal 0.26.0`).
+  So a screen test here cannot show a lost last column:
+  async-prompt 0.1.0-alpha.7 lost the clock's last digit in OdyTTY while every screen test passed,
+  and only a test on the bytes the worker writes caught it.
+  Revisit if the tests must show what a terminal that follows the standard draws at the last column,
+  or if a release changes `clear_line`.
 - Test design choices:
   revisit when the tests settle whether terminal queries are answered or ignored,
   whether grid snapshots are needed,
