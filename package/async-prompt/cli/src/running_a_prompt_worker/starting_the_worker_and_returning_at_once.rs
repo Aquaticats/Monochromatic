@@ -96,22 +96,33 @@ use std::os::fd::{
 #[cfg(unix)]
 use std::os::unix::process::CommandExt;
 
-/// Import the borrowed and owned path types.
+/// Import the borrowed path type for the Unix spawn helpers.
 /// What:
-/// `Path` is a borrowed file path;
-/// its sibling `PathBuf` owns its text and can grow.
+/// `Path` is a borrowed file path whose bytes may be any the operating system allows.
+/// Its sibling `PathBuf` owns its text and can grow.
 /// Why:
-/// The results folder path is built here and handed to the worker, and the working folder is borrowed.
+/// The Unix `spawn_the_worker` takes borrowed paths while Windows returns only owned paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a path is a plain string in TS.
+/// ```
+#[cfg(unix)]
+use std::path::Path;
+
+/// Import the owned path type.
+/// What:
+/// `PathBuf` is a file path that owns its text and can grow;
+/// its sibling `Path` only borrows one.
+/// Why:
+/// The results folder path is built here and handed to the worker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { join } from 'node:path';
 /// // A path is a plain string in TS.
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// Import the program starter and stream selections.
 /// What:
@@ -213,6 +224,21 @@ use crate::reading_the_configuration::reading_the_configuration_folder::load_con
 /// import type { PaintingSettings } from './painting_the_reserved_rows.ts';
 /// ```
 use crate::running_a_prompt_worker::painting_the_reserved_rows::PaintingSettings;
+
+/// Import the worker loop that runs the slow segments inside this process on Windows.
+/// What:
+/// `run_the_worker` creates the job object, adopts the results folder, starts every slow segment,
+/// writes each result and ends when standard input reaches end of file.
+/// Why:
+/// On Windows `start` is the worker process the shell pipes to and reads from,
+/// so the shell holds the worker's own standard input and output directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runTheWorker } from './a_worker_that_runs_a_prompts_slow_segments.ts';
+/// ```
+#[cfg(not(unix))]
+use crate::running_a_prompt_worker::a_worker_that_runs_a_prompts_slow_segments::run_the_worker;
 
 /// What:
 /// Starts one prompt's worker and prints the results folder path it will write into.
@@ -318,9 +344,13 @@ pub fn start_the_worker(
         // ```ts
         // throw new Error('XDG_RUNTIME_DIR is not usable');
         // ```
-        return Err(String::from(
-            "XDG_RUNTIME_DIR is unset, empty or not an absolute path, so no results folder was made",
-        ));
+        // `missing_runtime_message` explains which variable was missing for the operating system this binary runs on.
+        let missing_runtime_message: &str = if cfg!(windows) {
+            "neither an absolute XDG_RUNTIME_DIR nor an absolute TEMP or TMP is set, so no results folder was made"
+        } else {
+            "XDG_RUNTIME_DIR is unset, empty or not an absolute path, so no results folder was made"
+        };
+        return Err(String::from(missing_runtime_message));
     };
     // What:
     // `create_results_folder_in(&runtime_folder)` makes the private `0700` folder and returns its path or a message.
@@ -334,7 +364,7 @@ pub fn start_the_worker(
     // ```
     let results_folder_path: PathBuf = create_results_folder_in(&runtime_folder)?;
     // What:
-    // `match spawn_the_worker(...)` handles a started worker and a failed start.
+    // On Unix `match spawn_the_worker(...)` handles a started worker and a failed start.
     // Why:
     // On success the worker now owns the folder, while on failure this function removes the folder it made.
     //
@@ -342,6 +372,7 @@ pub fn start_the_worker(
     // ```ts
     // try { spawnTheWorker(folder, livenessFd); } catch (error) { removeResultsFolder(folder); throw error; }
     // ```
+    #[cfg(unix)]
     match spawn_the_worker(
         &results_folder_path,
         liveness_fd,
@@ -425,6 +456,87 @@ pub fn start_the_worker(
             // throw error;
             // ```
             return Err(error);
+        }
+    }
+    // What:
+    // On Windows `start` is the worker itself: it prints the results folder path first,
+    // then runs the slow segments in this process while the shell holds its standard input and output.
+    // Why:
+    // The shell ends the worker by closing its standard input pipe,
+    // and reads each fresh result as a line on the worker's standard output.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.platform === 'win32') {
+    //   process.stdout.write(`${resultsFolderPath}\n`);
+    //   runTheWorker(livenessFd ?? 0, livenessPath, resultPipeFd, shellPid, resultsFolderPath, process.cwd(), painting);
+    //   return;
+    // }
+    // ```
+    #[cfg(not(unix))]
+    {
+        // `stdout` borrows standard output for the results folder path line.
+        let mut stdout = std::io::stdout();
+        // `writeln!` writes the folder path line the hook reads.
+        let path_write_result: std::io::Result<()> = writeln!(stdout, "{}", results_folder_path.display());
+        // `path_print_result` turns a write failure into this function's message.
+        let path_print_result: Result<(), String> = path_write_result
+            .and_then(|()| return stdout.flush())
+            .map_err(|error| return format!("cannot print the results folder path: {error}"));
+        // What:
+        // `if let Err(error) = path_print_result` cleans the folder when the path line could not be written.
+        // Why:
+        // No worker has adopted the folder yet, so a failed start must leave no prompt folder behind.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (pathPrintResult instanceof Error) { removeResultsFolder(resultsFolderPath); return pathPrintResult; }
+        // ```
+        if let Err(error) = path_print_result {
+            // `_removed` discards a cleanup failure because the print failure is reported instead.
+            let _removed: Result<(), String> = remove_results_folder(&results_folder_path);
+            // `return Err(error)` hands the path print failure back to the command line.
+            return Err(error);
+        }
+        // `working_folder` is the folder the prompt shows and where Git and tool commands run.
+        let working_folder: PathBuf = std::env::current_dir().map_err(|error| {
+            return format!("cannot read the working folder: {error}");
+        })?;
+        // What:
+        // `results_folder_path.clone()` lends the worker its own path copy while this function keeps one for cleanup.
+        // Why:
+        // A failure before the worker adopts the folder must still leave no prompt folder behind.
+        let worker_results_folder: PathBuf = results_folder_path.clone();
+        // `worker_result` runs the worker in this process until all results arrive or standard input reaches end of file.
+        let worker_result: Result<(), String> = run_the_worker(
+            liveness_fd.unwrap_or(0),
+            liveness_path,
+            result_pipe_fd,
+            shell_pid,
+            worker_results_folder,
+            working_folder,
+            painting,
+        );
+        // What:
+        // `match worker_result` returns a failed run after cleaning any folder the worker did not adopt.
+        // Why:
+        // A failed job setup can happen before the folder owner exists, and a failed run must not leave it behind.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (workerResult instanceof Error) { removeResultsFolder(resultsFolderPath); throw workerResult; }
+        // return;
+        // ```
+        match worker_result {
+            // `Ok(())` means the worker ended its prompt and removed its folder.
+            Ok(()) => return Ok(()),
+            // `Err(error)` names why the worker failed after the folder is removed if it still exists.
+            Err(error) => {
+                // `_removed` discards a cleanup failure because the worker failure is reported instead.
+                let _removed: Result<(), String> = remove_results_folder(&results_folder_path);
+                // `return Err(error)` hands the worker failure back to the command line.
+                return Err(error);
+            }
         }
     }
 }
@@ -784,32 +896,6 @@ fn spawn_the_worker(
     // return;
     // ```
     return Ok(());
-}
-
-/// What:
-/// Refuses to start a worker on a non-Unix system until its shell-ending route is built.
-/// Why:
-/// Windows uses a job object instead of a process group, and the PowerShell hook that learns when the shell moved on is a later piece.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function spawnTheWorker(...): void {
-///   throw new Error('starting a prompt worker on Windows is not built yet');
-/// }
-/// ```
-#[cfg(not(unix))]
-fn spawn_the_worker(
-    _results_folder: &Path,
-    _liveness_fd: Option<i32>,
-    _liveness_path: Option<&Path>,
-    _result_pipe_fd: Option<i32>,
-    _shell_pid: Option<i32>,
-    _painting: Option<&PaintingSettings>,
-) -> Result<(), String> {
-    // `Err(String::from(...))` reports the missing Windows start route to `start`.
-    return Err(String::from(
-        "starting a prompt worker on Windows is not built yet",
-    ));
 }
 
 /// What:

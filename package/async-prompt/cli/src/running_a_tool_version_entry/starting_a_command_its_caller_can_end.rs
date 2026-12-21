@@ -198,15 +198,18 @@ fn find_program_on_path(
     path: Option<&OsStr>,
 ) -> Option<PathBuf> {
     // What:
-    // `program.contains('/')` checks whether the name already holds a folder separator.
+    // `program.contains(std::path::MAIN_SEPARATOR) || program.contains('/')` tests both separator spellings;
+    // on Unix `MAIN_SEPARATOR` is `/` (siblings: `\\` is Windows's separator)
+    // and on Windows a drive path or backslash path counts as one.
     // Why:
-    // A name with a separator is a path the configuration chose and is used as it is.
+    // A name with a separator is a path the configuration chose and is used as it is,
+    // so `C:\Program Files\node.exe` must not be looked up as a bare program name on `PATH`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (program.includes('/')) return program;
+    // if (program.includes('/') || program.includes(path.sep)) return program;
     // ```
-    if program.contains('/') {
+    if program.contains(std::path::MAIN_SEPARATOR) || program.contains('/') {
         return Some(PathBuf::from(program));
     }
     // What:
@@ -242,44 +245,111 @@ fn find_program_on_path(
         // ```
         let candidate: PathBuf = directory.join(program);
         // What:
-        // `fs::metadata(&candidate)` asks for the file's metadata, following a symbolic link.
-        // `.ok()` drops a missing file's error into `None`.
+        // `is_executable_candidate(&candidate)` checks that the candidate is a file,
+        // with an execute bit on Unix.
         // Why:
-        // Only a found file can be the program.
+        // Only an executable file can be the program the shell would start.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const metadata = tryStat(candidate);
+        // if (isExecutableFile(candidate)) return candidate;
         // ```
-        let metadata: Option<fs::Metadata> = fs::metadata(&candidate).ok();
-        if let Some(file_metadata) = metadata
-            && file_metadata.is_file()
-        {
-            // What:
-            // On Unix, `permissions().mode()` gives the permission bits;
-            // `0o111` is the mask of all three execute bits.
-            // Why:
-            // A file without an execute bit cannot be started as a program.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if ((fileMetadata.mode & 0o111) !== 0) return candidate;
-            // ```
-            #[cfg(unix)]
-            {
-                let mode: u32 = file_metadata.permissions().mode();
-                let execute_bits_mask: u32 = 0o111;
-                if mode & execute_bits_mask != 0 {
-                    return Some(candidate);
-                }
-            }
-            #[cfg(not(unix))]
-            {
-                return Some(candidate);
+        if is_executable_candidate(&candidate) {
+            return Some(candidate);
+        }
+        // What:
+        // On Windows a bare program name such as `node` names the file `node.exe` on `PATH`.
+        // Why:
+        // Windows programs carry the executable suffix while the configuration names the program without it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (process.platform === 'win32' && path.extname(program) === '') {
+        //   const suffixed = join(directory, program + '.exe');
+        //   if (isExecutableFile(suffixed)) return suffixed;
+        // }
+        // ```
+        #[cfg(not(unix))]
+        if Path::new(program).extension().is_none() {
+            // `suffixed_program` is the bare name with this platform's executable suffix appended.
+            let suffixed_program: String =
+                format!("{program}{}", std::env::consts::EXE_SUFFIX);
+            // `suffixed_candidate` joins that name into this `PATH` folder.
+            let suffixed_candidate: PathBuf = directory.join(suffixed_program);
+            // `if is_executable_candidate(&suffixed_candidate)` returns the suffixed program when found.
+            if is_executable_candidate(&suffixed_candidate) {
+                return Some(suffixed_candidate);
             }
         }
     }
     return None;
+}
+
+/// What:
+/// Says whether one `PATH` candidate is a program this system would start.
+/// `bool` is true when the path is a regular file and, on Unix, has an execute bit;
+/// its siblings `Option<bool>` and `Result<bool, Error>` would carry absence or a failure reason.
+/// Why:
+/// Only a real executable file counts as a program, while Windows has no Unix execute bits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isExecutableCandidate(candidate: string): boolean {
+///   const stat = tryStat(candidate);
+///   if (stat === undefined || !stat.isFile()) return false;
+///   return process.platform === 'win32' || (stat.mode & 0o111) !== 0;
+/// }
+/// ```
+fn is_executable_candidate(candidate: &Path) -> bool {
+    // What:
+    // `fs::metadata(candidate)` asks for the file's metadata, following a symbolic link.
+    // `.ok()` drops a missing file's error into `None`.
+    // Why:
+    // Only a found file can be the program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const metadata = tryStat(candidate);
+    // ```
+    let metadata: Option<fs::Metadata> = fs::metadata(candidate).ok();
+    // `let Some(file_metadata) = metadata else { return false; }` keeps only a found file.
+    let Some(file_metadata) = metadata else {
+        return false;
+    };
+    // `if !file_metadata.is_file()` rejects folders and other entries.
+    if !file_metadata.is_file() {
+        return false;
+    }
+    // What:
+    // On Unix, `permissions().mode()` gives the permission bits;
+    // `0o111` is the mask of all three execute bits.
+    // Why:
+    // A file without an execute bit cannot be started as a program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if ((fileMetadata.mode & 0o111) !== 0) return candidate;
+    // ```
+    #[cfg(unix)]
+    {
+        let mode: u32 = file_metadata.permissions().mode();
+        let execute_bits_mask: u32 = 0o111;
+        // `mode & execute_bits_mask != 0` is true when any execute bit is set.
+        return mode & execute_bits_mask != 0;
+    }
+    // What:
+    // Windows has no Unix execute bits, so a regular file named on `PATH` counts as a program.
+    // Why:
+    // The shell starts such a file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return process.platform === 'win32';
+    // ```
+    #[cfg(not(unix))]
+    {
+        return true;
+    }
 }
 
 /// What:
