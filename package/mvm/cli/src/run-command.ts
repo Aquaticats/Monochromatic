@@ -22,18 +22,16 @@ import { MACHINE_MAY_STILL_STAND_EXIT_STATUS, } from './machine-may-still-stand.
 //region The command
 
 /**
- Write each captured stream once and keep the guest's failing exit status.
+ Write each captured stream once and set `process.exitCode` only for a guest command failure.
 
  @param result - guest command output to forward unchanged for exec and run
-
- @mutates process.exitCode - set only when the guest command failed
 
  @example
  ```ts
  forwardBackendResult({ stdout: 'done', stderr: '', exitCode: 0 });
  ```
  */
-export function forwardBackendResult(result: ExecResult,): void {
+export function forwardBackendResult(result: Readonly<ExecResult>,): void {
   if (result.stdout
     .length
     > 0)
