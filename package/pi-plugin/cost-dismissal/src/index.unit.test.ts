@@ -320,6 +320,13 @@ const SCRATCH = scratchDirectory.path;
 const FIXTURE_EVENT = 'tool_call' as const;
 
 /**
+ Short raw line sentinel for the privacy check, copied from the canary in
+ `doc/troubleshooting/node-json-error-privacy-canary.md`, where Node quotes a
+ short invalid input whole in its JSON.parse diagnostic.
+ */
+const PRIVACY_CANARY = 'q7z9k2' as const;
+
+/**
  Assistant sentence that carries cost and dismissal together, matched from
  inside the seeded window.
  */
@@ -1166,6 +1173,301 @@ await describe({
               'utf8',
             ),)
               .toBe(before,);
+          },
+        },),
+        it({
+          name: 'replays past malformed lines and invalid hits to the valid records after them',
+          timeout: 60_000,
+          fn: async () => {
+            /**
+             This case's own folder under the suite's scratch root.
+             */
+            const folder = join(
+              SCRATCH,
+              'replay-past-malformed-lines',
+            );
+            await mkdir(
+              folder,
+              { recursive: true, },
+            );
+            const logPath = join(
+              folder,
+              'shadow.jsonl',
+            );
+            const hitInMixedRecord = onlyHit(INSIDE_SENTENCE,);
+            const hitInLaterRecord = onlyHit(OUTSIDE_SENTENCE,);
+            /**
+             Valid record carrying one good hit beside invalid hit entries.
+             */
+            const mixedRecord = JSON.stringify({
+              sessionId: 'planted-mixed-hits',
+              time: '2026-12-04T00:00:00.000Z',
+              hookEvent: FIXTURE_EVENT,
+              textBlocks: 1,
+              hits: [
+                null,
+                'junk',
+                { pattern: 'size-dismissal', blockHash: 'a'.repeat(16,), sentenceIndex: -1, },
+                { pattern: 'size-dismissal', blockHash: 'b'.repeat(16,), sentenceIndex: 0.5, },
+                hitInMixedRecord,
+              ],
+            },);
+            /**
+             Good record after every invalid line, carrying the second hit.
+             */
+            const laterRecord = plantedLine({
+              sessionId: 'planted-later',
+              time: '2026-12-04T00:00:00.000Z',
+              hookEvent: FIXTURE_EVENT,
+              textBlocks: 1,
+              hits: [hitInLaterRecord,],
+            },);
+            /**
+             Fixture lines, oldest first: malformed JSON, non-record JSON, records
+             without a hits list, a mixed record, then a good later record.
+             */
+            const lines = [
+              '{not json',
+              'null',
+              JSON.stringify({
+                sessionId: 'planted-missing-hits',
+                time: '2026-12-04T00:00:00.000Z',
+                hookEvent: FIXTURE_EVENT,
+                textBlocks: 1,
+              },),
+              JSON.stringify({
+                sessionId: 'planted-null-hits',
+                time: '2026-12-04T00:00:00.000Z',
+                hookEvent: FIXTURE_EVENT,
+                textBlocks: 1,
+                hits: null,
+              },),
+              JSON.stringify({
+                sessionId: 'planted-text-hits',
+                time: '2026-12-04T00:00:00.000Z',
+                hookEvent: FIXTURE_EVENT,
+                textBlocks: 1,
+                hits: 'not-a-list',
+              },),
+              mixedRecord,
+              laterRecord,
+            ];
+            await writeFile(
+              logPath,
+              `${lines.join('\n',)}\n`,
+              'utf8',
+            );
+            const before = await readFile(
+              logPath,
+              'utf8',
+            );
+            const sizeBefore = (await stat(logPath,)).size;
+            const writer = requireWriter(built,)(logPath,);
+
+            await writer.append(writerRecord({
+              hits: [hitInMixedRecord, hitInLaterRecord,],
+            },),);
+
+            expect((await stat(logPath,)).size,)
+              .toBe(sizeBefore,);
+            expect(await readFile(
+              logPath,
+              'utf8',
+            ),)
+              .toBe(before,);
+          },
+        },),
+        it({
+          name: 'omits raw shadow-line text from diagnostics for malformed and invalid lines',
+          timeout: 60_000,
+          fn: async ctx => {
+            /**
+             Native JSON.parse diagnostic of the canary line, which proves the
+             sentinel would be found if a diagnostic quoted raw input.
+             */
+            let nativeDiagnostic = '';
+            try {
+              JSON.parse(PRIVACY_CANARY,);
+            } catch (error) {
+              nativeDiagnostic = String(error,);
+            }
+            expect(nativeDiagnostic,)
+              .toContain(PRIVACY_CANARY,);
+            /**
+             This case's own folder under the suite's scratch root.
+             */
+            const folder = join(
+              SCRATCH,
+              'diagnostics-omit-raw-input',
+            );
+            await mkdir(
+              folder,
+              { recursive: true, },
+            );
+            const logPath = join(
+              folder,
+              'shadow.jsonl',
+            );
+            const hit = onlyHit(INSIDE_SENTENCE,);
+            /**
+             Valid record whose bad field and bad hit entry both hold the sentinel.
+             */
+            const invalidRecord = JSON.stringify({
+              sessionId: PRIVACY_CANARY,
+              time: '2026-12-04T00:00:00.000Z',
+              hookEvent: FIXTURE_EVENT,
+              textBlocks: 1,
+              hits: [
+                { pattern: 'size-dismissal', blockHash: PRIVACY_CANARY, sentenceIndex: 'zero', },
+                hit,
+              ],
+            },);
+            await writeFile(
+              logPath,
+              `${PRIVACY_CANARY}\n${invalidRecord}\n`,
+              'utf8',
+            );
+            const warn = ctx.sinon.stub(console, 'warn',);
+            const writer = requireWriter(built,)(logPath,);
+
+            await writer.append(writerRecord({ hits: [hit,], },),);
+            await afterOneTick();
+
+            /**
+             Diagnostics the writer emitted while replaying the tail.
+             */
+            const diagnostics = warn.getCalls()
+              .map(function firstArgument(call,) {
+                return String(call.args.at(0,),);
+              },)
+              .join('\n',);
+            expect(diagnostics,)
+              .toContain('skipping an unparseable shadow line',);
+            expect(diagnostics,)
+              .not.toContain(PRIVACY_CANARY,);
+          },
+        },),
+        it({
+          name: 'appends one record when two writers race for the same new hit',
+          timeout: 60_000,
+          fn: async () => {
+            /**
+             This case's own folder under the suite's scratch root.
+             */
+            const folder = join(
+              SCRATCH,
+              'two-writers-race',
+            );
+            await mkdir(
+              folder,
+              { recursive: true, },
+            );
+            const logPath = join(
+              folder,
+              'shadow.jsonl',
+            );
+            const hit = onlyHit(INSIDE_SENTENCE,);
+            const writerInput = writerRecord({ hits: [hit,], },);
+            const writerOne = requireWriter(built,)(logPath,);
+            const writerTwo = requireWriter(built,)(logPath,);
+
+            await Promise.all([
+              writerOne.append(writerInput,),
+              writerTwo.append(writerInput,),
+            ],);
+
+            const records = await readWholeRecords(logPath,);
+            expect(records,)
+              .toHaveLength(1,);
+            expect(records.flatMap(function hitsOf(record,) {
+              return record.hits;
+            },),)
+              .toEqual([hit,],);
+          },
+        },),
+        it({
+          name: 'appends one record when two calls to one writer race for the same new hit',
+          timeout: 60_000,
+          fn: async () => {
+            /**
+             This case's own folder under the suite's scratch root.
+             */
+            const folder = join(
+              SCRATCH,
+              'one-writer-two-calls-race',
+            );
+            await mkdir(
+              folder,
+              { recursive: true, },
+            );
+            const logPath = join(
+              folder,
+              'shadow.jsonl',
+            );
+            const hit = onlyHit(INSIDE_SENTENCE,);
+            const writerInput = writerRecord({ hits: [hit,], },);
+            const writer = requireWriter(built,)(logPath,);
+
+            await Promise.all([
+              writer.append(writerInput,),
+              writer.append(writerInput,),
+            ],);
+
+            const records = await readWholeRecords(logPath,);
+            expect(records,)
+              .toHaveLength(1,);
+            expect(records.flatMap(function hitsOf(record,) {
+              return record.hits;
+            },),)
+              .toEqual([hit,],);
+          },
+        },),
+        it({
+          name: 'writes a hit again after an earlier append failed',
+          timeout: 60_000,
+          fn: async () => {
+            /**
+             This case's own folder under the suite's scratch root.
+             */
+            const folder = join(
+              SCRATCH,
+              'failed-append-retry',
+            );
+            await mkdir(
+              folder,
+              { recursive: true, },
+            );
+            const logPath = join(
+              folder,
+              'shadow.jsonl',
+            );
+            await mkdir(logPath,);
+            const hitInside = onlyHit(INSIDE_SENTENCE,);
+            const hitOutside = onlyHit(OUTSIDE_SENTENCE,);
+            const writerInput = writerRecord({ hits: [hitInside, hitOutside,], },);
+            const writer = requireWriter(built,)(logPath,);
+            /**
+             Failure of the first append, whose log path was a directory.
+             */
+            let firstFailure: unknown;
+            try {
+              await writer.append(writerInput,);
+            } catch (error) {
+              firstFailure = error;
+            }
+            expect(String(firstFailure,),)
+              .toContain('EISDIR',);
+
+            await rmdir(logPath,);
+            await writer.append(writerInput,);
+
+            const records = await readWholeRecords(logPath,);
+            expect(records,)
+              .toHaveLength(1,);
+            expect(records.flatMap(function hitsOf(record,) {
+              return record.hits;
+            },),)
+              .toEqual([hitInside, hitOutside,],);
           },
         },),
         it({

@@ -52,6 +52,14 @@ answered on 2026-12-07
 section "The shadow log keeps only records with a new hit,
 under a size bound").
 
+Under the log's lock the writer re-reads the log's tail into its per-process seen set before deduplicating,
+so a hit another writer appended since this process last looked is already on record,
+and only one writer appends it.
+A hit joins the seen set only after its record's bytes were written,
+so an append that fails can be tried again with its hits intact,
+while keys the process already saw stay in the set across calls,
+including after a trim drops their record from the tail.
+
 ## The size bound
 
 `src/shadow-log-trim.ts` holds the bound,
@@ -103,13 +111,24 @@ and stands down leaving the log exactly as that writer left it.
 ## What the writer reads back
 
 Each process keeps one seen set,
-and seeds it once from the shared log's tail:
+and reads the shared log's tail into it under the log's lock before each append:
 the last 512 KiB.
 That window holds the 512 records the Claude Code `cccd` handler of the same log reads back,
 `package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts` holds that handler,
 and `src/shadow-log-tail.ts` holds the bound and the measurement that set it.
 The handler lives in the workspace package `@monochromatic-dev/claude-code-plugin-source`,
 declared as a workspace dependency so Pants carries its sources into the test sandbox.
+
+The replay skips malformed JSON lines,
+JSON values that are not shadow records,
+records whose `hits` is not a list,
+and individual hit entries with the wrong shape,
+so valid hits in the same record and valid later records still replay.
+Diagnostics name only the rejection reason and,
+for an unparseable line,
+the parse error's class name,
+never the raw line text
+(`doc/troubleshooting/node-json-error-privacy-canary.md`).
 
 The window costs one thing:
 a hit recorded before it is forgotten,
