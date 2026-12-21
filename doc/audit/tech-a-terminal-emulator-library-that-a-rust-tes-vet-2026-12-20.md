@@ -1,7 +1,9 @@
 # vt100 as a terminal emulator library for reading a shell's screen in tests: technology vet (2026-12-20)
 
-Not final and not approved.
-No candidate is recommended and no candidate is scored in this report.
+Not final and not approved by the project.
+This report completes the choosing-technology evaluation through scoring and recommendation.
+It recommends `vt100` `0.18.1` for the test-screen use,
+with recorded limits and open owner preferences.
 Only the project declares work complete (rule `SGO`).
 
 ## Status and lifecycle phase
@@ -14,35 +16,31 @@ Only the project declares work complete (rule `SGO`).
   targeted source evidence for `vt100`,
   the external execution manifest,
   and finalist validation evidence for `vt100`;
+  updated 2026-12-21 with finalist validation outcomes for every named finalist,
+  weighted scoring,
+  sensitivity,
+  pros and cons,
+  ranking and recommendation;
   not final and not approved.
 - Lifecycle phase in this revision:
-  finalist validation recorded for `vt100`,
-  with validation evidence for its Linux x86-64 and Windows x86-64 builds,
-  tests,
-  non-default suites and consumer boundaries.
-  It is a finalist for the required platform and consumer checks;
-  it is not scored and not recommended.
-  At source level,
-  hard constraint H3 fails as written for released `vt100` `0.18.1`:
-  `CSI s` and `CSI u` are not implemented and go to `unhandled_csi`,
-  so a cursor saved with either sequence is not restored.
-  That failure does not bear on the use,
-  because no program the tests drive emits `CSI s`,
-  `CSI u`,
-  `CSI a` or `CSI e`,
-  as recorded in
-  [`doc/audit/which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md`](which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md).
+  Recommended (skill phase 8).
+  `vt100` passed finalist validation,
+  is scored at 94 of 124 or 75.8,
+  and is recommended.
+  `alacritty_terminal` and `wezterm-term` with `termwiz` failed finalist validation and are not scored.
+  Adoption is not made;
+  the adoption boundary leaves product code,
+  dependencies,
+  configuration and any decision record to the owner.
 - Candidate ownership:
-  this report owns `vt100` only.
-  The candidate ledger names `termwiz` and `alacritty_terminal`;
-  their evidence is in the two linked files and their gate outcomes belong to those runs.
+  this report owns the scoring and recommendation for `vt100`;
+  it records the finalist validation outcomes for `alacritty_terminal` and `wezterm-term` from their linked evidence files
+  without editing those files.
 - Recommendation and scoring:
-  none.
-  Score:
-  not applicable.
-  No rating,
-  weighting calculation,
-  sensitivity run or ranking is produced.
+  The recommendation is `vt100` `0.18.1`;
+  the score is 94 / 124 = 75.8 for `vt100`.
+  `alacritty_terminal` and `wezterm-term` with `termwiz` are rejected at finalist validation and not scored.
+  Arithmetic is in section `Weighted scoring for validated finalists`.
 - What was done and checked:
   read the Pi brief rules,
   the governing skill,
@@ -80,13 +78,18 @@ Only the project declares work complete (rule `SGO`).
   a four-shell consumer boundary with raw pseudo-terminal captures compared with `tmux` rows and cursor,
   and one Windows x86-64 guest build,
   test run and pseudo-console consumer boundary,
-  all recorded in section `Finalist validation for vt100`.
+  all recorded in section `Finalist validation for vt100`;
+  checked each named finalist's validation against the skill's `Finalist validation` rule and recorded every outcome;
+  scored the validated finalist against the frozen criteria and weights;
+  published the arithmetic and the one-at-a-time sensitivity result;
+  wrote pros and cons for every named finalist,
+  the complete ranking and adjacent-order reasons,
+  and the recommendation.
 - What is open:
-  scoring,
-  ranking and any recommendation;
-  whether the owner accepts the recorded width-change row differences without reflow;
-  the open upstream pull requests and issues;
-  and the other two candidates' linked evidence and validation.
+  adoption and any decision record,
+  left to the owner under the skill's Adoption boundary;
+  the owner preferences in section `Unresolved preferences`;
+  and the recorded evidence limits.
 
 ## Report metadata
 
@@ -98,13 +101,14 @@ Only the project declares work complete (rule `SGO`).
   for the design in
   [`doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md`](../planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md),
   sections `How it is tested` and `How it is built`.
-  This report vets `vt100` and keeps the candidate ledger for all three named candidates.
-  It records targeted source evidence and finalist validation for `vt100`
-  and stops before scoring.
+  This report keeps the candidate ledger for the three named candidates.
+  It records targeted source evidence and finalist validation for `vt100`,
+  records the finalist validation outcomes for `alacritty_terminal` and `wezterm-term` from their linked evidence files,
+  scores the validated finalist and recommends one.
 - Started:
   2026-12-20T17:30:10-05:00.
 - Last updated:
-  2026-12-20T19:40:12-05:00.
+  2026-12-21T03:39:56-05:00.
 - Governing skill:
   [`.agents/skills/choosing-technology/SKILL.md`](../../.agents/skills/choosing-technology/SKILL.md)
   at commit `9524be5311bee11b7bde87592be71d759f64db14`,
@@ -120,10 +124,14 @@ Only the project declares work complete (rule `SGO`).
   no value repeats.
   The computation ran from the same printed input and produced that value.
 - Active audit owner:
-  the Pi run `pi-validate-vt100-for-reading-a-shells-screen-in-tests-1`
-  owns the finalist validation amendments for `vt100`;
-  the earlier targeted source evidence phase was written by `pi-vet-vt100-for-reading-a-shells-screen-in-tests-1`;
-  both worked in the main checkout `~/Monochromatic` on branch `main` with no worktree.
+  the Pi run `score-the-screen-reading-finalists-1`
+  (session `01a297bb-9a91-7521-9eef-1bd7697d7cbd`)
+  owns the scoring and recommendation amendments;
+  the finalist validation phase for `vt100` was written by
+  `pi-validate-vt100-for-reading-a-shells-screen-in-tests-1`;
+  the targeted source evidence phase was written by
+  `pi-vet-vt100-for-reading-a-shells-screen-in-tests-1`;
+  all worked in the main checkout `~/Monochromatic` on branch `main` with no worktree.
   No second agent wrote or reviewed this report.
 - Prior compatible report:
   none.
@@ -133,8 +141,17 @@ Only the project declares work complete (rule `SGO`).
 - Report lock:
   `~/temp/agent/technology-vet-locks/f8345629ea9d05b6b3e2bb66abbd156946d07af64350ca0171fb6c0ccb98407b.lock`,
   a create-new lock directory keyed by the SHA-256 of the absolute report path,
-  with one `owner.json` record created for the write and removed after the lock is released.
-  The report path is created with create-new semantics.
+  with one `owner.json` record created for the scoring write and removed after the lock is released.
+  The scoring write recorded session `01a297bb-9a91-7521-9eef-1bd7697d7cbd`,
+  its process ID,
+  start time `2026-12-21T03:39:56-05:00`,
+  report path,
+  and pre-edit SHA-256 `00e9509efbc5edc6ec0eec42945e22c5e17979088d6c374af349e91edde8654e`.
+  It wrote a sibling temporary file,
+  re-read the report hash,
+  atomically renamed the temporary file into place,
+  and released the lock after durable completion.
+  Report selection was rerun after acquiring the lock and found only this compatible report.
 - Other candidate files linked from the ledger:
   [`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md`](evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md)
   and
@@ -309,7 +326,7 @@ Hard constraints:
 The criteria were frozen before any candidate-specific rating.
 They apply to every candidate in the ledger.
 Hard gates are outside arithmetic and cannot be offset by points.
-No rating or score is assigned in this report because this task stops before scoring.
+These criteria and weights were frozen before candidate ratings and are used unchanged in section `Weighted scoring for validated finalists`.
 
 - C1 Cursor save and restore,
   movement,
@@ -484,8 +501,9 @@ overlays and screening result.
   and finalist validation in section `Finalist validation for vt100`.
   The source-level H3 failure does not bear on the use,
   as recorded in section `Hard-gate outcomes for vt100`.
-  It is a finalist,
-  not scored and not recommended.
+  It passed finalist validation,
+  was scored at 94 of 124 or 75.8,
+  and is recommended in section `Recommendation`.
 
 ### termwiz
 
@@ -502,8 +520,9 @@ overlays and screening result.
   multi-platform or browser-baseline claim.
 - Screening result and evidence:
   owned by the separate `termwiz` run at
-  [`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md`](evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md);
-  this report does not state that candidate's gate outcomes.
+  [`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md`](evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md).
+  That file's finalist validation record is checked in section `Finalist validation outcomes for all finalists`;
+  the candidate is rejected because the required Windows x86-64 suite could not be run and is not scored.
 
 ### alacritty_terminal
 
@@ -520,8 +539,11 @@ overlays and screening result.
   multi-platform or browser-baseline claim.
 - Screening result and evidence:
   owned by the separate `alacritty_terminal` run at
-  [`doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md`](evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md);
-  this report does not state that candidate's gate outcomes.
+  [`doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md`](evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md).
+  That file's finalist validation record is checked in section `Finalist validation outcomes for all finalists`;
+  the candidate is rejected because its relevant consumer-boundary suite failed on window resize,
+  rows and cursor inside claimed and consumed surfaces,
+  and is not scored.
 
 ## Screening gates for vt100
 
@@ -1983,9 +2005,12 @@ Limits shown by source:
 - The project has one committer,
   and recent pull requests and issues including fixes for missing cursor sequences
   and the VS16 panic have no maintainer reply at the access date.
-- No execution,
+- The targeted source evidence phase performed no execution,
   benchmark,
-  Windows guest run or consumer-boundary test was performed by this report.
+  Windows guest run or consumer-boundary test.
+  Section `Finalist validation for vt100` later records the Linux and Windows suites and consumer boundaries;
+  no benchmark,
+  memory profile or fuzz campaign was run.
 
 ## Hard-gate outcomes for vt100
 
@@ -2055,9 +2080,9 @@ Limits shown by source:
   as recorded in section `Readings checked and disagreements` and in
   [`doc/audit/which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md`](which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md).
   Finalist validation is recorded for `vt100`;
-  it is a finalist,
-  not scored and not recommended.
-  No recommendation is made and no score is assigned.
+  it passed finalist validation,
+  is scored at 94 of 124 or 75.8 in section `Weighted scoring for validated finalists`,
+  and is recommended in section `Recommendation`.
 
 ## Finalist validation execution manifest for vt100
 
@@ -3146,9 +3171,9 @@ Only the project declares work complete (rule `SGO`).
   subject to the version resolution note in section
   `Evidence record: wide and combining characters against unicode-width`.
 - Other candidates:
-  this report treats `termwiz` and `alacritty_terminal` as linked candidates only.
-  It states no gate outcome for either and creates or edits neither linked file.
-  The files are linked as required for the other runs.
+  `termwiz` and `alacritty_terminal` keep their evidence in the linked files,
+  and this report records their finalist validation outcomes from those files in section `Finalist validation outcomes for all finalists`.
+  This report creates or edits neither linked file.
 
 ## Evidence limits and what was not done
 
@@ -3158,8 +3183,8 @@ Only the project declares work complete (rule `SGO`).
   Records are in section `Finalist validation for vt100`.
 - Scoring,
   sensitivity,
-  ranking and recommendation were not done;
-  this report assigns no score and recommends nothing.
+  ranking and recommendation were done in this revision for the validated finalist;
+  rejected finalists are not scored.
 - No benchmark,
   memory,
   profile or fuzz campaign was run;
@@ -3186,35 +3211,582 @@ Only the project declares work complete (rule `SGO`).
 - No second-vendor or second-agent reviewer checked this report.
   The report is unapproved and non-final.
 
+## Finalist validation outcomes for all finalists
+
+This section checks every named finalist's completed validation against the skill's rule in `Finalist validation`:
+a failing relevant suite rejects a candidate unless the failing path is proven outside every claimed and consumed surface,
+and a relevant suite that cannot be inspected or run fails the candidate.
+No candidate code was re-run by this scoring revision;
+each outcome rests on the validation record named beside it.
+
+### vt100 validation outcome: stands
+
+- Validation record:
+  section `Finalist validation for vt100` in this report
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2433-3134`).
+- Outcome:
+  **passes finalist validation** and stands for scoring.
+- Evidence:
+  - Linux default and no-default nextest suites,
+    doctests,
+    clippy,
+    fmt,
+    docs,
+    MSRV,
+    musl target and ignored full fixture tests passed,
+    and the Windows x86-64 guest passed 161 default and no-default nextest tests plus both doctest counts
+    (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2925-3134`).
+  - The only failing suite is `cargo deny --offline check`,
+    whose advisories are only on dev-dependency `serde_json` and yanked `serde` crates;
+    `cargo tree --locked --edges normal`,
+    a consumer lock with only the six production crates,
+    and source search prove that path outside the production and consumer surface
+    (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2546-2671`).
+  - Omitted long QuickCheck,
+    AFL fuzz,
+    fixture regeneration,
+    live-terminal comparison and profiling suites have recorded commands and reasons outside the consumed surface
+    (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2672-2788`).
+  - The four-shell Linux consumer boundary and the Windows `pwsh` pseudo-console boundary passed with zero differing cursor positions;
+    the Linux boundary had two differing rows in `window-resize`,
+    both matching the documented no-reflow width truncation and extension,
+    and the Windows boundary had zero differing rows
+    (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2789-2924`
+    and
+    `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2925-3134`).
+  - H3 fails at source level as written because `CSI s` and `CSI u` are absent;
+    the companion record and Linux and Windows raw captures show no program the tests drive emits `CSI s`,
+    `CSI u`,
+    `CSI a` or `CSI e`,
+    so that gap is proven outside the consumed input stream
+    (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2015-2086`).
+
+### alacritty_terminal validation outcome: rejected
+
+- Validation record:
+  `doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:3134-3585`.
+- Outcome:
+  **rejected at finalist validation** and not scored.
+- Evidence:
+  - Linux upstream suites passed with 132 default unit tests,
+    45 ref tests and 1 doc test;
+    no-default passed 131 unit tests with ref tests gated by `serde`;
+    release and MSRV runs passed;
+    the Windows guest passed 134 default and 133 no-default unit tests plus ref and doc tests
+    (`doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:3260-3358`
+    and `doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:3472-3584`).
+  - Linux clippy failed with 3 `clippy::question_mark` errors at `alacritty_terminal/src/tty/unix.rs:135`,
+    `:143` and `:151`,
+    and Linux fmt failed on nightly-only options;
+    the clippy sites are in the TTY user lookup module unused by the screen-reading API,
+    and the upstream push and pull-request workflow has no fmt job,
+    so those failures are proven outside the consumed surface
+    (`doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:3322-3343`).
+  - The relevant consumer-boundary suite failed on the consumed surface:
+    79 of 84 cases matched rows and cursor,
+    and 5 `window-size-change` cases,
+    `bash` and `zsh` at 20x6 and `fish` at 80x24,
+    40x12 and 20x6,
+    differed in rows,
+    with the printed cursor pairs also differing and `fish` at 80x24 reporting `input_needs_wrap` true
+    (`doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:3426-3463`).
+    Those differences are in window resize,
+    rows and cursor position,
+    all claimed and consumed surfaces,
+    and the record diagnoses no cause that places them outside every claimed and consumed surface.
+    The skill's `Finalist validation` rule therefore rejects the candidate.
+
+### wezterm-term with termwiz validation outcome: rejected
+
+- Validation record:
+  `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3380-3710`.
+- Outcome:
+  **rejected at finalist validation** and not scored.
+- Evidence:
+  - Linux container build and tests passed for the screen-keeper and its path crate:
+    `termwiz` with all features ran 57 tests,
+    `wezterm-term` ran 63 tests,
+    `wezterm-escape-parser` ran 15 tests,
+    `cargo fmt --all -- --check` passed with nightly-only option warnings,
+    and the terminfo check passed;
+    the workspace-wide nextest run exited 101 in the GUI `freetype` build script because submodules were absent,
+    a path outside the screen-reading surface
+    (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3411-3446`).
+  - The Linux consumer boundary compared 25 shell-case pairs:
+    every candidate cursor matched `tmux`,
+    and no row had a `TEXT-DIFF`;
+    differences were trailing blanks only
+    (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3479-3561`).
+  - The required Windows x86-64 validation could not be run:
+    the Windows guest attempts failed at guest agent or command execution,
+    no Rust compiler or Cargo was installed there,
+    and no Windows build,
+    test or `pwsh` ConPTY consumer boundary ran;
+    the record states those commands are not omitted by evidence outside the use
+    (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3634-3710`).
+  - The skill's `Finalist validation` rule says a relevant suite that cannot be inspected or run fails the candidate;
+    Windows x86-64 is hard constraint H1 and the active multi-platform overlay,
+    so the candidate is rejected.
+
+## Weighted scoring for validated finalists
+
+Only `vt100` stands after finalist validation and receives a score.
+`alacritty_terminal` and `wezterm-term` with `termwiz` are rejected at finalist validation;
+hard failures stay outside arithmetic and cannot be offset by points.
+The criteria and weights are the frozen ones in section `Frozen criteria and weights`,
+unchanged.
+
+### Ratings for vt100
+
+- C1 Cursor save and restore,
+  movement,
+  erase and scroll,
+  weight 5:
+  rating 3 of 4,
+  confidence high.
+  Evidence:
+  `ESC 7`,
+  `ESC 8`,
+  the main relative and absolute moves,
+  erase to end of line and screen,
+  bottom-row scrolling and scroll regions are implemented and tested,
+  and the consumer `reserved-row` paint matched all four Linux shells;
+  `CSI s` and `CSI u` are absent and go to `unhandled_csi`,
+  and `CSI a` and `CSI e` are absent.
+  Gaps in the brief's sequence list are proven outside the captured shell input,
+  which contains none of those four sequences
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:738-917`
+  and
+  `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2789-2924`).
+  The rating is good rather than strong because the named save and restore sequences are not all implemented.
+- C2 Line wrap,
+  pending wrap,
+  width counting and resize,
+  weight 5:
+  rating 2 of 4,
+  confidence high.
+  Evidence:
+  right-margin wrap,
+  the pending-wrap state,
+  scrollback and scroll regions are implemented and tested;
+  width uses `unicode-width` with a documented clamp of widths above two to two and a VS16 measurement;
+  resize is an explicit `Parser::set_size` call,
+  height changes follow the documented scrollback model,
+  and width changes truncate or extend without reflow.
+  The Linux consumer boundary had two differing rows in `window-resize`,
+  one `bash` row and one `pwsh` row,
+  both matching the documented no-reflow width behavior,
+  with zero differing cursors
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:918-1104`
+  and
+  `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1105-1202`).
+  The rating is acceptable because a window-size change differs from `tmux` reflow on an exercised row
+  and the width-3 clamp and pending-wrap column equal to the screen width remain caller concerns.
+- C3 Bracketed paste and shell queries,
+  weight 3:
+  rating 3 of 4,
+  confidence high.
+  Evidence:
+  `CSI ? 2004 h` and `CSI ? 2004 l` set and clear the mode,
+  `Screen::bracketed_paste` reads it,
+  and the mode is tested;
+  the crate has no response writer,
+  so shell queries are ignored through callbacks and unknown sequences leave screen cells intact in the inspected dispatch;
+  the Linux and Windows consumer boundaries fed real shell output and query bytes without screen breakage
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1203-1299`).
+  The rating is good rather than strong because queries are ignored rather than answered.
+- C4 Test read API,
+  weight 4:
+  rating 4 of 4,
+  confidence high.
+  Evidence:
+  `Parser::new`,
+  `Parser::process` and `Parser::set_size` feed bytes and resize;
+  `Screen::rows` yields per-row text,
+  `Screen::cell` exposes cells and attributes,
+  `Screen::cursor_position` returns row and column,
+  and scrollback is readable through `scrollback_len`,
+  `scrollback`,
+  `set_scrollback`,
+  `on_scroll` and full formatted capture.
+  Both consumer boundaries used `Parser::new`,
+  `Parser::process`,
+  `Parser::set_size`,
+  `Screen::rows` and `Screen::cursor_position` on every capture
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1300-1403`).
+- C5 License,
+  dependency surface,
+  native code and build provenance,
+  weight 4:
+  rating 4 of 4,
+  confidence high.
+  Evidence:
+  `MIT` is compatible with `LGPL-3.0-or-later`;
+  the production closure on default features is six crates,
+  `vt100`,
+  `itoa`,
+  `unicode-width`,
+  `vte`,
+  `arrayvec` and `memchr`,
+  all pure Rust with no build script and no prebuilt artifact;
+  `vt100` source has no `unsafe`,
+  while `vte` has Rust `unsafe` in its parser and no native C boundary;
+  the tag,
+  commit and crates.io publish map the source;
+  `cargo deny --offline check` reported bans,
+  licenses and sources ok,
+  with advisories only in the dev-dependency test-fixture graph outside the production and consumer surface
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1404-1538`).
+- C6 Upstream tests,
+  CI and fuzzing,
+  weight 3:
+  rating 2 of 4,
+  confidence high.
+  Evidence:
+  integration tests cover text,
+  wrap,
+  editing,
+  movement,
+  erase,
+  scroll,
+  resize,
+  capture,
+  OSC,
+  modes,
+  malformed input,
+  small screens and emoji width;
+  property tests run short QuickCheck suites;
+  CI runs a Linux,
+  macOS and Windows matrix with no-default features,
+  clippy,
+  fmt,
+  deny,
+  docs and MSRV jobs;
+  an AFL fuzz harness exists with round-trip checks;
+  however fixture expectations are generated by the library itself rather than an independent terminal oracle,
+  the fuzzer is not wired into CI,
+  and no mutation harness exists
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1539-1692`).
+- C7 Maintenance responsiveness and release cadence,
+  weight 3:
+  rating 2 of 4,
+  confidence medium.
+  Evidence:
+  crates.io releases include `0.17.0` and `0.18.0` and `0.18.1` in October 2026,
+  after a gap since `0.16.2` in July 2025;
+  the repository has one committer,
+  the 45 commits in the window have `doy` as committer,
+  the project has been quiet for two months at the access date,
+  and the sampled recent open pull requests and issues,
+  including `CSI s` and `CSI u`,
+  `CSI a` and `CSI e`,
+  reflow and the VS16 margin panic,
+  have no maintainer reply.
+  Confidence is medium because the sample covers 7 issues,
+  10 pull requests and 45 commits,
+  not the full tracker history
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1762-1901`).
+- C8 Windows x86-64 support,
+  weight 4:
+  rating 4 of 4,
+  confidence high.
+  Evidence:
+  source has no OS-specific code and upstream CI declares a `windows-latest` job;
+  the Windows x86-64 guest built `v0.18.1` on `x86_64-pc-windows-gnu`,
+  passed 161 default and 157 no-default nextest tests plus both doctest counts,
+  and ran the `pwsh` pseudo-console boundary with zero differing rows and zero differing cursors in six cases
+  (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1902-1951`
+  and
+  `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2925-3134`).
+
+### Score arithmetic for vt100
+
+Low-signal rating ranges:
+none.
+All ratings are exact values in 0 through 4.
+
+```text
+# .agents/skills/choosing-technology/SKILL.md
+earned = 5*3 + 5*2 + 3*3 + 4*4 + 4*4 + 3*2 + 3*2 + 4*4
+       = 15 + 10 + 9 + 16 + 16 + 6 + 6 + 16
+       = 94
+maximum = 5*4 + 5*4 + 3*4 + 4*4 + 4*4 + 3*4 + 3*4 + 4*4
+        = 20 + 20 + 12 + 16 + 16 + 12 + 12 + 16
+        = 124
+normalized = 94 / 124 * 100
+           = 75.80645161290323
+           = 75.8
+```
+
+`vt100` raw numerator 94,
+denominator 124,
+normalized score 75.8.
+No soft criterion is removed from the denominator.
+Rejected finalists have no score.
+
+## Sensitivity analysis
+
+Every one-at-a-time sensitivity input defined by the skill was run against the frozen rubric.
+No criterion has the equal-default weight of 1,
+because the frozen weights from the brief are 5,
+5,
+3,
+4,
+4,
+3,
+3 and 4;
+the equal-default weight test class therefore has no input to vary.
+No rating is low-signal,
+so there is no range midpoint or range endpoint to test.
+The only medium-confidence exact rating is C7 at 2;
+moving it one step down to 1 gives earned 91,
+maximum 124 and normalized 73.4;
+moving it one step up to 3 gives earned 97,
+maximum 124 and normalized 78.2.
+No defined one-at-a-time test changes the winner or any adjacent order,
+because `vt100` is the only validated finalist;
+stability does not cover simultaneous multi-input changes.
+Aggregate normalized range:
+73.4 to 78.2,
+with baseline 75.8.
+Ranking by the provisional baseline holds for every defined one-at-a-time test.
+
+## Pros and cons for every finalist
+
+### vt100
+
+Pros:
+
+- Pure-Rust MIT crate with a small production dependency surface of six crates on default features and no build script or prebuilt artifact.
+- `ESC 7`,
+  `ESC 8`,
+  the main relative and absolute moves,
+  erase to end of line and screen,
+  bottom-row scrolling,
+  scroll regions and scrollback are implemented and exercised by tests.
+- Right-margin wrap and the pending-wrap state are modelled explicitly,
+  width counts come from `unicode-width` with a documented width-3 clamp,
+  and a VS16 emoji measurement is present.
+- The public API feeds bytes and reads per-row text,
+  cells,
+  cursor position,
+  scrollback and scroll rows,
+  and both Linux and Windows consumer boundaries exercised it.
+- Bracketed paste mode is tracked and exposed.
+- Linux x86-64 and Windows x86-64 suites pass,
+  and the Windows `pwsh` pseudo-console boundary matched rows and cursor in every case.
+- Releases `0.17.0`,
+  `0.18.0` and `0.18.1` landed in October 2026,
+  so the project is not abandoned.
+
+Cons:
+
+- `CSI s` and `CSI u` are not implemented,
+  so H3 fails as written;
+  `CSI a` and `CSI e` are also absent.
+- Shell queries are ignored rather than answered because there is no response writer.
+- Width changes truncate or extend instead of reflowing,
+  which caused two differing rows against `tmux` in the Linux `window-resize` case,
+  and the library tracks size only through explicit `set_size`.
+- The pending-wrap cursor can report column equal to the screen width.
+- Fixture expectations are self-generated snapshots rather than an independent terminal oracle,
+  the AFL fuzzer is not in CI,
+  and no mutation testing exists.
+- One committer,
+  unanswered recent pull requests and issues including the VS16 margin panic and missing cursor sequences,
+  and a quiet two-month tracker period at the access date.
+- The upstream lock's `cargo deny check` fails advisories on dev-dependency `serde_json` and yanked `serde` crates,
+  outside the production and consumer tree.
+
+### alacritty_terminal
+
+Pros:
+
+- Apache-2.0 licence is compatible with `LGPL-3.0-or-later`,
+  and source,
+  tag,
+  commit and crates.io checksum map to each other.
+- `ESC 7`,
+  `ESC 8`,
+  `CSI s` and `CSI u` are implemented,
+  relative and absolute moves include `HPR` and `VPR`,
+  erase and wrap and pending wrap are handled,
+  and resize reflows the primary grid.
+- Rows,
+  cursor and scrollback are readable through `Term`,
+  `Grid`,
+  `renderable_content` and `bounds_to_string`.
+- Linux and Windows crate suites pass,
+  including 132 default and 131 no-default Linux unit tests plus 45 ref tests,
+  and 134 default and 133 no-default Windows unit tests;
+  ref recordings cover real terminal streams.
+- 79 of 84 Linux consumer-boundary cases matched `tmux` rows and cursor,
+  and all cases outside `window-size-change` matched.
+
+Cons:
+
+- Rejected at finalist validation:
+  5 of 84 consumer-boundary cases,
+  all `window-size-change`,
+  differed in rows and cursor inside claimed and consumed surfaces.
+- `ED 1` is off by one on the second line in 0.26.0,
+  and the fix is on master only.
+- `Term::new` and `Term::resize` do not clamp to `MIN_COLUMNS` or `MIN_SCREEN_LINES`,
+  and issue 9112 reports panic or hang at one column with a wide character.
+- Width uses per-character `UnicodeWidthChar::width` and differs from `UnicodeWidthStr::width` on emoji and variation-selector sequences.
+- Default `serde` feature has open deserialization soundness issue 9142,
+  and recent crash fixes are only on master.
+- Linux clippy fails on the TTY user lookup module and fmt fails on nightly-only options;
+  push and pull-request CI has no Linux job.
+- The `tty` module and platform FFI dependencies,
+  including `libc` and `rustix` syscall code,
+  compile even for a screen-reading consumer,
+  and the dependency surface is much larger than `vt100`.
+- No fuzzing,
+  mutation or coverage suite exists at the tag.
+- Release publishing lags master,
+  so fixes merged after the April 2026 tag do not reach a release.
+
+### wezterm-term with termwiz
+
+Pros:
+
+- MIT licence for both crates,
+  with `terminfo` `0.9.0` declaring `WTFPL`;
+  source is inspectable and cloned at a pinned commit.
+- Mature emulator state machine with reflow,
+  scroll regions,
+  alternate screen and wide-character handling,
+  and terminfo data mapped to a generator.
+- Linux container build and crate suites pass:
+  `termwiz` with all features ran 57 tests,
+  `wezterm-term` ran 63 tests and `wezterm-escape-parser` ran 15 tests;
+  fmt and the terminfo check pass.
+- The Linux consumer boundary matched `tmux` cursor and row text on all 25 shell-case pairs,
+  with trailing blanks the only difference.
+- Repository is active in December 2026 with recent commits,
+  merges and maintainer reviews by `bew`.
+
+Cons:
+
+- Rejected at finalist validation:
+  the required Windows x86-64 build,
+  tests and `pwsh` ConPTY consumer boundary could not be run because the Windows guest agent and command execution failed.
+- Width rules are its own and diverge from `unicode-width` for source-visible cases such as U+17D8 and text-presentation emoji sequences under the default Unicode version 9.
+- `wezterm-term` is unpublished on crates.io,
+  and published `termwiz` `0.23.3` does not contain the screen model and does not match repository HEAD.
+- Large dependency surface:
+  workspace path crates,
+  `termwiz` image and tmux features by default,
+  `terminfo` codegen build script,
+  a `finl_unicode` git fetch,
+  and many transitive crates with platform bindings.
+- Large terminal-state modules,
+  discarded writer errors,
+  no clippy workflow,
+  a disabled selection test module,
+  and no fuzzing or mutation harness.
+- Release publishing lags `main`:
+  latest GitHub release 2024-02-03 and newest crates.io `termwiz` 2025-03-20 against a December 2026 HEAD,
+  with a large open issue backlog.
+
+## Complete ranking and adjacent-order reasons
+
+Validated finalist ranking:
+1. `vt100`,
+   the only validated finalist,
+   scored at 94 of 124 or 75.8 and recommended.
+
+Excluded after finalist validation:
+
+- `alacritty_terminal`:
+  rejected because its relevant consumer-boundary suite failed on window resize,
+  rows and cursor inside claimed and consumed surfaces.
+- `wezterm-term` with `termwiz`:
+  rejected because the required Windows x86-64 suite could not be run.
+
+There is no adjacent validated-finalist pair to order because `vt100` is the only validated finalist.
+`vt100` precedes both excluded candidates because it passed finalist validation while each excluded candidate failed that gate.
+No order is assigned between the two excluded candidates because neither is validated or scored.
+
+## Confidence and evidence limits for the recommendation
+
+- Finalist validation for `alacritty_terminal` and `wezterm-term` was not re-run by this scoring revision;
+  their outcomes rest on the linked evidence files at the cited lines.
+- The linked `termwiz` file's closing section `Limits, open items and no recommendation` predates its appended `Finalist validation` section and contains stale statements that no candidate command ran;
+  this report uses the appended `Finalist validation` section and its Windows failure record at lines 3634 to 3710.
+- The linked `alacritty_terminal` record's closing sentence says the cursor differs on three of the five differing cases,
+  while its printed cursor pairs differ in every one of the five;
+  the outcome rejects on the printed row and cursor differences either way.
+- The `vt100` rating for C7 has medium confidence because the maintenance sample covers 7 issues,
+  10 pull requests and 45 commits in the window,
+  not the full tracker history.
+  The other ratings have high confidence from source,
+  upstream suite runs and consumer-boundary runs.
+- The `vt100` Windows guest used the GNU target with WinLibs MinGW-w64,
+  while upstream Windows CI uses `windows-latest` with MSVC.
+- The `vt100` two-row width-change difference against `tmux` is diagnosed as documented no-reflow behavior,
+  and whether the owner accepts that behavior remains open;
+  the recommendation treats it as a scored limit rather than a validation failure because the hard constraint asks for a window-size change,
+  not reflow.
+- The `vt100` fixture oracle is self-generated,
+  no fuzz campaign or benchmark ran during this evaluation,
+  and no second-vendor or second-agent reviewer checked this report.
+- The report is unapproved and non-final,
+  and adoption has not been made.
+
+## Recommendation
+
+- Recommendation:
+  `vt100` `0.18.1`,
+  tag `v0.18.1`,
+  commit `fb0f54ec7222f4805f33cd3ca530229e0a0fe6ad`.
+- Basis:
+  the only finalist that passed finalist validation;
+  earned 94 of 124,
+  normalized 75.8,
+  with one-at-a-time sensitivity range 91 to 97 and 73.4 to 78.2 under the frozen weights.
+- Material risks carried with the recommendation:
+  `CSI s` and `CSI u` are absent and H3 fails as written,
+  mitigated only because the companion record and the Linux and Windows raw captures show no driven program emits them;
+  `CSI a` and `CSI e` are absent;
+  width changes truncate or extend without reflow and caused two `window-resize` rows to differ from `tmux` on Linux;
+  shell queries are ignored rather than answered;
+  the fixture oracle is self-generated,
+  the fuzzer is not in CI,
+  no mutation suite exists,
+  and the project has one committer with unanswered recent pull requests and issues.
+- Adoption:
+  not adopted.
+  The skill's `Adoption boundary` leaves product code,
+  dependencies,
+  configuration and any `doc/decision/` record to a separate action request by the owner.
+- Terminal outcome:
+  validated finalist scored with stable ranking;
+  recommendation is `vt100` `0.18.1`.
+
 ## Terminal result for this report
 
 - Terminal outcome:
-  finalist validation recorded for `vt100`,
-  with no recommendation and no score.
-  The candidate passed screening as a serious alternative.
-  At targeted source evidence,
-  H3 fails as written for released `vt100` `0.18.1` because `CSI s` and `CSI u` are not implemented;
-  that failure does not bear on the use because no program the tests drive emits `CSI s`,
-  `CSI u`,
-  `CSI a` or `CSI e`,
-  as recorded in
-  [`doc/audit/which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md`](which-shells-and-line-editors-emit-csi-s-csi-u-csi-a-or-csi-e-2026-12-20.md).
-  The other hard constraints pass at source and manifest level and in the Linux
-  and Windows builds.
-  `vt100` is a finalist,
-  with its finalist validation evidence recorded in section `Finalist validation for vt100`;
-  it is not scored and not recommended.
-  This task does not produce a recommendation or a score.
+  finalist validation complete for every named finalist,
+  with `vt100` validated and scored and recommended,
+  and the other two finalists rejected at finalist validation.
+  This is not the no-validated-finalist terminal outcome.
 - Recommendation:
-  none.
+  `vt100` `0.18.1`.
 - Score:
-  not applicable;
-  no scoring was done.
+  `vt100` earned 94 of 124,
+  normalized 75.8,
+  with sensitivity range 73.4 to 78.2;
+  rejected candidates are not scored.
+- Adoption:
+  not adopted;
+  separate owner authorization is required for product changes and a decision record.
 - Other candidates:
-  `termwiz` evidence is linked at
+  `termwiz` evidence is at
   [`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md`](evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md)
-  and `alacritty_terminal` evidence is linked at
+  and `alacritty_terminal` evidence is at
   [`doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md`](evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md);
-  this report states no gate outcome for either.
+  both are rejected at finalist validation as recorded in section `Finalist validation outcomes for all finalists`.
 
 The project decides completion (rule `SGO`).
