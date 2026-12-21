@@ -14,7 +14,7 @@ The Step 6 Android round built the app's release APK twice with R8 9.5.29,
 without and with the keep rules,
 and read both dex files with `dexdump` from build-tools 37.0.0.
 Codex exercised the minified app on a private Fold emulator on 2026-12-20T19:18:06-05:00.
-The Pixel 6 timing comparison remains open.
+Codex verified the arm64 release on the Pixel 6 on 2026-12-20T20:22:33-05:00.
 
 ## Symptom
 
@@ -249,21 +249,16 @@ It also returned Émilie for `emilie`.
 The app logged `search service uses the shared index` and answers with `known=12`.
 These calls exercise the generated code in the shrunk application.
 Both APKs passed the 16 KB archive and ELF alignment checks.
-The phone and the real library remain untested.
 
 [integration]: ../planning/music-player-shared-search-on-uniffis-jni-backend.md#9-documentation-and-verification-on-2026-12-20t191806-0500
 
-For the Pixel 6,
-build the minified APK with `pants --no-pantsd export-codegen //package/music-player/android-app:build.release`.
-Install the arm64 APK on the phone.
-It must run a search that calls the generated `SharedSearchIndex` constructor,
-`append` and `search` (and `searchTerms` for an empty-query path),
-confirm the search returns the expected rows,
-and read logcat for the run to confirm there is no `UnsatisfiedLinkError` for a generated
-`native` method and no Rust panic reporting `Class not found: dev/monochromatic/musicplayer/search/uniffi/UniffiKt`.
-The same run must also record `SearchAnswer.elapsedMillis` on the real library and check the
-library's 16 KB page alignment,
-as the plan's step 8 requires.
+The [Pixel 6 comparison](../planning/music-player-shared-search-on-uniffis-jni-backend.md#8-verify-on-the-device)
+ran the R8 release under an isolated app ID.
+The shared index opened,
+accepted 4,561 tracks and answered each test input.
+The test checked the visible result rows and the no-results screen against the logcat sequence.
+The packaged arm64 library matched the normal release build byte for byte.
+The phone used 4 KB pages and both the APK and its library passed 16 KB alignment checks.
 
 ### Working patterns
 

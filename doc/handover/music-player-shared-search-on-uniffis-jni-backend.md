@@ -34,7 +34,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## Current state at 2026-12-20T19:41:50-05:00
+## Current state at 2026-12-20T20:22:33-05:00
 
 Both apps use the shared index,
 its one-character answers and the [tail merge rule][part-choices].
@@ -42,6 +42,11 @@ The [ordering and fork decisions][order] are implemented.
 Android uses the generated Kotlin,
 the R8 rules and the crate's keys for the folder picker.
 The [integration checks][checks] include the regression for delayed library replacement and a minified emulator run.
+The [Pixel 6 check](../planning/music-player-shared-search-on-uniffis-jni-backend.md#8-verify-on-the-device)
+ran both minified builds on 4,561 real tracks.
+The [cache check](../planning/music-player-peak-cache-repo-plan.md#pixel-6-cache-checks)
+used disposable measurements in the isolated arm64 app.
+Both test apps and the instrumentation package were removed.
 
 Both apps read the peak cache by page,
 read ahead during scrolling and show keystore notices.
@@ -58,12 +63,8 @@ The desktop's restore notice handles both answer orders and its cache actor dele
 
 ## Open work
 
-- A physical Pixel 6 was absent from `adb devices -l` and the USB listing.
-  Verify the arm64 release,
-  compare search timings on the same library before and after the switch,
-  and exercise the cache on the phone.
-  Record counts and timings only.
-  The 16 KB Fold emulator used invented names and cannot settle phone performance.
+- The owner's visual check of wide-page scrolling and keystore notices is still open.
+  The Pixel run verified native page replies and the notice decisions using simulated events.
 - [UniFFI pull request 3130](https://github.com/mozilla/uniffi-rs/pull/3130) is open.
   The follow-up for interface files without a library name is on the pull request.
   The app uses Rust sources and still pins the original loader change.

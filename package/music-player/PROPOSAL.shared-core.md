@@ -509,7 +509,7 @@ committed before the next.
      the Kotlin codegen step in the Android build,
      the catalog entries,
      and the R8 keep rules.
-     The [shared Search plan][shared-search-plan] records the release checks and the remaining Pixel run.
+     The [shared Search plan][shared-search-plan] records the release checks and the Pixel 6 timings.
      The 37 hand-written JNI exports of today's bridge stay until the stages that move their code.
 2.  Migrate the audio DSP core (decode,
      opus,
