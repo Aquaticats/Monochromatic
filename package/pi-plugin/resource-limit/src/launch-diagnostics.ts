@@ -7,7 +7,11 @@
 import type {
   ExtensionAPI,
   ExtensionContext,
+  SessionStartEvent,
+  ToolCallEvent,
+  ToolResultEvent,
 } from '@earendil-works/pi-coding-agent';
+import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
@@ -24,7 +28,7 @@ import { inheritedSession, } from './session-owner.ts';
 //region What the host actually registered
 
 /**
- The installed @aliou/pi-processes 0.14.0 answers this request synchronously.
+ The installed `@aliou/pi-processes` 0.14.0 answers this request synchronously.
  */
 const CONFIG_REQUEST = 'processes:request:config';
 
@@ -46,17 +50,22 @@ export function activeProcessAdapter(events: Pick<ExtensionAPI['events'], 'emit'
    Absence of a handler is not evidence that the adapter is configured.
    */
   const response = { matches: false, };
-  events.emit(CONFIG_REQUEST, {
-    reply(config: unknown,): void {
-      if (((typeof config) !== 'object') || (config === null) || !('execution' in config)) return;
+  events.emit(
+    CONFIG_REQUEST,
+    {
+      reply(config: unknown,): void {
+        if (((typeof config) !== 'object') || (config === null)
+          || (!('execution' in config))) return;
       /**
        Only the shell path matters to the launcher.
        */
-      const { execution, } = config;
-      response.matches = ((typeof execution) === 'object') && (execution !== null)
-        && ('shellPath' in execution) && (execution.shellPath === PROCESS_SHELL);
+        const { execution, } = config;
+        response.matches = ((typeof execution) === 'object') && (execution !== null)
+          && ('shellPath' in execution)
+          && (execution.shellPath === PROCESS_SHELL);
+      },
     },
-  },);
+  );
   return response.matches;
 }
 
@@ -67,8 +76,18 @@ export function activeProcessAdapter(events: Pick<ExtensionAPI['events'], 'emit'
 
  @param message - observed loss of a particular control
  */
-function notify({ ctx, message, }: { readonly ctx: ExtensionContext; readonly message: string; },): void {
-  if (ctx.hasUI) ctx.ui.notify(message, 'warning',);
+function notify({
+  ctx,
+  message,
+}: {
+  readonly ctx: ExtensionContext;
+  readonly message: string
+},): void {
+  if (ctx.hasUI) ctx.ui
+    .notify(
+    message,
+    'warning',
+    );
   else terminalWarning(message,);
 }
 
@@ -90,10 +109,19 @@ async function warning({
 },): Promise<string> {
   try {
     await inheritedSession();
-    return fallbackNotice({ surface, error: new ResourceSetupError(reason,), parent: true, },);
+    return fallbackNotice({
+      surface,
+      error: new ResourceSetupError(reason,),
+      parent: true,
+    },);
   } catch (error) {
-    tagged({ tag: warning.name, },).debug(String(error,),);
-    return fallbackNotice({ surface, error: new ResourceSetupError(reason,), parent: false, },);
+    tagged({ tag: warning.name, },)
+      .debug(String(error,),);
+    return fallbackNotice({
+      surface,
+      error: new ResourceSetupError(reason,),
+      parent: false,
+    },);
   }
 }
 
@@ -129,55 +157,93 @@ export function registerDiagnostics(pi: ExtensionAPI,): void {
    A changed setting must not affect an earlier invocation's result.
    */
   const warnings = new Map<string, string>();
-  pi.on('session_start', async function checkTools(_event, ctx,) {
-    warnings.clear();
+  pi.on(
+    'session_start',
+    async function checkTools(
+      _event: ForeignBorrowed<SessionStartEvent>,
+      ctx,
+    ) {
+      warnings.clear();
     /**
      Only a competing source can replace the active Bash implementation.
      */
-    const tools = pi.getAllTools();
+      const tools = pi.getAllTools();
     /**
      Pi reports the entry's file path in sourceInfo.
      */
-    const bash = tools.find(function isBash(tool,) {
-      return tool.name === 'bash';
-    },);
-    if ((bash !== undefined) && (bash.sourceInfo.path !== EXTENSION)) {
-      notify({
-        ctx,
-        message: await warning({
-          surface: 'Bash',
-          reason: `The active bash tool comes from ${bash.sourceInfo.path}. Load ${EXTENSION} after other Bash overrides.`,
-        },),
+      const bash = tools.find(function isBash(tool,) {
+        return tool.name === 'bash';
       },);
-    }
-    if (tools.some(function hasProcess(tool,) {
-      return tool.name === 'process';
-    },) && !activeProcessAdapter(pi.events,))
-      notify({ ctx, message: await processWarning(), },);
-  },);
-  pi.on('tool_call', async function checkProcess(event, ctx,) {
-    if ((event.toolName !== 'process') || (event.input.action !== 'start')) return;
-    if (activeProcessAdapter(pi.events,)) return;
+      if ((bash !== undefined) && (bash.sourceInfo
+        .path
+        !== EXTENSION)) {
+        notify({
+          ctx,
+          message: await warning({
+            surface: 'Bash',
+            reason: `The active bash tool comes from ${bash.sourceInfo
+              .path}. Load ${EXTENSION} after other Bash overrides.`,
+          },),
+        },);
+      }
+      if (tools.some(function hasProcess(tool,) {
+        return tool.name === 'process';
+      },) && (!activeProcessAdapter(pi.events,)))
+        notify({
+          ctx,
+          message: await processWarning(),
+        },);
+    },
+  );
+  pi.on(
+    'tool_call',
+    async function checkProcess(
+      event: ForeignBorrowed<ToolCallEvent>,
+      ctx,
+    ) {
+      if ((event.toolName !== 'process') || (event.input
+        .action
+        !== 'start')) return;
+      if (activeProcessAdapter(pi.events,)) return;
     /**
      Save the same diagnostic for the operator and the model.
      */
-    const message = await processWarning();
-    warnings.set(event.toolCallId, message,);
-    notify({ ctx, message, },);
-  },);
-  pi.on('tool_result', function reportOverride(event,) {
-    if (event.toolName !== 'process') return {};
+      const message = await processWarning();
+      warnings.set(
+        event.toolCallId,
+        message,
+      );
+      notify({
+        ctx,
+        message,
+      },);
+    },
+  );
+  pi.on(
+    'tool_result',
+    function reportOverride(event: ForeignBorrowed<ToolResultEvent>,) {
+      if (event.toolName !== 'process') return {};
     /**
      The warning belongs to this call, even if settings have since changed.
      */
-    const text = warnings.get(event.toolCallId,);
-    if (text === undefined) return {};
-    warnings.delete(event.toolCallId,);
-    return { content: [{ type: 'text' as const, text, }, ...event.content,], };
-  },);
-  pi.on('session_shutdown', function forgetReports() {
-    warnings.clear();
-  },);
+      const text = warnings.get(event.toolCallId,);
+      if (text === undefined) return {};
+      warnings.delete(event.toolCallId,);
+      return { content: [
+        {
+          type: 'text' as const,
+          text,
+        },
+        ...event.content,
+      ], };
+    },
+  );
+  pi.on(
+    'session_shutdown',
+    function forgetReports() {
+      warnings.clear();
+    },
+  );
 }
 
 //endregion Session and call reporting
