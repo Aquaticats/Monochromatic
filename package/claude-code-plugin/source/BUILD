@@ -102,13 +102,12 @@ adhoc_tool(
 )
 
 # task //package/claude-code-plugin/source:verify:guardrail-hook-deadline
-# The installed host runs the checkout bundle with a disposable home, as in verify.hook-deadline.
+# The probe must resolve the host binary itself on PATH to run it as probe-host in its disposable home.
 adhoc_tool(
     name="verify.guardrail-hook-deadline",
     runnable="//:node",
     args=["src/runtime/verify-guardrail-hook-deadline.ts"],
     execution_dependencies=[":sources", "//:gitignore", "//:workspace_sources_package_claude-code-plugin_source", "//:external_inputs_package_claude-code-plugin_source", "//package/claude-code-plugin/guardrail:bundle"],
-    runnable_dependencies=["//:claude"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -119,13 +118,12 @@ adhoc_tool(
 )
 
 # task //package/claude-code-plugin/source:verify:guardrail-watcher
-# The installed host runs the checkout bundle with a disposable home, as in verify.hook-deadline.
+# The probe must resolve the host binary itself on PATH to run it as probe-host in its disposable home.
 adhoc_tool(
     name="verify.guardrail-watcher",
     runnable="//:node",
     args=["src/runtime/verify-guardrail-watcher.ts"],
     execution_dependencies=[":sources", "//:gitignore", "//:workspace_sources_package_claude-code-plugin_source", "//:external_inputs_package_claude-code-plugin_source", "//package/claude-code-plugin/guardrail:bundle", "//package/claude-cpu-cap/daemon:sources", "//:workspace_sources_package_claude-cpu-cap_daemon"],
-    runnable_dependencies=["//:claude"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
