@@ -1865,6 +1865,51 @@ fn a_persons_edit_in_an_interrupted_mounted_slot_is_kept() {
     fixture.clear_the_slot(name);
 }
 
+/// An add can resume in the same mounted clone and publish another checkpoint
+/// before the exchange. A draft saved between those steps must not become
+/// part of the evidence a later rollback uses to destroy the clone.
+#[test]
+fn a_draft_in_the_copied_git_folder_survives_another_fill_step() {
+    if !guest() {
+        return;
+    }
+    let fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name = "recover-intervening-draft";
+    fixture.clear_the_slot(name);
+    let slot = fixture.slot(name);
+    let draft = slot.join(".git").join("draft-before-restore");
+    let contents = b"work in progress\n";
+    for step in ["index", "restore"] {
+        let mut command = fixture.add_command(name, Some(step));
+        let child = spawn_owned(&mut command).expect("the add starts");
+        fixture.serve_the_real_handler_until_end(&child);
+        let stopped = output_of_the_started_child(child);
+        assert_eq!(
+            stopped.status.signal(),
+            Some(libc::SIGKILL),
+            "the add must stop after {step}: {}",
+            String::from_utf8_lossy(&stopped.stderr)
+        );
+        if step == "index" {
+            std::fs::write(&draft, contents).expect("a draft in the copied admin folder");
+        }
+    }
+    let refused =
+        fixture.run_wrapper_at_with_handler(&fixture.root, &["status", "--porcelain"]);
+    let said = String::from_utf8_lossy(&refused.stderr);
+    assert!(!refused.status.success(), "the draft must stop rollback: {said}");
+    assert!(said.contains("tree differs"), "{said}");
+    assert!(fixture.mounted_at(&slot));
+    assert_eq!(std::fs::read(&draft).expect("the draft is kept"), contents);
+    std::fs::remove_file(&draft).expect("the owner took the draft away");
+    let next = fixture.run_wrapper_at_with_handler(&fixture.root, &["status", "--porcelain"]);
+    let after = String::from_utf8_lossy(&next.stderr);
+    assert!(next.status.success(), "{after}");
+    assert!(after.contains(&format!("rolled back the unfinished ZFS add at `{name}`")), "{after}");
+    fixture.clear_the_slot(name);
+}
+
 /// What:
 ///  A same-sized overwrite of a file the fill wrote keeps the tree,
 ///  clone,
