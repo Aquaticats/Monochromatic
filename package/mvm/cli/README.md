@@ -794,6 +794,14 @@ The backend's host SSH keypair lives under `MVM_GCLOUD_DATA_DIR`
 with its host-key policy file `known_hosts` beside it;
 `ssh-keygen` generates the keypair on first use,
 and only the public half goes into instance metadata for the `ubuntu` account.
+The metadata also carries a `user-data` text that gives the guest its short name,
+`mvm-<name>`,
+in `/etc/hostname`,
+as on every other backend.
+Without that file Google Cloud's lease names the guest by its full internal domain name,
+which includes the project,
+wherever that fits into the kernel's 64 characters.
+A machine a `run-commit` job makes for itself keeps the name the lease gives it.
 On a host whose AppArmor profile confines `ssh-keygen` to `~/.ssh` and a named folder,
 point `MVM_GCLOUD_DATA_DIR` at a directory that program may write to,
 or widen the profile.
@@ -1028,7 +1036,12 @@ including that AWS joins the lineup when the three are all full
 Beam and Google Cloud are all full").
 `list` prints the provider after each machine's state,
 `destroyAll` sweeps every provider and keeps going past one provider's failure,
-and `destroy` confirms every provider listing agrees before removing the record.
+and `destroy` removes the record once no listing it could read names the machine.
+A listing it could not read fails the destroy,
+unless the record names the provider the machine stood on,
+the machine was ended there,
+and that provider lists it no more:
+then the unread listing of another provider is a warning.
 The round's tests use stand-ins for all three providers and a disposable record
 folder;
 no test creates a real machine.

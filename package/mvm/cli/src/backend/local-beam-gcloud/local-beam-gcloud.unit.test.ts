@@ -1577,6 +1577,77 @@ await describe({
       },
     },),
     it({
+      name: 'a listing that fails on another provider is a warning once the machine is gone where its record put it',
+      fn: async () => {
+        await using world = await buildWorld({},);
+        world.gcloud.machines.set(
+          'dev-01',
+          { name: 'dev-01', state: 'running', },
+        );
+        await world.records.writeReplacing({
+          attempt: 'ready',
+          createdAt: '2026-12-22T16:42:27-05:00',
+          name: 'dev-01',
+          pid: process.pid,
+          processStart: 'start-current',
+          provider: 'gcloud',
+          providerName: 'mvm-dev-01',
+          state: 'ready',
+          version: 1,
+        },);
+        world.local.scenario.listError = new Error('podman ps failed with status 125',);
+        await world.backend.destroy({ word: 'dev-01', },);
+        expect(world.gcloud.machines.size,).toBe(0,);
+        expect(await world.records.read('dev-01',),).toBe(NO_PROVIDER_RECORD,);
+      },
+    },),
+    it({
+      name: 'a listing that fails still fails the destroy where it is the recorded provider\'s or no record stands',
+      fn: async () => {
+        await using world = await buildWorld({},);
+        world.gcloud.machines.set(
+          'dev-01',
+          { name: 'dev-01', state: 'running', },
+        );
+        world.local.scenario.listError = new Error('podman ps failed with status 125',);
+        /**
+         What a destroy without a record refuses with.
+         */
+        const withoutRecord = await thrownBy(() => world.backend.destroy({ word: 'dev-01', },),);
+        expect(withoutRecord,).toContain('podman ps failed with status 125',);
+        await using recorded = await buildWorld({},);
+        await recorded.records.writeReplacing({
+          attempt: 'ready',
+          createdAt: '2026-12-22T16:42:27-05:00',
+          name: 'dev-01',
+          pid: process.pid,
+          processStart: 'start-current',
+          provider: 'gcloud',
+          providerName: 'mvm-dev-01',
+          state: 'ready',
+          version: 1,
+        },);
+        recorded.gcloud.scenario.listError = new Error('Google Cloud listing answered 503',);
+        /**
+         What a destroy refuses with when the recorded provider cannot be read.
+         */
+        const unreadable = await thrownBy(() => recorded.backend.destroy({ word: 'dev-01', },),);
+        expect(unreadable,).toContain('Google Cloud listing answered 503',);
+        expect(recordOf(await recorded.records.read('dev-01',),).provider,).toBe('gcloud',);
+      },
+    },),
+    it({
+      name: 'refuses to destroy a name no provider lists and no record holds',
+      fn: async () => {
+        await using world = await buildWorld({},);
+        /**
+         What a destroy of a mistyped name refuses with.
+         */
+        const said = await thrownBy(() => world.backend.destroy({ word: 'dev-10', },),);
+        expect(said,).toContain('no mvm-managed machine named dev-10',);
+      },
+    },),
+    it({
       name: 'keeps the record and names the provider when a destroy cannot confirm a machine gone',
       fn: async () => {
         await using world = await buildWorld({},);

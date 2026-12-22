@@ -119,7 +119,7 @@ export function runCommitInstanceArgs({
     '--no-scopes',
     ...gcloudNetworkArgs(route,),
     `--labels=${labels}`,
-    gcloudMetadataArg(publicKey,),
+    gcloudMetadataArg({ publicKey, },),
     ...gcloudProvisioningArgs(model,),
     `--zone=${attempt.zone}`,
     ...projectArgs,

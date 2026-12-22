@@ -230,21 +230,16 @@ export async function runGcloudCreateAttempts({
        */
       // oxlint-disable-next-line no-await-in-loop -- one create option at a time, so a quota refusal waits and retries the same request
       const answer = await runGcloud({
-        args: [
-          'compute',
-          'instances',
-          'create',
+        args: gcloudCreateArgs({
+          attempt,
           fullName,
-          ...gcloudCreateArgs({
-            attempt,
-            ...((image === undefined) ? {} : { image, }),
-            labels,
-            model,
-            projectArgs: project.projectArgs,
-            publicKey,
-            route,
-          },),
-        ],
+          ...((image === undefined) ? {} : { image, }),
+          labels,
+          model,
+          projectArgs: project.projectArgs,
+          publicKey,
+          route,
+        },),
         deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
         signal: abort.signal,
       },);
