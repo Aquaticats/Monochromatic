@@ -71,7 +71,11 @@ pants --no-pantsd export-codegen //package/claude-code-plugin/claude-spawn:build
 ```
 
 The SessionStart hook checks for `spawn-claude` on `PATH` and warns with the workspace PATH remedy and standalone instructions when absent.
-It never creates, replaces, chmods or deletes a command, command target, home link or bin directory.
+It never creates,
+replaces,
+chmods or deletes a command,
+command target,
+home link or bin directory.
 `bundle/node/cli.mjs` is a self-contained bundle of `src/cli.ts`,
 so marketplace installs without `node_modules` have a CLI to put on `PATH` as `spawn-claude`.
 

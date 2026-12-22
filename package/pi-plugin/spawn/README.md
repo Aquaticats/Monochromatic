@@ -41,7 +41,11 @@ pi -e ./package/pi-plugin/spawn/src/index.ts
 
 When the extension starts in an interactive Pi session,
 it checks for `spawn-pi` on `PATH` and warns with the workspace PATH remedy and standalone instructions when absent.
-It never creates, replaces, chmods or deletes a command, command target, home link or bin directory.
+It never creates,
+replaces,
+chmods or deletes a command,
+command target,
+home link or bin directory.
 Standalone installs must put a `spawn-pi` command on `PATH`.
 Built package installs expose `dist/final/node/cli.mjs` as the command;
 source-mode development uses `src/cli.ts`,
