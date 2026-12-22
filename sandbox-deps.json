@@ -657,10 +657,6 @@
         "kind": "workspace",
         "path": "package/agent-harness-shared/config-file"
       },
-      "@monochromatic-dev/caught-value-core": {
-        "kind": "workspace",
-        "path": "package/caught-value/core"
-      },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
         "path": "package/config/rolldown"
@@ -2803,6 +2799,10 @@
         "kind": "workspace",
         "path": "package/logger/core"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -2946,10 +2946,6 @@
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
-      },
-      "@monochromatic-dev/logger-core": {
-        "kind": "workspace",
-        "path": "package/logger/core"
       },
       "@monochromatic-dev/mutation-test-cli-cargo-mutants": {
         "kind": "workspace",
@@ -3872,6 +3868,10 @@
       "@monochromatic-dev/const-core": {
         "kind": "workspace",
         "path": "package/const/core"
+      },
+      "@monochromatic-dev/container-limit-core": {
+        "kind": "workspace",
+        "path": "package/container-limit/core"
       },
       "@monochromatic-dev/env-local-json-core": {
         "kind": "workspace",

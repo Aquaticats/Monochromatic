@@ -1,0 +1,14 @@
+{
+  "command": "cli-fy",
+  "entry": "dist/final/node/index.published.mjs",
+  "build": [
+    {
+      "program": "pants",
+      "arguments": [
+        "--no-pantsd",
+        "export-codegen",
+        "//package/fy/cli:build"
+      ]
+    }
+  ]
+}
