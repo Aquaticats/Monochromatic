@@ -54,7 +54,8 @@ use crate::gate_profile_constants::{
 /// ```
 use crate::gate_profile_signal_name::signal_name;
 
-/// One refused syscall profile operation, with the inputs its sentence names.
+/// One refused syscall profile operation,
+/// with the inputs its sentence names.
 ///
 /// What:
 ///     `GateProfileError` carries one variant per failure branch.
@@ -68,24 +69,29 @@ use crate::gate_profile_signal_name::signal_name;
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GateProfileError {
-    /// The profile text was not JSON; `said` is the parser's message.
+    /// The profile text was not JSON;
+    /// `said` is the parser's message.
     SeccompProfileNotJson {
-        /// The file the text came from, named in the refusal.
+        /// The file the text came from,
+        /// named in the refusal.
         profile_path: String,
         /// What the JSON parser said.
         said: String,
     },
     /// The JSON value was not a seccomp profile shape this reader accepts.
     SeccompProfileNotProfile {
-        /// The file the text came from, named in the refusal.
+        /// The file the text came from,
+        /// named in the refusal.
         profile_path: String,
     },
     /// No unconditional `SCMP_ACT_ALLOW` rule naming mount was found.
     NoUnconditionalMountRule {
-        /// The file the text came from, named in the refusal.
+        /// The file the text came from,
+        /// named in the refusal.
         profile_path: String,
     },
-    /// Podman's printed security report was not JSON; `said` is the parser's message.
+    /// Podman's printed security report was not JSON;
+    /// `said` is the parser's message.
     PodmanSecurityNotJson {
         /// The trimmed text podman printed.
         printed: String,
@@ -129,9 +135,11 @@ pub enum GateProfileError {
         /// The captured standard error the TypeScript message appends.
         stderr: String,
     },
-    /// A host file operation failed; the message names every path it touched.
+    /// A host file operation failed;
+    /// the message names every path it touched.
     HostIo {
-        /// The sentence naming the operation, paths and operating-system error.
+        /// The sentence naming the operation,
+        /// paths and operating-system error.
         message: String,
     },
 }

@@ -79,7 +79,8 @@ pub const PODMAN_QUERY_DEADLINE_MILLISECONDS: u64 = 60_000;
 pub const THIS_FILE: &str = "bin/native-gate-syscall-profile.ts";
 
 /// What:
-///  `PODMAN_PROGRAM` is the word `podman`, found through the caller's search path.
+///  `PODMAN_PROGRAM` is the word `podman`,
+///  found through the caller's search path.
 ///  `&str` is a borrowed static literal;
 ///  its sibling `String` would allocate for every runner.
 /// Why:

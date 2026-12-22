@@ -26,7 +26,8 @@ use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_an
 /// Import the start retry helper.
 ///
 /// What:
-///     `RetryStart` adds `spawn_retrying` to a `Command`, retrying a refused `EAGAIN` start.
+///     `RetryStart` adds `spawn_retrying` to a `Command`,
+///     retrying a refused `EAGAIN` start.
 ///     Its sibling `Command::spawn` tries once.
 /// Why:
 ///     The repository's program starts retry a transient process-table refusal.
@@ -85,7 +86,8 @@ use std::process::{
 ///     `Duration` holds the query's ceiling span;
 ///     its sibling `Instant` holds a clock reading.
 /// Why:
-///     the shared wait takes a span, not a timestamp.
+///     the shared wait takes a span,
+///     not a timestamp.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,7 +117,9 @@ use crate::gate_profile_constants::{
 ///     `GateProfileError` carries the step name and captured streams each branch names.
 ///     Its sibling returning a message alone would lose the TypeScript class name.
 /// Why:
-///     A start refusal, deadline, overflow and nonzero exit print distinct sentences.
+///     A start refusal,
+///     deadline,
+///     overflow and nonzero exit print distinct sentences.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

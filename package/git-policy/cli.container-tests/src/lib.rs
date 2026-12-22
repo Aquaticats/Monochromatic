@@ -115,7 +115,8 @@ pub mod gate_profile_error;
 /// JSON parsing and the profile and podman report shape checks.
 pub mod gate_profile_rule_shapes;
 
-/// Profile parsing, mount rule selection and selected-rule name editing.
+/// Profile parsing,
+/// mount rule selection and selected-rule name editing.
 pub mod gate_profile_rule_editing;
 
 /// Deriving the gate's profile from the host's own seccomp profile.
@@ -127,7 +128,8 @@ pub mod gate_profile_podman_command;
 /// Reading podman's reported security settings and the injectable query seam.
 pub mod gate_profile_podman_report;
 
-/// Choosing the container seccomp profile, arguments and printed lines.
+/// Choosing the container seccomp profile,
+/// arguments and printed lines.
 pub mod gate_profile_syscall_profile;
 
 /// Bounds and file modes every guest driver shares.

@@ -36,7 +36,8 @@ use crate::gate_profile_ordered_json::GateProfileJson;
 /// ```
 use crate::gate_profile_records::ParsedJson;
 
-/// Parse JSON text without refusing, so the caller words its own refusal.
+/// Parse JSON text without refusing,
+/// so the caller words its own refusal.
 ///
 /// What:
 ///     returns `ParsedJson::Read` with the ordered value or `ParsedJson::Unread` with serde's message;

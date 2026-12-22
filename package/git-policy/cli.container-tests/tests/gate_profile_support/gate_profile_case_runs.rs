@@ -60,7 +60,8 @@ fn json_text_of(value: &GateProfileJson) -> String {
 /// What:
 ///     serializes the fixture value to compact JSON and parses it with `parsed_json`.
 /// Why:
-///     the shape check takes an ordered value, not `serde_json::Value`.
+///     the shape check takes an ordered value,
+///     not `serde_json::Value`.
 fn ordered_value_of(value: &Value) -> GateProfileJson {
     let text: String = serde_json::to_string(value).expect("fixture value serializes");
     return match parsed_json(text.as_str()) {
@@ -72,7 +73,9 @@ fn ordered_value_of(value: &Value) -> GateProfileJson {
 /// Compare the constants case with the exported Rust constants.
 ///
 /// What:
-///     checks both call lists, the variable, deadline and file name.
+///     checks both call lists,
+///     the variable,
+///     deadline and file name.
 /// Why:
 ///     the printed lines and refusals depend on these one sources.
 fn assert_constants_case(expected: &Value) {
@@ -185,9 +188,11 @@ fn assert_parsed_profile_case(
 /// Compare one mount-family-rule case.
 ///
 /// What:
-///     parses the profile, selects its mount rule and compares the rule serialization or refusal.
+///     parses the profile,
+///     selects its mount rule and compares the rule serialization or refusal.
 /// Why:
-///     narrowed, wrong-action and absent mount rules all refuse in the same sentence.
+///     narrowed,
+///     wrong-action and absent mount rules all refuse in the same sentence.
 fn assert_mount_rule_case(
     input: &Value,
     expected: &Value,
@@ -217,9 +222,12 @@ fn assert_mount_rule_case(
 /// Compare one added-to-rule case.
 ///
 /// What:
-///     parses, selects the rule, replaces names and compares the profile serialization or refusal.
+///     parses,
+///     selects the rule,
+///     replaces names and compares the profile serialization or refusal.
 /// Why:
-///     every other rule, field and field order must survive the edit.
+///     every other rule,
+///     field and field order must survive the edit.
 fn assert_added_to_rule_case(
     input: &Value,
     expected: &Value,
@@ -267,7 +275,8 @@ fn assert_alphabetical_case(
 /// Compare one derived-profile case.
 ///
 /// What:
-///     compares the exact derived text and added call list, or the refusal.
+///     compares the exact derived text and added call list,
+///     or the refusal.
 /// Why:
 ///     the derived profile bytes are the artifact the gate hands podman.
 fn assert_derived_case(

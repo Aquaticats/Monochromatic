@@ -2,7 +2,9 @@
 //!  Replaying the container seccomp profile fixture cases and the shortened podman query controls.
 //! Why:
 //!  Each captured case runs the production reporter seam against a native stand-in podman,
-//!  writes disposable evidence files and compares arguments, lines, files and refusals.
+//!  writes disposable evidence files and compares arguments,
+//!  lines,
+//!  files and refusals.
 
 /// Import the shared fixture helpers and refusal assertions.
 use super::{
@@ -46,7 +48,8 @@ fn optional_profile_text(input: &Value) -> Option<String> {
 /// Replace `<root>` placeholders inside a fixture JSON value with the disposable root text.
 ///
 /// What:
-///     recursively substitutes strings, arrays and object members.
+///     recursively substitutes strings,
+///     arrays and object members.
 /// Why:
 ///     the recorded podman report names the host profile created under the disposable root.
 fn fill_root(
@@ -78,10 +81,12 @@ fn fill_root(
     };
 }
 
-/// List the regular files in an evidence folder, sorted by name.
+/// List the regular files in an evidence folder,
+/// sorted by name.
 ///
 /// What:
-///     returns name and UTF-8 text pairs; directory entries and an absent folder yield none.
+///     returns name and UTF-8 text pairs;
+///     directory entries and an absent folder yield none.
 /// Why:
 ///     precreated directories test write failures but are not evidence file content.
 fn evidence_files(directory: &Path) -> Vec<(String, String)> {
@@ -145,7 +150,8 @@ fn assert_evidence_files(
 /// Compare the recorded stand-in podman invocation against the fixture.
 ///
 /// What:
-///     checks the exact argument array and marker environment, or that no invocation exists.
+///     checks the exact argument array and marker environment,
+///     or that no invocation exists.
 /// Why:
 ///     the container profile writer must call podman with the captured words.
 fn assert_podman_invocation(
@@ -181,9 +187,11 @@ fn assert_podman_invocation(
 /// Materialize and run one container profile fixture case.
 ///
 /// What:
-///     writes the host profile, evidence directories and stand-in answer under a disposable root,
+///     writes the host profile,
+///     evidence directories and stand-in answer under a disposable root,
 ///     runs the container profile writer with the production podman reporter seam,
-///     and compares the outcome, evidence files and podman invocation.
+///     and compares the outcome,
+///     evidence files and podman invocation.
 /// Why:
 ///     every accepted arm and rejected input is checked against the TypeScript capture.
 pub fn run_container_case(case: &Value) {

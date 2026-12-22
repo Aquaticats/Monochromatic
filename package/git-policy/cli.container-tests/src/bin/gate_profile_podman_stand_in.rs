@@ -33,7 +33,9 @@ use rustix::process::{
 ///     `Deserialize` lets the stand-in read its answer JSON file into fixed fields.
 ///     Its sibling `serde_json::Value` would need each field read with a runtime type check.
 /// Why:
-///     Each test writes one small answer record with stdout, stderr, status and optional sleep.
+///     Each test writes one small answer record with stdout,
+///     stderr,
+///     status and optional sleep.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,7 +85,8 @@ use std::time::Duration;
 /// One recorded podman answer the stand-in prints and exits with.
 ///
 /// What:
-///     `RecordedAnswer` holds the two streams, the exit status and an optional sleep;
+///     `RecordedAnswer` holds the two streams,
+///     the exit status and an optional sleep;
 ///     its sibling reading fields ad hoc would hide defaults.
 /// Why:
 ///     Tests write this JSON beside the invocation record.
@@ -100,10 +103,12 @@ struct RecordedAnswer {
     stderr: String,
     /// The exit status the stand-in returns.
     status: i32,
-    /// How long the stand-in sleeps before it prints, zero when absent.
+    /// How long the stand-in sleeps before it prints,
+    /// zero when absent.
     #[serde(rename = "sleepMilliseconds", default)]
     sleep_milliseconds: u64,
-    /// The signal the stand-in sends itself instead of exiting, when a control asks.
+    /// The signal the stand-in sends itself instead of exiting,
+    /// when a control asks.
     #[serde(default)]
     signal: Option<String>,
 }
@@ -124,11 +129,14 @@ struct RecordedAnswer {
 struct RecordedInvocation {
     /// The argument words after the program name.
     args: Vec<String>,
-    /// The capture marker environment value, or null when absent.
+    /// The capture marker environment value,
+    /// or null when absent.
     marker: Option<String>,
 }
 
-/// Print the recorded answer, record the invocation, sleep if asked and exit with the status.
+/// Print the recorded answer,
+/// record the invocation,
+/// sleep if asked and exit with the status.
 ///
 /// What:
 ///     reads the paths and marker from environment variables the test sets,

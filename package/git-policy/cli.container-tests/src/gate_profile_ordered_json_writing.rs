@@ -37,7 +37,8 @@ use crate::gate_profile_ordered_json::GateProfileJson;
 /// ```
 use crate::rented_options_javascript_text::javascript_number_to_string;
 
-/// Return the JavaScript array-index key a string spells, or none.
+/// Return the JavaScript array-index key a string spells,
+/// or none.
 ///
 /// What:
 ///     `Option<u32>` is the numeric index of a canonical array-index key;
@@ -97,7 +98,8 @@ fn array_index_key(name: &str) -> Option<u32> {
 ///     then other keys in insertion order;
 ///     its sibling traversal order would put every key in insertion order only.
 /// Why:
-///     JavaScript property enumeration orders integer keys first, and JSON.stringify follows it.
+///     JavaScript property enumeration orders integer keys first,
+///     and JSON.stringify follows it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -144,7 +146,8 @@ fn ordered_entries(entries: &[(String, GateProfileJson)]) -> Vec<&(String, GateP
 /// Write one JSON string with `JSON.stringify` escaping.
 ///
 /// What:
-///     quotes the text and escapes quotes, backslashes and control characters;
+///     quotes the text and escapes quotes,
+///     backslashes and control characters;
 ///     its sibling `format!("{:?}")` escapes differently.
 /// Why:
 ///     The profile file is compared byte for byte and read as JSON.

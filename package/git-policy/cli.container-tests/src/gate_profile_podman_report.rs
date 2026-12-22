@@ -12,7 +12,8 @@
 /// Import the podman query constants and deadline.
 ///
 /// What:
-///     `CAPTURE_LIMIT_BYTES`, `PODMAN_PROGRAM` and `PODMAN_QUERY_DEADLINE_MILLISECONDS` size the production runner.
+///     `CAPTURE_LIMIT_BYTES`,
+///     `PODMAN_PROGRAM` and `PODMAN_QUERY_DEADLINE_MILLISECONDS` size the production runner.
 ///     Its sibling hardcoding each number would let the runner drift from the constants.
 /// Why:
 ///     `PlainPodmanSecurity::new` builds the production query from these values.
@@ -43,7 +44,8 @@ use crate::gate_profile_error::GateProfileError;
 ///
 /// What:
 ///     `GateProfileJson` is the parsed document the field checks inspect.
-///     Its sibling `serde_json::Value` would sort keys, which this read does not need.
+///     Its sibling `serde_json::Value` would sort keys,
+///     which this read does not need.
 /// Why:
 ///     `parsed_json` returns this value.
 ///
@@ -162,7 +164,8 @@ pub trait PodmanSecurityReporter {
 /// The production runner that starts the podman program directly.
 ///
 /// What:
-///     `PlainPodmanSecurity` holds the program word, wait ceiling and capture limit.
+///     `PlainPodmanSecurity` holds the program word,
+///     wait ceiling and capture limit.
 ///     Its sibling a bare `podman` call would hardcode the program and cannot be pointed at a stand-in.
 /// Why:
 ///     Production uses `podman` at the captured bound and tests inject a native stand-in program.
@@ -173,7 +176,8 @@ pub trait PodmanSecurityReporter {
 /// ```
 #[derive(Clone, Debug)]
 pub struct PlainPodmanSecurity {
-    /// The program word or path to start; `podman` in production.
+    /// The program word or path to start;
+    /// `podman` in production.
     program: String,
     /// The wait ceiling for one query.
     ceiling: Duration,
@@ -229,7 +233,8 @@ impl PlainPodmanSecurity {
         return runner;
     }
 
-    /// Build a runner with injected program, ceiling and capture limit.
+    /// Build a runner with injected program,
+    /// ceiling and capture limit.
     ///
     /// What:
     ///     the ceiling and capture limit let a control exercise the deadline and overflow branches

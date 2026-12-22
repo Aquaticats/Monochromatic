@@ -1,5 +1,6 @@
 //! What:
-//!  Shortened podman query controls for the deadline, capture-limit and signal refusal branches.
+//!  Shortened podman query controls for the deadline,
+//!  capture-limit and signal refusal branches.
 //! Why:
 //!  The TypeScript deadline and capture-limit branches are too slow or large to capture live,
 //!  so native stand-in runs keep the production refusal sentences and class names.
@@ -28,7 +29,9 @@ use std::time::Duration;
 /// What:
 ///     writes the provided JSON text into the disposable folder.
 /// Why:
-///     the stand-in reads its recorded stdout, stderr, status and signal from this file.
+///     the stand-in reads its recorded stdout,
+///     stderr,
+///     status and signal from this file.
 fn write_answer(
     directory: &Path,
     answer_text: &str,
@@ -52,7 +55,8 @@ fn answer_environment(answer_path: &Path) -> Vec<(String, String)> {
     return environment;
 }
 
-/// Exercise the podman query deadline, capture-limit and signal refusal branches cheaply.
+/// Exercise the podman query deadline,
+/// capture-limit and signal refusal branches cheaply.
 ///
 /// What:
 ///     runs a native stand-in with a 50 ms ceiling and a 500 ms sleep,

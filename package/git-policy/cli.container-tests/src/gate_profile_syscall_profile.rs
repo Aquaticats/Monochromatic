@@ -43,7 +43,8 @@ use crate::gate_profile_derivation::derived_seccomp_profile;
 /// Import the refusal type and the profile writer's report types.
 ///
 /// What:
-///     `GateProfileError`, `DerivedSeccompProfile` and `GateSyscallProfile` are the exchanged values.
+///     `GateProfileError`,
+///     `DerivedSeccompProfile` and `GateSyscallProfile` are the exchanged values.
 ///     Its sibling raw JSON values would lose the typed fields.
 /// Why:
 ///     The gate runner reads arguments and lines and writes the derived profile.
@@ -72,7 +73,9 @@ use crate::gate_profile_podman_report::{
 /// Import the derived and container profile records.
 ///
 /// What:
-///     `DerivedSeccompProfile` and `GateSyscallProfile` hold the artifact text, calls, arguments and lines.
+///     `DerivedSeccompProfile` and `GateSyscallProfile` hold the artifact text,
+///     calls,
+///     arguments and lines.
 ///     Its sibling untyped lists would let arguments and printed lines be swapped.
 /// Why:
 ///     The gate spreads arguments and prints lines.

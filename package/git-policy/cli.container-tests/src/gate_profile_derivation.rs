@@ -68,7 +68,8 @@ use crate::gate_profile_records::{
 /// Import the profile and rule lookup and editor.
 ///
 /// What:
-///     `parsed_profile`, `mount_family_rule` and `added_to_rule` are the steps of the derivation,
+///     `parsed_profile`,
+///     `mount_family_rule` and `added_to_rule` are the steps of the derivation,
 ///     and `in_alphabetical_order` inserts each missing call.
 ///     Its sibling one large function would make each validation branch untestable alone.
 /// Why:

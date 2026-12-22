@@ -1,7 +1,9 @@
 //! What:
 //!  The typed records the gate syscall profile readers and writers exchange.
 //! Why:
-//!  Each refusal branch, profile, rule and container answer has one record shape
+//!  Each refusal branch,
+//!  profile,
+//!  rule and container answer has one record shape
 //!  so callers cannot mix the two lists or the two optional fields.
 //!
 //! In TS you'd write (pseudocode):
@@ -37,7 +39,8 @@ use crate::gate_profile_ordered_json::GateProfileJson;
 /// ```
 use crate::gate_profile_ordered_json_writing::pretty_json_tabs;
 
-/// One parsed seccomp profile, holding its ordered JSON value.
+/// One parsed seccomp profile,
+/// holding its ordered JSON value.
 ///
 /// What:
 ///     `ProfileText` wraps the value `parsedProfile` accepted.
@@ -105,13 +108,15 @@ impl ProfileText {
     }
 }
 
-/// One rule of a seccomp profile, and where it stood in the profile's list.
+/// One rule of a seccomp profile,
+/// and where it stood in the profile's list.
 ///
 /// What:
 ///     `ProfileRule` holds the rule's ordered JSON value and its index in `syscalls`.
 ///     Its sibling a bare copy would not tell the editor which rule to replace.
 /// Why:
-///     the profile can hold several rules, and only the selected unconditional mount rule changes.
+///     the profile can hold several rules,
+///     and only the selected unconditional mount rule changes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -212,7 +217,8 @@ impl ProfileRule {
 pub enum ParsedJson {
     /// The text parsed as a JSON value.
     Read(GateProfileJson),
-    /// The text did not parse, with what the parser said.
+    /// The text did not parse,
+    /// with what the parser said.
     Unread(String),
 }
 
@@ -230,9 +236,11 @@ pub enum ParsedJson {
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ReportedSecurity {
-    /// Whether podman reported a seccomp filter; absent when the report omits it.
+    /// Whether podman reported a seccomp filter;
+    /// absent when the report omits it.
     pub seccomp_enabled: Option<bool>,
-    /// The profile file podman reported; absent when the report omits it.
+    /// The profile file podman reported;
+    /// absent when the report omits it.
     pub seccomp_profile_path: Option<String>,
 }
 
@@ -252,11 +260,13 @@ pub struct ReportedSecurity {
 pub struct DerivedSeccompProfile {
     /// The profile text ready to be written for podman.
     pub text: String,
-    /// The calls this derivation added, in the sweep's call order.
+    /// The calls this derivation added,
+    /// in the sweep's call order.
     pub added: Vec<String>,
 }
 
-/// The seccomp profile the gate's containers are given, and how they are told about it.
+/// The seccomp profile the gate's containers are given,
+/// and how they are told about it.
 ///
 /// What:
 ///     `GateSyscallProfile` holds the `podman run` argument array and the printed lines.
@@ -272,6 +282,7 @@ pub struct DerivedSeccompProfile {
 pub struct GateSyscallProfile {
     /// The complete `podman run` arguments that pass the profile and state the allowance.
     pub arguments: Vec<String>,
-    /// The lines the gate prints, one per fact a person reads in the log.
+    /// The lines the gate prints,
+    /// one per fact a person reads in the log.
     pub lines: Vec<String>,
 }

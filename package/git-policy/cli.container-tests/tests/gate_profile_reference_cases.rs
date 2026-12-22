@@ -2,7 +2,8 @@
 //!  Rust reference tests for the captured gate syscall profile corpus and TypeScript unit cases.
 //! Why:
 //!  The captured fixture cases and each named TypeScript unit test must keep passing against
-//!  the Rust port, including rejected inputs and every printed refusal.
+//!  the Rust port,
+//!  including rejected inputs and every printed refusal.
 
 mod gate_profile_support;
 
@@ -160,7 +161,8 @@ fn ts_names_the_calls_the_sweep_asks_and_the_variable_the_controls_read() {
     );
 }
 
-/// Exercise the podman deadline, capture-limit and signal refusal branches cheaply.
+/// Exercise the podman deadline,
+/// capture-limit and signal refusal branches cheaply.
 #[test]
 fn podman_query_deadline_capture_limit_and_signal_refuse() {
     gate_profile_podman_command_cases::run_podman_command_negative_controls();

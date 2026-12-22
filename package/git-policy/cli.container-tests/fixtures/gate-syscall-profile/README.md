@@ -42,7 +42,8 @@ The capture probe used a disposable fake `podman` program under its scratch root
 
 - `profiles/`:
   captured profile inputs.
-  `host-seccomp.json`, `already-allows.json` and `narrowed-mount.json` use the
+  `host-seccomp.json`,
+  `already-allows.json` and `narrowed-mount.json` use the
   shapes from the TypeScript unit test;
   the others cover unnamed and unknown fields,
   unsorted names,
@@ -64,7 +65,9 @@ The capture probe used a disposable fake `podman` program under its scratch root
 Operations in `cases.json`:
 
 - `constants`:
-  exported calls, variable, deadline and file name.
+  exported calls,
+  variable,
+  deadline and file name.
 - `parsed-json`:
   a read value serialized with tab indentation,
   or the unread marker.

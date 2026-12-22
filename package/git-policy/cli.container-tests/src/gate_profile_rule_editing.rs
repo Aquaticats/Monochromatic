@@ -1,5 +1,6 @@
 //! What:
-//!  Parsing a profile, selecting its mount family rule and editing one rule's name list.
+//!  Parsing a profile,
+//!  selecting its mount family rule and editing one rule's name list.
 //! Why:
 //!  The derivation reads the host's profile through these steps
 //!  and writes the edited profile back in the host's field order.
@@ -38,7 +39,8 @@ use crate::gate_profile_ordered_json::GateProfileJson;
 /// Import the profile and rule records and the parse answer.
 ///
 /// What:
-///     `ProfileText`, `ProfileRule` and `ParsedJson` are the shapes these functions exchange.
+///     `ProfileText`,
+///     `ProfileRule` and `ParsedJson` are the shapes these functions exchange.
 ///     Its sibling untyped JSON values would let callers skip validation.
 /// Why:
 ///     the derivation holds a checked profile and selected rule.
@@ -55,7 +57,8 @@ use crate::gate_profile_records::{
 /// Import the rule shape checks used by selection and parsing.
 ///
 /// What:
-///     `is_profile_text`, `names_the_mount_call` and `unconditional_rule` decide a profile and its rule.
+///     `is_profile_text`,
+///     `names_the_mount_call` and `unconditional_rule` decide a profile and its rule.
 ///     Its sibling duplicating the checks in this file would let them drift.
 /// Why:
 ///     parsing and selection share one definition of a valid profile and mount rule.
@@ -114,7 +117,8 @@ pub fn in_alphabetical_order(
     return together;
 }
 
-/// Parse a profile's text, refusing in words that name the file.
+/// Parse a profile's text,
+/// refusing in words that name the file.
 ///
 /// What:
 ///     parses the text and checks the profile shape;

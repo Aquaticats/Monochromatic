@@ -71,7 +71,8 @@ impl GateProfileJson {
         return None;
     }
 
-    /// Whether this value is a JSON object or array, as the TypeScript record check accepts.
+    /// Whether this value is a JSON object or array,
+    /// as the TypeScript record check accepts.
     ///
     /// What:
     ///     returns true for `Object` and `Array`;
@@ -113,7 +114,9 @@ impl GateProfileJson {
         };
     }
 
-    /// Replace one member of an object, keeping its position, or append a new member.
+    /// Replace one member of an object,
+    /// keeping its position,
+    /// or append a new member.
     ///
     /// What:
     ///     replaces the value of the first matching key in place or pushes a new entry;

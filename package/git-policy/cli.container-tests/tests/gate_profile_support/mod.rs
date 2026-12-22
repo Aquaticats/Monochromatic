@@ -93,7 +93,8 @@ pub fn strings(value: &Value) -> Vec<String> {
 /// Resolve a pure case's profile text from its inline text or profile file.
 ///
 /// What:
-///     reads `profileFile` from the fixture directory when present, otherwise `profileText`.
+///     reads `profileFile` from the fixture directory when present,
+///     otherwise `profileText`.
 /// Why:
 ///     captured profiles stay separate files while small validation inputs stay inline.
 pub fn profile_text_of(input: &Value) -> String {
@@ -180,7 +181,8 @@ pub fn assert_profile_error(
 /// Compare one refusal message allowing `<json-error>` to stand for parser text.
 ///
 /// What:
-///     checks the prefix, suffix and that the wildcard part is non-empty.
+///     checks the prefix,
+///     suffix and that the wildcard part is non-empty.
 /// Why:
 ///     Rust and Node JSON parsers word parse errors differently.
 pub fn assert_profile_message(

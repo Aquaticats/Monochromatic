@@ -61,7 +61,8 @@ use std::fmt;
 /// Put one parsed member into an object's ordered entry list.
 ///
 /// What:
-///     replaces the value of an existing key in place, or appends the new pair;
+///     replaces the value of an existing key in place,
+///     or appends the new pair;
 ///     its sibling a plain push would leave a duplicate JSON key twice.
 /// Why:
 ///     `JSON.parse` keeps the last duplicate value at the key's first position.
@@ -243,7 +244,8 @@ impl<'de> Deserialize<'de> for GateProfileJson {
     /// What:
     ///     calls `deserialize_any` with `GateProfileJsonVisitor`.
     /// Why:
-    ///     the JSON kind is only known from the next token, so any-value dispatch is used.
+    ///     the JSON kind is only known from the next token,
+    ///     so any-value dispatch is used.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
