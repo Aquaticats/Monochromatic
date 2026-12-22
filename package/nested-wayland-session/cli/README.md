@@ -2306,10 +2306,16 @@ and Qt 6 apps:
   a Qt Quick Controls window with two buttons,
   built from the minimal QML shape of `package/file-manager/variant-qt/qml/main.qml`.
   It needs `qml6` from `qt6-declarative` and the Wayland platform plugin from `qt6-wayland`.
+  Its buttons take no startup focus,
+  so the first `Tab` focuses the first button;
+  the Slint fixture opens with its first button focused.
 
+The `Containerfile` installs `qt6-declarative`,
+`qt6-wayland`,
+and the pinned `slint-viewer` binary for these tests.
 Each toolkit test asserts that Orca speaks the window title and the focused control,
 that the accessibility tree has a focused widget,
-and that a `Tab` key pressed through the session's `key` command makes Orca speak the next control
+and that `Tab` keys pressed through the session's `key` command make Orca speak the next control
 and then the first control again.
 
 ## Changes in 0.6.2
