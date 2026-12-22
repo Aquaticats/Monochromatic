@@ -186,9 +186,8 @@ fn epoch_seconds(moment: SystemTime) -> Option<i64> {
     }
 }
 
-/// Read one moment's local calendar parts from this machine's time zone.
-fn system_local_parts(moment: SystemTime) -> Option<LocalParts> {
-    let seconds: i64 = epoch_seconds(moment)?;
+/// The gate and the branch log use the same local calendar and check a failed conversion.
+pub(crate) fn local_parts_at_epoch_second(seconds: i64) -> Option<LocalParts> {
     let mut parts = CTimeParts {
         seconds: 0,
         minutes: 0,
@@ -230,7 +229,7 @@ fn system_local_parts(moment: SystemTime) -> Option<LocalParts> {
 /// localStamp({ moment });
 /// ```
 pub fn local_stamp(moment: SystemTime) -> Result<String, NativeVerificationError> {
-    let parts: LocalParts = match system_local_parts(moment) {
+    let parts: LocalParts = match epoch_seconds(moment).and_then(local_parts_at_epoch_second) {
         Some(found) => found,
         None => {
             return Err(NativeVerificationError::new(

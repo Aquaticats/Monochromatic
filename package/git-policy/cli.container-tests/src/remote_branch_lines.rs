@@ -19,10 +19,7 @@ use crate::module_index_text_units::{
     js_slice,
     utf16_len,
 };
-/// Import the branch environment?
-/// no,
-/// only pure text helpers.
-use std::mem::MaybeUninit;
+use crate::gate_arguments_unit_name::local_parts_at_epoch_second;
 
 /// One red step,
 /// as the scratch script kept it.
@@ -198,84 +195,21 @@ pub fn red_message_of(red: &[RedStep]) -> String {
     return format!("NOT LANDED, red at Beam: [{}]", rendered.join(", "));
 }
 
-/// libc's broken-down local time structure for `localtime_r`.
-#[repr(C)]
-struct LibcTm {
-    tm_sec: i32,
-    tm_min: i32,
-    tm_hour: i32,
-    tm_mday: i32,
-    tm_mon: i32,
-    tm_year: i32,
-    tm_wday: i32,
-    tm_yday: i32,
-    tm_isdst: i32,
-    tm_gmtoff: isize,
-    tm_zone: *const i8,
-}
-
-// C library functions for local calendar time.
-unsafe extern "C" {
-    fn tzset();
-    fn localtime_r(
-        timep: *const i64,
-        result: *mut LibcTm,
-    ) -> *mut LibcTm;
-}
-
-/// The local clock's hours,
-/// minutes and seconds for one epoch millisecond.
-fn local_hms_of(epoch_milliseconds: i64) -> (i32, i32, i32) {
-    // What: `seconds` is the Unix epoch second JavaScript Date derives from milliseconds.
-    // Why:  localtime_r takes whole seconds.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const seconds = Math.floor(date.getTime() / 1000);
-    // ```
-    let seconds: i64 = epoch_milliseconds.div_euclid(1_000);
-    // What: `shared` is uninitialised storage for the C library result.
-    // Why:  MaybeUninit avoids assuming zeroed bytes for a foreign struct.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const tm = {};
-    // ```
-    let mut shared: MaybeUninit<LibcTm> = MaybeUninit::uninit();
-    // What: `unsafe` calls the C library's localtime_r and reads the three fields it fills.
-    // Why:  JS Date's getHours/getMinutes/getSeconds use the process local timezone.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const date = new Date(epochMilliseconds);
-    // return [date.getHours(), date.getMinutes(), date.getSeconds()];
-    // ```
-    unsafe {
-        tzset();
-        localtime_r(&seconds, shared.as_mut_ptr());
-        let tm: LibcTm = shared.assume_init();
-        return (tm.tm_hour, tm.tm_min, tm.tm_sec);
-    }
-}
-
-/// The local clock text `HH:MM:SS` for one epoch millisecond.
+/// The local clock text printed by the branch runner, including JavaScript's invalid date.
 pub fn time_text_of_milliseconds(epoch_milliseconds: i64) -> String {
-    // What: `(hours, minutes, seconds)` splits the local clock reading.
-    // Why:  each field is padded to two digits and joined with colons.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const date = new Date(epochMilliseconds);
-    // ```
-    let (hours, minutes, seconds): (i32, i32, i32) = local_hms_of(epoch_milliseconds);
-    // What: `format!` pads all three fields to two digits.
-    // Why:  the TypeScript pads each field with `padStart(2, '0')`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return [hours, minutes, seconds].map((n) => String(n).padStart(2, '0')).join(':');
-    // ```
-    return format!("{hours:02}:{minutes:02}:{seconds:02}");
+    // ECMA-262 TimeClip accepts exactly 100 million days on either side of the epoch.
+    const MILLIS_PER_SECOND: i64 = 1_000;
+    const LAST_DATE_MILLIS: u64 = 100_000_000 * 24 * 60 * 60 * 1_000;
+    const INVALID_DATE: &str = "NaN:NaN:NaN";
+    if epoch_milliseconds.unsigned_abs() > LAST_DATE_MILLIS {
+        return INVALID_DATE.to_owned();
+    }
+    // A negative fraction of a second is still on the previous calendar second.
+    let seconds = epoch_milliseconds.div_euclid(MILLIS_PER_SECOND);
+    let Some(local) = local_parts_at_epoch_second(seconds) else {
+        return INVALID_DATE.to_owned();
+    };
+    return format!("{:02}:{:02}:{:02}", local.hour, local.minute, local.second);
 }
 
 /// The one line one step prints.
