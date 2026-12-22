@@ -57,6 +57,21 @@ and never opens a network connection.
 Each JSON file records the source revision,
 the captured files and its normalization limits.
 
+### Planted Rust source samples
+
+The Rust declaration-scan control keeps its planted source bytes in three
+`.rs.fixture` files beside the JSON corpus:
+
+- `planted_wrong_abandonment_age.rs.fixture`:
+  one declaration with a different age.
+- `planted_unreadable_abandonment_age.rs.fixture`:
+  one declaration with a non-numeric factor.
+- `planted_duplicate_abandonment_age.rs.fixture`:
+  two declarations in one source tree.
+
+The Rust test copies each sample into a disposable folder and checks that the scan
+rejects or disagrees with it.
+
 ## Reproduction steps
 
 At the recorded source revision,
@@ -157,3 +172,8 @@ their cases come from the exported functions and their source.
   their constants,
   the hold and release files,
   and their arguments' outcomes.
+- The TypeScript capture binds its disposable Unix socket at a filesystem path.
+  The Rust real-process control binds a Linux abstract-namespace socket with the
+  same `socket:` descriptor link,
+  because the workspace path exceeds the filesystem socket path limit.
+  The observation reads `/proc/<pid>/fd` in both cases.

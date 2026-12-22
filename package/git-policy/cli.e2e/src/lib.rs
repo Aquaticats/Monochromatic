@@ -436,3 +436,59 @@ pub mod commit_helper_editor_that_marks_two_points;
 /// // from './hooks-ignored-fixture.ts'
 /// ```
 pub mod commit_helper_hooks_ignored;
+
+/// What:
+///  Typed readers for the concurrent-leftovers reference fixtures.
+/// Why:
+///  The captured TypeScript cases are the durable oracle for the leftover,
+///  connection and barrier controls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(await readFile('fixtures/concurrent-leftovers/leftover_cases.json', 'utf8'))
+/// ```
+pub mod concurrent_leftovers_fixture;
+
+/// What:
+///  Classifies leftover Git administration state into exact root identities.
+/// Why:
+///  The observation reports specific leftovers such as `.git/index.lock`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { classifyLeftovers } from './leftover-fixture.ts';
+/// ```
+pub mod concurrent_leftovers;
+
+/// What:
+///  Ages abandoned commit scratch trees and waits for their collection.
+/// Why:
+///  The scenario dates killed client trees past the production grace before the sweep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ageAbandonedScratchTrees, waitForScratchTreesCollected } from './leftover-fixture.ts';
+/// ```
+pub mod concurrent_leftovers_scratch_age;
+
+/// What:
+///  Observes a wrapper client's open socket while it waits for the commit service.
+/// Why:
+///  An open socket proves preparation ended without a program running inside the wrapper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { holdsSocket, waitForConnection } from './client-connection-fixture.ts';
+/// ```
+pub mod concurrent_leftovers_connection;
+
+/// What:
+///  Arms and releases hook barriers and waits for markers or settlement.
+/// Why:
+///  Scenarios pin interleavings with the same marker files the helpers use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { holdAt, releaseAt, reached, settleWithin } from './barrier-fixture.ts';
+/// ```
+pub mod concurrent_leftovers_barrier;
