@@ -48,6 +48,15 @@ A program answer with no limit beats its folder answer.
 A limited program answer still applies beside the deepest folder answer,
 and inner folder answers beat outer ones.
 
+A lasting answer is replaced only by another lasting answer.
+An answer with an end replaces only earlier answers with an end,
+and stays beside the lasting one.
+While an answer with an end is active it hides the lasting answer for the same program and limit,
+folder,
+or port,
+so Windows gets one rule and no conflict between the two.
+When it ends the lasting answer decides again.
+
 A program rule whose stored path differs only in version folders follows the file
 when both sides have a valid signer naming the same company.
 Version folders are names whose every dot-separated group has digits,
@@ -158,10 +167,12 @@ the screens are piece three.
 - `answers_for_file(rules, path, signer, now, current_boot_id)`:
   every active stored answer that applies for one file.
 - `put_answer(rules, answer)`:
-  puts a new answer in place of the stored answer for the same program and limit,
-  same folder or same port and protocol,
+  puts a new answer into the stored rules for the same program and limit,
   including a followed older program version,
-  and returns the rules it replaced.
+  same folder or same port and protocol,
+  letting a lasting answer replace every earlier answer while an answer with an end replaces only earlier answers with an end.
+  It returns an `AnswerReplacement` with the inserted position and each replaced rule and its old position,
+  which is everything undo needs to restore the earlier list exactly.
 - `remove_ended(rules, now, current_boot_id)`:
   removes rules whose time passed or whose boot id is another boot.
 - `compute_windows_rules(rules, present, now, current_boot_id)`:

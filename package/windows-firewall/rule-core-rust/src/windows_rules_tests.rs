@@ -623,6 +623,106 @@ fn smallest_change_list_adds_and_removes_only_differences() {
     );
 }
 
+/// Builds one scenario of each target kind with the files present for it.
+fn weighted_target_scenarios() -> Vec<(Target, Vec<PresentFile>)> {
+    return vec![
+        (
+            Target::Program {
+                path: WindowsPath::new(r"C:\Games\a.exe"),
+                signer: None,
+                limit: None,
+            },
+            vec![present(r"C:\Games\a.exe", None)],
+        ),
+        (
+            Target::Folder {
+                path: WindowsPath::new(r"C:\Games"),
+            },
+            vec![present(r"C:\Games\a.exe", None)],
+        ),
+        (
+            Target::Port {
+                port: 25565,
+                protocol: PortProtocol::Tcp,
+            },
+            Vec::new(),
+        ),
+    ];
+}
+
+/// An active answer with an end hides the lasting answer for every target kind and both directions,
+/// giving one Windows rule and no conflict before,
+/// during and after the end.
+#[test]
+fn ending_answer_hides_lasting_one_for_every_kind_and_direction() {
+    let directions: Vec<(Action, Action)> = vec![
+        (Action::Block, Action::Allow),
+        (Action::Allow, Action::Block),
+    ];
+    for (target, files) in weighted_target_scenarios() {
+        for &(lasting_action, ending_action) in &directions {
+            let lasting: Rule = Rule::new(lasting_action, target.clone(), Expiry::Forever);
+            let mut rules: Vec<Rule> = vec![lasting];
+            let before: DesiredRules = compute_windows_rules(&rules, &files, 50, 4);
+            assert!(before.conflicts.is_empty());
+            assert_eq!(before.rules.len(), 1);
+            assert_eq!(before.rules[0].action, lasting_action);
+            let ending: Rule = Rule::new(
+                ending_action,
+                target.clone(),
+                Expiry::At {
+                    unix_seconds: 100,
+                },
+            );
+            crate::answer_replacement::put_answer(&mut rules, ending);
+            let during: DesiredRules = compute_windows_rules(&rules, &files, 50, 4);
+            assert!(during.conflicts.is_empty());
+            assert_eq!(during.rules.len(), 1);
+            assert_eq!(during.rules[0].action, ending_action);
+            let after: DesiredRules = compute_windows_rules(&rules, &files, 100, 4);
+            assert!(after.conflicts.is_empty());
+            assert_eq!(after.rules.len(), 1);
+            assert_eq!(after.rules[0].action, lasting_action);
+        }
+    }
+}
+
+/// An answer until restart hides the lasting answer for every target kind until the boot changes,
+/// giving one Windows rule and no conflict.
+#[test]
+fn until_restart_answer_hides_lasting_one_until_boot_changes() {
+    let directions: Vec<(Action, Action)> = vec![
+        (Action::Block, Action::Allow),
+        (Action::Allow, Action::Block),
+    ];
+    for (target, files) in weighted_target_scenarios() {
+        for &(lasting_action, ending_action) in &directions {
+            let lasting: Rule = Rule::new(lasting_action, target.clone(), Expiry::Forever);
+            let mut rules: Vec<Rule> = vec![lasting];
+            let before: DesiredRules = compute_windows_rules(&rules, &files, 50, 4);
+            assert!(before.conflicts.is_empty());
+            assert_eq!(before.rules.len(), 1);
+            assert_eq!(before.rules[0].action, lasting_action);
+            let ending: Rule = Rule::new(
+                ending_action,
+                target.clone(),
+                Expiry::UntilRestart {
+                    boot_id: 4,
+                },
+            );
+            crate::answer_replacement::put_answer(&mut rules, ending);
+            let during: DesiredRules = compute_windows_rules(&rules, &files, 50, 4);
+            assert!(during.conflicts.is_empty());
+            assert_eq!(during.rules.len(), 1);
+            assert_eq!(during.rules[0].action, ending_action);
+            let after: DesiredRules = compute_windows_rules(&rules, &files, 50, 5);
+            assert!(after.conflicts.is_empty());
+            assert_eq!(after.rules.len(), 1);
+            assert_eq!(after.rules[0].action, lasting_action);
+        }
+    }
+}
+
 /// Paths with spaces,
 /// `Program Files (x86)` and non-ASCII letters expand like any other.
 #[test]

@@ -17,6 +17,18 @@
 //! ```
 
 /// What:
+///     `crate::answer_replacement::is_hidden_by_ended` says whether an active answer with an end
+///     hides a lasting answer for the same thing.
+/// Why:
+///     An active port answer with an end must hide the lasting port answer,
+///     so Windows gets one rule and no conflict between the two.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isHiddenByEnded } from './answer_replacement.ts';
+/// ```
+use crate::answer_replacement::is_hidden_by_ended;
+/// What:
 ///     `crate::precedence::answers_for_file` returns every stored rule that applies to one file.
 /// Why:
 ///     Every answer that applies has to count,
@@ -300,6 +312,10 @@ pub fn compute_windows_rules(
     }
     for rule in rules {
         if !rule.is_active(now_unix_seconds, current_boot_id) {
+            continue;
+        }
+        // An active answer with an end hides the lasting answer for the same port and protocol.
+        if is_hidden_by_ended(rules, rule, now_unix_seconds, current_boot_id) {
             continue;
         }
         if let Some(windows_rule) = windows_rule_for_port(rule) {

@@ -1,27 +1,31 @@
 //! What:
 //!     Putting a new answer into the stored rules in place of the answer already there
-//!     for the same thing.
+//!     for the same thing,
+//!     and letting an active answer with an end hide the lasting one.
 //! Why:
-//!     A person changing the answer for a program,
-//!     a folder or a port must replace the old one,
-//!     and undo needs the replaced rules back to restore them.
+//!     A lasting answer must survive an answer that ends,
+//!     so the old decision returns when the end passes,
+//!     and undo needs the earlier list back exactly.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function putAnswer(rules: Rule[], answer: Rule): Rule[]
+//! export function putAnswer(rules: Rule[], answer: Rule): AnswerReplacement
+//! export function isHiddenByEnded(rules: Rule[], candidate: Rule,
+//!   nowUnixSeconds: number, currentBootId: number): boolean
 //! ```
 
 /// What:
-///     `crate::rule::{ Rule, Target }` are the one stored answer type and the target cases a rule covers.
+///     `crate::rule::{ Expiry, Rule, Target }` are the stored rule,
+///     its expiry and its target cases.
 /// Why:
-///     The function compares a stored rule's target with the new answer's target
-///     to decide whether they are for the same thing.
+///     Replacement and hiding compare targets and whether an expiry has an end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Rule, Target } from './rule.ts';
+/// import { Expiry, Rule, Target } from './rule.ts';
 /// ```
 use crate::rule::{
+    Expiry,
     Rule,
     Target,
 };
@@ -36,41 +40,174 @@ use crate::rule::{
 /// import { followsUpdate } from './update_following.ts';
 /// ```
 use crate::update_following::follows_update;
-
 /// What:
-///     `put_answer` adds `answer` to `rules`,
-///     removing every stored rule for the same thing first and returning those removed rules.
-///     `Vec<Rule>` is a growable owned list of rules,
-///     where `&[Rule]` would borrow a list someone else owns and `[Rule; N]` has a fixed length.
+///     `serde::{ Deserialize, Serialize }` are the traits that turn a value into stored data
+///     and build it back from stored data.
 /// Why:
-///     A new answer replaces the old answer for the same target,
-///     and the removed rules let undo put the old answer back.
+///     The replacement record is passed to undo as data.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function putAnswer(rules: Rule[], answer: Rule): Rule[]
+/// // `JSON.stringify` and `JSON.parse` with a schema such as zod.
+/// ```
+use serde::{
+    Deserialize,
+    Serialize,
+};
+
+/// What:
+///     `ReplacedRule` is one stored rule that `put_answer` took out,
+///     with the list position it had before the call.
+/// Why:
+///     Undo needs the position as well as the rule to restore the earlier list exactly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ReplacedRule = { index: number; rule: Rule };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ReplacedRule {
+    /// The index the rule had in the stored list before `put_answer` ran;
+    /// `usize` is the type list indexes use,
+    /// where `u32` would need casting on every insert.
+    pub index: usize,
+    /// The rule that was removed.
+    pub rule: Rule,
+}
+
+/// What:
+///     `AnswerReplacement` is what `put_answer` changed:
+///     where the new answer sits and every rule it took out,
+///     with each rule's old position.
+/// Why:
+///     Undo removes the answer at `inserted_at`,
+///     then puts each replaced rule back at its old index,
+///     restoring the earlier list exactly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AnswerReplacement = {
+///   inserted_at: number;
+///   replaced: ReplacedRule[];
+/// };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct AnswerReplacement {
+    /// The index of the new answer in the list after `put_answer` returned;
+    /// `usize` matches list indexing,
+    /// where `u32` would need casting.
+    pub inserted_at: usize,
+    /// Every rule `put_answer` removed,
+    /// in its old list order.
+    pub replaced: Vec<ReplacedRule>,
+}
+
+/// What:
+///     `put_answer` adds `answer` to `rules`,
+///     replacing stored rules for the same thing according to whether the new answer ends.
+///     A lasting answer replaces every earlier answer for the same thing,
+///     while an answer with an end replaces only earlier answers with an end
+///     and stays beside the lasting one.
+/// Why:
+///     A lasting block must not be erased by a timed allow,
+///     and the returned record lets undo restore the earlier list exactly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function putAnswer(rules: Rule[], answer: Rule): AnswerReplacement
 /// ```
 pub fn put_answer(
     rules: &mut Vec<Rule>,
     answer: Rule,
-) -> Vec<Rule> {
+) -> AnswerReplacement {
+    // A lasting answer replaces every earlier answer for the same thing;
+    // an answer with an end replaces only those that also end.
+    let incoming_lasts: bool = !has_end(&answer.expiry);
     // Two owned lists start empty; `Vec::new()` is the constructor.
-    let mut removed: Vec<Rule> = Vec::new();
+    let mut replaced: Vec<ReplacedRule> = Vec::new();
     let mut kept: Vec<Rule> = Vec::new();
-    // `drain(..)` takes every stored rule out of the caller's list so it can be moved
-    // into either the kept list or the removed list.
-    for stored_rule in rules.drain(..) {
-        if same_target(&stored_rule.target, &answer.target) {
-            removed.push(stored_rule);
+    // `.enumerate()` adds each rule's list index,
+    // and `drain(..)` takes every stored rule out so it can be moved into either list.
+    for (index, stored_rule) in rules.drain(..).enumerate() {
+        let same_thing: bool = same_target(&stored_rule.target, &answer.target);
+        let replaces: bool = same_thing && (incoming_lasts || has_end(&stored_rule.expiry));
+        if replaces {
+            replaced.push(ReplacedRule {
+                index,
+                rule: stored_rule,
+            });
         } else {
             kept.push(stored_rule);
         }
     }
     // The new answer goes at the end, so a later rule of the same depth cannot win over it.
+    let inserted_at: usize = kept.len();
     kept.push(answer);
     // `*rules = kept` puts the rebuilt list back where the caller's list was.
     *rules = kept;
-    return removed;
+    return AnswerReplacement {
+        inserted_at,
+        replaced,
+    };
+}
+
+/// What:
+///     `is_hidden_by_ended` says whether a lasting rule is hidden by an active rule with an end
+///     for the same thing.
+/// Why:
+///     While an answer with an end is active it decides alone for its thing,
+///     so Windows gets one rule and no conflict between the two.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isHiddenByEnded(rules: Rule[], candidate: Rule,
+///   nowUnixSeconds: number, currentBootId: number): boolean
+/// ```
+pub(crate) fn is_hidden_by_ended(
+    rules: &[Rule],
+    candidate: &Rule,
+    now_unix_seconds: i64,
+    current_boot_id: u32,
+) -> bool {
+    // A rule with an end is never hidden by another rule; it is the one that decides.
+    if has_end(&candidate.expiry) {
+        return false;
+    }
+    for other in rules {
+        if !has_end(&other.expiry) {
+            continue;
+        }
+        if !other.is_active(now_unix_seconds, current_boot_id) {
+            continue;
+        }
+        if same_target(&other.target, &candidate.target) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///     `has_end` says whether an expiry ends by itself,
+///     from a time or at the next restart.
+/// Why:
+///     Replacement and hiding both depend on whether an answer is lasting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hasEnd(expiry: Expiry): boolean
+/// ```
+fn has_end(expiry: &Expiry) -> bool {
+    // `match` picks the expiry case without copying its contents.
+    match expiry {
+        Expiry::At {
+            ..
+        }
+        | Expiry::UntilRestart {
+            ..
+        } => return true,
+        Expiry::Forever => return false,
+    }
 }
 
 /// What:

@@ -46,7 +46,7 @@
 //! export { WindowsPath } from './windows_path.ts';
 //! export { followsUpdate } from './update_following.ts';
 //! export { Action, Direction, Expiry, Limit, Networks, PortLimit, PortProtocol, Protocol, Rule, Target, removeEnded } from './rule.ts';
-//! export { putAnswer } from './answer_replacement.ts';
+//! export { AnswerReplacement, ReplacedRule, putAnswer } from './answer_replacement.ts';
 //! export { answersForFile } from './precedence.ts';
 //! export { DesiredRules, PresentFile, RuleChanges, RuleConflict, WindowsRule, computeWindowsRules, planChanges, reconcile } from './windows_rules.ts';
 //! export { StoredRules, StoreError, readRulesFile, writeRulesFile, RULES_FILE_VERSION } from './store.ts';
@@ -169,16 +169,22 @@ pub mod word_lookup_text;
 pub mod word_lookup_types;
 
 /// What:
+/// What:
 ///     `put_answer` puts a new answer into the stored rules,
 ///     replacing the answer already there for the same thing.
+///     `AnswerReplacement` and `ReplacedRule` record what it changed so undo can restore it.
 /// Why:
 ///     Commands change an answer through this one function and undo restores what came back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { putAnswer } from './answer_replacement.ts';
+/// export { AnswerReplacement, ReplacedRule, putAnswer } from './answer_replacement.ts';
 /// ```
-pub use answer_replacement::put_answer;
+pub use answer_replacement::{
+    AnswerReplacement,
+    ReplacedRule,
+    put_answer,
+};
 /// What:
 ///     The precedence question exported for callers that only need which answers apply.
 /// Why:

@@ -228,3 +228,80 @@ fn same_depth_later_folder_wins() {
     assert_eq!(answers.len(), 1);
     assert_eq!(answers[0].action, Action::Block);
 }
+
+/// An active answer with an end hides the lasting answer for the same program and limit,
+/// and the lasting answer decides again after the end.
+#[test]
+fn ending_program_answer_hides_lasting_answer_until_it_ends() {
+    let file: WindowsPath = WindowsPath::new(r"C:\Games\a.exe");
+    let limit: Option<Limit> = Some(Limit::Port {
+        port: PortLimit {
+            port: 443,
+            protocol: PortProtocol::Tcp,
+        },
+    });
+    let directions: Vec<(Action, Action)> = vec![
+        (Action::Block, Action::Allow),
+        (Action::Allow, Action::Block),
+    ];
+    for (lasting_action, ending_action) in directions {
+        let target: Target = Target::Program {
+            path: WindowsPath::new(r"C:\Games\a.exe"),
+            signer: None,
+            limit: limit.clone(),
+        };
+        let lasting: Rule = Rule::new(lasting_action, target.clone(), Expiry::Forever);
+        let mut rules: Vec<Rule> = vec![lasting];
+        let before: Vec<&Rule> = answers_for_file(&rules, &file, None, 50, 4);
+        assert_eq!(before.len(), 1);
+        assert_eq!(before[0].action, lasting_action);
+        let ending: Rule = Rule::new(
+            ending_action,
+            target,
+            Expiry::At {
+                unix_seconds: 100,
+            },
+        );
+        crate::answer_replacement::put_answer(&mut rules, ending);
+        let during: Vec<&Rule> = answers_for_file(&rules, &file, None, 50, 4);
+        assert_eq!(during.len(), 1);
+        assert_eq!(during[0].action, ending_action);
+        let after: Vec<&Rule> = answers_for_file(&rules, &file, None, 100, 4);
+        assert_eq!(after.len(), 1);
+        assert_eq!(after[0].action, lasting_action);
+    }
+}
+
+/// An active folder answer with an end hides the lasting folder answer until the PC restarts.
+#[test]
+fn ending_folder_answer_hides_lasting_answer_until_restart() {
+    let file: WindowsPath = WindowsPath::new(r"C:\Games\a.exe");
+    let directions: Vec<(Action, Action)> = vec![
+        (Action::Block, Action::Allow),
+        (Action::Allow, Action::Block),
+    ];
+    for (lasting_action, ending_action) in directions {
+        let target: Target = Target::Folder {
+            path: WindowsPath::new(r"C:\Games"),
+        };
+        let lasting: Rule = Rule::new(lasting_action, target.clone(), Expiry::Forever);
+        let mut rules: Vec<Rule> = vec![lasting];
+        let before: Vec<&Rule> = answers_for_file(&rules, &file, None, 50, 4);
+        assert_eq!(before.len(), 1);
+        assert_eq!(before[0].action, lasting_action);
+        let ending: Rule = Rule::new(
+            ending_action,
+            target,
+            Expiry::UntilRestart {
+                boot_id: 4,
+            },
+        );
+        crate::answer_replacement::put_answer(&mut rules, ending);
+        let during: Vec<&Rule> = answers_for_file(&rules, &file, None, 50, 4);
+        assert_eq!(during.len(), 1);
+        assert_eq!(during[0].action, ending_action);
+        let after: Vec<&Rule> = answers_for_file(&rules, &file, None, 50, 5);
+        assert_eq!(after.len(), 1);
+        assert_eq!(after[0].action, lasting_action);
+    }
+}
