@@ -8,7 +8,10 @@ import {
   type ToolEntry,
 } from '@monochromatic-dev/mcp-stdio/ts';
 
-import { IncompleteListingError, type VmInfo, } from '@monochromatic-dev/mvm-cli/ts';
+import {
+  IncompleteListingError,
+  type VmInfo,
+} from '@monochromatic-dev/mvm-cli/ts';
 
 import {
   BACKEND_ARGUMENT,
@@ -29,9 +32,11 @@ import {
  @returns name and state line per machine
  */
 function machineLines(vms: readonly VmInfo[],): string {
-  return vms.map(function formatVmLine(vm,) {
-    return `${vm.name}: ${vm.state}`;
-  },).join('\n',);
+  return vms
+    .map(function formatVmLine(vm,) {
+      return `${vm.name}: ${vm.state}`;
+    },)
+    .join('\n',);
 }
 
 /**
@@ -62,12 +67,25 @@ export const listTool: ToolEntry = defineTool({
       }
       catch (err: unknown) {
         if (err instanceof IncompleteListingError) {
-          // Record the missing scope without sending machine names to the logger.
-          const refused = errorResponse({ tag: 'list_vms', err: err.summary, },);
-          if (err.machines.length === 0)
+          /**
+           Record the missing scope without sending machine names to the logger.
+           */
+          const refused = errorResponse({
+            tag: 'list_vms',
+            err: err.summary,
+          },);
+          /**
+           The rows available to the caller even if another provider did not answer.
+           */
+          const { machines, } = err;
+          if (machines.length === 0)
             return refused;
+          /**
+           The MCP error line and the readable rows belong in one text result.
+           */
+          const [notice,] = refused.content;
           return {
-            ...textResponse(`${refused.content[0].text}\n${machineLines(err.machines,)}`,),
+            ...textResponse(`${notice.text}\n${machineLines(machines,)}`,),
             isError: true,
           };
         }

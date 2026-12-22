@@ -34,6 +34,7 @@ import {
   createLocalBeamGcloudBackend,
   createProviderRecordStore,
   GcloudCreateFailureError,
+  IncompleteListingError,
   NO_PROVIDER_RECORD,
   notifyOwnerAllFull,
   isSharedSizeRefusal,
@@ -1431,7 +1432,7 @@ await describe({
         }
         catch (error: unknown) {
           expect(caughtValueText(error,),).toContain('Beam (beam)',);
-          if (!(error instanceof Error) || !('machines' in error))
+          if (!(error instanceof IncompleteListingError))
             throw error;
           expect(error.machines,).toEqual([
             { name: 'local-01', state: 'running', provider: 'libvirt', },

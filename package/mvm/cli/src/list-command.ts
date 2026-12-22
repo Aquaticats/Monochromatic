@@ -28,7 +28,7 @@ function showRows({
   complete,
 }: {
   readonly vms: readonly VmInfo[];
-  readonly prefix: string | undefined;
+  readonly prefix?: string;
   readonly complete: boolean;
 },): void {
   /**
@@ -136,16 +136,28 @@ export async function printListing({
   readonly backend: Backend;
   readonly prefix?: string;
 },): Promise<void> {
+  /**
+   Keep the display filter identical on success and failure.
+   */
+  const filter = prefix === undefined ? {} : { prefix, };
   try {
-    showRows({ vms: await backend.list(), prefix, complete: true, },);
+    showRows({
+      vms: await backend.list(),
+      ...filter,
+      complete: true,
+    },);
   }
   catch (error: unknown) {
     if (!(error instanceof IncompleteListingError))
       throw error;
-    showRows({ vms: error.machines, prefix, complete: false, },);
+    showRows({
+      vms: error.machines,
+      ...filter,
+      complete: false,
+    },);
     if (prefix !== undefined) {
       // A provider's detailed error can include another round's machine names.
-      throw new Error(error.summary,);
+      throw error.forPrefix();
     }
     throw error;
   }
