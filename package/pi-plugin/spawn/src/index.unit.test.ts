@@ -1,6 +1,9 @@
 import {
+  chmodSync,
   existsSync,
+  mkdirSync,
   readFileSync,
+  writeFileSync,
 } from 'node:fs';
 import { join, } from 'node:path';
 
@@ -31,6 +34,7 @@ import {
   createSessionShutdownEvent,
   createSessionStartEvent,
   type AgentEndHandler,
+  type NotificationRecord,
   type SessionShutdownHandler,
   type SessionStartHandler,
 } from './test-fixtures.ts';
@@ -166,6 +170,146 @@ await describe({
           createSessionShutdownEvent(),
           createExtensionContext({ sessionId: 'child-session', },),
         );
+      },
+    },),
+    it({
+      name: 'session_start warns through interactive UI when spawn-pi is absent and leaves a conflicting home file alone',
+      fn: async function testSessionStartMissingCommandWarning() {
+        await using agentDir = await tempDir({ prefix: 'spawn-pi-index-warn-agent-', },);
+        await using homeDir = await tempDir({ prefix: 'spawn-pi-index-warn-home-', },);
+        using _agentDir = envVar({
+          name: 'PI_CODING_AGENT_DIR',
+          value: agentDir.path,
+        },);
+        using _home = envVar({
+          name: 'HOME',
+          value: homeDir.path,
+        },);
+        using _path = envVar({
+          name: 'PATH',
+          value: '/usr/bin:/bin',
+        },);
+        using _spawnId = envVar({
+          name: SPAWN_ID_ENV,
+          value: CLEAR_ENV,
+        },);
+        /**
+         User-local bin directory holding a conflicting personal command file.
+         */
+        const localBin = join(
+          homeDir.path,
+          '.local',
+          'bin',
+        );
+        mkdirSync(
+          localBin,
+          { recursive: true, },
+        );
+        /**
+         Conflicting file at the retired home link path.
+         */
+        const conflictingPath = join(
+          localBin,
+          'spawn-pi',
+        );
+        writeFileSync(
+          conflictingPath,
+          'user-owned spawn-pi script\n',
+        );
+        /**
+         Notifications captured from the interactive fake UI.
+         */
+        const notifications: NotificationRecord[] = [];
+        const host = createFakeExtensionHost(HOST_OPTIONS,);
+        spawnPi(host.api,);
+
+        await host.handlerFor<SessionStartHandler>({ event: 'session_start', },)(
+          createSessionStartEvent(),
+          createExtensionContext({
+            sessionId: 'parent-session',
+            hasUI: true,
+            notifications,
+          },),
+        );
+        await host.handlerFor<SessionShutdownHandler>({ event: 'session_shutdown', },)(
+          createSessionShutdownEvent(),
+          createExtensionContext({ sessionId: 'parent-session', },),
+        );
+
+        expect(notifications,).toHaveLength(1,);
+        expect(notifications[0]?.level,).toBe('warning',);
+        expect(notifications[0]?.message,).toContain('[spawn-pi]',);
+        expect(notifications[0]?.message,).toContain('node_modules/.bin',);
+        expect(readFileSync(conflictingPath, 'utf8',),)
+          .toBe('user-owned spawn-pi script\n',);
+      },
+    },),
+    it({
+      name: 'session_start reports no warning when spawn-pi is on PATH',
+      fn: async function testSessionStartAvailableCommand() {
+        await using agentDir = await tempDir({ prefix: 'spawn-pi-index-bin-agent-', },);
+        await using homeDir = await tempDir({ prefix: 'spawn-pi-index-bin-home-', },);
+        await using binDir = await tempDir({ prefix: 'spawn-pi-index-bin-path-', },);
+        using _agentDir = envVar({
+          name: 'PI_CODING_AGENT_DIR',
+          value: agentDir.path,
+        },);
+        using _home = envVar({
+          name: 'HOME',
+          value: homeDir.path,
+        },);
+        using _path = envVar({
+          name: 'PATH',
+          value: `${binDir.path}:/usr/bin:/bin`,
+        },);
+        using _spawnId = envVar({
+          name: SPAWN_ID_ENV,
+          value: CLEAR_ENV,
+        },);
+        /**
+         Fixture spawn-pi command placed on PATH.
+         */
+        const commandPath = join(
+          binDir.path,
+          'spawn-pi',
+        );
+        writeFileSync(
+          commandPath,
+          '#!/bin/sh\n',
+        );
+        chmodSync(
+          commandPath,
+          0o755,
+        );
+        /**
+         Notifications captured from the interactive fake UI.
+         */
+        const notifications: NotificationRecord[] = [];
+        const host = createFakeExtensionHost(HOST_OPTIONS,);
+        spawnPi(host.api,);
+
+        await host.handlerFor<SessionStartHandler>({ event: 'session_start', },)(
+          createSessionStartEvent(),
+          createExtensionContext({
+            sessionId: 'parent-session',
+            hasUI: true,
+            notifications,
+          },),
+        );
+        await host.handlerFor<SessionShutdownHandler>({ event: 'session_shutdown', },)(
+          createSessionShutdownEvent(),
+          createExtensionContext({ sessionId: 'parent-session', },),
+        );
+
+        expect(notifications,).toHaveLength(0,);
+        /**
+         Home-local directory that must stay absent.
+         */
+        const localDir = join(
+          homeDir.path,
+          '.local',
+        );
+        expect(existsSync(localDir,),).toBe(false,);
       },
     },),
     it({

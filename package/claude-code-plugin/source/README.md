@@ -117,7 +117,15 @@ see `doc/decision/gitignore-negations.md`) that Claude Code's marketplace instal
 ## Running the CLI
 
 After `pnpm install`,
-the `spawn-claude` bin is hoisted to `node_modules/.bin/spawn-claude`:
+the `spawn-claude` bin is hoisted to the workspace root `node_modules/.bin/spawn-claude`.
+Add that directory to `PATH` from the workspace root:
+
+```sh
+export PATH="$PWD/node_modules/.bin:$PATH"
+```
+
+Standalone installs must put a `spawn-claude` command on `PATH` themselves;
+the SessionStart hook only warns and never creates home links.
 
 ```sh
 spawn-claude "implement feature X"

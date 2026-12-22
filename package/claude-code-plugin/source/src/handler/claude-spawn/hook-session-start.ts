@@ -1,8 +1,8 @@
 /**
  SessionStart hook handler for the claude-spawn plugin.
  
- Handles: PID-to-session mapping, child spawn ownership claims, and
- auto-symlinking of the `spawn-claude` CLI.
+ Handles PID-to-session mapping, child spawn ownership claims, and pointing
+ out a missing `spawn-claude` command on PATH.
  
  @module
  */
@@ -11,12 +11,8 @@ import type { SessionStartOutput, } from '@monochromatic-dev/claude-code-plugin-
 import { constants, } from 'node:fs';
 import {
   access,
-  chmod,
   mkdir,
   readFile,
-  realpath,
-  symlink,
-  unlink,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -33,12 +29,11 @@ import {
   parseSpawnState,
   SPAWNS_DIR,
   type SpawnState,
-  userHomeDirectory,
 } from './paths.ts';
 
 /**
- Sentinel returned by {@link autoSetupCli} when CLI setup succeeded or was
- unnecessary, so there is no warning to surface.
+ Sentinel returned by {@link autoSetupCli} when `spawn-claude` is already on PATH,
+ so there is no warning to surface.
  
  A unique symbol rather than `null`: the caller narrows on identity
  (`=== NO_WARNING`), keeping the warning text free of a nullish union.
@@ -54,17 +49,17 @@ const loggerForSessionStart = tagged({ tag: 'claude-spawn-session-start', },);
  Handles the SessionStart hook event.
  
  Writes PID-to-session mapping, claims spawn ownership for genuine child
- sessions, and auto-symlinks the `spawn-claude` CLI into `~/.local/bin/`
- via {@link autoSetupCli}.
+ sessions, and warns when the `spawn-claude` CLI is absent from PATH via
+ {@link autoSetupCli}.
  
  @param sessionId - Claude Code session identifier from hook event
  
  @param transcriptPath - absolute path to session transcript file
  
  @param hookDir - value of `import.meta.dirname` from compiled hook entry point,
-   used to resolve plugin root for CLI symlinking
+   used to locate the plugin CLI bundle named in the warning
  
- @returns SessionStart output object; a CLI setup warning is carried in `systemMessage` so the user sees it
+ @returns SessionStart output object; a missing-command warning is carried in `systemMessage` so the user sees it
  
  @example
  ```ts
@@ -168,7 +163,7 @@ async function handleSessionStart({
   }
 
   /**
-   Warning text from CLI auto-setup, or {@link NO_WARNING} when setup succeeded or was unnecessary.
+   Warning text when `spawn-claude` is absent from PATH, or {@link NO_WARNING} when it is present.
    */
   const cliWarning = await autoSetupCli(hookDir,);
   if (cliWarning !== NO_WARNING)
@@ -194,8 +189,8 @@ const NOT_EXECUTABLE_ERROR_CODES: ReadonlySet<string> = new Set([
  Tests whether a path points to an executable file.
  
  A failure that says nothing about the path itself, such as an I/O error,
- reaches the caller: claiming "not installed" from it would rewrite the user's
- `~/.local/bin/spawn-claude` symlink over an answer nobody established.
+ reaches the caller: claiming "not installed" from it would warn about a
+ command nobody established as missing.
  
  @param path - candidate executable path
  
@@ -234,7 +229,7 @@ export async function isExecutablePath(path: string,): Promise<boolean> {
  
  @example
  ```ts
- if (await cliIsOnPath()) skipAutoSetup();
+ if (await cliIsOnPath()) skipWarning();
  ```
  */
 async function cliIsOnPath(): Promise<boolean> {
@@ -259,102 +254,12 @@ async function cliIsOnPath(): Promise<boolean> {
 }
 
 /**
- Resolves the user's local bin directory from an injected environment or the
- runtime homedir when `HOME` is absent or empty.
+ Warns when `spawn-claude` is not discoverable on PATH without changing user files.
  
- @param env - environment values to inspect
+ @param hookDir - directory of the compiled hook entry point, used to locate the
+   plugin root and CLI bundle named in standalone instructions
  
- @returns absolute path of the standard XDG user-local bin directory
- 
- @example
- ```ts
- localBinDirectory({ HOME: '~' });
- ```
- */
-function localBinDirectory(env: Readonly<NodeJS.ProcessEnv> = process.env,): string {
-  return join(
-    userHomeDirectory(env,),
-    '.local',
-    'bin',
-  );
-}
-
-/**
- Resolves a path through the filesystem's symlinks, keeping its spelling when
- the path cannot be resolved.
- 
- @param path - path to canonicalize
- 
- @returns canonical path, or `path` when it cannot be resolved
- 
- @example
- ```ts
- await canonicalPath('~/.local/bin');
- ```
- */
-async function canonicalPath(path: string,): Promise<string> {
-  try {
-    return await realpath(path,);
-  }
-  catch (error: unknown) {
-    // A PATH entry that is absent cannot name the local bin directory; its raw
-    // spelling still takes part in the comparison.
-    tagged({
-      tag: canonicalPath.name,
-      l: loggerForSessionStart,
-    },)
-      .debug(`path has no canonical form: ${String(error,)}`,);
-    return path;
-  }
-}
-
-/**
- Says whether a PATH string names a directory, comparing both spellings through
- their canonical filesystem paths so a home symlink counts as the same place.
- 
- @param directory - directory to look for on PATH
- 
- @param path - PATH value to split into directories
- 
- @returns true when any PATH entry resolves to the same directory
- 
- @example
- ```ts
- await pathListsDirectory({ directory: `${home}/.local/bin`, path: `${realHome}/.local/bin` });
- ```
- */
-async function pathListsDirectory({
-  directory,
-  path,
-}: Readonly<{
-  directory: string;
-  path: string;
-}>,): Promise<boolean> {
-  /**
-   Canonical form of the directory being searched for.
-   */
-  const canonicalDirectory = await canonicalPath(directory,);
-  /**
-   Canonical comparison for every PATH entry.
-   */
-  const checks = await Promise.all(
-    path
-      .split(':',)
-      .map(async function resolvesToDirectory(entry: string,): Promise<boolean> {
-        return (await canonicalPath(entry,)) === canonicalDirectory;
-      },),
-  );
-  return checks.includes(true,);
-}
-
-/**
- Symlinks the bundled CLI into `~/.local/bin/spawn-claude` and returns a
- human-readable warning when the result is incomplete (PATH missing or
- symlink failure).
- 
- @param hookDir - directory of the compiled hook entry point, used to derive plugin root
- 
- @returns warning text for `systemMessage`, or {@link NO_WARNING} when setup either succeeded or was unnecessary
+ @returns warning text for `systemMessage`, or {@link NO_WARNING} when the command is on PATH
  
  @example
  ```ts
@@ -377,7 +282,7 @@ async function autoSetupCli(hookDir: string,): Promise<string | typeof NO_WARNIN
     '..',
   );
   /**
-   Absolute path to the self-contained CLI bundle the symlink targets.
+   Absolute path to the self-contained CLI bundle named in standalone instructions.
    */
   const cliBundle = join(
     pluginRoot,
@@ -385,87 +290,15 @@ async function autoSetupCli(hookDir: string,): Promise<string | typeof NO_WARNIN
     'node',
     'cli.mjs',
   );
-
-  /**
-   Standard XDG user-local bin directory.
-   */
-  const localBin = localBinDirectory();
-  /**
-   Destination path for the `spawn-claude` symlink in user's local bin.
-   */
-  const symlinkPath = join(
-    localBin,
-    'spawn-claude',
-  );
-
-  try {
-    await mkdir(
-      localBin,
-      { recursive: true, },
-    );
-
-    /**
-     Unix permission bits for owner rwx, group/others rx.
-     */
-    const EXECUTABLE_PERMISSION = 0o755;
-    /**
-     Ensure CLI bundle is executable (shebang: #!/usr/bin/env node).
-     */
-    await chmod(
-      cliBundle,
-      EXECUTABLE_PERMISSION,
-    );
-
-    /**
-     Remove stale symlink if it exists, then create a fresh one.
-     */
-    try {
-      await unlink(symlinkPath,);
-    }
-    catch (error: unknown) {
-      // Nothing to remove is the ordinary case; anything else means the stale
-      // link stays and the symlink below fails, so the caught value is logged.
-      tagged({
-        tag: autoSetupCli.name,
-        l: loggerForSessionStart,
-      },)
-        .debug(`no stale spawn-claude symlink to remove: ${String(error,)}`,);
-    }
-    await symlink(
-      cliBundle,
-      symlinkPath,
-    );
-
-    /**
-     Verify ~/.local/bin is on PATH so the symlink is discoverable.
-     */
-    return (await pathListsDirectory({
-      directory: localBin,
-      path: process.env
-        .PATH
-        ?? '',
-    },))
-      ? NO_WARNING
-      : [
-        '[claude-spawn] Symlinked spawn-claude to ~/.local/bin/spawn-claude,',
-        'but ~/.local/bin is not on PATH. Add it to your shell profile:',
-        '  export PATH="$HOME/.local/bin:$PATH"',
-      ]
-        .join('\n',);
-  }
-  catch (error: unknown) {
-    return [
-      '[claude-spawn] Could not auto-setup spawn-claude CLI.',
-      `Symlink target: ${cliBundle}`,
-      `Symlink path: ${symlinkPath}`,
-      `Setup error: ${String(error,)}`,
-      'Create the symlink manually or add the plugin directory to PATH.',
-    ]
-      .join('\n',);
-  }
+  return [
+    '[claude-spawn] spawn-claude was not found on PATH.',
+    'From the Monochromatic workspace root, add the workspace command directory to PATH:',
+    '  export PATH="$PWD/node_modules/.bin:$PATH"',
+    `For a standalone install, add a spawn-claude command for ${cliBundle} to a directory on PATH.`,
+  ]
+    .join('\n',);
 }
 
 export {
   handleSessionStart,
-  localBinDirectory,
 };
