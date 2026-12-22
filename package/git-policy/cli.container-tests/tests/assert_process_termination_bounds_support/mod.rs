@@ -1,4 +1,5 @@
-//! Shared fixture loading, scratch folders and owned children for the process termination bound controls.
+//! Shared fixture loading,
+//! scratch folders and owned children for the process termination bound controls.
 
 /// Import filesystem reads for fixtures and process records.
 use std::fs;

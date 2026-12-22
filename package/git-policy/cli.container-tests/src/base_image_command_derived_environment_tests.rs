@@ -8,7 +8,8 @@ use crate::base_image_command_process::TMPDIR_VARIABLE;
 /// Import the ordered environment map type.
 use std::collections::BTreeMap;
 
-/// The build environment keeps given variables, replaces TMPDIR and inherits this process's variables.
+/// The build environment keeps given variables,
+/// replaces TMPDIR and inherits this process's variables.
 #[test]
 fn build_environment_sets_tmpdir_and_keeps_given_and_inherited_variables() {
     let mut given: BTreeMap<String, String> = BTreeMap::new();
