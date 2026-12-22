@@ -40,6 +40,37 @@
 //!   recognizing paths and numbers and comparing names.
 //! - `word_lookup.rs`:
 //!   finding which program file or folder one typed word means.
+//! - `screen/text.rs`:
+//!   spoken counts and times,
+//!   display width and safe external names.
+//! - `screen/layout.rs`:
+//!   emphasised spans,
+//!   width wrapping and final colouring.
+//! - `screen/question.rs`:
+//!   a screen's question and what each answer means.
+//! - `screen.rs`:
+//!   the screen value and its final rendering.
+//! - `screen/values.rs`:
+//!   the plain values every screen builder takes.
+//! - `screen/rows.rs`:
+//!   aligned numbered rows for stopped programs and program choices.
+//! - `screen/rule_choices.rs`:
+//!   descriptions and rows for existing firewall rule choices.
+//! - `screen/rule_rows.rs`:
+//!   aligned stored rule rows and their details.
+//! - `screen/stopped.rs`:
+//!   the stopped list,
+//!   first notices and lookup words.
+//! - `screen/rules.rs`:
+//!   the rules list,
+//!   rule choices and deletion confirmation.
+//! - `screen/changes.rs`:
+//!   confirmations before a change,
+//!   conflicts and undo.
+//! - `screen/outcomes.rs`:
+//!   permission,
+//!   done,
+//!   failure and nothing-to-undo screens.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -52,6 +83,7 @@
 //! export { StoredRules, StoreError, readRulesFile, writeRulesFile, RULES_FILE_VERSION } from './store.ts';
 //! export { ExistingKind, ExistingPath, LookupInput, ProgramFile, ProgramMatch, ProgramSource, RefusedProgram, ResolvedWord } from './word_lookup_types.ts';
 //! export { resolveWord } from './word_lookup.ts';
+//! export * as screen from './screen.ts';
 //! ```
 
 /// What:
@@ -88,6 +120,18 @@ pub mod precedence;
 /// export * as rule from './rule.ts';
 /// ```
 pub mod rule;
+/// What:
+///     `mod screen` declares the file `src/screen.rs`,
+///     the one place that writes every word a person reads.
+/// Why:
+///     It is public so every command shares the same screens,
+///     emphasis and answer meanings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as screen from './screen.ts';
+/// ```
+pub mod screen;
 /// What:
 ///     `mod store` declares the file `src/store.rs`,
 ///     which reads and atomically writes the versioned JSON rules file.
