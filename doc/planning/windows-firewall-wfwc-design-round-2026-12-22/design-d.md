@@ -150,15 +150,16 @@ wfwc undo                 take back the last change, for one minute
 ```
 
 - The closest answer wins: a program's own answer beats its folder's, and an inner folder's beats an outer one's.
-  Windows lets a block beat an allow, so `wfwc` removes the folder's block for that one program
-  instead of adding an allow beside it.
+  Windows lets a block beat an allow, so `wfwc` first removes the folder's block for that one program,
+  then adds the allow.
 - The folder is walked once, when it is added. After that Windows tells the service about new files,
   and the service checks the folder again now and then in case it missed one.
 - No everyday command walks a folder. `wfwc folders` reads what the service already knows.
 - A new program is covered shortly after it lands.
   In a blocked folder it could connect before that, if programs are allowed by default.
 - Programs in an answered folder never cause a pop-up.
-- Rules whose program is gone are removed, so the list does not grow with every update.
+- Rules whose program is gone are removed, so the list does not grow with every update,
+  but never because a drive is unplugged. Fort had to learn that one.
 
 ## D2: one question at a time
 
