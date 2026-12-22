@@ -600,7 +600,8 @@ The shared-file scenarios arm `service-prepared:pause:<directory>` through
 to hold both agents between preparation and the service.
 The binary tests of the crate use that signal for the phases of an isolated merge and of a commit headed for the service;
 the phases of the retired landing are gone.
-The service's fault point (`CLI_GIT_TEST_ONLY_SERVICE_FAULT`, see "Commit service") is the suite's other instrument.
+The service's fault point (`CLI_GIT_TEST_ONLY_SERVICE_FAULT`,
+see "Commit service") is the suite's other instrument.
 
 ## Invariants
 
