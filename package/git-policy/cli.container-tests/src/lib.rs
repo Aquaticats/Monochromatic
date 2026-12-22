@@ -2384,3 +2384,66 @@ pub mod guest_execution_guest_cli_hooks;
 
 /// Detached script completion through the run's real `mvm` readers.
 pub mod guest_execution_guest_cli_completion;
+
+/// Ordered string maps and sets matching JavaScript insertion order.
+pub mod source_move_allow_collections;
+
+/// Typed allow-list change set and narrow input records.
+pub mod source_move_allow_model;
+
+/// Allow-list refusal type and word reader.
+pub mod source_move_allow_refusal;
+
+/// Path spelling and ordering helpers for the allow-list port.
+pub mod source_move_allow_paths;
+
+/// Production-text, folder-name and entry-walking readers.
+pub mod source_move_allow_source_text;
+
+/// Crate-path scanners for uses and moved item names.
+pub mod source_move_allow_scan;
+
+/// Shared path, text and scanner helpers for the allow-list port.
+pub mod source_move_allow_text;
+
+/// Allow-list line proofs and the refusal sentence.
+pub mod source_move_allow_proof;
+
+/// The folders a allow-list line names.
+pub mod source_move_allow_folders;
+
+/// Use proofs and split use lines.
+pub mod source_move_allow_use_proof;
+
+/// Summary-missing line expansion.
+pub mod source_move_allow_summary_missing;
+
+/// Per-line allow-list context.
+pub mod source_move_allow_context;
+
+/// Allow-list branch for a nested folder.
+pub mod source_move_allow_folder_named;
+
+/// Group, summary and group-file allow-list branches.
+pub mod source_move_allow_group_lines;
+
+/// Link and glob allow-list branches.
+pub mod source_move_allow_link_lines;
+
+/// Missing-link allow-list branches.
+pub mod source_move_allow_missing_lines;
+
+/// Two-ended allow-list line branch.
+pub mod source_move_allow_two_ended;
+
+/// Allow-list line dispatch.
+pub mod source_move_allow_lines;
+
+/// Post-move folder graph, loop walk and line counts.
+pub mod source_move_allow_graph;
+
+/// Allow-list reconciliation and stale-line refusal.
+pub mod source_move_allow_reconcile;
+
+/// Allow-list planning and report generation.
+pub mod source_move_allow_plan;
