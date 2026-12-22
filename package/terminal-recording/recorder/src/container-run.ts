@@ -126,7 +126,7 @@ function isNodePtyModule(value: unknown,): value is NodePtyModule {
 
  The host CLI never imports it at module load, so building or scanning casts
  on the host does not need the native module; the recording image provides
- `node-pty` 1.1.0 at `/node_modules/node-pty` for the in-container entry.
+ `node-pty` 1.1.0 at `/recording/node_modules/node-pty` for the in-container entry.
 
  @returns the loaded module narrowed to {@link NodePtyModule}
 
