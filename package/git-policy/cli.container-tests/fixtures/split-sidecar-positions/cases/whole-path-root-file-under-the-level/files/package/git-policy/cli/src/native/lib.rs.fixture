@@ -1,0 +1,3 @@
+//! The crate root module, left under the level the row spells.
+
+pub const ROOT: u8 = 1;

@@ -1,0 +1,23 @@
+{
+  "name": "one-level-up-round-seven-twice",
+  "base": "one-level-up",
+  "operations": [
+    "roundSeven"
+  ],
+  "remove": [],
+  "expected": {
+    "roundSeven": {
+      "ok": true,
+      "value": {
+        "done": false,
+        "number": 7,
+        "read": {
+          "count": 8,
+          "noun": "files"
+        },
+        "reason": "no target folder's shelf could be read, so no file's whole path after the move is known: no file names the shelf of each target folder at package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json; 1 source files stand both under the level the plan's data spells a path with and one level up, so a row keyed by that path names two files and the placing cannot say which it places: a_folder_a_file_stands_in_twice/a_file_that_stands_twice.rs",
+        "round": "split-group-into-folders"
+      }
+    }
+  }
+}

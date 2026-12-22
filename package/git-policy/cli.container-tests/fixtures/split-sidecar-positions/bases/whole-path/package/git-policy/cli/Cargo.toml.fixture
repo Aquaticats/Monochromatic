@@ -1,0 +1,10 @@
+[package]
+name = "monochromatic-git-policy-cli"
+version = "0.0.0"
+
+[[test]]
+name = "a_test_target"
+path = "src/native/controls/a_test_target_tests.rs"
+
+[dependencies]
+serde = "1"

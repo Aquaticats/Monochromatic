@@ -1,0 +1,3 @@
+//! An old index in an emptied folder.
+
+mod old_index_sidecar_tests;

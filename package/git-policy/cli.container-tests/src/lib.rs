@@ -3066,6 +3066,24 @@ pub mod split_file_placement_placements;
 /// Public facade of the split file placement reading.
 pub mod split_file_placement;
 
+/// The target folder paths the sidecar and old-index checks compare.
+pub mod split_sidecar_positions_target_folders;
+
+/// The sidecar and old-index reading.
+pub mod split_sidecar_positions_leftovers;
+
+/// The input source walk conversion for the tree facts readers.
+pub mod split_sidecar_positions_tree_sources;
+
+/// The round-seven refusal type and its wrapped errors.
+pub mod split_sidecar_positions_round_seven_error;
+
+/// Round seven over the placement tree and placement reading.
+pub mod split_sidecar_positions_round_seven;
+
+/// Public facade of the split sidecar positions group.
+pub mod split_sidecar_positions;
+
 /// What:
 ///  The crate order,
 ///  crate spelling,

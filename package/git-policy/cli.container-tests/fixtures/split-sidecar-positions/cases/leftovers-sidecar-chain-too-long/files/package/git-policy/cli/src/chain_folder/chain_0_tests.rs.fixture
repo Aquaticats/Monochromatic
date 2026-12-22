@@ -1,0 +1,3 @@
+//! Sidecar 0 of the chain.
+
+pub const CHAIN: u8 = 0;

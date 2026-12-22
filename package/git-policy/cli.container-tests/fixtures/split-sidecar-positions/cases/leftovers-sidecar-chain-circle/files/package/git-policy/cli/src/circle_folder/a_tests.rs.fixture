@@ -1,0 +1,4 @@
+//! A sidecar naming b.
+
+#[path = "b_tests.rs"]
+mod b_tests;

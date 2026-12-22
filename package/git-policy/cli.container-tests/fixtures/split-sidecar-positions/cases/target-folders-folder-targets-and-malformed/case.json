@@ -1,0 +1,53 @@
+{
+  "name": "target-folders-folder-targets-and-malformed",
+  "base": "whole-path",
+  "operations": [
+    "targetFolders",
+    "roundSeven",
+    "leftovers"
+  ],
+  "remove": [],
+  "expected": {
+    "targetFolders": {
+      "ok": true,
+      "value": [
+        "a_lifted_library",
+        "a_lifted_library/running_jobs_side_by_side",
+        "another_shelf_for_folder_targets",
+        "another_shelf_for_folder_targets/a_folder_targeted_by_folder_placement",
+        "reading_the_words_you_typed",
+        "reading_the_words_you_typed/reading_a_command",
+        "reading_the_words_you_typed/the_controls_of_a_test_target",
+        "running_the_git_program",
+        "running_the_git_program/saving_files_so_a_crash_leaves_no_half_file",
+        "running_the_git_program/starting_a_program",
+        "saving_a_file"
+      ]
+    },
+    "roundSeven": {
+      "ok": true,
+      "value": {
+        "done": true,
+        "number": 7,
+        "read": {
+          "count": 5,
+          "noun": "files"
+        },
+        "reason": "every one of the 5 release files stands at the whole path its placement names; 3 sidecars were read: 0 name no subject a file of their folder names, 0 follow a subject whose own place the reading cannot follow, 0 stand at another folder than the one their placement names, and 0 have no row that places them and stand where the program manifest names them; 1 old index files were read, and none stands in a folder the move has emptied; every target folder a row names has its shelf in package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json, which holds 7 of them; the plan's data spells no level above a file's own folder, so every path was compared as the tree spells it",
+        "round": "split-group-into-folders"
+      }
+    },
+    "leftovers": {
+      "ok": true,
+      "value": {
+        "oldIndexFiles": 1,
+        "oldIndexFilesLeftBehind": [],
+        "sidecars": 3,
+        "sidecarsElsewhere": [],
+        "sidecarsUnfollowed": [],
+        "sidecarsWithoutSubject": [],
+        "testTargets": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+//! A sidecar declaring another.
+
+#[path = "first_tests.rs"]
+mod first_tests;

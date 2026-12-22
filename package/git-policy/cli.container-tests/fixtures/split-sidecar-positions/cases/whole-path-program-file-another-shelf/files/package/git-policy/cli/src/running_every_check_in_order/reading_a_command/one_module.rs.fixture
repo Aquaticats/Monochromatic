@@ -1,0 +1,7 @@
+//! A module the plan places in a folder under the first shelf.
+
+/// One number the program names.
+pub const ONE: u8 = 1;
+
+#[path = "one_module_tests.rs"]
+mod one_module_tests;

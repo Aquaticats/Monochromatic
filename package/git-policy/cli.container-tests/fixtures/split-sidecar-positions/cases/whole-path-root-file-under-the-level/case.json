@@ -1,0 +1,23 @@
+{
+  "name": "whole-path-root-file-under-the-level",
+  "base": "whole-path",
+  "operations": [
+    "roundSeven"
+  ],
+  "remove": [],
+  "expected": {
+    "roundSeven": {
+      "ok": true,
+      "value": {
+        "done": false,
+        "number": 7,
+        "read": {
+          "count": 6,
+          "noun": "files"
+        },
+        "reason": "1 of 6 release files stand at another path than the whole path their placement names: native/lib.rs; 3 sidecars were read: 0 name no subject a file of their folder names, 0 follow a subject whose own place the reading cannot follow, 0 stand at another folder than the one their placement names, and 0 have no row that places them and stand where the program manifest names them; 1 old index files were read, and none stands in a folder the move has emptied; every target folder a row names has its shelf in package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json, which holds 6 of them; 1 of them stand under the level native/ the plan's data spells its paths with, and were compared with the path one level up",
+        "round": "split-group-into-folders"
+      }
+    }
+  }
+}
