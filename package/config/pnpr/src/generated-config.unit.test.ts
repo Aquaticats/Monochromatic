@@ -334,6 +334,13 @@ await describe({
           },
         },),
         it({
+          name: 'keeps the workspace Pi launcher and its local monitor out of registry releases',
+          fn: async () => {
+            const { publishedNames, } = await renderPnprConfigForWorkspace({ rootDir: REPOSITORY_ROOT, },);
+            expect(publishedNames,).not.toContain('@monochromatic-dev/pi-plugin-resource-limit',);
+          },
+        },),
+        it({
           name: 'excludes the IntelliJ theme whose exports exist only for its own tests',
           fn: async () => {
             const { publishedNames, } = await renderPnprConfigForWorkspace({ rootDir: REPOSITORY_ROOT, },);

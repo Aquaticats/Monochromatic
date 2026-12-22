@@ -10,7 +10,7 @@ import {
   MONITOR,
 } from './artifacts.ts';
 import { invokePi, } from './host-cli.ts';
-export { piIdentity, } from './host-cli.ts';
+
 import {
   fallbackNotice,
   terminalWarning,
@@ -29,6 +29,8 @@ import {
   beginSession,
   endSession,
 } from './session-slice.ts';
+
+export { piIdentity, } from './host-cli.ts';
 
 //region Pi CLI
 
@@ -154,8 +156,15 @@ export async function runLauncher(): Promise<void> {
     await invokePi();
     return;
   }
-  if (state.result.diagnostic.length > 0) terminalWarning(state.result.diagnostic,);
-  if (state.result.exitCode !== 0) process.exitCode = state.result.exitCode;
+  if (state.result
+    .diagnostic
+    .length
+    > 0) terminalWarning(state.result
+      .diagnostic,);
+  if (state.result
+    .exitCode
+    !== 0) process.exitCode = state.result
+      .exitCode;
 }
 
 if (import.meta.main) await runLauncher();

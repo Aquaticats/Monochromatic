@@ -148,6 +148,9 @@ export const PNPR_EXCLUDED_PACKAGES: Readonly<Record<string, string>> = {
   // No consumer imports the theme; its exports exist only so its own unit tests read the built bundle.
   '@monochromatic-dev/intellij-plugin-islands-black':
     'JetBrains theme plugin installed as a JAR; no workspace package imports it, and its manifest entry points exist only so its own unit tests read the built bundle',
+  // Issue 470 uses the root pnpm workspace command and a locally built Linux monitor.
+  '@monochromatic-dev/pi-plugin-resource-limit':
+    'the workspace pi command starts a local Rust monitor which the registry archive does not ship',
 };
 
 /**

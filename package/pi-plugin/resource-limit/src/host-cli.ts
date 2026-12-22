@@ -21,7 +21,10 @@ import { ResourceSetupError, } from './cgroup.ts';
  const installed = await piIdentity();
  ```
  */
-export async function piIdentity(): Promise<{ readonly path: string; readonly version: string; }> {
+export async function piIdentity(): Promise<{
+  readonly path: string;
+  readonly version: string
+}> {
   /**
    Look up the export Node would run, including pnpm's real path.
    */
@@ -30,7 +33,10 @@ export async function piIdentity(): Promise<{ readonly path: string; readonly ve
    Take the release number from the imported module.
    */
   const { VERSION, } = await import('@earendil-works/pi-coding-agent');
-  return { path: await realpath(fileURLToPath(host,),), version: VERSION, };
+  return {
+    path: await realpath(fileURLToPath(host,),),
+    version: VERSION,
+  };
 }
 
 //endregion Peer identity

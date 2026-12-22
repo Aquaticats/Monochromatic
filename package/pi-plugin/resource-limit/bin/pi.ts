@@ -9,7 +9,10 @@ import { access, } from 'node:fs/promises';
 
 import { driverOwnsTheRun, } from '@monochromatic-dev/agent-harness-shared-agent-spawn/ts/driver-run.ts';
 
-import { fallbackNotice, terminalWarning, } from '../src/diagnostic.ts';
+import {
+  fallbackNotice,
+  terminalWarning,
+} from '../src/diagnostic.ts';
 import { invokePi, } from '../src/host-cli.ts';
 
 //region Workspace entry
@@ -17,7 +20,10 @@ import { invokePi, } from '../src/host-cli.ts';
 /**
  The built application imports normally without starting a second Pi instance.
  */
-const LAUNCHER_FILE = new URL('../dist/final/node/session-launcher.mjs', import.meta.url,);
+const LAUNCHER_FILE = new URL(
+  '../dist/final/node/session-launcher.mjs',
+  import.meta.url,
+);
 
 /**
  Check presence before running anything. The Pi subagent driver owns its
@@ -31,7 +37,11 @@ async function useController(): Promise<boolean> {
     await access(LAUNCHER_FILE,);
     return true;
   } catch (error) {
-    terminalWarning(fallbackNotice({ surface: 'session', parent: false, error, },),);
+    terminalWarning(fallbackNotice({
+      surface: 'session',
+      parent: false,
+      error,
+    },),);
     terminalWarning('Build the workspace launcher with pants --no-pantsd export-codegen //package/pi-plugin/resource-limit:build from the checkout root.',);
     return false;
   }
