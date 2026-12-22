@@ -1,0 +1,2888 @@
+{
+  "about": "Deterministic reference corpus for the source-move index planning group.",
+  "captureRevision": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    "package/git-policy/cli/bin/native-source-folder-move-planning-the-indexes.ts",
+    "package/git-policy/cli/bin/native-source-folder-move-an-indexs-file-list.ts",
+    "package/git-policy/cli/bin/native-source-folder-move-the-index-of-one-target-folder.ts",
+    "package/git-policy/cli/bin/native-source-folder-move-the-indexes-of-a-split-folder.ts",
+    "package/git-policy/cli/bin/native-source-folder-move-the-crate-root-and-its-reexports.ts",
+    "package/git-policy/cli/bin/native-source-folder-move-the-crate-roots-text-of-a-move.ts",
+    "package/git-policy/cli/bin/native-source-folder-move-the-published-name-list.ts",
+    "package/git-policy/cli/bin/native-source-folder-move-the-reexports-of-the-old-indexes.ts",
+    "package/git-policy/cli/bin/native-source-folder-move-the-top-docs-of-a-shelf.ts",
+    "package/git-policy/cli/bin/native-source-folder-move-the-top-docs-of-the-indexes-a-move-replaced.ts"
+  ],
+  "cases": [
+    {
+      "name": "index-list-reads-every-entry",
+      "operation": "indexListOf",
+      "input": {
+        "text": "//! What:\n//!  The folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`: the alpha module.\n//!   continuation.\n//! - `beta.rs`\n//! - ``\n\n//! - `not_a_doc.rs`"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "alpha.rs",
+          "beta.rs"
+        ]
+      }
+    },
+    {
+      "name": "index-list-stops-at-first-non-doc-line",
+      "operation": "indexListOf",
+      "input": {
+        "text": "//! - `a.rs`\nnot doc\n//! - `b.rs`"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "a.rs"
+        ]
+      }
+    },
+    {
+      "name": "index-list-with-no-top-doc-is-empty",
+      "operation": "indexListOf",
+      "input": {
+        "text": "pub mod alpha;\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "dependency-order-places-used-modules-first",
+      "operation": "dependencyOrder",
+      "input": {
+        "files": [
+          {
+            "name": "first.rs",
+            "module": "first",
+            "text": "use crate::group::second::Second;\nuse crate::group::first::Thing;\n"
+          },
+          {
+            "name": "second.rs",
+            "module": "second",
+            "text": "use super::third::Third;\n"
+          },
+          {
+            "name": "third.rs",
+            "module": "third",
+            "text": "pub struct Third;\n"
+          },
+          {
+            "name": "other.rs",
+            "module": "other",
+            "text": "use crate::outside::X;\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "other.rs",
+          "third.rs",
+          "second.rs",
+          "first.rs"
+        ]
+      }
+    },
+    {
+      "name": "dependency-order-breaks-a-loop",
+      "operation": "dependencyOrder",
+      "input": {
+        "files": [
+          {
+            "name": "a.rs",
+            "module": "a",
+            "text": "use super::b::B;\n"
+          },
+          {
+            "name": "b.rs",
+            "module": "b",
+            "text": "use super::a::A;\n"
+          },
+          {
+            "name": "c.rs",
+            "module": "c",
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "c.rs",
+          "a.rs",
+          "b.rs"
+        ]
+      }
+    },
+    {
+      "name": "dependency-order-reads-comments-and-strings-like-the-ts-scan",
+      "operation": "dependencyOrder",
+      "input": {
+        "files": [
+          {
+            "name": "alpha.rs",
+            "module": "alpha",
+            "text": "// use crate::group::beta::B;\nlet s = \"use crate::group::gamma::G;\";\nuse crate::group::delta::D;\n"
+          },
+          {
+            "name": "beta.rs",
+            "module": "beta",
+            "text": ""
+          },
+          {
+            "name": "gamma.rs",
+            "module": "gamma",
+            "text": ""
+          },
+          {
+            "name": "delta.rs",
+            "module": "delta",
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "beta.rs",
+          "delta.rs",
+          "gamma.rs",
+          "alpha.rs"
+        ]
+      }
+    },
+    {
+      "name": "index-with-list-replaces-existing-list-and-keeps-notes",
+      "operation": "indexWithList",
+      "input": {
+        "text": "//! What:\n//!  Folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `old.rs`: old.\n//!   old continuation.\n//!\n//! A note after the list.\n\npub mod old;\n",
+        "order": [
+          "second.rs",
+          "first.rs",
+          "missing.rs"
+        ],
+        "block": {
+          "files": [
+            {
+              "name": "first.rs",
+              "sentence": "The first.  "
+            },
+            {
+              "name": "second.rs",
+              "sentence": " no period"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": "//! What:\n//!  Folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `second.rs`: no period.\n//! - `first.rs`: The first.\n//! - `missing.rs`\n//!\n//! A note after the list.\n\npub mod old;\n"
+      }
+    },
+    {
+      "name": "index-with-list-adds-marker-when-absent",
+      "operation": "indexWithList",
+      "input": {
+        "text": "//! What:\n//!  Folder.\n\npub mod a;\n",
+        "order": [
+          "a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `a.rs`\n\n//! What:\n//!  Folder.\n\npub mod a;\n"
+      }
+    },
+    {
+      "name": "entry-line-with-empty-sentence",
+      "operation": "entryLine",
+      "input": {
+        "name": "alpha.rs",
+        "sentence": ""
+      },
+      "expected": {
+        "ok": true,
+        "value": "//! - `alpha.rs`"
+      }
+    },
+    {
+      "name": "entry-line-trims-sentence-punctuation",
+      "operation": "entryLine",
+      "input": {
+        "name": "alpha.rs",
+        "sentence": "  The alpha module...;: \n"
+      },
+      "expected": {
+        "ok": true,
+        "value": "//! - `alpha.rs`: The alpha module."
+      }
+    },
+    {
+      "name": "entry-line-keeps-colon-for-punctuation-only-sentence",
+      "operation": "entryLine",
+      "input": {
+        "name": "alpha.rs",
+        "sentence": "  ... "
+      },
+      "expected": {
+        "ok": true,
+        "value": "//! - `alpha.rs`: "
+      }
+    },
+    {
+      "name": "doc-entries-keeps-entries-and-continuations",
+      "operation": "docEntriesOf",
+      "input": {
+        "text": "//! What:\n//! Files in this folder,\n//! - `alpha.rs`: alpha.\n//!   continues alpha.\n//!     more spaces.\n//! not indented\n//! - `beta.rs`\n//!   beta line.\n\n//! - `after.rs`"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          [
+            "alpha.rs",
+            [
+              "//! - `alpha.rs`: alpha.",
+              "//!   continues alpha.",
+              "//!     more spaces."
+            ]
+          ],
+          [
+            "beta.rs",
+            [
+              "//! - `beta.rs`",
+              "//!   beta line."
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "index-with-entries-replaces-list-and-drops-blanks-before-body",
+      "operation": "indexWithEntries",
+      "input": {
+        "text": "//! What:\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `old.rs`: old.\n//!   old continuation.\n//\n// a plain comment\n//! A note kept after the list.\n\npub mod old;",
+        "entries": [
+          [
+            "//! - `new.rs`: new.",
+            "//!   new continuation."
+          ],
+          [
+            "//! - `second.rs`: second."
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "//! What:\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `new.rs`: new.\n//!   new continuation.\n//! - `second.rs`: second.\n//\n// a plain comment\n//! A note kept after the list.\n\npub mod old;"
+      }
+    },
+    {
+      "name": "index-with-entries-when-marker-line-holds-both-words",
+      "operation": "indexWithEntries",
+      "input": {
+        "text": "//! Files in this folder, each using only files listed before it:\n//! - `old.rs`\n//! note\n\nbody\n",
+        "entries": [
+          [
+            "//! - `new.rs`: new."
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "//! Files in this folder, each using only files listed before it:\n//!\n//! - `new.rs`: new.\n//! note\n\nbody\n"
+      }
+    },
+    {
+      "name": "index-with-entries-adds-marker-when-absent",
+      "operation": "indexWithEntries",
+      "input": {
+        "text": "//! What:\n//!  Folder.\n\npub mod a;\n",
+        "entries": [
+          [
+            "//! - `a.rs`: a."
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `a.rs`: a.\n\n//! What:\n//!  Folder.\n\npub mod a;\n"
+      }
+    },
+    {
+      "name": "doc-lines-breaks-long-sentence-at-commas-and-colons",
+      "operation": "docLinesOf",
+      "input": {
+        "sentence": "The folders of the fixture, which read what a fixture holds, and which write every sentence a reader sees: a long purpose that must break at its commas and at its colon before the line limit."
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "The folders of the fixture, which read what a fixture holds, and which write every sentence a reader sees:",
+          "a long purpose that must break at its commas and at its colon before the line limit."
+        ]
+      }
+    },
+    {
+      "name": "doc-lines-custom-limit-splits-a-long-clause-at-spaces",
+      "operation": "docLinesOf",
+      "input": {
+        "sentence": "one two three four five, six seven eight nine ten eleven twelve",
+        "limit": 18
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "one two three four",
+          "five,",
+          "six seven eight",
+          "nine ten eleven",
+          "twelve"
+        ]
+      }
+    },
+    {
+      "name": "doc-lines-long-clause-without-a-space-stays-whole",
+      "operation": "docLinesOf",
+      "input": {
+        "sentence": "abcdefghijklmnopqrstuvwxyz, short",
+        "limit": 10
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "abcdefghijklmnopqrstuvwxyz,",
+          "short"
+        ]
+      }
+    },
+    {
+      "name": "doc-lines-empty-sentence-has-no-lines",
+      "operation": "docLinesOf",
+      "input": {
+        "sentence": ""
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "doc-lines-short-sentence-is-one-line",
+      "operation": "docLinesOf",
+      "input": {
+        "sentence": "Short sentence."
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "Short sentence."
+        ]
+      }
+    },
+    {
+      "name": "level-sentence-reads-a-shelf-purpose",
+      "operation": "levelSentence",
+      "input": {
+        "files": {
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "placement": {
+          "source": "native/source_folder/alpha.rs",
+          "module": "alpha",
+          "target": "target_one/alpha.rs",
+          "targetModule": "alpha",
+          "targetFolder": "first_folder",
+          "modulePath": "a_group::first_folder",
+          "crate": "cli",
+          "rule": "the planning data's row for this module",
+          "shelf": "a_group"
+        },
+        "name": "a_group"
+      },
+      "expected": {
+        "ok": true,
+        "value": "The fixture shelf, which holds the first folder, the second folder, and the earlier child."
+      }
+    },
+    {
+      "name": "level-sentence-reads-a-library-fallback",
+      "operation": "levelSentence",
+      "input": {
+        "files": {
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "placement": {
+          "source": "native/source_folder/alpha.rs",
+          "module": "alpha",
+          "target": "target_one/alpha.rs",
+          "targetModule": "alpha",
+          "targetFolder": "a_library",
+          "modulePath": "a_library",
+          "crate": "lib_a",
+          "rule": "the planning data's row for this module",
+          "shelf": null
+        },
+        "name": "a_library"
+      },
+      "expected": {
+        "ok": true,
+        "value": "The folders of the library 'a_library', which the split lifts later."
+      }
+    },
+    {
+      "name": "level-sentence-is-empty-when-no-record-names-it",
+      "operation": "levelSentence",
+      "input": {
+        "files": {
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "placement": {
+          "source": "native/source_folder/alpha.rs",
+          "module": "alpha",
+          "target": "target_one/alpha.rs",
+          "targetModule": "alpha",
+          "targetFolder": "unknown_folder",
+          "modulePath": "unknown_folder",
+          "crate": "cli",
+          "rule": "the planning data's row for this module",
+          "shelf": null
+        },
+        "name": "unknown_folder"
+      },
+      "expected": {
+        "ok": true,
+        "value": ""
+      }
+    },
+    {
+      "name": "shelf-texts-updates-a-standing-index-and-creates-another",
+      "operation": "shelfTexts",
+      "input": {
+        "files": {
+          "src/a_group/mod.rs": "//! The group.\n\npub mod old_child;\n",
+          "src/entry_shelf/mod.rs": "//! The existing entry shelf index.\n\npub mod existing_target;\n",
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "placements": [
+          {
+            "source": "native/split_folder/alpha.rs",
+            "module": "alpha",
+            "target": "a_group/first_folder/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "first_folder",
+            "modulePath": "a_group::first_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": "a_group"
+          },
+          {
+            "source": "native/split_folder/beta.rs",
+            "module": "beta",
+            "target": "a_group/second_folder/beta.rs",
+            "targetModule": "beta",
+            "targetFolder": "second_folder",
+            "modulePath": "a_group::second_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": "a_group"
+          },
+          {
+            "source": "native/split_folder/gamma.rs",
+            "module": "gamma",
+            "target": "entry_shelf/target_one/gamma.rs",
+            "targetModule": "gamma",
+            "targetFolder": "target_one",
+            "modulePath": "entry_shelf::target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": "entry_shelf"
+          },
+          {
+            "source": "native/split_folder/other.rs",
+            "module": "other",
+            "target": "a_group/first_folder/other.rs",
+            "targetModule": "other",
+            "targetFolder": "first_folder",
+            "modulePath": "a_group::first_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": "a_group"
+          },
+          {
+            "source": "native/split_folder/root_file.rs",
+            "module": "root_file",
+            "target": "root_file.rs",
+            "targetModule": "root_file",
+            "targetFolder": "",
+            "modulePath": "",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "texts": {}
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          [
+            "src/a_group/mod.rs",
+            "//! The group.\n\npub mod second_folder;\npub mod first_folder;\npub mod old_child;\n"
+          ],
+          [
+            "src/entry_shelf/mod.rs",
+            "//! The existing entry shelf index.\n\npub mod target_one;\npub mod existing_target;\n"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "shelf-texts-creates-new-index-with-library-fallback-and-rewritten-text",
+      "operation": "shelfTexts",
+      "input": {
+        "files": {
+          "src/a_group/mod.rs": "//! The standing group index.\n\npub mod kept_child;\n",
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "placements": [
+          {
+            "source": "native/split_folder/alpha.rs",
+            "module": "alpha",
+            "target": "a_group/first_folder/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "first_folder",
+            "modulePath": "a_group::first_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": "a_group"
+          },
+          {
+            "source": "native/split_folder/zeta.rs",
+            "module": "zeta",
+            "target": "new_shelf/zeta_folder/zeta.rs",
+            "targetModule": "zeta",
+            "targetFolder": "zeta_folder",
+            "modulePath": "new_shelf::zeta_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": "new_shelf"
+          },
+          {
+            "source": "native/split_folder/eta.rs",
+            "module": "eta",
+            "target": "new_shelf/eta_folder/eta.rs",
+            "targetModule": "eta",
+            "targetFolder": "eta_folder",
+            "modulePath": "new_shelf::eta_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": "new_shelf"
+          }
+        ],
+        "texts": {
+          "src/a_group/mod.rs": "//! The rewritten group index.\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          [
+            "src/a_group/mod.rs",
+            "//! The rewritten group index.\n\npub mod first_folder;"
+          ],
+          [
+            "src/new_shelf/mod.rs",
+            "//! The folders of the library 'new_shelf', which the split lifts later.\n\npub mod eta_folder;\npub mod zeta_folder;\n"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "shelf-texts-with-no-shelf-placement-answers-nothing",
+      "operation": "shelfTexts",
+      "input": {
+        "files": {
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "placements": [
+          {
+            "source": "native/source_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": null
+          }
+        ],
+        "texts": {}
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "crate-root-declaring-appends-new-levels",
+      "operation": "crateRootDeclaring",
+      "input": {
+        "files": {
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "text": "//! Root.\n\npub mod kept;\n",
+        "placements": [
+          {
+            "source": "native/source_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "first_folder",
+            "modulePath": "a_group::first_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": "a_group"
+          },
+          {
+            "source": "native/split_folder/beta.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "first_folder",
+            "modulePath": "a_group::first_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": "a_group"
+          },
+          {
+            "source": "native/source_folder/alpha.rs",
+            "module": "root_module",
+            "target": "root_module.rs",
+            "targetModule": "root_module",
+            "targetFolder": "",
+            "modulePath": "",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": null
+          },
+          {
+            "source": "native/source_folder/alpha.rs",
+            "module": "alpha",
+            "target": "kept/kept.rs",
+            "targetModule": "kept",
+            "targetFolder": "kept",
+            "modulePath": "kept",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": null
+          },
+          {
+            "source": "native/source_folder/alpha.rs",
+            "module": "alpha",
+            "target": "second_folder/second.rs",
+            "targetModule": "second",
+            "targetFolder": "second_folder",
+            "modulePath": "second_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": null
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "//! Root.\n\npub mod kept;\n\n/// The fixture shelf, which holds the first folder, the second folder, and the earlier child.\npub mod a_group;\npub mod root_module;\npub mod second_folder;"
+      }
+    },
+    {
+      "name": "crate-root-declaring-skips-a-level-already-declared",
+      "operation": "crateRootDeclaring",
+      "input": {
+        "files": {
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "text": "//! Root.\n\npub mod a_group;\n",
+        "placements": [
+          {
+            "source": "native/source_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "first_folder",
+            "modulePath": "a_group::first_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": "a_group"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "//! Root.\n\npub mod a_group;\n"
+      }
+    },
+    {
+      "name": "crate-root-text-replaces-declaration-and-carries-attributes",
+      "operation": "crateRootText",
+      "input": {
+        "files": {
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "text": "//! Root.\n\n/// Old doc.\n#[cfg(test)]\n#[allow(dead_code)]\npub(crate) mod old_folder;\n\n/// Other.\npub mod kept;\n",
+        "oldFolder": "old_folder",
+        "placements": [
+          {
+            "source": "native/old_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "first_folder",
+            "modulePath": "a_group::first_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": "a_group"
+          },
+          {
+            "source": "native/old_folder/beta.rs",
+            "module": "beta",
+            "target": "target_one/alpha.rs",
+            "targetModule": "beta",
+            "targetFolder": "second_folder",
+            "modulePath": "a_group::second_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": "a_group"
+          },
+          {
+            "source": "native/old_folder/gamma.rs",
+            "module": "gamma",
+            "target": "target_direct/gamma.rs",
+            "targetModule": "gamma",
+            "targetFolder": "target_direct",
+            "modulePath": "target_direct",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": null
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "//! Root.\n\n/// The fixture shelf, which holds the first folder, the second folder, and the earlier child.\n#[cfg(test)]\n#[allow(dead_code)]\npub mod a_group;\n#[cfg(test)]\n#[allow(dead_code)]\npub mod target_direct;\n\n/// Other.\npub mod kept;\n"
+      }
+    },
+    {
+      "name": "crate-root-text-returns-same-when-no-declaration",
+      "operation": "crateRootText",
+      "input": {
+        "files": {
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "text": "//! Root.\n\npub mod other;\n",
+        "oldFolder": "old_folder",
+        "placements": [
+          {
+            "source": "native/source_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "first_folder",
+            "modulePath": "a_group::first_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": "a_group"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "//! Root.\n\npub mod other;\n"
+      }
+    },
+    {
+      "name": "crate-root-text-handles-plain-mod-and-already-declared-target",
+      "operation": "crateRootText",
+      "input": {
+        "files": {
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "text": "//! Root.\nmod plain_folder;\n",
+        "oldFolder": "plain_folder",
+        "placements": [
+          {
+            "source": "native/source_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_place",
+            "modulePath": "target_place",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": null
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "//! Root.\npub mod target_place;\n"
+      }
+    },
+    {
+      "name": "crate-root-text-drops-old-declaration-when-target-already-declared",
+      "operation": "crateRootText",
+      "input": {
+        "files": {
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "text": "//! Root.\n\npub mod old_folder;\npub mod target_place;\n",
+        "oldFolder": "old_folder",
+        "placements": [
+          {
+            "source": "native/source_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_place",
+            "modulePath": "target_place",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": null
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "//! Root.\n\npub mod target_place;\n"
+      }
+    },
+    {
+      "name": "manifest-text-rewrites-source-root-prefix",
+      "operation": "manifestText",
+      "input": {
+        "text": "[lib]\npath = \"src/native/lib.rs\"\nnotes = \"src/native/old.rs src/other/native/keep.rs\"\n",
+        "sourceRoot": "native"
+      },
+      "expected": {
+        "ok": true,
+        "value": "[lib]\npath = \"src/lib.rs\"\nnotes = \"src/old.rs src/other/native/keep.rs\"\n"
+      }
+    },
+    {
+      "name": "drop-one-parent-shortens-paths-at-src-root",
+      "operation": "dropOneParent",
+      "input": {
+        "path": "src/foundation/x_tests.rs",
+        "text": "include_str!(\"../../../README.md\");\ninclude_bytes!(  \"../data.bin\");\ninclude!( \"\\n  \"../../x.rs\");\n#[path = \"../../sibling.rs\"]\ninclude_str!(\"../insufficient.rs\");\ninclude_str!(concat!(env!(\"X\"), \"/not-matched.rs\"));\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": "include_str!(\"../../README.md\");\ninclude_bytes!(  \"../data.bin\");\ninclude!( \"\\n  \"../../x.rs\");\n#[path = \"../sibling.rs\"]\ninclude_str!(\"../insufficient.rs\");\ninclude_str!(concat!(env!(\"X\"), \"/not-matched.rs\"));\n"
+      }
+    },
+    {
+      "name": "drop-one-parent-at-src-level-removes-the-only-parent",
+      "operation": "dropOneParent",
+      "input": {
+        "path": "src/lib.rs",
+        "text": "include_str!(\"../top.txt\");\ninclude_str!(\"../../two.txt\");\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": "include_str!(\"top.txt\");\ninclude_str!(\"../two.txt\");\n"
+      }
+    },
+    {
+      "name": "crate-roots-text-whole-folder-goes",
+      "operation": "theCrateRootsTextOf",
+      "input": {
+        "files": {
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "text": "//! Root.\n\n/// Old.\npub mod old_folder;\n",
+        "oldFolder": "old_folder",
+        "placements": [
+          {
+            "source": "native/source_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "first_folder",
+            "modulePath": "a_group::first_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": "a_group"
+          }
+        ],
+        "group": null,
+        "theFolderGoes": true
+      },
+      "expected": {
+        "ok": true,
+        "value": "//! Root.\n\n/// The fixture shelf, which holds the first folder, the second folder, and the earlier child.\npub mod a_group;\n"
+      }
+    },
+    {
+      "name": "crate-roots-text-some-files-leaving-declares-missing-targets",
+      "operation": "theCrateRootsTextOf",
+      "input": {
+        "files": {
+          "src/target_one/standing.rs": "pub struct Standing;\n",
+          "src/not_a_folder": "a file standing where a folder would be\n",
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "text": "//! Root.\n\npub mod kept;\n",
+        "oldFolder": "old_folder",
+        "placements": [
+          {
+            "source": "native/split_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/split_folder/beta.rs",
+            "module": "beta",
+            "target": "missing_target/beta.rs",
+            "targetModule": "beta",
+            "targetFolder": "missing_target",
+            "modulePath": "missing_target",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/split_folder/gamma.rs",
+            "module": "gamma",
+            "target": "not_a_folder/gamma.rs",
+            "targetModule": "gamma",
+            "targetFolder": "not_a_folder",
+            "modulePath": "not_a_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/split_folder/other.rs",
+            "module": "other",
+            "target": "other_target/other.rs",
+            "targetModule": "other",
+            "targetFolder": "other_target",
+            "modulePath": "other_target",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "leavingFiles": {
+          "folder": "native/split_folder",
+          "folderName": "split_folder",
+          "sources": [
+            "native/split_folder/alpha.rs",
+            "native/split_folder/beta.rs",
+            "native/split_folder/gamma.rs"
+          ],
+          "modules": [
+            "alpha",
+            "beta",
+            "gamma"
+          ],
+          "theFolderGoes": false,
+          "everyPlacement": []
+        },
+        "theFolderGoes": false
+      },
+      "expected": {
+        "ok": true,
+        "value": "//! Root.\n\npub mod kept;\n\npub mod missing_target;\npub mod not_a_folder;"
+      }
+    },
+    {
+      "name": "crate-roots-text-without-leaving-files-keeps-text",
+      "operation": "theCrateRootsTextOf",
+      "input": {
+        "files": {
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "text": "//! Root.\n\npub mod kept;\n",
+        "oldFolder": "old_folder",
+        "placements": [
+          {
+            "source": "native/source_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "first_folder",
+            "modulePath": "a_group::first_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": "a_group"
+          }
+        ],
+        "theFolderGoes": false
+      },
+      "expected": {
+        "ok": true,
+        "value": "//! Root.\n\npub mod kept;\n"
+      }
+    },
+    {
+      "name": "plan-item-list-renames-keys-and-takes-level",
+      "operation": "planItemList",
+      "input": {
+        "files": {
+          "src/native/source_guard/items_nameable_from_outside_release.txt": "# Published names, see src/native/source_guard/items_nameable_from_outside_release.txt.\nsource_folder::first_module fn first\nsource_folder::second_module type Second\nother_folder::thing fn thing\nsource_folder/mod.rs note\nother_folder::first_module fn same_name_elsewhere\n"
+        },
+        "oldFolder": "source_folder",
+        "placements": [
+          {
+            "source": "native/source_folder/first_module.rs",
+            "module": "first_module",
+            "target": "target_one/first_renamed.rs",
+            "targetModule": "first_renamed",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/source_folder/second_module.rs",
+            "module": "second_module",
+            "target": "target_two/second_renamed.rs",
+            "targetModule": "second_renamed",
+            "targetFolder": "target_two",
+            "modulePath": "target_two",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/source_folder/target_folder.rs",
+            "module": "target_folder",
+            "target": "target_folder/target_folder.rs",
+            "targetModule": "target_folder",
+            "targetFolder": "target_folder",
+            "modulePath": "target_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "sourceRoot": "native",
+        "newPathOf": {},
+        "levelTake": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "path": "src/source_guard/items_nameable_from_outside_release.txt",
+          "text": "# Published names, see src/source_guard/items_nameable_from_outside_release.txt.\ntarget_one::first_renamed fn first\ntarget_two::second_renamed type Second\nother_folder::thing fn thing\nsource_folder/mod.rs note\nother_folder::first_module fn same_name_elsewhere\n",
+          "lines": 6,
+          "renamed": 2
+        }
+      }
+    },
+    {
+      "name": "plan-item-list-renames-keys-under-old-module-path",
+      "operation": "planItemList",
+      "input": {
+        "files": {
+          "src/native/source_guard/items_nameable_from_outside_release.txt": "a_group::old_folder::alpha fn one\na_group::old_folder::alpha and a_group::old_folder::alpha fn twice\na_group::old_folder::staying fn stays\nother::old_folder::alpha fn other path\n"
+        },
+        "oldFolder": "old_folder",
+        "placements": [
+          {
+            "source": "native/old_folder/alpha.rs",
+            "module": "alpha",
+            "target": "a_group/target_folder/beta.rs",
+            "targetModule": "beta",
+            "targetFolder": "target_folder",
+            "modulePath": "a_group::target_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": "a_group"
+          },
+          {
+            "source": "native/old_folder/staying.rs",
+            "module": "staying",
+            "target": "native/old_folder/staying.rs",
+            "targetModule": "staying",
+            "targetFolder": "old_folder",
+            "modulePath": "old_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module",
+            "shelf": null
+          }
+        ],
+        "sourceRoot": "native",
+        "newPathOf": {
+          "src/native/source_guard/items_nameable_from_outside_release.txt": "src/custom/items.txt"
+        },
+        "levelTake": false,
+        "oldModulePath": "a_group::old_folder"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "path": "src/custom/items.txt",
+          "text": "a_group::target_folder::beta fn one\na_group::target_folder::beta and a_group::target_folder::beta fn twice\na_group::old_folder::staying fn stays\nother::old_folder::alpha fn other path\n",
+          "lines": 4,
+          "renamed": 2
+        }
+      }
+    },
+    {
+      "name": "rewritten-item-rows-renames-matching-keys",
+      "operation": "rewrittenItemRows",
+      "input": {
+        "files": {
+          "data.json": "{\n  \"old_module::Item\": \"target\",\n  \"old_module_extra::Other\": \"other\",\n  \"target_folder::keep\": \"keep\",\n  \"old_module::Second\": \"second\"\n}\n"
+        },
+        "dataPath": "data.json",
+        "placements": [
+          {
+            "source": "native/a.rs",
+            "module": "old_module",
+            "target": "target/new_module.rs",
+            "targetModule": "new_module",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/b.rs",
+            "module": "old_module_extra",
+            "target": "target/old_module_extra.rs",
+            "targetModule": "old_module_extra",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "{\n  \"new_module::Item\": \"target\",\n  \"old_module_extra::Other\": \"other\",\n  \"target_folder::keep\": \"keep\",\n  \"new_module::Second\": \"second\"\n}\n"
+      }
+    },
+    {
+      "name": "rewritten-item-rows-answers-sentinel-when-no-key-changes",
+      "operation": "rewrittenItemRows",
+      "input": {
+        "files": {
+          "data.json": "{\n  \"other_module::Item\": \"target\"\n}\n"
+        },
+        "dataPath": "data.json",
+        "placements": [
+          {
+            "source": "native/a.rs",
+            "module": "old_module",
+            "target": "target/new_module.rs",
+            "targetModule": "new_module",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "NO_ROW_NAMED_A_RENAMED_MODULE"
+      }
+    },
+    {
+      "name": "reexports-of-files-leaving-reads-use-items-longest-first",
+      "operation": "reexportsOfTheFilesLeaving",
+      "input": {
+        "files": {
+          "src/native/lock/mod.rs": "//! What:\n//!  The old lock folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n\npub mod alpha;\npub mod beta;\npub mod gamma;\npub use alpha::Named;\npub use alpha::{One, two as second};\npub use beta::Beta;\npub use gamma::the_window as the_split_window;\n"
+        },
+        "oldFolder": "lock",
+        "leaving": {
+          "folder": "native/lock",
+          "folderName": "lock",
+          "sources": [
+            "native/lock/alpha.rs",
+            "native/lock/beta.rs",
+            "native/lock/gamma.rs"
+          ],
+          "modules": [
+            "alpha",
+            "beta",
+            "gamma"
+          ],
+          "theFolderGoes": false,
+          "everyPlacement": []
+        },
+        "placements": [
+          {
+            "source": "native/lock/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/lock/beta.rs",
+            "module": "beta",
+            "target": "target_two/the_beta.rs",
+            "targetModule": "the_beta",
+            "targetFolder": "target_two",
+            "modulePath": "target_two",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/lock/gamma.rs",
+            "module": "gamma",
+            "target": "native/lock/gamma.rs",
+            "targetModule": "gamma",
+            "targetFolder": "lock",
+            "modulePath": "lock",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "from": "lock::second",
+            "to": "target_one::alpha::second"
+          },
+          {
+            "from": "lock::Named",
+            "to": "target_one::alpha::Named"
+          },
+          {
+            "from": "lock::Beta",
+            "to": "target_two::the_beta::Beta"
+          },
+          {
+            "from": "lock::One",
+            "to": "target_one::alpha::One"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reexports-of-files-leaving-without-old-index-answers-nothing",
+      "operation": "reexportsOfTheFilesLeaving",
+      "input": {
+        "files": {},
+        "oldFolder": "lock",
+        "leaving": {
+          "folder": "native/lock",
+          "folderName": "lock",
+          "sources": [
+            "native/lock/alpha.rs"
+          ],
+          "modules": [
+            "alpha"
+          ],
+          "theFolderGoes": false,
+          "everyPlacement": []
+        },
+        "placements": [
+          {
+            "source": "native/lock/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "reexports-for-whole-moved-folder-reads-indexes-and-splits",
+      "operation": "reexportsForTheMovedIndexes",
+      "input": {
+        "files": {
+          "src/native/split_folder/mod.rs": "//! What:\n//!  The split folder.\n\npub use alpha::A;\npub use beta::{One, two as second};\n"
+        },
+        "splitIndexes": [
+          {
+            "source": "native/split_folder/mod.rs",
+            "targetFolder": "target_one",
+            "target": "target_one/mod.rs",
+            "modulePath": "target_one",
+            "text": "",
+            "carried": [],
+            "reexportedNames": [
+              "One",
+              "two"
+            ],
+            "oldParagraph": "",
+            "oldNoteAfterTheList": ""
+          }
+        ],
+        "placements": [
+          {
+            "source": "native/split_folder/mod.rs",
+            "module": "mod",
+            "target": "target_one/mod.rs",
+            "targetModule": "mod",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/missing_index/mod.rs",
+            "module": "mod",
+            "target": "target_two/mod.rs",
+            "targetModule": "mod",
+            "targetFolder": "target_two",
+            "modulePath": "target_two",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/split_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "oldFolder": "split_folder",
+        "sourceRoot": "native"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "from": "crate::split_folder::",
+            "to": "crate::target_one::"
+          },
+          {
+            "from": "split_folder::second",
+            "to": "target_one::second"
+          },
+          {
+            "from": "split_folder::One",
+            "to": "target_one::One"
+          },
+          {
+            "from": "split_folder::One",
+            "to": "target_one::One"
+          },
+          {
+            "from": "split_folder::two",
+            "to": "target_one::two"
+          },
+          {
+            "from": "split_folder::A",
+            "to": "target_one::A"
+          },
+          {
+            "from": "split_folder::",
+            "to": "target_one::"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reexports-for-standing-folder-keeps-old-index-reexports",
+      "operation": "reexportsForTheMovedIndexes",
+      "input": {
+        "files": {
+          "src/native/lock/mod.rs": "//! What:\n//!  The old lock folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n\npub mod alpha;\npub mod beta;\npub mod gamma;\npub use alpha::Named;\npub use alpha::{One, two as second};\npub use beta::Beta;\npub use gamma::the_window as the_split_window;\n"
+        },
+        "splitIndexes": [],
+        "placements": [
+          {
+            "source": "native/lock/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/lock/gamma.rs",
+            "module": "gamma",
+            "target": "native/lock/gamma.rs",
+            "targetModule": "gamma",
+            "targetFolder": "lock",
+            "modulePath": "lock",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "leavingFiles": {
+          "folder": "native/lock",
+          "folderName": "lock",
+          "sources": [
+            "native/lock/alpha.rs",
+            "native/lock/beta.rs"
+          ],
+          "modules": [
+            "alpha",
+            "beta"
+          ],
+          "theFolderGoes": false,
+          "everyPlacement": []
+        },
+        "oldFolder": "lock",
+        "sourceRoot": "native"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "from": "lock::second",
+            "to": "target_one::alpha::second"
+          },
+          {
+            "from": "lock::Named",
+            "to": "target_one::alpha::Named"
+          },
+          {
+            "from": "lock::One",
+            "to": "target_one::alpha::One"
+          }
+        ]
+      }
+    },
+    {
+      "name": "plan-old-top-docs-appends-records-under-source-and-commit",
+      "operation": "planOldTopDocs",
+      "input": {
+        "files": {
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n\n\n"
+        },
+        "oldFolder": "lock",
+        "splitIndexes": [
+          {
+            "source": "native/lock/mod.rs",
+            "targetFolder": "target_one",
+            "target": "target_one/mod.rs",
+            "modulePath": "target_one",
+            "text": "",
+            "carried": [],
+            "reexportedNames": [],
+            "oldParagraph": "//! What:\n//!  The first paragraph.",
+            "oldNoteAfterTheList": ""
+          },
+          {
+            "source": "native/other/mod.rs",
+            "targetFolder": "target_one",
+            "target": "target_one/mod.rs",
+            "modulePath": "target_one",
+            "text": "",
+            "carried": [],
+            "reexportedNames": [],
+            "oldParagraph": "//! What:\n//!  The second paragraph.",
+            "oldNoteAfterTheList": ""
+          },
+          {
+            "source": "native/empty/mod.rs",
+            "targetFolder": "target_one",
+            "target": "target_one/mod.rs",
+            "modulePath": "target_one",
+            "text": "",
+            "carried": [],
+            "reexportedNames": [],
+            "oldParagraph": "   \n",
+            "oldNoteAfterTheList": ""
+          }
+        ],
+        "retiredIndexTopDocs": [
+          {
+            "source": "native/retired/mod.rs",
+            "folder": "retired",
+            "children": [
+              "child"
+            ],
+            "topDoc": "//! The retired top doc."
+          },
+          {
+            "source": "native/retired_two/mod.rs",
+            "folder": "retired",
+            "children": [
+              "child"
+            ],
+            "topDoc": "//! What:\n//!  The first paragraph."
+          }
+        ],
+        "message": "refactor(cli): the fixture lock moves\nsecond line ignored"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "path": "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n\n### `native/retired_two/mod.rs`\n\nThe commit `refactor(cli): the fixture lock moves` moved this folder.\n\n````text\n//! What:\n//!  The first paragraph.\n````\n\n### `native/other/mod.rs`\n\nThe commit `refactor(cli): the fixture lock moves` moved this folder.\n\n````text\n//! What:\n//!  The second paragraph.\n````\n\n### `native/retired/mod.rs`\n\nThe commit `refactor(cli): the fixture lock moves` moved this folder.\n\n````text\n//! The retired top doc.\n````\n",
+          "paragraphs": 3
+        }
+      }
+    },
+    {
+      "name": "plan-old-top-docs-answers-sentinel-without-records",
+      "operation": "planOldTopDocs",
+      "input": {
+        "files": {
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": "# Page\n"
+        },
+        "oldFolder": "lock",
+        "splitIndexes": [],
+        "retiredIndexTopDocs": [],
+        "message": "refactor(cli): no index"
+      },
+      "expected": {
+        "ok": true,
+        "value": "NO_OLD_TOP_DOCS_PAGE"
+      }
+    },
+    {
+      "name": "plan-old-top-docs-refuses-when-the-page-is-missing",
+      "operation": "planOldTopDocs",
+      "input": {
+        "files": {},
+        "oldFolder": "lock",
+        "splitIndexes": [
+          {
+            "source": "native/lock/mod.rs",
+            "targetFolder": "target_one",
+            "target": "target_one/mod.rs",
+            "modulePath": "target_one",
+            "text": "",
+            "carried": [],
+            "reexportedNames": [],
+            "oldParagraph": "//! What:\n//!  A paragraph.",
+            "oldNoteAfterTheList": ""
+          }
+        ],
+        "retiredIndexTopDocs": [],
+        "message": "refactor(cli): the fixture lock moves"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "SourceFolderMoveRefusalError",
+          "message": "this move replaces the index of 'lock', whose `What:`/`Why:` paragraph no new index carries, and the page that keeps it, 'doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md', is not there: the move refuses rather than lose a sentence of the old index"
+        }
+      }
+    },
+    {
+      "name": "the-index-of-one-target-folder-writes-wrong-list",
+      "operation": "theIndexOfOneTargetFolder",
+      "input": {
+        "files": {
+          "src/native/source_folder/mod.rs": "//! What:\n//!  Target one.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`: alpha.\n//! - `beta.rs`: beta.\n\npub mod alpha;\npub mod beta;\n",
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "target": "target_one",
+        "placements": [
+          {
+            "source": "native/source_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/source_folder/beta.rs",
+            "module": "beta",
+            "target": "target_one/beta.rs",
+            "targetModule": "beta",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/source_folder/mod.rs",
+            "module": "mod",
+            "target": "target_one/mod.rs",
+            "targetModule": "mod",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "blocks": {
+          "target_one": {
+            "jobSentence": "The target one fixture sentence.",
+            "usesRow": [
+              "src/native/source_folder"
+            ],
+            "files": [
+              {
+                "name": "alpha.rs",
+                "sentence": "The alpha module."
+              },
+              {
+                "name": "beta.rs",
+                "sentence": "The beta module."
+              }
+            ]
+          }
+        },
+        "newSourceText": {
+          "src/native/source_folder/alpha.rs": "use crate::source_folder::beta::Beta;\n",
+          "src/native/source_folder/beta.rs": "pub struct Beta;\n",
+          "src/native/source_folder/mod.rs": "//! What:\n//!  Target one.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`: alpha.\n//! - `beta.rs`: beta.\n\npub mod alpha;\npub mod beta;\n"
+        },
+        "testOnly": []
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "report": {
+            "path": "src/target_one/mod.rs",
+            "blockOrder": [
+              "alpha.rs",
+              "beta.rs"
+            ],
+            "writtenOrder": [
+              "beta.rs",
+              "alpha.rs"
+            ],
+            "wroteList": true,
+            "jobSentence": "The target one fixture sentence.",
+            "usesRow": [
+              "src/native/source_folder"
+            ]
+          },
+          "text": "//! What:\n//!  Target one.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `beta.rs`: The beta module.\n//! - `alpha.rs`: The alpha module.\n\npub mod alpha;\npub mod beta;\n",
+          "merged": []
+        }
+      }
+    },
+    {
+      "name": "the-index-of-one-target-folder-keeps-correct-list",
+      "operation": "theIndexOfOneTargetFolder",
+      "input": {
+        "files": {
+          "src/native/source_folder/mod.rs": "//! What:\n//!  Target one.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `beta.rs`: beta.\n//! - `alpha.rs`: alpha.\n\npub mod beta;\npub mod alpha;\n",
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "target": "target_one",
+        "placements": [
+          {
+            "source": "native/source_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/source_folder/beta.rs",
+            "module": "beta",
+            "target": "target_one/beta.rs",
+            "targetModule": "beta",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/source_folder/mod.rs",
+            "module": "mod",
+            "target": "target_one/mod.rs",
+            "targetModule": "mod",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "blocks": {
+          "target_one": {
+            "files": [
+              {
+                "name": "alpha.rs",
+                "sentence": "The alpha module."
+              },
+              {
+                "name": "beta.rs",
+                "sentence": "The beta module."
+              }
+            ]
+          }
+        },
+        "newSourceText": {
+          "src/native/source_folder/alpha.rs": "use crate::source_folder::beta::Beta;\n",
+          "src/native/source_folder/beta.rs": "pub struct Beta;\n",
+          "src/native/source_folder/mod.rs": "//! What:\n//!  Target one.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `beta.rs`: beta.\n//! - `alpha.rs`: alpha.\n\npub mod beta;\npub mod alpha;\n"
+        },
+        "testOnly": []
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "report": {
+            "path": "src/target_one/mod.rs",
+            "blockOrder": [
+              "alpha.rs",
+              "beta.rs"
+            ],
+            "writtenOrder": [
+              "beta.rs",
+              "alpha.rs"
+            ],
+            "wroteList": false
+          },
+          "merged": []
+        }
+      }
+    },
+    {
+      "name": "the-index-of-one-target-folder-answers-no-index-for-another-target",
+      "operation": "theIndexOfOneTargetFolder",
+      "input": {
+        "files": {
+          "src/native/source_folder/mod.rs": "//! What:\n//!  Target one.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`: alpha.\n//! - `beta.rs`: beta.\n\npub mod alpha;\npub mod beta;\n",
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "target": "other_target",
+        "placements": [
+          {
+            "source": "native/source_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/source_folder/beta.rs",
+            "module": "beta",
+            "target": "target_one/beta.rs",
+            "targetModule": "beta",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/source_folder/mod.rs",
+            "module": "mod",
+            "target": "target_one/mod.rs",
+            "targetModule": "mod",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "blocks": {},
+        "newSourceText": {},
+        "testOnly": []
+      },
+      "expected": {
+        "ok": true,
+        "value": "NO_INDEX_FOR_THIS_FOLDER"
+      }
+    },
+    {
+      "name": "the-index-of-one-target-folder-merges-standing-and-other-index",
+      "operation": "theIndexOfOneTargetFolder",
+      "input": {
+        "files": {
+          "src/target_one/mod.rs": "//! What:\n//!  The standing target index.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `standing.rs`: standing.\n\npub mod standing;\npub use standing::Standing;\n",
+          "src/target_one/standing.rs": "pub struct Standing;\n",
+          "src/native/target_one/mod.rs": "//! What:\n//!  Old main index.\n//! Why:\n//!  Old main why.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`: alpha.\n\npub mod alpha;\npub use alpha::Named;\n",
+          "src/native/source_folder/nested/mod.rs": "//! What:\n//!  Old nested index.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `nested_module.rs`: nested.\n\npub mod nested_module;\n",
+          "src/native/source_folder/alpha.rs": "pub struct Named;\n",
+          "src/native/source_folder/nested/nested_module.rs": "pub fn nested() {}\n",
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "target": "target_one",
+        "placements": [
+          {
+            "source": "native/target_one/mod.rs",
+            "module": "mod",
+            "target": "target_one/mod.rs",
+            "targetModule": "mod",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/source_folder/nested/mod.rs",
+            "module": "mod",
+            "target": "target_one/nested/mod.rs",
+            "targetModule": "mod",
+            "targetFolder": "target_one",
+            "modulePath": "target_one::nested",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/source_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/source_folder/nested/nested_module.rs",
+            "module": "nested_module",
+            "target": "target_one/nested_module.rs",
+            "targetModule": "nested_module",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "blocks": {
+          "target_one": {
+            "jobSentence": "The merged target sentence.",
+            "files": [
+              {
+                "name": "alpha.rs",
+                "sentence": "The alpha module."
+              },
+              {
+                "name": "nested_module.rs",
+                "sentence": "The nested module."
+              },
+              {
+                "name": "standing.rs",
+                "sentence": "The standing module."
+              }
+            ]
+          }
+        },
+        "newSourceText": {
+          "src/native/source_folder/alpha.rs": "pub struct Named;\n",
+          "src/native/source_folder/nested/nested_module.rs": "pub fn nested() {}\n"
+        },
+        "testOnly": []
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "report": {
+            "path": "src/target_one/mod.rs",
+            "blockOrder": [
+              "alpha.rs",
+              "nested_module.rs",
+              "standing.rs"
+            ],
+            "writtenOrder": [
+              "alpha.rs",
+              "nested_module.rs",
+              "standing.rs"
+            ],
+            "wroteList": true,
+            "jobSentence": "The merged target sentence."
+          },
+          "text": "//! What:\n//!  The standing target index.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`: alpha.\n//! - `nested_module.rs`: nested.\n//! - `standing.rs`: standing.\n\npub mod standing;\npub use standing::Standing;\n\npub mod alpha;\n\npub use alpha::Named;\npub mod nested_module;\n",
+          "merged": [
+            {
+              "source": "native/target_one/mod.rs",
+              "targetFolder": "target_one",
+              "target": "target_one/mod.rs",
+              "modulePath": "target_one",
+              "text": "//! The first target folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`: alpha.\npub mod alpha;\n\npub use alpha::Named;\n",
+              "carried": [
+                "pub mod alpha;",
+                "",
+                "pub use alpha::Named;"
+              ],
+              "reexportedNames": [
+                "Named"
+              ],
+              "oldParagraph": "//! What:\n//!  Old main index.\n//! Why:\n//!  Old main why.",
+              "oldNoteAfterTheList": ""
+            },
+            {
+              "source": "native/source_folder/nested/mod.rs",
+              "targetFolder": "target_one",
+              "target": "target_one/mod.rs",
+              "modulePath": "target_one",
+              "text": "//! The first target folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `nested_module.rs`: nested.\npub mod nested_module;\n",
+              "carried": [
+                "pub mod nested_module;"
+              ],
+              "reexportedNames": [],
+              "oldParagraph": "//! What:\n//!  Old nested index.",
+              "oldNoteAfterTheList": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the-index-of-one-target-folder-refuses-unsplit-line-on-merge",
+      "operation": "theIndexOfOneTargetFolder",
+      "input": {
+        "files": {
+          "src/target_one/mod.rs": "//! What:\n//!  Standing.\n\npub mod kept;\n",
+          "src/native/source_folder/mod.rs": "//! What:\n//!  Old.\n\npub mod unplaced;\n",
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "target": "target_one",
+        "placements": [
+          {
+            "source": "native/source_folder/mod.rs",
+            "module": "mod",
+            "target": "target_one/mod.rs",
+            "targetModule": "mod",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "blocks": {},
+        "newSourceText": {},
+        "testOnly": []
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "SourceFolderMoveRefusalError",
+          "message": "The index of 'native/source_folder' holds the line 4 that this reading cannot split, because it names no placed module: pub mod unplaced;"
+        }
+      }
+    },
+    {
+      "name": "the-indexes-of-files-leaving-splits-new-indexes-and-rewrites-old",
+      "operation": "theIndexesOfTheFilesLeaving",
+      "input": {
+        "files": {
+          "src/native/split_folder/mod.rs": "//! What:\n//!  The old folder.\n//! Why:\n//!  Why.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`: alpha.\n//! - `beta.rs`: beta.\n//!\n//! Note after list.\n\npub mod alpha;\npub mod beta;\n",
+          "src/native/split_folder/alpha.rs": "pub struct Alpha;\n",
+          "src/native/split_folder/beta.rs": "pub struct Beta;\n",
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "placements": [
+          {
+            "source": "native/split_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/split_folder/beta.rs",
+            "module": "beta",
+            "target": "target_two/beta.rs",
+            "targetModule": "beta",
+            "targetFolder": "target_two",
+            "modulePath": "target_two",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "blocks": {
+          "target_one": {
+            "jobSentence": "The first target sentence.",
+            "usesRow": [],
+            "files": [
+              {
+                "name": "alpha.rs",
+                "sentence": "The alpha module."
+              }
+            ]
+          },
+          "target_two": {
+            "jobSentence": "The second target sentence.",
+            "files": [
+              {
+                "name": "beta.rs",
+                "sentence": "The beta module."
+              }
+            ]
+          }
+        },
+        "newSourceText": {
+          "src/native/split_folder/alpha.rs": "pub struct Alpha;\n",
+          "src/native/split_folder/beta.rs": "pub struct Beta;\n"
+        },
+        "rewrittenTexts": {},
+        "leaving": {
+          "folder": "native/split_folder",
+          "folderName": "split_folder",
+          "sources": [
+            "native/split_folder/alpha.rs",
+            "native/split_folder/beta.rs"
+          ],
+          "modules": [
+            "alpha",
+            "beta"
+          ],
+          "theFolderGoes": false,
+          "everyPlacement": []
+        },
+        "testOnly": []
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "reports": [
+            {
+              "path": "src/target_one/mod.rs",
+              "blockOrder": [
+                "alpha.rs"
+              ],
+              "writtenOrder": [
+                "alpha.rs"
+              ],
+              "wroteList": true,
+              "jobSentence": "The first target sentence.",
+              "usesRow": []
+            },
+            {
+              "path": "src/target_two/mod.rs",
+              "blockOrder": [
+                "beta.rs"
+              ],
+              "writtenOrder": [
+                "beta.rs"
+              ],
+              "wroteList": true,
+              "jobSentence": "The second target sentence."
+            }
+          ],
+          "texts": [
+            [
+              "src/target_one/mod.rs",
+              "//! The first target folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`: alpha.\npub mod alpha;\n"
+            ],
+            [
+              "src/target_two/mod.rs",
+              "//! The second target folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `beta.rs`: beta.\npub mod beta;\n"
+            ],
+            [
+              "src/native/split_folder/mod.rs",
+              "//! What:\n//!  The old folder.\n//! Why:\n//!  Why.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//!\n//! Note after list.\n\n"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "the-indexes-of-files-leaving-merges-a-standing-target-index",
+      "operation": "theIndexesOfTheFilesLeaving",
+      "input": {
+        "files": {
+          "src/native/split_folder/mod.rs": "//! What:\n//!  The old folder.\n//! Why:\n//!  Why.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`: alpha.\n//! - `beta.rs`: beta.\n//!\n//! Note after list.\n\npub mod alpha;\npub mod beta;\n",
+          "src/native/split_folder/alpha.rs": "pub struct Alpha;\n",
+          "src/native/split_folder/beta.rs": "pub struct Beta;\n",
+          "src/target_one/mod.rs": "//! What:\n//!  Standing target index.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `standing.rs`: standing.\n\npub mod standing;\n",
+          "src/target_one/standing.rs": "pub struct Standing;\n",
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "placements": [
+          {
+            "source": "native/split_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/split_folder/beta.rs",
+            "module": "beta",
+            "target": "target_two/beta.rs",
+            "targetModule": "beta",
+            "targetFolder": "target_two",
+            "modulePath": "target_two",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "blocks": {
+          "target_one": {
+            "jobSentence": "The first target sentence.",
+            "usesRow": [],
+            "files": [
+              {
+                "name": "alpha.rs",
+                "sentence": "The alpha module."
+              }
+            ]
+          },
+          "target_two": {
+            "jobSentence": "The second target sentence.",
+            "files": [
+              {
+                "name": "beta.rs",
+                "sentence": "The beta module."
+              }
+            ]
+          }
+        },
+        "newSourceText": {
+          "src/native/split_folder/alpha.rs": "pub struct Alpha;\n",
+          "src/native/split_folder/beta.rs": "pub struct Beta;\n"
+        },
+        "rewrittenTexts": {},
+        "leaving": {
+          "folder": "native/split_folder",
+          "folderName": "split_folder",
+          "sources": [
+            "native/split_folder/alpha.rs",
+            "native/split_folder/beta.rs"
+          ],
+          "modules": [
+            "alpha",
+            "beta"
+          ],
+          "theFolderGoes": false,
+          "everyPlacement": []
+        },
+        "testOnly": []
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "reports": [
+            {
+              "path": "src/target_one/mod.rs",
+              "blockOrder": [
+                "alpha.rs"
+              ],
+              "writtenOrder": [
+                "alpha.rs",
+                "standing.rs"
+              ],
+              "wroteList": true,
+              "jobSentence": "The first target sentence.",
+              "usesRow": []
+            },
+            {
+              "path": "src/target_two/mod.rs",
+              "blockOrder": [
+                "beta.rs"
+              ],
+              "writtenOrder": [
+                "beta.rs"
+              ],
+              "wroteList": true,
+              "jobSentence": "The second target sentence."
+            }
+          ],
+          "texts": [
+            [
+              "src/target_one/mod.rs",
+              "//! What:\n//!  Standing target index.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`: The alpha module.\n//! - `standing.rs`: standing.\n\npub mod standing;\n\npub mod alpha;\n"
+            ],
+            [
+              "src/target_two/mod.rs",
+              "//! The second target folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `beta.rs`: beta.\npub mod beta;\n"
+            ],
+            [
+              "src/native/split_folder/mod.rs",
+              "//! What:\n//!  The old folder.\n//! Why:\n//!  Why.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//!\n//! Note after list.\n\n"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "the-indexes-of-files-leaving-without-old-index-answers-nothing",
+      "operation": "theIndexesOfTheFilesLeaving",
+      "input": {
+        "files": {
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "placements": [
+          {
+            "source": "native/split_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/split_folder/beta.rs",
+            "module": "beta",
+            "target": "target_two/beta.rs",
+            "targetModule": "beta",
+            "targetFolder": "target_two",
+            "modulePath": "target_two",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "blocks": {},
+        "newSourceText": {},
+        "rewrittenTexts": {},
+        "leaving": {
+          "folder": "native/split_folder",
+          "folderName": "split_folder",
+          "sources": [
+            "native/split_folder/alpha.rs",
+            "native/split_folder/beta.rs"
+          ],
+          "modules": [
+            "alpha",
+            "beta"
+          ],
+          "theFolderGoes": false,
+          "everyPlacement": []
+        },
+        "testOnly": []
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "reports": [],
+          "texts": []
+        }
+      }
+    },
+    {
+      "name": "the-indexes-of-files-leaving-refuses-target-without-a-sentence",
+      "operation": "theIndexesOfTheFilesLeaving",
+      "input": {
+        "files": {
+          "src/native/split_folder/mod.rs": "//! What:\n//!  The old folder.\n//! Why:\n//!  Why.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`: alpha.\n//! - `beta.rs`: beta.\n//!\n//! Note after list.\n\npub mod alpha;\npub mod beta;\n",
+          "src/native/split_folder/alpha.rs": "pub struct Alpha;\n",
+          "src/native/split_folder/beta.rs": "pub struct Beta;\n",
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry with no sentence.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "placements": [
+          {
+            "source": "native/split_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/split_folder/beta.rs",
+            "module": "beta",
+            "target": "target_two/beta.rs",
+            "targetModule": "beta",
+            "targetFolder": "target_two",
+            "modulePath": "target_two",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "blocks": {},
+        "newSourceText": {
+          "src/native/split_folder/alpha.rs": "pub struct Alpha;\n",
+          "src/native/split_folder/beta.rs": "pub struct Beta;\n"
+        },
+        "rewrittenTexts": {},
+        "leaving": {
+          "folder": "native/split_folder",
+          "folderName": "split_folder",
+          "sources": [
+            "native/split_folder/alpha.rs",
+            "native/split_folder/beta.rs"
+          ],
+          "modules": [
+            "alpha",
+            "beta"
+          ],
+          "theFolderGoes": false,
+          "everyPlacement": []
+        },
+        "testOnly": []
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "SourceFolderMoveRefusalError",
+          "message": "The target folder 'target_two' of 'native/split_folder' receives material and the caller handed it no sentence for its top doc, so its index opens with the marker"
+        }
+      }
+    },
+    {
+      "name": "the-indexes-of-files-leaving-refuses-target-with-no-placed-line",
+      "operation": "theIndexesOfTheFilesLeaving",
+      "input": {
+        "files": {
+          "src/native/split_folder/mod.rs": "//! What:\n//!  Empty old index.\n\npub mod nothing_placed;\n",
+          "src/native/split_folder/alpha.rs": "pub struct Alpha;\n",
+          "src/native/split_folder/beta.rs": "pub struct Beta;\n",
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "placements": [
+          {
+            "source": "native/split_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "blocks": {},
+        "newSourceText": {
+          "src/native/split_folder/alpha.rs": "pub struct Alpha;\n"
+        },
+        "rewrittenTexts": {},
+        "leaving": {
+          "folder": "native/split_folder",
+          "folderName": "split_folder",
+          "sources": [
+            "native/split_folder/alpha.rs"
+          ],
+          "modules": [
+            "alpha"
+          ],
+          "theFolderGoes": false,
+          "everyPlacement": []
+        },
+        "testOnly": []
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "SourceFolderMoveRefusalError",
+          "message": "The target folder 'target_one' of 'native/split_folder' receives no declared module, so it gets no index"
+        }
+      }
+    },
+    {
+      "name": "plan-indexes-writes-a-wrong-list",
+      "operation": "planIndexes",
+      "input": {
+        "files": {
+          "src/native/source_folder/mod.rs": "//! What:\n//!  Target one.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`: alpha.\n//! - `beta.rs`: beta.\n\npub mod alpha;\npub mod beta;\n",
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "placements": [
+          {
+            "source": "native/source_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/source_folder/beta.rs",
+            "module": "beta",
+            "target": "target_one/beta.rs",
+            "targetModule": "beta",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/source_folder/mod.rs",
+            "module": "mod",
+            "target": "target_one/mod.rs",
+            "targetModule": "mod",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "blocks": {
+          "target_one": {
+            "jobSentence": "The target one fixture sentence.",
+            "usesRow": [
+              "src/native/source_folder"
+            ],
+            "files": [
+              {
+                "name": "alpha.rs",
+                "sentence": "The alpha module."
+              },
+              {
+                "name": "beta.rs",
+                "sentence": "The beta module."
+              }
+            ]
+          }
+        },
+        "newSourceText": {
+          "src/native/source_folder/alpha.rs": "use crate::source_folder::beta::Beta;\n",
+          "src/native/source_folder/beta.rs": "pub struct Beta;\n",
+          "src/native/source_folder/mod.rs": "//! What:\n//!  Target one.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`: alpha.\n//! - `beta.rs`: beta.\n\npub mod alpha;\npub mod beta;\n"
+        },
+        "splitIndexes": [],
+        "rewrittenTexts": {}
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "reports": [
+            {
+              "path": "src/target_one/mod.rs",
+              "blockOrder": [
+                "alpha.rs",
+                "beta.rs"
+              ],
+              "writtenOrder": [
+                "beta.rs",
+                "alpha.rs"
+              ],
+              "wroteList": true,
+              "jobSentence": "The target one fixture sentence.",
+              "usesRow": [
+                "src/native/source_folder"
+              ]
+            }
+          ],
+          "texts": [
+            [
+              "src/target_one/mod.rs",
+              "//! What:\n//!  Target one.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `beta.rs`: The beta module.\n//! - `alpha.rs`: The alpha module.\n\npub mod alpha;\npub mod beta;\n"
+            ]
+          ],
+          "merged": []
+        }
+      }
+    },
+    {
+      "name": "plan-indexes-keeps-a-correct-list",
+      "operation": "planIndexes",
+      "input": {
+        "files": {
+          "src/native/source_folder/mod.rs": "//! What:\n//!  Target one.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `beta.rs`: beta.\n//! - `alpha.rs`: alpha.\n\npub mod beta;\npub mod alpha;\n",
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "placements": [
+          {
+            "source": "native/source_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/source_folder/beta.rs",
+            "module": "beta",
+            "target": "target_one/beta.rs",
+            "targetModule": "beta",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/source_folder/mod.rs",
+            "module": "mod",
+            "target": "target_one/mod.rs",
+            "targetModule": "mod",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "blocks": {
+          "target_one": {
+            "files": [
+              {
+                "name": "alpha.rs",
+                "sentence": "The alpha module."
+              },
+              {
+                "name": "beta.rs",
+                "sentence": "The beta module."
+              }
+            ]
+          }
+        },
+        "newSourceText": {
+          "src/native/source_folder/alpha.rs": "use crate::source_folder::beta::Beta;\n",
+          "src/native/source_folder/beta.rs": "pub struct Beta;\n",
+          "src/native/source_folder/mod.rs": "//! What:\n//!  Target one.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `beta.rs`: beta.\n//! - `alpha.rs`: alpha.\n\npub mod beta;\npub mod alpha;\n"
+        },
+        "splitIndexes": [],
+        "rewrittenTexts": {}
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "reports": [
+            {
+              "path": "src/target_one/mod.rs",
+              "blockOrder": [
+                "alpha.rs",
+                "beta.rs"
+              ],
+              "writtenOrder": [
+                "beta.rs",
+                "alpha.rs"
+              ],
+              "wroteList": false
+            }
+          ],
+          "texts": [],
+          "merged": []
+        }
+      }
+    },
+    {
+      "name": "plan-indexes-answers-nothing-without-an-index",
+      "operation": "planIndexes",
+      "input": {
+        "files": {
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "placements": [
+          {
+            "source": "native/source_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "blocks": {},
+        "newSourceText": {},
+        "splitIndexes": [],
+        "rewrittenTexts": {}
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "reports": [],
+          "texts": [],
+          "merged": []
+        }
+      }
+    },
+    {
+      "name": "plan-indexes-delegates-when-files-are-leaving",
+      "operation": "planIndexes",
+      "input": {
+        "files": {
+          "src/native/split_folder/mod.rs": "//! What:\n//!  The old folder.\n//! Why:\n//!  Why.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`: alpha.\n//! - `beta.rs`: beta.\n//!\n//! Note after list.\n\npub mod alpha;\npub mod beta;\n",
+          "src/native/split_folder/alpha.rs": "pub struct Alpha;\n",
+          "src/native/split_folder/beta.rs": "pub struct Beta;\n",
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "placements": [
+          {
+            "source": "native/split_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/split_folder/beta.rs",
+            "module": "beta",
+            "target": "target_two/beta.rs",
+            "targetModule": "beta",
+            "targetFolder": "target_two",
+            "modulePath": "target_two",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "blocks": {
+          "target_one": {
+            "jobSentence": "The first target sentence.",
+            "usesRow": [],
+            "files": [
+              {
+                "name": "alpha.rs",
+                "sentence": "The alpha module."
+              }
+            ]
+          },
+          "target_two": {
+            "jobSentence": "The second target sentence.",
+            "files": [
+              {
+                "name": "beta.rs",
+                "sentence": "The beta module."
+              }
+            ]
+          }
+        },
+        "newSourceText": {
+          "src/native/split_folder/alpha.rs": "pub struct Alpha;\n",
+          "src/native/split_folder/beta.rs": "pub struct Beta;\n"
+        },
+        "splitIndexes": [],
+        "rewrittenTexts": {},
+        "leaving": {
+          "folder": "native/split_folder",
+          "folderName": "split_folder",
+          "sources": [
+            "native/split_folder/alpha.rs",
+            "native/split_folder/beta.rs"
+          ],
+          "modules": [
+            "alpha",
+            "beta"
+          ],
+          "theFolderGoes": false,
+          "everyPlacement": []
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "reports": [
+            {
+              "path": "src/target_one/mod.rs",
+              "blockOrder": [
+                "alpha.rs"
+              ],
+              "writtenOrder": [
+                "alpha.rs"
+              ],
+              "wroteList": true,
+              "jobSentence": "The first target sentence.",
+              "usesRow": []
+            },
+            {
+              "path": "src/target_two/mod.rs",
+              "blockOrder": [
+                "beta.rs"
+              ],
+              "writtenOrder": [
+                "beta.rs"
+              ],
+              "wroteList": true,
+              "jobSentence": "The second target sentence."
+            }
+          ],
+          "texts": [
+            [
+              "src/target_one/mod.rs",
+              "//! The first target folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`: alpha.\npub mod alpha;\n"
+            ],
+            [
+              "src/target_two/mod.rs",
+              "//! The second target folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `beta.rs`: beta.\npub mod beta;\n"
+            ],
+            [
+              "src/native/split_folder/mod.rs",
+              "//! What:\n//!  The old folder.\n//! Why:\n//!  Why.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//!\n//! Note after list.\n\n"
+            ]
+          ],
+          "merged": []
+        }
+      }
+    },
+    {
+      "name": "plan-indexes-merges-a-split-into-standing-index-and-declares-child-folders",
+      "operation": "planIndexes",
+      "input": {
+        "files": {
+          "src/target_one/mod.rs": "//! What:\n//!  Standing target index.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `standing.rs`: standing.\n\npub mod standing;\n",
+          "src/target_one/standing.rs": "pub struct Standing;\n",
+          "src/target_one/child_folder/mod.rs": "//! Child index.\n",
+          "src/native/split_folder/child_folder/mod.rs": "//! Child old index.\n\npub mod child_module;\n",
+          "group.json": "{\n  \"shelves\": {\n    \"a_group\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture shelf, which holds the first folder, the second folder, and the earlier child.\",\n      \"children\": [\n        \"second_folder\",\n        \"first_folder\"\n      ]\n    },\n    \"entry_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture entry shelf, which holds one target folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"empty_shelf\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture shelf that names no child.\",\n      \"children\": []\n    }\n  },\n  \"libraries\": {\n    \"cli\": {\n      \"spelled_as\": \"cli_folder\",\n      \"stands\": \"folded\",\n      \"holds_target_folders\": true\n    },\n    \"lib_a\": {\n      \"spelled_as\": \"a_library\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The first folder sentence.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"a_group\",\n      \"why\": \"The fixture holds this folder under its group.\",\n      \"what_it_holds\": \"The second folder sentence.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The first target folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder as an entry.\",\n      \"what_it_holds\": \"The second target folder.\"\n    },\n    \"cli/untold_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"untold_folder\",\n      \"stands_under\": \"entry_shelf\",\n      \"why\": \"The fixture keeps this folder with no sentence.\"\n    }\n  }\n}\n",
+          "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/split_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "placements": [
+          {
+            "source": "native/split_folder/alpha.rs",
+            "module": "alpha",
+            "target": "target_one/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "target_one",
+            "modulePath": "target_one",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/split_folder/child_folder/mod.rs",
+            "module": "mod",
+            "target": "target_one/child_folder/mod.rs",
+            "targetModule": "mod",
+            "targetFolder": "target_one",
+            "modulePath": "target_one::child_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/split_folder/child_folder/child_module.rs",
+            "module": "child_module",
+            "target": "target_one/child_folder/child_module.rs",
+            "targetModule": "child_module",
+            "targetFolder": "target_one",
+            "modulePath": "target_one::child_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "blocks": {
+          "target_one": {
+            "jobSentence": "The target sentence.",
+            "files": [
+              {
+                "name": "alpha.rs",
+                "sentence": "The alpha module."
+              }
+            ]
+          }
+        },
+        "newSourceText": {
+          "src/native/split_folder/alpha.rs": "pub struct Alpha;\n"
+        },
+        "splitIndexes": [
+          {
+            "source": "native/split_folder/mod.rs",
+            "targetFolder": "target_one",
+            "target": "target_one/mod.rs",
+            "modulePath": "target_one",
+            "text": "//! What:\n//!  Split index.\n\npub mod alpha;\n",
+            "carried": [
+              "pub mod alpha;"
+            ],
+            "reexportedNames": [
+              "Alpha"
+            ],
+            "oldParagraph": "//! What:\n//!  Split index.",
+            "oldNoteAfterTheList": ""
+          }
+        ],
+        "rewrittenTexts": {}
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "reports": [
+            {
+              "path": "src/target_one/child_folder/mod.rs",
+              "blockOrder": [
+                "alpha.rs"
+              ],
+              "writtenOrder": [
+                "alpha.rs",
+                "child_module.rs"
+              ],
+              "wroteList": true,
+              "jobSentence": "The target sentence."
+            },
+            {
+              "path": "src/target_one/mod.rs",
+              "blockOrder": [
+                "alpha.rs"
+              ],
+              "writtenOrder": [
+                "alpha.rs",
+                "child_module.rs",
+                "standing.rs"
+              ],
+              "wroteList": true,
+              "jobSentence": "The target sentence."
+            }
+          ],
+          "texts": [
+            [
+              "src/target_one/child_folder/mod.rs",
+              "//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`: The alpha module.\n//! - `child_module.rs`\n\n//! Child index.\n\npub mod child_module;\n"
+            ],
+            [
+              "src/target_one/mod.rs",
+              "//! What:\n//!  Standing target index.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`: The alpha module.\n//! - `child_module.rs`\n//! - `standing.rs`: standing.\n\npub mod standing;\n\npub mod alpha;\n\npub mod child_folder;\n"
+            ]
+          ],
+          "merged": [
+            {
+              "source": "native/split_folder/child_folder/mod.rs",
+              "targetFolder": "target_one",
+              "target": "target_one/mod.rs",
+              "modulePath": "target_one",
+              "text": "//! The first target folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod child_module;\n",
+              "carried": [
+                "pub mod child_module;"
+              ],
+              "reexportedNames": [],
+              "oldParagraph": "//! Child old index.",
+              "oldNoteAfterTheList": ""
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
