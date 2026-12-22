@@ -3381,7 +3381,10 @@ fn a_start_that_spends_the_discovery_s_bound_stops_the_command_and_leaves_the_lo
 fn metadata_without_dependency_resolution_does_not_need_a_private_cargo_home() {
     let world = make_world();
     write_lock(&world, "version = 4\n");
-    symlink("/usr/bin/false", world.fake_directory.join("unshare")).expect("inert unshare");
+    // The existing stand-in records its arguments and exits with the supplied code.
+    // It only emulates metadata when the first word is the Cargo verb.
+    symlink(world.fake_directory.join("cargo"), world.fake_directory.join("unshare"))
+        .expect("recording unshare stand-in");
     let state = world.fake_directory.join("private");
     std::fs::create_dir(&state).expect("the run's private folder");
     let run = |args: &[&str]| {
@@ -3389,8 +3392,9 @@ fn metadata_without_dependency_resolution_does_not_need_a_private_cargo_home() {
             .env_clear()
             .env("HOME", world.shadow_directory.as_path())
             .env("CARGO_HOME", world.shadow_directory.join("cargo-home"))
-            .env("CARGO_SHADOW_PRIVATE_CARGO_STATE", &state)
+            .env(cargo_shadow::private_build_home::PRIVATE_STATE_VARIABLE, &state)
             .env("FAKE_CARGO_LOG", &world.log)
+            .env("FAKE_CARGO_EXIT", DISTINCT_EXIT_CODE.to_string())
             .env("PATH", path_of(&[&world.shadow_directory, &world.fake_directory]))
             .current_dir(world.repository.join(CRATE_DIR))
             .args(args)
@@ -3398,9 +3402,14 @@ fn metadata_without_dependency_resolution_does_not_need_a_private_cargo_home() {
             .expect("run shadow with private state");
     };
     let resolving = run(&["metadata", "--offline"]);
-    assert!(!resolving.status.success(), "the resolving command needs the namespace");
-    assert!(log_lines(&world).is_empty(), "the refusal came before running the tool");
+    assert_eq!(resolving.status.code(), Some(DISTINCT_EXIT_CODE));
+    let before = log_lines(&world);
+    let [request] = before.as_slice() else {
+        panic!("the namespace request must be the only invocation: {before:?}");
+    };
+    assert!(request.starts_with("--user "), "{request}");
+    assert!(request.ends_with(" metadata --offline"), "{request}");
     let independent = run(&["metadata", "--offline", "--no-deps"]);
     assert!(independent.status.success(), "{}", String::from_utf8_lossy(&independent.stderr));
-    assert_eq!(log_lines(&world), ["metadata --offline --no-deps"]);
+    assert_eq!(log_lines(&world), [request.as_str(), "metadata --offline --no-deps"]);
 }
