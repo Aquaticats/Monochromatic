@@ -1,0 +1,477 @@
+{
+  "about": "Bytewise identity of the host-side code that runs and judges planted controls.",
+  "captureRevision": "e33bbf2bff6febea2a49a0867d0d7f13f4990df0",
+  "sources": [
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-harness.ts",
+      "sha256": "050a4d77fefb0d52c8eee052b5f1c2050fd91a1934874d27abd0db3200549bd1",
+      "bytes": 3171
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-harness.unit.test.ts",
+      "sha256": "234c4416891bf68c219b318cfb62683be4f1ff73d2fe81ec9ff2ce7dda7c3a88",
+      "bytes": 3711
+    }
+  ],
+  "normalizedFields": [
+    "Node filesystem error detail after a Node code became <runtime-error>, while the error name and Node code stayed exact.",
+    "Disposable source directories were created below the capture output directory and removed after each case."
+  ],
+  "constants": {
+    "plantedHarnessFiles": [
+      "native-planted-controls.ts",
+      "native-planted-controls-outcome.ts",
+      "native-verification-process.ts"
+    ],
+    "plantedHarnessId": "cc64c038ef2d180c7c006a2332acdf1570300aa53ff5609743763bd790aeb7d7"
+  },
+  "cases": [
+    {
+      "name": "same sources produce the same digest",
+      "operation": "planted-harness-digest",
+      "input": {
+        "files": [
+          {
+            "name": "a.ts",
+            "text": "run"
+          },
+          {
+            "name": "b.ts",
+            "text": "judge"
+          }
+        ],
+        "selectedFiles": [
+          "a.ts",
+          "b.ts"
+        ]
+      },
+      "expected": {
+        "digest": "c905708020ebc531e97d1f4c02ed7b54922da644557daaa90b32dd6de6911016"
+      }
+    },
+    {
+      "name": "one changed byte in the runner changes the digest",
+      "operation": "planted-harness-digest",
+      "input": {
+        "files": [
+          {
+            "name": "a.ts",
+            "text": "ruo"
+          },
+          {
+            "name": "b.ts",
+            "text": "judge"
+          }
+        ],
+        "selectedFiles": [
+          "a.ts",
+          "b.ts"
+        ]
+      },
+      "expected": {
+        "digest": "e63a7c0fb44041b6ae1928fd35e73477f6725cc995428998691013d6da3bb919"
+      }
+    },
+    {
+      "name": "one changed byte in the judge changes the digest",
+      "operation": "planted-harness-digest",
+      "input": {
+        "files": [
+          {
+            "name": "a.ts",
+            "text": "run"
+          },
+          {
+            "name": "b.ts",
+            "text": "judgE"
+          }
+        ],
+        "selectedFiles": [
+          "a.ts",
+          "b.ts"
+        ]
+      },
+      "expected": {
+        "digest": "5848c0f40c73cd9ff7927880c6d2289f5a89139db575dc415ef625ed9b87984a"
+      }
+    },
+    {
+      "name": "reversed source order changes the digest",
+      "operation": "planted-harness-digest",
+      "input": {
+        "files": [
+          {
+            "name": "a.ts",
+            "text": "run"
+          },
+          {
+            "name": "b.ts",
+            "text": "judge"
+          }
+        ],
+        "selectedFiles": [
+          "b.ts",
+          "a.ts"
+        ]
+      },
+      "expected": {
+        "digest": "433cfef9a0ce9de87fd1fbaaeecdd7af9736830fc77a808170525c65c17c55da"
+      }
+    },
+    {
+      "name": "shorter source list changes the digest",
+      "operation": "planted-harness-digest",
+      "input": {
+        "files": [
+          {
+            "name": "a.ts",
+            "text": "run"
+          },
+          {
+            "name": "b.ts",
+            "text": "judge"
+          }
+        ],
+        "selectedFiles": [
+          "a.ts"
+        ]
+      },
+      "expected": {
+        "digest": "bcac2c753f4f29440d87690a0d96d2305ff88c89e71792c8c5a29727972de587"
+      }
+    },
+    {
+      "name": "unselected source changes no digest",
+      "operation": "planted-harness-digest",
+      "input": {
+        "files": [
+          {
+            "name": "a.ts",
+            "text": "run"
+          },
+          {
+            "name": "b.ts",
+            "text": "judge"
+          },
+          {
+            "name": "c.ts",
+            "text": "not selected, so it cannot change the identity"
+          }
+        ],
+        "selectedFiles": [
+          "a.ts",
+          "b.ts"
+        ]
+      },
+      "expected": {
+        "digest": "c905708020ebc531e97d1f4c02ed7b54922da644557daaa90b32dd6de6911016"
+      }
+    },
+    {
+      "name": "added source in the selected list changes the digest",
+      "operation": "planted-harness-digest",
+      "input": {
+        "files": [
+          {
+            "name": "a.ts",
+            "text": "run"
+          },
+          {
+            "name": "b.ts",
+            "text": "judge"
+          },
+          {
+            "name": "c.ts",
+            "text": "not selected, so it cannot change the identity"
+          }
+        ],
+        "selectedFiles": [
+          "a.ts",
+          "b.ts",
+          "c.ts"
+        ]
+      },
+      "expected": {
+        "digest": "8a0b6519a8bdbf020724613218cc2f0ddd1fa52db7a883534ce5777a1b1a03df"
+      }
+    },
+    {
+      "name": "renamed source with the same bytes changes the digest",
+      "operation": "planted-harness-digest",
+      "input": {
+        "files": [
+          {
+            "name": "a-renamed.ts",
+            "text": "run"
+          },
+          {
+            "name": "b.ts",
+            "text": "judge"
+          }
+        ],
+        "selectedFiles": [
+          "a-renamed.ts",
+          "b.ts"
+        ]
+      },
+      "expected": {
+        "digest": "a6f084baa7b2073fda2e9a83878e038d6e843dbb909a740a9ae428cd3a8eaefc"
+      }
+    },
+    {
+      "name": "empty source list has a fixed digest",
+      "operation": "planted-harness-digest",
+      "input": {
+        "files": [],
+        "selectedFiles": []
+      },
+      "expected": {
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    {
+      "name": "duplicate source entry changes the digest",
+      "operation": "planted-harness-digest",
+      "input": {
+        "files": [
+          {
+            "name": "a.ts",
+            "text": "run"
+          },
+          {
+            "name": "b.ts",
+            "text": "judge"
+          }
+        ],
+        "selectedFiles": [
+          "a.ts",
+          "a.ts"
+        ]
+      },
+      "expected": {
+        "digest": "32435405314a35f16832a37caecdd5fee0cd1166c7d700575ea6c2730c80218b"
+      }
+    },
+    {
+      "name": "non UTF-8 source bytes are hashed exactly",
+      "operation": "planted-harness-digest",
+      "input": {
+        "files": [
+          {
+            "name": "raw.bin",
+            "bytes": [
+              255,
+              254,
+              0,
+              65,
+              10,
+              195,
+              40,
+              128
+            ]
+          }
+        ],
+        "selectedFiles": [
+          "raw.bin"
+        ]
+      },
+      "expected": {
+        "digest": "a76a5bbc4b5956b5b8de75271837c01d08855f38e67a5abb4370b9797efd9514"
+      }
+    },
+    {
+      "name": "one changed byte in non UTF-8 bytes changes the digest",
+      "operation": "planted-harness-digest",
+      "input": {
+        "files": [
+          {
+            "name": "raw.bin",
+            "bytes": [
+              255,
+              254,
+              0,
+              65,
+              10,
+              195,
+              40,
+              129
+            ]
+          }
+        ],
+        "selectedFiles": [
+          "raw.bin"
+        ]
+      },
+      "expected": {
+        "digest": "fad1a210b799ef521b589ee2b03f76f2736649b50909b284fbca8e9f2d5e90f7"
+      }
+    },
+    {
+      "name": "source names are escaped like JavaScript JSON",
+      "operation": "planted-harness-digest",
+      "input": {
+        "files": [
+          {
+            "name": "quote\"name.ts",
+            "text": "quoted"
+          },
+          {
+            "name": "back\\slash.ts",
+            "text": "backslash"
+          },
+          {
+            "name": "line\nbreak.ts",
+            "text": "newline"
+          },
+          {
+            "name": "tab\tname.ts",
+            "text": "tab"
+          },
+          {
+            "name": "control\u0001name.ts",
+            "text": "control"
+          },
+          {
+            "name": "unicode-é-😀.ts",
+            "text": "unicode"
+          },
+          {
+            "name": "line separator.ts",
+            "text": "separator"
+          },
+          {
+            "name": "nested/quoted\".ts",
+            "text": "nested"
+          }
+        ],
+        "selectedFiles": [
+          "quote\"name.ts",
+          "back\\slash.ts",
+          "line\nbreak.ts",
+          "tab\tname.ts",
+          "control\u0001name.ts",
+          "unicode-é-😀.ts",
+          "line separator.ts",
+          "nested/quoted\".ts"
+        ]
+      },
+      "expected": {
+        "digest": "509a6b00f140591452d47991d2a7d8aa465d2b81600d0eb863943384b744a016"
+      }
+    },
+    {
+      "name": "missing source rejects with ENOENT",
+      "operation": "planted-harness-digest",
+      "input": {
+        "files": [
+          {
+            "name": "a.ts",
+            "text": "run"
+          },
+          {
+            "name": "b.ts",
+            "text": "judge"
+          }
+        ],
+        "selectedFiles": [
+          "missing.ts"
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOENT",
+          "message": "ENOENT: <runtime-error>"
+        }
+      }
+    },
+    {
+      "name": "directory given as source rejects with EISDIR",
+      "operation": "planted-harness-digest",
+      "input": {
+        "directories": [
+          "folder"
+        ],
+        "files": [],
+        "selectedFiles": [
+          "folder"
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "EISDIR",
+          "message": "EISDIR: <runtime-error>"
+        }
+      }
+    },
+    {
+      "name": "parent regular file rejects with ENOTDIR",
+      "operation": "planted-harness-digest",
+      "input": {
+        "files": [
+          {
+            "name": "blocker",
+            "text": "x"
+          }
+        ],
+        "selectedFiles": [
+          "blocker/child.ts"
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOTDIR",
+          "message": "ENOTDIR: <runtime-error>"
+        }
+      }
+    },
+    {
+      "name": "supplied Rust harness files use the same bytewise calculation",
+      "operation": "planted-harness-digest",
+      "input": {
+        "files": [
+          {
+            "name": "native_planted_controls_runner.rs",
+            "fixture": "sample-harness/native_planted_controls_runner.rs.fixture"
+          },
+          {
+            "name": "native_planted_controls_outcome.rs",
+            "fixture": "sample-harness/native_planted_controls_outcome.rs.fixture"
+          }
+        ],
+        "selectedFiles": [
+          "native_planted_controls_runner.rs",
+          "native_planted_controls_outcome.rs"
+        ]
+      },
+      "expected": {
+        "digest": "f6338d34e478161a257ec41d0715bf62f0b6f1c8c1b08127b56fcd4ab55922d5"
+      }
+    },
+    {
+      "name": "reversed supplied Rust harness order changes the digest",
+      "operation": "planted-harness-digest",
+      "input": {
+        "files": [
+          {
+            "name": "native_planted_controls_runner.rs",
+            "fixture": "sample-harness/native_planted_controls_runner.rs.fixture"
+          },
+          {
+            "name": "native_planted_controls_outcome.rs",
+            "fixture": "sample-harness/native_planted_controls_outcome.rs.fixture"
+          }
+        ],
+        "selectedFiles": [
+          "native_planted_controls_outcome.rs",
+          "native_planted_controls_runner.rs"
+        ]
+      },
+      "expected": {
+        "digest": "6bcb6fe75af90f50f2b143a9b2ee879dffd5081e2bac92e8924561a55147a80e"
+      }
+    }
+  ]
+}

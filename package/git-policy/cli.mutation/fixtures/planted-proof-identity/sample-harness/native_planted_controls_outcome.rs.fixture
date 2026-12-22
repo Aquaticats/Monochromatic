@@ -1,0 +1,6 @@
+//! Sample Rust harness outcome judge source used only to fix the identity calculation.
+
+/// Tell whether the required test was noticed failing.
+pub fn control_was_noticed(output: &str, failing: &str) -> bool {
+    return output.contains(failing);
+}
