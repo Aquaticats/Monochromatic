@@ -18,6 +18,10 @@ import {
   type ContainerRequirements,
 } from './container-requirements.ts';
 import type { Scenario, } from './scenario.ts';
+import type { ScenarioSystemPath, } from './scenario-system-paths.ts';
+import {
+  systemMountArguments,
+} from './system-paths.ts';
 
 /**
  The invented identity every recording shows: user, host name, home folder
@@ -180,6 +184,8 @@ export function isSafeCommandName(name: string,): boolean {
 
  @param container - extra rights the scenario asks for, absent for none
 
+ @param systemPaths - system files and writable folders the scenario declares
+
  @returns the complete argument list after the `podman` program name
 
  @example
@@ -194,6 +200,7 @@ export function buildPodmanRunArguments({
   castFileName,
   limits,
   container,
+  systemPaths = [],
 }: {
   readonly image: string;
   readonly imageReference: string;
@@ -201,6 +208,7 @@ export function buildPodmanRunArguments({
   readonly castFileName: string;
   readonly limits: ContainerLimits;
   readonly container?: ContainerRequirements;
+  readonly systemPaths?: readonly ScenarioSystemPath[];
 },): readonly string[] {
   /**
    Host input folder mounted read-only inside the container.
@@ -276,6 +284,10 @@ export function buildPodmanRunArguments({
     inputMount,
     '--volume',
     outputMount,
+    ...systemMountArguments({
+      stagingDirectory,
+      entries: systemPaths,
+    },),
     '--workdir',
     INVENTED_IDENTITY.home,
     image,

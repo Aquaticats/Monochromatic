@@ -77,8 +77,9 @@ so `wg addconf` could not read the temporary config under the home folder.
 A copy under `/usr/local/bin` matches no profile,
 and works on a workstation and on a GitHub runner alike.
 
-The image also lets only `recorder` run the staged `wg-quicker` through sudo without a password,
-which is the narrowest rule that lets `wg-quicker` relaunch its root-only lifecycle in the throwaway container.
+The image also lets `recorder` run the staged commands under `/recording/input/bin` through sudo without a password,
+and puts that folder first in sudo's secure path,
+so `wg-quicker` and root-only tools such as `opensnitch-ebpf-module-rebuild` relaunch their root-only work in the throwaway container.
 `pam_systemd` is removed from `/etc/pam.d/sudo` there because with a terminal
 it writes an OSC 3008 sequence carrying the kernel boot id,
 which a container shares with its host.
@@ -406,6 +407,44 @@ so a viewer sees why a watcher restarts.
 This was chosen over a second shell because the recording keeps one shell and
 one foreground program,
 and the caption explains the invisible filesystem change.
+
+### System paths and root commands
+
+A scenario whose program reads or writes fixed system paths declares them in
+`systemPaths`:
+
+```ts
+// package/demo/asset/readme/demo.scenario.ts
+const scenario: Scenario = {
+  name: 'demo',
+  title: 'Demo with system files',
+  systemPaths: [
+    { path: '/etc/example.conf', content: 'a=1\n' },
+    { path: '/usr/lib/example', directory: true },
+    { path: '/usr/lib/example/old.o', content: 'old\n' },
+    { path: '/var/log', directory: true },
+    { path: '/run', directory: true },
+  ],
+  steps: [{ kind: 'waitForExit' }],
+};
+```
+
+Each entry needs a normalized absolute path under `/etc/`,
+`/usr/lib/`,
+`/var/log/`,
+`/run/`,
+or one of the writable folders `/var/log` and `/run`.
+A file entry carries its text in `content` and is mounted read-only.
+A `directory: true` entry creates a writable folder mounted read-write;
+files declared beneath it are placed in that folder before recording starts,
+so a root program can replace them through temporary files and renames.
+The staged system files sit under the input mount, and the recording checks
+no private data beyond the cast scan.
+
+A recorded root command is a staged command run through `sudo`:
+`sudo <command>` runs the copy under `/recording/input/bin` as root.
+The recording container remains on `--network=none` with a read-only root,
+and only the declared system paths are mounted writable.
 
 ## Record a scenario
 

@@ -222,6 +222,19 @@ export {
   type ResolvedScenarioSampleFile,
 } from './sample-files.ts';
 export {
+  isAllowedSystemPath,
+  NO_SYSTEM_PATHS,
+  normalizeSystemPath,
+  validateSystemPaths,
+  type ScenarioSystemPath,
+} from './scenario-system-paths.ts';
+export {
+  hasDirectoryAncestor,
+  stageSystemPaths,
+  stagedSystemPath,
+  systemMountArguments,
+} from './system-paths.ts';
+export {
   DEFAULT_END_PAUSE_MS,
   DEFAULT_READING_PAUSE_MS,
   DEFAULT_STEP_TIMEOUT_MS,
