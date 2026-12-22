@@ -5,10 +5,7 @@
  this package changed.
  */
 
-import type {
-  FileSnapshot,
-  LinkSnapshot,
-} from './install-settings-paths.ts';
+import type { FileSnapshot, } from './install-settings-paths.ts';
 
 //region Constants
 
@@ -30,16 +27,6 @@ export type StoredFileSnapshot =
       readonly kind: 'present';
       readonly text: string;
       readonly mode: number;
-    };
-
-/**
- A launcher link snapshot written the way the rollback record stores it.
- */
-export type StoredLinkSnapshot =
-  | { readonly kind: 'absent' }
-    | {
-      readonly kind: 'symlink';
-      readonly target: string;
     };
 
 /**
@@ -77,11 +64,6 @@ export type RollbackEvidence = {
   readonly packageDirectory: string;
 
   /**
-   Normalized launcher artifact path.
-   */
-  readonly launcherPath: string;
-
-  /**
    Normalized process shell artifact path.
    */
   readonly processShellPath: string;
@@ -95,21 +77,6 @@ export type RollbackEvidence = {
    Recorded processes target snapshots.
    */
   readonly processes: RecordedFile;
-
-  /**
-   Recorded launcher target snapshots.
-   */
-  readonly launcher: {
-    /**
-     Launcher link snapshot before installation.
-     */
-    readonly before: LinkSnapshot;
-
-    /**
-     Launcher target published by installation.
-     */
-    readonly afterTarget: string;
-  };
 
   /**
    Directories created during installation.

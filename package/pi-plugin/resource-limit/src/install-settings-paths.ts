@@ -3,10 +3,8 @@
  */
 
 import {
-  dirname,
   isAbsolute,
   join,
-  relative,
   resolve,
 } from 'node:path';
 
@@ -25,14 +23,6 @@ const SETTINGS_FILE_NAME = 'settings.json';
 const PROCESSES_FILE_PARTS: readonly string[] = [
   'extensions',
   'processes.json',
-];
-
-/**
- The launcher link path parts under the agent directory.
- */
-const LAUNCHER_LINK_PARTS: readonly string[] = [
-  'bin',
-  'pi',
 ];
 
 /**
@@ -74,7 +64,7 @@ export const PRIVATE_FILE_MODE = 0o600;
  */
 export type SettingsInstallOptions = {
   /**
-   Absolute Pi agent directory holding settings, extensions, and bin.
+   Absolute Pi agent directory holding settings and extensions.
    */
   readonly agentDirectory: string;
 
@@ -82,11 +72,6 @@ export type SettingsInstallOptions = {
    Absolute directory of this package.
    */
   readonly packageDirectory: string;
-
-  /**
-   Absolute path of the built launcher artifact.
-   */
-  readonly launcherPath: string;
 
   /**
    Absolute path of the built process shell adapter.
@@ -109,11 +94,6 @@ export type SettingsPaths = {
   readonly packageDirectory: string;
 
   /**
-   Normalized launcher artifact path.
-   */
-  readonly launcherPath: string;
-
-  /**
    Normalized process shell artifact path.
    */
   readonly processShellPath: string;
@@ -127,11 +107,6 @@ export type SettingsPaths = {
    Absolute processes configuration file path.
    */
   readonly processesFile: string;
-
-  /**
-   Absolute launcher link path.
-   */
-  readonly launcherLink: string;
 
   /**
    Absolute private rollback directory path.
@@ -155,28 +130,6 @@ export type FileSnapshot =
       readonly text: string;
       readonly mode: number;
     };
-
-/**
- A launcher target as found before mutation.
- */
-export type LinkSnapshot =
-  | { readonly kind: 'absent' }
-    | {
-      readonly kind: 'symlink';
-      readonly target: string;
-    };
-
-/**
- What exists at the launcher link path.
- */
-export type LinkObservation =
-  | { readonly kind: 'absent' }
-    | {
-      readonly kind: 'symlink';
-      readonly target: string;
-      readonly userId: number;
-    }
-    | { readonly kind: 'other' };
 
 //endregion Types
 
@@ -210,13 +163,11 @@ function requireAbsolutePath({
 }
 
 /**
- Validates all four inputs and builds their absolute target paths.
+ Validates all three inputs and builds their absolute target paths.
 
  @param agentDirectory - Pi agent directory
 
  @param packageDirectory - this package's directory
-
- @param launcherPath - built launcher artifact
 
  @param processShellPath - built process shell adapter
 
@@ -229,7 +180,6 @@ function requireAbsolutePath({
  const paths = settingsPathsOf({
    agentDirectory: '/fixture/user/.pi/agent',
    packageDirectory: '/repo/package/pi-plugin/resource-limit',
-   launcherPath: '/repo/package/pi-plugin/resource-limit/bin/pi',
    processShellPath: '/repo/package/pi-plugin/resource-limit/bin/pi-resource-process-shell',
  });
  ```
@@ -237,7 +187,6 @@ function requireAbsolutePath({
 export function settingsPathsOf({
   agentDirectory,
   packageDirectory,
-  launcherPath,
   processShellPath,
 }: SettingsInstallOptions,): SettingsPaths {
   /**
@@ -253,13 +202,6 @@ export function settingsPathsOf({
   const packageDirectoryPath = requireAbsolutePath({
     value: packageDirectory,
     name: 'packageDirectory',
-  },);
-  /**
-   Normalized launcher artifact path.
-   */
-  const launcherPathValue = requireAbsolutePath({
-    value: launcherPath,
-    name: 'launcherPath',
   },);
   /**
    Normalized process shell artifact path.
@@ -283,13 +225,6 @@ export function settingsPathsOf({
     ...PROCESSES_FILE_PARTS,
   );
   /**
-   Absolute launcher link path.
-   */
-  const launcherLink = join(
-    agent,
-    ...LAUNCHER_LINK_PARTS,
-  );
-  /**
    Absolute private rollback directory path.
    */
   const stateDirectory = join(
@@ -299,80 +234,15 @@ export function settingsPathsOf({
   return {
     agentDirectory: agent,
     packageDirectory: packageDirectoryPath,
-    launcherPath: launcherPathValue,
     processShellPath: processShellPathValue,
     settingsFile,
     processesFile,
-    launcherLink,
     stateDirectory,
     stateFile: join(
       stateDirectory,
       STATE_FILE_NAME,
     ),
   };
-}
-
-/**
- Says whether a path sits strictly inside a directory.
-
- @param child - path to test
-
- @param parent - enclosing directory
-
- @returns whether the child is strictly below the parent
-
- @example
- ```ts
- const inside = isPathInsideDirectory({ child: '/a/b', parent: '/a' });
- ```
- */
-export function isPathInsideDirectory({
-  child,
-  parent,
-}: {
-  readonly child: string;
-  readonly parent: string;
-},): boolean {
-  /**
-   Relative path from parent to child.
-   */
-  const relativePath = relative(
-    parent,
-    child,
-  );
-  if (relativePath === '') {
-    return false;
-  }
-  return (!relativePath.startsWith('..',)) && (!isAbsolute(relativePath,));
-}
-
-/**
- Resolves a symlink target text relative to the link's directory.
-
- @param linkPath - path of the symlink
-
- @param target - target text as stored in the link
-
- @returns the normalized absolute target path
-
- @example
- ```ts
- const target = resolvedLinkTarget({ linkPath: '/a/bin/pi', target: '../launcher.mjs' });
- ```
- */
-export function resolvedLinkTarget({
-  linkPath,
-  target,
-}: {
-  readonly linkPath: string;
-  readonly target: string;
-},): string {
-  return isAbsolute(target,)
-    ? resolve(target,)
-    : resolve(
-      dirname(linkPath,),
-      target,
-    );
 }
 
 //endregion Paths

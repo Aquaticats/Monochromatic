@@ -7,7 +7,6 @@ import type { Stats, } from 'node:fs';
 import {
   lstat,
   readFile,
-  readlink,
 } from 'node:fs/promises';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
@@ -20,7 +19,6 @@ import {
 import {
   FILE_MODE_MASK,
   type FileSnapshot,
-  type LinkObservation,
 } from './install-settings-paths.ts';
 
 //region Constants
@@ -92,7 +90,7 @@ async function fileDetails({
 
  @example
  ```ts
- await validateOwnedExecutable({ path: '/repo/package/pi-plugin/resource-limit/bin/pi', label: 'launcher artifact' });
+ await validateOwnedExecutable({ path: '/repo/package/pi-plugin/resource-limit/bin/pi-resource-process-shell', label: 'process shell artifact' });
  ```
  */
 export async function validateOwnedExecutable({
@@ -252,62 +250,6 @@ export async function readFileSnapshot({
       kind: 'present',
       text,
       mode: info.mode & FILE_MODE_MASK,
-    };
-  }
-  catch (error) {
-    throw new SettingsInstallationError({
-      operation: 'read',
-      message: `The ${label} ${path} could not be read: ${caughtValueText(error,)}.`,
-      cause: error,
-    },);
-  }
-}
-
-/**
- Observes the launcher link path without following a symlink.
-
- @param path - absolute launcher link path
-
- @param label - description used in a refusal
-
- @returns what exists at the path
-
- @example
- ```ts
- const observation = await readLinkObservation({ path: '/fixture/user/.pi/agent/bin/pi', label: 'launcher link' });
- ```
- */
-export async function readLinkObservation({
-  path,
-  label,
-}: {
-  readonly path: string;
-  readonly label: string;
-},): Promise<LinkObservation> {
-  /**
-   Metadata of the inspected link path.
-   */
-  const details = await fileDetails({
-    path,
-    label,
-  },);
-  if (!details.present) {
-    return { kind: 'absent', };
-  }
-  if (!details.value
-    .isSymbolicLink()) {
-    return { kind: 'other', };
-  }
-  try {
-    /**
-     Symlink target text.
-     */
-    const target = await readlink(path,);
-    return {
-      kind: 'symlink',
-      target,
-      userId: details.value
-        .uid,
     };
   }
   catch (error) {

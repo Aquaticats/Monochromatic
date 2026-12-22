@@ -1,21 +1,12 @@
 /**
- Preflight plans for each target file and the launcher link.
+ Preflight plans for each target file.
  */
 
-import {
-  currentUserId,
-  SettingsInstallationError,
-} from './install-settings-error.ts';
-import {
-  readFileSnapshot,
-  readLinkObservation,
-} from './install-settings-files.ts';
+import { SettingsInstallationError, } from './install-settings-error.ts';
+import { readFileSnapshot, } from './install-settings-files.ts';
 import {
   type FileSnapshot,
-  isPathInsideDirectory,
   NEW_CONFIG_MODE,
-  resolvedLinkTarget,
-  type LinkSnapshot,
   type SettingsPaths
 } from './install-settings-paths.ts';
 import {
@@ -68,21 +59,6 @@ export type PlannedFile = {
 
   /**
    Whether installation must write this target.
-   */
-  readonly changed: boolean;
-};
-
-/**
- A launcher link target's plan.
- */
-export type PlannedLink = {
-  /**
-   Link snapshot taken before installation.
-   */
-  readonly before: LinkSnapshot;
-
-  /**
-   Whether installation must publish this link.
    */
   readonly changed: boolean;
 };
@@ -310,79 +286,6 @@ export async function planProcessesFile({ paths, }: { readonly paths: SettingsPa
       mode,
     },
     changed: true,
-  };
-}
-
-/**
- Validates the launcher link ownership and decides whether it must be replaced.
-
- @param paths - resolved target paths
-
- @returns the launcher link plan
-
- @throws SettingsInstallationError when an unrelated file or link occupies the launcher path
-
- @example
- ```ts
- const plan = await planLauncherLink({ paths });
- ```
- */
-export async function planLauncherLink({ paths, }: { readonly paths: SettingsPaths; },): Promise<PlannedLink> {
-  /**
-   Current launcher link observation.
-   */
-  const observation = await readLinkObservation({
-    path: paths.launcherLink,
-    label: 'launcher link',
-  },);
-  if (observation.kind === 'absent') {
-    return {
-      before: { kind: 'absent', },
-      changed: true,
-    };
-  }
-  if (observation.kind !== 'symlink') {
-    throw new SettingsInstallationError({
-      operation: 'validate',
-      message: `The launcher path ${paths.launcherLink} already exists and is not a symlink; refusing to replace it.`,
-    },);
-  }
-  if (observation.userId !== currentUserId()) {
-    throw new SettingsInstallationError({
-      operation: 'validate',
-      message: `The launcher link ${paths.launcherLink} is not owned by the current user; refusing to replace it.`,
-    },);
-  }
-  /**
-   Absolute target path the link names.
-   */
-  const resolved = resolvedLinkTarget({
-    linkPath: paths.launcherLink,
-    target: observation.target,
-  },);
-  /**
-   Whether the link already names the installed launcher.
-   */
-  const pointsAtLauncher = resolved === paths.launcherPath;
-  /**
-   Whether the link target sits inside this package.
-   */
-  const insidePackage = isPathInsideDirectory({
-    child: resolved,
-    parent: paths.packageDirectory,
-  },);
-  if ((!pointsAtLauncher) && (!insidePackage)) {
-    throw new SettingsInstallationError({
-      operation: 'validate',
-      message: `The launcher link ${paths.launcherLink} points outside this package; refusing to replace it.`,
-    },);
-  }
-  return {
-    before: {
-      kind: 'symlink',
-      target: observation.target,
-    },
-    changed: !pointsAtLauncher,
   };
 }
 

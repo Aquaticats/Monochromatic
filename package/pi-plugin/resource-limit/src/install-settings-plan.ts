@@ -2,10 +2,7 @@
  Whole-installation preflight and rollback-evidence preparation.
  */
 
-import {
-  dirname,
-  resolve,
-} from 'node:path';
+import { dirname, } from 'node:path';
 
 import {
   assertEvidenceMatches,
@@ -20,11 +17,9 @@ import {
 } from './install-settings-files.ts';
 import type { SettingsPaths, } from './install-settings-paths.ts';
 import {
-  planLauncherLink,
   planProcessesFile,
   planSettingsFile,
   type PlannedFile,
-  type PlannedLink,
 } from './install-settings-plan-targets.ts';
 
 //region Types and constants
@@ -57,11 +52,6 @@ export type InstallPlan = {
    Planned processes file change.
    */
   readonly processes: PlannedFile;
-
-  /**
-   Planned launcher link change.
-   */
-  readonly launcher: PlannedLink;
 
   /**
    Directories created during installation.
@@ -102,8 +92,6 @@ export type Preflight = {
 
  @param extensionsAbsent - whether the extensions directory was absent
 
- @param binAbsent - whether the launcher directory was absent
-
  @param paths - resolved target paths
 
  @returns directories to remove on rollback when empty
@@ -112,13 +100,11 @@ function collectCreatedDirectories({
   existingEvidence,
   agentAbsent,
   extensionsAbsent,
-  binAbsent,
   paths,
 }: {
   readonly existingEvidence: ExistingEvidence;
   readonly agentAbsent: boolean;
   readonly extensionsAbsent: boolean;
-  readonly binAbsent: boolean;
   readonly paths: SettingsPaths;
 },): readonly string[] {
   /**
@@ -133,7 +119,6 @@ function collectCreatedDirectories({
   const candidates: readonly string[] = [
     ...(agentAbsent ? [paths.agentDirectory,] : []),
     ...(extensionsAbsent ? [dirname(paths.processesFile,),] : []),
-    ...(binAbsent ? [dirname(paths.launcherLink,),] : []),
   ];
   for (const candidate of candidates) {
     if (!directories.includes(candidate,)) {
@@ -226,19 +211,10 @@ function evidenceFor({
       .before
     : prior.processes
       .before;
-  /**
-   Recorded launcher snapshot before the first installation.
-   */
-  const launcherBefore = prior === NO_EXISTING_EVIDENCE
-    ? plan.launcher
-      .before
-    : prior.launcher
-      .before;
   return {
     version: 1,
     agentDirectory: paths.agentDirectory,
     packageDirectory: paths.packageDirectory,
-    launcherPath: paths.launcherPath,
     processShellPath: paths.processShellPath,
     settings: {
       before: settingsBefore,
@@ -249,10 +225,6 @@ function evidenceFor({
       before: processesBefore,
       after: plan.processes
         .after,
-    },
-    launcher: {
-      before: launcherBefore,
-      afterTarget: resolve(paths.launcherPath,),
     },
     createdDirectories: plan.createdDirectories,
   };
@@ -287,10 +259,6 @@ export async function preflight({ paths, }: { readonly paths: SettingsPaths; },)
     label: 'package directory',
   },);
   await validateOwnedExecutable({
-    path: paths.launcherPath,
-    label: 'launcher artifact',
-  },);
-  await validateOwnedExecutable({
     path: paths.processShellPath,
     label: 'process shell artifact',
   },);
@@ -302,13 +270,6 @@ export async function preflight({ paths, }: { readonly paths: SettingsPaths; },)
     label: 'extensions directory',
   },));
   /**
-   Whether the launcher directory was absent.
-   */
-  const binAbsent = !(await directoryExistsOrAbsent({
-    path: dirname(paths.launcherLink,),
-    label: 'launcher directory',
-  },));
-  /**
    Planned settings file change.
    */
   const settings = await planSettingsFile({ paths, },);
@@ -316,10 +277,6 @@ export async function preflight({ paths, }: { readonly paths: SettingsPaths; },)
    Planned processes file change.
    */
   const processes = await planProcessesFile({ paths, },);
-  /**
-   Planned launcher link change.
-   */
-  const launcher = await planLauncherLink({ paths, },);
   /**
    Prior rollback record when one exists.
    */
@@ -331,7 +288,6 @@ export async function preflight({ paths, }: { readonly paths: SettingsPaths; },)
     existingEvidence,
     agentAbsent,
     extensionsAbsent,
-    binAbsent,
     paths,
   },);
   /**
@@ -341,7 +297,6 @@ export async function preflight({ paths, }: { readonly paths: SettingsPaths; },)
     paths,
     settings,
     processes,
-    launcher,
     createdDirectories,
     existingEvidence,
   };

@@ -41,7 +41,7 @@ import { PRIVATE_DIRECTORY_MODE, } from './install-settings-paths.ts';
 
  @example
  ```ts
- await ensureDirectory({ path: '/fixture/user/.pi/agent/bin', label: 'launcher directory' });
+ await ensureDirectory({ path: '/fixture/user/.pi/agent/extensions', label: 'extensions directory' });
  ```
  */
 export async function ensureDirectory({
@@ -119,7 +119,7 @@ export async function removeFileIfExists({
 
  @example
  ```ts
- await removeEmptyDirectory({ path: '/fixture/user/.pi/agent/bin', label: 'launcher directory' });
+ await removeEmptyDirectory({ path: '/fixture/user/.pi/agent/extensions', label: 'extensions directory' });
  ```
  */
 export async function removeEmptyDirectory({
@@ -173,7 +173,7 @@ export function freshTemporarySibling({
   kind,
 }: {
   readonly path: string;
-  readonly kind: 'tmp' | 'link' | 'old';
+  readonly kind: 'tmp';
 },): string {
   return join(
     dirname(path,),

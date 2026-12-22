@@ -16,7 +16,6 @@ import {
   EVIDENCE_VERSION,
   type RollbackEvidence,
   type StoredFileSnapshot,
-  type StoredLinkSnapshot,
 } from './install-settings-evidence.ts';
 
 //region Constants
@@ -189,87 +188,6 @@ function parseRecordedFile({
 }
 
 /**
- Validates a stored link snapshot.
-
- @param value - stored snapshot value
-
- @param path - rollback record path
-
- @param field - field name in the record
-
- @returns the validated snapshot
-
- @throws SettingsInstallationError when the snapshot shape is invalid
- */
-function parseStoredLink({
-  value,
-  path,
-  field,
-}: {
-  readonly value: unknown;
-  readonly path: string;
-  readonly field: string;
-},): StoredLinkSnapshot {
-  if (!isJsonObject(value,)) {
-    throw invalidRecord({
-      path,
-      field,
-    },);
-  }
-  if (value.kind === 'absent') {
-    return { kind: 'absent', };
-  }
-  if ((value.kind !== 'symlink') || ((typeof value.target) !== 'string')) {
-    throw invalidRecord({
-      path,
-      field,
-    },);
-  }
-  return {
-    kind: 'symlink',
-    target: value.target,
-  };
-}
-
-/**
- Validates the stored launcher record.
-
- @param value - stored launcher record
-
- @param path - rollback record path
-
- @returns the validated launcher record
-
- @throws SettingsInstallationError when the record is invalid
- */
-function parseRecordedLauncher({
-  value,
-  path,
-}: {
-  readonly value: unknown;
-  readonly path: string;
-},): RollbackEvidence['launcher'] {
-  if (!isJsonObject(value,)) {
-    throw invalidRecord({
-      path,
-      field: 'launcher',
-    },);
-  }
-  return {
-    before: parseStoredLink({
-      value: value.before,
-      path,
-      field: 'launcher.before',
-    },),
-    afterTarget: requiredAbsolute({
-      value: value.afterTarget,
-      path,
-      field: 'launcher.afterTarget',
-    },),
-  };
-}
-
-/**
  Validates the stored created-directory list.
 
  @param value - stored list
@@ -362,11 +280,6 @@ export function parseEvidence({
       path,
       field: 'packageDirectory',
     },),
-    launcherPath: requiredAbsolute({
-      value: parsed.launcherPath,
-      path,
-      field: 'launcherPath',
-    },),
     processShellPath: requiredAbsolute({
       value: parsed.processShellPath,
       path,
@@ -381,10 +294,6 @@ export function parseEvidence({
       value: parsed.processes,
       path,
       field: 'processes',
-    },),
-    launcher: parseRecordedLauncher({
-      value: parsed.launcher,
-      path,
     },),
     createdDirectories: parseCreatedDirectories({
       value: parsed.createdDirectories,
@@ -415,12 +324,11 @@ export function assertEvidenceMatches({
   path,
 }: {
   readonly evidence: RollbackEvidence;
-  readonly paths: Pick<RollbackEvidence, 'agentDirectory' | 'packageDirectory' | 'launcherPath' | 'processShellPath'>;
+  readonly paths: Pick<RollbackEvidence, 'agentDirectory' | 'packageDirectory' | 'processShellPath'>;
   readonly path: string;
 },): void {
   if ((evidence.agentDirectory !== paths.agentDirectory)
     || (evidence.packageDirectory !== paths.packageDirectory)
-    || (evidence.launcherPath !== paths.launcherPath)
     || (evidence.processShellPath !== paths.processShellPath)) {
     throw new SettingsInstallationError({
       operation: 'validate',

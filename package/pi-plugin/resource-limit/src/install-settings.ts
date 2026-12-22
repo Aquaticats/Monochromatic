@@ -1,10 +1,10 @@
 /**
  Transactional installation and rollback of the global Pi resource-limit settings.
 
- Installation edits only the package entry in `settings.json`, `execution.shellPath` in
- `extensions/processes.json`, and the launcher link `bin/pi` under one agent directory. Every
- unrelated JSON property, file mode, and unrelated launcher target is preserved. Rollback evidence
- is stored privately before any mutation and restored after an interruption.
+ Installation edits only the package entry in `settings.json` and `execution.shellPath` in
+ `extensions/processes.json` under one agent directory. Every unrelated JSON property, file mode,
+ and unrelated file is preserved. Rollback evidence is stored privately before any mutation and
+ restored after an interruption.
  */
 
 import {
@@ -55,7 +55,7 @@ function hasStoredEvidence(value: ExistingEvidence,): value is Exclude<ExistingE
 /**
  Installs the global Pi resource-limit settings transactionally.
 
- @param options - absolute agent directory, package directory, launcher, and process shell paths
+ @param options - absolute agent directory, package directory, and process shell paths
 
  @throws SettingsInstallationError when validation fails or activation is rolled back
 
@@ -64,7 +64,6 @@ function hasStoredEvidence(value: ExistingEvidence,): value is Exclude<ExistingE
  await installSettings({
    agentDirectory: '/fixture/home/.pi/agent',
    packageDirectory: '/fixture/repo/package/pi-plugin/resource-limit',
-   launcherPath: '/fixture/repo/package/pi-plugin/resource-limit/bin/pi',
    processShellPath: '/fixture/repo/package/pi-plugin/resource-limit/bin/pi-resource-process-shell',
  });
  ```
@@ -133,12 +132,12 @@ async function installTransaction({ paths, }: { readonly paths: SettingsPaths; }
 }
 
 /**
- Removes this package's global Pi settings and launcher link, restoring prior values.
+ Removes this package's global Pi settings, restoring prior values.
 
  When no rollback record exists, this function changes nothing. When a record exists, every target
  is restored idempotently, so repeating after an interruption is safe.
 
- @param options - absolute agent directory, package directory, launcher, and process shell paths
+ @param options - absolute agent directory, package directory, and process shell paths
 
  @throws SettingsInstallationError when validation fails or a target cannot be restored safely
 
@@ -147,7 +146,6 @@ async function installTransaction({ paths, }: { readonly paths: SettingsPaths; }
  await rollbackSettings({
    agentDirectory: '/fixture/home/.pi/agent',
    packageDirectory: '/fixture/repo/package/pi-plugin/resource-limit',
-   launcherPath: '/fixture/repo/package/pi-plugin/resource-limit/bin/pi',
    processShellPath: '/fixture/repo/package/pi-plugin/resource-limit/bin/pi-resource-process-shell',
  });
  ```
