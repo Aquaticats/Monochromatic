@@ -1,0 +1,9 @@
+{
+  "input": "package/git-policy/cli/e2e/commit-shape-trace.json",
+  "operation": "assertCommitShapeTrace(JSON.parse(text)) then serializeCommitShapeTrace",
+  "byteIdentical": true,
+  "schemaVersion": 1,
+  "commitCount": 4000,
+  "pathCount": 5515,
+  "source": "newest 4000 non-merge commits of the Monochromatic repository, oldest first"
+}
