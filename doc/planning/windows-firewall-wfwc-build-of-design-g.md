@@ -33,6 +33,14 @@ This page says in what order, and how each piece is shown to work.
 7.  **Taking over.** Existing folder rules are read once and kept. Then the old code goes.
     Shown by: a copy of the owner's rules, before anything touches the PC.
 
+## State
+
+- Piece 1 is written, on branch `feat/windows-firewall-rule-core`: 50 tests pass on Linux.
+  Its first version was sent back for six faults, among them blocks that went missing.
+- Piece 2 is being written on the same branch.
+- To settle in piece 4: "until the PC restarts" compares when the PC started, with five seconds of slack.
+  A corrected clock could end such an answer early; a number Windows gives each start would not.
+
 ## Testing on Windows
 
 The throwaway Windows machine may be started whenever a piece needs it, for `wfwc` only.
