@@ -1,4 +1,5 @@
-//! Filesystem, environment and outcome helpers for the Clippy replay.
+//! Filesystem,
+//! environment and outcome helpers for the Clippy replay.
 
 use std::collections::BTreeMap;
 use std::fs;

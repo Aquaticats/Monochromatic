@@ -110,7 +110,9 @@ Only these normalizations were applied:
 - The no-lock refusal rewrites its start directory under the disposable root as `<root>/...`.
 - An invalid lock JSON parser sentence is rewritten as `<JSON.parse error>`.
 - `localStamp` cases run in child Node processes with a named `TZ` time zone;
-  each stores the zone, the instant in epoch milliseconds, the stamp and the local parts.
+  each stores the zone,
+  the instant in epoch milliseconds,
+  the stamp and the local parts.
 
 Everything outside this boundary was excluded:
 no container,

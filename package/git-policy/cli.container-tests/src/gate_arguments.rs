@@ -57,9 +57,11 @@ pub const CONTAINER_PIDS_LIMIT_OPTION: &str = "--container-pids-limit";
 pub const CONTAINER_MEMORY_OPTION: &str = "--container-memory";
 /// Milliseconds in one second.
 pub const MILLISECONDS_PER_SECOND: u64 = 1_000;
-/// Largest delay this runtime's timers honour, in milliseconds.
+/// Largest delay this runtime's timers honour,
+/// in milliseconds.
 pub const LARGEST_TIMER_MILLISECONDS: u64 = 2_147_483_647;
-/// Every option that overrides a gate's caps, in refusal order.
+/// Every option that overrides a gate's caps,
+/// in refusal order.
 pub const GATE_CAPS_OPTION_NAMES: [&str; 6] = [
     CPU_QUOTA_OPTION,
     MEMORY_MAX_OPTION,

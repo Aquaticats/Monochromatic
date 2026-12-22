@@ -86,7 +86,9 @@ fn system_stamp_keeps_the_stamp_shape() {
     assert!(current.contains('T'));
 }
 
-/// Unit names and main-tip labels compose the prefix, label, stamp and sha.
+/// Unit names and main-tip labels compose the prefix,
+/// label,
+/// stamp and sha.
 #[test]
 fn names_and_labels_compose_their_parts() {
     assert_eq!(

@@ -37,7 +37,8 @@ fn reads_filter_and_unknown_pairs() {
     assert!(absent.unknown.is_empty());
 }
 
-/// Missing and empty filter values are refused, and every repeat is checked.
+/// Missing and empty filter values are refused,
+/// and every repeat is checked.
 #[test]
 fn refuses_missing_and_empty_filters() {
     let missing: Vec<String> = words(&[TEST_FILTER_OPTION]);

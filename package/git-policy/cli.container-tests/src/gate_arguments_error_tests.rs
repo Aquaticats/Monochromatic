@@ -5,7 +5,8 @@ use super::{
     NativeVerificationError,
 };
 
-/// The gate refusal keeps its class name, sentence and display text.
+/// The gate refusal keeps its class name,
+/// sentence and display text.
 #[test]
 fn gate_refusal_keeps_its_name_and_sentence() {
     let error = NativeGateError::new("the gate refused");
@@ -14,7 +15,8 @@ fn gate_refusal_keeps_its_name_and_sentence() {
     assert_eq!(format!("{error}"), "the gate refused");
 }
 
-/// The verification refusal keeps its class name, sentence and display text.
+/// The verification refusal keeps its class name,
+/// sentence and display text.
 #[test]
 fn verification_refusal_keeps_its_name_and_sentence() {
     let error = NativeVerificationError::new("the step refused");

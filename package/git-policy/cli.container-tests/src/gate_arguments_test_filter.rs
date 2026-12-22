@@ -20,7 +20,8 @@ use crate::gate_arguments_error::NativeVerificationError;
 
 /// The option that names one test filter.
 pub const TEST_FILTER_OPTION: &str = "--test-filter";
-/// Every option the gate task accepts, as its refusal names them.
+/// Every option the gate task accepts,
+/// as its refusal names them.
 pub const ACCEPTED_GATE_OPTIONS: &str = "--memory <size>, --cpus <count>, --pids-limit <count> and --test-filter <name>";
 /// The example filter the refusal sentences quote.
 const EXAMPLE_FILTER: &str = "--test-filter waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::one_control";
@@ -36,9 +37,11 @@ const EXAMPLE_FILTER: &str = "--test-filter waits_logs_names_and_checksums_used_
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GateTestFilter {
-    /// The filter nextest receives, absent when none was given.
+    /// The filter nextest receives,
+    /// absent when none was given.
     pub filter: Option<String>,
-    /// Every unknown option, each with its adjacent token.
+    /// Every unknown option,
+    /// each with its adjacent token.
     pub unknown: Vec<String>,
 }
 
@@ -51,7 +54,8 @@ pub struct GateTestFilter {
 struct OptionPair {
     /// The option or stray argument.
     option: String,
-    /// The token beside it, absent when the option ends the arguments.
+    /// The token beside it,
+    /// absent when the option ends the arguments.
     value: Option<String>,
 }
 
@@ -145,7 +149,8 @@ pub fn unknown_option_refusal(unknown: &[String]) -> String {
 /// ```
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SuiteCommandChoice<'choice> {
-    /// The test name filter, absent when no filter was given.
+    /// The test name filter,
+    /// absent when no filter was given.
     pub filter: Option<&'choice str>,
 }
 

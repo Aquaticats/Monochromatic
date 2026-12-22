@@ -42,7 +42,9 @@ fn known_options() -> Vec<&'static str> {
     return known;
 }
 
-/// Options, attached values, flags and positionals split as recorded.
+/// Options,
+/// attached values,
+/// flags and positionals split as recorded.
 #[test]
 fn splits_options_values_flags_and_positionals() {
     let argv: Vec<String> = words(&[
@@ -70,7 +72,9 @@ fn splits_options_values_flags_and_positionals() {
     assert_eq!(options.positionals, vec!["one", "--not-an-option"]);
 }
 
-/// Duplicate, unknown, missing and malformed flags are refused.
+/// Duplicate,
+/// unknown,
+/// missing and malformed flags are refused.
 #[test]
 fn refuses_duplicates_unknown_and_malformed_options() {
     let known: Vec<&'static str> = known_options();
@@ -205,7 +209,9 @@ fn whole_numbers_and_deadlines_are_bounded() {
     );
 }
 
-/// Caps read defaults, overrides, container memory and every refusal.
+/// Caps read defaults,
+/// overrides,
+/// container memory and every refusal.
 #[test]
 fn gate_caps_read_defaults_overrides_and_refusals() {
     let known: Vec<&'static str> = known_options();

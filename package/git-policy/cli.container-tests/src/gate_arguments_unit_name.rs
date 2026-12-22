@@ -66,7 +66,8 @@ pub struct LocalParts {
     pub minute: u32,
     /// Local second.
     pub second: u32,
-    /// Minutes west of UTC, as JavaScript's `getTimezoneOffset` reports them.
+    /// Minutes west of UTC,
+    /// as JavaScript's `getTimezoneOffset` reports them.
     #[serde(rename = "offsetMinutes")]
     pub offset_minutes_west: i32,
 }

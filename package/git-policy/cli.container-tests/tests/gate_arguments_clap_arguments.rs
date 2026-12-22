@@ -124,7 +124,8 @@ fn gate_arguments_gate_clap_keeps_defaults_when_silent() {
     assert_eq!(caps, default_gate_caps());
 }
 
-/// Clap rejects duplicates, unknown options and a missing value.
+/// Clap rejects duplicates,
+/// unknown options and a missing value.
 #[test]
 fn gate_arguments_gate_clap_rejects_duplicates_unknown_and_missing_value() {
     assert!(
@@ -203,7 +204,9 @@ fn gate_arguments_scope_clap_reads_caps_and_deadline() {
     }
 }
 
-/// The scope CLI refuses malformed caps, deadlines, duplicates and unknown options.
+/// The scope CLI refuses malformed caps,
+/// deadlines,
+/// duplicates and unknown options.
 #[test]
 fn gate_arguments_scope_clap_reports_refusals() {
     let bad_caps: ScopeCliProbe =
