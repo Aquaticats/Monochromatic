@@ -27,17 +27,52 @@ const SETTLE_DEADLINE_MILLISECONDS = 30_000;
 //region Settlement
 
 /**
- Names in a directory, none when the directory does not exist.
+ Whether an entry name is the staging file a writer makes beside a work record
+ (`.<record>.<random>.partial`).
+
+ The service ignores such a name because it is no published record,
+ and a writer killed before its publish leaves one behind.
+
+ @param name - one entry name of a work state directory
+
+ @returns true when the name is a staging file rather than a record
+
+ @example
+ ```ts
+ isStagingName('.maintenance-0a1b.83T9Ia.partial'); // => true
+ ```
+ */
+function isStagingName(name: string,): boolean {
+  if ((!name.startsWith('.',)) || (!name.endsWith('.partial',)))
+    return false;
+  /**
+   Record name and random part after the dot and before the suffix.
+   */
+  const stem = name.slice(
+    1,
+    -'.partial'.length,
+  );
+  /**
+   Where the record's own name ends and the random part begins.
+   */
+  const separator = stem.lastIndexOf('.',);
+  return (separator > 0) && (separator < (stem.length - 1));
+}
+
+/**
+ Names of published records in a directory, none when the directory does not exist.
 
  @param directory - directory to list
 
- @returns the entry names
+ @returns the published record names
 
  @throws the read's failure when it is not a missing directory
  */
 async function namesIn(directory: string,): Promise<readonly string[]> {
   try {
-    return await readdir(directory,);
+    return (await readdir(directory,)).filter(function isRecord(name,) {
+      return !isStagingName(name,);
+    },);
   }
   catch (error) {
     // A repository the service never saw has no work directory; any other failure is real.
