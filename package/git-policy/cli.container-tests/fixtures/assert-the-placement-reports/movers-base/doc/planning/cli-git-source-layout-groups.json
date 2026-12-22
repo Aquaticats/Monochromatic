@@ -1,0 +1,32 @@
+{
+  "items": {
+    "one::Thing": "first_target"
+  },
+  "after_the_reformat": {
+    "placements": {
+      "one": [
+        "cli",
+        "first_target",
+        "one"
+      ],
+      "two": [
+        "cli",
+        "second_target",
+        "two"
+      ]
+    },
+    "folder_placement": {
+      "native/source_folder": [
+        {
+          "target": "cli/first_target",
+          "files": 3
+        }
+      ]
+    },
+    "new_target_folders": {
+      "cli/first_target": "The first target facts.",
+      "cli/second_target": "The second target facts."
+    },
+    "rows_whose_file_is_gone": []
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "items": {},
+  "after_the_reformat": {
+    "placements": {
+      "sub_module": [
+        "cli",
+        "target_two",
+        "sub_module"
+      ]
+    },
+    "folder_placement": {
+      "native/a_folder_with_a_declared_subfolder": [
+        {
+          "target": "cli/target_one",
+          "files": 1
+        }
+      ]
+    },
+    "new_target_folders": {
+      "cli/target_one": "The first target facts.",
+      "cli/target_two": "The second target facts."
+    },
+    "rows_whose_file_is_gone": []
+  }
+}

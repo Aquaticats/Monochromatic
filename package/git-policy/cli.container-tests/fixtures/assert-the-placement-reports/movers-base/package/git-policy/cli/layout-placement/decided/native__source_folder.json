@@ -1,0 +1,8 @@
+{
+  "native/source_folder/decided_one.rs": {
+    "crate": "cli",
+    "folder": "first_target",
+    "file": "decided_one",
+    "why": "A decided row of the fixture."
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "shelves": {
+    "first_target": {
+      "kind": "entry",
+      "purpose": "The first target folder.",
+      "children": [
+        "first_target"
+      ]
+    },
+    "second_target": {
+      "kind": "entry",
+      "purpose": "The second target folder.",
+      "children": [
+        "second_target"
+      ]
+    }
+  },
+  "libraries": {},
+  "target_folders": {
+    "cli/first_target": {
+      "crate": "cli",
+      "folder": "first_target",
+      "stands_under": "first_target",
+      "why": "The first target folder.",
+      "what_it_holds": "The first target facts."
+    },
+    "cli/second_target": {
+      "crate": "cli",
+      "folder": "second_target",
+      "stands_under": "second_target",
+      "why": "The second target folder.",
+      "what_it_holds": "The second target facts."
+    }
+  }
+}
