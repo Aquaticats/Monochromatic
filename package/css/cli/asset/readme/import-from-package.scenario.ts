@@ -21,8 +21,8 @@ const PROMPT = 'recorder@recording:~$ ';
 const scenario: Scenario = {
   name: 'import-from-package',
   title: 'build-css imports CSS from a package through its exports map',
-  columns: 61,
-  rows: 29,
+  columns: 67,
+  rows: 28,
   sampleFiles: [
     {
       path: 'src/main.css',
@@ -33,11 +33,11 @@ const scenario: Scenario = {
       from: 'files/package-base.css',
     },
     {
-      path: 'node_modules/@invented/design-tokens/package.json',
+      path: 'node_modules/tokens/package.json',
       from: 'files/design-tokens-package.json',
     },
     {
-      path: 'node_modules/@invented/design-tokens/dist/index.css',
+      path: 'node_modules/tokens/src/index.css',
       from: 'files/design-tokens-index.css',
     },
   ],
@@ -46,6 +46,42 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: PROMPT,
       label: 'first prompt',
+    },
+    {
+      kind: 'type',
+      text: 'cat src/main.css',
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after reading src/main.css',
+    },
+    {
+      kind: 'type',
+      text: 'cat src/base.css',
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after reading src/base.css',
+    },
+    {
+      kind: 'type',
+      text: 'cat node_modules/tokens/package.json',
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after reading the package manifest',
+    },
+    {
+      kind: 'type',
+      text: 'cat node_modules/tokens/src/index.css',
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after reading the package stylesheet',
     },
     {
       kind: 'type',

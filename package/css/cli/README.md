@@ -12,7 +12,7 @@ Run `build-css` on an entry stylesheet and read the bundle it writes:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/bundle-imports-and-mixins-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/bundle-imports-and-mixins-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/bundle-imports-and-mixins-still-light.svg">
-<img src="asset/readme/bundle-imports-and-mixins-animated-light.svg" width="1284" height="596" alt="Terminal recording: build-css builds src/main.css into dist/bundle.css, inlining src/theme.css and expanding mixins, then cat shows the bundled CSS.">
+<img src="asset/readme/bundle-imports-and-mixins-animated-light.svg" width="1284" height="442" alt="Terminal recording: build-css builds src/main.css into dist/bundle.css after cat shows its input files, inlining src/theme.css and expanding mixins, then cat shows the bundled CSS.">
 </picture>
 </a>
 
@@ -33,7 +33,7 @@ and expand mixins:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/import-from-package-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/import-from-package-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/import-from-package-still-light.svg">
-<img src="asset/readme/import-from-package-animated-light.svg" width="634" height="662" alt="Terminal recording: build-css imports CSS from a package through its exports map, keeps the layer condition, expands mixins, and cat shows the bundle.">
+<img src="asset/readme/import-from-package-animated-light.svg" width="694" height="640" alt="Terminal recording: build-css shows its input files with cat, then builds src/main.css into dist/bundle.css importing CSS from the tokens package through its exports map, keeping the layer condition and expanding mixins, and cat shows the bundle.">
 </picture>
 </a>
 
@@ -44,7 +44,7 @@ A circular mixin reference is refused with the chain that names it:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/circular-mixin-error-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/circular-mixin-error-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/circular-mixin-error-still-light.svg">
-<img src="asset/readme/circular-mixin-error-animated-light.svg" width="844" height="684" alt="Terminal recording: build-css refuses a circular mixin reference after printing part of its minified source, then the error message names the chain --a -&gt; --b -&gt; --a.">
+<img src="asset/readme/circular-mixin-error-animated-light.svg" width="844" height="442" alt="Terminal recording: build-css shows src/cycle.css with cat, then refuses its circular mixin reference after printing part of its minified source, and the error message names the chain --a -&gt; --b -&gt; --a.">
 </picture>
 </a>
 

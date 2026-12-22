@@ -1,10 +1,2 @@
-/* Shared theme tokens */
-@mixin --flex-center {
-  display: flex;
-  align-items: center;
-}
-
-:root {
-  --primary: #336699;
-  --text: #222222;
-}
+@mixin --flex-center { display: flex; align-items: center; }
+:root { --primary: #336699; --text: #222222; }

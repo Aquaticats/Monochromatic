@@ -1,6 +1,4 @@
 {
-  "name": "@invented/design-tokens",
-  "exports": {
-    "./index.css": "./dist/index.css"
-  }
+  "name": "tokens",
+  "exports": { "./index.css": "./src/index.css" }
 }

@@ -21,7 +21,7 @@ const scenario: Scenario = {
   name: 'circular-mixin-error',
   title: 'build-css refuses a circular mixin reference and names the chain',
   columns: 82,
-  rows: 30,
+  rows: 19,
   sampleFiles: [
     {
       path: 'src/cycle.css',
@@ -33,6 +33,15 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: PROMPT,
       label: 'first prompt',
+    },
+    {
+      kind: 'type',
+      text: 'cat src/cycle.css',
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after reading src/cycle.css',
     },
     {
       kind: 'type',

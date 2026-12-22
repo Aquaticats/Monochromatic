@@ -27,7 +27,7 @@ const scenario: Scenario = {
   name: 'bundle-imports-and-mixins',
   title: 'build-css inlines an import and expands mixins',
   columns: 126,
-  rows: 26,
+  rows: 19,
   sampleFiles: [
     {
       path: 'src/theme.css',
@@ -47,6 +47,24 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: PROMPT,
       label: 'first prompt',
+    },
+    {
+      kind: 'type',
+      text: 'cat src/theme.css',
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after reading src/theme.css',
+    },
+    {
+      kind: 'type',
+      text: 'cat src/main.css',
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after reading src/main.css',
     },
     {
       kind: 'type',
