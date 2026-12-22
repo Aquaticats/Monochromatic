@@ -1,0 +1,17 @@
+{
+  "command": "terminal-exec",
+  "aliases": [
+    "xdg-terminal-exec"
+  ],
+  "entry": "dist/final/node/index.mjs",
+  "build": [
+    {
+      "program": "pants",
+      "arguments": [
+        "--no-pantsd",
+        "export-codegen",
+        "//package/terminal-exec/cli:build"
+      ]
+    }
+  ]
+}

@@ -21,7 +21,6 @@ their `README.md`,
 - `package/open-code-review-issue/cli`.
 - `package/rgffplay/cli`.
 - `package/search-fetch/cli`.
-- `package/terminal-exec/cli`.
 - `package/repository-link/check`.
 - `package/claude-code-plugin/session-transcript`.
 
@@ -51,7 +50,8 @@ and may change `package/terminal-recording`.
 `package/git-clone-size/cli`,
 `package/chromapm/cli`,
 `package/fy/cli-rust`,
-`package/cargo-shadow/cli` and `package/env-local-json/core`.
+`package/cargo-shadow/cli`,
+`package/env-local-json/core` and `package/terminal-exec/cli`.
 
 ## When you change the output of a recorded tool
 
