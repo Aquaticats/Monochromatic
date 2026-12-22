@@ -55,11 +55,17 @@ RUN curl --fail --location --show-error "${ASCIINEMA_URL}" --output /usr/local/b
 # and reach into containers, refusing files those programs need; a copy in
 # /usr/local/bin matches no profile and works on the workstation and on a
 # GitHub runner alike.
-RUN pacman --sync --refresh --noconfirm --needed wireguard-tools \
+# sops decrypts and re-encrypts a sops/age store for a recorded CLI such as
+# env-local-json, and age supplies age-keygen for a recording that creates its
+# own identity.
+RUN pacman --sync --refresh --noconfirm --needed wireguard-tools sops age \
     && cp /usr/bin/wg /usr/local/bin/wg \
     && cp /usr/bin/ip /usr/local/bin/ip \
     && pacman --sync --clean --clean --noconfirm \
     && wg --version \
+    && sops --version \
+    && age --version \
+    && age-keygen --version \
     && /usr/local/bin/ip -V
 
 # Nightly Rust toolchain for recorded tools that compile small Cargo programs,

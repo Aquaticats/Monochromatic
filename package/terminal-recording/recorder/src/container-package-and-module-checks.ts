@@ -33,6 +33,14 @@ const PACKAGE_PROBES: Readonly<Record<ContainerPackage, PackageProbe>> = {
     program: 'wg',
     args: ['--version',],
   },
+  sops: {
+    program: 'sops',
+    args: ['--version',],
+  },
+  age: {
+    program: 'age',
+    args: ['--version',],
+  },
   'rust-nightly': {
     program: 'cargo',
     args: ['--version',],

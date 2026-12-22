@@ -11,6 +11,60 @@ treat the store as encrypted-only,
 and resolve the age identity from sops's variables and the monochromatic-dev configuration directory,
 with a fallback to the legacy mise directory.
 
+## What it does
+
+Run a command with keys read from the sops/age-encrypted `.env.local.json`,
+with their values masked in the child's output:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/env-local-json/core/asset/readme/run-with-store-keys.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/run-with-store-keys-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/run-with-store-keys-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/run-with-store-keys-still-light.svg">
+<img src="asset/readme/run-with-store-keys-animated-light.svg" width="1024" height="486" alt="Terminal recording: env-local-json shows the identity&#39;s mode, the encrypted store header and the child program, then runs the child with two requested store keys masked and leaves the unrequested key unset.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+The recordings use an invented project folder and values made up for this README.
+Before each recording's first prompt,
+the scenario's `.bashrc` sample creates a new age identity with `age-keygen`
+and encrypts a new store for its public key with `sops`,
+so the key and the store are made anew for each recording
+and no key appears in a cast or a picture.
+
+**Known issue**:
+each `env-local-json` run in a folder with no `node_modules` in it or above it prints a `logger file sink:` notice,
+the same internal notice other commands built on the shared logger show,
+and nothing is wrong when you see it
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
+Change a value in the encrypted store through your editor.
+The recording runs a second child script without showing its source,
+which prints only how many characters the stored `LINKUP_API_KEY` value has,
+never the value:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/env-local-json/core/asset/readme/edit-the-store.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/edit-the-store-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/edit-the-store-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/edit-the-store-still-light.svg">
+<img src="asset/readme/edit-the-store-animated-light.svg" width="1024" height="618" alt="Terminal recording: env-local-json shows the encrypted store header and the scripted editor, prints the stored key length as 19, edits the store through the editor, and prints the length as 42.">
+</picture>
+</a>
+
+Move an age identity from the legacy mise folder to the monochromatic-dev folder:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/env-local-json/core/asset/readme/migrate-age-identity.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/migrate-age-identity-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/migrate-age-identity-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/migrate-age-identity-still-light.svg">
+<img src="asset/readme/migrate-age-identity-animated-light.svg" width="1024" height="310" alt="Terminal recording: env-local-json shows the legacy mise age identity&#39;s mode, copies it into the monochromatic-dev folder with mode 600 on both files, and reports on a second run that the identity is already there.">
+</picture>
+</a>
+
 ## Install
 
 The package is workspace-private for now.
