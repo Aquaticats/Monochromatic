@@ -92,7 +92,10 @@ async function publish({
     'utf8',
   );
   if (initial) {
-    await link(temp, active,);
+    await link(
+      temp,
+      active,
+    );
     return;
   }
   await rename(
