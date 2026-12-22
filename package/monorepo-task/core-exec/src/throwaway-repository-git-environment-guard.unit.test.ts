@@ -80,18 +80,11 @@ const WRAPPER_HOOK_FIXTURE = 'package/git-policy/cli/e2e/hook-program-fixture.ts
 const WRAPPER_SERVICE_LAUNCH_FIXTURE = 'package/git-policy/cli/e2e/service-launch-fixture.ts';
 
 /**
- The Git wrapper's latency benchmark helper: its `environment` builds a complete environment with no session place of
- the account, and a wrapped sample names the benchmark's own runtime directory for its wrapper only.
- */
-const WRAPPER_BENCHMARK_HELPER = 'package/git-policy/cli/bin/native-perf-git.ts';
-
-/**
  The only files that start Git in a throwaway repository without naming the shared environment, each with the reason
  its own environment keeps this account's command service away.
  */
 const DOCUMENTED_EXCEPTIONS: ReadonlyMap<string, string> = new Map<string, string>([
   [NEGATIVE_CONTROL_STEP, 'CI workflow step; its test fixture passes PATH /usr/bin:/bin, a scratch HOME and no session places',],
-  [WRAPPER_BENCHMARK_HELPER, 'Git wrapper latency benchmark; environment() is complete with no session places and a wrapped sample names its own runtime',],
   [WRAPPER_HOOK_FIXTURE, 'Git wrapper e2e embedded hook program; the scenario runs it with its own environment and service runtime',],
   [WRAPPER_SCENARIO_FIXTURE, 'the Git wrapper e2e scenario; realEnv is explicit and the wrapper tests name their own service runtime',],
   [WRAPPER_SERVICE_LAUNCH_FIXTURE, 'Git wrapper e2e service launcher; SERVICE_GIT is an argument to the wrapper service, not a Git program it spawns',],
