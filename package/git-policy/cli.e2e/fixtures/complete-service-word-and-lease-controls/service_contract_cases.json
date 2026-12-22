@@ -1,0 +1,373 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "950d8f712f51c6169a13efc4af46a913f14fc39c",
+    "files": [
+      "package/git-policy/cli/e2e/service-kill-lease.unit.test.ts",
+      "package/git-policy/cli/e2e/service-launch.unit.test.ts",
+      "package/git-policy/cli/e2e/service-mode-words.unit.test.ts",
+      "package/git-policy/cli/e2e/service-launch-fixture.ts",
+      "package/git-policy/cli/e2e/service-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-catalog-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-service-kill-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-model-fixture.ts",
+      "package/git-policy/cli/src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/service_main.rs",
+      "package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/every_name_this_program_answers_to_and_keeps_on_disk/wrapper_names_old_and_new.rs"
+    ],
+    "fileRevisions": {
+      "package/git-policy/cli/e2e/service-kill-lease.unit.test.ts": "54bf3b28ce8b8d5ec1af048ac16c4e39516048c4",
+      "package/git-policy/cli/e2e/service-launch.unit.test.ts": "da6e32300cd4063a559bf2984dc7fce33dd1f228",
+      "package/git-policy/cli/e2e/service-mode-words.unit.test.ts": "da6e32300cd4063a559bf2984dc7fce33dd1f228",
+      "package/git-policy/cli/e2e/service-launch-fixture.ts": "da6e32300cd4063a559bf2984dc7fce33dd1f228",
+      "package/git-policy/cli/e2e/service-fixture.ts": "cbb5b463e8db4be70f454b0f3da9e6acc521b2ae",
+      "package/git-policy/cli/e2e/scenario-catalog-fixture.ts": "3480b1fd8196a26b41e898f4b0901967808c1201",
+      "package/git-policy/cli/e2e/scenario-service-kill-fixture.ts": "e705439a390c703a24ceb7042530f7fe01a65c9f",
+      "package/git-policy/cli/e2e/scenario-model-fixture.ts": "248356eaaeb017d7402299f82746b7c785e92131",
+      "package/git-policy/cli/src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/service_main.rs": "c1793001e0348571c9b0e3076923c0ff4648ac05",
+      "package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/every_name_this_program_answers_to_and_keeps_on_disk/wrapper_names_old_and_new.rs": "60acca901687a13438835d21c97758e18b387245"
+    }
+  },
+  "normalization": {
+    "normalizedFields": [],
+    "note": "No value is normalized. The document records the current TypeScript fixture computations and the inputs each test uses."
+  },
+  "lease": {
+    "claimLeaseMs": 120000,
+    "serviceClaimLeaseMs": 120000,
+    "equals": true,
+    "claimRecoveryMarginMs": 30000,
+    "claimRecoveryBudgetMs": 150000,
+    "scenarioTimeoutMs": 180000,
+    "budgetOutlastsLease": true,
+    "budgetFitsTimeout": true,
+    "changedLeaseControl": {
+      "serviceClaimLeaseMs": 140000,
+      "equals": false,
+      "budgetOutlastsLease": true,
+      "budgetFitsTimeout": true
+    }
+  },
+  "launch": {
+    "vectorPath": "/nonexistent/instance-vector",
+    "vectorName": "b82882c15388721fd60c7ae28508d85b",
+    "vectorPathRewritten": "/nonexistent/instance-vectorx",
+    "vectorNameRewritten": "7c5decb9ebe46d2c615b34b9b1e1f311",
+    "scenarioRootPrefix": "/work/2.55.0/",
+    "socketDirectoryName": "monochromatic-git-policy-cli",
+    "socketPathLimit": 107,
+    "longestSocketBytes": 90,
+    "longestScenario": "baseline-explicit-commit",
+    "catalog": [
+      {
+        "name": "baseline-explicit-commit",
+        "root": "/work/2.55.0/baseline-explicit-commit",
+        "runtime": "/work/2.55.0/r/c3623b85",
+        "socket": "/work/2.55.0/r/c3623b85/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "baseline-index-commit",
+        "root": "/work/2.55.0/baseline-index-commit",
+        "runtime": "/work/2.55.0/r/f13bbb4b",
+        "socket": "/work/2.55.0/r/f13bbb4b/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "baseline-trace-sequential",
+        "root": "/work/2.55.0/baseline-trace-sequential",
+        "runtime": "/work/2.55.0/r/006c668f",
+        "socket": "/work/2.55.0/r/006c668f/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "baseline-amend",
+        "root": "/work/2.55.0/baseline-amend",
+        "runtime": "/work/2.55.0/r/6140911b",
+        "socket": "/work/2.55.0/r/6140911b/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "baseline-lint-staged",
+        "root": "/work/2.55.0/baseline-lint-staged",
+        "runtime": "/work/2.55.0/r/ba621d5a",
+        "socket": "/work/2.55.0/r/ba621d5a/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "baseline-hooks-config",
+        "root": "/work/2.55.0/baseline-hooks-config",
+        "runtime": "/work/2.55.0/r/dbdfb30a",
+        "socket": "/work/2.55.0/r/dbdfb30a/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "baseline-ssh-signing",
+        "root": "/work/2.55.0/baseline-ssh-signing",
+        "runtime": "/work/2.55.0/r/14de13d9",
+        "socket": "/work/2.55.0/r/14de13d9/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "baseline-checker-positive-control",
+        "root": "/work/2.55.0/baseline-checker-positive-control",
+        "runtime": "/work/2.55.0/r/46d75d55",
+        "socket": "/work/2.55.0/r/46d75d55/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "baseline-editor-trailer",
+        "root": "/work/2.55.0/baseline-editor-trailer",
+        "runtime": "/work/2.55.0/r/2bcefe3a",
+        "socket": "/work/2.55.0/r/2bcefe3a/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "baseline-sigkill-after-landing",
+        "root": "/work/2.55.0/baseline-sigkill-after-landing",
+        "runtime": "/work/2.55.0/r/42b5b0b7",
+        "socket": "/work/2.55.0/r/42b5b0b7/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "concurrent-disjoint-paths",
+        "root": "/work/2.55.0/concurrent-disjoint-paths",
+        "runtime": "/work/2.55.0/r/84a750fb",
+        "socket": "/work/2.55.0/r/84a750fb/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "concurrent-trace-replay",
+        "root": "/work/2.55.0/concurrent-trace-replay",
+        "runtime": "/work/2.55.0/r/ed925327",
+        "socket": "/work/2.55.0/r/ed925327/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "shared-file-non-overlapping-hunks",
+        "root": "/work/2.55.0/shared-file-non-overlapping-hunks",
+        "runtime": "/work/2.55.0/r/25962cf8",
+        "socket": "/work/2.55.0/r/25962cf8/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "shared-file-overlapping-hunks",
+        "root": "/work/2.55.0/shared-file-overlapping-hunks",
+        "runtime": "/work/2.55.0/r/ca599402",
+        "socket": "/work/2.55.0/r/ca599402/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "shared-file-adjacent-edits",
+        "root": "/work/2.55.0/shared-file-adjacent-edits",
+        "runtime": "/work/2.55.0/r/0eec1cef",
+        "socket": "/work/2.55.0/r/0eec1cef/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "interleaved-index-writers",
+        "root": "/work/2.55.0/interleaved-index-writers",
+        "runtime": "/work/2.55.0/r/286f3ae3",
+        "socket": "/work/2.55.0/r/286f3ae3/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "hooks-config-concurrent",
+        "root": "/work/2.55.0/hooks-config-concurrent",
+        "runtime": "/work/2.55.0/r/50fbbd7a",
+        "socket": "/work/2.55.0/r/50fbbd7a/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "ssh-signing-concurrent",
+        "root": "/work/2.55.0/ssh-signing-concurrent",
+        "runtime": "/work/2.55.0/r/a2fc27d9",
+        "socket": "/work/2.55.0/r/a2fc27d9/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "lint-staged-stash-concurrent",
+        "root": "/work/2.55.0/lint-staged-stash-concurrent",
+        "runtime": "/work/2.55.0/r/a18b9c30",
+        "socket": "/work/2.55.0/r/a18b9c30/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "amend-during-commits",
+        "root": "/work/2.55.0/amend-during-commits",
+        "runtime": "/work/2.55.0/r/81b1b47a",
+        "socket": "/work/2.55.0/r/81b1b47a/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "branch-switch-during-commit",
+        "root": "/work/2.55.0/branch-switch-during-commit",
+        "runtime": "/work/2.55.0/r/63fc85bc",
+        "socket": "/work/2.55.0/r/63fc85bc/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "foreign-index-lock-holder",
+        "root": "/work/2.55.0/foreign-index-lock-holder",
+        "runtime": "/work/2.55.0/r/c045fab3",
+        "socket": "/work/2.55.0/r/c045fab3/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "gc-prune-during-commits",
+        "root": "/work/2.55.0/gc-prune-during-commits",
+        "runtime": "/work/2.55.0/r/3dd03bf9",
+        "socket": "/work/2.55.0/r/3dd03bf9/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "foreign-index-lock-unproven",
+        "root": "/work/2.55.0/foreign-index-lock-unproven",
+        "runtime": "/work/2.55.0/r/c5cafa8d",
+        "socket": "/work/2.55.0/r/c5cafa8d/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "sigkill-editor-open",
+        "root": "/work/2.55.0/sigkill-editor-open",
+        "runtime": "/work/2.55.0/r/0dfd946b",
+        "socket": "/work/2.55.0/r/0dfd946b/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "sigkill-editor-written",
+        "root": "/work/2.55.0/sigkill-editor-written",
+        "runtime": "/work/2.55.0/r/f5455e1e",
+        "socket": "/work/2.55.0/r/f5455e1e/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "sigkill-queued",
+        "root": "/work/2.55.0/sigkill-queued",
+        "runtime": "/work/2.55.0/r/0c68c9d0",
+        "socket": "/work/2.55.0/r/0c68c9d0/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "sigkill-after-landing",
+        "root": "/work/2.55.0/sigkill-after-landing",
+        "runtime": "/work/2.55.0/r/8213aaa0",
+        "socket": "/work/2.55.0/r/8213aaa0/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "sigkill-offset",
+        "root": "/work/2.55.0/sigkill-offset",
+        "runtime": "/work/2.55.0/r/94031129",
+        "socket": "/work/2.55.0/r/94031129/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "sigkill-service-after-objects",
+        "root": "/work/2.55.0/sigkill-service-after-objects",
+        "runtime": "/work/2.55.0/r/5c00236b",
+        "socket": "/work/2.55.0/r/5c00236b/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "sigkill-service-after-intent",
+        "root": "/work/2.55.0/sigkill-service-after-intent",
+        "runtime": "/work/2.55.0/r/d3d3b497",
+        "socket": "/work/2.55.0/r/d3d3b497/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "sigkill-service-after-ref",
+        "root": "/work/2.55.0/sigkill-service-after-ref",
+        "runtime": "/work/2.55.0/r/b5294943",
+        "socket": "/work/2.55.0/r/b5294943/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "sigkill-service-after-index",
+        "root": "/work/2.55.0/sigkill-service-after-index",
+        "runtime": "/work/2.55.0/r/8113a507",
+        "socket": "/work/2.55.0/r/8113a507/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "sigkill-service-before-ack",
+        "root": "/work/2.55.0/sigkill-service-before-ack",
+        "runtime": "/work/2.55.0/r/7ef17c0e",
+        "socket": "/work/2.55.0/r/7ef17c0e/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "sigkill-service-offset",
+        "root": "/work/2.55.0/sigkill-service-offset",
+        "runtime": "/work/2.55.0/r/a3a3896f",
+        "socket": "/work/2.55.0/r/a3a3896f/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "sigkill-service-during-work",
+        "root": "/work/2.55.0/sigkill-service-during-work",
+        "runtime": "/work/2.55.0/r/3dd805a7",
+        "socket": "/work/2.55.0/r/3dd805a7/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "sigkill-service-then-idle",
+        "root": "/work/2.55.0/sigkill-service-then-idle",
+        "runtime": "/work/2.55.0/r/4dc4fbcf",
+        "socket": "/work/2.55.0/r/4dc4fbcf/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "replay-unavailable-fails-fast",
+        "root": "/work/2.55.0/replay-unavailable-fails-fast",
+        "runtime": "/work/2.55.0/r/d62c3809",
+        "socket": "/work/2.55.0/r/d62c3809/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      },
+      {
+        "name": "replay-unavailable-disjoint-burst",
+        "root": "/work/2.55.0/replay-unavailable-disjoint-burst",
+        "runtime": "/work/2.55.0/r/17b83415",
+        "socket": "/work/2.55.0/r/17b83415/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+        "socketBytes": 90
+      }
+    ],
+    "overlongControl": {
+      "root": "/work/2.55.0/xxxxxxxxxxxxxxxxx/baseline-explicit-commit",
+      "runtime": "/work/2.55.0/xxxxxxxxxxxxxxxxx/r/8a348826",
+      "socket": "/work/2.55.0/xxxxxxxxxxxxxxxxx/r/8a348826/monochromatic-git-policy-cli/b82882c15388721fd60c7ae28508d85b.sock",
+      "socketBytes": 108,
+      "exceedsLimit": true
+    }
+  },
+  "serviceModeWords": {
+    "launcherWords": [
+      "monochromatic-git-policy-cli",
+      "service",
+      "run"
+    ],
+    "rustWords": [
+      "monochromatic-git-policy-cli",
+      "service",
+      "run"
+    ],
+    "launcherEqualsRust": true,
+    "changedWord": {
+      "replacement": "run -> serve",
+      "words": [
+        "monochromatic-git-policy-cli",
+        "service",
+        "serve"
+      ],
+      "differs": true
+    },
+    "malformedElement": {
+      "replacement": "service -> SERVICE_NOUN",
+      "refused": true,
+      "error": {
+        "name": "Error",
+        "message": "service_main.rs declares a SERVICE_WORDS element this guard does not read: SERVICE_NOUN"
+      }
+    }
+  }
+}
