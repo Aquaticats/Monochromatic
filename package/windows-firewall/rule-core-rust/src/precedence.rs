@@ -12,7 +12,7 @@
 //! ```
 
 /// What:
-///     `crate::answer_replacement::is_hidden_by_ended` says whether an active answer with an end
+///     `crate::answer_replacement::is_hidden_by_ending` says whether an active answer with an end
 ///     hides a lasting answer for the same thing.
 /// Why:
 ///     Only the deciding answer for one thing has to reach Windows rules,
@@ -20,9 +20,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { isHiddenByEnded } from './answer_replacement.ts';
+/// import { isHiddenByEnding } from './answer_replacement.ts';
 /// ```
-use crate::answer_replacement::is_hidden_by_ended;
+use crate::answer_replacement::is_hidden_by_ending;
 /// What:
 ///     `crate::rule::{ Rule, Target }` are the stored rule and its target cases.
 /// Why:
@@ -90,7 +90,7 @@ pub fn answers_for_file<'a>(
             continue;
         }
         // An active answer with an end hides the lasting answer for the same thing.
-        if is_hidden_by_ended(rules, rule, now_unix_seconds, current_boot_id) {
+        if is_hidden_by_ending(rules, rule, now_unix_seconds, current_boot_id) {
             continue;
         }
         // `match` on a borrow of the target extracts fields without moving them out of storage.

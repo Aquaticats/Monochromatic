@@ -1,0 +1,206 @@
+# Screens the recording does not show, written for piece 3
+
+=== The service is not installed or not running (first lines of wfwc, before anything else)
+  The background part of wfwc is not running.
+  New programs in your folders are not covered, and no questions appear.
+  To start it:  wfwc setup
+
+=== Refusals are not recorded
+  Windows is not recording what it stops, so this list may be empty or old.
+  To switch that on:  wfwc setup
+
+=== wfwc, nothing was stopped
+  Nothing was stopped today.
+  See what you have decided:  wfwc rules
+
+=== wfwc rules, nothing decided yet
+  You have not decided anything yet.
+  See what was stopped:  wfwc
+
+=== Several programs have the name (wfwc allow cargo)
+  2 programs are called cargo:
+
+    1  stopped 655 times
+       C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
+    2  never stopped
+       C:\Users\user\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin\cargo.exe
+
+  Type a number, or press Enter to leave: 
+
+=== No program has the name, some contain it (wfwc block vantage)
+  No program is called vantage. These have it in their name:
+
+    1  LenovoVantageService.exe
+       C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.78\LenovoVantageService.exe
+
+  Type a number, or press Enter to leave: 
+
+=== A number that is not in the list
+  There is no 9 in the list you saw last. It went from 1 to 4.
+  See it again:  wfwc
+
+=== A path that is not there
+  There is nothing at C:\Games\old.exe
+  Nothing was changed.
+
+=== A file that is not a program
+  C:\Games\readme.txt is not a program, so it cannot be allowed or blocked.
+  Nothing was changed.
+
+=== svchost.exe (wfwc allow 4)
+  C:\Windows\System32\svchost.exe runs many parts of Windows at once.
+  Allowing it would let all of them use the internet, not just the one that was stopped.
+
+  Type y to do it anyway, or press Enter to leave it: 
+
+=== A signed program, extra line in the question
+  Signed by Lenovo, so this also covers its updates.
+
+=== The answer already holds
+  cargo.exe can already use the internet. You allowed it.
+  Nothing was changed.
+
+=== A narrow allow under a block (from the pop-up or a rule)
+  chrome.exe stays blocked, also on port 443.
+  You blocked C:\Program Files\Google, and Windows lets a block win over an allow.
+  To change that:  wfwc rules
+
+=== Opening a port nothing waits on (wfwc open 25565)
+  Nothing on this PC is waiting for visitors on port 25565 right now.
+  Start the server first if you expected one.
+
+  This lets in people on your home network as soon as something does.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Not a port (wfwc open 70000)
+  70000 is not a port. Ports go from 1 to 65535.
+
+=== The person left the question
+  Nothing was changed.
+
+=== Windows' permission window was answered with No
+  You did not give permission, so nothing was changed.
+
+=== The change failed
+  That did not work, and nothing was changed.
+  Windows said: <the message>
+
+=== How long an answer still lasts, in wfwc rules
+    blocked   LenovoVantageService.exe    until the PC restarts, nobody answered
+    allowed   ShareX                      for 12 more minutes
+    allowed   chrome.exe                  only port 443
+
+=== wfwc undo, nothing to undo
+  There is nothing to undo.
+
+=== A port was opened, then undone
+  30 seconds ago you let in visitors on port 25565. They will be turned away again.
+  The rule "Java" comes back.
+
+# Added after piece 3's report
+
+=== Block a folder (replaces the first line of the approved screen, so the path is always there)
+  Looking for programs in C:\Program Files\Adobe ... 266 found.
+
+=== Allow a folder
+  Looking for programs in C:\Users\user\.rustup ... 31 found.
+
+  All of them will be able to use the internet.
+  Programs that appear in this folder later are allowed too, by themselves.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== A folder without programs
+  Looking for programs in C:\Games\Empty ... none found.
+
+  Programs that appear in this folder later will be blocked, by themselves.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Undo a program's answer (the path is a line of its own, after the approved line)
+  20 seconds ago you allowed Acrobat.exe. It will be blocked again.
+  C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe
+
+=== Block a program
+  ShareX.exe will not be able to use the internet.
+  C:\Program Files\ShareX\ShareX.exe
+
+=== A number, but no list was shown yet
+  You have not seen a list yet, so there is no 3.
+  See what was stopped:  wfwc
+
+=== Change one of your own rules, after c
+  Blocked: C:\Program Files\Adobe, until you change it
+
+    1  allow it instead
+    2  change how long it lasts
+
+  Type a number, or press Enter to leave: 
+
+=== Change how long an answer lasts
+    1  5 minutes
+    2  1 hour
+    3  12 hours
+    4  until the PC restarts
+    5  until you change it
+
+  Type a number, or press Enter to leave: 
+
+=== Change a rule that came with Windows or another program, after c
+  "File sharing" lets in any public network on port 445.
+
+    1  block it instead
+    2  change the port
+    3  change who it is for
+
+  Type a number, or press Enter to leave: 
+
+=== Change the port
+  Type the new port, or press Enter to leave: 
+
+=== Change who it is for
+    1  people on your home network
+    2  people on any private network
+    3  everyone
+
+  Type a number, or press Enter to leave: 
+
+=== The question before any of these changes is made
+  "File sharing" will let in people on your home network on port 445.
+  Until now it let in any public network.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== A rule that cannot be changed here
+  "Company VPN" was set by whoever manages this PC, so it cannot be changed here.
+  Nothing was changed.
+
+=== Delete your own answer for a program (programs without an answer are stopped on this PC)
+  This forgets your answer for cargo.exe. It will be stopped again until you decide.
+  C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
+
+  Type y to do it, or press Enter to leave it: 
+
+=== The same, where programs without an answer may use the internet
+  This forgets your answer for cargo.exe. It can use the internet, like any program you did not decide on.
+  C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Delete your own answer for a folder
+  This forgets your answer for C:\Program Files\Adobe and the 267 programs in it.
+  They will be stopped again until you decide.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Delete your own answer for a port
+  This closes port 25565 again. Visitors will be turned away.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Delete an answer when a wider one takes over
+  This forgets your answer for Acrobat.exe. Your answer for its folder decides again: blocked.
+  C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe
+
+  Type y to do it, or press Enter to leave it: 

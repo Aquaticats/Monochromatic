@@ -1,0 +1,764 @@
+//! What:
+//!     The plain values every screen builder receives,
+//!     with no printing,
+//!     clocks,
+//!     files or Windows calls inside.
+//! Why:
+//!     Each screen turns one value into text,
+//!     so tests and the later command loop pass data in and read wording out.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export type { AnswerAlreadyHolds, AudienceChoice, BlockConflict, BlockedFolder, BlockingRule,
+//!   ExpiryChoice, FolderAllowRequest, FolderBlockRequest, FolderSummary, OpenPortRequest,
+//!   OtherRuleChange, OwnAnswerDeletion, OwnRuleChange, ProgramChange, RuleChangeConfirmation,
+//!   RuleChoice, RuleChoiceList, RuleDeletion, RuleEntry, RulesList, StatusNotices, StoppedEntry,
+//!   StoppedList, UndoConfirmation, UndoneChange, UpdateFollowed } from './values.ts';
+//! ```
+
+/// What:
+///     `crate::rule::{ Action, Direction, Networks, Rule }` are the stored rule pieces the screen values describe.
+/// Why:
+///     Rules shown to a person keep the crate's action,
+///     network and expiry values instead of loose strings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Direction, Networks, Rule } from '../rule.ts';
+/// ```
+use crate::rule::{
+    Action,
+    Direction,
+    Networks,
+    Rule,
+};
+/// What:
+///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
+/// Why:
+///     Screens show paths and folders that came from Windows records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WindowsPath } from '../windows_path.ts';
+/// ```
+use crate::windows_path::WindowsPath;
+/// What:
+///     `crate::word_lookup_types::ProgramMatch` is one program file found by the name lookup,
+///     with its product name,
+///     signer,
+///     refusal count and shared-host flag.
+/// Why:
+///     Every program screen needs the same facts about one program file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ProgramMatch } from '../word_lookup_types.ts';
+/// ```
+use crate::word_lookup_types::ProgramMatch;
+
+/// What:
+///     `StatusNotices` says whether the background service is running
+///     and whether Windows records refusals.
+/// Why:
+///     The first lines of a command say so and name `wfwc setup` when either is false.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StatusNotices = { service_running: boolean; refusals_recorded: boolean };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct StatusNotices {
+    /// Whether the background part of `wfwc` is running.
+    pub service_running: bool,
+    /// Whether Windows records refused connections.
+    pub refusals_recorded: bool,
+}
+
+/// Building the usual all-good status and the default value.
+impl StatusNotices {
+    /// What:
+    ///     `StatusNotices::all_good` says the service runs and refusals are recorded.
+    /// Why:
+    ///     Most screens have neither warning line,
+    ///     and tests spell that state once.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static allGood(): StatusNotices { return { service_running: true, refusals_recorded: true }; }
+    /// ```
+    pub const fn all_good() -> Self {
+        return Self {
+            service_running: true,
+            refusals_recorded: true,
+        };
+    }
+}
+
+/// Default status has both warnings off,
+/// matching a healthy installation.
+impl Default for StatusNotices {
+    /// Returns the all-good status.
+    fn default() -> Self {
+        return Self::all_good();
+    }
+}
+
+/// What:
+///     `StoppedEntry` is one program in the stopped list:
+///     the program facts and when it was last refused.
+/// Why:
+///     The list shows its name,
+///     refusal count,
+///     signer or service note,
+///     last time and folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StoppedEntry = { program: ProgramMatch; last_refused_at_unix_seconds?: number };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct StoppedEntry {
+    /// The refused program file with its count,
+    /// product name and signer.
+    pub program: ProgramMatch,
+    /// The Unix time of the last refusal in seconds,
+    /// or `None` when unknown;
+    /// `i64` matches stored rule times and can name times before 1970,
+    /// where `u32` could not.
+    pub last_refused_at_unix_seconds: Option<i64>,
+}
+
+/// What:
+///     `StoppedList` is everything the `wfwc` screen needs:
+///     its entries and the notices that come first.
+/// Why:
+///     `wfwc` with no arguments shows this list,
+///     or says nothing was stopped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StoppedList = { entries: StoppedEntry[]; notices: StatusNotices };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct StoppedList {
+    /// The refused programs to list,
+    /// in the order shown.
+    pub entries: Vec<StoppedEntry>,
+    /// Notices shown before the list when the service or log is missing.
+    pub notices: StatusNotices,
+}
+
+/// Default stopped list has no entries and healthy notices.
+impl Default for StoppedList {
+    /// Returns an empty list with all-good notices.
+    fn default() -> Self {
+        return Self {
+            entries: Vec::new(),
+            notices: StatusNotices::all_good(),
+        };
+    }
+}
+
+/// What:
+///     `FolderSummary` counts the programs a folder rule covers and how many are new today.
+/// Why:
+///     A folder rule row shows `267 programs, 1 new today` instead of a list of files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FolderSummary = { program_count: number; new_today: number };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct FolderSummary {
+    /// How many programs the folder rule currently covers;
+    /// `usize` matches list counts,
+    /// where `u32` would need casting.
+    pub program_count: usize,
+    /// How many of those programs appeared today.
+    pub new_today: usize,
+}
+
+/// What:
+///     `UpdateFollowed` names the two version folders a program rule followed across an update.
+/// Why:
+///     A rule that moved with an update shows which versions it followed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UpdateFollowed = { from_version: string; to_version: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct UpdateFollowed {
+    /// The older version folder text the stored rule named.
+    pub from_version: String,
+    /// The newer version folder text the present file is in.
+    pub to_version: String,
+}
+
+/// What:
+///     `RuleEntry` is one stored rule prepared for the rules list:
+///     the rule itself and the facts a row shows beside it.
+/// Why:
+///     The row needs a product name,
+///     folder count,
+///     waiting program,
+///     update note and expiry note
+///     that are not all part of the stored `Rule`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RuleEntry = {
+///   rule: Rule;
+///   product_name?: string;
+///   folder_summary?: FolderSummary;
+///   visitors_program?: string;
+///   update_followed?: UpdateFollowed;
+///   nobody_answered: boolean;
+/// };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RuleEntry {
+    /// The stored rule this row shows.
+    pub rule: Rule,
+    /// The program's product name when it has one,
+    /// otherwise the file name is used.
+    pub product_name: Option<String>,
+    /// How many programs a folder rule covers,
+    /// when the row is a folder.
+    pub folder_summary: Option<FolderSummary>,
+    /// The program waiting for visitors on a port rule,
+    /// when known.
+    pub visitors_program: Option<String>,
+    /// The version change this rule followed,
+    /// when an update moved the file.
+    pub update_followed: Option<UpdateFollowed>,
+    /// Whether an answer until restart was made by nobody answering the pop-up.
+    pub nobody_answered: bool,
+}
+
+/// What:
+///     `RulesList` is everything the `wfwc rules` screen needs:
+///     its rows and the notices that come first.
+/// Why:
+///     The screen lists what the person decided or says nothing was decided yet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RulesList = { entries: RuleEntry[]; notices: StatusNotices };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RulesList {
+    /// The stored rules to list,
+    /// in the order shown.
+    pub entries: Vec<RuleEntry>,
+    /// Notices shown before the list when the service or log is missing.
+    pub notices: StatusNotices,
+}
+
+/// Default rules list has no entries and healthy notices.
+impl Default for RulesList {
+    /// Returns an empty list with all-good notices.
+    fn default() -> Self {
+        return Self {
+            entries: Vec::new(),
+            notices: StatusNotices::all_good(),
+        };
+    }
+}
+
+/// What:
+///     `RuleChoice` is one existing firewall rule found by words,
+///     described by the fields the choice screen and deletion screen need.
+/// Why:
+///     Two rules with one name must be told apart before either changes,
+///     and deleting one explains what changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RuleChoice = {
+///   action: Action;
+///   direction: Direction;
+///   networks: Networks;
+///   address?: string;
+///   local_port?: number;
+///   remote_port?: number;
+///   program_path?: WindowsPath;
+///   came_with_windows: boolean;
+/// };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RuleChoice {
+    /// Whether the rule allows or blocks traffic.
+    pub action: Action,
+    /// Whether traffic leaves this PC or arrives at it.
+    pub direction: Direction,
+    /// Which network profiles the rule covers.
+    pub networks: Networks,
+    /// The other-side address the rule limits,
+    /// when it has one.
+    pub address: Option<String>,
+    /// This PC's incoming port for a visitors rule,
+    /// when it has one;
+    /// `u16` is the width of a Windows Firewall port,
+    /// where `u32` would need narrowing.
+    pub local_port: Option<u16>,
+    /// The other side's outgoing port for a program rule,
+    /// when it has one.
+    pub remote_port: Option<u16>,
+    /// The exact program file a program rule names.
+    pub program_path: Option<WindowsPath>,
+    /// Whether Windows itself made this rule.
+    pub came_with_windows: bool,
+}
+
+/// What:
+///     `RuleChoiceList` holds every rule matching some words and the rule name Windows shows.
+/// Why:
+///     The choice screen says how many rules are named by those words and lists them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RuleChoiceList = { name: string; choices: RuleChoice[] };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RuleChoiceList {
+    /// The rule name Windows gives,
+    /// such as `File sharing`.
+    pub name: String,
+    /// The matching rules,
+    /// in the order shown.
+    pub choices: Vec<RuleChoice>,
+}
+
+/// What:
+///     `RuleDeletion` is one rule chosen for deletion and whether home still reaches the port.
+/// Why:
+///     Deleting one of two port rules says that home still can reach it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RuleDeletion = { rule: RuleChoice; home_still_reaches: boolean };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RuleDeletion {
+    /// The rule that will be deleted.
+    pub rule: RuleChoice,
+    /// Whether another rule still lets the home network reach the same port.
+    pub home_still_reaches: bool,
+}
+
+/// What:
+///     `BlockingRule` names a rule that turns visitors on a port away.
+/// Why:
+///     Opening a port deletes that rule and says which rule would otherwise block it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type BlockingRule = { name: string; came_with_windows: boolean };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BlockingRule {
+    /// The rule's name as Windows shows it.
+    pub name: String,
+    /// Whether Windows made the rule,
+    /// so the sentence says it was made when its pop-up was closed.
+    pub came_with_windows: bool,
+}
+
+/// What:
+///     `OpenPortRequest` is everything the `wfwc open <port>` screen needs:
+///     the port,
+///     any waiting program and any rule that turns visitors away.
+/// Why:
+///     The open-port confirmation says whether something waits,
+///     what is deleted and who the rule lets in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OpenPortRequest = {
+///   port: number;
+///   waiting_program?: ProgramMatch;
+///   blocking_rule?: BlockingRule;
+/// };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OpenPortRequest {
+    /// The incoming port to open;
+    /// `u16` holds the Windows port range,
+    /// where `u32` would allow impossible ports.
+    pub port: u16,
+    /// The program waiting for visitors on that port,
+    /// when one is running.
+    pub waiting_program: Option<ProgramMatch>,
+    /// The rule blocking visitors on that port,
+    /// when one exists.
+    pub blocking_rule: Option<BlockingRule>,
+}
+
+/// What:
+///     `BlockedFolder` names the blocked folder a program sits in and how many others stay blocked.
+/// Why:
+///     Allowing one program inside a blocked folder says which folder and how many others stay blocked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type BlockedFolder = { path: WindowsPath; other_programs_blocked: number };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BlockedFolder {
+    /// The folder rule that blocks this program's folder.
+    pub path: WindowsPath,
+    /// How many other programs in that folder stay blocked.
+    pub other_programs_blocked: usize,
+}
+
+/// What:
+///     `ProgramChange` is the value for allowing or blocking one program.
+/// Why:
+///     The confirmation shows the file name and full path,
+///     any blocked folder around it,
+///     its signer,
+///     and the shared-host warning for `svchost.exe`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ProgramChange = {
+///   action: Action;
+///   program: ProgramMatch;
+///   blocked_folder?: BlockedFolder;
+/// };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ProgramChange {
+    /// Whether the change allows or blocks the program.
+    pub action: Action,
+    /// The one program file that changes.
+    pub program: ProgramMatch,
+    /// The blocked folder around the program,
+    /// when allowing it inside a blocked folder.
+    pub blocked_folder: Option<BlockedFolder>,
+}
+
+/// What:
+///     `FolderBlockRequest` is the value for blocking a whole folder.
+/// Why:
+///     The screen names the folder path and how many programs were found before the folder rule is added.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FolderBlockRequest = { path: WindowsPath; program_count: number };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FolderBlockRequest {
+    /// The full folder path the change covers.
+    pub path: WindowsPath,
+    /// How many programs the folder walk found.
+    pub program_count: usize,
+}
+
+/// What:
+///     `FolderAllowRequest` is the value for allowing a whole folder.
+/// Why:
+///     The screen names the folder path and how many programs were found before the folder rule is added.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FolderAllowRequest = { path: WindowsPath; program_count: number };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FolderAllowRequest {
+    /// The full folder path the change covers.
+    pub path: WindowsPath,
+    /// How many programs the folder walk found.
+    pub program_count: usize,
+}
+
+/// What:
+///     `OwnRuleChange` is the value for changing one of the person's own stored rules.
+/// Why:
+///     The change screen shows the rule's action,
+///     target and duration before offering allow or block instead and a new duration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OwnRuleChange = { rule: Rule };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OwnRuleChange {
+    /// The stored rule the person chose to change.
+    pub rule: Rule,
+}
+
+/// What:
+///     `OtherRuleChange` is the value for changing a rule that came with Windows or another program.
+/// Why:
+///     The change screen shows the rule name and what it does before offering its changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OtherRuleChange = { name: string; rule: RuleChoice };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OtherRuleChange {
+    /// The rule name Windows shows.
+    pub name: String,
+    /// The existing rule the person chose to change.
+    pub rule: RuleChoice,
+}
+
+/// What:
+///     `RuleChangeConfirmation` is the value for confirming a change to an existing firewall rule.
+/// Why:
+///     The question says what the rule will do after the change and what it did until now.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RuleChangeConfirmation = { name: string; old: RuleChoice; new: RuleChoice };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RuleChangeConfirmation {
+    /// The rule name Windows shows.
+    pub name: String,
+    /// The rule as it is before the change.
+    pub old: RuleChoice,
+    /// The rule as it will be after the change.
+    pub new: RuleChoice,
+}
+
+/// What:
+///     `ExpiryChoice` is one duration offered when changing how long a rule lasts.
+///     Its sibling is `Expiry`,
+///     which also carries the exact Unix time or boot id a choice becomes when applied.
+/// Why:
+///     The fixed choice list has names of its own,
+///     and the command loop maps its line number to one of these variants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ExpiryChoice = 'five_minutes' | 'one_hour' | 'twelve_hours'
+///   | 'until_restart' | 'forever';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ExpiryChoice {
+    /// Lasts five minutes from now.
+    FiveMinutes,
+    /// Lasts one hour from now.
+    OneHour,
+    /// Lasts twelve hours from now.
+    TwelveHours,
+    /// Lasts until the PC restarts.
+    UntilRestart,
+    /// Lasts until the person changes it again.
+    Forever,
+}
+
+/// The choices in the order the change-duration screen lists them.
+impl ExpiryChoice {
+    /// What:
+    ///     `ExpiryChoice::ALL` lists the offered durations in screen order.
+    /// Why:
+    ///     The screen rows and the line-number meaning share one order.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static readonly ALL = ['five_minutes', 'one_hour', 'twelve_hours',
+    ///   'until_restart', 'forever'] as const;
+    /// ```
+    pub const ALL: &'static [Self] = &[
+        Self::FiveMinutes,
+        Self::OneHour,
+        Self::TwelveHours,
+        Self::UntilRestart,
+        Self::Forever,
+    ];
+}
+
+/// What:
+///     `AudienceChoice` is one audience offered when changing who a rule is for.
+///     Its sibling is `Networks`,
+///     which names Windows profiles and an address without the spoken audience words.
+/// Why:
+///     The fixed audience list has its own order,
+///     and the command loop maps its line number to one of these variants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AudienceChoice = 'home_network' | 'any_private_network' | 'everyone';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AudienceChoice {
+    /// People on this PC's home network.
+    HomeNetwork,
+    /// People on any private network.
+    AnyPrivateNetwork,
+    /// Everyone on every network.
+    Everyone,
+}
+
+/// The choices in the order the change-audience screen lists them.
+impl AudienceChoice {
+    /// What:
+    ///     `AudienceChoice::ALL` lists the offered audiences in screen order.
+    /// Why:
+    ///     The screen rows and the line-number meaning share one order.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static readonly ALL = ['home_network', 'any_private_network', 'everyone'] as const;
+    /// ```
+    pub const ALL: &'static [Self] = &[Self::HomeNetwork, Self::AnyPrivateNetwork, Self::Everyone];
+}
+
+/// What:
+///     `UndoneChange` names the last change `wfwc undo` would take back.
+///     Its variants are one per kind of change,
+///     where a bare string could not say what returns.
+/// Why:
+///     The undo confirmation says what the earlier command did and what will be true after undoing it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UndoneChange =
+///   | { kind: 'program_allowed'; path: WindowsPath }
+///   | { kind: 'program_blocked'; path: WindowsPath }
+///   | { kind: 'folder_allowed'; path: WindowsPath }
+///   | { kind: 'folder_blocked'; path: WindowsPath }
+///   | { kind: 'port_opened'; port: number; restored_rule_name?: string }
+///   | { kind: 'rule_deleted'; rule: RuleChoice };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum UndoneChange {
+    /// The last change allowed one program.
+    ProgramAllowed {
+        /// The program file that was allowed.
+        path: WindowsPath,
+    },
+    /// The last change blocked one program.
+    ProgramBlocked {
+        /// The program file that was blocked.
+        path: WindowsPath,
+    },
+    /// The last change allowed a whole folder.
+    FolderAllowed {
+        /// The folder that was allowed.
+        path: WindowsPath,
+    },
+    /// The last change blocked a whole folder.
+    FolderBlocked {
+        /// The folder that was blocked.
+        path: WindowsPath,
+    },
+    /// The last change opened visitors on a port.
+    PortOpened {
+        /// The local port that was opened.
+        port: u16,
+        /// The rule name that comes back when the opening is undone,
+        /// when one was deleted.
+        restored_rule_name: Option<String>,
+    },
+    /// The last change deleted one existing firewall rule.
+    RuleDeleted {
+        /// The rule that comes back when the deletion is undone.
+        rule: RuleChoice,
+    },
+}
+
+/// What:
+///     `UndoConfirmation` is the value for `wfwc undo` when there is a change to take back.
+/// Why:
+///     The screen says how long ago the change happened and what undoing it will do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UndoConfirmation = { changed_at_unix_seconds: number; change: UndoneChange };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct UndoConfirmation {
+    /// The Unix time when the last change happened;
+    /// `i64` matches stored rule times,
+    /// where `u32` could not name earlier times.
+    pub changed_at_unix_seconds: i64,
+    /// The last change that would be taken back.
+    pub change: UndoneChange,
+}
+
+/// What:
+///     `BlockConflict` is a limited allow that a wider block hides in Windows.
+/// Why:
+///     The conflict screen says the program stays blocked and which blocked path wins over the allow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type BlockConflict = { program: ProgramMatch; block: Rule; allow: Rule };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BlockConflict {
+    /// The program file the allowed and blocked rules were for.
+    pub program: ProgramMatch,
+    /// The wider block rule that wins in Windows.
+    pub block: Rule,
+    /// The limited allow rule that stays blocked.
+    pub allow: Rule,
+}
+
+/// What:
+///     `AnswerAlreadyHolds` is a change that would make no difference because the answer is already stored.
+/// Why:
+///     The screen says the program already has that answer and nothing was changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AnswerAlreadyHolds = { action: Action; program: ProgramMatch };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AnswerAlreadyHolds {
+    /// The answer the person asked for.
+    pub action: Action,
+    /// The program that already has that answer.
+    pub program: ProgramMatch,
+}
+
+/// What:
+///     `OwnAnswerDeletion` is one answer the person stored that a delete screen will forget:
+///     a program answer,
+///     a folder answer or a port answer.
+/// Why:
+///     Deleting an own answer says what happens to the program,
+///     folder programs or port visitors after the answer is forgotten.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OwnAnswerDeletion =
+///   | { kind: 'program'; path: WindowsPath; programs_without_answer_may_use_internet: boolean;
+///       wider_folder_action?: Action }
+///   | { kind: 'folder'; path: WindowsPath; program_count: number;
+///       programs_without_answer_may_use_internet: boolean }
+///   | { kind: 'port'; port: number };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum OwnAnswerDeletion {
+    /// Forgetting one program's answer.
+    Program {
+        /// The program file whose answer is forgotten.
+        path: WindowsPath,
+        /// Whether programs without an answer may use the internet on this PC.
+        programs_without_answer_may_use_internet: bool,
+        /// The folder answer that decides again,
+        /// when a wider folder answer takes over.
+        wider_folder_action: Option<Action>,
+    },
+    /// Forgetting one folder's answer.
+    Folder {
+        /// The folder whose answer is forgotten.
+        path: WindowsPath,
+        /// How many programs the folder answer covers.
+        program_count: usize,
+        /// Whether programs without an answer may use the internet on this PC.
+        programs_without_answer_may_use_internet: bool,
+    },
+    /// Forgetting one port answer.
+    Port {
+        /// The incoming port the answer opened.
+        port: u16,
+    },
+}

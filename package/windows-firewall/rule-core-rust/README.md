@@ -4,7 +4,8 @@ The rule decisions of `wfwc`,
 with no Windows dependency,
 so they are tested on Linux before the Windows piece uses them.
 
-This crate holds pieces one and two of the design G build:
+This crate holds pieces one,
+two and three of the design G build:
 [the build plan](../../../doc/planning/windows-firewall-wfwc-build-of-design-g.md).
 
 ## One kind of rule
@@ -162,7 +163,67 @@ and `NoMatch` says there are none.
 `svchost.exe` carries `runs_many_services` because allowing it allows every service it hosts.
 An empty word and a number outside the list each have their own result.
 This crate returns values only;
-the screens are piece three.
+the `screen` module writes their words.
+
+## The screens
+
+[`screen`](src/screen.rs) is the one place that writes every word a person reads.
+A screen is lines plus,
+where it asks,
+a question at the end.
+Every screen builder takes a plain value from the value types in [`src/screen/values.rs`](src/screen/values.rs) and returns a `Screen`.
+No screen prints,
+reads files,
+reads a clock or calls Windows.
+The current time is passed in to screens that speak elapsed or remaining time,
+and [`RenderOptions`](src/screen/layout.rs) passes the terminal width and whether colour is shown.
+The width is kept between 60 and 90 columns.
+
+Emphasis carries meaning:
+a heading,
+a name,
+a command to type,
+done,
+or a warning.
+It becomes weight and colour only at the final render,
+so the same screen prints plain without colour,
+and no meaning rests on colour alone.
+Lines wrap at spaces,
+and a path is never cut:
+when it does not fit it stays whole on its own line.
+A wrapped row detail continues under its own column;
+when that column leaves fewer than 20 characters,
+the whole detail moves to its own line indented like a path.
+Columns align by display width,
+so names with non-ASCII letters still line up.
+
+A question owns every answer it takes and what each answer means,
+so the command loop needs no words of its own.
+[`Question::interpret`](src/screen/question.rs) returns `Leave`,
+`Confirm`,
+`Choose`,
+`Delete`,
+`Change` or `NewPort { port }`,
+and Enter alone always returns `Leave`.
+A lasting answer in the rules list shows no duration.
+
+Counts and times read like speech:
+`once`,
+`655 times`,
+`20 seconds ago`,
+`last 2 minutes ago`,
+and `for 12 more minutes`.
+Names from other programs are escaped,
+so a control character or line break cannot change a screen or fake a line.
+A program is shown by its product name when it has one,
+otherwise by its file name;
+a question about a change always shows the full path.
+A folder question carries the full folder path on its looking line,
+and undoing a program's answer puts its full path on a line of its own.
+
+The tests compare every accepted screen as whole text with
+[`testdata/approved-screens-from-the-recording.txt`](testdata/approved-screens-from-the-recording.txt)
+and [`testdata/further-screens.txt`](testdata/further-screens.txt).
 
 ## Public functions
 
@@ -194,6 +255,97 @@ the screens are piece three.
   reads the versioned JSON rules file.
 - `write_rules_file(path, stored)`:
   writes it through a new file beside it and refuses to overwrite refused files.
+
+### Screens
+
+Every screen builder returns a [`Screen`](src/screen.rs) whose `render` takes `RenderOptions`.
+The answer and emphasis helpers are `Question::interpret`,
+`RenderOptions::new`,
+`RenderOptions::plain`,
+`RenderOptions::colored`,
+`sanitize_external`,
+`display_width`,
+`format_count`,
+`format_plural`,
+`format_ago`,
+`format_remaining`,
+`count_word`,
+`parent_text`,
+`Line::new`,
+`Line::plain`,
+`Line::empty`,
+`Line::push`,
+`Line::plain_text`,
+`Span::plain`,
+`Span::styled`,
+`Span::unbreakable` and `render_screen`.
+- `notices_screen(notices)`:
+  the status warning lines for a missing service or refusal log.
+- `service_not_running_screen()` and `refusals_not_recorded_screen()`:
+  each warning block on its own.
+- `stopped_list_screen(list, now)`:
+  the refused programs with their counts,
+  signers,
+  last times and folders,
+  or the empty-list line and notices.
+- `stopped_empty_screen()`:
+  the nothing-stopped line and its hint.
+- `program_choices_screen(word, choices)` and `program_suggestions_screen(word, suggestions)`:
+  numbered program lists with their questions.
+- `no_match_screen(word)`,
+  `number_not_in_list_screen(typed, list_length)`,
+  `missing_path_screen(path)`,
+  `not_program_screen(path)`,
+  `not_a_port_screen(typed)` and `unknown_command_screen(typed, suggestion)`:
+  lookup and typing problems.
+- `rules_list_screen(list, now)` and `rules_empty_screen()`:
+  the person's stored rules or the empty-list line.
+- `rule_choices_screen(list)`,
+  `rule_action_screen()` and `delete_rule_confirmation_screen(deletion)`:
+  choosing and deleting one existing rule.
+- `rules_search_hint_screen()`:
+  the hint after leaving the rules list.
+- `program_change_confirmation_screen(change)`:
+  allowing or blocking one program,
+  including the blocked-folder,
+  signer and `svchost.exe` cases.
+- `folder_block_confirmation_screen(request)` and `folder_allow_confirmation_screen(request)`:
+  blocking or allowing a whole folder,
+  with its full path and an empty-folder variant.
+- `delete_own_answer_confirmation_screen(deletion)`:
+  forgetting one of the person's own program,
+  folder or port answers,
+  including the second folder wording where unanswered programs may use the internet.
+- `open_port_confirmation_screen(request)`:
+  opening a port,
+  with or without a waiting program and blocking rule.
+- `already_holds_screen(value)` and `block_conflict_screen(value)`:
+  answers that change nothing and the block-over-allow conflict.
+- `undo_confirmation_screen(undo, now)`:
+  the last change that `wfwc undo` would take back,
+  with a program's full path on its own line.
+- `own_rule_change_screen(change, now)` and `other_rule_change_screen(change)`:
+  what follows `c` for the person's own rule or for a rule that came with Windows or another program.
+- `change_expiry_screen()`,
+  `change_port_screen()` and `change_audience_screen()`:
+  the duration,
+  port and audience choices,
+  where a protocol without a port offers no `change the port` choice.
+- `rule_change_confirmation_screen(change)`:
+  the question before changing an existing rule.
+- `managed_rule_screen(rule_name)`:
+  the refusal for a rule set by whoever manages this PC.
+- `permission_window_screen()`,
+  `nothing_changed_screen()`,
+  `permission_denied_screen()` and `change_failed_screen(message)`:
+  the permission and failure outcomes.
+- `done_after_program_change_screen(action, program)`,
+  `done_after_folder_change_screen()`,
+  `done_after_open_port_screen()`,
+  `done_after_rule_delete_screen()` and `done_after_undo_screen()`:
+  the done screens and their undo hints.
+- `nothing_to_undo_screen()` and `undo_too_late_screen()`:
+  undo when there is no change or its minute passed.
 
 ## Checks
 

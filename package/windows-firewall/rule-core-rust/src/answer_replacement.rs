@@ -10,7 +10,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export function putAnswer(rules: Rule[], answer: Rule): AnswerReplacement
-//! export function isHiddenByEnded(rules: Rule[], candidate: Rule,
+//! export function isHiddenByEnding(rules: Rule[], candidate: Rule,
 //!   nowUnixSeconds: number, currentBootId: number): boolean
 //! ```
 
@@ -152,7 +152,7 @@ pub fn put_answer(
 }
 
 /// What:
-///     `is_hidden_by_ended` says whether a lasting rule is hidden by an active rule with an end
+///     `is_hidden_by_ending` says whether a lasting rule is hidden by an active rule with an end
 ///     for the same thing.
 /// Why:
 ///     While an answer with an end is active it decides alone for its thing,
@@ -160,10 +160,10 @@ pub fn put_answer(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function isHiddenByEnded(rules: Rule[], candidate: Rule,
+/// function isHiddenByEnding(rules: Rule[], candidate: Rule,
 ///   nowUnixSeconds: number, currentBootId: number): boolean
 /// ```
-pub(crate) fn is_hidden_by_ended(
+pub(crate) fn is_hidden_by_ending(
     rules: &[Rule],
     candidate: &Rule,
     now_unix_seconds: i64,

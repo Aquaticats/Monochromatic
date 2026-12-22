@@ -17,7 +17,7 @@
 //! ```
 
 /// What:
-///     `crate::answer_replacement::is_hidden_by_ended` says whether an active answer with an end
+///     `crate::answer_replacement::is_hidden_by_ending` says whether an active answer with an end
 ///     hides a lasting answer for the same thing.
 /// Why:
 ///     An active port answer with an end must hide the lasting port answer,
@@ -25,9 +25,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { isHiddenByEnded } from './answer_replacement.ts';
+/// import { isHiddenByEnding } from './answer_replacement.ts';
 /// ```
-use crate::answer_replacement::is_hidden_by_ended;
+use crate::answer_replacement::is_hidden_by_ending;
 /// What:
 ///     `crate::precedence::answers_for_file` returns every stored rule that applies to one file.
 /// Why:
@@ -315,7 +315,7 @@ pub fn compute_windows_rules(
             continue;
         }
         // An active answer with an end hides the lasting answer for the same port and protocol.
-        if is_hidden_by_ended(rules, rule, now_unix_seconds, current_boot_id) {
+        if is_hidden_by_ending(rules, rule, now_unix_seconds, current_boot_id) {
             continue;
         }
         if let Some(windows_rule) = windows_rule_for_port(rule) {
