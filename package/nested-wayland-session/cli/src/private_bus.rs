@@ -1,12 +1,16 @@
-//! The private session bus shared by every feature that must stay off the host desktop.
+//! The private message buses that keep features off the host desktop.
 //!
 //! One `dbus-daemon` serves the appearance portal (`--color-scheme`,
 //! `--accent-color`),
 //!  the taskbar progress log (`--launcher-log`),
 //!  and the recording notification and Plasma job services (`--notifications`).
-//! The daemon reads a configuration with no service directories,
+//! A second one,
+//! when `--accessibility` is given,
+//!  carries only the private accessibility bus.
+//! Each daemon reads a configuration with no service directories,
 //!  so no host service can be started through it.
-//! The hosted client receives its address as `DBUS_SESSION_BUS_ADDRESS`;
+//! The hosted client receives the session bus address as `DBUS_SESSION_BUS_ADDRESS`,
+//!  and the accessibility bus address as `AT_SPI_BUS_ADDRESS`;
 //!  the compositor's own session-bus environment is never used.
 
 /// Imports buffered address read from `dbus-daemon` stdout.
@@ -56,8 +60,11 @@ use anyhow::{
     Result,
 };
 
-/// Error text that is built only on failure.
-use crate::lazy_error_text::with_message;
+/// Imports the error text helper and the child lifetime hook.
+use crate::{
+    helper_process_lifetime::end_with_the_parent,
+    lazy_error_text::with_message,
+};
 
 /// Bounds time spent waiting for private bus startup address.
 const PRIVATE_BUS_ADDRESS_TIMEOUT: Duration = Duration::from_secs(2);
@@ -126,7 +133,8 @@ fn read_bus_address(stdout: ChildStdout) -> std::io::Result<String> {
 #[derive(Debug)]
 pub struct PrivateBus {
     /// Running `dbus-daemon --config-file=... --nofork` process with no service directories.
-    daemon: Child,
+    ///  The lock is held only to inspect or stop the child from a shared bus reference.
+    daemon: std::sync::Mutex<Child>,
     /// Scratch directory containing bus socket.
     directory: PathBuf,
     /// Address inherited by hosted client.
@@ -146,12 +154,37 @@ impl PrivateBus {
     /// and the notification services share this one bus,
     ///  so the compositor starts the daemon once.
     pub fn start() -> Result<Self> {
+        return Self::start_labelled("", "starting private dbus-daemon for the nested session");
+    }
+
+    /// Starts the private bus that carries only the accessibility registry daemon.
+    ///
+    /// What:
+    ///      `pub(crate) fn start_for_accessibility() -> Result<Self>`.
+    /// Why:
+    ///       The accessibility bus is separate from the session bus so no other private-bus
+    ///  service shares its socket or its unprivileged service set.
+    pub(crate) fn start_for_accessibility() -> Result<Self> {
+        return Self::start_labelled("a11y-", "starting private accessibility dbus-daemon");
+    }
+
+    /// Starts a private `dbus-daemon` whose directory name carries `label`.
+    ///
+    /// What:
+    ///      `fn start_labelled(label: &str, spawn_context: &str) -> Result<Self>`.
+    /// Why:
+    ///       Both private buses share the service-free configuration and address read,
+    ///  differing only in the directory tag and the error context.
+    fn start_labelled(
+        label: &str,
+        spawn_context: &str,
+    ) -> Result<Self> {
         let sequence = PRIVATE_BUS_SEQUENCE.fetch_add(1, Ordering::Relaxed);
         let runtime_directory = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).context(
             "XDG_RUNTIME_DIR is not set; the private D-Bus socket needs the per-user runtime directory",
         )?;
         let directory = runtime_directory.join(format!(
-            "monochromatic-nested-wayland-session-{}-{sequence}",
+            "monochromatic-nested-wayland-session-{label}{}-{sequence}",
             std::process::id(),
         ));
         let created = std::fs::create_dir(&directory);
@@ -187,15 +220,20 @@ impl PrivateBus {
         let mut config_argument = OsString::from("--config-file=");
         config_argument.push(&config_path);
         // `--config-file` replaces `--session`, which would load the stock service directories.
-        let spawned = Command::new("dbus-daemon")
+        let mut command = Command::new("dbus-daemon");
+        command
             .arg(config_argument)
             .arg("--nofork")
             .arg("--nopidfile")
             .arg("--nosyslog")
             .arg("--print-address=1")
             .arg(format!("--address=unix:path={}", socket_path.display()))
-            .stdout(Stdio::piped())
-            .spawn();
+            .stdout(Stdio::piped());
+        // What:     `end_with_the_parent(&mut command)` installs a parent-death signal in the
+        //           child before it execs dbus-daemon.
+        // Why:      A session killed with SIGKILL must not leave its private daemons running.
+        end_with_the_parent(&mut command);
+        let spawned = command.spawn();
         // Clean the directory when the spawn failed, as the former `inspect_err` did.
         if spawned.is_err()
             && let Err(cleanup_error) = std::fs::remove_dir_all(&directory)
@@ -206,14 +244,16 @@ impl PrivateBus {
                 "failed to clean private D-Bus directory after spawn error",
             );
         }
-        let daemon = spawned.context("starting private dbus-daemon for the nested session")?;
+        let daemon = with_message(spawned, format_args!("{spawn_context}"))?;
         let mut bus = Self {
-            daemon,
+            daemon: std::sync::Mutex::new(daemon),
             directory,
             address: String::new(),
         };
         let stdout = bus
             .daemon
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .stdout
             .take()
             .context("private dbus-daemon did not expose address output")?;
@@ -258,17 +298,62 @@ impl PrivateBus {
         return self.directory.as_path();
     }
 
+    /// Returns the daemon's process number.
+    ///
+    /// What:
+    ///      `pub(crate) fn process_id(&self) -> u32`.
+    /// Why:
+    ///       Unit tests name the daemon process the session owns when killing the session process.
+    #[cfg(test)]
+    #[must_use]
+    pub(crate) fn process_id(&self) -> u32 {
+        let daemon = self
+            .daemon
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        return daemon.id();
+    }
+
+    /// Reports an error naming `label` when the daemon has exited.
+    ///
+    /// What:
+    ///      `pub(crate) fn ensure_running(&self, label: &str) -> Result<()>`.
+    /// Why:
+    ///       A lost helper bus must be reported by its name rather than as an empty answer.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the daemon exited or its status cannot be read.
+    pub(crate) fn ensure_running(
+        &self,
+        label: &str,
+    ) -> Result<()> {
+        let mut daemon = self
+            .daemon
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let exited = with_message(daemon.try_wait(), format_args!("checking {label}"))?;
+        if let Some(status) = exited {
+            anyhow::bail!("{label} exited: {status}");
+        }
+        return Ok(());
+    }
+
     /// Stops and reaps daemon without warning when it already exited.
     fn stop(&mut self) {
-        let status = self.daemon.try_wait();
+        let daemon = self
+            .daemon
+            .get_mut()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let status = daemon.try_wait();
         if matches!(status, Ok(None)) {
-            if let Err(error) = self.daemon.kill() {
+            if let Err(error) = daemon.kill() {
                 tracing::warn!(%error, "failed to stop private dbus-daemon");
             }
         } else if let Err(error) = status {
             tracing::warn!(%error, "failed to inspect private dbus-daemon status");
         }
-        if let Err(error) = self.daemon.wait() {
+        if let Err(error) = daemon.wait() {
             tracing::warn!(%error, "failed to reap private dbus-daemon");
         }
     }

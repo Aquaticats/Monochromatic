@@ -265,6 +265,11 @@ pub fn run(config: Config) -> Result<i32> {
         ),
         _ => None,
     };
+    // What:     `state.a11y.as_ref().map(...)` reads the private accessibility bus address into
+    //           an owned `String`.
+    // Why:      The hosted client receives it as `AT_SPI_BUS_ADDRESS`,
+    //  and the borrow ends before `spawn_child` takes the state mutably.
+    let accessibility_bus_address = state.a11y.as_ref().map(accessibility_address_of);
 
     state.appearance_portal = appearance_portal;
     state.notifications = notifications;
@@ -292,12 +297,13 @@ pub fn run(config: Config) -> Result<i32> {
         tasks_max: config.app_tasks_max,
     };
 
-    // Launch client on nested Wayland socket and private appearance bus when configured.
+    // Launch client on nested Wayland socket and private appearance and accessibility buses when configured.
     spawn_child(
         &mut state,
         &config.child_command,
         &isolation,
         private_bus_address.as_deref(),
+        accessibility_bus_address.as_deref(),
     )?;
 
     // What:     Register the fallback pacing timer, lending the loop handle and the state.
@@ -365,6 +371,20 @@ fn on_winit_event(
 /// ```
 fn address_of_bus(bus: &Arc<PrivateBus>) -> String {
     return bus.address().to_owned();
+}
+
+/// What:
+///      `fn accessibility_address_of(service: &A11yService) -> String`.
+///  The private accessibility bus address as an owned `String`.
+/// Why:
+///       `Option::map` takes it by path instead of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const accessibilityAddressOf = (service: A11yService): string => service.accessibilityAddress();
+/// ```
+fn accessibility_address_of(service: &crate::a11y_service::A11yService) -> String {
+    return service.accessibility_address().to_owned();
 }
 
 /// What:

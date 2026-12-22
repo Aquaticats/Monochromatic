@@ -23,15 +23,18 @@ use zbus::{
     Proxy,
 };
 
-/// The service that holds the registered applications.
+/// The service that owns the private accessibility bus and the registry daemon.
 use crate::a11y_service::{
     A11yService,
-    Application,
+    REGISTRY_NAME,
+    ROOT_PATH,
 };
 /// Wait for one blocking step inside a budget.
 use crate::bus_step_bound::block_on_within;
 /// Error text with the step that failed named in it.
 use crate::lazy_error_text::with_message;
+/// The name every failure message about the registry helper uses.
+use crate::registry_daemon::REGISTRYD_NAME;
 
 /// One accessible object,
 ///  the two lookups that name its role and states,
@@ -149,7 +152,7 @@ async fn read_node(
 /// Read the whole tree of one application.
 ///
 /// What:
-///      `async fn read_application(connection: &Connection, application: &Application) -> Result<Vec<Node>>`.
+///      `async fn read_application(connection: &Connection, bus_name: &str, path: &str) -> Result<Vec<Node>>`.
 ///  Depth first,
 ///  parents before children,
 ///  stopping at `MAX_DEPTH` and `MAX_NODES`.
@@ -158,24 +161,21 @@ async fn read_node(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readApplication(connection: Connection, application: Application): Node[] { ... }
+/// function readApplication(connection: Connection, busName: string, path: string): Node[] { ... }
 /// ```
 async fn read_application(
     connection: &Connection,
-    application: &Application,
+    bus_name: &str,
+    path: &str,
 ) -> Result<Vec<Node>> {
     let mut nodes = Vec::new();
-    let mut pending = vec![(
-        application.bus_name.clone(),
-        application.path.clone(),
-        0_usize,
-    )];
-    while let Some((bus_name, path, depth)) = pending.pop() {
+    let mut pending = vec![(bus_name.to_owned(), path.to_owned(), 0_usize)];
+    while let Some((node_bus_name, node_path, depth)) = pending.pop() {
         if nodes.len() >= MAX_NODES || depth > MAX_DEPTH {
             warn!("accessibility tree read stopped at the node or depth limit");
             break;
         }
-        let (node, children) = read_node(connection, &bus_name, &path, depth).await?;
+        let (node, children) = read_node(connection, &node_bus_name, &node_path, depth).await?;
         nodes.push(node);
         for (child_bus, child_path) in children.into_iter().rev() {
             pending.push((child_bus, child_path, depth + 1));
@@ -187,8 +187,8 @@ async fn read_application(
 /// Read every registered application on the calling thread inside a time budget.
 ///
 /// What:
-///      `pub fn read_all(service: &A11yService) -> Result<Vec<Node>>`.
-///  One `zbus::block_on` call walks every application,
+///      `pub fn read_all(service: &mut A11yService) -> Result<Vec<Node>>`.
+///  One `zbus::block_on` call asks `at-spi2-registryd` for the registered applications and walks each tree,
 ///  and the walk is dropped when `READ_BUDGET` has passed.
 /// Why:
 ///       The calls wait for another process,
@@ -201,27 +201,50 @@ async fn read_application(
 /// ```ts
 /// async function readAll(service: A11yService): Promise<Node[]> { ... } // with a 5 s timeout
 /// ```
-pub fn read_all(service: &A11yService) -> Result<Vec<Node>> {
+pub fn read_all(service: &mut A11yService) -> Result<Vec<Node>> {
     return read_all_within(service, READ_BUDGET);
 }
 
-/// Read every registered application on the calling thread inside `budget`.
+/// Read every application registered with the real registry on the accessibility bus inside `budget`.
 ///
 /// What:
-///      `pub fn read_all_within(service: &A11yService, budget: Duration) -> Result<Vec<Node>>`.
+///      `pub fn read_all_within(service: &mut A11yService, budget: Duration) -> Result<Vec<Node>>`.
 /// Why:
 ///       `read_all` fixes the budget at `READ_BUDGET`;
 ///  a test names a short one to see a stalled application end the read.
+///  The first check fails with the exited helper's name before a dead bus can look like an empty tree.
 pub fn read_all_within(
-    service: &A11yService,
+    service: &mut A11yService,
     budget: Duration,
 ) -> Result<Vec<Node>> {
-    let connection = service.connection().clone();
-    let applications = service.applications();
+    service.check_helpers()?;
+    let connection = service.accessibility_connection().clone();
     let walk = async move {
+        // What:     `with_message(proxy(...).await, ...)` opens the registry's desktop root and
+        //           names the helper in the error when it cannot.
+        // Why:      Any failure reaching the registry must name `at-spi2-registryd`.
+        let registry = with_message(
+            proxy(
+                &connection,
+                REGISTRY_NAME,
+                ROOT_PATH,
+                "org.a11y.atspi.Accessible",
+            )
+            .await,
+            format_args!("opening the desktop root of {REGISTRYD_NAME}"),
+        )?;
+        // What:     `registry.call("GetChildren", &())` asks the real registry for the `(bus name,
+        //           object path)` pairs of the registered applications; the awaited result is
+        //           wrapped as a `Result`, so `with_message` adds the helper name on failure.
+        // Why:      The real registry daemon tracks `Embed` and disconnect, unlike the retired stub.
+        let applications: Vec<(String, OwnedObjectPath)> = with_message(
+            registry.call("GetChildren", &()).await,
+            format_args!("asking {REGISTRYD_NAME} for the registered applications"),
+        )?;
         let mut nodes = Vec::new();
-        for application in &applications {
-            nodes.append(&mut read_application(&connection, application).await?);
+        for (bus_name, object_path) in applications {
+            nodes
+                .append(&mut read_application(&connection, &bus_name, object_path.as_str()).await?);
         }
         return Ok::<Vec<Node>, anyhow::Error>(nodes);
     };

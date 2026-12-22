@@ -60,6 +60,10 @@ path = "src/bin/notification_recorder.rs"
 # error type, not a hierarchy of custom error enums.
 anyhow = { workspace = true }
 
+# POSIX process calls `std` does not expose: the parent-death signal for unconfined helpers
+# and the pipe, poll and wait calls of the supervised registry-daemon helper.
+libc = { workspace = true }
+
 # Own the CLI grammar and generated help, including child argv forwarding.
 clap = { workspace = true, features = ["derive"] }
 
@@ -164,6 +168,7 @@ clap = ">=4.6.10"
 crossbeam-channel = ">=0.5.17"
 futures-util = { version = ">=0.3.34", default-features = false }
 image = { version = ">=0.25.10", default-features = false }
+libc = ">=0.2.192"
 smithay = { version = "=0.7.0", default-features = false }
 tracing = ">=0.1.45"
 tracing-subscriber = ">=0.3.24"

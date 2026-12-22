@@ -985,6 +985,7 @@ dependencies = [
  "crossbeam-channel",
  "futures-util",
  "image",
+ "libc",
  "smithay",
  "tracing",
  "tracing-subscriber",

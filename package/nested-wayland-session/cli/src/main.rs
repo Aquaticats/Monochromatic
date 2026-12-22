@@ -50,6 +50,41 @@ fn handle_cli_error(error: anyhow::Error) -> anyhow::Error {
 
 /// Run application work only after a validated non-informational invocation.
 fn main() -> Result<ExitCode> {
+    // What: `std::env::args_os()` iterates raw command-line arguments without requiring UTF-8.
+    // Why: The hidden helper-supervisor mode carries an executable path that may not be UTF-8.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rawArgs = process.argv.slice(2);
+    // ```
+    let mut raw_arguments = std::env::args_os();
+    let _program_name = raw_arguments.next();
+    let first_argument = raw_arguments.next();
+    // What: Compare the first argument with the shared hidden supervisor token.
+    // Why: This mode runs before logging and the CLI parser so the helper supervisor is a
+    //      mode of this same shipped binary rather than a second program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (firstArg === SUPERVISOR_ARGUMENT) return superviseHelper(secondArg);
+    // ```
+    if first_argument.as_deref()
+        == Some(std::ffi::OsStr::new(
+            nested_wayland_session::helper_process_lifetime::SUPERVISOR_ARGUMENT,
+        ))
+    {
+        let Some(helper_program) = raw_arguments.next() else {
+            return Err(anyhow::Error::msg(
+                "the helper supervisor argument needs a program path",
+            ));
+        };
+        if raw_arguments.next().is_some() {
+            return Err(anyhow::Error::msg(
+                "the helper supervisor argument takes exactly one program path",
+            ));
+        }
+        return nested_wayland_session::helper_process_lifetime::supervise_helper(&helper_program);
+    }
     // What: collect creates an owned Vec<String> after dropping argv[0].
     // Why: Keep the existing parse_args interface, which excludes the binary name.
     //
