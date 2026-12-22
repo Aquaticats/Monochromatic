@@ -31,7 +31,8 @@ pub use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
 /// Import the planted evidence refusal type.
 ///
 /// What:
-///  `PlantedEvidenceError` keeps the JavaScript error name, sentence and optional Node code.
+///  `PlantedEvidenceError` keeps the JavaScript error name,
+///  sentence and optional Node code.
 /// Why:
 ///  Callers compare and print the refusal through this shared mutation error shape.
 ///
@@ -61,7 +62,8 @@ use git_policy_cli_container_tests::gate_verdict_unit_running::{
 /// What:
 ///  keeps a refused start's Node code under `Io` and uses a plain `Error` for failed executions.
 /// Why:
-///  The TypeScript inspector throws a plain `Error`, with `code` only for a refused spawn.
+///  The TypeScript inspector throws a plain `Error`,
+///  with `code` only for a refused spawn.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

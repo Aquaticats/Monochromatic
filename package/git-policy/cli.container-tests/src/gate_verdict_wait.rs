@@ -126,7 +126,8 @@ pub trait StillRunningCheck {
     /// What:
     ///     returns true while the unit can still write its log and refuses when the state cannot be read.
     /// Why:
-    ///     the wait asks between looks, stops on false and propagates a refusal instead of reading it as stopped.
+    ///     the wait asks between looks,
+    ///     stops on false and propagates a refusal instead of reading it as stopped.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

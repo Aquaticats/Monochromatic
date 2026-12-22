@@ -161,7 +161,8 @@ fn unit_wait_arguments(
     ];
 }
 
-/// A missing systemctl binary is refused once with an actionable sentence, not a panic.
+/// A missing systemctl binary is refused once with an actionable sentence,
+/// not a panic.
 #[test]
 fn gate_verdict_reports_missing_systemctl_without_panicking() {
     let scratch = scratch_dir("gate-verdict-missing-systemctl");
@@ -234,7 +235,8 @@ fn gate_verdict_reports_failed_systemctl_with_its_stderr_once() {
     );
 }
 
-/// A successful systemctl that reports no properties is an absent unit, not a refusal.
+/// A successful systemctl that reports no properties is an absent unit,
+/// not a refusal.
 #[test]
 fn gate_verdict_reads_an_absent_unit_as_stopped() {
     let scratch = scratch_dir("gate-verdict-absent-unit");

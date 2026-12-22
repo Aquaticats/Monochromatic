@@ -1,4 +1,5 @@
-//! Asking systemd whether one user unit still runs, and refusing when it cannot be asked.
+//! Asking systemd whether one user unit still runs,
+//! and refusing when it cannot be asked.
 //!
 //! The states come from `systemctl show`,
 //! which is the only answer systemd gives once a transient unit is unloaded:
@@ -32,7 +33,8 @@ use crate::gate_profile_constants::PODMAN_QUERY_DEADLINE_MILLISECONDS;
 /// Import the Linux signal name table.
 ///
 /// What:
-///     `signal_name` answers Node's word for a signal number, such as `SIGTERM`.
+///     `signal_name` answers Node's word for a signal number,
+///     such as `SIGTERM`.
 /// Why:
 ///     a signaled inspection reports its ending in the same shape other gate refusals use.
 ///
@@ -68,10 +70,13 @@ use crate::gate_verdict_wait::StillRunningCheck;
 /// Import the shared supervised one-shot child runner.
 ///
 /// What:
-///     `output_of_within_bound` starts one program, keeps both streams in anonymous files and stops it at a ceiling.
+///     `output_of_within_bound` starts one program,
+///     keeps both streams in anonymous files and stops it at a ceiling.
 ///     Its sibling `Command::output` blocks with no ceiling and lets a refused start return a raw error.
 /// Why:
-///     one inspection query is started and waited without a shell, under a deadline, with both streams captured once.
+///     one inspection query is started and waited without a shell,
+///     under a deadline,
+///     with both streams captured once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -93,7 +98,8 @@ use std::fmt;
 /// Import the operating-system error type used to classify a refused start.
 ///
 /// What:
-///     `io::Error` and its `ErrorKind` separate a missing executable, permission refusal and reached ceiling.
+///     `io::Error` and its `ErrorKind` separate a missing executable,
+///     permission refusal and reached ceiling.
 /// Why:
 ///     only a deadlined wait or a refused start becomes one of the inspection refusals.
 ///
@@ -107,7 +113,8 @@ use std::io;
 /// What:
 ///     `ExitStatusExt::signal` reads the terminating signal number when no exit code exists.
 /// Why:
-///     a signaled `systemctl` is reported as failed, never parsed as an absent unit.
+///     a signaled `systemctl` is reported as failed,
+///     never parsed as an absent unit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -180,7 +187,8 @@ pub struct UnitState {
 pub struct UnitInspectionError {
     /// The refusal sentence naming the unit and failed command.
     message: String,
-    /// Node's error code for a refused start, such as `ENOENT`.
+    /// Node's error code for a refused start,
+    /// such as `ENOENT`.
     code: Option<&'static str>,
 }
 
@@ -263,7 +271,8 @@ impl UnitInspectionError {
     /// Answer the JavaScript error class name.
     ///
     /// What:
-    ///     returns `"Error"`, the name Node gives a failed child start.
+    ///     returns `"Error"`,
+    ///     the name Node gives a failed child start.
     /// Why:
     ///     mutation callers record the name beside the sentence and code.
     ///
@@ -411,7 +420,9 @@ fn property_value_of(
 /// Build the complete `systemctl show` command for one unit.
 ///
 /// What:
-///     creates a shell-free command with `--user`, `--no-ask-password`, `show` and both property names.
+///     creates a shell-free command with `--user`,
+///     `--no-ask-password`,
+///     `show` and both property names.
 /// Why:
 ///     the unit inspection reads only the two properties the verdict and campaign decisions need.
 ///
@@ -436,9 +447,11 @@ fn systemctl_command_for(unit: &str) -> Command {
 /// Map a refused start's operating-system error to Node's code word.
 ///
 /// What:
-///     returns `ENOENT`, `EACCES` or `EAGAIN` for the three raw error numbers Node names.
+///     returns `ENOENT`,
+///     `EACCES` or `EAGAIN` for the three raw error numbers Node names.
 /// Why:
-///     a missing, unexecutable or temporarily refused program keeps its Node code.
+///     a missing,
+///     unexecutable or temporarily refused program keeps its Node code.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

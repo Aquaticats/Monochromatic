@@ -231,7 +231,8 @@ fn assert_probe_ran(
     );
 }
 
-/// Production effects report a missing systemctl as an actionable error, not a panic.
+/// Production effects report a missing systemctl as an actionable error,
+/// not a panic.
 #[test]
 fn native_effects_inspect_unit_refuses_missing_systemctl_in_sealed_path() {
     let folder = probe_folder("inspect-missing-");
