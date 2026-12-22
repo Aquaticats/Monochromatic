@@ -2356,3 +2356,31 @@ pub mod remote_verdict_production_machine;
 
 /// Production gate program operations.
 pub mod remote_verdict_production_program;
+
+/// The live steps one guest driver holds and the watch a signal ends.
+pub mod guest_execution_live_steps;
+
+/// The production signal backend and process-wide live-step holds.
+pub mod guest_execution_live_steps_process;
+
+/// Bounded waits for a grouped child through the shared supervisor.
+pub mod guest_execution_program_runner_wait;
+
+/// The create, prepare, work and destroy lifecycle of a whole guest run.
+pub mod guest_execution_whole_run;
+
+/// The injectable program runner and its shared-supervisor implementation.
+pub mod guest_execution_program_runner;
+
+/// The step and host command helpers over the injectable runner.
+pub mod guest_execution_step_commands;
+
+/// Host commands, recipe steps and the checkout snapshot push.
+pub mod guest_execution_host_command;
+
+/// The hooks connecting guest CLI options, backend words, script arguments,
+/// shared folders and detached completion.
+pub mod guest_execution_guest_cli_hooks;
+
+/// Detached script completion through the run's real `mvm` readers.
+pub mod guest_execution_guest_cli_completion;

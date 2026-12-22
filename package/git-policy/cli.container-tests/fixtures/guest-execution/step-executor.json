@@ -1,0 +1,704 @@
+{
+  "about": "Bounded step commands, host answers, status queries and log reading",
+  "captureRevision": "unknown",
+  "cases": [
+    {
+      "name": "step-success-stdout",
+      "input": {
+        "operation": "runStepCommand",
+        "program": "stand-in-step",
+        "argumentWords": [
+          "one",
+          "two words"
+        ],
+        "log": "step.log",
+        "timeoutMilliseconds": 10000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "step output\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": 0
+        },
+        "calls": [
+          {
+            "program": "stand-in-step",
+            "args": [
+              "one",
+              "two words"
+            ]
+          }
+        ],
+        "logFile": {
+          "path": "<case>/logs/step.log",
+          "exists": true,
+          "mode": 384,
+          "content": "step output\n"
+        }
+      }
+    },
+    {
+      "name": "step-truncates-old-log",
+      "input": {
+        "operation": "runStepCommand",
+        "program": "stand-in-step",
+        "argumentWords": [],
+        "log": "step.log",
+        "timeoutMilliseconds": 10000,
+        "preexistingLog": "old contents\n",
+        "answers": [
+          {
+            "status": 0,
+            "stderr": "new error\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": 0
+        },
+        "calls": [
+          {
+            "program": "stand-in-step",
+            "args": []
+          }
+        ],
+        "logFile": {
+          "path": "<case>/logs/step.log",
+          "exists": true,
+          "mode": 384,
+          "content": "new error\n"
+        }
+      }
+    },
+    {
+      "name": "step-nonzero-status",
+      "input": {
+        "operation": "runStepCommand",
+        "program": "stand-in-step",
+        "argumentWords": [
+          "fail"
+        ],
+        "log": "step.log",
+        "timeoutMilliseconds": 10000,
+        "answers": [
+          {
+            "status": 7,
+            "stdout": "partial\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": 7
+        },
+        "calls": [
+          {
+            "program": "stand-in-step",
+            "args": [
+              "fail"
+            ]
+          }
+        ],
+        "logFile": {
+          "path": "<case>/logs/step.log",
+          "exists": true,
+          "mode": 384,
+          "content": "partial\n"
+        }
+      }
+    },
+    {
+      "name": "step-ended-by-signal",
+      "input": {
+        "operation": "runStepCommand",
+        "program": "stand-in-step",
+        "argumentWords": [],
+        "log": "step.log",
+        "timeoutMilliseconds": 10000,
+        "answers": [
+          {
+            "status": 0,
+            "signal": "SIGTERM"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": -1
+        },
+        "calls": [
+          {
+            "program": "stand-in-step",
+            "args": []
+          }
+        ],
+        "logFile": {
+          "path": "<case>/logs/step.log",
+          "exists": true,
+          "mode": 384,
+          "content": ""
+        }
+      }
+    },
+    {
+      "name": "step-timeout",
+      "input": {
+        "operation": "runStepCommand",
+        "program": "stand-in-step",
+        "argumentWords": [],
+        "log": "step.log",
+        "timeoutMilliseconds": 2000,
+        "answers": [
+          {
+            "status": 0,
+            "sleep_ms": 10000
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": -1
+        },
+        "calls": [
+          {
+            "program": "stand-in-step",
+            "args": []
+          }
+        ],
+        "logFile": {
+          "path": "<case>/logs/step.log",
+          "exists": true,
+          "mode": 384,
+          "content": ""
+        }
+      }
+    },
+    {
+      "name": "step-start-refused",
+      "input": {
+        "operation": "runStepCommand",
+        "program": "no-such-program-for-guest-execution",
+        "argumentWords": [],
+        "log": "step.log",
+        "timeoutMilliseconds": 10000,
+        "answers": []
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "spawn no-such-program-for-guest-execution ENOENT"
+          }
+        },
+        "calls": [],
+        "logFile": {
+          "path": "<case>/logs/step.log",
+          "exists": true,
+          "mode": 384,
+          "content": ""
+        }
+      }
+    },
+    {
+      "name": "required-failure-keeps-output",
+      "input": {
+        "operation": "runRequiredStepCommand",
+        "program": "stand-in-step",
+        "argumentWords": [
+          "push",
+          "guest a"
+        ],
+        "log": "step.log",
+        "timeoutMilliseconds": 10000,
+        "answers": [
+          {
+            "status": 1,
+            "stderr": "provider line one\nprovider line two\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "stand-in-step push guest a exited 1, and the last lines it wrote are:\nprovider line one\nprovider line two\nits whole output is kept in <case>/logs/step.log.failed, which a later call cannot write over;\nstep.log holds this call's output alone, and the next call of this task opens it again"
+          }
+        },
+        "calls": [
+          {
+            "program": "stand-in-step",
+            "args": [
+              "push",
+              "guest a"
+            ]
+          }
+        ],
+        "logFile": {
+          "path": "<case>/logs/step.log",
+          "exists": true,
+          "mode": 384,
+          "content": "provider line one\nprovider line two\n"
+        },
+        "failedFile": {
+          "path": "<case>/logs/step.log.failed",
+          "exists": true,
+          "mode": 384,
+          "content": "provider line one\nprovider line two\n"
+        }
+      }
+    },
+    {
+      "name": "quiet-success",
+      "input": {
+        "operation": "runQuietStepCommand",
+        "program": "stand-in-step",
+        "argumentWords": [
+          "quiet"
+        ],
+        "log": "step.log",
+        "timeoutMilliseconds": 10000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "ignored\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": 0
+        },
+        "calls": [
+          {
+            "program": "stand-in-step",
+            "args": [
+              "quiet"
+            ]
+          }
+        ],
+        "logFile": {
+          "path": "<case>/logs/step.log",
+          "exists": false
+        }
+      }
+    },
+    {
+      "name": "quiet-failure",
+      "input": {
+        "operation": "runQuietStepCommand",
+        "program": "stand-in-step",
+        "argumentWords": [
+          "quiet"
+        ],
+        "log": "step.log",
+        "timeoutMilliseconds": 10000,
+        "answers": [
+          {
+            "status": 5
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": 5
+        },
+        "calls": [
+          {
+            "program": "stand-in-step",
+            "args": [
+              "quiet"
+            ]
+          }
+        ],
+        "logFile": {
+          "path": "<case>/logs/step.log",
+          "exists": false
+        }
+      }
+    },
+    {
+      "name": "visible-success",
+      "input": {
+        "operation": "runVisibleStepCommand",
+        "program": "stand-in-step",
+        "argumentWords": [
+          "visible",
+          "arg"
+        ],
+        "log": "step.log",
+        "timeoutMilliseconds": 10000,
+        "answers": [
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": 0
+        },
+        "calls": [
+          {
+            "program": "stand-in-step",
+            "args": [
+              "visible",
+              "arg"
+            ]
+          }
+        ],
+        "logFile": {
+          "path": "<case>/logs/step.log",
+          "exists": false
+        }
+      }
+    },
+    {
+      "name": "status-zero",
+      "input": {
+        "operation": "statusOf",
+        "program": "stand-in-step",
+        "argumentWords": [],
+        "log": "step.log",
+        "timeoutMilliseconds": 10000,
+        "answers": [
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": 0
+        },
+        "calls": [
+          {
+            "program": "stand-in-step",
+            "args": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "status-seven",
+      "input": {
+        "operation": "statusOf",
+        "program": "stand-in-step",
+        "argumentWords": [],
+        "log": "step.log",
+        "timeoutMilliseconds": 10000,
+        "answers": [
+          {
+            "status": 7
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": 7
+        },
+        "calls": [
+          {
+            "program": "stand-in-step",
+            "args": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "status-missing-program",
+      "input": {
+        "operation": "statusOf",
+        "program": "no-such-program-for-guest-execution",
+        "argumentWords": [],
+        "log": "step.log",
+        "timeoutMilliseconds": 10000,
+        "answers": []
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": -1
+        },
+        "calls": []
+      }
+    },
+    {
+      "name": "status-timeout",
+      "input": {
+        "operation": "statusOf",
+        "program": "stand-in-step",
+        "argumentWords": [],
+        "log": "step.log",
+        "timeoutMilliseconds": 2000,
+        "answers": [
+          {
+            "status": 0,
+            "sleep_ms": 10000
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": -1
+        },
+        "calls": [
+          {
+            "program": "stand-in-step",
+            "args": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "answer-success",
+      "input": {
+        "operation": "answerOfHostCommand",
+        "program": "stand-in-step",
+        "argumentWords": [
+          "a"
+        ],
+        "log": "step.log",
+        "timeoutMilliseconds": 10000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "out\n",
+            "stderr": "err\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": {
+            "status": 0,
+            "stdout": "out\n",
+            "stderr": "err\n",
+            "timedOut": false
+          }
+        },
+        "calls": [
+          {
+            "program": "stand-in-step",
+            "args": [
+              "a"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "answer-nonzero",
+      "input": {
+        "operation": "answerOfHostCommand",
+        "program": "stand-in-step",
+        "argumentWords": [
+          "a"
+        ],
+        "log": "step.log",
+        "timeoutMilliseconds": 10000,
+        "answers": [
+          {
+            "status": 4,
+            "stdout": "partial\n",
+            "stderr": "reason\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": {
+            "status": 4,
+            "stdout": "partial\n",
+            "stderr": "reason\n",
+            "timedOut": false
+          }
+        },
+        "calls": [
+          {
+            "program": "stand-in-step",
+            "args": [
+              "a"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "answer-missing-program",
+      "input": {
+        "operation": "answerOfHostCommand",
+        "program": "no-such-program-for-guest-execution",
+        "argumentWords": [],
+        "log": "step.log",
+        "timeoutMilliseconds": 10000,
+        "answers": []
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": {
+            "status": -1,
+            "stdout": "",
+            "stderr": "",
+            "timedOut": false,
+            "problem": "spawn no-such-program-for-guest-execution ENOENT"
+          }
+        },
+        "calls": []
+      }
+    },
+    {
+      "name": "answer-timeout",
+      "input": {
+        "operation": "answerOfHostCommand",
+        "program": "stand-in-step",
+        "argumentWords": [],
+        "log": "step.log",
+        "timeoutMilliseconds": 2000,
+        "answers": [
+          {
+            "status": 0,
+            "sleep_ms": 10000
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": {
+            "status": -1,
+            "stdout": "",
+            "stderr": "",
+            "timedOut": true
+          }
+        },
+        "calls": [
+          {
+            "program": "stand-in-step",
+            "args": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture-success",
+      "input": {
+        "operation": "captureHostCommand",
+        "program": "stand-in-step",
+        "argumentWords": [],
+        "log": "step.log",
+        "timeoutMilliseconds": 10000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "listed\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "listed\n"
+        },
+        "calls": [
+          {
+            "program": "stand-in-step",
+            "args": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture-nonzero",
+      "input": {
+        "operation": "captureHostCommand",
+        "program": "stand-in-step",
+        "argumentWords": [],
+        "log": "step.log",
+        "timeoutMilliseconds": 10000,
+        "answers": [
+          {
+            "status": 4,
+            "stdout": "partial list\n",
+            "stderr": "warn\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "partial list\n"
+        },
+        "calls": [
+          {
+            "program": "stand-in-step",
+            "args": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture-missing-program",
+      "input": {
+        "operation": "captureHostCommand",
+        "program": "no-such-program-for-guest-execution",
+        "argumentWords": [],
+        "log": "step.log",
+        "timeoutMilliseconds": 10000,
+        "answers": []
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": ""
+        },
+        "calls": []
+      }
+    },
+    {
+      "name": "read-log",
+      "input": {
+        "operation": "readLog",
+        "program": "stand-in-step",
+        "argumentWords": [],
+        "log": "read.log",
+        "timeoutMilliseconds": 10000,
+        "preexistingLog": "read back\n",
+        "answers": []
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "read back\n"
+        },
+        "calls": [],
+        "file": {
+          "path": "<case>/logs/read.log",
+          "exists": true,
+          "mode": 384,
+          "content": "read back\n"
+        }
+      }
+    }
+  ]
+}
