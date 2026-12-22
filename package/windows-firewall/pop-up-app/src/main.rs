@@ -107,6 +107,19 @@ mod app_error;
 mod window_placement;
 
 /// What:
+///     `mod system_theme;` is gated to Windows because it reads the Windows
+///     registry theme setting.
+/// Why:
+///     The pop-up follows Windows' light or dark app theme.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as system_theme from './system_theme';
+/// ```
+#[cfg(windows)]
+mod system_theme;
+
+/// What:
 ///     `mod app;` is gated to Windows because it drives the Slint window there.
 /// Why:
 ///     Linux builds only need the pure logic and its tests.

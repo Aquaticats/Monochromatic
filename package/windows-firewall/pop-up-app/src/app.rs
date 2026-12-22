@@ -128,6 +128,18 @@ use crate::prompt_state::PromptState;
 /// ```
 use crate::layout::SCREEN_MARGIN;
 
+/// Import the Windows dark-mode reader.
+/// What:
+///     `crate::system_theme::system_dark_mode` reads Windows' app-theme setting.
+/// Why:
+///     The first painted frame uses the current light or dark colors.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { system_dark_mode } from './system_theme';
+/// ```
+use crate::system_theme::system_dark_mode;
+
 /// Import the Win32 placement entry points used for the main window.
 /// What:
 ///     `crate::window_placement` gives the initial corner, DPI scale and the
@@ -424,6 +436,14 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
     // const prompt = new PromptState(question);
     // ```
     let prompt = PromptState::new(question);
+    // What: Read Windows' current light or dark app setting.
+    // Why: The windows must start with the colors matching Windows' mode.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const dark = systemDarkMode();
+    // ```
+    let dark = system_dark_mode();
     // What: Build the shared record used by all callbacks.
     // Why: Callbacks, list windows and the timer need one shared state.
     //
@@ -431,7 +451,13 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
     // ```ts
     // const shared = new Shared(popup, popupTitle, listTitle, prompt);
     // ```
-    let shared = Rc::new(shared::Shared::new(&popup, popup_title, list_title, prompt));
+    let shared = Rc::new(shared::Shared::new(
+        &popup,
+        popup_title,
+        list_title,
+        prompt,
+        dark,
+    ));
     // What: Fill every display property from the cleaned question and defaults.
     // Why: The first painted frame must already show all words.
     //
@@ -440,6 +466,14 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
     // publishInitial(shared);
     // ```
     props::publish_initial(&shared);
+    // What: Apply the initial light or dark setting to the window.
+    // Why: The markup's Theme global reads this flag before the first paint.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // publishTheme(shared);
+    // ```
+    props::publish_theme(&shared);
     // What: Attach the click and close callbacks to the window.
     // Why: Input must reach the state machine as soon as the window appears.
     //
@@ -502,6 +536,14 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
         // ```
         return Err(AppError::new(&reason));
     }
+    // What: Apply the theme again after the window is shown.
+    // Why: The first painted frame must already use the dark or light colors.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // publishTheme(shared);
+    // ```
+    props::publish_theme(&shared);
     // What: Convert the logical screen margin to physical pixels.
     // Why: The after-creation placement works in physical screen pixels.
     //

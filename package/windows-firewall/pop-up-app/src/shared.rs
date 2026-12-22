@@ -61,6 +61,8 @@ use crate::answer::Answer;
 /// ```ts
 /// // component.asWeak()
 /// ```
+use std::cell::Cell;
+
 use slint::ComponentHandle;
 
 /// Import Slint's weak component handle type.
@@ -154,6 +156,8 @@ pub(crate) struct Shared {
     pub(crate) list_title: String,
     /// The placed physical rectangle of the main window, once placed.
     pub(crate) main_rect: RefCell<Option<PixelRect>>,
+    /// The Windows dark-mode value currently painted on the windows.
+    pub(crate) dark: Cell<bool>,
 }
 
 /// What:
@@ -181,6 +185,7 @@ impl Shared {
         popup_title: String,
         list_title: String,
         prompt: PromptState,
+        dark: bool,
     ) -> Shared {
         // What: Create a weak handle to the main pop-up window.
         // Why: Callback closures must not own the component strongly.
@@ -222,6 +227,15 @@ impl Shared {
         // const rectCell = { value: null };
         // ```
         let rect_cell = RefCell::new(None);
+        // What: Store the initial Windows dark-mode value in a cell.
+        // Why: The timer compares the registry setting with this value to update
+        //      the windows only when the person changes the Windows theme.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const darkCell = { value: dark };
+        // ```
+        let dark_cell = Cell::new(dark);
         // What: Return the completed shared record.
         // Why: Callers capture this one value in every callback.
         //
@@ -237,6 +251,7 @@ impl Shared {
             popup_title,
             list_title,
             main_rect: rect_cell,
+            dark: dark_cell,
         };
     }
 }

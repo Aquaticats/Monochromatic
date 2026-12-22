@@ -10,6 +10,7 @@
 //! function publishInitial(shared: Shared): void;
 //! function publishPrompt(shared: Shared): void;
 //! function publishBlock(shared: Shared): void;
+//! function publishTheme(shared: Shared): void;
 //! ```
 
 /// Import the clean text helpers.
@@ -41,6 +42,22 @@ use crate::display_text::{
 /// import { Shared } from './shared';
 /// ```
 use crate::app::shared::Shared;
+
+use crate::app::Theme;
+/// Import Slint's component-handle trait and the generated theme global.
+/// What:
+///     `ComponentHandle::global` reaches the theme global on one window, and
+///     `crate::app::Theme` is the generated global with the `dark` flag.
+/// Why:
+///     Each window owns its theme global, so the publisher sets the flag on both
+///     the main window and the list window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ComponentHandle } from 'slint';
+/// import { Theme } from './app';
+/// ```
+use slint::ComponentHandle;
 
 /// What:
 ///     `fn publish_initial(shared: &Shared)` sets every display property once
@@ -334,4 +351,69 @@ pub(crate) fn publish_block(shared: &Shared) {
     // ui.blockLabel = label;
     // ```
     ui.set_block_label(label.into());
+}
+
+/// What:
+///     `fn publish_theme(shared: &Shared)` copies the stored dark-mode value to
+///     the main window and any created list window.
+/// Why:
+///     The pop-up follows Windows' light or dark setting both at start-up and
+///     when the setting changes while the window is open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function publishTheme(shared: Shared): void
+/// ```
+pub(crate) fn publish_theme(shared: &Shared) {
+    // What: Read the current dark-mode value from the shared record.
+    // Why: The timer stores the latest Windows setting before calling this.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const dark = shared.dark.value;
+    // ```
+    let dark = shared.dark.get();
+    // What: Upgrade the main window handle and set its dark property when live.
+    // Why: The main window is the first window whose colors must follow Windows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ui = shared.popup.upgrade(); if (ui) ui.dark = dark;
+    // ```
+    if let Some(ui) = shared.popup.upgrade() {
+        // What: Set the markup's dark flag on the main window's theme global.
+        // Why: The Theme global reads this flag to choose its colors.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // ui.global<Theme>().set_dark(dark);
+        // ```
+        ui.global::<Theme>().set_dark(dark);
+        eprintln!("wfwc-popup: theme set dark={dark} read={} bg={:?}", ui.global::<Theme>().get_dark(), ui.global::<Theme>().get_window_bg());
+    }
+    // What: Clone the optional list window handle out of its borrow.
+    // Why: The borrow must end before calling into Slint.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const list = shared.list.value;
+    // ```
+    let existing = shared.list.borrow().clone();
+    // What: Set the dark flag on the list window when it has been created.
+    // Why: The choice list uses the same light or dark colors as the main window.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (list) list.set_dark(dark);
+    // ```
+    if let Some(list) = existing {
+        // What: Apply the dark flag to the list component's theme global.
+        // Why: Its Theme global is independent of the main window's instance.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // list.global<Theme>().set_dark(dark);
+        // ```
+        list.global::<Theme>().set_dark(dark);
+    }
 }

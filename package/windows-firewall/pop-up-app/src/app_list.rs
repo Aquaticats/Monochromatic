@@ -405,6 +405,16 @@ fn ensure_list(shared: &Rc<Shared>) -> Option<Rc<ChoiceList>> {
     // created.windowTitle = shared.listTitle;
     // ```
     created.set_window_title(shared.list_title.clone().into());
+    // What: Give the list the current Windows dark or light mode.
+    // Why: A list opened after a theme change must start in the current colors.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // created.global<Theme>().set_dark(shared.dark.value);
+    // ```
+    created
+        .global::<crate::app::Theme>()
+        .set_dark(shared.dark.get());
     // What: Share the application record with the row click callback.
     // Why: The callback needs the same state machine and answer slot.
     //

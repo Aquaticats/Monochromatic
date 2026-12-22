@@ -4,50 +4,30 @@
 // The window must follow Windows light and dark mode, keep its exact layout for
 // any name or path, and show two lists that work while the window never activates.
 
-import { Palette } from "std-widgets.slint";
-
-// Every color the window uses, selected from Windows' light or dark setting.
-global Theme {
-    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
-    out property <brush> window-bg: dark ? #202020 : #f4f4f4;
-    out property <brush> border: dark ? #5a5a5a : #b0b0b0;
-    out property <brush> title: dark ? #ffffff : #171717;
-    out property <brush> body: dark ? #e6e6e6 : #242424;
-    out property <brush> secondary: dark ? #b8b8b8 : #555555;
-    out property <brush> allow-bg: dark ? #2f5fc4 : #0f5fb3;
-    out property <brush> allow-hover: dark ? #3d6fd9 : #1b70c9;
-    out property <brush> allow-pressed: dark ? #2853ab : #0c4f96;
-    out property <brush> allow-text: #ffffff;
-    out property <brush> block-bg: dark ? #363636 : #ffffff;
-    out property <brush> block-hover: dark ? #484848 : #e9e9e9;
-    out property <brush> block-pressed: dark ? #2c2c2c : #dadada;
-    out property <brush> block-text: dark ? #ffffff : #171717;
-    out property <brush> block-border: dark ? #8c8c8c : #6f6f6f;
-    out property <brush> choice-bg: dark ? #2c2c2c : #ffffff;
-    out property <brush> choice-hover: dark ? #3c3c3c : #e7e7e7;
-    out property <brush> choice-pressed: dark ? #242424 : #d9d9d9;
-    out property <brush> choice-border: dark ? #777777 : #8a8a8a;
-    out property <brush> choice-text: dark ? #f0f0f0 : #171717;
-    out property <brush> row-selected: dark ? #34435f : #d8e5f7;
-    out property <brush> row-hover: dark ? #3a3a3a : #e8e8e8;
-    out property <brush> row-text: dark ? #f0f0f0 : #171717;
-}
-
 // One 48-pixel action button with an icon and a label.
 // Allow is a filled button with a check mark; Block is an outlined button with a cross,
 // so the two actions are told apart by shape and fill as well as color.
 component ActionFace inherits Rectangle {
     in property <string> label;
     in property <bool> primary;
+    in property <bool> dark;
     callback activated;
 
     height: 48px;
     border-radius: 6px;
     border-width: root.primary ? 0px : 1px;
-    border-color: Theme.block-border;
+    border-color: root.dark ? #8c8c8c : #6f6f6f;
     background: root.primary
-        ? (touch.pressed ? Theme.allow-pressed : touch.has-hover ? Theme.allow-hover : Theme.allow-bg)
-        : (touch.pressed ? Theme.block-pressed : touch.has-hover ? Theme.block-hover : Theme.block-bg);
+        ? (touch.pressed
+            ? (root.dark ? #2853ab : #0c4f96)
+            : touch.has-hover
+                ? (root.dark ? #3d6fd9 : #1b70c9)
+                : (root.dark ? #2f5fc4 : #0f5fb3))
+        : (touch.pressed
+            ? (root.dark ? #2c2c2c : #dadada)
+            : touch.has-hover
+                ? (root.dark ? #484848 : #e9e9e9)
+                : (root.dark ? #363636 : #ffffff));
 
     Path {
         x: 12px;
@@ -57,7 +37,7 @@ component ActionFace inherits Rectangle {
         viewbox-width: 16;
         viewbox-height: 16;
         stroke-width: 2px;
-        stroke: root.primary ? Theme.allow-text : Theme.block-text;
+        stroke: root.primary ? #ffffff : (root.dark ? #ffffff : #171717);
         fill: transparent;
         commands: root.primary ? "M 2 8 L 6 12 L 14 3" : "M 3 3 L 13 13 M 13 3 L 3 13";
     }
@@ -68,7 +48,7 @@ component ActionFace inherits Rectangle {
         width: parent.width - 48px;
         height: parent.height;
         text: root.label;
-        color: root.primary ? Theme.allow-text : Theme.block-text;
+        color: root.primary ? #ffffff : (root.dark ? #ffffff : #171717);
         font-size: 14px;
         font-weight: 600;
         vertical-alignment: center;
@@ -85,13 +65,18 @@ component ActionFace inherits Rectangle {
 // One of the two choice buttons that opens its list window.
 component ChoiceFace inherits Rectangle {
     in property <string> label;
+    in property <bool> dark;
     callback activated;
 
     height: 48px;
     border-radius: 6px;
     border-width: 1px;
-    border-color: Theme.choice-border;
-    background: touch.pressed ? Theme.choice-pressed : touch.has-hover ? Theme.choice-hover : Theme.choice-bg;
+    border-color: root.dark ? #777777 : #8a8a8a;
+    background: touch.pressed
+        ? (root.dark ? #242424 : #d9d9d9)
+        : touch.has-hover
+            ? (root.dark ? #3c3c3c : #e7e7e7)
+            : (root.dark ? #2c2c2c : #ffffff);
 
     Text {
         x: 12px;
@@ -99,7 +84,7 @@ component ChoiceFace inherits Rectangle {
         width: parent.width - 44px;
         height: parent.height;
         text: root.label;
-        color: Theme.choice-text;
+        color: root.dark ? #f0f0f0 : #171717;
         font-size: 12px;
         vertical-alignment: center;
         horizontal-alignment: left;
@@ -114,7 +99,7 @@ component ChoiceFace inherits Rectangle {
         viewbox-width: 12;
         viewbox-height: 10;
         stroke-width: 1.8px;
-        stroke: Theme.secondary;
+        stroke: root.dark ? #b8b8b8 : #555555;
         fill: transparent;
         commands: "M 1 1 L 6 7 L 11 1";
     }
@@ -128,6 +113,7 @@ component ChoiceFace inherits Rectangle {
 // The pop-up window that holds one question and its one answer.
 // The geometry matches the constants in src/layout.rs: 440 by 288 logical pixels.
 export component PopUp inherits Window {
+    in property <bool> dark;
     in property <string> window-title;
     in property <string> program-name;
     in property <string> message-line;
@@ -148,7 +134,7 @@ export component PopUp inherits Window {
     height: 288px;
     no-frame: true;
     always-on-top: true;
-    background: Theme.window-bg;
+    background: root.dark ? #202020 : #f4f4f4;
 
     Rectangle {
         x: 0px;
@@ -156,7 +142,7 @@ export component PopUp inherits Window {
         width: parent.width;
         height: parent.height;
         border-width: 1px;
-        border-color: Theme.border;
+        border-color: root.dark ? #5a5a5a : #b0b0b0;
     }
 
     Text {
@@ -165,7 +151,7 @@ export component PopUp inherits Window {
         width: 408px;
         height: 24px;
         text: root.program-name;
-        color: Theme.title;
+        color: root.dark ? #ffffff : #171717;
         font-size: 18px;
         font-weight: 700;
         vertical-alignment: center;
@@ -178,7 +164,7 @@ export component PopUp inherits Window {
         width: 408px;
         height: 20px;
         text: root.message-line;
-        color: Theme.body;
+        color: root.dark ? #e6e6e6 : #242424;
         font-size: 14px;
         vertical-alignment: center;
         overflow: elide;
@@ -190,7 +176,7 @@ export component PopUp inherits Window {
         width: 408px;
         height: 64px;
         text: root.path-line;
-        color: Theme.secondary;
+        color: root.dark ? #b8b8b8 : #555555;
         font-size: 12px;
         wrap: char-wrap;
         overflow: elide;
@@ -204,7 +190,7 @@ export component PopUp inherits Window {
         width: 408px;
         height: 18px;
         text: root.signer-line;
-        color: Theme.secondary;
+        color: root.dark ? #b8b8b8 : #555555;
         font-size: 12px;
         vertical-alignment: center;
         overflow: elide;
@@ -215,6 +201,7 @@ export component PopUp inherits Window {
         y: 166px;
         width: 206px;
         label: root.scope-label;
+        dark: root.dark;
         activated => { root.scope-clicked(); }
     }
 
@@ -223,6 +210,7 @@ export component PopUp inherits Window {
         y: 166px;
         width: 194px;
         label: root.time-label;
+        dark: root.dark;
         activated => { root.time-clicked(); }
     }
 
@@ -232,6 +220,7 @@ export component PopUp inherits Window {
         width: 130px;
         label: "Allow";
         primary: true;
+        dark: root.dark;
         activated => { root.allow-clicked(); }
     }
 
@@ -241,6 +230,7 @@ export component PopUp inherits Window {
         width: 162px;
         label: root.block-label;
         primary: false;
+        dark: root.dark;
         activated => { root.block-clicked(); }
     }
 
@@ -250,7 +240,7 @@ export component PopUp inherits Window {
         width: 100px;
         height: 48px;
         text: root.waiting-label;
-        color: Theme.secondary;
+        color: root.dark ? #b8b8b8 : #555555;
         font-size: 12px;
         horizontal-alignment: right;
         vertical-alignment: center;
@@ -261,6 +251,7 @@ export component PopUp inherits Window {
 // The list window one choice button opens; it is its own never-active window.
 // Rows are 48 logical pixels tall and the Flickable lets a capped list scroll.
 export component ChoiceList inherits Window {
+    in property <bool> dark;
     in property <string> window-title;
     in property <[string]> items;
     in property <int> selected-index;
@@ -274,7 +265,7 @@ export component ChoiceList inherits Window {
     height: root.list-height;
     no-frame: true;
     always-on-top: true;
-    background: Theme.window-bg;
+    background: root.dark ? #202020 : #f4f4f4;
 
     Rectangle {
         x: 0px;
@@ -282,7 +273,7 @@ export component ChoiceList inherits Window {
         width: parent.width;
         height: parent.height;
         border-width: 1px;
-        border-color: Theme.border;
+        border-color: root.dark ? #5a5a5a : #b0b0b0;
     }
 
     Flickable {
@@ -299,8 +290,10 @@ export component ChoiceList inherits Window {
             width: root.list-width - 2px;
             height: 48px;
             background: index == root.selected-index
-                ? Theme.row-selected
-                : (row-touch.has-hover ? Theme.row-hover : Theme.window-bg);
+                ? (root.dark ? #34435f : #d8e5f7)
+                : (row-touch.has-hover
+                    ? (root.dark ? #3a3a3a : #e8e8e8)
+                    : (root.dark ? #202020 : #f4f4f4));
 
             Text {
                 x: 12px;
@@ -308,7 +301,7 @@ export component ChoiceList inherits Window {
                 width: parent.width - 24px;
                 height: parent.height;
                 text: item;
-                color: Theme.row-text;
+                color: root.dark ? #f0f0f0 : #171717;
                 font-size: 12px;
                 vertical-alignment: center;
                 horizontal-alignment: left;

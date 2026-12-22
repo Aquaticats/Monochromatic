@@ -94,18 +94,33 @@ use crate::app::list::{
 
 /// Import the property publishers.
 /// What:
-///     `crate::app::props` gives `publish_block` and `publish_prompt`.
+///     `crate::app::props` gives `publish_block`, `publish_prompt` and
+///     `publish_theme`.
 /// Why:
-///     Countdown ticks update the Block label and choices update the buttons.
+///     Countdown ticks update the Block label and theme, and choices update the
+///     buttons.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { publish_block, publish_prompt } from './app_props';
+/// import { publish_block, publish_prompt, publish_theme } from './app_props';
 /// ```
 use crate::app::props::{
     publish_block,
     publish_prompt,
+    publish_theme,
 };
+
+/// Import the Windows dark-mode reader.
+/// What:
+///     `crate::system_theme::system_dark_mode` reads Windows' app-theme setting.
+/// Why:
+///     The one-second timer checks it so an open pop-up follows a theme change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { system_dark_mode } from './system_theme';
+/// ```
+use crate::system_theme::system_dark_mode;
 
 /// What:
 ///     `fn attach(shared: &Rc<Shared>)` attaches the click and close callbacks to
@@ -632,6 +647,40 @@ pub(crate) fn handle_tick(shared: &Rc<Shared>) {
     // publishBlock(shared);
     // ```
     publish_block(shared);
+    // What: Re-read the Windows app-theme setting.
+    // Why: The person can switch Windows between light and dark while the pop-up
+    //      is on screen.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const dark = systemDarkMode();
+    // ```
+    let dark = system_dark_mode();
+    // What: Repaint both windows when the setting changed.
+    // Why: The windows must follow Windows' light or dark mode within one tick.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (dark !== shared.dark.value) { shared.dark.value = dark; publishTheme(shared); }
+    // ```
+    if dark != shared.dark.get() {
+        // What: Store the new setting on the shared record.
+        // Why: The next tick and new list windows read the same value.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // shared.dark.value = dark;
+        // ```
+        shared.dark.set(dark);
+        // What: Apply the new setting to the main and list windows.
+        // Why: Both windows pick their dark or light colors from this flag.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // publishTheme(shared);
+        // ```
+        publish_theme(shared);
+    }
     // What: Finish the question when the countdown answered.
     // Why: At zero the window stops with a Block answer.
     //
