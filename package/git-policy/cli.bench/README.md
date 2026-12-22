@@ -10,8 +10,7 @@ Use `pants --no-pantsd export-codegen //package/git-policy/cli.bench:test` for n
 Use `pants --no-pantsd export-codegen //package/git-policy/cli:native.perf` to build and measure the release.
 For a particular executable,
 use `pants --no-pantsd run //package/git-policy/cli.bench:measure`
-followed by `-- --binary <absolute-path-to-wrapper>` and any
-[measurement options](src/measure_git_options.rs).
+followed by `-- --binary <absolute-path-to-wrapper>` and any [measurement options](src/measure_git_options.rs).
 
 The recorded timing tests parse JSON using `serde_json` with `float_roundtrip` enabled in the test build.
 They compare all samples,

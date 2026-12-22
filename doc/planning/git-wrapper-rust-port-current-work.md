@@ -587,3 +587,41 @@ They did not run a mutation campaign.
 This record cites no owner acceptance of these changes.
 
 [published-7161]: https://github.com/Aquaticats/Monochromatic/issues/7161#issuecomment-7955403613
+
+## Checking the timing and placement replacements at 2026-12-22T10:18:44-05:00
+
+The TypeScript state at `61c002156af` still contains both groups.
+Codex compared the actual calls and import graph against the intended removals.
+Pi checked each original assertion against the Rust inputs and results.
+The new [timing corpus][timing-6360] includes the original baseline,
+the case that crosses a commit bound without crossing the percentile,
+and the result of awaiting the first removal while the writer exits.
+The new controls detected the planted differences.
+The TypeScript service tests needed a shorter spelling of the same disposable runtime for their Unix sockets.
+Codex verified the directory through its open descriptor and all service cases passed.
+The verdict tests passed too.
+
+The exact comparison in `5d2ef1d0348` failed six cases.
+The JSON reader decoded some measured decimals to adjacent floating point values.
+The test dependency in `f691e359aa7` enables `float_roundtrip`.
+All 70 selected cases now pass with exact value comparisons,
+including both tests of the original pending removal and both baseline readers.
+The package lint passed.
+The lockfile stayed unchanged.
+Codex matched all 27 call sites in the performance suites to the named passing tests.
+The [dated quotation record][quoted6358] still reproduces all 24 matches using its named revision.
+Retire the TypeScript scanner's exception for the removed benchmark at the same time as its subject.
+
+Pi found 55 comparisons that had checked helper answers without all the original round results.
+The added tests include the paired program and library readings,
+the re-export count,
+nested placements and the entire claim for each changed path.
+The combined selection in `f6ce93b03b6` passed 1,483 tests.
+A separate selection passed the 50 tests under names the initial filter omitted.
+Codex matched all 224 TypeScript test locations in the removable group to 326 distinct passing Rust names.
+The work still used by the source placement and move commands stays in the checkout.
+The original command comparison and the planted failures remain part of this record.
+This record cites no owner acceptance of the implementation.
+
+[timing-6360]: ../../package/git-policy/cli.bench/fixtures/complete-measurement-controls/README.md
+[quoted6358]: ../../package/git-policy/cli/doc/every-commit-shape-issue-6358-names-measured-against-the-rule-2026-12-03.md
