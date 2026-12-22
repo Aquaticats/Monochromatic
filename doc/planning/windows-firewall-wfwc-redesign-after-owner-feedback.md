@@ -41,6 +41,32 @@ service 3046 and 724.
 - Each command file both decides and prints,
   so output differs from command to command.
 
+## How to go on (owner, 2026-12-22)
+
+- Offered a rebuild to one proposed set of screens,
+  the owner answered instead:
+  "We've already failed once by building twice.
+  What's the best thing to do now?
+  Design rounds.
+  Design rounds that design multiple alternatives at once and asking cross-vendor reviews and opinions first
+  before consulting your boss/employer/whatever I am."
+- Also:
+  "Each person (model) needs to come up with multiple too."
+- Also:
+  playing with gcloud to find what is wrong with it was one of the pointers in the feedback.
+- Comments keep the full repository rule (owner's answer "Keep the full rule").
+- No code until a design is chosen.
+- Round 1:
+  [brief and alternatives](windows-firewall-wfwc-design-round-2026-12-22/brief.md).
+
+## Faults found in gcloud by running it
+
+- Running it bare is an error followed by a long tree of internal product groups.
+- Errors use grammar notation and do not say how to find a valid value.
+- Errors name the command to run instead of offering to run it.
+- Help runs to hundreds of lines,
+  options in alphabetical order.
+
 ## Proposed direction, not yet accepted
 
 - Answer first,
