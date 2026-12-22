@@ -1,4 +1,5 @@
 {
   "name": "invented-workspace",
-  "private": true
+  "private": true,
+  "type": "module"
 }

@@ -16,6 +16,27 @@ import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/t
 const PROMPT = 'recorder@recording:~$ ';
 
 /**
+ Shell start-up that puts the stand-in `pnpm` first on `PATH`, starts the
+ stand-in registry on loopback and makes the stand-in return a peer-dependency
+ failure.
+
+ @returns `.bashrc` text for the sample file
+ */
+function bashrcText(): string {
+  return [
+    '# Invented shell start-up for the recording: puts the stand-in pnpm first on PATH, starts the stand-in registry on loopback and makes the stand-in return a peer-dependency failure.',
+    'export DEPS_UPDATE_STANDIN_FAILURE=peer',
+    'mkdir --parents "$HOME/bin"',
+    'chmod u+x "$HOME/stand-in/pnpm.ts"',
+    'ln --symbolic --force -- "$HOME/stand-in/pnpm.ts" "$HOME/bin/pnpm"',
+    'export PATH="$HOME/bin:$PATH"',
+    '(node "$HOME/stand-in/registry.ts" >"$HOME/stand-in/registry.log" 2>&1 &)',
+    'until curl --silent --fail --output /dev/null --max-time 2 http://127.0.0.1:8123/@invented%2frocket; do sleep 0.05; done',
+    '',
+  ].join('\n',);
+}
+
+/**
  What the recorder types, waits for and changes.
  */
 const scenario: Scenario = {
@@ -33,15 +54,15 @@ const scenario: Scenario = {
   sampleFiles: [
     {
       path: '.bashrc',
-      from: 'files/bashrc-peer-failure',
+      content: bashrcText(),
     },
     {
-      path: 'stand-in/pnpm',
-      from: 'files/standin-pnpm',
+      path: 'stand-in/pnpm.ts',
+      from: 'files/standin-pnpm.ts',
     },
     {
-      path: 'stand-in/registry.mjs',
-      from: 'files/standin-registry.txt',
+      path: 'stand-in/registry.ts',
+      from: 'files/standin-registry.ts',
     },
     {
       path: 'package.json',

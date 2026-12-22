@@ -3,6 +3,6 @@
   "include": [
     "src/**/*.ts",
     "*.config.ts",
-    "asset/readme/*.ts"
+    "asset/readme/**/*.ts"
   ]
 }

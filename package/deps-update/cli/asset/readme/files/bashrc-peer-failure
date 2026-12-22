@@ -1,8 +1,0 @@
-# Invented shell start-up for the recording: puts the stand-in pnpm first on PATH, starts the stand-in registry on loopback and makes the stand-in return a peer-dependency failure.
-export DEPS_UPDATE_STANDIN_FAILURE=peer
-mkdir --parents "$HOME/bin"
-chmod u+x "$HOME/stand-in/pnpm"
-ln --symbolic --force -- "$HOME/stand-in/pnpm" "$HOME/bin/pnpm"
-export PATH="$HOME/bin:$PATH"
-(node "$HOME/stand-in/registry.mjs" >"$HOME/stand-in/registry.log" 2>&1 &)
-until curl --silent --fail --output /dev/null --max-time 2 http://127.0.0.1:8123/@invented%2frocket; do sleep 0.05; done
