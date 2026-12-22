@@ -30,8 +30,7 @@ it records:
   including the exact `shared.txt` seed bytes,
 - the seeded workload decisions
   (`firstFrom` and `secondFrom` for the hunk pair,
-  `at` and `placement` for adjacent edits,
-  and the later placements drawn when a later seed would pick another placement),
+  and `at` and `placement` for adjacent edits),
 - the pure TypeScript prepared contents and expectation records,
 - the observed arrivals,
   captured text,
