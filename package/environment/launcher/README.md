@@ -35,7 +35,7 @@ then run a program with the environment they compute:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/run-with-checkout-environment-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/run-with-checkout-environment-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/run-with-checkout-environment-still-light.svg">
-<img src="asset/readme/run-with-checkout-environment-animated-light.svg" width="1284" height="508" alt="Terminal recording: environment-launcher shows the repository declaration and tool environment files with cat, then launcher exec runs printenv and prints the resolved variables and PATH.">
+<img src="asset/readme/run-with-checkout-environment-animated-light.svg" width="1024" height="530" alt="Terminal recording: environment-launcher shows the repository declaration and tool environment files with cat, then launcher exec runs printenv and prints the resolved variables and PATH.">
 </picture>
 </a>
 
@@ -49,7 +49,7 @@ Print the computed environment as shell assignments and load it into your shell:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/shell-assignments-for-checkout-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/shell-assignments-for-checkout-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/shell-assignments-for-checkout-still-light.svg">
-<img src="asset/readme/shell-assignments-for-checkout-animated-light.svg" width="1284" height="596" alt="Terminal recording: environment-launcher shows the repository declaration and tool environment files with cat, then launcher shell --shell bash prints the assignments, eval loads them, and printenv shows the loaded values.">
+<img src="asset/readme/shell-assignments-for-checkout-animated-light.svg" width="1024" height="640" alt="Terminal recording: environment-launcher shows the repository declaration and tool environment files with cat, then launcher shell --shell bash prints the assignments, eval loads them, and printenv shows the loaded values.">
 </picture>
 </a>
 

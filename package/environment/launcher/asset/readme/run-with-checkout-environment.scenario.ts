@@ -41,14 +41,14 @@ const CONFIG_VALUE = '/home/recorder/Projects/demo/config/example.json';
 /**
  Value `printenv` prints for the repository home placeholder.
  */
-const HOME_VALUE = '/home/recorder/example-data';
+const DATA_DIR_VALUE = '/home/recorder/example-data';
 
 /**
  Value `printenv` prints for the search path with the declared directory in
  front.
  */
 const PATH_VALUE =
-  '/home/recorder/Projects/demo/.cache/bin:/recording/input/bin:/usr/local/bin:/usr/bin:/bin';
+  '/home/recorder/Projects/demo/bin:/recording/input/bin:/usr/local/bin:/usr/bin:/bin';
 
 /**
  Pause, in milliseconds, for a viewer to read a printed input file.
@@ -66,8 +66,8 @@ const RESULT_READING_PAUSE_MS = 2_000;
 const scenario: Scenario = {
   name: 'run-with-checkout-environment',
   title: 'environment-launcher runs a program with the checkout environment',
-  columns: 126,
-  rows: 22,
+  columns: 100,
+  rows: 23,
   sampleFiles: [
     {
       path: 'Projects/demo/.git/HEAD',
@@ -94,7 +94,7 @@ const scenario: Scenario = {
     LOGGER_FALLBACK,
     MODE_VALUE,
     CONFIG_VALUE,
-    HOME_VALUE,
+    DATA_DIR_VALUE,
     PATH_VALUE,
   ],
   steps: [
@@ -118,7 +118,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'waitFor',
-      text: '"EXAMPLE_MODE": "{{root}}/config/example.json"',
+      text: '"MODE": "{{root}}/config/example.json"',
       label: 'repository declaration variables',
       readingPauseMs: FILE_READING_PAUSE_MS,
     },
@@ -134,7 +134,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'waitFor',
-      text: '"EXAMPLE_MODE": "from-tool"',
+      text: '"MODE": "from-tool"',
       label: 'tool environment declaration',
       readingPauseMs: FILE_READING_PAUSE_MS,
     },
@@ -146,7 +146,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'launcher exec -- printenv EXAMPLE_MODE EXAMPLE_CONFIG EXAMPLE_HOME PATH',
+      text: 'launcher exec -- printenv MODE CONFIG DATA_DIR PATH',
     },
     {
       kind: 'waitFor',

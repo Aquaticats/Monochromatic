@@ -31,23 +31,23 @@ const LOGGER_FALLBACK =
  Printed bash assignment whose position relative to the logger notice can vary.
  */
 const PATH_ASSIGNMENT =
-  "export PATH='/home/recorder/Projects/demo/.cache/bin:/recording/input/bin:/usr/local/bin:/usr/bin:/bin'";
+  "export PATH='/home/recorder/Projects/demo/bin:/recording/input/bin:/usr/local/bin:/usr/bin:/bin'";
 
 /**
  Printed bash assignment of the repository root placeholder.
  */
 const CONFIG_ASSIGNMENT =
-  "export EXAMPLE_CONFIG='/home/recorder/Projects/demo/config/example.json'";
+  "export CONFIG='/home/recorder/Projects/demo/config/example.json'";
 
 /**
  Printed bash assignment of the repository home placeholder.
  */
-const HOME_ASSIGNMENT = "export EXAMPLE_HOME='/home/recorder/example-data'";
+const DATA_DIR_ASSIGNMENT = "export DATA_DIR='/home/recorder/example-data'";
 
 /**
  Printed bash assignment the tool environment declaration overrides.
  */
-const MODE_ASSIGNMENT = "export EXAMPLE_MODE='from-tool'";
+const MODE_ASSIGNMENT = "export MODE='from-tool'";
 
 /**
  Pause, in milliseconds, for a viewer to read a printed input file.
@@ -65,8 +65,8 @@ const ASSIGNMENTS_READING_PAUSE_MS = 1_500;
 const scenario: Scenario = {
   name: 'shell-assignments-for-checkout',
   title: 'environment-launcher prints shell assignments for the checkout environment',
-  columns: 126,
-  rows: 26,
+  columns: 100,
+  rows: 28,
   sampleFiles: [
     {
       path: 'Projects/demo/.git/HEAD',
@@ -93,7 +93,7 @@ const scenario: Scenario = {
     LOGGER_FALLBACK,
     PATH_ASSIGNMENT,
     CONFIG_ASSIGNMENT,
-    HOME_ASSIGNMENT,
+    DATA_DIR_ASSIGNMENT,
     MODE_ASSIGNMENT,
   ],
   steps: [
@@ -117,7 +117,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'waitFor',
-      text: '"EXAMPLE_MODE": "{{root}}/config/example.json"',
+      text: '"MODE": "{{root}}/config/example.json"',
       label: 'repository declaration variables',
       readingPauseMs: FILE_READING_PAUSE_MS,
     },
@@ -133,7 +133,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'waitFor',
-      text: '"EXAMPLE_MODE": "from-tool"',
+      text: '"MODE": "from-tool"',
       label: 'tool environment declaration',
       readingPauseMs: FILE_READING_PAUSE_MS,
     },
@@ -161,7 +161,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'eval "$(launcher shell --shell bash)" && printenv EXAMPLE_MODE EXAMPLE_HOME',
+      text: 'eval "$(launcher shell --shell bash)" && printenv MODE DATA_DIR',
     },
     {
       kind: 'waitFor',
