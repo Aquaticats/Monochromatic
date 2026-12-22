@@ -1,0 +1,9 @@
+//! pub struct Finished {}
+// pub struct NextCommand {}
+/* pub fn from_variables(system_attributes: Option<String>) {}
+pub struct ConversionEnvironment { pub step_record: CurrentStepRecord }
+pub trait AfterTheStop {}
+fn watch(after_the_stop: Option<&dyn AfterTheStop>) {}
+*/
+pub const NOTE: &str = "pub struct Finished {} pub trait AfterTheStop {}";
+pub fn later() {}

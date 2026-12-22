@@ -1,0 +1,34 @@
+{
+  "request": {
+    "operation": "roundTwo",
+    "linterProgram": "stand-in-linter"
+  },
+  "base": "round-two-lifted",
+  "linter": {
+    "program": "stand-in-linter",
+    "arguments": [
+      "--config",
+      "<root>/monochromatic-lint.config.jsonc",
+      "<root>/package/git-policy/cli/src",
+      "<root>/package/dependent-version-bump-check/core-rust"
+    ],
+    "response": {
+      "status": 1,
+      "stdout": "{\"code\":\"rust/max-lines\",\"message\":\"over\",\"filename\":\"one.rs\"}\n{\"code\":\"rust/max-lines\",\"message\":\"over\",\"filename\":\"two.rs\"}\n{\"code\":\"rust/max-lines\",\"message\":\"over\",\"filename\":\"three.rs\"}\n{\"code\":\"rust/max-lines\",\"message\":\"over\",\"filename\":\"four.rs\"}\n{\"code\":\"rust/other\",\"message\":\"other\",\"filename\":\"five.rs\"}\n",
+      "stderr": ""
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 2,
+      "round": "split-oversized-files",
+      "done": false,
+      "read": {
+        "count": 3,
+        "noun": "source files"
+      },
+      "reason": "4 files are over the code-line budget, and the linter exited 1 with 0 processing failures: one.rs, two.rs, three.rs, ..."
+    }
+  }
+}
