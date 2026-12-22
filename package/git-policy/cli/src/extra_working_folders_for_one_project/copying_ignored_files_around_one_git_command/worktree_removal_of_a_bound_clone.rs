@@ -19,7 +19,8 @@
 //!  and,
 //!  with a force,
 //!  a destruction plan that cannot be read and a clone an earlier removal's unmount left on its staging folder.
-//!  An unfinished add can already own a clone. Its registration then stays with that clone.
+//!  An unfinished add can already own a clone.
+//!  Its registration then stays with that clone.
 //!  An add before clone creation keeps its ordinary cleanup,
 //!  and a slot nothing proves stays Git's unless the reading is the mount no record names,
 //!  the record of another path,
