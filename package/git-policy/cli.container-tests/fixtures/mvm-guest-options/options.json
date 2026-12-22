@@ -1,0 +1,675 @@
+{
+  "about": "runArguments, flagWord and guestDriverOptions on captured command lines.",
+  "captureRevision": "a7c5042df5536aaa9debc6f8c26679c8d3376b61",
+  "sources": [
+    "package/git-policy/cli/bin/mvm-guest-bounds.ts",
+    "package/git-policy/cli/bin/mvm-guest-options.ts",
+    "package/git-policy/cli/bin/mvm-guest-listing.ts",
+    "package/git-policy/cli/bin/mvm-guest-backend.ts",
+    "package/git-policy/cli/bin/mvm-guest-command-line.ts",
+    "package/git-policy/cli/bin/mvm-guest-recipe-step.ts",
+    "package/git-policy/cli/bin/mvm-guest-guest-facts.ts",
+    "package/git-policy/cli/bin/mvm-guest-reboot-request.ts",
+    "package/git-policy/cli/bin/mvm-guest-error.ts"
+  ],
+  "runArgumentsCases": [
+    {
+      "name": "empty-argv",
+      "input": {
+        "argv": []
+      },
+      "expected": {
+        "step": "",
+        "values": [],
+        "flags": []
+      }
+    },
+    {
+      "name": "step-only",
+      "input": {
+        "argv": [
+          "run"
+        ]
+      },
+      "expected": {
+        "step": "run",
+        "values": [],
+        "flags": []
+      }
+    },
+    {
+      "name": "name-value",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "guest-one"
+        ]
+      },
+      "expected": {
+        "step": "run",
+        "values": [
+          [
+            "--name",
+            "guest-one"
+          ]
+        ],
+        "flags": [
+          "--name",
+          "guest-one"
+        ]
+      }
+    },
+    {
+      "name": "log-dir-value",
+      "input": {
+        "argv": [
+          "run",
+          "--log-dir",
+          "target/logs"
+        ]
+      },
+      "expected": {
+        "step": "run",
+        "values": [
+          [
+            "--log-dir",
+            "target/logs"
+          ]
+        ],
+        "flags": [
+          "--log-dir",
+          "target/logs"
+        ]
+      }
+    },
+    {
+      "name": "first-occurrence-wins",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "first",
+          "--name",
+          "second"
+        ]
+      },
+      "expected": {
+        "step": "run",
+        "values": [
+          [
+            "--name",
+            "first"
+          ]
+        ],
+        "flags": [
+          "--name",
+          "first",
+          "second"
+        ]
+      }
+    },
+    {
+      "name": "last-word-flag-has-no-value",
+      "input": {
+        "argv": [
+          "run",
+          "--keep-guest"
+        ]
+      },
+      "expected": {
+        "step": "run",
+        "values": [],
+        "flags": [
+          "--keep-guest"
+        ]
+      }
+    },
+    {
+      "name": "flag-shaped-value",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "--keep-guest"
+        ]
+      },
+      "expected": {
+        "step": "run",
+        "values": [
+          [
+            "--name",
+            "--keep-guest"
+          ]
+        ],
+        "flags": [
+          "--name",
+          "--keep-guest"
+        ]
+      }
+    },
+    {
+      "name": "flag-as-value-then-own-value",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "--log-dir",
+          "x"
+        ]
+      },
+      "expected": {
+        "step": "run",
+        "values": [
+          [
+            "--name",
+            "--log-dir"
+          ],
+          [
+            "--log-dir",
+            "x"
+          ]
+        ],
+        "flags": [
+          "--name",
+          "--log-dir",
+          "x"
+        ]
+      }
+    },
+    {
+      "name": "all-words-after-step-in-flags",
+      "input": {
+        "argv": [
+          "run",
+          "--no-build",
+          "--keep-guest"
+        ]
+      },
+      "expected": {
+        "step": "run",
+        "values": [
+          [
+            "--no-build",
+            "--keep-guest"
+          ]
+        ],
+        "flags": [
+          "--no-build",
+          "--keep-guest"
+        ]
+      }
+    },
+    {
+      "name": "step-is-not-in-flags",
+      "input": {
+        "argv": [
+          "run"
+        ]
+      },
+      "expected": {
+        "step": "run",
+        "values": [],
+        "flags": []
+      }
+    },
+    {
+      "name": "own-flags-image-and-kernel",
+      "input": {
+        "argv": [
+          "create",
+          "--image",
+          "ubuntu-24.04-zfs",
+          "--kernel-release",
+          "6.8.0-31-generic"
+        ]
+      },
+      "expected": {
+        "step": "create",
+        "values": [
+          [
+            "--image",
+            "ubuntu-24.04-zfs"
+          ],
+          [
+            "--kernel-release",
+            "6.8.0-31-generic"
+          ]
+        ],
+        "flags": [
+          "--image",
+          "ubuntu-24.04-zfs",
+          "--kernel-release",
+          "6.8.0-31-generic"
+        ]
+      }
+    },
+    {
+      "name": "duplicate-flags-keep-first-order",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "a",
+          "--name",
+          "b",
+          "--log-dir",
+          "d1",
+          "--log-dir",
+          "d2"
+        ]
+      },
+      "expected": {
+        "step": "run",
+        "values": [
+          [
+            "--name",
+            "a"
+          ],
+          [
+            "--log-dir",
+            "d1"
+          ]
+        ],
+        "flags": [
+          "--name",
+          "a",
+          "b",
+          "--log-dir",
+          "d1",
+          "d2"
+        ]
+      }
+    },
+    {
+      "name": "double-dash-is-a-flag",
+      "input": {
+        "argv": [
+          "run",
+          "--",
+          "value"
+        ]
+      },
+      "expected": {
+        "step": "run",
+        "values": [
+          [
+            "--",
+            "value"
+          ]
+        ],
+        "flags": [
+          "--",
+          "value"
+        ]
+      }
+    },
+    {
+      "name": "flag-shaped-first-word-is-the-step",
+      "input": {
+        "argv": [
+          "--name",
+          "named-guest",
+          "run"
+        ]
+      },
+      "expected": {
+        "step": "--name",
+        "values": [],
+        "flags": [
+          "named-guest",
+          "run"
+        ]
+      }
+    },
+    {
+      "name": "single-hyphen-word-is-not-a-flag-but-is-in-flags",
+      "input": {
+        "argv": [
+          "run",
+          "-x",
+          "y"
+        ]
+      },
+      "expected": {
+        "step": "run",
+        "values": [],
+        "flags": [
+          "-x",
+          "y"
+        ]
+      }
+    },
+    {
+      "name": "empty-value-is-kept",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          ""
+        ]
+      },
+      "expected": {
+        "step": "run",
+        "values": [
+          [
+            "--name",
+            ""
+          ]
+        ],
+        "flags": [
+          "--name",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "empty-first-word-step",
+      "input": {
+        "argv": [
+          "",
+          "--name",
+          "x"
+        ]
+      },
+      "expected": {
+        "step": "",
+        "values": [
+          [
+            "--name",
+            "x"
+          ]
+        ],
+        "flags": [
+          "--name",
+          "x"
+        ]
+      }
+    }
+  ],
+  "flagWordCases": [
+    {
+      "name": "present-value",
+      "input": {
+        "argv": [
+          "run",
+          "--image",
+          "ubuntu-24.04-zfs"
+        ],
+        "flag": "--image",
+        "fallback": "fallback"
+      },
+      "expected": "ubuntu-24.04-zfs"
+    },
+    {
+      "name": "absent-uses-fallback",
+      "input": {
+        "argv": [
+          "run"
+        ],
+        "flag": "--image",
+        "fallback": "fallback"
+      },
+      "expected": "fallback"
+    },
+    {
+      "name": "last-word-flag-uses-fallback",
+      "input": {
+        "argv": [
+          "run",
+          "--image"
+        ],
+        "flag": "--image",
+        "fallback": "fallback"
+      },
+      "expected": "fallback"
+    },
+    {
+      "name": "empty-value-beats-fallback",
+      "input": {
+        "argv": [
+          "run",
+          "--image",
+          ""
+        ],
+        "flag": "--image",
+        "fallback": "fallback"
+      },
+      "expected": ""
+    },
+    {
+      "name": "first-occurrence-wins",
+      "input": {
+        "argv": [
+          "run",
+          "--image",
+          "first",
+          "--image",
+          "second"
+        ],
+        "flag": "--image",
+        "fallback": "fallback"
+      },
+      "expected": "first"
+    }
+  ],
+  "guestDriverOptionsCases": [
+    {
+      "name": "defaults-when-line-names-nothing-else",
+      "input": {
+        "argv": [
+          "run"
+        ],
+        "defaultName": "forced-act",
+        "defaultLogDir": "/repo/package/git-policy/cli/target/forced-act-guest-logs"
+      },
+      "expected": {
+        "step": "run",
+        "name": "forced-act",
+        "logDir": "/repo/package/git-policy/cli/target/forced-act-guest-logs",
+        "keepGuest": false
+      }
+    },
+    {
+      "name": "reads-name-and-log-dir",
+      "input": {
+        "argv": [
+          "prepare",
+          "--name",
+          "issue-6612-guest",
+          "--log-dir",
+          "/repo/logs"
+        ],
+        "defaultName": "forced-act",
+        "defaultLogDir": "/repo/default"
+      },
+      "expected": {
+        "step": "prepare",
+        "name": "issue-6612-guest",
+        "logDir": "/repo/logs",
+        "keepGuest": false
+      }
+    },
+    {
+      "name": "default-name-when-flag-ends-line",
+      "input": {
+        "argv": [
+          "run",
+          "--name"
+        ],
+        "defaultName": "forced-act",
+        "defaultLogDir": "/repo/default"
+      },
+      "expected": {
+        "step": "run",
+        "name": "forced-act",
+        "logDir": "/repo/default",
+        "keepGuest": false
+      }
+    },
+    {
+      "name": "keeps-empty-word-given-to-flags",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "",
+          "--log-dir",
+          ""
+        ],
+        "defaultName": "forced-act",
+        "defaultLogDir": "/repo/default"
+      },
+      "expected": {
+        "step": "run",
+        "name": "",
+        "logDir": "",
+        "keepGuest": false
+      }
+    },
+    {
+      "name": "flags-any-order",
+      "input": {
+        "argv": [
+          "all",
+          "--log-dir",
+          "/repo/logs",
+          "--name",
+          "named-guest"
+        ],
+        "defaultName": "forced-act",
+        "defaultLogDir": "/repo/default"
+      },
+      "expected": {
+        "step": "all",
+        "name": "named-guest",
+        "logDir": "/repo/logs",
+        "keepGuest": false
+      }
+    },
+    {
+      "name": "keep-guest-after-step",
+      "input": {
+        "argv": [
+          "all",
+          "--keep-guest"
+        ],
+        "defaultName": "forced-act",
+        "defaultLogDir": "/repo/default"
+      },
+      "expected": {
+        "step": "all",
+        "name": "forced-act",
+        "logDir": "/repo/default",
+        "keepGuest": true
+      }
+    },
+    {
+      "name": "keep-guest-after-name",
+      "input": {
+        "argv": [
+          "all",
+          "--name",
+          "named-guest",
+          "--keep-guest"
+        ],
+        "defaultName": "forced-act",
+        "defaultLogDir": "/repo/default"
+      },
+      "expected": {
+        "step": "all",
+        "name": "named-guest",
+        "logDir": "/repo/default",
+        "keepGuest": true
+      }
+    },
+    {
+      "name": "ignores-unknown-flag-and-its-word",
+      "input": {
+        "argv": [
+          "run",
+          "--unknown",
+          "its-word"
+        ],
+        "defaultName": "forced-act",
+        "defaultLogDir": "/repo/default"
+      },
+      "expected": {
+        "step": "run",
+        "name": "forced-act",
+        "logDir": "/repo/default",
+        "keepGuest": false
+      }
+    },
+    {
+      "name": "flag-first-is-step-and-reads-no-name",
+      "input": {
+        "argv": [
+          "--name",
+          "named-guest",
+          "run"
+        ],
+        "defaultName": "forced-act",
+        "defaultLogDir": "/repo/default"
+      },
+      "expected": {
+        "step": "--name",
+        "name": "forced-act",
+        "logDir": "/repo/default",
+        "keepGuest": false
+      }
+    },
+    {
+      "name": "first-name-wins",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "first-guest",
+          "--name",
+          "second-guest"
+        ],
+        "defaultName": "forced-act",
+        "defaultLogDir": "/repo/default"
+      },
+      "expected": {
+        "step": "run",
+        "name": "first-guest",
+        "logDir": "/repo/default",
+        "keepGuest": false
+      }
+    },
+    {
+      "name": "no-words-is-empty-step",
+      "input": {
+        "argv": [],
+        "defaultName": "forced-act",
+        "defaultLogDir": "/repo/default"
+      },
+      "expected": {
+        "step": "",
+        "name": "forced-act",
+        "logDir": "/repo/default",
+        "keepGuest": false
+      }
+    },
+    {
+      "name": "keep-guest-as-value-is-still-in-flags",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "--keep-guest"
+        ],
+        "defaultName": "forced-act",
+        "defaultLogDir": "/repo/default"
+      },
+      "expected": {
+        "step": "run",
+        "name": "--keep-guest",
+        "logDir": "/repo/default",
+        "keepGuest": true
+      }
+    }
+  ]
+}
