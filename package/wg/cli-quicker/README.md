@@ -8,6 +8,69 @@ wg-quicker up wg0
 wg-quicker down wg0
 ```
 
+## What it does
+
+Bring the tunnel up,
+then look at it with `wg show` and `ip -4 rule show`:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/up.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/up-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/up-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/up-still-light.svg">
+<img src="asset/readme/up-animated-light.svg" width="1124" height="816" alt="Terminal recording: wg-quicker brings wg0 up, shows the interface with wg show, and shows its two policy rules with ip rule.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+The long first line is the start warning:
+it names the programs whose traffic uses the tunnel,
+and ends with the exact key to change that (`ExemptMark = 100`),
+so a person can read it and act on it.
+
+**Known issues**:
+the lines that start with `logger file sink:` are an internal notice
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+The `logger internal error: file sink batch append failed: EACCES` line
+and the indented lines after the logger lines are two more defects
+([issue 7184](https://github.com/Aquaticats/Monochromatic/issues/7184),
+[issue 7185](https://github.com/Aquaticats/Monochromatic/issues/7185)).
+
+Take the tunnel down again:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/down.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/down-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/down-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/down-still-light.svg">
+<img src="asset/readme/down-animated-light.svg" width="1124" height="816" alt="Terminal recording: wg-quicker brings wg0 up, takes it down, and shows that its policy rules are gone.">
+</picture>
+</a>
+
+The same logger notice and error lines appear on `up` and on `down`
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174),
+[issue 7184](https://github.com/Aquaticats/Monochromatic/issues/7184),
+[issue 7185](https://github.com/Aquaticats/Monochromatic/issues/7185)).
+
+A mistyped interface name is refused before anything runs:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/mistyped-name.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/mistyped-name-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/mistyped-name-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/mistyped-name-still-light.svg">
+<img src="asset/readme/mistyped-name-animated-light.svg" width="1124" height="684" alt="Terminal recording: wg-quicker refuses the mistyped name wg 0 after printing part of its minified source and the error message.">
+</picture>
+</a>
+
+**Known issue**:
+the minified source before the message and the stack trace are
+[issue 7173](https://github.com/Aquaticats/Monochromatic/issues/7173).
+
+The recordings use invented keys and documentation addresses
+(`10.89.0.2` and `198.51.100.10`).
+
 A bare interface name resolves to `/etc/wireguard/<name>.conf`.
 An explicit `.conf` path is also accepted.
 Exactly those two positional arguments are accepted;
