@@ -275,6 +275,7 @@ pub fn run(config: Config) -> Result<i32> {
     // Why:      The hosted client receives it as `AT_SPI_BUS_ADDRESS`,
     //  and the borrow ends before `spawn_child` takes the state mutably.
     let accessibility_bus_address = state.a11y.as_ref().map(accessibility_address_of);
+    state.accessibility_bus_address = accessibility_bus_address.clone();
 
     state.appearance_portal = appearance_portal;
     state.notifications = notifications;
