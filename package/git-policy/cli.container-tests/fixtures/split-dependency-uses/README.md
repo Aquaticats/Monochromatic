@@ -116,7 +116,9 @@ No dedicated TypeScript unit test calls `namedInTree` directly.
 - An operating system read error detail is recorded as `<os-error>`,
   while the error name,
   code and root-normalized path remain.
-- Set-valued crate fields (`chains`, `items`, `programRoots`) are recorded sorted,
+- Set-valued crate fields (`chains`,
+  `items`,
+  `programRoots`) are recorded sorted,
   because they are unordered sets.
 - The crate map and `chainsOfFiles` map are recorded as key-sorted pair arrays,
   because the public Rust maps are ordered maps.

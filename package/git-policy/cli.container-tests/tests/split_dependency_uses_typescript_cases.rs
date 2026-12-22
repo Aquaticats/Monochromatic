@@ -33,7 +33,8 @@ fn split_dependency_uses_manifest_renamed_key_lists_program() {
 
 /// TypeScript case:
 /// round 5 does not read done when a lifted library's manifest lists the
-/// program under a key written `workspace = true`, whose shared entry holds
+/// program under a key written `workspace = true`,
+/// whose shared entry holds
 /// its `package`.
 #[test]
 fn split_dependency_uses_manifest_workspace_entry_lists_program() {
@@ -138,14 +139,16 @@ fn split_dependency_uses_manifest_other_entry_closes_on_line() {
 }
 
 /// TypeScript case:
-/// reports the library file that names a program module, under the level.
+/// reports the library file that names a program module,
+/// under the level.
 #[test]
 fn split_dependency_uses_version_bump_lifted_crates_under_level() {
     run_case("lifted-crates-typescript-version-bump-under-level");
 }
 
 /// TypeScript case:
-/// reports the same library file one level up, by the row keyed with the
+/// reports the same library file one level up,
+/// by the row keyed with the
 /// level.
 #[test]
 fn split_dependency_uses_version_bump_lifted_crates_one_level_up() {
@@ -153,8 +156,8 @@ fn split_dependency_uses_version_bump_lifted_crates_one_level_up() {
 }
 
 /// TypeScript case:
-/// reports no path of a library file that names no program module, in either
-/// shape.
+/// reports no path of a library file that names no program module,
+/// in either shape.
 #[test]
 fn split_dependency_uses_version_bump_lifted_crates_no_program() {
     run_case("lifted-crates-typescript-version-bump-no-program-under-level");
@@ -162,7 +165,8 @@ fn split_dependency_uses_version_bump_lifted_crates_no_program() {
 }
 
 /// TypeScript case:
-/// reads no library file in a tree that holds none, which the first case
+/// reads no library file in a tree that holds none,
+/// which the first case
 /// refuses.
 #[test]
 fn split_dependency_uses_version_bump_lifted_crates_no_library_file() {
@@ -178,15 +182,16 @@ fn split_dependency_uses_version_bump_lifted_crates_lifted_file() {
 }
 
 /// TypeScript case:
-/// reports the library test file that names a program module, under the
-/// level.
+/// reports the library test file that names a program module,
+/// under the level.
 #[test]
 fn split_dependency_uses_repair_lifted_crates_under_level() {
     run_case("lifted-crates-typescript-repair-under-level");
 }
 
 /// TypeScript case:
-/// reports the same library test file one level up, by the row keyed with the
+/// reports the same library test file one level up,
+/// by the row keyed with the
 /// level.
 #[test]
 fn split_dependency_uses_repair_lifted_crates_one_level_up() {
@@ -194,8 +199,8 @@ fn split_dependency_uses_repair_lifted_crates_one_level_up() {
 }
 
 /// TypeScript case:
-/// reports no path of a library test file that names no program module, in
-/// either shape.
+/// reports no path of a library test file that names no program module,
+/// in either shape.
 #[test]
 fn split_dependency_uses_repair_lifted_crates_no_program() {
     run_case("lifted-crates-typescript-repair-no-program-under-level");
@@ -203,7 +208,8 @@ fn split_dependency_uses_repair_lifted_crates_no_program() {
 }
 
 /// TypeScript case:
-/// reads no library test file in a tree that holds none, which the first case
+/// reads no library test file in a tree that holds none,
+/// which the first case
 /// refuses.
 #[test]
 fn split_dependency_uses_repair_lifted_crates_no_library_file() {
@@ -211,7 +217,8 @@ fn split_dependency_uses_repair_lifted_crates_no_library_file() {
 }
 
 /// TypeScript case:
-/// reads the library's test file in its own package, and reports the program
+/// reads the library's test file in its own package,
+/// and reports the program
 /// crate's name it writes.
 #[test]
 fn split_dependency_uses_repair_lifted_crates_lifted_file() {

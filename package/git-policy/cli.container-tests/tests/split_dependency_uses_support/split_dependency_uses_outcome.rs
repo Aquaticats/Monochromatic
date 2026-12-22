@@ -1,5 +1,6 @@
 //! What:
-//!  Outcome building, normalization and comparison for the split dependency
+//!  Outcome building,
+//!  normalization and comparison for the split dependency
 //!  uses corpus.
 //! Why:
 //!  Each case compares the public Rust port's typed answer with the captured

@@ -198,7 +198,8 @@ use std::path::PathBuf;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LiftedCrates {
-    /// One crate per lifted library, keyed by its job name.
+    /// One crate per lifted library,
+    /// keyed by its job name.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
