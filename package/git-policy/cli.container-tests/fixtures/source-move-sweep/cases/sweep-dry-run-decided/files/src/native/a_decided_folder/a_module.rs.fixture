@@ -1,0 +1,3 @@
+//! A module only a decided row places.
+/// The module.
+pub fn decided() {}

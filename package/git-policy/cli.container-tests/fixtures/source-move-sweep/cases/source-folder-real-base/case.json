@@ -1,0 +1,28 @@
+{
+  "name": "source-folder-real-base",
+  "command": "source-folder",
+  "base": "main",
+  "args": [
+    "--source-folder",
+    "native/first_folder"
+  ],
+  "env": {},
+  "cwdMode": "root",
+  "script": {
+    "layout": {
+      "programCrate": "cli",
+      "sourceFolder": "native",
+      "edition": "2024"
+    },
+    "folderResult": {
+      "kind": "refusal",
+      "message": "git rev-parse HEAD exited 128: fatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n",
+      "errorName": "Error"
+    }
+  },
+  "expected": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "native-move-source-folder: A real move owes the commit message the folder's commit is made with, and none was given\n"
+  }
+}

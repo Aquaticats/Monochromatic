@@ -1,0 +1,315 @@
+{
+  "name": "sweep-dry-run-nested-already",
+  "command": "sweep",
+  "base": "main",
+  "args": [
+    "--dry-run"
+  ],
+  "env": {},
+  "cwdMode": "root",
+  "script": {
+    "layout": {
+      "programCrate": "cli",
+      "sourceFolder": "native",
+      "edition": "2024"
+    },
+    "placements": {
+      "native/second_folder": {
+        "placements": [
+          {
+            "source": "native/second_folder/a_nested_folder/nested_module.rs",
+            "module": "nested_module",
+            "target": "native/second_target/nested_module.rs",
+            "targetModule": "nested_module",
+            "targetFolder": "second_target",
+            "modulePath": "second_target",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          },
+          {
+            "source": "native/second_folder/second_module.rs",
+            "module": "second_module",
+            "target": "native/second_target/second_module.rs",
+            "targetModule": "second_module",
+            "targetFolder": "second_target",
+            "modulePath": "second_target",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "refused": [],
+        "splitIndexes": [],
+        "removedIndexes": [],
+        "retiredIndexTopDocs": [],
+        "reportedTargetFolders": [],
+        "targetFolders": [
+          "second_target"
+        ]
+      },
+      "native/second_folder/a_nested_folder": {
+        "placements": [
+          {
+            "source": "native/second_folder/a_nested_folder/nested_module.rs",
+            "module": "nested_module",
+            "target": "native/second_target/nested_module.rs",
+            "targetModule": "nested_module",
+            "targetFolder": "second_target",
+            "modulePath": "second_target",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "refused": [],
+        "splitIndexes": [],
+        "removedIndexes": [],
+        "retiredIndexTopDocs": [],
+        "reportedTargetFolders": [],
+        "targetFolders": [
+          "second_target"
+        ]
+      },
+      "native/first_folder": {
+        "placements": [
+          {
+            "source": "native/first_folder/first_module.rs",
+            "module": "first_module",
+            "target": "native/first_target/first_module.rs",
+            "targetModule": "first_module",
+            "targetFolder": "first_target",
+            "modulePath": "first_target",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "refused": [],
+        "splitIndexes": [],
+        "removedIndexes": [],
+        "retiredIndexTopDocs": [],
+        "reportedTargetFolders": [],
+        "targetFolders": [
+          "first_target"
+        ]
+      },
+      "native/kept_folder": {
+        "placements": [
+          {
+            "source": "native/kept_folder/kept_module.rs",
+            "module": "kept_module",
+            "target": "native/kept_folder/kept_module.rs",
+            "targetModule": "kept_module",
+            "targetFolder": "kept_folder",
+            "modulePath": "kept_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "refused": [],
+        "splitIndexes": [],
+        "removedIndexes": [],
+        "retiredIndexTopDocs": [],
+        "reportedTargetFolders": [],
+        "targetFolders": [
+          "kept_folder"
+        ]
+      }
+    },
+    "moveResults": {
+      "native/second_folder": {
+        "kind": "report",
+        "report": {
+          "dryRun": true,
+          "nothingToMove": false,
+          "sourceFolder": "native/second_folder",
+          "targetFolders": [
+            "second_target"
+          ],
+          "placements": [
+            {
+              "source": "native/second_folder/a_nested_folder/nested_module.rs",
+              "module": "nested_module",
+              "target": "native/second_target/nested_module.rs",
+              "targetModule": "nested_module",
+              "targetFolder": "second_target",
+              "modulePath": "second_target",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/second_folder/second_module.rs",
+              "module": "second_module",
+              "target": "native/second_target/second_module.rs",
+              "targetModule": "second_module",
+              "targetFolder": "second_target",
+              "modulePath": "second_target",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/second_folder/a_nested_folder/nested_module.rs",
+              "to": "src/native/second_target/nested_module.rs"
+            },
+            {
+              "from": "src/native/second_folder/second_module.rs",
+              "to": "src/native/second_target/second_module.rs"
+            }
+          ],
+          "rewritten": [],
+          "index": [],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          }
+        }
+      },
+      "native/second_folder/a_nested_folder": {
+        "kind": "report",
+        "report": {
+          "dryRun": true,
+          "nothingToMove": false,
+          "sourceFolder": "native/second_folder/a_nested_folder",
+          "targetFolders": [
+            "second_target"
+          ],
+          "placements": [
+            {
+              "source": "native/second_folder/a_nested_folder/nested_module.rs",
+              "module": "nested_module",
+              "target": "native/second_target/nested_module.rs",
+              "targetModule": "nested_module",
+              "targetFolder": "second_target",
+              "modulePath": "second_target",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/second_folder/a_nested_folder/nested_module.rs",
+              "to": "src/native/second_target/nested_module.rs"
+            }
+          ],
+          "rewritten": [],
+          "index": [],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          }
+        }
+      },
+      "native/first_folder": {
+        "kind": "report",
+        "report": {
+          "dryRun": true,
+          "nothingToMove": false,
+          "sourceFolder": "native/first_folder",
+          "targetFolders": [
+            "first_target"
+          ],
+          "placements": [
+            {
+              "source": "native/first_folder/first_module.rs",
+              "module": "first_module",
+              "target": "native/first_target/first_module.rs",
+              "targetModule": "first_module",
+              "targetFolder": "first_target",
+              "modulePath": "first_target",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/first_folder/first_module.rs",
+              "to": "src/native/first_target/first_module.rs"
+            }
+          ],
+          "rewritten": [],
+          "index": [],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          }
+        }
+      },
+      "native/kept_folder": {
+        "kind": "report",
+        "report": {
+          "dryRun": true,
+          "nothingToMove": false,
+          "sourceFolder": "native/kept_folder",
+          "targetFolders": [
+            "kept_folder"
+          ],
+          "placements": [
+            {
+              "source": "native/kept_folder/kept_module.rs",
+              "module": "kept_module",
+              "target": "native/kept_folder/kept_module.rs",
+              "targetModule": "kept_module",
+              "targetFolder": "kept_folder",
+              "modulePath": "kept_folder",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/kept_folder/kept_module.rs",
+              "to": "src/native/kept_folder/kept_module.rs"
+            }
+          ],
+          "rewritten": [],
+          "index": [],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          }
+        }
+      }
+    },
+    "dirtyRefusals": {},
+    "dataOverrideAppliedByTest": true,
+    "extraOverlay": {
+      "data.json": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"first_module\": [\n        \"cli\",\n        \"first_target\",\n        \"first_module\"\n      ],\n      \"second_module\": [\n        \"cli\",\n        \"second_target\",\n        \"second_module\"\n      ],\n      \"kept_module\": [\n        \"cli\",\n        \"kept_folder\",\n        \"kept_module\"\n      ],\n      \"a_module_of_a_folded_crate\": [\n        \"a_folded_crate\",\n        \"a_folded_folder\",\n        \"a_module_of_a_folded_crate\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"second_target\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/first_folder\": [\n        {\n          \"target\": \"cli/first_target\",\n          \"files\": 1\n        }\n      ],\n      \"native/second_folder\": [\n        {\n          \"target\": \"cli/second_target\",\n          \"files\": 1\n        }\n      ],\n      \"native/kept_folder\": [\n        {\n          \"target\": \"cli/kept_folder\",\n          \"files\": 1\n        }\n      ],\n      \"native/second_folder/a_nested_folder\": [\n        {\n          \"target\": \"cli/second_target\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+    }
+  },
+  "expected": {
+    "status": 1,
+    "stdout": "native-move-every-source-folder: dry run of every folder the data places, in the order the plan's \"Move order\" gives\nwould move native/first_folder: 1 placed, 0 refused\n  native/first_target/first_module.rs <- native/first_folder/first_module.rs (the planning data's row for this module)\n  widened 0 lines, 0 of them outside tests\n  widened fields: 0 (an upper bound: a field's users are reached through the value of its type, not by a path)\nwould move native/second_folder: 1 placed, 1 refused\n  native/second_target/second_module.rs <- native/second_folder/second_module.rs (the planning data's row for this module)\n  REFUSED 'native/second_folder/a_nested_folder/nested_module.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/\n  widened 0 lines, 0 of them outside tests\n  widened fields: 0 (an upper bound: a field's users are reached through the value of its type, not by a path)\nalready at its target: native/kept_folder (1 files)\nUNNAMED native/second_folder/a_nested_folder: the order does not name this folder, and no move visits it\nfolders: 2 read, 0 refused, 1 already at their target, 0 not in this crate, 0 left, 1 unnamed\nplacements: 2 placed, 1 refused\n",
+    "stderr": ""
+  }
+}
