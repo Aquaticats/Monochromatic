@@ -655,6 +655,7 @@ dependencies = [
  "monochromatic-git-policy-cli",
  "monochromatic-mutation-test-cli-cargo-mutants",
  "monochromatic-starting-and-watching-programs",
+ "rustix",
  "serde",
  "serde_json",
  "tempfile",
