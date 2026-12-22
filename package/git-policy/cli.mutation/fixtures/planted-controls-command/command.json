@@ -1,6 +1,6 @@
 {
   "about": "Behavior of the controls-only planted controls command over a disposable workspace with inert Podman stand-ins.",
-  "captureRevision": "b2d331183bd3312fb277dc2ac5c9ea1e42f05fec",
+  "captureRevision": "5d29d4a16549bd0693b23acac73bc1b35e2dfd17",
   "captureNode": "v26.15.1",
   "sources": [
     {
@@ -2109,13 +2109,18 @@
         },
         "unreadable": [],
         "standIn": {
-          "controls": "create-failure"
+          "controls": "create-failure",
+          "createFailure": {
+            "status": 1,
+            "stdout": "",
+            "stderr": ""
+          }
         }
       },
       "expected": {
         "status": 1,
         "stdout": "Planted-controls record <root>/target/verification/native-mutation-earlier/planted-controls-passed.json passed on this image, but another version of the code that runs and judges the controls made it (or it records none), so the controls run.\nPlanted controls: run, because no campaign evidence proves they already passed on this image.\n",
-        "stderr": "Planted controls FAILED over image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: podman create failed (status 1, signal none). container create refused\n\n",
+        "stderr": "Planted controls FAILED over image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: podman create failed (status 1, signal none). \n",
         "tree": [
           "target/",
           "target/verification/",
@@ -2166,13 +2171,18 @@
         },
         "unreadable": [],
         "standIn": {
-          "controls": "create-failure"
+          "controls": "create-failure",
+          "createFailure": {
+            "status": 1,
+            "stdout": "",
+            "stderr": ""
+          }
         }
       },
       "expected": {
         "status": 1,
         "stdout": "Planted-controls record <root>/target/verification/native-mutation-earlier/planted-controls-passed.json passed on this image at --memory 4g --pids-limit 1024, but this campaign runs at --memory 2g --pids-limit 512; with less than the controls had, a failure may be the limit and not the removed guard, so the controls run.\nPlanted controls: run, because no campaign evidence proves they already passed on this image.\n",
-        "stderr": "Planted controls FAILED over image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: podman create failed (status 1, signal none). container create refused\n\n",
+        "stderr": "Planted controls FAILED over image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: podman create failed (status 1, signal none). \n",
         "tree": [
           "target/",
           "target/verification/",
@@ -2280,13 +2290,18 @@
         },
         "unreadable": [],
         "standIn": {
-          "controls": "create-failure"
+          "controls": "create-failure",
+          "createFailure": {
+            "status": 1,
+            "stdout": "",
+            "stderr": ""
+          }
         }
       },
       "expected": {
         "status": 1,
         "stdout": "Planted-controls record <root>/target/verification/native-mutation-earlier/planted-controls-passed.json passed on this image, but for another set of controls than the ones this campaign has, so the controls run.\nPlanted controls: run, because no campaign evidence proves they already passed on this image.\n",
-        "stderr": "Planted controls FAILED over image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: podman create failed (status 1, signal none). container create refused\n\n",
+        "stderr": "Planted controls FAILED over image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: podman create failed (status 1, signal none). \n",
         "tree": [
           "target/",
           "target/verification/",
