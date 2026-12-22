@@ -720,6 +720,24 @@ pub mod sidecar_locks_traversal;
 /// repair task naming and diagnostic report lines.
 pub mod sidecar_locks_problems;
 
+/// Shared package-directory option and working-directory default of the sidecar check commands.
+pub mod sidecar_command_arguments;
+
+/// Typed refusals of the sidecar compile check.
+pub mod sidecar_command_compile_error;
+
+/// Sidecar compile problem records,
+/// cargo refusal line selection and diagnostic lines.
+pub mod sidecar_command_compile_problem;
+
+/// Cargo compile arguments,
+/// sidecar compile refusal reading and sidecar problem discovery.
+pub mod sidecar_command_compile_reader;
+
+/// Sidecar compile report lines,
+/// exit code and problem list.
+pub mod sidecar_command_compile_report;
+
 /// Operating-system error codes for absent,
 /// removed and wrong-shaped control-group paths.
 pub mod scope_accounting_file_error_codes;
