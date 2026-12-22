@@ -77,12 +77,21 @@ async function issueDestination({
       project = '',
       ...extra
     ] = target.split('/',);
-    if ((exitCode === 0) && (extra.length === 0)) {
-      if ((host !== '') && (owner !== '') && (project !== '')) {
-        if (!target.includes('\n',))
-          return target;
-      }
-    }
+    /**
+     Only a successful single-line answer can replace local discovery.
+     */
+    const resolved = (exitCode === 0) && (!target.includes('\n',));
+    /**
+     Empty path components and extra segments would change what gh receives.
+     */
+    const parts = [
+      host,
+      owner,
+      project,
+    ];
+    if (resolved && (extra.length === 0)
+      && (!parts.includes('',)))
+      return target;
     log(`gh repo view did not identify the repository before the update (exit ${String(exitCode,)}). Issue filing will ask gh in the checkout again.`,);
   }
   catch (error) {
