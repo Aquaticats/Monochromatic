@@ -150,7 +150,7 @@ export async function validateOwnedExecutable({
 
  @example
  ```ts
- await validateOwnedDirectory({ path: '/home/user/.pi/agent', label: 'Pi agent directory' });
+ await validateOwnedDirectory({ path: '/fixture/user/.pi/agent', label: 'Pi agent directory' });
  ```
  */
 export async function validateOwnedDirectory({
@@ -204,7 +204,7 @@ export async function validateOwnedDirectory({
 
  @example
  ```ts
- const snapshot = await readFileSnapshot({ path: '/home/user/.pi/agent/settings.json', label: 'Pi settings file' });
+ const snapshot = await readFileSnapshot({ path: '/fixture/user/.pi/agent/settings.json', label: 'Pi settings file' });
  ```
  */
 export async function readFileSnapshot({
@@ -274,7 +274,7 @@ export async function readFileSnapshot({
 
  @example
  ```ts
- const observation = await readLinkObservation({ path: '/home/user/.pi/agent/bin/pi', label: 'launcher link' });
+ const observation = await readLinkObservation({ path: '/fixture/user/.pi/agent/bin/pi', label: 'launcher link' });
  ```
  */
 export async function readLinkObservation({
@@ -332,7 +332,7 @@ export async function readLinkObservation({
 
  @example
  ```ts
- const exists = await directoryExistsOrAbsent({ path: '/home/user/.pi/agent/extensions', label: 'extensions directory' });
+ const exists = await directoryExistsOrAbsent({ path: '/fixture/user/.pi/agent/extensions', label: 'extensions directory' });
  ```
  */
 export async function directoryExistsOrAbsent({

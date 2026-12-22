@@ -81,7 +81,6 @@ export async function restoreProcessesTarget({
     },)) {
       await applyFileSnapshot({
         path: paths.processesFile,
-        tempPath: paths.processesTemp,
         snapshot: evidence.processes
           .before,
         label: 'processes configuration',
@@ -198,7 +197,6 @@ async function restorePriorShellPathKeepingOtherEdits({
   },);
   await atomicWriteFile({
     path: paths.processesFile,
-    tempPath: paths.processesTemp,
     text,
     mode: current.mode,
   },);

@@ -326,7 +326,7 @@ function parseCreatedDirectories({
 
  @example
  ```ts
- const evidence = parseEvidence({ text, path: '/home/user/.pi/agent/.pi-resource-limit-install/transaction.json' });
+ const evidence = parseEvidence({ text, path: '/fixture/user/.pi/agent/.pi-resource-limit-install/transaction.json' });
  ```
  */
 export function parseEvidence({

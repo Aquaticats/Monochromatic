@@ -9,13 +9,15 @@ import {
   SettingsInstallationError,
 } from './install-settings-error.ts';
 import {
-  atomicReplaceSymlink,
   atomicWriteFile,
-  cleanupTemporaryFiles,
   ensureDirectory,
   removeEmptyDirectory,
   removeFileIfExists,
 } from './install-settings-files-atomic.ts';
+import {
+  atomicReplaceSymlink,
+  removeSymlinkIfTargetMatches,
+} from './install-settings-links-atomic.ts';
 import {
   readLinkObservation,
 } from './install-settings-files.ts';
@@ -88,9 +90,9 @@ export async function restoreLauncherTarget({
    */
   const {before} = evidence.launcher;
   if (before.kind === 'absent') {
-    await removeFileIfExists({
-      path: paths.launcherLink,
-      label: 'launcher link',
+    await removeSymlinkIfTargetMatches({
+      linkPath: paths.launcherLink,
+      target: observation.target,
     },);
     return;
   }
@@ -103,8 +105,11 @@ export async function restoreLauncherTarget({
   },);
   await atomicReplaceSymlink({
     linkPath: paths.launcherLink,
-    tempPath: paths.launcherTemp,
     target: before.target,
+    expected: {
+      kind: 'symlink',
+      target: observation.target,
+    },
   },);
 }
 
@@ -146,7 +151,6 @@ export async function writeEvidence({
   },)}\n`;
   await atomicWriteFile({
     path: paths.stateFile,
-    tempPath: paths.stateTemp,
     text,
     mode: PRIVATE_FILE_MODE,
   },);
@@ -185,7 +189,6 @@ export async function restoreRecordedTransaction({
     paths,
     evidence,
   },);
-  await cleanupTemporaryFiles({ paths, },);
   /**
    Child directories created during installation, deepest first.
    */
@@ -235,7 +238,6 @@ export async function restoreRecordedTransaction({
 export async function discardInterruptedEvidence({
   paths,
 }: { readonly paths: SettingsPaths; },): Promise<void> {
-  await cleanupTemporaryFiles({ paths, },);
   await removeFileIfExists({
     path: paths.stateFile,
     label: 'rollback record',

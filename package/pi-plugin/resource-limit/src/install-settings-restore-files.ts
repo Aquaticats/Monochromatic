@@ -71,8 +71,6 @@ export function snapshotsEqual({
 
  @param path - target file path
 
- @param tempPath - sibling temporary path
-
  @param snapshot - prior snapshot to restore
 
  @param label - description used in a refusal
@@ -81,17 +79,15 @@ export function snapshotsEqual({
 
  @example
  ```ts
- await applyFileSnapshot({ path, tempPath, snapshot: evidence.settings.before, label: 'Pi settings file' });
+ await applyFileSnapshot({ path, snapshot: evidence.settings.before, label: 'Pi settings file' });
  ```
  */
 export async function applyFileSnapshot({
   path,
-  tempPath,
   snapshot,
   label,
 }: {
   readonly path: string;
-  readonly tempPath: string;
   readonly snapshot: FileSnapshot;
   readonly label: string;
 },): Promise<void> {
@@ -108,7 +104,6 @@ export async function applyFileSnapshot({
   },);
   await atomicWriteFile({
     path,
-    tempPath,
     text: snapshot.text,
     mode: snapshot.mode,
   },);
