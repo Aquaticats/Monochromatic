@@ -54,6 +54,7 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 /// Check whether an unforced removal must still protect Git work when the copy step is skipped.
 /// The worktree plans this decision reads from the resolved command.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_forward_action_planning_the_worktree_plans::{
+    is_removal,
     is_unforced_removal,
     plan_copy_destination,
     retries_pending_origins,
@@ -176,12 +177,14 @@ pub(crate) fn forward_action(
     //  (`20-probe-the-copy-skip-typed-in-global-position.log`).
     let an_unforced_removal_keeps_its_questions: bool =
         slot_command.as_ref().is_some_and(is_unforced_removal);
+    let a_removal_keeps_its_record: bool = slot_command.as_ref().is_some_and(is_removal);
     let retries_origins: bool = retries_pending_origins(&command);
     if !writes_index
         && !retries_origins
         && copy_bypassed
         && !slot_command_the_global_hides
         && !an_unforced_removal_keeps_its_questions
+        && !a_removal_keeps_its_record
     {
         return Action::Forward {
             real_git,
@@ -241,11 +244,28 @@ pub(crate) fn forward_action(
         let copy =
             super::entry_forward_action_planning_the_worktree_plans::removal_outside_a_worktree(
                 slot_command.as_ref(),
-                common_dir,
+                common_dir.clone(),
                 slot_start.as_deref(),
             );
         #[cfg(not(target_os = "linux"))]
         let copy: Option<CopyFacts> = None;
+        if copy.is_none()
+            && let Some(common) = common_dir.as_deref()
+        {
+            let (target, _force) = plan_removal_target_and_force(
+                slot_command.as_ref(),
+                Some(common),
+                slot_start.as_deref(),
+            );
+            if let Some(removal_target) = target {
+                record_the_removal_git_will_perform(
+                    real_git.as_path(),
+                    overlay.as_slice(),
+                    common,
+                    removal_target.as_path(),
+                );
+            }
+        }
         if copy.is_some() || origins.is_some() {
             return Action::ForwardSettled {
                 real_git,
@@ -355,6 +375,11 @@ pub(crate) fn forward_action(
             stderr: format!("{stderr}{refusal}\n"),
         };
     }
+    if !copy_would_carry_it
+        && let (Some(target), Some(common)) = (removal_target.as_deref(), common_dir.as_deref())
+    {
+        record_the_removal_git_will_perform(real_git.as_path(), overlay.as_slice(), common, target);
+    }
     let copy: Option<CopyFacts> = if copy_would_carry_it {
         Some(CopyFacts {
             identity: location.identity.clone(),
@@ -402,6 +427,36 @@ pub(crate) fn forward_action(
         }),
         stderr,
     };
+}
+
+/// What:
+///  Record the ignored entries of a removal this command hands to Git.
+/// Why:
+///  The copy route and the direct forward both reach Git for an ordinary directory,
+///  and the deletion record belongs before either starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordTheRemovalGitWillPerform(realGit, overlay, common, target);
+/// ```
+fn record_the_removal_git_will_perform(
+    real_git: &Path,
+    overlay: &[(OsString, OsString)],
+    common: &Path,
+    target: &Path,
+) {
+    let context: GitContext = GitContext {
+        real_git: real_git.to_path_buf(),
+        overlay: overlay.to_vec(),
+        global_prefix: Vec::new(),
+        common_dir: Some(common.to_path_buf()),
+        step_record: CurrentStepRecord::nothing(),
+    };
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_git_performs_takes(
+        &context,
+        common,
+        target,
+    );
 }
 
 /// The two failures that print the policy stage's lines first.

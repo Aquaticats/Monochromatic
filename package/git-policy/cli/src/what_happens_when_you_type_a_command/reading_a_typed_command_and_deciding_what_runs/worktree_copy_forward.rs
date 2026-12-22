@@ -395,6 +395,22 @@ fn run_served(
     // A command that stands in no worktree has no ladder step and no ignored state to settle: the refusal above is the
     // whole of what this route owes it, and Git runs as it would have without the wrapper.
     if matches!(facts.identity, WorktreeIdentity::OutsideWorktree) {
+        if let (Some(target), Some(common)) =
+            (facts.removal_target.as_deref(), facts.common_dir.as_deref())
+        {
+            let context: GitContext = GitContext {
+                real_git: real_git.to_path_buf(),
+                overlay: overlay.to_vec(),
+                global_prefix: Vec::new(),
+                common_dir: Some(common.to_path_buf()),
+                step_record: CurrentStepRecord::nothing(),
+            };
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_git_performs_takes(
+                &context,
+                common,
+                target,
+            );
+        }
         return ServedAnswer::with_the_name_open(run_plain_of(
             StartOwner::Person,
             real_git,
@@ -415,6 +431,23 @@ fn run_served(
     #[cfg(target_os = "linux")]
     if let Some(served) = remove_by_subvolume(real_git, overlay, facts) {
         return served;
+    }
+    if facts.remove_plan.is_none()
+        && let (Some(target), Some(common)) =
+            (facts.removal_target.as_deref(), facts.common_dir.as_deref())
+    {
+        let context: GitContext = GitContext {
+            real_git: real_git.to_path_buf(),
+            overlay: overlay.to_vec(),
+            global_prefix: Vec::new(),
+            common_dir: Some(common.to_path_buf()),
+            step_record: CurrentStepRecord::nothing(),
+        };
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_git_performs_takes(
+            &context,
+            common,
+            target,
+        );
     }
     return ServedAnswer::with_the_name_open(run_settled(real_git, arguments, overlay, facts));
 }

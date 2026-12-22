@@ -4894,11 +4894,14 @@ because those objects are the one part of such a repository that dies with it an
 A repository whose references could not be read is one line that says so,
 with Git's own reason in `"why"`,
 so the state is never a gap in the record.
+A removal this wrapper performs writes a line before its destroy or rename,
+and a removal this wrapper hands to Git writes the same lines immediately before Git starts.
 A line is written before the deletion,
 so a removal killed in between leaves a record naming entries that may still stand there,
 and a record that cannot be written costs the record and never the removal.
-A removal this wrapper hands to Git writes no line:
-Git deletes that worktree itself.
+A line written for a removal handed to Git is evidence of intent before deletion:
+it stays when Git refuses the worktree or deletes nothing,
+and it does not claim the command finished.
 
 When the pass ends the removal looks again through the descriptor it holds:
 a volume that went away while the pass ran leaves a tree that is now empty,

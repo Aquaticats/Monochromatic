@@ -116,6 +116,7 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
         identity.current.as_str(),
     );
     let mut force: bool = false;
+    let mut recorded: bool = false;
     if let Some(before) = begun {
         if !identity.matches(&before) {
             return keep_the_worktree(
@@ -186,6 +187,7 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
                         );
                     }
                     RemoveOutcome::LeftToGit => {}
+                    RemoveOutcome::LeftToGitAfterRecording => recorded = true,
                 }
             }
             Ok(false) => {}
@@ -217,6 +219,14 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
             Some(registration.admin.as_path()),
             why.as_str(),
             kept_said,
+        );
+    }
+    if !recorded {
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
+            context,
+            item.git_dir.as_path(),
+            registration.admin.as_path(),
+            target,
         );
     }
     let mut arguments: Vec<OsString> = vec![OsString::from("worktree"), OsString::from("remove")];

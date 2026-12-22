@@ -225,6 +225,19 @@ pub(super) fn remove_by_subvolume(
         });
     match outcome {
         RemoveOutcome::LeftToGit => {
+            if let Some(done) =
+                crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_removal_already_the_state::the_removal_is_already_the_state(facts)
+            {
+                return Some(done);
+            }
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_git_performs_takes(
+                &context,
+                common_dir,
+                plan.target.as_path(),
+            );
+            return None;
+        }
+        RemoveOutcome::LeftToGitAfterRecording => {
             return crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_removal_already_the_state::the_removal_is_already_the_state(facts);
         }
         RemoveOutcome::Removed | RemoveOutcome::DestroyedInPlace => {

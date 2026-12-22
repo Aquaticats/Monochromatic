@@ -310,6 +310,23 @@ pub(super) fn retries_pending_origins(command: &ResolvedCommand) -> bool {
 }
 
 /// What:
+///  Decide whether Git named a worktree removal.
+/// Why:
+///  A removal keeps its deletion record even when the copy is skipped or the command carries a force.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const removal = isRemoval(command);
+/// ```
+pub(super) fn is_removal(read: &ResolvedCommand) -> bool {
+    return read.word() == b"worktree"
+        && match read.arguments.get(read.subcommand_index + 1) {
+            Some(word) => word.as_encoded_bytes() == b"remove",
+            None => false,
+        };
+}
+
+/// What:
 ///  Decide whether Git named a worktree removal without force.
 /// Why:
 ///  Skipping the copy still leaves the checks for work that a removal could discard.
@@ -319,12 +336,7 @@ pub(super) fn retries_pending_origins(command: &ResolvedCommand) -> bool {
 /// const needsChecks = isUnforcedRemoval(command);
 /// ```
 pub(super) fn is_unforced_removal(read: &ResolvedCommand) -> bool {
-    let names_a_removal: bool = read.word() == b"worktree"
-        && match read.arguments.get(read.subcommand_index + 1) {
-            Some(word) => word.as_encoded_bytes() == b"remove",
-            None => false,
-        };
-    return names_a_removal
+    return is_removal(read)
         && count_of_the_force(&read.arguments[read.subcommand_index + 2..]) == 0;
 }
 

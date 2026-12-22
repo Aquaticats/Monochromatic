@@ -14,6 +14,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
+    spawn_owned_quiet,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
@@ -36,6 +37,9 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// How long a control waits for a helper it killed to end.
+const WAIT_FOR_A_HELPER_TO_END: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// A repository with an ignored rules file,
 /// returned with its canonical root and common directory.
@@ -1390,6 +1394,328 @@ fn a_removal_of_a_worktree_that_still_stands_still_goes_to_git() {
     assert_eq!(finished, ForwardedRun::Ran(0), "Git removed the worktree");
     assert!(!worktree.exists(), "the worktree is gone");
     assert!(!registration.exists(), "the registration is gone");
+    remove(root.as_path());
+}
+
+/// What:
+///  A typed `git worktree remove` that Git performs names the ignored entries it takes in
+///  the repository's deletion log before Git starts.
+/// Why:
+///  The owner's answer of 2026-11-12 is that ignored files deleted by a removal are logged,
+///  and an ordinary directory on ZFS is removed by Git rather than by this program's destroy,
+///  so the delegated path writes the same record as the wrapper-managed route.
+///  The line is written before Git runs, so it names the entry even when Git deletes it.
+#[cfg(unix)]
+#[test]
+fn a_typed_removal_git_performs_records_the_ignored_entries_it_takes() {
+    let root: PathBuf = fixture("forward-removal-delegated-deletions");
+    let main: PathBuf = repository(root.as_path(), "main");
+    std::fs::write(main.join(".gitignore"), b".env\n").expect("the ignore rule");
+    std::fs::write(main.join("tracked.txt"), b"tracked\n").expect("a tracked file");
+    git(main.as_path(), &["add", "--", ".gitignore", "tracked.txt"]);
+    git(main.as_path(), &["commit", "--quiet", "--message=tracked"]);
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../wt"],
+    );
+    let worktree: PathBuf = std::fs::canonicalize(root.join("wt")).expect("canonical worktree");
+    let common: PathBuf = std::fs::canonicalize(main.join(".git")).expect("common");
+    std::fs::write(worktree.join(".env"), b"SECRET=1\n").expect("an ignored file");
+    let facts: CopyFacts = removal_facts(main.as_path(), common.as_path(), worktree.as_path());
+    let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(
+        Path::new(REAL_GIT),
+        arguments(&[
+            "-C",
+            main.to_str().expect("utf8"),
+            "worktree",
+            "remove",
+            worktree.to_str().expect("utf8"),
+        ])
+        .as_slice(),
+        isolated_overlay().as_slice(),
+        Some(&facts),
+        TheRunsOwnSteps {
+            the_bound_slots_removal: &|_request: &TheSlotRemoval<'_>| {
+                return Option::<BoundSlotRemovalAnswer>::None;
+            },
+            stop_units: &|_about: &WorktreeAboutToGo| {},
+        },
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
+    assert_eq!(finished, ForwardedRun::Ran(0), "Git removed the worktree");
+    assert!(!worktree.exists(), "the worktree is gone");
+    let log: PathBuf = common.join(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::DELETIONS_LOG,
+    );
+    let written: String = std::fs::read_to_string(log.as_path())
+        .expect("the delegated removal names the ignored entries it took");
+    assert!(
+        written.contains("\"takes\":\".env\""),
+        "the record names the ignored file Git deleted: {written}"
+    );
+    assert_eq!(
+        written.lines().count(),
+        1,
+        "the delegated removal writes one line for the one ignored entry: {written}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A typed `git worktree remove` that Git performs names an ignored directory and the tips
+///  of a nested repository's branches before Git deletes them.
+/// Why:
+///  The owner's nested-repository answer of 2026-11-15 says the nested repository goes with the
+///  worktree and its deletion is logged,
+///  and the delegated path must write those lines as the wrapper-managed route does.
+#[cfg(unix)]
+#[test]
+fn a_typed_removal_git_performs_records_a_nested_repository_it_takes() {
+    let root: PathBuf = fixture("forward-removal-delegated-nested-repository");
+    let main: PathBuf = repository(root.as_path(), "main");
+    std::fs::write(main.join(".gitignore"), b"nested/\n").expect("the ignore rule");
+    std::fs::write(main.join("tracked.txt"), b"tracked\n").expect("a tracked file");
+    git(main.as_path(), &["add", "--", ".gitignore", "tracked.txt"]);
+    git(main.as_path(), &["commit", "--quiet", "--message=tracked"]);
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../wt"],
+    );
+    let worktree: PathBuf = std::fs::canonicalize(root.join("wt")).expect("canonical worktree");
+    let common: PathBuf = std::fs::canonicalize(main.join(".git")).expect("common");
+    let nested: PathBuf = worktree.join("nested");
+    std::fs::create_dir(nested.as_path()).expect("the nested repository's directory");
+    git(
+        nested.as_path(),
+        &["init", "--quiet", "--initial-branch=nested-only"],
+    );
+    std::fs::write(
+        nested.join("only-here.txt"),
+        b"a commit no other repository holds\n",
+    )
+    .expect("the file of the nested repository");
+    git(nested.as_path(), &["add", "only-here.txt"]);
+    git(
+        nested.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=a commit only this repository holds",
+        ],
+    );
+    let tip: String = String::from_utf8(git(nested.as_path(), &["rev-parse", "HEAD"]).stdout)
+        .expect("the object the nested branch names")
+        .trim()
+        .to_string();
+    let facts: CopyFacts = removal_facts(main.as_path(), common.as_path(), worktree.as_path());
+    let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(
+        Path::new(REAL_GIT),
+        arguments(&[
+            "-C",
+            main.to_str().expect("utf8"),
+            "worktree",
+            "remove",
+            worktree.to_str().expect("utf8"),
+        ])
+        .as_slice(),
+        isolated_overlay().as_slice(),
+        Some(&facts),
+        TheRunsOwnSteps {
+            the_bound_slots_removal: &|_request: &TheSlotRemoval<'_>| {
+                return Option::<BoundSlotRemovalAnswer>::None;
+            },
+            stop_units: &|_about: &WorktreeAboutToGo| {},
+        },
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
+    assert_eq!(finished, ForwardedRun::Ran(0), "Git removed the worktree");
+    assert!(
+        !nested.exists(),
+        "the nested repository went with the worktree"
+    );
+    let log: PathBuf = common.join(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::DELETIONS_LOG,
+    );
+    let written: String = std::fs::read_to_string(log.as_path())
+        .expect("the delegated removal names the ignored directory and its branches");
+    let lines: Vec<&str> = written.lines().collect();
+    assert_eq!(
+        lines.len(),
+        2,
+        "the delegated removal writes one entry line and one branch line: {written}"
+    );
+    let entry_at: usize = lines
+        .iter()
+        .position(|line: &&str| return line.contains("\"takes\":\"nested/\""))
+        .expect("the record names the ignored directory Git deleted");
+    let tip_line: String =
+        format!("\"takes\":\"nested/\",\"ref\":\"refs/heads/nested-only\",\"object\":\"{tip}\"");
+    let tip_at: usize = lines
+        .iter()
+        .position(|line: &&str| return line.contains(tip_line.as_str()))
+        .unwrap_or_else(|| {
+            panic!("the record names the branch tip and the object it names: {written}")
+        });
+    assert!(
+        entry_at < tip_at,
+        "the directory entry is named before the tips of its branches: {written}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A typed removal of a dirty worktree stays Git's refusal, keeps the files, and names the
+///  ignored entry in the deletion record before Git starts.
+/// Why:
+///  The record is evidence of intent before deletion, not proof the command succeeded,
+///  so a refused attempt leaves it while Git's own sentence and status stay unchanged.
+#[cfg(unix)]
+#[test]
+fn a_typed_removal_git_refuses_writes_the_record_before_git_decides() {
+    let root: PathBuf = fixture("forward-removal-delegated-dirty");
+    let main: PathBuf = repository(root.as_path(), "main");
+    std::fs::write(main.join(".gitignore"), b".env\n").expect("the ignore rule");
+    std::fs::write(main.join("tracked.txt"), b"tracked\n").expect("a tracked file");
+    git(main.as_path(), &["add", "--", ".gitignore", "tracked.txt"]);
+    git(main.as_path(), &["commit", "--quiet", "--message=tracked"]);
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../wt"],
+    );
+    let worktree: PathBuf = std::fs::canonicalize(root.join("wt")).expect("canonical worktree");
+    let common: PathBuf = std::fs::canonicalize(main.join(".git")).expect("common");
+    std::fs::write(worktree.join(".env"), b"SECRET=1\n").expect("an ignored file");
+    let notes: PathBuf = worktree.join("notes.txt");
+    std::fs::write(notes.as_path(), b"what I was in the middle of\n")
+        .expect("an untracked file Git refuses to delete");
+    let facts: CopyFacts = removal_facts(main.as_path(), common.as_path(), worktree.as_path());
+    let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(
+        Path::new(REAL_GIT),
+        arguments(&[
+            "-C",
+            main.to_str().expect("utf8"),
+            "worktree",
+            "remove",
+            worktree.to_str().expect("utf8"),
+        ])
+        .as_slice(),
+        isolated_overlay().as_slice(),
+        Some(&facts),
+        TheRunsOwnSteps {
+            the_bound_slots_removal: &|_request: &TheSlotRemoval<'_>| {
+                return Option::<BoundSlotRemovalAnswer>::None;
+            },
+            stop_units: &|_about: &WorktreeAboutToGo| {},
+        },
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
+    assert_eq!(
+        finished,
+        ForwardedRun::Ran(128),
+        "Git's own refusal status is kept"
+    );
+    assert!(worktree.is_dir(), "the worktree stays");
+    assert_eq!(
+        std::fs::read(notes.as_path()).expect("the untracked file is still there"),
+        b"what I was in the middle of\n"
+    );
+    let log: PathBuf = common.join(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::DELETIONS_LOG,
+    );
+    let written: String =
+        std::fs::read_to_string(log.as_path()).expect("the record is written before Git refuses");
+    assert!(
+        written.contains("\"takes\":\".env\""),
+        "the record names the ignored entry the attempt would have deleted: {written}"
+    );
+    assert_eq!(
+        written.lines().count(),
+        1,
+        "the delegated refusal writes one line for the one ignored entry: {written}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A typed removal of a worktree a process is working in stays refused, names the process,
+///  and writes no deletion record because nothing was handed to Git.
+/// Why:
+///  The busy guard runs before the delegated path,
+///  and the record is evidence of intent before a deletion rather than a record of a refusal.
+#[cfg(unix)]
+#[test]
+fn a_typed_removal_of_a_busy_worktree_is_refused_without_a_deletion_record() {
+    let root: PathBuf = fixture("forward-removal-delegated-busy");
+    let main: PathBuf = repository(root.as_path(), "main");
+    std::fs::write(main.join(".gitignore"), b".env\n").expect("the ignore rule");
+    std::fs::write(main.join("tracked.txt"), b"tracked\n").expect("a tracked file");
+    git(main.as_path(), &["add", "--", ".gitignore", "tracked.txt"]);
+    git(main.as_path(), &["commit", "--quiet", "--message=tracked"]);
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../wt"],
+    );
+    let worktree: PathBuf = std::fs::canonicalize(root.join("wt")).expect("canonical worktree");
+    let common: PathBuf = std::fs::canonicalize(main.join(".git")).expect("common");
+    let ignored: PathBuf = worktree.join(".env");
+    std::fs::write(ignored.as_path(), b"SECRET=1\n").expect("an ignored file");
+    let mut helper: std::process::Command = std::process::Command::new("sleep");
+    helper.arg("60").current_dir(worktree.as_path());
+    let mut child: std::process::Child =
+        spawn_owned_quiet(&mut helper).expect("a helper standing in the worktree");
+    let facts: CopyFacts = removal_facts(main.as_path(), common.as_path(), worktree.as_path());
+    let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(
+        Path::new(REAL_GIT),
+        arguments(&[
+            "-C",
+            main.to_str().expect("utf8"),
+            "worktree",
+            "remove",
+            worktree.to_str().expect("utf8"),
+        ])
+        .as_slice(),
+        isolated_overlay().as_slice(),
+        Some(&facts),
+        TheRunsOwnSteps {
+            the_bound_slots_removal: &|_request: &TheSlotRemoval<'_>| {
+                return Option::<BoundSlotRemovalAnswer>::None;
+            },
+            stop_units: &|_about: &WorktreeAboutToGo| {},
+        },
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
+    let ForwardedRun::Failed {
+        stderr,
+        code,
+    } = finished
+    else {
+        panic!("a busy worktree is refused, and this run answered {finished:?}");
+    };
+    assert_eq!(
+        code,
+        crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE,
+        "the refusal keeps the wrapper's refusal status: {stderr}"
+    );
+    assert!(
+        stderr.contains(format!("process {} is working in it", child.id()).as_str()),
+        "the refusal names the process working in the worktree: {stderr}"
+    );
+    assert!(
+        ignored.is_file(),
+        "the ignored file stays with the refused worktree"
+    );
+    let log: PathBuf = common.join(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::DELETIONS_LOG,
+    );
+    assert!(
+        !log.exists(),
+        "a removal refused before delegation writes no deletion record"
+    );
+    let _ended = child.kill();
+    let _reaped = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
+        child,
+        WAIT_FOR_A_HELPER_TO_END,
+    );
     remove(root.as_path());
 }
 

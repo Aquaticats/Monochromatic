@@ -1389,6 +1389,91 @@ fn the_service_removes_the_worktree_a_record_names_and_a_gone_one_is_done() {
 }
 
 /// What:
+///  The service records each ignored entry of a handed-over worktree before Git removes it.
+/// Why:
+///  The owner's answer logs every ignored deletion,
+///  and an ordinary worktree the service hands to Git deletes those entries with no other record.
+#[test]
+fn the_service_records_the_ignored_entries_before_git_removes_a_handed_over_worktree() {
+    let linked: Linked = a_repository_with_a_linked_worktree_and_ignore_rules(
+        "worktree-hand-over-delegated-deletions",
+        ".env\n",
+    );
+    let secret: &[u8] = b"SECRET=1\n";
+    std::fs::write(linked.repo_root().join(".env"), secret)
+        .expect("the source worktree's ignored file");
+    std::fs::write(linked.worktree.join(".env"), secret)
+        .expect("the handed-over worktree's ignored file");
+    let item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
+    assert_eq!(
+        delete_subvolume_of_with(Some(&git_context()), &item, table.as_path()),
+        Verdict::Done,
+        "Git removes the worktree the record names"
+    );
+    assert!(!linked.worktree.exists(), "the worktree directory is gone");
+    let log: PathBuf = linked.common.join(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::DELETIONS_LOG,
+    );
+    let written: String = std::fs::read_to_string(log.as_path())
+        .expect("the service names the ignored entries it handed to Git");
+    assert!(
+        written.contains("\"takes\":\".env\""),
+        "the record names the ignored file Git deleted: {written}"
+    );
+    assert_eq!(
+        written.lines().count(),
+        1,
+        "the delegated service removal writes one line for the one ignored entry: {written}"
+    );
+    remove(linked.root.as_path());
+}
+
+/// What:
+///  The service writes the deletion record before Git refuses a dirty worktree,
+///  and keeps Git's refusal and the files.
+/// Why:
+///  The record is evidence of intent before deletion, not proof the command succeeded;
+///  Git's own refusal and status stay unchanged.
+#[test]
+fn the_service_records_ignored_entries_before_git_refuses_a_dirty_worktree() {
+    let linked: Linked = a_repository_with_a_linked_worktree_and_ignore_rules(
+        "worktree-hand-over-delegated-dirty",
+        ".env\n",
+    );
+    let secret: &[u8] = b"SECRET=1\n";
+    std::fs::write(linked.repo_root().join(".env"), secret)
+        .expect("the source worktree's ignored file");
+    std::fs::write(linked.worktree.join(".env"), secret)
+        .expect("the handed-over worktree's ignored file");
+    let notes: PathBuf = linked.worktree.join("notes.txt");
+    std::fs::write(notes.as_path(), b"what I was in the middle of\n")
+        .expect("an untracked file Git refuses to delete");
+    let item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
+    let verdict: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
+    assert!(
+        matches!(&verdict, Verdict::Failed(words) if words.contains("modified or untracked files")),
+        "Git's own sentence is the refusal: {verdict:?}"
+    );
+    assert!(linked.worktree.is_dir(), "the worktree stays");
+    assert_eq!(
+        std::fs::read(notes.as_path()).expect("the untracked file is still there"),
+        b"what I was in the middle of\n"
+    );
+    let log: PathBuf = linked.common.join(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::DELETIONS_LOG,
+    );
+    let written: String =
+        std::fs::read_to_string(log.as_path()).expect("the record is written before Git refuses");
+    assert!(
+        written.contains("\"takes\":\".env\""),
+        "the record names the ignored entry the attempt would have deleted: {written}"
+    );
+    remove(linked.root.as_path());
+}
+
+/// What:
 ///  The creation record still exists but names another worktree when the service checks it.
 /// Why:
 ///  The service must leave the checkout in place and its saved notice must say which proof failed.

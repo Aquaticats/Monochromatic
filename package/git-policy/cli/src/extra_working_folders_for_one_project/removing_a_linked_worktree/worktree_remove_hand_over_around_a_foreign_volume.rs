@@ -238,7 +238,7 @@ pub(crate) fn remove_around_what_is_not_this_removals(
         }
         // Nothing here was changed and Git's own removal is not this tree's to take, so the worktree stays and the person reads
         //  why. A record that names no removal this program can make must not be read as one that happened.
-        RemoveOutcome::LeftToGit => {
+        RemoveOutcome::LeftToGit | RemoveOutcome::LeftToGitAfterRecording => {
             return keep_the_worktree(
                 item,
                 target,
