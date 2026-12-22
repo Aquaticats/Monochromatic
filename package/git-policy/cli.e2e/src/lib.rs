@@ -2020,3 +2020,69 @@ mod concurrent_live_workloads;
 
 /// Run the catalog with a real per-scenario service, repository and observations.
 pub mod concurrent_live_catalog;
+
+/// What:
+///  The guest cancel-and-settle driver's constants, paths and script text.
+/// Why:
+///  Scripts and defaults stay pure so captured cases can compare them exactly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as scripts from './cancel-and-settle-commands-guest.ts';
+/// ```
+mod check_guest_cancel_and_settle_scripts;
+
+/// What:
+///  The guest cancel-and-settle driver's option, environment and backend resolution.
+/// Why:
+///  The shared guest option modules own parsing while this binding injects defaults and environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { options } from './mvm-guest-options.ts';
+/// ```
+mod check_guest_cancel_and_settle_options;
+
+/// What:
+///  The guest recipe binding for create, prepare and destroy.
+/// Why:
+///  The shared recipe argument builder takes an injected path for disposable fixtures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runGuestRecipeStep } from './mvm-guest-recipe-step.ts';
+/// ```
+mod check_guest_cancel_and_settle_recipe;
+
+/// What:
+///  The detached build and arm run step of the guest cancel-and-settle driver.
+/// Why:
+///  Shared detached script, pull, completion and arm log helpers own every command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await run({ chosen });
+/// ```
+mod check_guest_cancel_and_settle_run;
+
+/// What:
+///  Validation, dispatch and whole-run lifecycle of the guest cancel-and-settle driver.
+/// Why:
+///  The TypeScript driver checks the step before creating its log folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await step(options);
+/// ```
+mod check_guest_cancel_and_settle_steps;
+
+/// What:
+///  The reusable guest cancel-and-settle driver module.
+/// Why:
+///  The CLI entry point and the captured reference tests share one implementation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { run } from './cancel-and-settle-commands-guest.ts';
+/// ```
+pub mod check_guest_cancel_and_settle;
