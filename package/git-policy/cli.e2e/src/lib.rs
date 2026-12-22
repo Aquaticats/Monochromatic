@@ -2020,3 +2020,80 @@ mod concurrent_live_workloads;
 
 /// Run the catalog with a real per-scenario service, repository and observations.
 pub mod concurrent_live_catalog;
+
+/// What:
+///  The settling-command guest driver's scripts, bounds, log names and evidence markers.
+/// Why:
+///  The TypeScript driver builds and judges its guest scripts from fixed text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './check_guest_settling_scripts.ts'
+/// ```
+pub mod check_guest_settling_scripts;
+
+/// What:
+///  The environment values the settling-command guest driver reads.
+/// Why:
+///  Tests pass a disposable case environment without changing process state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './check_guest_settling_environment.ts'
+/// ```
+pub mod check_guest_settling_environment;
+
+/// What:
+///  The backend words and guest hostname of one settling-command run.
+/// Why:
+///  The virtual provider's record decides its guest hostname.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './check_guest_settling_backend.ts'
+/// ```
+pub mod check_guest_settling_backend;
+
+/// What:
+///  The command line, defaults and step words of the settling-command driver.
+/// Why:
+///  The Rust CLI parses flags with clap and reuses the shared guest options.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './check_guest_settling_command.ts'
+/// ```
+pub mod check_guest_settling_command;
+
+/// What:
+///  The settling-command driver's run step.
+/// Why:
+///  The push, build, arm, pull and marker checks compose the shared guest helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './check_guest_settling_run.ts'
+/// ```
+pub mod check_guest_settling_run;
+
+/// What:
+///  The settling-command driver's whole-run step set.
+/// Why:
+///  The shared lifecycle owns create, prepare, work and destroy order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './check_guest_settling_lifecycle.ts'
+/// ```
+pub mod check_guest_settling_lifecycle;
+
+/// What:
+///  The reusable entry point of the settling-command guest driver.
+/// Why:
+///  The binary and fixture tests share one backend resolution and dispatch path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './check_guest_settling_entry.ts'
+/// ```
+pub mod check_guest_settling_entry;
