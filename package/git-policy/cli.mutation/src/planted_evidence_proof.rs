@@ -123,7 +123,7 @@ fn log_line(stdout: &mut dyn Write, message: &str) {
 /// ```ts
 /// recordIsOfControls({ record, key }): boolean
 /// ```
-fn record_is_of_controls(record: &serde_json::Map<String, Value>, key: &ControlsKey) -> bool {
+pub fn record_is_of_controls(record: &serde_json::Map<String, Value>, key: &ControlsKey) -> bool {
     let digest: &str = match record.get("controlsSha256").and_then(Value::as_str) {
         Some(value) => value,
         None => return false,
