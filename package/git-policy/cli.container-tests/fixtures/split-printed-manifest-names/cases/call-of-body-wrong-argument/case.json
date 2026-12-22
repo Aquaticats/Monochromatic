@@ -1,0 +1,12 @@
+{
+  "description": "callOfBody refuses a call handing over anything but the declaration parameter.",
+  "expected": {
+    "ok": true,
+    "value": null
+  },
+  "request": {
+    "body": "crate::the_text_of_a_line::the_bytes_that_separate_lines_paths_and_words::is_space(other)",
+    "operation": "callOfBody",
+    "parameter": "byte"
+  }
+}

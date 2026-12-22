@@ -1,0 +1,16 @@
+{
+  "description": "byteTestDeclarationsIn reads a declaration whose body never closes.",
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "name": "is_slash",
+        "parameter": ""
+      }
+    ]
+  },
+  "request": {
+    "operation": "byteTestDeclarationsIn",
+    "text": "pub fn is_slash(byte: &u8) -> bool {\n    return *byte == b'/';\n"
+  }
+}

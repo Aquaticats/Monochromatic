@@ -1,0 +1,28 @@
+{
+  "description": "byteTestDeclarationsIn reads the four declarations of the shared file.",
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "name": "is_nul_byte",
+        "parameter": ""
+      },
+      {
+        "name": "is_line_feed_byte",
+        "parameter": ""
+      },
+      {
+        "name": "is_space_byte",
+        "parameter": ""
+      },
+      {
+        "name": "is_slash",
+        "parameter": ""
+      }
+    ]
+  },
+  "request": {
+    "operation": "byteTestDeclarationsIn",
+    "text": "//! The crate's byte tests, declared once.\n\n/// Whether a byte `is_nul_byte` asks about.\npub(crate) fn is_nul_byte(byte: &u8) -> bool {\n    return *byte == 0;\n}\n\n/// Whether a byte `is_line_feed_byte` asks about.\npub(crate) fn is_line_feed_byte(byte: &u8) -> bool {\n    return *byte == b'\\n';\n}\n\n/// Whether a byte `is_space_byte` asks about.\npub(crate) fn is_space_byte(byte: &u8) -> bool {\n    return *byte == b' ';\n}\n\n/// Whether a byte `is_slash` asks about.\npub(crate) fn is_slash(byte: &u8) -> bool {\n    return *byte == b'/';\n}\n"
+  }
+}

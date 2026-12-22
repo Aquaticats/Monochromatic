@@ -1,0 +1,11 @@
+{
+  "description": "isOneSignature accepts one declaration signature.",
+  "expected": {
+    "ok": true,
+    "value": true
+  },
+  "request": {
+    "operation": "isOneSignature",
+    "signature": "pub(crate) fn is_space(byte: &u8) -> bool "
+  }
+}

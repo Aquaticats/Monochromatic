@@ -1,0 +1,49 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "the_bytes_that_separate_lines_paths_and_words": [
+        "cli",
+        "the_text_of_a_line",
+        "the_bytes_that_separate_lines_paths_and_words"
+      ],
+      "index_byte_search": [
+        "cli",
+        "reading_the_index",
+        "index_byte_search"
+      ],
+      "merge_second_pass_conflicts": [
+        "cli",
+        "merging_a_second_pass",
+        "merge_second_pass_conflicts"
+      ],
+      "worktree_add_plan_path_questions": [
+        "cli",
+        "planning_a_worktree_add",
+        "worktree_add_plan_path_questions"
+      ],
+      "one_module": [
+        "cli",
+        "reading_the_command",
+        "one_module"
+      ],
+      "holder_identity_parts": [
+        "parallel-work-within-a-budget",
+        "reading_holders",
+        "holder_identity_parts"
+      ],
+      "text_of_a_line": [
+        "text-time-and-log-line-formats",
+        "formatting_a_line",
+        "text_of_a_line"
+      ]
+    },
+    "folder_placement": {
+      "native/already_moved": [
+        {
+          "target": "cli/later",
+          "files": 1
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "description": "bodyOpensAt answers the first opening brace standing in code.",
+  "expected": {
+    "ok": true,
+    "value": 17
+  },
+  "request": {
+    "from": 0,
+    "operation": "bodyOpensAt",
+    "text": "fn one() /* { */ { // {\n}"
+  }
+}

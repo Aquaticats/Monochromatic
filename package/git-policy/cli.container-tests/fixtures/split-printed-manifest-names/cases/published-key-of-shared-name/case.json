@@ -1,0 +1,13 @@
+{
+  "description": "publishedKeyOf writes the list entry a function of one file would take.",
+  "expected": {
+    "ok": true,
+    "value": "the_text_of_a_line::the_bytes_that_separate_lines_paths_and_words fn is_slash"
+  },
+  "request": {
+    "name": "is_slash",
+    "needsTree": true,
+    "operation": "publishedKeyOf",
+    "source": "package/git-policy/cli/src/native/the_text_of_a_line/the_bytes_that_separate_lines_paths_and_words.rs"
+  }
+}

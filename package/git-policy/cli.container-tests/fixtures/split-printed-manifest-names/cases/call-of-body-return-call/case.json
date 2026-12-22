@@ -1,0 +1,19 @@
+{
+  "description": "callOfBody reads a returned call handing over the declaration parameter.",
+  "expected": {
+    "ok": true,
+    "value": {
+      "path": [
+        "crate",
+        "the_text_of_a_line",
+        "the_bytes_that_separate_lines_paths_and_words",
+        "is_slash"
+      ]
+    }
+  },
+  "request": {
+    "body": "    return crate::the_text_of_a_line::the_bytes_that_separate_lines_paths_and_words::is_slash(byte);",
+    "operation": "callOfBody",
+    "parameter": "byte"
+  }
+}

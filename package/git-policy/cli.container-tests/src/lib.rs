@@ -2901,3 +2901,32 @@ pub mod split_placement_destinations_faults;
 
 /// Public facade of the split placement destination rules.
 pub mod split_placement_destinations;
+
+/// The line and path helpers the split printed manifest names readers share.
+pub mod split_printed_manifest_names_text_and_paths;
+
+/// The typed refusal of the split printed manifest names reading.
+pub mod split_printed_manifest_names_reading_error;
+
+/// The published-name list and module paths of the crate's source files.
+pub mod split_printed_manifest_names_published_names;
+
+/// The code-region boundary,
+/// signature,
+/// parameter and call readers of byte tests.
+pub mod split_printed_manifest_names_byte_test_code_regions;
+
+/// The byte-test declarations one source text holds.
+pub mod split_printed_manifest_names_byte_test_declarations;
+
+/// The narrow boundary to the existing crate-split placement modules.
+pub mod split_printed_manifest_names_placement;
+
+/// The lifted-library file filter of round eight.
+pub mod split_printed_manifest_names_round_eight_libraries;
+
+/// The byte-test reading of round eight and its printed clauses.
+pub mod split_printed_manifest_names_round_eight_byte_test_reading;
+
+/// The round eight line of the crate split.
+pub mod split_printed_manifest_names_round_eight;

@@ -1,0 +1,6 @@
+//! A file the fixture places in one crate.
+
+/// Whether a byte is_space asks about.
+pub(crate) fn is_space(byte: &u8) -> bool {
+    return crate::the_text_of_a_line::the_bytes_that_separate_lines_paths_and_words::is_space_byte(byte);
+}
