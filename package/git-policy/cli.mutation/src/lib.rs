@@ -423,3 +423,36 @@ pub mod planted_units_parallel_start;
 /// // import * as reconcile from './native-planted-controls-reconcile.ts';
 /// ```
 pub mod planted_reports_command_reconcile;
+
+/// The typed host seam and production host of the controls-only command.
+///
+/// What:
+///  Defines the top-level refusal,
+///  the disposable context trait,
+///  the command host trait and its production implementation.
+/// Why:
+///  Tests inject inert stand-ins while production runs Podman and the shared supervisor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/git-policy/cli/bin/native-planted-controls-only.ts host calls
+/// ```
+pub mod planted_controls_command_host;
+
+/// The production adapter for the controls-only planted controls command.
+///
+/// What:
+///  Parses options,
+///  resolves the tested image,
+///  creates evidence and context directories,
+///  and delegates the skip or run decision to the planted-evidence layer.
+/// Why:
+///  The Rust command keeps the captured TypeScript flags,
+///  refusals,
+///  statuses and artifacts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/git-policy/cli/bin/native-planted-controls-only.ts
+/// ```
+pub mod planted_controls_command;
