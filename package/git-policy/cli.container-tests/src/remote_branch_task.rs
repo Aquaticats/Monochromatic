@@ -20,7 +20,7 @@ use crate::module_index_text_units::js_slice;
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// Import file reading for the default create-log reader.
 use std::fs;
-/// Import the path join helper for the script path.
+/// Import the path join helper for the manifest path.
 use std::path::Path;
 
 /// How many trailing lines of the create log the account-full test adds.
@@ -141,26 +141,27 @@ pub fn step_log_name_of(
     );
 }
 
-/// The branch worktree's rented-machine script path.
-pub fn task_script_path(worktree: &str) -> String {
-    // What: `join` appends the package-relative script path.
-    // Why:  the branch worktree may hold a different commit from this checkout.
+/// The manifest of the branch worktree's own container-test crate,
+/// which holds the program that runs one rented action.
+pub fn task_manifest_path(worktree: &str) -> String {
+    // What: `join` appends the package-relative manifest path.
+    // Why:  the branch worktree may hold a different commit from this checkout,
+    //  and the program finds the tree it copies from where it was built.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // join(worktree, 'package', 'git-policy', 'cli', 'bin', 'native-rented-machine.ts');
+    // join(worktree, 'package', 'git-policy', 'cli.container-tests', 'Cargo.toml');
     // ```
     return Path::new(worktree)
         .join("package")
         .join("git-policy")
-        .join("cli")
-        .join("bin")
-        .join("native-rented-machine.ts")
+        .join("cli.container-tests")
+        .join("Cargo.toml")
         .to_string_lossy()
         .into_owned();
 }
 
-/// The script arguments for one rented task request.
+/// The Cargo arguments that build and run one rented action of the branch worktree.
 pub fn rented_task_args(
     worktree: &str,
     action: &str,
@@ -168,15 +169,24 @@ pub fn rented_task_args(
     machine: &str,
     filter_words: &[String],
 ) -> Vec<String> {
-    // What: `args` starts with the script path, action, backend words, machine and filters.
-    // Why:  these are the exact words the branch check's task runs.
+    // What: `args` starts with Cargo's own words, then the action, backend words, machine and filters.
+    // Why:  these are the words the package's rented tasks run (`BUILD`, `native.rented.*`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // [script, scriptActionOf(action), ...backend.mvmArgumentWords, machine, ...filterWords]
+    // ['run', ..., '--', scriptActionOf(action), ...backend.mvmArgumentWords, machine, ...filterWords]
     // ```
-    let mut args: Vec<String> = Vec::new();
-    args.push(task_script_path(worktree));
+    let mut args: Vec<String> = Vec::from([
+        String::from("run"),
+        String::from("--locked"),
+        String::from("--offline"),
+        String::from("--quiet"),
+        String::from("--manifest-path"),
+        task_manifest_path(worktree),
+        String::from("--bin"),
+        String::from("manage_remote_machine"),
+        String::from("--"),
+    ]);
     args.push(script_action_of(action));
     for word in backend_words {
         args.push(word.clone());

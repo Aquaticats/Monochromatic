@@ -119,7 +119,8 @@ pub fn gate_unit_shell_command(caps: &GateCaps) -> String {
 ///
 /// What:
 ///     places the expansion switch after `--collect`,
-///     sets the worktree and image tag,
+///     sets the worktree,
+///     the caller's search path and the image tag,
 ///     writes the caps and log paths,
 ///     and passes the shell body as one argument.
 /// Why:
@@ -143,6 +144,16 @@ pub fn gate_unit_arguments(
         String::from("--collect"),
         String::from("--expand-environment=no"),
         format!("--working-directory={worktree}"),
+        // What: `--setenv=PATH` names the variable without a value,
+        //  which tells `systemd-run` to copy its own.
+        // Why:  the user manager's search path does not hold `pants`,
+        //  so a gate started without this ended with `pants: command not found`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // '--setenv=PATH',
+        // ```
+        String::from("--setenv=PATH"),
         format!("--setenv={GATE_IMAGE_TAG_VARIABLE}={name}"),
         format!("--property=CPUQuota={}", caps.unit_cpu_quota),
         format!("--property=MemoryMax={}", caps.unit_memory_max),

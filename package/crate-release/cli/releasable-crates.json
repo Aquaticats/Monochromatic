@@ -29,7 +29,17 @@
   "monochromatic-git-policy-cli": {
     "crateDir": "package/git-policy/cli",
     "scope": "git-policy/cli",
-    "dispatchGate": ["node", "bin/native-release-host-controls.ts"],
+    "dispatchGate": [
+      "cargo",
+      "run",
+      "--locked",
+      "--offline",
+      "--quiet",
+      "--manifest-path",
+      "../cli.container-tests/Cargo.toml",
+      "--bin",
+      "run_release_host_controls"
+    ],
     "pinFiles": [
       "package/git-policy/cli.bench/Cargo.toml",
       "package/git-policy/cli.e2e/Cargo.toml",
