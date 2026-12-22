@@ -205,6 +205,18 @@ pub mod folder_walk;
 /// ```
 pub mod listening_table;
 /// What:
+///     `mod netsh_result` declares the file `src/netsh_result.rs`,
+///     which decides a netsh delete run from its exit code and not its language.
+/// Why:
+///     The decision has no Windows call and is tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./netsh_result`
+/// ```
+#[cfg(any(windows, test))]
+mod netsh_result;
+/// What:
 ///     `mod path_text` declares the file `src/path_text.rs`,
 ///     which converts Windows path text between ordinary and verbatim forms.
 /// Why:

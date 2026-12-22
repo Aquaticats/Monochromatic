@@ -278,12 +278,10 @@ pub(crate) fn remove_selected_rules(
     }
     let lines: Vec<String> = plan.netsh_lines();
     if !lines.is_empty() {
-        let counts: Vec<u64> = run_netsh_delete_script(lines.as_slice())?;
-        for (line_index, delete) in plan.name_deletes.iter().enumerate() {
+        run_netsh_delete_script(lines.as_slice())?;
+        for delete in &plan.name_deletes {
             reports.push(NameDeletionReport {
                 name: delete.name.clone(),
-                expected: delete.indices.len() as u64,
-                deleted: counts[line_index],
             });
         }
         for delete in &plan.name_deletes {
@@ -291,9 +289,7 @@ pub(crate) fn remove_selected_rules(
                 removed.push(all_rules[*index].clone());
             }
         }
-        let first_exact_line: usize = plan.name_deletes.len();
-        for (exact_index, exact) in plan.netsh_exact.iter().enumerate() {
-            let _count: u64 = counts[first_exact_line + exact_index];
+        for exact in &plan.netsh_exact {
             for index in &exact.indices {
                 removed.push(all_rules[*index].clone());
             }

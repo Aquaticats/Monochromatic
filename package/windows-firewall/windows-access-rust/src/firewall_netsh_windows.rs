@@ -67,6 +67,17 @@ use std::process::{
 /// ```
 use crate::error::AccessError;
 /// What:
+///     `crate::netsh_result::netsh_delete_result` decides a finished netsh run from its exit code,
+///     never from the language of its sentence.
+/// Why:
+///     A localized netsh sentence must not turn a successful removal into an error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { netshDeleteResult } from './netsh_result.ts';
+/// ```
+use crate::netsh_result::netsh_delete_result;
+/// What:
 ///     `crate::version_value::string_from_wide_units` decodes the UTF-16 folder path Windows returns.
 /// Why:
 ///     `GetSystemDirectoryW` fills a UTF-16 buffer.
@@ -102,18 +113,19 @@ use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 ///     or several commands through one netsh standard input pipe.
 ///     netsh starts by its full system-folder path with the system folder as working directory
 ///     and an empty environment;
-///     the exit code is checked and each `Deleted N rule(s).` count is returned.
+///     the exit code decides success and the rules read afterwards show what changed.
 /// Why:
 ///     No temporary file exists for another user to swap,
-///     and the returned counts tell which rules netsh actually removed.
+///     and the printed sentence cannot be parsed because Windows translates it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runNetshDeleteScript(lines: string[]): number[]
+/// function runNetshDeleteScript(lines: string[]): void
 /// ```
-pub(crate) fn run_netsh_delete_script(lines: &[String]) -> Result<Vec<u64>, AccessError> {
+pub(crate) fn run_netsh_delete_script(lines: &[String]) -> Result<(), AccessError> {
     if lines.is_empty() {
-        return Ok(Vec::new());
+        // `Ok(())` is the success result with no value, like `return;` in TypeScript.
+        return Ok(());
     }
     let system_dir: PathBuf = system_directory()?;
     let netsh: PathBuf = system_dir.join("netsh.exe");
@@ -132,44 +144,14 @@ pub(crate) fn run_netsh_delete_script(lines: &[String]) -> Result<Vec<u64>, Acce
     } else {
         run_piped_commands(netsh.as_path(), system_dir.as_path(), lines)?
     };
-    if !output.status.success() {
-        let stdout: String = String::from_utf8_lossy(output.stdout.as_slice())
-            .trim()
-            .to_string();
-        let stderr: String = String::from_utf8_lossy(output.stderr.as_slice())
-            .trim()
-            .to_string();
-        let mut message: String =
-            format!("netsh exited with {}", output.status.code().unwrap_or(-1));
-        if !stdout.is_empty() {
-            message.push_str(": ");
-            message.push_str(stdout.as_str());
-        }
-        if !stderr.is_empty() {
-            message.push_str(": ");
-            message.push_str(stderr.as_str());
-        }
-        let code: i32 = output.status.code().unwrap_or(-1);
-        return Err(AccessError::with_code(
-            "netsh advfirewall firewall delete rule",
-            code,
-            message,
-        ));
-    }
     let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
-    let counts: Vec<u64> = deleted_counts(stdout.as_str());
-    if counts.len() != lines.len() {
-        return Err(AccessError::new(
-            "netsh advfirewall firewall delete rule",
-            format!(
-                "netsh reported {} deletion counts for {} commands: {}",
-                counts.len(),
-                lines.len(),
-                stdout.trim()
-            ),
-        ));
-    }
-    return Ok(counts);
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    return netsh_delete_result(
+        output.status.success(),
+        output.status.code(),
+        stdout.as_str(),
+        stderr.as_str(),
+    );
 }
 
 /// What:
@@ -262,30 +244,6 @@ fn command_tokens(line: &str) -> Result<Vec<String>, AccessError> {
         tokens.push(current);
     }
     return Ok(tokens);
-}
-
-/// What:
-///     `deleted_counts` reads the `Deleted N rule(s).` count of each successful netsh command line.
-/// Why:
-///     The count shows whether a name command removed more rules than intended.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function deletedCounts(output: string): number[]
-/// ```
-fn deleted_counts(output: &str) -> Vec<u64> {
-    // `Vec::new()` starts an empty list of counts in command order.
-    let mut counts: Vec<u64> = Vec::new();
-    for line in output.lines() {
-        let trimmed: &str = line.trim();
-        if let Some(rest) = trimmed.strip_prefix("Deleted ")
-            && let Some(number_text) = rest.strip_suffix(" rule(s).")
-            && let Ok(count) = number_text.parse::<u64>()
-        {
-            counts.push(count);
-        }
-    }
-    return counts;
 }
 
 /// What:

@@ -84,21 +84,18 @@ use windows::Win32::NetworkManagement::WindowsFirewall::{
 };
 
 /// What:
-///     `NameDeletionReport` records one netsh name line and how many rules netsh said it deleted.
+///     `NameDeletionReport` records one netsh name line whose deleted rules are checked by reading the rules afterwards.
 /// Why:
-///     A count above the expected number means netsh also took a rule that carried that very name.
+///     netsh prints its count in the Windows display language,
+///     so only the rules present before and after the call can show what it took.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type NameDeletionReport = { name: string; expected: number; deleted: number };
+/// type NameDeletionReport = { name: string };
 /// ```
 pub(crate) struct NameDeletionReport {
     /// The display name given to the netsh name line.
     pub(crate) name: String,
-    /// The number of intended rules the name group held.
-    pub(crate) expected: u64,
-    /// The number of rules netsh reported deleting for that line.
-    pub(crate) deleted: u64,
 }
 
 /// What:
@@ -125,15 +122,7 @@ pub(crate) fn verify_after_change(
     let mut after: Vec<FirewallRule> = current_rules(policy)?;
     let mut after_counts: HashMap<FirewallRule, usize> = counts(after.as_slice());
     for report in reports {
-        let extra: u64 = report.deleted.saturating_sub(report.expected);
-        if extra == 0 {
-            continue;
-        }
-        let mut left_to_restore: u64 = extra;
         for (index, rule) in pre_rules.iter().enumerate() {
-            if left_to_restore == 0 {
-                break;
-            }
             if selected_pre.contains(&index)
                 || !rule.name.eq_ignore_ascii_case(report.name.as_str())
             {
@@ -150,7 +139,6 @@ pub(crate) fn verify_after_change(
             add_rule_object(rules, rule)?;
             *after_counts.entry(rule.clone()).or_insert(0) += 1;
             after.push(rule.clone());
-            left_to_restore -= 1;
         }
     }
     let initial_counts = counts(initial_rules);
