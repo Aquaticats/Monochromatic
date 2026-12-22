@@ -449,14 +449,127 @@ fn a_replacement_published_while_a_listed_record_attempts_is_kept() {
 }
 
 /// What:
-///  A listed record that becomes malformed, misses a field or names another snapshot still refuses.
+///  A replacement published under a listed name before its read is kept and not attempted.
+/// Why:
+///  The listing names an older file, and the new record may be another command's work
+///  or this command's own record, which the later check must not retry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pending = PendingOrigins.beforeCommand(commonDir);
+/// folder.remove(OWN); folder.publish(replacement);
+/// const answer = pending.attemptRecords(neverAttempted);
+/// expect(answer.lines).toEqual([]);
+/// expect(read(folder / OWN)).toEqual(replacementBytes);
+/// ```
+#[test]
+fn a_replacement_between_listing_and_reading_is_preserved_and_not_attempted() {
+    let (common, folder) = a_folder("replacement-before-read");
+    folder
+        .publish(&an_owed_record())
+        .expect("the record is written");
+    let pending: PendingOrigins =
+        PendingOrigins::before_command(common.as_path()).expect("the record was listed");
+    let replacement: OriginCleanupRecord = an_owed_record().blocked(
+        CleanupBlock {
+            reason: BlockReason::Dependency,
+            errno: 0,
+            clones: 1,
+            holds: 0,
+        },
+        NOW,
+    );
+    let replacement_bytes: Vec<u8> = replacement.encode().expect("the replacement encodes");
+    folder.remove(OWN).expect("another command retired the listed record");
+    folder
+        .publish(&replacement)
+        .expect("another command published a replacement");
+    let answer: LookAnswer = pending.attempt_records(
+        &|_: &OriginCleanupRecord| -> super::CleanupOutcome {
+            panic!("a replacement under a listed name must not be attempted")
+        },
+    );
+    assert!(answer.lines.is_empty(), "{answer:?}");
+    assert_eq!(answer.finished, 0, "{answer:?}");
+    assert_eq!(answer.blocked, 0, "{answer:?}");
+    assert_eq!(answer.refused, 0, "{answer:?}");
+    let kept: Vec<u8> = std::fs::read(folder.path().join(OWN)).expect("the replacement stands");
+    assert_eq!(kept, replacement_bytes);
+    std::fs::remove_dir_all(common).expect("remove the fixture");
+}
+
+/// What:
+///  A replacement published while a listed record attempts to block is kept.
+/// Why:
+///  Recording a block must not overwrite a newer record another command published under the same name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pending = PendingOrigins.beforeCommand(commonDir);
+/// const answer = pending.attemptRecords((record) => {
+///   folder.remove(OWN); folder.publish(replacement);
+///   return { kind: 'blocked', record: next, detail: 'pinned' };
+/// });
+/// expect(read(folder / OWN)).toEqual(replacementBytes);
+/// ```
+#[test]
+fn a_replacement_published_while_a_listed_record_blocks_is_kept() {
+    let (common, folder) = a_folder("replacement-during-block");
+    folder
+        .publish(&an_owed_record())
+        .expect("the record is written");
+    let pending: PendingOrigins =
+        PendingOrigins::before_command(common.as_path()).expect("the record was listed");
+    let replacement: OriginCleanupRecord = an_owed_record().blocked(
+        CleanupBlock {
+            reason: BlockReason::Dependency,
+            errno: 0,
+            clones: 2,
+            holds: 0,
+        },
+        NOW,
+    );
+    let replacement_bytes: Vec<u8> = replacement.encode().expect("the replacement encodes");
+    let next: OriginCleanupRecord = an_owed_record().blocked(
+        CleanupBlock {
+            reason: BlockReason::Dependency,
+            errno: 0,
+            clones: 1,
+            holds: 0,
+        },
+        NOW,
+    );
+    let answer: LookAnswer = pending.attempt_records(&|record: &OriginCleanupRecord| -> super::CleanupOutcome {
+        assert_eq!(record, &an_owed_record());
+        folder
+            .remove(OWN)
+            .expect("another command retired the listed record");
+        folder
+            .publish(&replacement)
+            .expect("another command published a replacement");
+        return super::CleanupOutcome::Blocked {
+            record: Box::new(next.clone()),
+            detail: String::from("1 clone(s) pin the snapshot"),
+        };
+    });
+    assert!(answer.lines.is_empty(), "{answer:?}");
+    assert_eq!(answer.finished, 0, "{answer:?}");
+    assert_eq!(answer.blocked, 0, "{answer:?}");
+    assert_eq!(answer.refused, 0, "{answer:?}");
+    let kept: Vec<u8> = std::fs::read(folder.path().join(OWN)).expect("the replacement stands");
+    assert_eq!(kept, replacement_bytes);
+    std::fs::remove_dir_all(common).expect("remove the fixture");
+}
+
+/// What:
+///  A listed record rewritten in place as malformed, missing a field or naming another snapshot still refuses.
 /// Why:
 ///  Treating one retired name as absent must keep every bad record named, left and never acted on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// for (const bytes of [malformed, missingKey, mismatched]) {
-///   folder.remove(OWN); write(folder / OWN, bytes);
+///   write(folder / OWN, bytes);
 ///   const answer = pending.attemptRecords(neverAttempted);
 ///   expect(answer.refused).toBe(1);
 /// }
@@ -486,12 +599,9 @@ fn a_listed_record_that_becomes_malformed_missing_or_mismatched_is_still_refused
         let pending: PendingOrigins =
             PendingOrigins::before_command(common.as_path()).expect("the record was listed");
         let path: PathBuf = folder.path().join(OWN);
-        folder
-            .remove(OWN)
-            .expect("the listed record is retired by another command");
-        std::fs::write(path.as_path(), bytes.as_slice()).expect("a bad record is planted");
+        std::fs::write(path.as_path(), bytes.as_slice()).expect("the listed record is rewritten");
         std::fs::set_permissions(path.as_path(), std::fs::Permissions::from_mode(0o600))
-            .expect("the planted record has the private mode");
+            .expect("the rewritten record has the private mode");
         let answer: LookAnswer = pending.attempt_records(
             &|_: &OriginCleanupRecord| -> super::CleanupOutcome {
                 panic!("{case}: a refused record must not be attempted")
