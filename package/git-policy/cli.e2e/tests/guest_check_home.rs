@@ -122,48 +122,53 @@ use std::time::Duration;
 /// ```
 const CALL_CEILING: Duration = Duration::from_secs(30);
 
-/// The thirteen guest driver executables and their short names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const drivers = ['check_guest_adoption', 'check_guest_cancel_and_settle', ...];
-/// ```
-const GUEST_DRIVERS: &[(&str, &str)] = &[
-    ("adoption", env!("CARGO_BIN_EXE_check_guest_adoption")),
-    (
-        "cancel-and-settle",
-        env!("CARGO_BIN_EXE_check_guest_cancel_and_settle"),
-    ),
-    (
-        "deferred-origin",
-        env!("CARGO_BIN_EXE_check_guest_deferred_origin"),
-    ),
-    ("forced-act", env!("CARGO_BIN_EXE_check_guest_forced_act")),
-    ("git-lock", env!("CARGO_BIN_EXE_check_guest_git_lock")),
-    (
-        "removal-force",
-        env!("CARGO_BIN_EXE_check_guest_removal_force"),
-    ),
-    (
-        "removal-lineage",
-        env!("CARGO_BIN_EXE_check_guest_removal_lineage"),
-    ),
-    ("settling", env!("CARGO_BIN_EXE_check_guest_settling")),
-    (
-        "shutdown-unmount",
-        env!("CARGO_BIN_EXE_check_guest_shutdown_unmount"),
-    ),
-    ("slot-move", env!("CARGO_BIN_EXE_check_guest_slot_move")),
-    (
-        "snapshot-schedule",
-        env!("CARGO_BIN_EXE_check_guest_snapshot_schedule"),
-    ),
-    ("zfs-step-21", env!("CARGO_BIN_EXE_check_guest_zfs_step_21")),
-    (
-        "zfs-step-22",
-        env!("CARGO_BIN_EXE_measure_guest_zfs_step_22"),
-    ),
-];
+/// Run the same checks separately for each binary so a failure in one driver cannot hide another.
+macro_rules! check_each_driver {
+    ($($driver:ident),+ $(,)?) => {
+        $(
+            mod $driver {
+                /// Cargo sets this variable for every compiled integration test binary.
+                const PROGRAM: &str = env!(concat!("CARGO_BIN_EXE_", stringify!($driver)));
+
+                #[test]
+                fn every_guest_driver_child_gets_the_named_check_home_and_loses_the_session_places() {
+                    super::check_named(stringify!($driver), PROGRAM);
+                }
+
+                #[test]
+                fn without_a_named_check_home_every_guest_driver_child_keeps_the_started_environment() {
+                    super::check_inherited(stringify!($driver), PROGRAM);
+                }
+
+                #[test]
+                fn every_guest_driver_refuses_an_unmakeable_check_home_before_starting_a_child() {
+                    super::check_refused(stringify!($driver), PROGRAM);
+                }
+            }
+        )+
+    };
+}
+
+check_each_driver!(
+    check_guest_adoption,
+    check_guest_cancel_and_settle,
+    check_guest_checkout_boot,
+    check_guest_deferred_origin,
+    check_guest_doctor,
+    check_guest_forced_act,
+    check_guest_git_lock,
+    check_guest_lost_events,
+    check_guest_propagation,
+    check_guest_removal_force,
+    check_guest_removal_lineage,
+    check_guest_settling,
+    check_guest_shutdown_unmount,
+    check_guest_slot_move,
+    check_guest_snapshot_schedule,
+    check_guest_start_probe,
+    check_guest_zfs_step_21,
+    measure_guest_zfs_step_22,
+);
 
 /// The seven folders one named check home contains.
 ///
@@ -750,24 +755,133 @@ fn run_guest_driver(
 /// ```ts
 /// for (const driver of drivers) expect(childEnvironment).toEqual(expected);
 /// ```
-#[test]
-fn every_guest_driver_child_gets_the_named_check_home_and_loses_the_session_places() {
-    for &(driver_name, driver_binary) in GUEST_DRIVERS {
-        // Make one disposable case for this driver and scenario.
-        // Why: No two cases share a check home or a record file.
+fn check_named(driver_name: &str, driver_binary: &str) {
+    // Make one disposable case for this driver and scenario.
+    // Why: No two cases share a check home or a record file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scratch = await freshCase(`named-${driverName}-`);
+    // ```
+    let scratch: tempfile::TempDir = fresh_case(format!("named-{driver_name}-").as_str());
+    let case_root: &Path = scratch.path();
+    prepare_case(case_root, CheckHomeScenario::Named);
+    let driver_map: BTreeMap<String, String> =
+        driver_environment(case_root, CheckHomeScenario::Named);
+    let output: Output = run_guest_driver(driver_binary, case_root, &driver_map);
+    // Fail before the environment guard when the driver itself did not finish.
+    // Why: A missing child record would otherwise be the only symptom.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(output.status).toBe(0);
+    // ```
+    assert!(
+        output.status.success(),
+        "driver {driver_name} create succeeded; stderr: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    let check_home_text: String = driver_map
+        .get("CHECK_HOME")
+        .expect("the named scenario sets CHECK_HOME")
+        .clone();
+    let expected_map: BTreeMap<String, String> =
+        expected_child_environment(&driver_map, Some(check_home_text.as_str()));
+    let invocations: Vec<ChildInvocation> =
+        read_child_invocations(case_root.join("children.jsonl").as_path());
+    assert!(
+        !invocations.is_empty(),
+        "driver {driver_name} started at least one child"
+    );
+    for invocation in &invocations {
+        // Check that each child received its command arguments.
+        // Why: A stand-in invocation proves the driver reached a real child step.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const scratch = await freshCase(`named-${driverName}-`);
+        // expect(invocation.args.length).toBeGreaterThan(0);
         // ```
-        let scratch: tempfile::TempDir = fresh_case(format!("named-{driver_name}-").as_str());
+        assert!(
+            !invocation.args.is_empty(),
+            "driver {driver_name} child {} received arguments",
+            invocation.program
+        );
+        // Check the complete child environment against the expected map.
+        // Why: Any missing or wrong variable is a propagation fault.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(childEnvironmentProblems(invocation.environment, expected)).toEqual([]);
+        // ```
+        let problems: Vec<String> =
+            child_environment_problems(&invocation.environment, &expected_map);
+        assert!(
+            problems.is_empty(),
+            "driver {driver_name} child {} environment problems: {problems:?}",
+            invocation.program
+        );
+    }
+    // Check that every named folder was made below CHECK_HOME.
+    // Why: The child paths must exist before any child starts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of folders) expect(statSync(join(checkHome, name)).isDirectory()).toBe(true);
+    // ```
+    let check_home_folder: PathBuf = PathBuf::from(check_home_text.as_str());
+    for folder_name in CHECK_HOME_FOLDER_NAMES {
+        // Test one folder's existence as a directory.
+        // Why: The helper makes all seven folders recursively.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(statSync(join(checkHome, folderName)).isDirectory()).toBe(true);
+        // ```
+        assert!(
+            check_home_folder.join(folder_name).is_dir(),
+            "driver {driver_name} made check-home folder {folder_name}"
+        );
+    }
+    // Read the runtime folder's actual permission bits.
+    // Why: A runtime folder must belong to this account alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(statSync(join(checkHome, 'runtime')).mode & 0o777).toBe(0o700);
+    // ```
+    let runtime_mode: u32 = fs::metadata(check_home_folder.join("runtime"))
+        .expect("the runtime folder metadata reads")
+        .permissions()
+        .mode()
+        & 0o777;
+    assert_eq!(
+        runtime_mode, RUNTIME_MODE,
+        "driver {driver_name} runtime folder mode"
+    );
+}
+
+/// Check the absent and empty `CHECK_HOME` scenarios for every guest driver.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const driver of drivers) expect(childEnvironment).toEqual(startedEnvironment);
+/// ```
+fn check_inherited(driver_name: &str, driver_binary: &str) {
+    for scenario in [CheckHomeScenario::Absent, CheckHomeScenario::Empty] {
+        // Make one disposable case for this driver and missing-variable scenario.
+        // Why: Both absence and empty text mean the run named no check home.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const scratch = await freshCase(`unset-${driverName}-${scenario}-`);
+        // ```
+        let scratch: tempfile::TempDir = fresh_case(format!("unset-{driver_name}-").as_str());
         let case_root: &Path = scratch.path();
-        prepare_case(case_root, CheckHomeScenario::Named);
-        let driver_map: BTreeMap<String, String> =
-            driver_environment(case_root, CheckHomeScenario::Named);
+        prepare_case(case_root, scenario);
+        let driver_map: BTreeMap<String, String> = driver_environment(case_root, scenario);
         let output: Output = run_guest_driver(driver_binary, case_root, &driver_map);
-        // Fail before the environment guard when the driver itself did not finish.
-        // Why: A missing child record would otherwise be the only symptom.
+        // Require the driver to finish its create step in both cases.
+        // Why: Existing behavior outside a check stays unchanged.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -775,36 +889,21 @@ fn every_guest_driver_child_gets_the_named_check_home_and_loses_the_session_plac
         // ```
         assert!(
             output.status.success(),
-            "driver {driver_name} create succeeded; stderr: {}",
+            "driver {driver_name} {scenario:?} create succeeded; stderr: {}",
             String::from_utf8_lossy(output.stderr.as_slice())
         );
-        let check_home_text: String = driver_map
-            .get("CHECK_HOME")
-            .expect("the named scenario sets CHECK_HOME")
-            .clone();
         let expected_map: BTreeMap<String, String> =
-            expected_child_environment(&driver_map, Some(check_home_text.as_str()));
+            expected_child_environment(&driver_map, None);
         let invocations: Vec<ChildInvocation> =
             read_child_invocations(case_root.join("children.jsonl").as_path());
         assert!(
             !invocations.is_empty(),
-            "driver {driver_name} started at least one child"
+            "driver {driver_name} {scenario:?} started at least one child"
         );
         for invocation in &invocations {
-            // Check that each child received its command arguments.
-            // Why: A stand-in invocation proves the driver reached a real child step.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // expect(invocation.args.length).toBeGreaterThan(0);
-            // ```
-            assert!(
-                !invocation.args.is_empty(),
-                "driver {driver_name} child {} received arguments",
-                invocation.program
-            );
-            // Check the complete child environment against the expected map.
-            // Why: Any missing or wrong variable is a propagation fault.
+            // Check that the child inherited the started environment unchanged.
+            // Why: No home,
+            // runtime or session variable may change outside a check.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -814,121 +913,21 @@ fn every_guest_driver_child_gets_the_named_check_home_and_loses_the_session_plac
                 child_environment_problems(&invocation.environment, &expected_map);
             assert!(
                 problems.is_empty(),
-                "driver {driver_name} child {} environment problems: {problems:?}",
+                "driver {driver_name} {scenario:?} child {} environment problems: {problems:?}",
                 invocation.program
             );
         }
-        // Check that every named folder was made below CHECK_HOME.
-        // Why: The child paths must exist before any child starts.
+        // Check that the run made no check-home folder without naming one.
+        // Why: Only a named variable makes the seven temporary folders.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (const name of folders) expect(statSync(join(checkHome, name)).isDirectory()).toBe(true);
+        // expect(existsSync(join(caseRoot, 'check-home'))).toBe(false);
         // ```
-        let check_home_folder: PathBuf = PathBuf::from(check_home_text.as_str());
-        for folder_name in CHECK_HOME_FOLDER_NAMES {
-            // Test one folder's existence as a directory.
-            // Why: The helper makes all seven folders recursively.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // expect(statSync(join(checkHome, folderName)).isDirectory()).toBe(true);
-            // ```
-            assert!(
-                check_home_folder.join(folder_name).is_dir(),
-                "driver {driver_name} made check-home folder {folder_name}"
-            );
-        }
-        // Read the runtime folder's actual permission bits.
-        // Why: A runtime folder must belong to this account alone.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // expect(statSync(join(checkHome, 'runtime')).mode & 0o777).toBe(0o700);
-        // ```
-        let runtime_mode: u32 = fs::metadata(check_home_folder.join("runtime"))
-            .expect("the runtime folder metadata reads")
-            .permissions()
-            .mode()
-            & 0o777;
-        assert_eq!(
-            runtime_mode, RUNTIME_MODE,
-            "driver {driver_name} runtime folder mode"
+        assert!(
+            !case_root.join("check-home").exists(),
+            "driver {driver_name} {scenario:?} made no check-home folder"
         );
-    }
-}
-
-/// Check the absent and empty `CHECK_HOME` scenarios for every guest driver.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// for (const driver of drivers) expect(childEnvironment).toEqual(startedEnvironment);
-/// ```
-#[test]
-fn without_a_named_check_home_every_guest_driver_child_keeps_the_started_environment() {
-    for &(driver_name, driver_binary) in GUEST_DRIVERS {
-        for scenario in [CheckHomeScenario::Absent, CheckHomeScenario::Empty] {
-            // Make one disposable case for this driver and missing-variable scenario.
-            // Why: Both absence and empty text mean the run named no check home.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const scratch = await freshCase(`unset-${driverName}-${scenario}-`);
-            // ```
-            let scratch: tempfile::TempDir = fresh_case(format!("unset-{driver_name}-").as_str());
-            let case_root: &Path = scratch.path();
-            prepare_case(case_root, scenario);
-            let driver_map: BTreeMap<String, String> = driver_environment(case_root, scenario);
-            let output: Output = run_guest_driver(driver_binary, case_root, &driver_map);
-            // Require the driver to finish its create step in both cases.
-            // Why: Existing behavior outside a check stays unchanged.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // expect(output.status).toBe(0);
-            // ```
-            assert!(
-                output.status.success(),
-                "driver {driver_name} {scenario:?} create succeeded; stderr: {}",
-                String::from_utf8_lossy(output.stderr.as_slice())
-            );
-            let expected_map: BTreeMap<String, String> =
-                expected_child_environment(&driver_map, None);
-            let invocations: Vec<ChildInvocation> =
-                read_child_invocations(case_root.join("children.jsonl").as_path());
-            assert!(
-                !invocations.is_empty(),
-                "driver {driver_name} {scenario:?} started at least one child"
-            );
-            for invocation in &invocations {
-                // Check that the child inherited the started environment unchanged.
-                // Why: No home,
-                // runtime or session variable may change outside a check.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // expect(childEnvironmentProblems(invocation.environment, expected)).toEqual([]);
-                // ```
-                let problems: Vec<String> =
-                    child_environment_problems(&invocation.environment, &expected_map);
-                assert!(
-                    problems.is_empty(),
-                    "driver {driver_name} {scenario:?} child {} environment problems: {problems:?}",
-                    invocation.program
-                );
-            }
-            // Check that the run made no check-home folder without naming one.
-            // Why: Only a named variable makes the seven temporary folders.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // expect(existsSync(join(caseRoot, 'check-home'))).toBe(false);
-            // ```
-            assert!(
-                !case_root.join("check-home").exists(),
-                "driver {driver_name} {scenario:?} made no check-home folder"
-            );
-        }
     }
 }
 
@@ -938,56 +937,53 @@ fn without_a_named_check_home_every_guest_driver_child_keeps_the_started_environ
 /// ```ts
 /// for (const driver of drivers) expect(() => run(driver)).toThrow(/ENOTDIR/);
 /// ```
-#[test]
-fn every_guest_driver_refuses_an_unmakeable_check_home_before_starting_a_child() {
-    for &(driver_name, driver_binary) in GUEST_DRIVERS {
-        // Make one disposable case whose CHECK_HOME lies below a regular file.
-        // Why: Folder creation must fail without touching host state.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const scratch = await freshCase(`failure-${driverName}-`);
-        // ```
-        let scratch: tempfile::TempDir = fresh_case(format!("failure-{driver_name}-").as_str());
-        let case_root: &Path = scratch.path();
-        prepare_case(case_root, CheckHomeScenario::Unmakeable);
-        let driver_map: BTreeMap<String, String> =
-            driver_environment(case_root, CheckHomeScenario::Unmakeable);
-        let output: Output = run_guest_driver(driver_binary, case_root, &driver_map);
-        let invocations: Vec<ChildInvocation> =
-            read_child_invocations(case_root.join("children.jsonl").as_path());
-        // Check that no child started before the check-home failure.
-        // Why: A child handed no temporary home could write outside the fixture.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // expect(invocationCount).toBe(0);
-        // ```
-        assert!(
-            invocations.is_empty(),
-            "driver {driver_name} started a child before check-home failure: {:?}",
-            invocations
-                .iter()
-                .map(|invocation| return invocation.program.as_str())
-                .collect::<Vec<&str>>()
-        );
-        // Check that the driver ended nonzero with a named refusal.
-        // Why: The failure is reported rather than silently ignored.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // expect(output.status).toBe(1);
-        // ```
-        assert!(
-            !output.status.success(),
-            "driver {driver_name} refused the unmakeable check home"
-        );
-        let stderr_text: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-        assert!(
-            stderr_text.contains("Error"),
-            "driver {driver_name} named the refusal: {stderr_text}"
-        );
-    }
+fn check_refused(driver_name: &str, driver_binary: &str) {
+    // Make one disposable case whose CHECK_HOME lies below a regular file.
+    // Why: Folder creation must fail without touching host state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scratch = await freshCase(`failure-${driverName}-`);
+    // ```
+    let scratch: tempfile::TempDir = fresh_case(format!("failure-{driver_name}-").as_str());
+    let case_root: &Path = scratch.path();
+    prepare_case(case_root, CheckHomeScenario::Unmakeable);
+    let driver_map: BTreeMap<String, String> =
+        driver_environment(case_root, CheckHomeScenario::Unmakeable);
+    let output: Output = run_guest_driver(driver_binary, case_root, &driver_map);
+    let invocations: Vec<ChildInvocation> =
+        read_child_invocations(case_root.join("children.jsonl").as_path());
+    // Check that no child started before the check-home failure.
+    // Why: A child handed no temporary home could write outside the fixture.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(invocationCount).toBe(0);
+    // ```
+    assert!(
+        invocations.is_empty(),
+        "driver {driver_name} started a child before check-home failure: {:?}",
+        invocations
+            .iter()
+            .map(|invocation| return invocation.program.as_str())
+            .collect::<Vec<&str>>()
+    );
+    // Check that the driver ended nonzero with a named refusal.
+    // Why: The failure is reported rather than silently ignored.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(output.status).toBe(1);
+    // ```
+    assert!(
+        !output.status.success(),
+        "driver {driver_name} refused the unmakeable check home"
+    );
+    let stderr_text: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(
+        stderr_text.contains("Error"),
+        "driver {driver_name} named the refusal: {stderr_text}"
+    );
 }
 
 /// Prove the environment guard accepts the named map and rejects missing or wrong propagation.
