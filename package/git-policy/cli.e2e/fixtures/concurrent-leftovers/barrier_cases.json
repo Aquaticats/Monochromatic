@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "05ebeceef77c305fc473a743cab99ed153af6618",
+    "files": [
+      "package/git-policy/cli/e2e/leftover-fixture.ts",
+      "package/git-policy/cli/e2e/leftover.unit.test.ts",
+      "package/git-policy/cli/e2e/client-connection-fixture.ts",
+      "package/git-policy/cli/e2e/barrier-fixture.ts",
+      "package/git-policy/cli/e2e/process-fixture.ts"
+    ]
+  },
+  "normalization": {
+    "normalizedFields": [
+      "holdAndRelease.files"
+    ],
+    "note": "The marker directory listing is emitted sorted by file name; its contents are exact. performance.now is advanced for the reached timeout case; settleWithin uses a 25 ms window."
+  },
+  "barrierTimeoutMilliseconds": 60000,
+  "holdAndRelease": {
+    "files": {
+      "tok.pre-commit.hold": "",
+      "tok.pre-commit.release": ""
+    }
+  },
+  "reached": [
+    {
+      "name": "marker",
+      "markerPresent": true,
+      "isSettled": false,
+      "output": "marker"
+    },
+    {
+      "name": "settled",
+      "markerPresent": false,
+      "isSettled": true,
+      "output": "settled"
+    },
+    {
+      "name": "timeout",
+      "markerPresent": false,
+      "isSettled": false,
+      "output": "timeout"
+    },
+    {
+      "name": "missing marker directory settles",
+      "markerPresent": false,
+      "isSettled": true,
+      "output": "settled"
+    }
+  ],
+  "settleWithin": [
+    {
+      "name": "settled within window",
+      "isSettled": true,
+      "windowMs": 25,
+      "output": true
+    },
+    {
+      "name": "window passes while running",
+      "isSettled": false,
+      "windowMs": 25,
+      "output": false
+    }
+  ],
+  "rejections": [
+    {
+      "name": "holdAt",
+      "rejected": true,
+      "errorName": "Error",
+      "errorCode": "ENOENT"
+    },
+    {
+      "name": "releaseAt",
+      "rejected": true,
+      "errorName": "Error",
+      "errorCode": "ENOENT"
+    }
+  ]
+}
