@@ -3253,3 +3253,102 @@ pub mod check_guest_adoption_unmount_arm;
 /// await runTheStep(chosen);
 /// ```
 pub mod check_guest_adoption_driver;
+
+/// What:
+///  Fixed constants, guest scripts and required log lines of the ZFS doctor driver.
+/// Why:
+///  The driver, its binary and the reference tests share one copy of every word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GREEN_MARKERS } from './doctor-zfs-route-guest-required-log-lines.ts';
+/// ```
+pub mod check_guest_doctor_constants;
+
+/// What:
+///  Command line options, step words and backend resolution of the ZFS doctor driver.
+/// Why:
+///  The driver keeps the shared first-occurrence flag scan and backend rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = guestDriverOptions({ argv, defaultName, defaultLogDir });
+/// ```
+pub mod check_guest_doctor_options;
+
+/// What:
+///  Host environment and provider-aware guest script words for the ZFS doctor driver.
+/// Why:
+///  A virtual-provider guest answers on the hostname its current record names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// backend.hostnameOf(chosen.name);
+/// ```
+pub mod check_guest_doctor_environment;
+
+/// What:
+///  Borrowed values every ZFS doctor step reads.
+/// Why:
+///  One context record keeps every step signature short.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // module-level backend, packageRoot and process.env
+/// ```
+pub mod check_guest_doctor_context;
+
+/// What:
+///  One shared standard-output writer for ZFS doctor claims and lifecycle lines.
+/// Why:
+///  The arm step and whole-run reporter write one ordered stream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout.write(text);
+/// ```
+pub mod check_guest_doctor_stdout;
+
+/// What:
+///  Concrete bindings of the ZFS doctor driver over the shared guest operations.
+/// Why:
+///  Snapshot push, recipe steps and detached scripts use shared infrastructure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await startDetachedGuestScript({ chosen, script, log, timeoutMilliseconds, nameCheck });
+/// ```
+pub mod check_guest_doctor_commands;
+
+/// What:
+///  The create, prepare, build, arm and destroy steps of the ZFS doctor driver.
+/// Why:
+///  Each step preserves the TypeScript command order, logs and refusals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await create(chosen); await prepare(chosen); await build(chosen); await arm(chosen);
+/// ```
+pub mod check_guest_doctor_steps;
+
+/// What:
+///  Whole-run lifecycle, reporter and all step of the ZFS doctor driver.
+/// Why:
+///  The shared lifecycle destroys the guest after refusals and keeps it on request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runWholeGuestRun({ label: 'ZFS doctor guest', chosen, keepGuest, steps });
+/// ```
+pub mod check_guest_doctor_lifecycle;
+
+/// What:
+///  Reusable entry point, failure type and validation of the ZFS doctor driver.
+/// Why:
+///  The binary and reference tests share one argv-to-output path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await steps[chosen.step](chosen);
+/// ```
+pub mod check_guest_doctor_run;

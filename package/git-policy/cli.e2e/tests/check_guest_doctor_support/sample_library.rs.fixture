@@ -1,0 +1,4 @@
+//! Sample library source whose bytes a snapshot copy must keep unchanged.
+pub fn sample_answer() -> &'static str {
+    "unchanged café bytes"
+}
