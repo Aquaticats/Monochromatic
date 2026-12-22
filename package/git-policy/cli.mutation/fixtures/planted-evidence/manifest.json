@@ -989,7 +989,7 @@
       },
       "expected": {
         "kind": "invalid",
-        "reason": "<root>/campaign/manifest.json cannot be read as a JSON object (<runtime-error>)"
+        "reason": "<root>/campaign/manifest.json cannot be read as a JSON object ()"
       }
     },
     {
@@ -1006,7 +1006,7 @@
       },
       "expected": {
         "kind": "invalid",
-        "reason": "<root>/campaign/manifest.json cannot be read as a JSON object (<runtime-error>)"
+        "reason": "<root>/campaign/manifest.json cannot be read as a JSON object ()"
       }
     },
     {
