@@ -180,13 +180,13 @@
     },
     {
       "path": "cases/pure-inputs.json",
-      "sha256": "bbd5f3b01eb7c0f9e91ac1ed236a8e288cf9dcd20f96055a7b084c03638156b6",
-      "bytes": 18239
+      "sha256": "4ab71856e2db331f9c55a6b3d8ca1433bb72574de8ded6b61b8a88ae3d8a214b",
+      "bytes": 18236
     },
     {
       "path": "cases/pure-results.json",
-      "sha256": "86bac231218dfa9ebf9a97af6798835feff370fca8f08c5b2193d73c2b1217ce",
-      "bytes": 26019
+      "sha256": "f72611e68d5cc68c96ab6716390124345608291b6d3abeb7c33b68238b5ab610",
+      "bytes": 25986
     },
     {
       "path": "cases/readings/baseline.json",

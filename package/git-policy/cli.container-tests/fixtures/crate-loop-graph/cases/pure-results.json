@@ -683,7 +683,7 @@
     "a/b/leading/double.rs"
   ],
   "under_source": [
-    "/repo/package/git-policy/cli/src/native/lib.rs",
+    "native/lib.rs",
     "/other/file.rs",
     "/repo/src"
   ],

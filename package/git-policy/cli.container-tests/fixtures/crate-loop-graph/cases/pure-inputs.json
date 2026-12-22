@@ -405,15 +405,15 @@
   ],
   "under_source": [
     {
-      "source_folder": "/repo/package/git-policy/cli/src",
+      "sourceFolder": "/repo/package/git-policy/cli/src",
       "file": "/repo/package/git-policy/cli/src/native/lib.rs"
     },
     {
-      "source_folder": "/repo/src",
+      "sourceFolder": "/repo/src",
       "file": "/other/file.rs"
     },
     {
-      "source_folder": "/repo/src",
+      "sourceFolder": "/repo/src",
       "file": "/repo/src"
     }
   ],
