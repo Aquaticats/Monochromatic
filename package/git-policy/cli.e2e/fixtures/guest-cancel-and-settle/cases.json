@@ -1,6 +1,6 @@
 {
   "about": "Guest cancel-and-settle driver reference cases",
-  "captureRevision": "0b94bb9a57fc1245b6e5e56380664b1f88b7cd74",
+  "captureRevision": "d329e3156ebe0af6da2e0b936cd0634aec76303e",
   "sources": [
     "package/git-policy/cli/e2e/cancel-and-settle-commands-guest.ts",
     "package/git-policy/cli/bin/mvm-guest-arm-log.ts",
@@ -5782,8 +5782,8 @@
         "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
         "calls": [],
         "logDir": "<repo>/package/git-policy/cli/target/grammar-commands-guest-logs",
-        "logDirExists": true,
-        "logDirMode": 448,
+        "logDirExists": false,
+        "logDirMode": null,
         "snapshotExists": false,
         "snapshotStaleExists": false,
         "logEntries": []
