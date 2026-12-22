@@ -1,0 +1,42 @@
+# Runs asg 2.1.0 offline to turn one asciicast v3 recording into the four README SVG files.
+#
+# The base is CachyOS latest through CACHYOS_IMAGE, as the repository's container-base decision
+# (doc/decision/container-base-distro.md) requires. The build context is this package directory.
+ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest
+
+# Build asg from the locked crates.io archive in its own layer: the toolchain and the crate build
+# take minutes, so an edit to the image below never repeats that work.
+FROM ${CACHYOS_IMAGE} AS asg-build
+
+# asg 2.1.0 crate checksum from doc/audit/tech-termsvg-vet-2026-12-21.md, section "Evidence records
+# for asg 2.1.0". Version and checksum stay literal so a rebuild downloads exactly the vetted crate.
+ARG ASG_VERSION=2.1.0
+ARG ASG_CRATE_SHA256=ed897d52065e0e89bcaf33a38ceb9b4bf80bf47d4a8c510fc3a4495f93cb2d58
+
+# The distro rust package supplies cargo and rustc for this external crate. --disable-sandbox is
+# required because pacman's hook sandbox needs a network namespace a rootless build cannot create
+# (doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md).
+RUN pacman --disable-sandbox --sync --refresh --noconfirm --needed \
+      rust \
+    && rm --recursive --force /var/cache/pacman/pkg/*
+
+# Download the checksummed crate and build the binary without asg's optional font-embedding
+# feature: README pictures use the viewer's monospace font (design "Limits"), and omitting the
+# feature drops the font crates the audit named as unused by this design.
+RUN set -eux; \
+    curl --fail --silent --show-error --location \
+      "https://static.crates.io/crates/asg/asg-${ASG_VERSION}.crate" \
+      --output /tmp/asg.crate; \
+    printf '%s  %s\n' "${ASG_CRATE_SHA256}" /tmp/asg.crate | sha256sum --check --strict; \
+    mkdir --parents /tmp/asg; \
+    tar --extract --gzip --file /tmp/asg.crate --directory /tmp/asg; \
+    cd "/tmp/asg/asg-${ASG_VERSION}"; \
+    cargo build --release --locked --no-default-features --bin asg; \
+    install --mode 0755 target/release/asg /usr/local/bin/asg; \
+    rm --recursive --force /tmp/asg /tmp/asg.crate; \
+    asg --version
+
+# Runtime image: only the asg binary and the CachyOS base, no compiler or crate source.
+FROM ${CACHYOS_IMAGE}
+COPY --from=asg-build /usr/local/bin/asg /usr/local/bin/asg
+RUN asg --version

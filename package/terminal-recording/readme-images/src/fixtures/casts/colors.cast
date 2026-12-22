@@ -1,0 +1,4 @@
+{"version":3,"term":{"cols":40,"rows":4},"timestamp":0}
+[0.0,"o","plain text\r\n"]
+[0.5,"o","\u001b[31mred\u001b[0m \u001b[32mgreen\u001b[0m \u001b[34mblue\u001b[0m\r\n"]
+[1.0,"o","\u001b[37mwhite\u001b[0m \u001b[33myellow\u001b[0m\r\n"]

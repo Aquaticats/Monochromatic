@@ -1,0 +1,3 @@
+{"version":3,"term":{"cols":24,"rows":3},"timestamp":0}
+[0.0,"o","wide: 你好 😀 ok\r\n"]
+[0.5,"o","\u001b[7m你好\u001b[0m end\r\n"]
