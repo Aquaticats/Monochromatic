@@ -153,7 +153,8 @@ a host without `io.weight` or with `CONTAINER_LIMIT_DISK_WEIGHT=off` omits them 
    import fresh module instances with `GIT_POLICY_NATIVE_IMAGE_TAG` unset and set to each `environmentValue`,
    with `CONTAINER_LIMIT_DISK_WEIGHT=off` for the deterministic lists,
    then once without that switch for the observed disk-weight lists.
-4. For `executable`, `sourceFileOfModule` and `copyInputs`,
+4. For `executable`,
+   `sourceFileOfModule` and `copyInputs`,
    materialize the fixture tree under the disposable root,
    run each case through the TypeScript function and apply only the normalizations listed in this file.
 5. Write each JSON file into a fresh output directory,

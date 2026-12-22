@@ -46,7 +46,8 @@ use crate::fuzz_options_inputs::SnapshotEntry;
 pub const SUBJECT_CRATE: &str = "git-policy/cli";
 
 /// What:
-///  `PATH_CRATES` lists the path crates the wrapper links, as folders below `package`.
+///  `PATH_CRATES` lists the path crates the wrapper links,
+///  as folders below `package`.
 /// Why:
 ///  Every container snapshot copies the same transitive linked crates.
 ///

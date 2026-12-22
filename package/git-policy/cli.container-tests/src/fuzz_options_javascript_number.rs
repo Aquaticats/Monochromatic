@@ -116,7 +116,8 @@ fn all_digits_in_base(
 }
 
 /// What:
-///  `radix_value` parses an unsigned radix literal, reporting infinity on overflow.
+///  `radix_value` parses an unsigned radix literal,
+///  reporting infinity on overflow.
 /// Why:
 ///  JavaScript turns a literal too large for a float into `Infinity`,
 ///  which the seconds bounds then reject.

@@ -12,7 +12,8 @@
 
 /// What:
 ///  `Parser` is the clap trait whose derive on a struct generates the command parser.
-///  clap is the standard Rust command-line parser; it turns a typed struct into accepted options,
+///  clap is the standard Rust command-line parser;
+///  it turns a typed struct into accepted options,
 ///  generated help and usage errors.
 /// Why:
 ///  The repository's flag-parsing decision names clap for Rust commands,
@@ -95,9 +96,12 @@ const TARGETS_OPTION_PREFIX: &str = "--targets=";
 
 /// What:
 ///  `DEFAULT_SECONDS_PER_TARGET` is the seconds each target fuzzes when no option is given.
-///  `u32` is the whole-number type used for the bounded seconds value (siblings `u64`, `usize`, `i32`).
+///  `u32` is the whole-number type used for the bounded seconds value (siblings `u64`,
+///  `usize`,
+///  `i32`).
 /// Why:
-///  The accepted maximum is 86,400, so a 32-bit unsigned value holds every accepted answer.
+///  The accepted maximum is 86,400,
+///  so a 32-bit unsigned value holds every accepted answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,7 +109,8 @@ const TARGETS_OPTION_PREFIX: &str = "--targets=";
 /// ```
 pub const DEFAULT_SECONDS_PER_TARGET: u32 = 30;
 /// What:
-///  `MAX_SECONDS_PER_TARGET` is the largest accepted per-target time limit, one day.
+///  `MAX_SECONDS_PER_TARGET` is the largest accepted per-target time limit,
+///  one day.
 /// Why:
 ///  The TypeScript parser refuses any larger number with the same sentence.
 ///
@@ -134,14 +139,17 @@ pub const MAX_SECONDS_PER_TARGET: u32 = 86_400;
 struct FuzzOptionsCommand {
     /// What:
     ///  `build_only: u8` counts `--build-only` occurrences.
-    ///  `u8` is the count type clap's `Count` action uses (siblings `bool`, `usize`).
+    ///  `u8` is the count type clap's `Count` action uses (siblings `bool`,
+    ///  `usize`).
     /// Why:
-    ///  The TypeScript option is a presence check, so any count above zero is true.
+    ///  The TypeScript option is a presence check,
+    ///  so any count above zero is true.
     #[arg(long = "build-only", action = clap::ArgAction::Count)]
     build_only: u8,
     /// What:
     ///  `seconds_per_target: Vec<String>` keeps every attached value of
-    ///  `--seconds-per-target=<seconds>` (sibling `&[String]` is borrowed, `Option<String>` keeps one).
+    ///  `--seconds-per-target=<seconds>` (sibling `&[String]` is borrowed,
+    ///  `Option<String>` keeps one).
     /// Why:
     ///  The TypeScript parser reads only the first repeat and converts its text with `Number`.
     #[arg(
@@ -212,7 +220,8 @@ pub enum FuzzOptionsError {
     SecondsOutOfRange,
     /// One or more requested target names are not registered.
     UnknownTargets {
-        /// The unknown names in command-line order, repeats included.
+        /// The unknown names in command-line order,
+        /// repeats included.
         names: Vec<String>,
     },
 }

@@ -75,7 +75,8 @@ pub enum SourceFileError {
         crate_name: String,
         /// Requested module file name without the trailing `.rs`.
         module: String,
-        /// Matching paths relative to the tree root, sorted as JavaScript sorts text.
+        /// Matching paths relative to the tree root,
+        /// sorted as JavaScript sorts text.
         matches: Vec<String>,
     },
     /// The crate's source folder could not be read.

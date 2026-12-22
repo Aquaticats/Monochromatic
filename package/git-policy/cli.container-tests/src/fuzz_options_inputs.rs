@@ -13,7 +13,8 @@
 //! ```
 
 /// What:
-///  `copy_tree` recurses through a file, folder or verbatim symlink and returns a typed copy failure.
+///  `copy_tree` recurses through a file,
+///  folder or verbatim symlink and returns a typed copy failure.
 /// Why:
 ///  The input copy must preserve relative symlinks and permission bits for the fixture manifest.
 ///

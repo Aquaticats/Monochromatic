@@ -16,7 +16,9 @@
 ///  `memory` is a Podman size text,
 ///  `cpus` is the CPU count,
 ///  and `pids_limit` is the process count.
-///  `cpus` uses `u32` because the TypeScript defaults and callers use whole CPU counts (siblings `f64`, `u64`, `usize`).
+///  `cpus` uses `u32` because the TypeScript defaults and callers use whole CPU counts (siblings `f64`,
+///  `u64`,
+///  `usize`).
 /// Why:
 ///  The bounds are read by the argument builders without duplicating defaults at each call.
 ///
@@ -29,7 +31,8 @@ pub struct ContainerLimits {
     /// What:
     ///  `memory: String` is an owned Podman memory text (sibling `&str`).
     /// Why:
-    ///  A caller may override memory with a computed text, so the record owns it.
+    ///  A caller may override memory with a computed text,
+    ///  so the record owns it.
     pub memory: String,
     /// CPUs the container may use.
     pub cpus: u32,
@@ -38,7 +41,8 @@ pub struct ContainerLimits {
 }
 
 /// What:
-///  `DEFAULT_MEMORY` is the memory bound every container starts from, 2g.
+///  `DEFAULT_MEMORY` is the memory bound every container starts from,
+///  2g.
 /// Why:
 ///  The fuzz build increases only memory and keeps this value for run containers.
 ///
@@ -48,7 +52,8 @@ pub struct ContainerLimits {
 /// ```
 pub const DEFAULT_MEMORY: &str = "2g";
 /// What:
-///  `DEFAULT_CPUS` is the CPU count every container starts from, two.
+///  `DEFAULT_CPUS` is the CPU count every container starts from,
+///  two.
 /// Why:
 ///  The fuzz campaign keeps the default CPUs for both build and run containers.
 ///
@@ -69,7 +74,8 @@ pub const DEFAULT_CPUS: u32 = 2;
 pub const DEFAULT_PIDS_LIMIT: u32 = 512;
 
 /// What:
-///  `MAX_INPUT_BYTES` is the largest input libFuzzer generates, in bytes.
+///  `MAX_INPUT_BYTES` is the largest input libFuzzer generates,
+///  in bytes.
 /// Why:
 ///  The run command passes `-max_len=4096` and the manifest records the same value.
 ///
@@ -79,7 +85,8 @@ pub const DEFAULT_PIDS_LIMIT: u32 = 512;
 /// ```
 pub const MAX_INPUT_BYTES: u32 = 4_096;
 /// What:
-///  `BUILD_MEMORY` is the memory bound for containers that compile the targets, 8g.
+///  `BUILD_MEMORY` is the memory bound for containers that compile the targets,
+///  8g.
 /// Why:
 ///  cargo-fuzz's single codegen unit exceeds the default 2g memory bound.
 ///
@@ -132,12 +139,14 @@ const RUN_IMAGE_REPOSITORY: &str = "git-policy-cli-fuzz-run";
 pub struct FuzzImages {
     /// Image holding the vendored sources and toolchain-free build inputs.
     pub build_image: String,
-    /// Image holding only the instrumented binaries, corpus and dictionaries.
+    /// Image holding only the instrumented binaries,
+    /// corpus and dictionaries.
     pub run_image: String,
 }
 
 /// What:
-///  `default_container_limits` returns the 2g, 2 CPU and 512 process defaults.
+///  `default_container_limits` returns the 2g,
+///  2 CPU and 512 process defaults.
 /// Why:
 ///  Run containers and the default limit record share one source of values.
 ///

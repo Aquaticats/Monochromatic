@@ -13,7 +13,10 @@
 
 /// What:
 ///  `Component` names the pieces of a path:
-///  `RootDir`, `Prefix`, `CurDir`, `ParentDir` and `Normal`.
+///  `RootDir`,
+///  `Prefix`,
+///  `CurDir`,
+///  `ParentDir` and `Normal`.
 ///  A shallow copy of the standard library enum is avoided by importing it.
 /// Why:
 ///  Resolving a path lexically walks its components and needs to tell `.` and `..`
