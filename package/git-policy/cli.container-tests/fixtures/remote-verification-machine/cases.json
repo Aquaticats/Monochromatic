@@ -152,7 +152,24 @@
         "backendKind": "libvirt",
         "script": "echo hello\n",
         "log": "rented-action-check-9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f.log",
-        "timeoutMilliseconds": 70000
+        "timeoutMilliseconds": 70000,
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "hello from the machine\nDONE=0\n"
+            }
+          ]
+        }
       },
       "expected": {
         "kind": "ok",
@@ -234,7 +251,24 @@
         "backendKind": "libvirt",
         "script": "echo partial\n",
         "log": "rented-action-check-failing.log",
-        "timeoutMilliseconds": 70000
+        "timeoutMilliseconds": 70000,
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "partial line\nDONE=3\n"
+            }
+          ]
+        }
       },
       "expected": {
         "kind": "ok",
@@ -314,7 +348,24 @@
       "input": {
         "name": "zh-r1",
         "backendKind": "libvirt",
-        "callToken": "<callToken>"
+        "callToken": "<callToken>",
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "prepared\nDONE=0\n"
+            }
+          ]
+        }
       },
       "expected": {
         "kind": "ok",
@@ -394,7 +445,24 @@
       "input": {
         "name": "zh-r1",
         "backendKind": "libvirt",
-        "callToken": "<callToken>"
+        "callToken": "<callToken>",
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "working\nDONE=7\n"
+            }
+          ]
+        }
       },
       "expected": {
         "kind": "error",
@@ -479,6 +547,23 @@
         "fetched": {
           "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "remoteUrl": "https://example.invalid/repo.git"
+        },
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            }
+          ]
         }
       },
       "expected": {
@@ -567,6 +652,23 @@
         "fetched": {
           "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "remoteUrl": "https://example.invalid/repo.git"
+        },
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=2\n"
+            }
+          ]
         }
       },
       "expected": {
@@ -656,7 +758,20 @@
           "8",
           "--memory",
           "16"
-        ]
+        ],
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": ""
+            }
+          ],
+          "node": [
+            {
+              "status": 0
+            }
+          ]
+        }
       },
       "expected": {
         "kind": "ok",
@@ -709,7 +824,15 @@
           "8",
           "--memory",
           "16"
-        ]
+        ],
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": "zh-r1                    active\n"
+            }
+          ]
+        }
       },
       "expected": {
         "kind": "ok",
@@ -743,7 +866,15 @@
           "8",
           "--memory",
           "16"
-        ]
+        ],
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": "zh-r2                    active\n"
+            }
+          ]
+        }
       },
       "expected": {
         "kind": "error",
@@ -778,7 +909,15 @@
           "8",
           "--memory",
           "16"
-        ]
+        ],
+        "answers": {
+          "mvm": [
+            {
+              "status": 1,
+              "stderr": "provider answered 500\n"
+            }
+          ]
+        }
       },
       "expected": {
         "kind": "error",
@@ -813,7 +952,8 @@
           "8",
           "--memory",
           "16"
-        ]
+        ],
+        "answers": {}
       },
       "expected": {
         "kind": "error",
@@ -831,7 +971,27 @@
       "operation": "destroyTheMachinesOfTheRound",
       "input": {
         "name": "zh-r1",
-        "backendKind": "libvirt"
+        "backendKind": "libvirt",
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": "zh-r1                    active\nzh-r2                    active\n"
+            },
+            {
+              "status": 0,
+              "stdout": ""
+            }
+          ],
+          "node": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            }
+          ]
+        }
       },
       "expected": {
         "kind": "ok",
@@ -895,7 +1055,24 @@
       "operation": "destroyTheMachinesOfTheRound",
       "input": {
         "name": "zh-r1",
-        "backendKind": "libvirt"
+        "backendKind": "libvirt",
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": "zh-r1                    active\n"
+            },
+            {
+              "status": 0,
+              "stdout": "zh-r1                    active\n"
+            }
+          ],
+          "node": [
+            {
+              "status": 0
+            }
+          ]
+        }
       },
       "expected": {
         "kind": "ok",
@@ -946,7 +1123,27 @@
       "operation": "destroyTheMachinesOfTheRound",
       "input": {
         "name": "zh-r1",
-        "backendKind": "libvirt"
+        "backendKind": "libvirt",
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": "zh-r1                    active\nzh-r2                    active\n"
+            },
+            {
+              "status": 0,
+              "stdout": ""
+            }
+          ],
+          "node": [
+            {
+              "status": 1
+            },
+            {
+              "status": 0
+            }
+          ]
+        }
       },
       "expected": {
         "kind": "ok",
@@ -1010,7 +1207,15 @@
       "operation": "destroyTheMachinesOfTheRound",
       "input": {
         "name": "zh-r1",
-        "backendKind": "libvirt"
+        "backendKind": "libvirt",
+        "answers": {
+          "mvm": [
+            {
+              "status": 1,
+              "stderr": "provider unreachable\n"
+            }
+          ]
+        }
       },
       "expected": {
         "kind": "error",
@@ -1039,7 +1244,24 @@
       "operation": "destroyTheMachinesOfTheRound",
       "input": {
         "name": "zh-r1",
-        "backendKind": "libvirt"
+        "backendKind": "libvirt",
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": "zh-r1                    active\n"
+            },
+            {
+              "status": 1,
+              "stderr": "provider unreachable\n"
+            }
+          ],
+          "node": [
+            {
+              "status": 0
+            }
+          ]
+        }
       },
       "expected": {
         "kind": "error",
@@ -1092,7 +1314,25 @@
       "input": {
         "name": "zh-r1",
         "backendKind": "libvirt",
-        "root": "<snapshotRoot>"
+        "root": "<snapshotRoot>",
+        "answers": {
+          "git": [
+            {
+              "status": 0,
+              "stdout": "tracked.txt\nnested/second.txt\n"
+            }
+          ],
+          "tar": [
+            {
+              "status": 0
+            }
+          ],
+          "mvm": [
+            {
+              "status": 0
+            }
+          ]
+        }
       },
       "expected": {
         "kind": "ok",
@@ -1160,7 +1400,15 @@
       "input": {
         "name": "zh-r1",
         "backendKind": "libvirt",
-        "root": "<snapshotRoot>"
+        "root": "<snapshotRoot>",
+        "answers": {
+          "git": [
+            {
+              "status": 0,
+              "stdout": "../escape.txt\n"
+            }
+          ]
+        }
       },
       "expected": {
         "kind": "error",

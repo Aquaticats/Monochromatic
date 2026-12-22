@@ -31,7 +31,7 @@ and are not committed.
    `diff --unified --text` on the two `cases.json` files.
    The expected result is no differences.
    The two runs produced SHA-256
-   `1972a83c49adf2f9e6e51820829e6998beb6df3a84adb764e0fbdb8300233480`.
+   `db46da63c19a7ccbde975fd819dde7bf58d210f3eac1cc7962cbe29c91838087`.
 
 ## Recheck of the Rust port
 
