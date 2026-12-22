@@ -91,11 +91,8 @@ export {
   stageCliDependencies,
 } from './cli-dependencies.ts';
 export {
-  isTypeScriptEntryPath,
-} from './cli-source-paths.ts';
-export {
-  stageTypeScriptCli,
-} from './cli-source-staging.ts';
+  stripModuleComments,
+} from './module-text-without-comments.ts';
 export {
   INSTALLED_HOME_DIRECTORY_NAME,
   placeInstalledHomePackage,

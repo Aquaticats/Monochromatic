@@ -33,12 +33,6 @@ import {
   stageCliDependencies,
 } from './cli-dependencies.ts';
 import {
-  isTypeScriptEntryPath,
-} from './cli-source-paths.ts';
-import {
-  stageTypeScriptCli,
-} from './cli-source-staging.ts';
-import {
   INVENTED_PROMPT,
   INVENTED_RUNTIME_DIRECTORY,
   isSafeCommandName,
@@ -374,14 +368,7 @@ export async function stageInputs(request: EnvironmentRecordingRequest,): Promis
     `# Invented shell start-up for the recording: sets the invented prompt,\n# prepares the invented runtime folder, keeps shell history out of the\n# throwaway home, and sources a scenario's own ~/.bashrc when it has one.\nPS1='${INVENTED_PROMPT}'\nHISTFILE=\nif [[ -n "$XDG_RUNTIME_DIR" && ! -d "$XDG_RUNTIME_DIR" ]]; then\n  mkdir --parents -- "$XDG_RUNTIME_DIR"\n  chmod 700 -- "$XDG_RUNTIME_DIR"\nfi\nif [[ -f "$HOME/.bashrc" ]]; then\n  source "$HOME/.bashrc"\nfi\n`,
     'utf8',
   );
-  if (isTypeScriptEntryPath(request.cliExecutablePath,)) {
-    await stageTypeScriptCli({
-      cliSourcePath: request.cliExecutablePath,
-      commandName: request.commandName,
-      binDirectory,
-    },);
-  }
-  else if (request.installInHome === true) {
+  if (request.installInHome === true) {
     await stageInstalledHomePackage({
       cliExecutablePath: request.cliExecutablePath,
       inputDirectory,
