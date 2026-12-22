@@ -1577,6 +1577,17 @@ run the real Git unchanged.
    in every other case,
    a second force among them,
    Git removes it.
+  Every removal,
+     whether this wrapper destroys the tree or hands it to Git,
+   names each ignored entry it is about to delete in
+   `monochromatic-git-policy-cli-worktree-deletions.jsonl`
+   under the common Git directory before anything of the worktree goes.
+   A whole ignored directory is one entry,
+   and one holding a repository of its own adds one line per branch with the reference and the object it names.
+   A line written for a removal handed to Git is evidence of intent before deletion:
+   it stays when Git refuses the worktree or deletes nothing,
+   and it does not claim the command finished.
+   A failed write never blocks the removal.
   The line the removal prints for a destroyed subvolume says where the destroy ran:
      one that was handed to the commit service names the delete still to come,
      and one the command made itself,
@@ -1833,7 +1844,10 @@ Git compares individually listed files with the source worktree.
 **A wholly ignored directory and everything inside it go with the clone.**
 That includes a repository nested in such a directory.
 Before unmounting,
-the service records the ignored entries in `monochromatic-git-policy-cli-worktree-deletions.jsonl` under the common Git directory.
+the service records the ignored entries in
+`monochromatic-git-policy-cli-worktree-deletions.jsonl`
+under the common Git directory,
+as every removal does before its deletion.
 
 A later merge of new work can request removal again after a refusal.
 Each request checks the same creation digest.

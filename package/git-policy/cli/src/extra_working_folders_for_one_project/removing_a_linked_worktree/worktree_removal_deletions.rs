@@ -29,6 +29,9 @@
 //!  so a command killed between the two leaves a record naming entries that may still stand there,
 //!  which a person settles by looking at the worktree;
 //!  a record written afterwards would be lost with the files it names.
+//!  A removal this wrapper hands to Git records the same entries before Git starts,
+//!  because the owner's answer names every deletion and the record is evidence of intent,
+//!  not a promise that Git finished or accepted the removal.
 //!  A record that cannot be written costs the record and never the removal:
 //!  a removal that stopped because its log could not be appended would be a worse state than the
 //!  silence this log ends.
@@ -193,4 +196,30 @@ pub(crate) fn record_the_entries_a_removal_takes(
             }
         }
     }
+}
+
+/// What:
+///  Write the deletion record for a worktree whose removal this wrapper hands to Git.
+/// Why:
+///  A delegated removal deletes the entries Git ignores just as the wrapper's own destroy does,
+///  so it writes the same record immediately before Git starts.
+///  The administrative directory is resolved from the registration Git will remove,
+///  and a path no registration names is left to Git's own refusal without a record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordTheEntriesARemovalGitPerformsTakes(context, commonDir, target); // resolve admin, append, never throws
+/// ```
+pub(crate) fn record_the_entries_a_removal_git_performs_takes(
+    context: &GitContext,
+    common_dir: &Path,
+    target: &Path,
+) {
+    let Ok(registration) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::registered_worktree(
+        common_dir,
+        target,
+    ) else {
+        return;
+    };
+    record_the_entries_a_removal_takes(context, common_dir, registration.admin.as_path(), target);
 }

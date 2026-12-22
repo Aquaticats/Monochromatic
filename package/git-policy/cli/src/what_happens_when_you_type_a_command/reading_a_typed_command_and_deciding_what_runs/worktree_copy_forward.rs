@@ -392,9 +392,13 @@ fn run_served(
     if let Some(refusal) = a_typed_removal_of_git_work_refused(real_git, overlay, facts) {
         return refusal;
     }
-    // A command that stands in no worktree has no ladder step and no ignored state to settle: the refusal above is the
-    // whole of what this route owes it, and Git runs as it would have without the wrapper.
+    // Outside a worktree the wrapper still records ignored entries before handing the command to Git.
     if matches!(facts.identity, WorktreeIdentity::OutsideWorktree) {
+        if let (Some(target), Some(common)) =
+            (facts.removal_target.as_deref(), facts.common_dir.as_deref())
+        {
+            record_the_removal_git_will_perform(real_git, overlay, common, target);
+        }
         return ServedAnswer::with_the_name_open(run_plain_of(
             StartOwner::Person,
             real_git,
@@ -416,10 +420,46 @@ fn run_served(
     if let Some(served) = remove_by_subvolume(real_git, overlay, facts) {
         return served;
     }
+    if facts.remove_plan.is_none()
+        && let (Some(target), Some(common)) =
+            (facts.removal_target.as_deref(), facts.common_dir.as_deref())
+    {
+        record_the_removal_git_will_perform(real_git, overlay, common, target);
+    }
     return ServedAnswer::with_the_name_open(run_settled(real_git, arguments, overlay, facts));
 }
 
 /// Forwarding-run controls stay out of the release executable.
+/// What:
+///  Record the ignored entries of a removal this command hands to Git.
+/// Why:
+///  The copy route and the direct forward both reach Git for an ordinary directory,
+///  and the deletion record belongs before either starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordTheRemovalGitWillPerform(realGit, overlay, common, target);
+/// ```
+pub(super) fn record_the_removal_git_will_perform(
+    real_git: &Path,
+    overlay: &[(OsString, OsString)],
+    common: &Path,
+    target: &Path,
+) {
+    let context: GitContext = GitContext {
+        real_git: real_git.to_path_buf(),
+        overlay: overlay.to_vec(),
+        global_prefix: Vec::new(),
+        common_dir: Some(common.to_path_buf()),
+        step_record: CurrentStepRecord::nothing(),
+    };
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_git_performs_takes(
+        &context,
+        common,
+        target,
+    );
+}
+
 #[cfg(test)]
 #[path = "worktree_copy_forward_tests.rs"]
 mod tests;

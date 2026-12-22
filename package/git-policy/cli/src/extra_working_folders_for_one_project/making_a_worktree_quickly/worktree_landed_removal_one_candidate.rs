@@ -145,7 +145,7 @@ fn remove_here_or_hand_over(
         // The volume went away during the pass, so the emptied root went with one `rmdir` and nothing of this removal's
         // deleted files is what freed the space its snapshot held: the sweep says so in its own line.
         RemoveOutcome::RemovedAroundNothingLeft => return Attempt::EmptiedAround,
-        RemoveOutcome::LeftToGit => {}
+        RemoveOutcome::LeftToGit | RemoveOutcome::LeftToGitAfterRecording => {}
     }
     let record: WorkItem = match hand_over_worktree_removal(
         place.context,
