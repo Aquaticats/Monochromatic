@@ -1920,3 +1920,70 @@ mod workload_service_death_rejection_tests;
 /// import { BASELINE_HOOK_SCENARIOS } from './scenario-baseline-hook-fixture.ts';
 /// ```
 pub mod workload_editors_and_hooks;
+
+/// What:
+///  Repository options for the amend and branch-switch scenarios.
+/// Why:
+///  Seed files and repository overrides are derived from each scenario's seeded fork.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { repositoryOptions, seedTexts } from './scenario-helper-fixture.ts';
+/// ```
+pub(crate) mod workload_amend_and_switch_repository_options;
+
+/// What:
+///  Adapts the injected process boundary to the repository command runner trait.
+/// Why:
+///  Existing real-Git setup and observation helpers issue commands through that trait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runner = { run: (command) => process.start(command).then((r) => r.outcome) };
+/// ```
+pub(crate) mod workload_amend_and_switch_runner;
+
+/// What:
+///  The baseline amend and partially staged index workloads.
+/// Why:
+///  These two definitions rewrite history or commit an index entry without a landing race.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { amend, lintStaged } from './scenario-baseline-amend-fixture.ts';
+/// ```
+pub(crate) mod workload_amend_and_switch_baseline;
+
+/// What:
+///  The amend-during-commits workload with explicit-path bystanders.
+/// Why:
+///  One amend races three concurrent bystander commits on disjoint files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const amendDuringCommits = AMEND_SWITCH_SCENARIOS[0];
+/// ```
+pub(crate) mod workload_amend_and_switch_amend_during_commits;
+
+/// What:
+///  The branch-switch-during-commit workload.
+/// Why:
+///  A held commit must not land on the branch switched to while its editor is open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const branchSwitch = AMEND_SWITCH_SCENARIOS[1];
+/// ```
+pub(crate) mod workload_amend_and_switch_branch_switch;
+
+/// What:
+///  Public entry points for the amend and branch-switch workloads.
+/// Why:
+///  The lifecycle dispatches these four scenario names to their repository options and actual runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BASELINE_AMEND_SCENARIOS } from './scenario-baseline-amend-fixture.ts';
+/// import { AMEND_SWITCH_SCENARIOS } from './scenario-amend-switch-fixture.ts';
+/// ```
+pub mod workload_amend_and_switch;
