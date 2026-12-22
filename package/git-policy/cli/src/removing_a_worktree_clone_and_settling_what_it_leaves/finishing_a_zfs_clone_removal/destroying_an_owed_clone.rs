@@ -31,8 +31,12 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     attempt_the_cleanup,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::LiveRemovalReads;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
+    LiveRemovalReads,
+    RemovalPoolReads,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::OriginCleanupDone;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::SnapshotDestroyDevice;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_lines::{
     line_of_a_block,
     line_of_a_destruction,
@@ -123,6 +127,27 @@ fn attempt_the_origin_cleanup_now(
     device: &ZfsDevice,
     now: &str,
 ) -> OriginCleanupDone {
+    return attempt_the_origin_cleanup_now_with(
+        common_dir,
+        plan,
+        LiveRemovalReads::open,
+        device,
+        now,
+    );
+}
+
+/// The same deferred origin attempt over the reader opener and destroy device a control supplies.
+fn attempt_the_origin_cleanup_now_with<F, R>(
+    common_dir: &std::path::Path,
+    plan: &DestructionPlan,
+    open_reads: F,
+    device: &dyn SnapshotDestroyDevice,
+    now: &str,
+) -> OriginCleanupDone
+where
+    F: FnOnce() -> Result<R, String>,
+    R: RemovalPoolReads,
+{
     let Some((_dataset, own_name)) = plan.facts.origin_snapshot.rsplit_once('@') else {
         return OriginCleanupDone::NoRecord {
             said: String::from("the plan's origin snapshot names no own name"),
@@ -168,7 +193,7 @@ fn attempt_the_origin_cleanup_now(
             }
         };
     let record: OriginCleanupRecord = previous.unwrap_or(wanted);
-    let reads: LiveRemovalReads = match LiveRemovalReads::open() {
+    let reads: R = match open_reads() {
         Ok(reads) => reads,
         Err(said) => {
             return OriginCleanupDone::Unreadable {
