@@ -622,8 +622,9 @@ and all scenario replays share one concurrency limit.
 The limit defaults to `os.availableParallelism()` from Node.js,
 the number of processors Node reports this process may run on
 (4 on a standard GitHub-hosted `ubuntu-latest` runner),
-so a replay that waits at reading speed does not leave a processor idle
-while another machine's processor count would change what is checked.
+because a replay mostly waits at reading speed.
+The limit changes how long a check takes,
+never what it checks.
 `--concurrency <count>` sets a positive whole number of its own.
 Results always appear in package and scenario order,
 whatever finished first;

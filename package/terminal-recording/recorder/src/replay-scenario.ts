@@ -97,9 +97,6 @@ export async function replayScenarioToCastText(
    Name of the staged cast file.
    */
   const castFileName = basename(request.committedCastPath,);
-  /**
-   Validated scenario loaded from the committed module, or supplied by replay.
-   */
   if (isAbortSignalAborted(request.signal,)) {
     throw new RecordingInterruptedError(
       `replay of ${castFileName} was interrupted before it started`,
