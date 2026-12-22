@@ -95,8 +95,8 @@
     },
     {
       "path": "steps.json",
-      "bytes": 15796,
-      "sha256": "1a065faba2a42ff5635a00813dd33e8baa16a64f6ee0a0aaf2027ff460d2223b"
+      "bytes": 16120,
+      "sha256": "e3930f54a5ea8ce2218c1a5fafd57e9fe7d382fbd909dd8cf3f1ff89564564fa"
     },
     {
       "path": "tag.json",

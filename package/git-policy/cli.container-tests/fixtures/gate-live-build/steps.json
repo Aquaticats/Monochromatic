@@ -10,6 +10,7 @@
     {
       "name": "metadata-invalid-object",
       "input": {
+        "operation": "metadata",
         "responses": {
           "cargoMetadata": {
             "status": 0,
@@ -71,6 +72,7 @@
     {
       "name": "metadata-missing-package-list",
       "input": {
+        "operation": "metadata",
         "responses": {
           "cargoMetadata": {
             "status": 0,
@@ -132,6 +134,7 @@
     {
       "name": "metadata-target-invalid",
       "input": {
+        "operation": "metadata",
         "responses": {
           "cargoMetadata": {
             "status": 0,
@@ -193,6 +196,7 @@
     {
       "name": "metadata-target-outside-crate",
       "input": {
+        "operation": "metadata",
         "responses": {
           "cargoMetadata": {
             "status": 0,
@@ -254,6 +258,7 @@
     {
       "name": "metadata-target-unknown-kind",
       "input": {
+        "operation": "metadata",
         "responses": {
           "cargoMetadata": {
             "status": 0,
@@ -315,6 +320,7 @@
     {
       "name": "metadata-cargo-nonzero",
       "input": {
+        "operation": "metadata",
         "responses": {
           "cargoMetadata": {
             "status": 1,
@@ -376,6 +382,7 @@
     {
       "name": "metadata-cargo-start-failure",
       "input": {
+        "operation": "metadata",
         "responses": {
           "cargoMetadata": {
             "status": 0,
@@ -424,6 +431,7 @@
     {
       "name": "vendor-missing-mapping",
       "input": {
+        "operation": "vendor",
         "responses": {
           "cargoMetadata": {
             "status": 0,
@@ -484,6 +492,7 @@
     {
       "name": "vendor-cargo-nonzero",
       "input": {
+        "operation": "vendor",
         "responses": {
           "cargoMetadata": {
             "status": 0,
@@ -544,6 +553,7 @@
     {
       "name": "vendor-cargo-start-failure",
       "input": {
+        "operation": "vendor",
         "responses": {
           "cargoMetadata": {
             "status": 0,
