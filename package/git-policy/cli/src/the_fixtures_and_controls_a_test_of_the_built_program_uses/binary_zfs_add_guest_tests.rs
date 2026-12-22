@@ -4456,7 +4456,16 @@ fn a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed() {
     let main = fixture.run_wrapper_at_without_handler(&fixture.root, &["status", "--porcelain"]);
     assert!(main.status.success(), "{}", String::from_utf8_lossy(&main.stderr));
     assert_eq!(std::fs::read(&draft).expect("the draft is protected"), original);
-    std::fs::write(fixture.home_folder().join("saved-late-mount.txt"), original).expect("keep the draft elsewhere");
+    let first = spawn_owned(&mut fixture.remove_command(name)).expect("the first removal starts");
+    fixture.serve_the_real_handler_until_end(&first);
+    let refused = output_of_the_started_child(first);
+    let diagnostic = format!("{}{}", String::from_utf8_lossy(&refused.stdout), String::from_utf8_lossy(&refused.stderr));
+    assert!(!refused.status.success() && diagnostic.contains("draft.txt"), "{diagnostic}");
+    assert_eq!(std::fs::read(&draft).expect("the removal also protects the draft"), original);
+    let saved = fixture.home_folder().join("saved-late-mount.txt");
+    std::fs::copy(&draft, &saved).expect("keep the draft on a separate filesystem");
+    assert_eq!(std::fs::read(saved).expect("the saved draft"), original);
+    std::fs::remove_file(&draft).expect("the caller put the draft elsewhere");
     let mut removal = fixture.remove_command(name);
     let remove = spawn_owned(&mut removal).expect("the supported removal starts");
     fixture.serve_the_real_handler_until_end(&remove);
