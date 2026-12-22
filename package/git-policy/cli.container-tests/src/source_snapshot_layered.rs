@@ -29,7 +29,9 @@ use crate::source_snapshot_error::SourceSnapshotError;
 /// ```ts
 /// // import { runCommand } from './native-verification-process.ts';
 /// ```
-use crate::source_snapshot_command::run_command;
+use crate::source_snapshot_command::run_command_in_environment;
+/// Import ordered maps for an explicit child environment.
+use std::collections::BTreeMap;
 /// What:
 ///  `path_text` and `resolve_lexically` spell and normalize paths as Node does.
 /// Why:
@@ -279,6 +281,7 @@ fn write_crate_stand_ins(
     crate_folder: &str,
     working_directory: &Path,
     cargo_program: &Path,
+    environment: Option<&BTreeMap<String, String>>,
 ) -> Result<(), SourceSnapshotError> {
     // Build the real and stand-in crate directories.
     let real_directory: PathBuf = tree_root.join("package").join(crate_folder);
@@ -303,11 +306,12 @@ fn write_crate_stand_ins(
         String::from("--manifest-path"),
         path_text(&manifest),
     ];
-    let described = run_command(
+    let described = run_command_in_environment(
         cargo_program,
         "cargo",
         arguments.as_slice(),
         working_directory,
+        environment,
     )?;
     // Parse and validate the metadata document.
     let document: Value = match serde_json::from_str(described.stdout.as_str()) {
@@ -397,6 +401,30 @@ pub fn write_dependency_stubs_with_program(
     working_directory: &Path,
     cargo_program: &Path,
 ) -> Result<(), SourceSnapshotError> {
+    return write_dependency_stubs_with_program_and_environment(
+        tree_root,
+        crates,
+        working_directory,
+        cargo_program,
+        None,
+    );
+}
+
+/// Write the stand-in tree of one build stage in an explicit child environment.
+///
+/// What:
+///  passes the environment to every Cargo metadata query,
+///  and otherwise writes each crate's stand-ins in the requested order.
+/// Why:
+///  the workflow's Cargo metadata queries resolve through its local closed PATH.
+///
+pub fn write_dependency_stubs_with_program_and_environment(
+    tree_root: &Path,
+    crates: &[String],
+    working_directory: &Path,
+    cargo_program: &Path,
+    environment: Option<&BTreeMap<String, String>>,
+) -> Result<(), SourceSnapshotError> {
     // Write each crate's stand-ins in the requested order.
     for crate_folder in crates {
         write_crate_stand_ins(
@@ -404,6 +432,7 @@ pub fn write_dependency_stubs_with_program(
             crate_folder.as_str(),
             working_directory,
             cargo_program,
+            environment,
         )?;
     }
     return Ok(());

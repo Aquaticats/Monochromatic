@@ -26,6 +26,8 @@ use crate::sidecar_locks_types::{
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// Import JSON values for metadata output.
 use serde_json::Value;
+/// Import ordered maps for an explicit child environment.
+use std::collections::BTreeMap;
 /// Import process command construction.
 use std::process::Command;
 /// Import path types for directories and the Cargo program seam.
@@ -171,6 +173,30 @@ pub fn read_resolution_with_program(
     as_dependency: bool,
     program: &Path,
 ) -> Result<Resolution, SidecarLockError> {
+    return read_resolution_with_program_and_environment(
+        directory,
+        as_dependency,
+        program,
+        None,
+    );
+}
+
+/// Read one directory's resolution through a named Cargo program in an explicit environment.
+///
+/// What:
+///  clears the inherited environment when one is supplied,
+///  copies every supplied pair,
+///  and otherwise runs exactly as the inherited reader does.
+/// Why:
+///  the gate workflow hands every child its local closed PATH and must not
+///  leak the calling process's tools into the sidecar check.
+///
+pub fn read_resolution_with_program_and_environment(
+    directory: &Path,
+    as_dependency: bool,
+    program: &Path,
+    environment: Option<&BTreeMap<String, String>>,
+) -> Result<Resolution, SidecarLockError> {
     let step: &str = if as_dependency {
         "cargo tree"
     } else {
@@ -180,6 +206,12 @@ pub fn read_resolution_with_program(
     let mut command: Command = Command::new(program);
     command.args(&arguments);
     command.current_dir(directory);
+    if let Some(provided) = environment {
+        command.env_clear();
+        for (name, value) in provided {
+            command.env(name, value);
+        }
+    }
     let output = output_of_within_bound(&mut command, CARGO_QUERY_BOUND).map_err(
         |source| -> SidecarLockError {
             return SidecarLockError::CargoRunFailed {

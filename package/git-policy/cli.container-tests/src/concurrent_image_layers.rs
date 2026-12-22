@@ -392,6 +392,7 @@ impl ConcurrentImageLayers for ProductionConcurrentImageLayers {
             working_directory,
             Path::new("cargo"),
             extra_manifest,
+            None,
         );
     }
 }

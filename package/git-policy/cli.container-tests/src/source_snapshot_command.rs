@@ -41,6 +41,8 @@ use crate::sidecar_locks_cargo::CARGO_QUERY_BOUND;
 /// // import { spawn } from 'node:child_process';
 /// ```
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+/// Import ordered maps for an explicit child environment.
+use std::collections::BTreeMap;
 /// What:
 ///  `Command` builds a process from an argument array without a shell.
 /// Why:
@@ -159,6 +161,31 @@ pub fn run_command(
     args: &[String],
     working_directory: &Path,
 ) -> Result<CommandOutput, SourceSnapshotError> {
+    return run_command_in_environment(
+        program,
+        word,
+        args,
+        working_directory,
+        None,
+    );
+}
+
+/// Run one command in an explicit child environment.
+///
+/// What:
+///  clears the inherited environment when one is supplied and copies every
+///  supplied pair before the shared supervisor starts the process.
+/// Why:
+///  the workflow's Cargo metadata and vendor stand-ins must be found through
+///  its local closed PATH rather than the calling process's environment.
+///
+pub fn run_command_in_environment(
+    program: &Path,
+    word: &str,
+    args: &[String],
+    working_directory: &Path,
+    environment: Option<&BTreeMap<String, String>>,
+) -> Result<CommandOutput, SourceSnapshotError> {
     // Build the step name from the command word and its first argument, as TypeScript does.
     let step: String = match args.first() {
         Some(first) => format!("{word} {first}"),
@@ -171,6 +198,12 @@ pub fn run_command(
     command.args(args);
     command.current_dir(working_directory);
     command.stdin(Stdio::null());
+    if let Some(provided) = environment {
+        command.env_clear();
+        for (name, value) in provided {
+            command.env(name, value);
+        }
+    }
     // Run under the shared supervisor and map a failed start to the captured sentence.
     let output = match output_of_within_bound(&mut command, CARGO_QUERY_BOUND) {
         Ok(output) => output,
