@@ -16,6 +16,7 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::{PushGit, run_query, run_query_awaiting};
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::disk_and_directory_facts::small_file_bytes;
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::turning_the_text_of_a_git_settings_file_into_entries::repo_read_config_text::parse_config_text;
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
 
@@ -183,6 +184,11 @@ fn independent_environment(environment: &[(OsString, OsString)]) -> bool {
 fn independent_setting(entry: &str) -> bool {
     let (name, value) = entry.split_once('\n').unwrap_or((entry, ""));
     let field = name.rsplit('.').next().unwrap_or(name);
+    if matches!(name, "lfs.url" | "lfs.pushurl")
+        || (name.starts_with("remote.") && matches!(field, "lfsurl" | "lfspushurl"))
+    {
+        return independent(value);
+    }
     if name == "core.worktree" {
         return false;
     }
@@ -254,6 +260,26 @@ pub(super) async fn verified_transfer_awaiting(
     return same_settings(&own.ok()?, &shared.ok()?).then_some(candidate);
 }
 
+/// A repository-local LFS file is portable only for recognized endpoints.
+/// Unsupported entries and relative file addresses keep their original context.
+fn independent_lfs_config(bytes: &[u8]) -> bool {
+    let Some(entries) = parse_config_text(bytes) else {
+        return false;
+    };
+    for entry in entries {
+        let Some(raw) = entry.value else {
+            return false;
+        };
+        let Ok(value) = std::str::from_utf8(&raw) else {
+            return false;
+        };
+        if !matches!(entry.key.as_str(), "lfs.url" | "lfs.pushurl") || !independent(value) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /// Uncertain, non-regular or different checkout-specific LFS settings
 /// keep the upload in the linked worktree until the last transfer finishes.
 /// Called with repository discovery on the blocking pool.
@@ -277,7 +303,7 @@ pub(super) fn shared_lfs_settings(location: Option<&RepoLayout>) -> bool {
             let Some(bytes) = small_file_bytes(&first) else {
                 return false;
             };
-            return small_file_bytes(&second).as_ref() == Some(&bytes);
+            return independent_lfs_config(&bytes) && small_file_bytes(&second).as_ref() == Some(&bytes);
         }
         _ => return false,
     }
