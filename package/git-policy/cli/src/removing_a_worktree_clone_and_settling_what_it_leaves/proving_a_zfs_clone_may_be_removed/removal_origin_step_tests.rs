@@ -337,8 +337,7 @@ fn a_removal_keeps_a_retired_or_replaced_record_after_a_blocked_origin_attempt()
             )),
         ),
     ] {
-        let fixture: RemovalFixture =
-            a_fixture(format!("origin-removal-blocked-{case}").as_str());
+        let fixture: RemovalFixture = a_fixture(format!("origin-removal-blocked-{case}").as_str());
         let folder: CleanupFolder =
             CleanupFolder::open_or_create(fixture.common()).expect("the cleanup folder opens");
         let path: PathBuf = folder
@@ -440,7 +439,8 @@ fn a_pending_lookup_holding_the_record_keeps_the_removal_from_attempting_it() {
         .publish(&an_owed_record())
         .expect("the origin cleanup record stands");
     let record_bytes: Vec<u8> = std::fs::read(path.as_path()).expect("the record reads");
-    let holder: std::fs::File = std::fs::File::open(path.as_path()).expect("the lookup opens the record");
+    let holder: std::fs::File =
+        std::fs::File::open(path.as_path()).expect("the lookup opens the record");
     holder
         .try_lock()
         .expect("the pending lookup holds this record's inode");

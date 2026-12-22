@@ -32,7 +32,13 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
     the_reason_changed,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_acquisition::{
+    ListedRecordRead,
+    acquire_the_current_cleanup_record,
+    claim_a_cleanup_record,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::{
+    FileIdentity,
     an_existing_cleanup_record,
     origin_cleanups_folder,
 };
@@ -240,23 +246,51 @@ pub(crate) fn attempt_the_origin_cleanup(
             said: String::from("the plan's origin snapshot names no own name"),
         });
     };
-    let record: OriginCleanupRecord =
-        match an_existing_cleanup_record(input.entry.common_dir, own_name) {
-            Ok(Some(read)) => read,
-            Ok(None) => {
+    let path: PathBuf = origin_cleanups_folder(input.entry.common_dir).join(own_name);
+    let (record, identity, reservation): (OriginCleanupRecord, FileIdentity, std::fs::File) =
+        match acquire_the_current_cleanup_record(input.entry.common_dir, own_name) {
+            Ok(ListedRecordRead::Record {
+                record,
+                identity,
+                file,
+            }) => (*record, identity, file),
+            Ok(ListedRecordRead::Retired) => {
                 return Ok(OriginCleanupDone::NoRecord {
                     said: String::from(
                         "no record stands, so a finished cleanup is the state the pool is read for",
                     ),
                 });
             }
+            Ok(ListedRecordRead::Replaced) => {
+                return Ok(OriginCleanupDone::NoRecord {
+                    said: String::from(
+                        "the origin cleanup record changed while this removal reached it, so this removal left it for the next command",
+                    ),
+                });
+            }
             Err(refusal) => {
                 return Ok(OriginCleanupDone::Unreadable {
-                    path: origin_cleanups_folder(input.entry.common_dir).join(own_name),
+                    path: path.clone(),
                     said: refusal.said,
                 });
             }
         };
+    match claim_a_cleanup_record(path.as_path(), &reservation, identity) {
+        Ok(true) => {}
+        Ok(false) => {
+            return Ok(OriginCleanupDone::NoRecord {
+                said: String::from(
+                    "another cleanup holds or changed the origin cleanup record, so this removal left it for the next command",
+                ),
+            });
+        }
+        Err(refusal) => {
+            return Ok(OriginCleanupDone::Unreadable {
+                path,
+                said: refusal.said,
+            });
+        }
+    }
     let folder: CleanupFolder = match CleanupFolder::open_or_create(input.entry.common_dir) {
         Ok(folder) => folder,
         Err(refusal) => {
@@ -276,8 +310,8 @@ pub(crate) fn attempt_the_origin_cleanup(
         CleanupOutcome::Finished {
             destroyed,
         } => {
-            match folder.remove(own_name) {
-                Ok(()) => {}
+            match folder.remove_only(own_name, identity) {
+                Ok(_left_as_stood) => {}
                 Err(refusal) => {
                     return Err(a_refused_record_after_the_destroy(
                         folder.path().join(own_name),
@@ -298,20 +332,20 @@ pub(crate) fn attempt_the_origin_cleanup(
             record: next,
             detail,
         } => {
-            match folder.publish(next.as_ref()) {
-                Ok(_path) => {}
+            let published: bool = match folder.publish_keeping_another(next.as_ref(), identity) {
+                Ok(published) => published,
                 Err(refusal) => {
                     return Err(a_refused_record_after_the_destroy(
                         folder.path().join(own_name),
                         refusal_words(&refusal),
                     ));
                 }
-            }
+            };
             let reason: BlockReason = match next.block {
                 Some(held) => held.reason,
                 None => BlockReason::Unproved,
             };
-            let line: Option<String> = if the_reason_changed(Some(&record), &next) {
+            let line: Option<String> = if published && the_reason_changed(Some(&record), &next) {
                 Some(line_of_a_block(
                     &next,
                     folder.path().join(own_name).as_path(),
