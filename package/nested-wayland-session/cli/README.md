@@ -1503,7 +1503,8 @@ The hosted app may open further windows,
 such as the folder chooser of `zenity` or `kdialog`.
 Each is a toplevel of the same nested session,
 mapped fullscreen above the others.
-A new toplevel takes keyboard focus,
+A new toplevel takes keyboard focus after its initial configure has been sent,
+so a toolkit sees a configured surface before its first focus-in event,
 the previously focused one loses its activated state,
 and when the focused toplevel is destroyed,
 or its client disconnects,

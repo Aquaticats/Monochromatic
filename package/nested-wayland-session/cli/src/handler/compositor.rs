@@ -170,11 +170,11 @@ impl CompositorHandler for Compositor {
             }
         }
 
-        // What:     `crate::handler::xdg_shell::handle_commit(&mut self.popups,
-        //           &self.space, surface);`. Delegate the configure-on-first-commit and
-        //           popup handling to the xdg-shell module.
+        // What:     `crate::handler::xdg_shell::handle_commit(self, surface);`. Delegate
+        //           the configure-on-first-commit, first focus, and popup handling to the
+        //           xdg-shell module.
         // Why:      Keep xdg-specific commit logic beside the rest of xdg-shell.
-        crate::handler::xdg_shell::handle_commit(&mut self.popups, &self.space, surface);
+        crate::handler::xdg_shell::handle_commit(self, surface);
     }
 }
 

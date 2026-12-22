@@ -5,7 +5,8 @@
 //!  move,
 //!  and resize.
 //!  This fixture hosts exactly one app and keeps it filling the whole nested screen,
-//!  so `new_toplevel` configures the window fullscreen and gives it keyboard focus,
+//!  so `new_toplevel` configures the window fullscreen and gives it keyboard focus
+//!  once its initial configure has been sent,
 //!  and the move/resize/grab requests are deliberately ignored.
 
 /// What:
@@ -25,8 +26,6 @@ use smithay::{
     delegate_xdg_shell,
     desktop::{
         PopupKind,
-        PopupManager,
-        Space,
         Window,
         find_popup_root_surface,
         get_popup_toplevel_coords,
@@ -206,20 +205,12 @@ impl XdgShellHandler for Compositor {
     ///  Called when the app creates its main window.
     ///  Consumes the `surface` by value.
     /// Why:
-    ///       Configure it fullscreen,
-    ///  map it at the origin,
-    ///  and focus it.
+    ///       Configure it fullscreen and map it at the origin;
+    ///  `handle_commit` gives it keyboard focus after sending its initial configure.
     fn new_toplevel(
         &mut self,
         surface: ToplevelSurface,
     ) {
-        // What:     `let wl_surface = surface.wl_surface().clone();`. Grab an owned clone
-        //           of the underlying `wl_surface` before `surface` is moved into the
-        //           window below.
-        // Why:      Keyboard focus is set on the `wl_surface`, which we still need after
-        //           `surface` is consumed.
-        let wl_surface = surface.wl_surface().clone();
-
         // What:     `set_fullscreen(&surface, self.screen.geometry);`. Stage the fullscreen
         //           configure on the new toplevel.
         // Why:      The first configure (sent on first commit) will carry the logical size.
@@ -234,12 +225,6 @@ impl XdgShellHandler for Compositor {
         //           the origin `(0, 0)`; the `true` activates it.
         // Why:      Put the one window on screen, filling the output from the top-left.
         self.space.map_element(window, (0, 0), true);
-
-        // What:     `crate::focus::focus_surface(self, wl_surface);`. Make the new toplevel the
-        //           most recently focused one, give it keyboard focus, and mark it activated.
-        // Why:      Synthetic key input reaches the newest window, as on a desktop where a new
-        //           window takes focus, and the focus order remembers what to return to.
-        crate::focus::focus_surface(self, wl_surface);
     }
 
     /// What:
@@ -395,19 +380,18 @@ fn read_initial_configure_sent(states: &SurfaceData) -> bool {
 /// What:
 ///      `pub fn handle_commit(popups: &mut PopupManager, space: &Space<Window>, surface: &WlSurface)`.
 ///  Free function called from the compositor commit hook.
-///  Mutably borrows the popup manager,
-///  read-only borrows the space and surface.
+///  Mutably borrows the compositor state and reads the committed surface.
 /// Why:
 ///       A client cannot draw until it receives its first configure;
-///  this sends it exactly once for whichever kind of surface committed.
+///  this sends it exactly once for whichever kind of surface committed,
+///  then gives the new toplevel keyboard focus so the configure reaches the client first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function handleCommit(popups, space, surface) { ... }
+/// function handleCommit(state, surface) { ... }
 /// ```
 pub fn handle_commit(
-    popups: &mut PopupManager,
-    space: &Space<Window>,
+    state: &mut Compositor,
     surface: &WlSurface,
 ) {
     // What:     `if let Some(window) = space.elements().find(|w|
@@ -416,7 +400,7 @@ pub fn handle_commit(
     //           the borrow so we can inspect its state.
     // Why:      Toplevel-specific: send the first configure if not yet sent.
     let mut mapped = None;
-    for window in space.elements() {
+    for window in state.space.elements() {
         if window.toplevel().unwrap().wl_surface() == surface {
             mapped = Some(window.clone());
             break;
@@ -432,22 +416,30 @@ pub fn handle_commit(
         // Why:      Decide whether the first configure still needs sending.
         let initial_configure_sent = with_states(surface, read_initial_configure_sent);
 
-        // What:     `if !initial_configure_sent { window.toplevel().unwrap()
-        //           .send_configure(); }`. Send the staged (fullscreen) configure once.
-        // Why:      Kick the client into drawing its first frame at the fullscreen size.
+        // What:     `if !initial_configure_sent { crate::focus::configure_then_focus(..); }`.
+        //           Send the staged (fullscreen) configure once, then give the new toplevel
+        //           keyboard focus.
+        // Why:      A toolkit that receives wl_keyboard.enter before its initial configure
+        //           can drop the focus-in event while its surface is unmapped, leaving the
+        //           window active but with no focused widget.
         if !initial_configure_sent {
-            window.toplevel().unwrap().send_configure();
+            crate::focus::configure_then_focus(
+                || {
+                    window.toplevel().unwrap().send_configure();
+                },
+                || crate::focus::focus_surface(state, surface.clone()),
+            );
         }
     }
 
-    // What:     `popups.commit(surface);`. Advance popup bookkeeping for this surface.
+    // What:     `state.popups.commit(surface);`. Advance popup bookkeeping for this surface.
     // Why:      Keep popup state consistent on every commit.
-    popups.commit(surface);
+    state.popups.commit(surface);
 
-    // What:     `if let Some(popup) = popups.find_popup(surface) { ... }`. Look up whether
-    //           the committed surface is a tracked popup.
+    // What:     `if let Some(popup) = state.popups.find_popup(surface) { ... }`. Look up
+    //           whether the committed surface is a tracked popup.
     // Why:      Popups also need their initial configure.
-    if let Some(popup) = popups.find_popup(surface) {
+    if let Some(popup) = state.popups.find_popup(surface) {
         // What:     `let PopupKind::Xdg(ref xdg) = popup else { return; };`. A `let ... else`
         //           binding: if `popup` is the `Xdg` variant, bind `xdg` by reference;
         //           otherwise (e.g. an input-method popup) return early.
