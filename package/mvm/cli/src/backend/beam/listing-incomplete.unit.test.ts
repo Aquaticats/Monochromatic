@@ -432,10 +432,18 @@ await describe({
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
-         State directory with one kept template and a broken listing row.
+         State directory with one readable machine, one kept template and a
+         broken listing row.
          */
         const state = await prepareBeamWorld({
-          machines: {},
+          machines: {
+            'mvm-yd-71': standInMachine({
+              memoryGiB: 4,
+              name: 'mvm-yd-71',
+              tier: 'spot',
+              vcpus: 2,
+            },),
+          },
           scenario: {
             extraListRows: [BROKEN_ROW,],
             templates: { 'wt-0123456789ab': true, },
