@@ -4521,6 +4521,16 @@ fn an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal() {
     let dataset = fixture.clone(name);
     let binding = fixture.binding(name).expect("the settling record");
     let registration = binding.registration_path().expect("the registered slot");
+    // The real failed adds had requested an unmount before the destroy failed.
+    // Leaving the mount request behind makes the next handler sweep cover the pointer again.
+    use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::intent_text;
+    use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::DESIRED_STATE_PROPERTY;
+    let nonce = RequestNonce::fresh().expect("a new unmount request");
+    let intent = intent_text(MountOperation::Unmount, &nonce);
+    let property = format!("{DESIRED_STATE_PROPERTY}={intent}");
+    let changed = fixture.zfs(&["set", &property, &dataset]);
+    assert!(changed.status.success(), "{}", String::from_utf8_lossy(&changed.stderr));
+    assert_eq!(fixture.intent_value(&dataset), intent);
     assert!(fixture.unmount(name));
     let pointer = std::fs::read(slot.join(".git")).expect("the original pointer");
     let registered = std::fs::read(registration.join("gitdir")).expect("back pointer");
