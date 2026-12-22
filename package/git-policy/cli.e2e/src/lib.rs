@@ -527,3 +527,15 @@ pub(crate) mod concurrent_observations_fixture_cases;
 /// ```
 #[cfg(test)]
 pub(crate) mod concurrent_observations_fixture_reads;
+
+/// What:
+///  Test-only replay of sibling leftover classification and push-rejection checks.
+/// Why:
+///  The read trait supplies those sibling checks to the observation fixture controls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { classifyLeftovers } from './leftover-fixture.ts';
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_observations_fixture_pure_reads;

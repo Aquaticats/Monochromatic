@@ -130,39 +130,6 @@ use crate::concurrent_observations_repository_reads::{
     observation_content_of,
 };
 
-/// What:
-///  Git's reason for refusing a push that would not fast-forward the remote branch.
-/// Why:
-///  A surfaced rejection must carry this refusal text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const NON_FAST_FORWARD = 'non-fast-forward';
-/// ```
-const NON_FAST_FORWARD: &str = "non-fast-forward";
-
-/// What:
-///  Note the wrapper prints after every failed automatic push.
-/// Why:
-///  Together with the refusal reason it shows the rejection reached the person.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PUSH_FAILED_NOTE = 'auto-push to origin failed';
-/// ```
-const PUSH_FAILED_NOTE: &str = "auto-push to origin failed";
-
-/// What:
-///  Prefix of the wrapper's reconcile failure line for an unpublished stale push.
-/// Why:
-///  This is the second message that shows a push rejection to the person.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const RECONCILE_FAILED_LINE = 'auto-push: not published:';
-/// ```
-const RECONCILE_FAILED_LINE: &str = "auto-push: not published:";
-
 /// Re-export the settled push-record reader for callers of the attempt fixture.
 /// What:
 ///     `settled_push_records` comes from the attempt-parts module as the TypeScript re-export does.
@@ -174,76 +141,6 @@ const RECONCILE_FAILED_LINE: &str = "auto-push: not published:";
 /// export { settledPushRecords } from './observation-attempt-fixture-the-attempt-parts.ts';
 /// ```
 pub use crate::concurrent_observations_attempt_fixture_the_attempt_parts::settled_push_records;
-
-/// What:
-///  Whether one stderr text shows a non-fast-forward refusal together with a publication failure message.
-/// Why:
-///  Both the refusal reason and one wrapper note must be present for the rejection to count.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function surfacesPushRejection(stderr: string): boolean {
-///   return stderr.includes(NON_FAST_FORWARD) && [PUSH_FAILED_NOTE, RECONCILE_FAILED_LINE].some(note => stderr.includes(note));
-/// }
-/// ```
-fn surfaces_push_rejection(stderr: &str) -> bool {
-    return stderr.contains(NON_FAST_FORWARD)
-        && (stderr.contains(PUSH_FAILED_NOTE) || stderr.contains(RECONCILE_FAILED_LINE));
-}
-
-/// What:
-///  Whether the refusal of an attempt's automatic push reached the person.
-/// Why:
-///  The refusal may appear on the attempt stderr or on a later wrapped command's stderr.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// rejectionReachedPerson({ attempt, attempts, auxiliaries }): boolean
-/// ```
-fn rejection_reached_person(
-    attempt: &AttemptRecord,
-    attempts: &[AttemptRecord],
-    auxiliaries: &[AuxiliaryRecord],
-) -> bool {
-    // What: Check the attempt's own stderr first.
-    // Why: A refusal printed during the commit already reached the person.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (surfacesPushRejection(attempt.outcome.stderr)) return true;
-    // ```
-    if surfaces_push_rejection(attempt.outcome.stderr.as_str()) {
-        return true;
-    }
-    // What: Check attempts that started after this one and are not foreign real-Git commits.
-    // Why: The service can report a later push failure on the next wrapper command.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const later = attempts.filter(other => other.startedAt > attempt.startedAt && other.mode !== 'foreign').map(other => other.outcome.stderr);
-    // ```
-    for other in attempts {
-        if other.started_at > attempt.started_at
-            && other.mode != AttemptMode::Foreign
-            && surfaces_push_rejection(other.outcome.stderr.as_str())
-        {
-            return true;
-        }
-    }
-    // What: Check every wrapped auxiliary command's stderr.
-    // Why: A notice is shown by the next wrapped command even when its timestamp was not recorded.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return auxiliaries.filter(auxiliary => auxiliary.wrapper).some(auxiliary => surfacesPushRejection(auxiliary.outcome.stderr));
-    // ```
-    for auxiliary in auxiliaries {
-        if auxiliary.wrapper && surfaces_push_rejection(auxiliary.outcome.stderr.as_str()) {
-            return true;
-        }
-    }
-    return false;
-}
 
 /// What:
 ///  Observes one commit attempt.
@@ -565,7 +462,11 @@ pub async fn observe_attempt<Reads: ObservationRepositoryReads + ?Sized>(
         event_issues,
         landed_event_oid,
         requires_remote: attempt.requires_remote,
-        push_rejection_surfaced: rejection_reached_person(attempt, attempts, auxiliaries),
+        push_rejection_surfaced: reads.rejection_reached_person(
+            attempt,
+            attempts,
+            auxiliaries,
+        ),
     });
 }
 

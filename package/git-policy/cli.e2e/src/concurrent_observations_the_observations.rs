@@ -83,18 +83,6 @@ use crate::concurrent_observations_repository_reads::{
     observation_content_of,
 };
 
-/// Import JavaScript UTF-16 string ordering shared by repository listings.
-/// What:
-///     `js_order` orders strings by UTF-16 code units.
-/// Why:
-///     Distinct leftover roots are sorted before they are returned.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// (left: string, right: string) => left.localeCompare(right)
-/// ```
-use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::js_order;
-
 /// What:
 ///  Prefix of the reference holding a commit that was built and did not land.
 /// Why:
@@ -106,148 +94,6 @@ use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files
 /// const KEPT_REFERENCE_PREFIX = 'refs/cli-git/kept/';
 /// ```
 const KEPT_REFERENCE_PREFIX: &str = "refs/cli-git/kept/";
-
-/// What:
-///  Capture-store entry names that persist between transactions.
-/// Why:
-///  Only other capture-store entries count as leftovers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PERSISTENT_CAPTURE_ENTRIES = new Set(['worktree-id', 'sequence', 'landed']);
-/// ```
-const PERSISTENT_CAPTURE_ENTRIES: [&str; 3] = ["worktree-id", "sequence", "landed"];
-
-/// What:
-///  Prefix of a client scratch directory of the current service name.
-/// Why:
-///  A killed client can leave one behind until the age sweep collects it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const CLIENT_SCRATCH_PREFIX = 'monochromatic-git-policy-cli-service-';
-/// ```
-const CLIENT_SCRATCH_PREFIX: &str = "monochromatic-git-policy-cli-service-";
-
-/// What:
-///  Prefix of a client scratch directory from before the wrapper rename.
-/// Why:
-///  Older scratch directories are leftovers wherever they remain.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const EARLIER_CLIENT_SCRATCH_PREFIX = 'cli-git-service-';
-/// ```
-const EARLIER_CLIENT_SCRATCH_PREFIX: &str = "cli-git-service-";
-
-/// What:
-///  Returns the leftover root an entry belongs to,
-///  if any.
-/// Why:
-///  Recursive common-directory listings collapse to the root path each leftover file sits in.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function leftoverRoot(entry: string): readonly string[] {
-///   const segments = entry.split('/');
-///   ...
-/// }
-/// ```
-fn leftover_root(entry: &str) -> Vec<String> {
-    // What: Split the relative path into slash-separated segments.
-    // Why: Leftover root rules inspect neighbouring segment names.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const segments = entry.split('/');
-    // ```
-    let segments: Vec<&str> = entry.split('/').collect();
-    if segments.first().copied() == Some("objects") {
-        return Vec::new();
-    }
-    // What: Find the first segment that roots leftover state.
-    // Why: The returned root spans the segments up to and including that one.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const rootEnd = segments.findIndex(...);
-    // ```
-    let mut root_end: Option<usize> = None;
-    for (index, segment) in segments.iter().enumerate() {
-        let previous: Option<&str> = index
-            .checked_sub(1)
-            .and_then(|at| return segments.get(at))
-            .copied();
-        let before_previous: Option<&str> = index
-            .checked_sub(2)
-            .and_then(|at| return segments.get(at))
-            .copied();
-        let is_leftover: bool = segment.ends_with(".lock")
-            || segment.starts_with(CLIENT_SCRATCH_PREFIX)
-            || segment.starts_with(EARLIER_CLIENT_SCRATCH_PREFIX)
-            || *segment == "cli-git-transaction"
-            || previous == Some("cli-git-transactions")
-            || (previous == Some("shadow")
-                && (before_previous == Some("monochromatic-git-policy-cli")
-                    || before_previous == Some("cli-git")))
-            || (previous == Some("cli-git-captures")
-                && !PERSISTENT_CAPTURE_ENTRIES.contains(segment))
-            || (previous == Some("landed") && before_previous == Some("cli-git-captures"));
-        if is_leftover {
-            root_end = Some(index);
-            break;
-        }
-    }
-    // What: Return the path up to the root segment,
-    //  or nothing when the entry is not leftover state.
-    // Why: Later steps prefix the result with `.git/`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return rootEnd === -1 ? [] : [segments.slice(0, rootEnd + 1).join('/')];
-    // ```
-    let Some(end) = root_end else {
-        return Vec::new();
-    };
-    let joined: String = segments[..=end].join("/");
-    return vec![joined];
-}
-
-/// What:
-///  Reduces recursive common-directory entries to sorted distinct leftover roots.
-/// Why:
-///  Every file inside one transaction directory reports that directory once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// [...new Set(entries.flatMap(leftoverRoot))].toSorted((left, right) => left.localeCompare(right))
-/// ```
-fn classify_leftovers(entries: &[String]) -> Vec<String> {
-    // What: Collect distinct roots in first-seen order.
-    // Why: A later sort fixes the locale-independent order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const roots = [...new Set(entries.flatMap(leftoverRoot))];
-    // ```
-    let mut roots: Vec<String> = Vec::new();
-    for entry in entries {
-        for root in leftover_root(entry.as_str()) {
-            if !roots.iter().any(|existing| return existing == &root) {
-                roots.push(root);
-            }
-        }
-    }
-    // What: Sort the distinct roots by UTF-16 code units.
-    // Why: The TypeScript returns sorted roots for stable observation text.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // roots.sort((left, right) => left.localeCompare(right));
-    // ```
-    roots.sort_by(|left, right| return js_order(left.as_str(), right.as_str()));
-    return roots;
-}
 
 /// What:
 ///  Lists leftover transaction state for one scenario repository.
@@ -302,7 +148,7 @@ pub async fn find_leftovers<Reads: ObservationRepositoryReads + ?Sized>(
     let entries: Vec<String> = reads
         .read_common_entries(repository.common_dir.as_path())
         .await?;
-    for entry in classify_leftovers(&entries) {
+    for entry in reads.classify_leftovers(entries.as_slice()) {
         found.push(format!(".git/{entry}"));
     }
     return Ok(found);

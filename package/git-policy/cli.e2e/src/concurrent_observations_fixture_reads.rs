@@ -35,6 +35,8 @@ use std::{
 /// ```
 use crate::concurrent_report_ledger::WorkloadLedger;
 use crate::concurrent_report_ledger_model::{
+    AttemptRecord,
+    AuxiliaryRecord,
     CapturedBytes,
     ProcessOutcome,
 };
@@ -54,6 +56,10 @@ use crate::concurrent_observations_fixture_cases::{
     FixtureReadsData,
     FixtureShowPushNotices,
     map_key,
+};
+use crate::concurrent_observations_fixture_pure_reads::{
+    classify_leftovers,
+    rejection_reached_person,
 };
 
 /// Import the repository boundary and read trait under test.
@@ -573,6 +579,54 @@ impl ObservationRepositoryReads for FixtureReads {
             return Err(String::from("fixture has no common entries read"));
         };
         return result.clone().into_result();
+    }
+
+    /// What:
+    ///  Replay the sibling leftover-classification check for captured entries.
+    /// Why:
+    ///  The observation module delegates root classification through the typed seam.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return classifyLeftovers(entries)
+    /// ```
+    fn classify_leftovers(
+        &self,
+        entries: &[String],
+    ) -> Vec<String> {
+        // What: Run the captured-replay sibling classifier over the entries.
+        // Why: The observation module no longer duplicates its rules.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return classifyLeftovers(entries);
+        // ```
+        return classify_leftovers(entries);
+    }
+
+    /// What:
+    ///  Replay the sibling push-rejection surfacing check for one attempt.
+    /// Why:
+    ///  Attempt observation delegates the pure rejection predicate through the typed seam.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return rejectionReachedPerson({ attempt, attempts, auxiliaries })
+    /// ```
+    fn rejection_reached_person(
+        &self,
+        attempt: &AttemptRecord,
+        attempts: &[AttemptRecord],
+        auxiliaries: &[AuxiliaryRecord],
+    ) -> bool {
+        // What: Run the captured-replay sibling rejection check.
+        // Why: The observation module no longer duplicates its rules.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return rejectionReachedPerson({ attempt, attempts, auxiliaries });
+        // ```
+        return rejection_reached_person(attempt, attempts, auxiliaries);
     }
 
     /// What:

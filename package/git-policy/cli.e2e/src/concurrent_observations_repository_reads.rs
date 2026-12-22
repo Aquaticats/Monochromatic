@@ -76,6 +76,8 @@ use serde::{
 /// ```
 use crate::concurrent_report_ledger::WorkloadLedger;
 use crate::concurrent_report_ledger_model::{
+    AttemptRecord,
+    AuxiliaryRecord,
     ContentState as LedgerContentState,
     ProcessOutcome,
 };
@@ -367,6 +369,36 @@ pub trait ObservationRepositoryReads {
         &self,
         common_dir: &Path,
     ) -> impl Future<Output = Result<Vec<String>, String>> + Send;
+
+    /// What:
+    ///  Reduce recursive common-directory entries to sorted distinct leftover roots.
+    /// Why:
+    ///  The leftover checker's classification is a sibling port supplied through this seam.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// classifyLeftovers(entries): readonly string[]
+    /// ```
+    fn classify_leftovers(
+        &self,
+        entries: &[String],
+    ) -> Vec<String>;
+
+    /// What:
+    ///  Report whether an attempt's push rejection reached the person.
+    /// Why:
+    ///  Rejection surfacing belongs to the push-rejection sibling port.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// rejectionReachedPerson({ attempt, attempts, auxiliaries }): boolean
+    /// ```
+    fn rejection_reached_person(
+        &self,
+        attempt: &AttemptRecord,
+        attempts: &[AttemptRecord],
+        auxiliaries: &[AuxiliaryRecord],
+    ) -> bool;
 
     /// What:
     ///  Wait for a repository's after-commit service work to settle and report leftovers.
