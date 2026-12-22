@@ -11,10 +11,12 @@
 //! backend.hostnameOf(chosen.name);
 //! ```
 
-/// Import the backend kinds, record and provider record lookup.
+/// Import the backend kinds,
+/// record and provider record lookup.
 /// What:
-///     `GuestBackendKind`, `GuestBackend`, `provider_records_folder` and
-///     `recorded_provider_of` are the shared backend model and record reader.
+///     `GuestBackendKind`,
+/// `GuestBackend`,
+/// `provider_records_folder` and `recorded_provider_of` are the shared backend model and record reader.
 /// Why:
 ///     The virtual provider's hostname depends on the concrete provider record.
 ///

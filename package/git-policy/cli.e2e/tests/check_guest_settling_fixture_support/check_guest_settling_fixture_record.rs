@@ -1,4 +1,5 @@
-//! Recorded calls, log entries and expected-record assembly for one
+//! Recorded calls,
+//! log entries and expected-record assembly for one
 //! settling-command fixture case.
 
 use super::{case_environments, create_package_root, fresh_case, install_standins, materialize_text, write_answers, write_seed_files};

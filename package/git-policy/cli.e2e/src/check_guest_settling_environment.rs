@@ -1,6 +1,7 @@
 //! What:
-//!  The host environment values the settling-command driver reads: the
-//!  backend word, the virtual provider record folder override and the home
+//!  The host environment values the settling-command driver reads:
+//!  the backend word,
+//!  the virtual provider record folder override and the home
 //!  folder.
 //! Why:
 //!  The TypeScript driver reads `MVM_BACKEND`,
@@ -29,7 +30,8 @@ use std::path::PathBuf;
 /// What:
 ///  The environment inputs one settling-command run reads.
 ///  Each field is optional because an unset variable differs from an empty
-///  one, as `process.env` reports it.
+///  one,
+///  as `process.env` reports it.
 /// Why:
 ///  Tests replay captured cases with separate environments and production
 ///  reads this process's own values once.
@@ -40,9 +42,11 @@ use std::path::PathBuf;
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct CheckGuestSettlingEnvironment {
-    /// The value of `MVM_BACKEND`, or absent when unset.
+    /// The value of `MVM_BACKEND`,
+    /// or absent when unset.
     pub backend_word: Option<String>,
-    /// The value of `MVM_PROVIDER_RECORDS_DIR`, or absent when unset.
+    /// The value of `MVM_PROVIDER_RECORDS_DIR`,
+    /// or absent when unset.
     pub provider_records_dir: Option<String>,
     /// The home folder used for the default provider record folder.
     pub home: Option<PathBuf>,

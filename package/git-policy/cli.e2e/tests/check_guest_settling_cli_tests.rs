@@ -67,7 +67,8 @@ fn create_runs_recipe_with_shared_flags_and_machine_words() {
     assert_eq!(mode, 0o700, "the new log folder is owner-only");
 }
 
-/// Image and kernel release words follow the machine words; empty ones are omitted.
+/// Image and kernel release words follow the machine words;
+/// empty ones are omitted.
 #[test]
 fn create_forwards_image_and_kernel_release_words() {
     let case: CliCase = CliCase::new("cli-image-");
@@ -254,7 +255,8 @@ fn unknown_step_refuses_before_making_the_log_folder() {
     assert!(case.calls().is_empty(), "no program was started");
 }
 
-/// Clap rejects unknown flags, missing values and extra positional words.
+/// Clap rejects unknown flags,
+/// missing values and extra positional words.
 #[test]
 fn clap_rejects_malformed_command_lines_before_work() {
     let case: CliCase = CliCase::new("cli-clap-refused-");

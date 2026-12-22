@@ -2,7 +2,8 @@
 //!  The runnable Rust entry of the settling-command guest driver.
 //! Why:
 //!  This replaces `package/git-policy/cli/e2e/settling-command-guest.ts` with
-//!  clap parsing, the shared program supervisor and the existing guest helpers.
+//!  clap parsing,
+//!  the shared program supervisor and the existing guest helpers.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,7 +26,8 @@ use clap::Parser;
 /// Import the shared production runner and terminal reporter.
 /// What:
 ///     `SupervisorProgramRunner` runs child programs through the shared
-///     supervisor; `TerminalGuestRunReporter` prints the whole-run lines.
+///     supervisor;
+/// `TerminalGuestRunReporter` prints the whole-run lines.
 /// Why:
 ///     Production runs real commands and prints the keep and failure lines.
 ///
@@ -70,8 +72,8 @@ use std::path::Path;
 /// What:
 ///  Run one driver command and report a refusal on standard error.
 /// Why:
-///  The process exits with status one for backend and step refusals, as the
-///  TypeScript driver does.
+///  The process exits with status one for backend and step refusals,
+///  as the TypeScript driver does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

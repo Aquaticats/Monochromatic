@@ -1,9 +1,12 @@
 //! What:
-//!  The constants, guest shell scripts, log names and evidence markers of the
+//!  The constants,
+//!  guest shell scripts,
+//!  log names and evidence markers of the
 //!  settling-command guest driver.
 //! Why:
 //!  The TypeScript driver builds its build and arm scripts from fixed bounds
-//!  and paths, then judges the pulled arm log by its markers and skip line.
+//!  and paths,
+//!  then judges the pulled arm log by its markers and skip line.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -155,7 +158,8 @@ pub const HOST_PULL_ARM_LOG: &str = "host-pull-arm.log";
 /// ```
 pub const SKIP_WORD: &str = "SKIPPED";
 
-/// The lines a run must find in the guest's arm log, in order.
+/// The lines a run must find in the guest's arm log,
+/// in order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -18,8 +18,8 @@
 
 /// Import serde derives for the fixture records.
 /// What:
-///     `Serialize` writes call records and counters; `Deserialize` reads
-///     answers and counters.
+///     `Serialize` writes call records and counters;
+/// `Deserialize` reads answers and counters.
 /// Why:
 ///     The fixture JSON shapes are the stand-in's whole input and output.
 ///
@@ -34,7 +34,8 @@ use serde::{
 
 /// Import filesystem and stream helpers.
 /// What:
-///     `OpenOptions`, `read_to_string` and `write` record calls and counters;
+///     `OpenOptions`,
+/// `read_to_string` and `write` record calls and counters;
 ///     `Write` writes exact output bytes.
 /// Why:
 ///     The stand-in records every invocation and replays each answer once.
@@ -87,7 +88,8 @@ struct StandInAnswer {
     write_last: Option<String>,
 }
 
-/// All scripted answers for one case, keyed by program and `mvm` verb.
+/// All scripted answers for one case,
+/// keyed by program and `mvm` verb.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

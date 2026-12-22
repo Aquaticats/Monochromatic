@@ -1,11 +1,14 @@
 //! What:
-//!  The reusable entry point of the settling-command guest driver: resolve
-//!  the backend, parse the shared options, make the log folder and dispatch
+//!  The reusable entry point of the settling-command guest driver:
+//!  resolve the backend,
+//!  parse the shared options,
+//!  make the log folder and dispatch
 //!  one step.
 //! Why:
 //!  The TypeScript driver resolves its backend before reading options,
 //!  refuses an unknown step before making the log directory and then dispatches
-//!  the step; the Rust entry keeps that order over typed records.
+//!  the step;
+//!  the Rust entry keeps that order over typed records.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -36,8 +39,10 @@ use git_policy_cli_container_tests::guest_options_backend_resolution::{
 
 /// Import the shared bounds and guest models.
 /// What:
-///     `FOLDER_MODE` is the owner-only folder mode; `GuestChosen` names the
-///     guest and log folder; `GuestScriptRefusal` carries step refusals.
+///     `FOLDER_MODE` is the owner-only folder mode;
+/// `GuestChosen` names the
+///     guest and log folder;
+/// `GuestScriptRefusal` carries step refusals.
 /// Why:
 ///     The entry creates the folder with the shared mode and dispatches the
 ///     shared typed records.
@@ -56,7 +61,8 @@ use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 
 /// Import the shared recipe host command.
 /// What:
-///     `recipe` runs one create, prepare or destroy recipe step.
+///     `recipe` runs one create,
+/// prepare or destroy recipe step.
 /// Why:
 ///     The three recipe steps dispatch through one helper.
 ///
@@ -66,9 +72,15 @@ use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 /// ```
 use git_policy_cli_container_tests::guest_execution_host_command::recipe;
 
-/// Import this driver's command, backend, environment, run and lifecycle records.
+/// Import this driver's command,
+/// backend,
+/// environment,
+/// run and lifecycle records.
 /// What:
-///     They own options, backend words, the typed environment, the run step
+///     They own options,
+/// backend words,
+/// the typed environment,
+/// the run step
 ///     and the whole-run step set.
 /// Why:
 ///     The entry composes the driver's own modules with the shared helpers.
@@ -96,7 +108,9 @@ use crate::check_guest_settling_run::run_settling_command;
 
 /// Import filesystem calls for the log folder.
 /// What:
-///     `create_dir_all`, `metadata`, `set_permissions` and `Permissions` create
+///     `create_dir_all`,
+/// `metadata`,
+/// `set_permissions` and `Permissions` create
 ///     the folder and give a newly created one owner-only permissions.
 /// Why:
 ///     TypeScript's recursive mkdir applies `FOLDER_MODE` to the created folder.
@@ -112,7 +126,8 @@ use std::path::{
 };
 
 /// What:
-///  One refusal of the driver's entry: backend resolution or a step refusal.
+///  One refusal of the driver's entry:
+///  backend resolution or a step refusal.
 ///  Each variant keeps the existing typed error class and sentence.
 /// Why:
 ///  The binary prints `<name>: <message>` and exits one.

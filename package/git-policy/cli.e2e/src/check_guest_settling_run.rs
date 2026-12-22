@@ -1,6 +1,9 @@
 //! What:
-//!  The settling-command driver's run step: push the wrapper snapshot, build
-//!  in the guest, run the arm, pull its log and judge it.
+//!  The settling-command driver's run step:
+//!  push the wrapper snapshot,
+//!  build in the guest,
+//!  run the arm,
+//!  pull its log and judge it.
 //! Why:
 //!  This is the TypeScript driver's `run` body over the shared guest execution
 //!  helpers and the injected program runner.
@@ -16,7 +19,11 @@
 
 /// Import the shared guest execution and script helpers.
 /// What:
-///     The host command, completion, pull, step command, shared folder and
+///     The host command,
+/// completion,
+/// pull,
+/// step command,
+/// shared folder and
 ///     script text modules own every command array and refusal.
 /// Why:
 ///     The run step composes them without duplicating their behavior.
@@ -52,9 +59,12 @@ use git_policy_cli_container_tests::guest_script_step_ending::{
     GuestStepCommandRequest,
 };
 
-/// Import this driver's scripts, constants and backend record.
+/// Import this driver's scripts,
+/// constants and backend record.
 /// What:
-///     The build and arm scripts, log names, markers and backend hostname are
+///     The build and arm scripts,
+/// log names,
+/// markers and backend hostname are
 ///     the driver's own fixed text.
 /// Why:
 ///     The run step supplies them to the shared helpers.
@@ -118,7 +128,8 @@ struct SettlingStepHandle<'runner, Runner: ProgramRunner> {
 }
 
 impl<'runner, Runner: ProgramRunner> SettlingStepHandle<'runner, Runner> {
-    /// Make the guest shared folder once, as the backend needs.
+    /// Make the guest shared folder once,
+    /// as the backend needs.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -312,7 +323,9 @@ fn pull_settling_arm_log<Runner: ProgramRunner>(
     );
 }
 
-/// Push the snapshot, build the crate, run the arm and judge its log.
+/// Push the snapshot,
+/// build the crate,
+/// run the arm and judge its log.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

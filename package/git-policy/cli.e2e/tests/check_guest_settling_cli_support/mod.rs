@@ -1,7 +1,10 @@
 //! Disposable case support for the settling-command CLI caller tests.
 //!
-//! Each case gets its own home, runtime, temporary folder and stand-in bin
-//! folder; child environments are cleared before the fixed PATH and case
+//! Each case gets its own home,
+//! runtime,
+//! temporary folder and stand-in bin
+//! folder;
+//! child environments are cleared before the fixed PATH and case
 //! variables are passed.
 
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
@@ -28,9 +31,11 @@ use std::time::Duration;
 
 /// One disposable CLI case folder and its stand-in links.
 pub struct CliCase {
-    /// The disposable directory, removed when the case ends.
+    /// The disposable directory,
+    /// removed when the case ends.
     temp: tempfile::TempDir,
-    /// The fixed PATH folder holding `node`, `mvm` and `tar`.
+    /// The fixed PATH folder holding `node`,
+    /// `mvm` and `tar`.
     bin: PathBuf,
 }
 

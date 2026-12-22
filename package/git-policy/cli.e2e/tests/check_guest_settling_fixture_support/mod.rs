@@ -1,7 +1,10 @@
 //! Shared support for replaying the captured settling-command cases.
 //!
-//! Each case gets its own disposable mirror, package root, stand-in links,
-//! answers and clean environment; the real library entry runs with the shared
+//! Each case gets its own disposable mirror,
+//! package root,
+//! stand-in links,
+//! answers and clean environment;
+//! the real library entry runs with the shared
 //! supervisor and the native stand-in binary.
 
 use git_policy_cli_container_tests::fuzz_options_snapshot::CRATE_ENTRIES;
@@ -50,7 +53,8 @@ fn fresh_case(
         .expect("the case scratch directory is made");
 }
 
-/// Write one file with an explicit mode, creating mode-700 parents.
+/// Write one file with an explicit mode,
+/// creating mode-700 parents.
 fn write_file_mode(
     case_dir: &Path,
     path: &Path,
@@ -89,7 +93,8 @@ fn materialize_text(
     return text.replace("<case>", case_dir.to_string_lossy().as_ref());
 }
 
-/// Install the native stand-in links named `node`, `mvm` and `tar`.
+/// Install the native stand-in links named `node`,
+/// `mvm` and `tar`.
 fn install_standins(case_dir: &Path) -> PathBuf {
     let bin: PathBuf = case_dir.join("bin");
     fs::create_dir_all(bin.as_path()).expect("the stand-in folder is made");

@@ -1,9 +1,13 @@
 //! What:
-//!  The command line, defaults and step words of the settling-command guest
-//!  driver, and the recipe's extra option words.
+//!  The command line,
+//!  defaults and step words of the settling-command guest
+//!  driver,
+//!  and the recipe's extra option words.
 //! Why:
-//!  The TypeScript driver parses one step word, four shared driver flags and
-//!  two recipe options; the Rust CLI keeps them through clap and the existing
+//!  The TypeScript driver parses one step word,
+//!  four shared driver flags and
+//!  two recipe options;
+//!  the Rust CLI keeps them through clap and the existing
 //!  guest option models.
 //!
 //! In TS you'd write (pseudocode):
@@ -42,8 +46,11 @@ use git_policy_cli_container_tests::guest_options_clap::{
 
 /// Import the shared driver options and refusal models.
 /// What:
-///     `GuestDriverOptions` owns the parsed step, guest name, log folder and
-///     keep flag; `GuestScriptRefusal` carries the unknown-step refusal.
+///     `GuestDriverOptions` owns the parsed step,
+/// guest name,
+/// log folder and
+///     keep flag;
+/// `GuestScriptRefusal` carries the unknown-step refusal.
 /// Why:
 ///     The driver options and refusal are the existing typed boundary.
 ///
@@ -59,7 +66,8 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// What:
 ///     `Path` borrows the package root and `PathBuf` owns the constructed folder.
 /// Why:
-///     The default folder follows the checked-out package, never the current directory.
+///     The default folder follows the checked-out package,
+/// never the current directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,11 +111,15 @@ pub enum CheckGuestSettlingStep {
     Create,
     /// Run one recipe prepare step.
     Prepare,
-    /// Push the snapshot, build the crate, run the arm and judge its log.
+    /// Push the snapshot,
+    /// build the crate,
+    /// run the arm and judge its log.
     Run,
     /// Run one recipe destroy step.
     Destroy,
-    /// Create, prepare, run and destroy in order.
+    /// Create,
+    /// prepare,
+    /// run and destroy in order.
     All,
 }
 
@@ -144,7 +156,8 @@ impl CheckGuestSettlingStep {
         };
     }
 
-    /// The recipe word this step names, absent for the run-only steps.
+    /// The recipe word this step names,
+    /// absent for the run-only steps.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -213,7 +226,8 @@ pub struct CheckGuestSettlingCommand {
 
 /// What:
 ///  The parsed driver options plus the two recipe option values.
-///  Empty image or kernel values are absent, as the TypeScript option reader
+///  Empty image or kernel values are absent,
+///  as the TypeScript option reader
 ///  omits them.
 /// Why:
 ///  The recipe extra words and the run share one typed options record.

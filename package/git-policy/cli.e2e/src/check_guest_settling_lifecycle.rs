@@ -1,6 +1,9 @@
 //! What:
-//!  The settling-command driver's whole-run step set: create, prepare, run
-//!  the arm and destroy, in the shared whole-run order.
+//!  The settling-command driver's whole-run step set:
+//!  create,
+//!  prepare,
+//!  run the arm and destroy,
+//!  in the shared whole-run order.
 //! Why:
 //!  The TypeScript driver spreads the recipe steps into the shared whole-run
 //!  helper and supplies its own run step.
@@ -12,8 +15,10 @@
 
 /// Import the shared whole-run lifecycle and its traits.
 /// What:
-///     `GuestRunStepSet`, `GuestRunReporter` and `run_whole_guest_run` own
-///     step order, keep-guest and destruction after refusal.
+///     `GuestRunStepSet`,
+/// `GuestRunReporter` and `run_whole_guest_run` own
+///     step order,
+/// keep-guest and destruction after refusal.
 /// Why:
 ///     The driver reuses the shared lifecycle.
 ///
@@ -31,7 +36,8 @@ use git_policy_cli_container_tests::guest_execution_whole_run::{
 /// What:
 ///     `recipe` runs one ZFS recipe step and `ProgramRunner` is the runner seam.
 /// Why:
-///     Create, prepare and destroy are recipe steps.
+///     Create,
+/// prepare and destroy are recipe steps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,10 +86,15 @@ pub const WHOLE_RUN_LABEL: &str = "git-policy settling-command guest";
 
 /// What:
 ///  The four steps of one settling-command whole run.
-///  The struct holds the runner, backend, package root, extra recipe words
+///  The struct holds the runner,
+///  backend,
+///  package root,
+///  extra recipe words
 ///  and shared-folder preparation state across the four steps.
 /// Why:
-///  The shared lifecycle drives create, prepare, work and destroy in order.
+///  The shared lifecycle drives create,
+///  prepare,
+///  work and destroy in order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,7 +109,8 @@ struct CheckGuestSettlingWholeRunSteps<'run, Runner: ProgramRunner> {
     backend_record: &'run CheckGuestSettlingBackend,
     /// The package root whose snapshot the run pushes.
     package_root: &'run Path,
-    /// Extra recipe option words for create, prepare and destroy.
+    /// Extra recipe option words for create,
+    /// prepare and destroy.
     extra_arguments: &'run [String],
     /// Shared-folder preparation state kept across the run.
     prepared: PreparedGuests,
@@ -226,7 +238,9 @@ impl<Runner: ProgramRunner> GuestRunStepSet for CheckGuestSettlingWholeRunSteps<
     }
 }
 
-/// Create, prepare, run the arm and destroy one throwaway guest.
+/// Create,
+/// prepare,
+/// run the arm and destroy one throwaway guest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1210,7 +1210,9 @@ pub(crate) mod concurrent_git_read_test_repository;
 pub(crate) mod concurrent_git_read_test_repository_recipe;
 
 /// Use the concurrent process tracker for repository setup and attach the scenario's workers and service.
-/// The service, process, repository and worker modules define the interfaces used here.
+/// The service,
+/// process,
+/// repository and worker modules define the interfaces used here.
 pub mod concurrent_live_repository;
 
 /// What:
@@ -1571,7 +1573,9 @@ pub mod scenario_arrival_barrier_landing_kill;
 pub(crate) mod scenario_arrival_barrier_reference_fixtures;
 
 /// Launch queued commits through live workers and observe their service connection.
-/// Uses the catalog queue, repository, worker and socket observation modules.
+/// Uses the catalog queue,
+/// repository,
+/// worker and socket observation modules.
 pub mod concurrent_live_queue;
 
 /// What:
@@ -2018,11 +2022,14 @@ pub mod workload_standard_commits;
 /// Select repository setup and execution together for the live catalog.
 mod concurrent_live_workloads;
 
-/// Run the catalog with a real per-scenario service, repository and observations.
+/// Run the catalog with a real per-scenario service,
+/// repository and observations.
 pub mod concurrent_live_catalog;
 
 /// What:
-///  The settling-command guest driver's scripts, bounds, log names and evidence markers.
+///  The settling-command guest driver's scripts,
+///  bounds,
+///  log names and evidence markers.
 /// Why:
 ///  The TypeScript driver builds and judges its guest scripts from fixed text.
 ///
@@ -2055,7 +2062,8 @@ pub mod check_guest_settling_environment;
 pub mod check_guest_settling_backend;
 
 /// What:
-///  The command line, defaults and step words of the settling-command driver.
+///  The command line,
+///  defaults and step words of the settling-command driver.
 /// Why:
 ///  The Rust CLI parses flags with clap and reuses the shared guest options.
 ///
@@ -2068,7 +2076,10 @@ pub mod check_guest_settling_command;
 /// What:
 ///  The settling-command driver's run step.
 /// Why:
-///  The push, build, arm, pull and marker checks compose the shared guest helpers.
+///  The push,
+///  build,
+///  arm,
+///  pull and marker checks compose the shared guest helpers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2079,7 +2090,9 @@ pub mod check_guest_settling_run;
 /// What:
 ///  The settling-command driver's whole-run step set.
 /// Why:
-///  The shared lifecycle owns create, prepare, work and destroy order.
+///  The shared lifecycle owns create,
+///  prepare,
+///  work and destroy order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
