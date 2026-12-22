@@ -1,0 +1,255 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "85db6933b9cea4b57b989086b173863b1d87cc92",
+    "files": [
+      "package/git-policy/cli/e2e/git-version-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-model-fixture-the-scenario-types.ts",
+      "package/git-policy/cli/e2e/scenario-model-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-outcome-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-catalog-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-queue-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-model.unit.test.ts",
+      "package/git-policy/cli/e2e/concurrent-e2e-consumer.ts"
+    ]
+  },
+  "normalization": {
+    "normalizedFields": [],
+    "note": "Catalog entries are in TypeScript SCENARIO_CATALOG order with name, group, summary, optional minimumGit, replayPlumbing and expectedViolations copied unchanged."
+  },
+  "catalog": [
+    {
+      "name": "baseline-explicit-commit",
+      "group": "baseline",
+      "summary": "modify, add, and delete one path each through sequential explicit-path commits",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "baseline-index-commit",
+      "group": "baseline",
+      "summary": "git add two paths, keep an unrelated unstaged edit, commit --no-only",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "baseline-trace-sequential",
+      "group": "baseline",
+      "summary": "replay 12 consecutive trace commits one at a time",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "baseline-amend",
+      "group": "baseline",
+      "summary": "amend a setup commit with new bytes for its path",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "baseline-lint-staged",
+      "group": "baseline",
+      "summary": "lint-staged backup stash and hide-unstaged hook on one partially staged index commit (linked worktree)",
+      "minimumGit": "2.54.0",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "baseline-hooks-config",
+      "group": "baseline",
+      "summary": "configured hooks are not run and are warned about; the commits land and settle one push record each",
+      "minimumGit": "2.54.0",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "baseline-ssh-signing",
+      "group": "baseline",
+      "summary": "two sequential SSH-signed commits",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "baseline-checker-positive-control",
+      "group": "baseline",
+      "summary": "land one commit, then tamper with real Git; the checker must report exactly the planted violations",
+      "replayPlumbing": "unused",
+      "expectedViolations": [
+        "index-no-revert",
+        "landed-bytes",
+        "no-leftovers",
+        "remote-contains",
+        "worktree-preserved"
+      ]
+    },
+    {
+      "name": "baseline-editor-trailer",
+      "group": "baseline",
+      "summary": "two sequential commits whose message editor appends a trailer; the landed messages carry it and settle one push record each",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "baseline-sigkill-after-landing",
+      "group": "baseline",
+      "summary": "SIGKILL one commit once it landed and its push record exists, run git status to recover, commit again",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "concurrent-disjoint-paths",
+      "group": "concurrency",
+      "summary": "4 to 8 agents commit disjoint explicit paths at the same time"
+    },
+    {
+      "name": "concurrent-trace-replay",
+      "group": "concurrency",
+      "summary": "replay 16 trace commits with 4 in flight"
+    },
+    {
+      "name": "shared-file-non-overlapping-hunks",
+      "group": "concurrency",
+      "summary": "two agents independently prepare far-apart hunks in one file and the second replays onto the first landing"
+    },
+    {
+      "name": "shared-file-overlapping-hunks",
+      "group": "concurrency",
+      "summary": "two agents independently prepare overlapping hunks in one file; the first lands and the second reports a replay conflict"
+    },
+    {
+      "name": "shared-file-adjacent-edits",
+      "group": "concurrency",
+      "summary": "a second agent edits right next to a first agent's prepared edit; both land, the second with its captured bytes"
+    },
+    {
+      "name": "interleaved-index-writers",
+      "group": "concurrency",
+      "summary": "4 committing agents interleaved with 4 agents staging new files one after another through git add"
+    },
+    {
+      "name": "hooks-config-concurrent",
+      "group": "concurrency",
+      "summary": "4 agents commit at once in a repository that configures all four commit hooks; none runs, each commit warns",
+      "minimumGit": "2.54.0"
+    },
+    {
+      "name": "ssh-signing-concurrent",
+      "group": "concurrency",
+      "summary": "4 agents make SSH-signed commits at once"
+    },
+    {
+      "name": "lint-staged-stash-concurrent",
+      "group": "concurrency",
+      "summary": "lint-staged backup-stash hook while 3 explicit-path agents and 1 partially staged index commit run at once (linked worktree)",
+      "minimumGit": "2.54.0"
+    },
+    {
+      "name": "amend-during-commits",
+      "group": "concurrency",
+      "summary": "one agent amends while 3 agents commit; the amend replaces its base or lands as a new commit on the moved branch"
+    },
+    {
+      "name": "branch-switch-during-commit",
+      "group": "concurrency",
+      "summary": "the checked-out branch changes while a commit is held in its message editor; the commit must not land on the new branch and the repository must stay consistent",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "foreign-index-lock-holder",
+      "group": "concurrency",
+      "summary": "real Git by absolute path with core.lockfilePid=true runs commit --all with a waiting editor (holding index.lock) while 3 agents commit",
+      "minimumGit": "2.54.0"
+    },
+    {
+      "name": "gc-prune-during-commits",
+      "group": "concurrency",
+      "summary": "git gc --prune=now runs while one large commit and 3 others are prepared and queued at a frozen service; each lands or reports the prune"
+    },
+    {
+      "name": "foreign-index-lock-unproven",
+      "group": "concurrency",
+      "summary": "real Git by absolute path without core.lockfilePid holds index.lock in its editor for 1.5 s while 3 agents commit"
+    },
+    {
+      "name": "sigkill-editor-open",
+      "group": "concurrency",
+      "summary": "SIGKILL one agent while its message editor is open, before anything reaches the service, while another commits, then recover",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "sigkill-editor-written",
+      "group": "concurrency",
+      "summary": "SIGKILL one agent after its editor wrote the final message, before anything reaches the service, while another commits, then recover",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "sigkill-queued",
+      "group": "concurrency",
+      "summary": "SIGKILL one agent whose prepared commit waits at a frozen service while another queues behind it, then recover",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "sigkill-after-landing",
+      "group": "concurrency",
+      "summary": "SIGKILL one agent the instant its commit landed, while another commits, then recover",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "sigkill-offset",
+      "group": "concurrency",
+      "summary": "SIGKILL one committing agent at a seeded offset while another commits, then recover",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "sigkill-service-after-objects",
+      "group": "concurrency",
+      "summary": "SIGKILL the commit service at after-objects (the batch's objects exist and nothing is journaled) while two agents commit, restart it, recover",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "sigkill-service-after-intent",
+      "group": "concurrency",
+      "summary": "SIGKILL the commit service at after-intent (the intent is journaled and the branch has not moved) while two agents commit, restart it, recover",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "sigkill-service-after-ref",
+      "group": "concurrency",
+      "summary": "SIGKILL the commit service at after-ref (the branch moved and the real index is not updated) while two agents commit, restart it, recover",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "sigkill-service-after-index",
+      "group": "concurrency",
+      "summary": "SIGKILL the commit service at after-index (the real index is updated and the intent is open) while two agents commit, restart it, recover",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "sigkill-service-before-ack",
+      "group": "concurrency",
+      "summary": "SIGKILL the commit service at before-ack (everything is done and no client is told) while two agents commit, restart it, recover",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "sigkill-service-offset",
+      "group": "concurrency",
+      "summary": "SIGKILL the commit service at a seeded offset inside a batch of 6 queued commits, restart it, recover",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "sigkill-service-during-work",
+      "group": "concurrency",
+      "summary": "SIGKILL the commit service once it claimed a landed commit's push record, restart it, recover, and wait out the claim's lease",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "sigkill-service-then-idle",
+      "group": "concurrency",
+      "summary": "SIGKILL the commit service once it claimed a landed commit's push record, restart it, send it nothing, and wait out the claim's lease",
+      "replayPlumbing": "unused"
+    },
+    {
+      "name": "replay-unavailable-fails-fast",
+      "group": "concurrency",
+      "summary": "a commit that loses the landing race on a Git without merge-tree --merge-base fails fast with head-moved",
+      "replayPlumbing": "absent"
+    },
+    {
+      "name": "replay-unavailable-disjoint-burst",
+      "group": "concurrency",
+      "summary": "4 to 8 agents commit disjoint paths on a Git without merge-tree --merge-base; each lands or fails fast",
+      "replayPlumbing": "absent"
+    }
+  ]
+}
