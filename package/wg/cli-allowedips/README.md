@@ -9,6 +9,64 @@ union(allowed) − union(disallowed)
 
 It does not infer a full-tunnel universe from disallowed entries.
 
+## What it does
+
+`head allowed.txt disallowed.txt` shows both files;
+`wg-allowedips` subtracts the disallowed `10.0.0.0/9` and `2001:db8::/127`
+from the allowed `10.0.0.0/8` and `2001:db8::/126`:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/subtract-disallowed.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/subtract-disallowed-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/subtract-disallowed-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/subtract-disallowed-still-light.svg">
+<img src="asset/readme/subtract-disallowed-animated-light.svg" width="924" height="376" alt="Terminal recording: head shows allowed.txt and disallowed.txt, then wg-allowedips subtracts 10.0.0.0/9 and 2001:db8::/127 from 10.0.0.0/8 and 2001:db8::/126 and prints 10.128.0.0/9, 2001:db8::2/127.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+**Known issue**:
+the line that starts with `logger file sink:` is an internal notice.
+It appears in a folder with no `node_modules` in it or above it,
+and nothing is wrong when you see it
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
+`head allowed.txt disallowed.txt` shows both files;
+`wg-allowedips` subtracts the disallowed `192.0.2.128/25` from the allowed `192.0.2.0/24`;
+because loopback is not covered,
+it warns on standard error and still prints the value:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/uncovered-loopback.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/uncovered-loopback-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/uncovered-loopback-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/uncovered-loopback-still-light.svg">
+<img src="asset/readme/uncovered-loopback-animated-light.svg" width="1124" height="332" alt="Terminal recording: head shows allowed.txt with 192.0.2.0/24 and disallowed.txt with 192.0.2.128/25, then wg-allowedips prints 192.0.2.0/25 and warns that 127.0.0.0/8 and ::1/128 are uncovered.">
+</picture>
+</a>
+
+The same `logger file sink:` notice appears in this recording
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
+`head allowed.txt` shows the mistyped address;
+it is refused before any DNS lookup:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/mistyped-address.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/mistyped-address-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/mistyped-address-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/mistyped-address-still-light.svg">
+<img src="asset/readme/mistyped-address-animated-light.svg" width="1124" height="684" alt="Terminal recording: head shows allowed.txt with 192.0.2.256, then wg-allowedips refuses it after printing part of its minified source and a stack trace.">
+</picture>
+</a>
+
+**Known issue**:
+the minified source before the message and the stack trace are
+[issue 7204](https://github.com/Aquaticats/Monochromatic/issues/7204).
+
+The recordings use documentation addresses only.
+
 ## Usage
 
 ```console
@@ -56,6 +114,8 @@ Example disallowed file:
 ```text
 10.0.0.0/9
 2001:db8::/127
+127.0.0.0/8
+::1/128
 ```
 
 ## Domains
