@@ -7,6 +7,7 @@
 //! step words and final line while running the shared supervisor.
 
 use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
+use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunReporter;
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 use git_policy_cli_e2e::check_guest_start_probe_build::TerminalStartProbeDiagnostics;
@@ -40,7 +41,9 @@ fn run_command_line(raw_args: &[String]) -> Result<(), String> {
         Err(StartProbeCliError::Clap(error)) => return Err(error.to_string()),
     };
     let package_root = checkout_package_root();
-    let mut runner: SupervisorProgramRunner = SupervisorProgramRunner::new();
+    let mut runner: SupervisorProgramRunner =
+        supervisor_runner_from_process_check_home()
+            .map_err(|error| return format!("{}: {}", error.name(), error.message()))?;
     let mut prepared: PreparedGuests = PreparedGuests::new();
     let mut reporter: TerminalGuestRunReporter = TerminalGuestRunReporter;
     let mut diagnostics: TerminalStartProbeDiagnostics = TerminalStartProbeDiagnostics;

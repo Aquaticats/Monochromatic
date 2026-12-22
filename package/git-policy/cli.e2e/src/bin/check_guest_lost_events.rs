@@ -8,6 +8,7 @@
 
 use clap::Parser;
 use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
+use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunReporter;
 use git_policy_cli_container_tests::guest_options_backend_resolution::{
     guest_backend_word_of,
@@ -78,7 +79,9 @@ fn run_command_line(raw_args: &[String]) -> Result<(), String> {
         AdoptionGuestTarget::for_process(backend, options.name.as_str())
     };
     // The shared supervisor, folder preparation and terminal reporters serve the run.
-    let mut runner: SupervisorProgramRunner = SupervisorProgramRunner::new();
+    let mut runner: SupervisorProgramRunner =
+        supervisor_runner_from_process_check_home()
+            .map_err(|error| return format!("{}: {}", error.name(), error.message()))?;
     let mut prepared: PreparedGuests = PreparedGuests::new();
     let mut reporter: TerminalGuestRunReporter = TerminalGuestRunReporter;
     let mut output: TerminalLostEventOutput = TerminalLostEventOutput;
