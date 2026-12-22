@@ -1,0 +1,240 @@
+/**
+ Tests for cast parsing and comparison masks.
+ */
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  CLOCK_MASK,
+  compareCasts,
+  COMPARISON_MASKS,
+  DURATION_MASK,
+  parseCast,
+  PROCESS_MASK,
+  VERSION_MASK,
+  type TextMask,
+} from '../dist/final/node/index.mjs';
+
+/**
+ Builds a minimal asciicast-v3 text.
+
+ @param options - output text, header timestamp, title and exit status
+
+ @returns the cast text
+ */
+function castText({
+  output,
+  timestamp = 100,
+  title = 'Demo',
+  exitCode = '0',
+}: {
+  readonly output: string;
+  readonly timestamp?: number;
+  readonly title?: string;
+  readonly exitCode?: string;
+},): string {
+  const header = {
+    version: 3,
+    term: { cols: 100, rows: 30, type: 'xterm-256color', },
+    timestamp,
+    command: '/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i',
+    title,
+    env: {
+      USER: 'recorder',
+      SHELL: '/bin/bash',
+      TERM: 'xterm-256color',
+      RECORDING_IMAGE: 'localhost/monochromatic/terminal-recording:latest@sha256:0',
+    },
+  };
+  return [
+    JSON.stringify(header,),
+    JSON.stringify([0.01, 'o', output,],),
+    JSON.stringify([0.02, 'x', exitCode,],),
+  ].join('\n',);
+}
+
+/**
+ One mask case: two outputs that differ only inside the mask's covered text.
+ */
+type MaskCase = {
+  readonly mask: TextMask;
+  readonly left: string;
+  readonly right: string;
+};
+
+/**
+ The cases that cover each declared mask.
+
+ @returns one case per mask
+ */
+function maskCases(): readonly MaskCase[] {
+  return [
+    {
+      mask: CLOCK_MASK,
+      left: 'started at 2026-12-21T10:11:12Z and ended 23:59:58',
+      right: 'started at 2027-01-02T03:04:05+02:00 and ended 00:00:01',
+    },
+    {
+      mask: DURATION_MASK,
+      left: 'finished in 12 ms',
+      right: 'finished in 1.5 seconds',
+    },
+    {
+      mask: VERSION_MASK,
+      left: 'tool version v1.2.3 ready',
+      right: 'tool version 9.8.7-beta.1 ready',
+    },
+    {
+      mask: PROCESS_MASK,
+      left: 'worker pid 4321 running',
+      right: 'worker PID: 9876 running',
+    },
+  ];
+}
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: parseCast.name,
+      children: [
+        it({
+          name: 'parses a version 3 header, output events and the exit event',
+          fn: async () => {
+            const cast = parseCast(castText({ output: 'hello', },),);
+            expect(cast.header.version,).toBe(3,);
+            expect(cast.header.term,).toEqual({
+              cols: 100,
+              rows: 30,
+              type: 'xterm-256color',
+            },);
+            expect(cast.events,).toHaveLength(2,);
+            expect(cast.events[0]?.code,).toBe('o',);
+          },
+        },),
+        it({
+          name: 'refuses an empty cast, a different version and malformed lines',
+          fn: async () => {
+            const failures: string[] = [];
+            const cases = [
+              '',
+              '{"version":2}\n',
+              '{"version":3}\nnot-json\n',
+              '{"version":3}\n[1, "o"]\n',
+            ];
+            for (const text of cases) {
+              try {
+                parseCast(text,);
+              }
+              catch (error) {
+                failures.push(caughtValueText(error,),);
+              }
+            }
+            expect(failures,).toHaveLength(4,);
+            expect(failures[0],).toContain('empty',);
+            expect(failures[1],).toContain('version must be 3',);
+            expect(failures[2],).toContain('is not JSON',);
+            expect(failures[3],).toContain('non-string event data',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: compareCasts.name,
+      children: [
+        it({
+          name: 'matches two replays of the same masked session and names the masks',
+          fn: async () => {
+            const result = compareCasts({
+              left: castText({ output: 'hello world', },),
+              right: castText({ output: 'hello world', },),
+            },);
+            expect(result.equal,).toBe(true,);
+            expect(result.report,).toContain('match',);
+            expect(result.masks,).toEqual([
+              'clock',
+              'duration',
+              'version',
+              'process',
+            ],);
+            expect(COMPARISON_MASKS,).toHaveLength(4,);
+          },
+        },),
+        ...maskCases().map(function makeMaskTest(entry,) {
+          return it({
+            name: `masks a difference covered by the ${entry.mask.name} mask`,
+            fn: async () => {
+              const left = castText({ output: entry.left, },);
+              const right = castText({ output: entry.right, },);
+              const masked = compareCasts({
+                left,
+                right,
+                masks: [entry.mask,],
+              },);
+              expect(masked.equal,).toBe(true,);
+              const unmasked = compareCasts({
+                left,
+                right,
+                masks: [],
+              },);
+              expect(unmasked.equal,).toBe(false,);
+            },
+          },);
+        },),
+        it({
+          name: 'ignores the cast header timestamp while reporting other header changes',
+          fn: async () => {
+            const timestampOnly = compareCasts({
+              left: castText({ output: 'same', timestamp: 100, },),
+              right: castText({ output: 'same', timestamp: 999, },),
+            },);
+            expect(timestampOnly.equal,).toBe(true,);
+            const titleChanged = compareCasts({
+              left: castText({ output: 'same', title: 'One', },),
+              right: castText({ output: 'same', title: 'Two', },),
+            },);
+            expect(titleChanged.equal,).toBe(false,);
+            expect(titleChanged.differences[0],).toMatchObject({
+              region: 'header',
+            },);
+            expect(titleChanged.report,).toContain('Two',);
+          },
+        },),
+        it({
+          name: 'reports a deliberate change in the session text with its line',
+          fn: async () => {
+            const result = compareCasts({
+              left: castText({ output: 'first line\nsecond line\n', },),
+              right: castText({ output: 'first line\nchanged line\n', },),
+            },);
+            expect(result.equal,).toBe(false,);
+            expect(result.differences[0],).toMatchObject({
+              region: 'session',
+              line: 2,
+              left: 'second line',
+              right: 'changed line',
+            },);
+            expect(result.report,).toContain('session line 2 differs',);
+            expect(result.report,).toContain('changed line',);
+          },
+        },),
+        it({
+          name: 'reports a changed exit status',
+          fn: async () => {
+            const result = compareCasts({
+              left: castText({ output: 'same', exitCode: '0', },),
+              right: castText({ output: 'same', exitCode: '1', },),
+            },);
+            expect(result.equal,).toBe(false,);
+            expect(result.report,).toContain('[exit 1]',);
+          },
+        },),
+      ],
+    },),
+  ],
+},);

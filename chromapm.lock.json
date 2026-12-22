@@ -2,6 +2,34 @@
   "schemaVersion": 1,
   "generatedFrom": "chromapm.plan.jsonc",
   "tools": {
+    "asciinema": {
+      "request": "github:asciinema/asciinema@3.2.1",
+      "version": "3.2.1",
+      "route": "archive",
+      "bins": [
+        "asciinema"
+      ],
+      "env": {},
+      "options": {},
+      "artifacts": {
+        "linux-arm64": {
+          "url": "https://github.com/asciinema/asciinema/releases/download/v3.2.1/asciinema-aarch64-unknown-linux-gnu",
+          "sha256": "b516a6d896844c0ffbc96e0a55afe4cbcc79216abde0fc64fdda4e39bee421ea"
+        },
+        "linux-x64": {
+          "url": "https://github.com/asciinema/asciinema/releases/download/v3.2.1/asciinema-x86_64-unknown-linux-gnu",
+          "sha256": "1b405bbda565b33c3c4718de67fedc3535580603c0694b1ff3fb04f363430a20"
+        },
+        "linux-x64-musl": {
+          "url": "https://github.com/asciinema/asciinema/releases/download/v3.2.1/asciinema-x86_64-unknown-linux-musl",
+          "sha256": "bec9781bc8f297a9d3d74ff60205599507f2abba1183578b8b2f22be4c999214"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/asciinema/asciinema/releases/download/v3.2.1/asciinema-aarch64-apple-darwin",
+          "sha256": "1f0c76da7855601df93e5dccdf69b7c683b81beff1411e38b3802de1f5fc7a1c"
+        }
+      }
+    },
     "bin": {
       "request": "github:marcosnils/bin@latest",
       "version": "0.30.0",
@@ -1723,5 +1751,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:cbfcc455e5c5d3a0f018631bb88484cab9cd84ee6b10f37b495ed50603d6f000"
+  "digest": "sha256:71ce2021c421b123a09babd884b8430df77a4ce89f385b4514fd6ef6d8320bde"
 }

@@ -6,6 +6,10 @@ allowBuilds:
   '@vscode/ripgrep': false
   core-js: false
   esbuild: false
+  # Its install script compiles pty.node from the published C++ source on Linux x64
+  # (doc/audit/tech-node-pty-vet-2026-12-21.md, "Result and conditions"), and an
+  # unlisted script fails the install with ERR_PNPM_IGNORED_BUILDS.
+  node-pty: true
   protobufjs: false
   sharp: true
 
@@ -157,6 +161,9 @@ catalog:
   'mitata': '>=1.0.34'
   'nano-spawn': '>=3.0.0'
   'neovim': '>=5.4.0'
+  # The terminal recording key-press library; the vet approves exactly 1.1.0 on
+  # Linux x64 (doc/audit/tech-node-pty-vet-2026-12-21.md, "Result and conditions").
+  'node-pty': '1.1.0'
   'openai': '>=6.22.0'
   'opentype.js': '>=2.0.2'
   'oxlint': '>=1.98.0'

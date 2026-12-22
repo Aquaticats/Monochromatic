@@ -1,0 +1,48 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/terminal-recording-recorder",
+  "description": "Records committed TypeScript scenarios into asciinema .cast files inside a throwaway Podman container, scans casts for private data and compares replays with declared masks.",
+  "type": "module",
+  "version": "0.0.1",
+  "private": true,
+  "module": "dist/final/node/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/final/node/index.d.mts",
+      "default": "./dist/final/node/index.mjs"
+    },
+    "./ts": "./src/index.ts",
+    "./ts/*": "./src/*"
+  },
+  "main": "dist/final/node/index.mjs",
+  "types": "dist/final/node/index.d.mts",
+  "bin": {
+    "terminal-recorder": "dist/final/node/cli.mjs"
+  },
+  "files": [
+    "dist/final",
+    "src",
+    "LICENSES"
+  ],
+  "dependencies": {
+    "@monochromatic-dev/caught-value-core": "workspace:*",
+    "@monochromatic-dev/container-limit-core": "workspace:*",
+    "node-pty": "catalog:"
+  },
+  "devDependencies": {
+    "@monochromatic-dev/config-rolldown": "workspace:*",
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/terminal-recording/recorder"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/terminal-recording/recorder",
+  "sideEffects": false
+}

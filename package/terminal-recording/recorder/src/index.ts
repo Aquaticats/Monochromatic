@@ -1,0 +1,114 @@
+/**
+ Terminal recording recorder: committed TypeScript scenarios recorded into
+ asciinema `.cast` files inside a throwaway Podman container, scanned for
+ private data and compared with declared masks.
+ */
+
+export {
+  CastFormatError,
+  CliUsageError,
+  PrivateDataError,
+  RecordingEnvironmentError,
+  RecordingPathError,
+  ScenarioError,
+  ScenarioStepError,
+} from './errors.ts';
+export {
+  exitStatusOf,
+  outputTextOf,
+  parseCast,
+  type Cast,
+  type CastEvent,
+  type CastHeader,
+  type CastHeaderTerm,
+} from './cast.ts';
+export {
+  applyMasks,
+  CLOCK_MASK,
+  COMPARISON_MASKS,
+  DURATION_MASK,
+  PROCESS_MASK,
+  VERSION_MASK,
+  type TextMask,
+} from './masks.ts';
+export {
+  compareCasts,
+  type CastComparison,
+  type CastDifference,
+} from './compare.ts';
+export {
+  CAPTURED_ENVIRONMENT_VARIABLES,
+  ASCIINEMA_PROGRAM,
+  buildAsciinemaArguments,
+  createNodePtySpawner,
+  RECORDED_SHELL_COMMAND,
+  runScenarioInContainer,
+  stringEnvironmentOf,
+} from './container-run.ts';
+export {
+  buildPodmanRunArguments,
+  createPodmanRecordingEnvironment,
+  createStagingDirectory,
+  DEFAULT_CONTAINER_LIMITS,
+  DEFAULT_RECORDING_IMAGE,
+  INVENTED_CONTAINER_GID,
+  INVENTED_CONTAINER_UID,
+  INVENTED_IDENTITY,
+  INVENTED_PROMPT,
+  isSafeCommandName,
+  resolveImageReference,
+  type EnvironmentRecordingRequest,
+  type EnvironmentRecordingResult,
+  type RecordingEnvironment,
+} from './environment.ts';
+export {
+  assertNoPrivateData,
+  describePrivateDataFindings,
+  scanCastFile,
+  scanCastText,
+  writeScannedCast,
+  type ForbiddenValue,
+  type PrivateDataFinding,
+  type PrivateDataFindingKind,
+  type PrivateDataScanOptions,
+} from './private-data-scan.ts';
+export {
+  driveScenario,
+} from './pty-driver.ts';
+export {
+  exitWords,
+  stepFailure,
+  type PtyDisposable,
+  type PtyExit,
+  type PtyLike,
+  type PtySpawner,
+  type PtySpawnOptions,
+} from './pty-types.ts';
+export {
+  defaultHostPrivateValues,
+  defaultPrivateDataScanOptions,
+  loadScenarioFile,
+  readmeCastPath,
+  recordScenarioToReadme,
+  validateReadmeCastPath,
+  type RecordedCast,
+  type RecordScenarioOptions,
+} from './record.ts';
+export {
+  DEFAULT_COLUMNS,
+  DEFAULT_ROWS,
+  DEFAULT_STEP_TIMEOUT_MS,
+  describeScenarioStep,
+  keyBytesOf,
+  SCENARIO_KEYS,
+  scenarioColumns,
+  scenarioRows,
+  validateScenario,
+  type KeyStep,
+  type Scenario,
+  type ScenarioKey,
+  type ScenarioStep,
+  type TypeStep,
+  type WaitForExitStep,
+  type WaitForStep,
+} from './scenario.ts';

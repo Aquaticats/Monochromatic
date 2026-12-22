@@ -3,6 +3,14 @@
 {
   "schemaVersion": 1,
   "tools": {
+    // The terminal recorder the accepted design names; the vet approves 3.2.1 with
+    // the release archive checksum (doc/audit/tech-asciinema-vet-2026-12-21.md,
+    // "Result and conditions").
+    "asciinema": {
+      "request": "github:asciinema/asciinema@3.2.1",
+      "route": "archive",
+      "bins": ["asciinema"]
+    },
     "bin": {
       "request": "github:marcosnils/bin@latest",
       "route": "archive",

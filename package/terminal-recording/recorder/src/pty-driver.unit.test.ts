@@ -1,0 +1,313 @@
+/**
+ Tests for driving a scenario over a pseudo-terminal, using an in-memory
+ pseudo-terminal double whose exit arrives on the microtask queue so no
+ fixed delay is involved.
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  driveScenario,
+  type PtyDisposable,
+  type PtyExit,
+  type PtyLike,
+  type Scenario,
+} from '../dist/final/node/index.mjs';
+
+/**
+ In-memory pseudo-terminal double and controls for one test.
+ */
+type FakeTerminal = {
+  readonly pty: PtyLike;
+  readonly writes: string[];
+  readonly emitData: (data: string) => void;
+  readonly emitExit: (event: PtyExit) => void;
+  readonly killed: string[];
+  readonly onWrite?: (data: string, terminal: FakeTerminal) => void;
+};
+
+/**
+ Builds an in-memory pseudo-terminal double.
+
+ @param options - optional hook run on each write
+
+ @returns the pseudo-terminal handle and its controls
+ */
+function createFakeTerminal({
+  onWrite,
+}: {
+  readonly onWrite?: (data: string, terminal: FakeTerminal) => void;
+} = {},): FakeTerminal {
+  const dataListeners = new Set<(data: string) => void>();
+  const exitListeners = new Set<(event: PtyExit) => void>();
+  const writes: string[] = [];
+  const killed: string[] = [];
+  const terminal: FakeTerminal = {
+    pty: {
+      write(data,): void {
+        writes.push(data,);
+        terminal.onWrite?.(data, terminal,);
+      },
+      kill(signal,): void {
+        killed.push(signal ?? '',);
+      },
+      resize: function resize(): void {
+        // The driver does not resize during a scenario.
+      },
+      onData(listener,): PtyDisposable {
+        dataListeners.add(listener,);
+        return {
+          dispose(): void {
+            dataListeners.delete(listener,);
+          },
+        };
+      },
+      onExit(listener,): PtyDisposable {
+        exitListeners.add(listener,);
+        return {
+          dispose(): void {
+            exitListeners.delete(listener,);
+          },
+        };
+      },
+    },
+    writes,
+    killed,
+    ...onWrite === undefined ? {} : { onWrite, },
+    emitData(data,): void {
+      for (const listener of dataListeners)
+        listener(data,);
+    },
+    emitExit(event,): void {
+      for (const listener of exitListeners)
+        listener(event,);
+    },
+  };
+  return terminal;
+}
+
+/**
+ A scenario that waits for READY, types a line and exits cleanly.
+
+ @returns the scenario
+ */
+function happyScenario(): Scenario {
+  return {
+    name: 'happy',
+    title: 'Happy path',
+    steps: [
+      { kind: 'waitFor', text: 'READY', },
+      { kind: 'type', text: 'echo hi', },
+      { kind: 'waitForExit', code: 0, },
+    ],
+  };
+}
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: driveScenario.name,
+      children: [
+        it({
+          name: 'waits for expected output before typing and returns the exit event',
+          fn: async () => {
+            const fake = createFakeTerminal({
+              onWrite(data, terminal,) {
+                if (data === 'echo hi\r') {
+                  queueMicrotask(function exitAfterWrite(): void {
+                    terminal.emitData('hi\r\n',);
+                    terminal.emitExit({ exitCode: 0, },);
+                  },);
+                }
+              },
+            },);
+            const running = driveScenario({
+              scenario: happyScenario(),
+              pty: fake.pty,
+            },);
+            expect(fake.writes,).toEqual([],);
+            fake.emitData('READY\r\n',);
+            const exit = await running;
+            expect(exit.exitCode,).toBe(0,);
+            expect(fake.writes,).toEqual(['echo hi\r',],);
+          },
+        },),
+        it({
+          name: 'does not type before the expected output arrives and sends key bytes',
+          fn: async () => {
+            const fake = createFakeTerminal({
+              onWrite(data, terminal,) {
+                if (data === '\u0003') {
+                  queueMicrotask(function exitOnInterrupt(): void {
+                    terminal.emitExit({ exitCode: 130, },);
+                  },);
+                }
+              },
+            },);
+            const scenario: Scenario = {
+              name: 'keys',
+              title: 'Key presses',
+              steps: [
+                { kind: 'waitFor', text: 'PROMPT', },
+                { kind: 'type', text: 'sleep 5', enter: false, },
+                { kind: 'key', key: 'Control-C', },
+                { kind: 'waitForExit', code: 130, },
+              ],
+            };
+            const running = driveScenario({
+              scenario,
+              pty: fake.pty,
+            },);
+            expect(fake.writes,).toEqual([],);
+            fake.emitData('PROMPT> ',);
+            const exit = await running;
+            expect(exit.exitCode,).toBe(130,);
+            expect(fake.writes,).toEqual(['sleep 5', '\u0003',],);
+          },
+        },),
+        it({
+          name: 'times out on a prompt that never appears and names the step',
+          fn: async () => {
+            const fake = createFakeTerminal();
+            const scenario: Scenario = {
+              name: 'missing',
+              title: 'Missing prompt',
+              steps: [
+                {
+                  kind: 'waitFor',
+                  text: 'THIS-NEVER-APPEARS',
+                  label: 'absent output',
+                  timeoutMs: 10,
+                },
+                { kind: 'waitForExit', },
+              ],
+            };
+            let caught: unknown;
+            try {
+              const running = driveScenario({
+                scenario,
+                pty: fake.pty,
+              },);
+              fake.emitData('only other output',);
+              await running;
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            const {message} = (caught as Error);
+            expect(message,).toContain('scenario "missing"',);
+            expect(message,).toContain('step 1 (waitFor "THIS-NEVER-APPEARS": absent output)',);
+            expect(message,).toContain('timed out after 10 ms',);
+            expect(fake.killed,).toEqual(['SIGKILL',],);
+          },
+        },),
+        it({
+          name: 'fails promptly when the program exits before expected output, naming the step',
+          fn: async () => {
+            const fake = createFakeTerminal({
+              onWrite(data, terminal,) {
+                if (data === 'exit\r') {
+                  queueMicrotask(function exitEarly(): void {
+                    terminal.emitExit({ exitCode: 7, },);
+                  },);
+                }
+              },
+            },);
+            const scenario: Scenario = {
+              name: 'early',
+              title: 'Early exit',
+              steps: [
+                { kind: 'waitFor', text: 'PROMPT', },
+                { kind: 'type', text: 'exit', },
+                { kind: 'waitFor', text: 'AFTER-EXIT', },
+                { kind: 'waitForExit', code: 0, },
+              ],
+            };
+            const running = driveScenario({
+              scenario,
+              pty: fake.pty,
+            },);
+            fake.emitData('PROMPT> ',);
+            let caught: unknown;
+            try {
+              await running;
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            const {message} = (caught as Error);
+            expect(message,).toContain('step 3 (waitFor "AFTER-EXIT")',);
+            expect(message,).toContain('exited with code 7',);
+            expect(message,).toContain('before the expected output appeared',);
+            expect(fake.writes,).toEqual(['exit\r',],);
+          },
+        },),
+        it({
+          name: 'reports an unexpected exit code, naming the waitForExit step',
+          fn: async () => {
+            const fake = createFakeTerminal();
+            const scenario: Scenario = {
+              name: 'code',
+              title: 'Exit code',
+              steps: [
+                { kind: 'waitForExit', code: 0, },
+              ],
+            };
+            const running = driveScenario({
+              scenario,
+              pty: fake.pty,
+            },);
+            fake.emitExit({ exitCode: 3, },);
+            let caught: unknown;
+            try {
+              await running;
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect((caught as Error).message,).toContain('step 1 (waitForExit code 0)',);
+            expect((caught as Error).message,).toContain('exited with code 3',);
+            expect((caught as Error).message,).toContain('expected code 0',);
+          },
+        },),
+        it({
+          name: 'writes no keys when the program exits before the expected output',
+          fn: async () => {
+            const fake = createFakeTerminal();
+            const scenario: Scenario = {
+              name: 'late',
+              title: 'Late write',
+              steps: [
+                { kind: 'waitFor', text: 'READY', },
+                { kind: 'type', text: 'echo hi', },
+                { kind: 'waitForExit', },
+              ],
+            };
+            const running = driveScenario({
+              scenario,
+              pty: fake.pty,
+            },);
+            fake.emitExit({ exitCode: 0, },);
+            let caught: unknown;
+            try {
+              await running;
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect((caught as Error).message,).toContain('exited with code 0',);
+            expect((caught as Error).message,).toContain('before the expected output appeared',);
+            expect(fake.writes,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+  ],
+},);

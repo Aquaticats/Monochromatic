@@ -1,0 +1,241 @@
+/**
+ Tests for scenario validation and step descriptions.
+ */
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  describeScenarioStep,
+  keyBytesOf,
+  type Scenario,
+  validateScenario,
+} from '../dist/final/node/index.mjs';
+
+/**
+ A valid minimal scenario whose last step is waitForExit.
+
+ @returns a fresh valid scenario
+ */
+function validScenario(): Scenario {
+  return {
+    name: 'demo',
+    title: 'Demo recording',
+    steps: [
+      { kind: 'waitFor', text: 'READY', },
+      { kind: 'type', text: 'exit', },
+      { kind: 'waitForExit', code: 0, },
+    ],
+  };
+}
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: validateScenario.name,
+      children: [
+        it({
+          name: 'returns a normalized copy with defaults left to the reader',
+          fn: async () => {
+            const scenario = validateScenario(validScenario(),);
+            expect(scenario.name,).toBe('demo',);
+            expect(scenario.title,).toBe('Demo recording',);
+            expect(scenario.steps,).toHaveLength(3,);
+            expect(scenario.columns,).toBeUndefined();
+          },
+        },),
+        it({
+          name: 'accepts optional size, labels, timeouts, keys and enter flags',
+          fn: async () => {
+            const scenario = validateScenario({
+              name: 'full',
+              title: 'Full scenario',
+              columns: 100,
+              rows: 30,
+              steps: [
+                {
+                  kind: 'waitFor',
+                  text: 'READY',
+                  label: 'startup',
+                  timeoutMs: 500,
+                },
+                { kind: 'type', text: 'true', enter: false, },
+                { kind: 'key', key: 'Control-C', repeat: 2, },
+                { kind: 'waitForExit', code: 3, timeoutMs: 100, },
+              ],
+            },);
+            expect(scenario.columns,).toBe(100,);
+            expect(scenario.rows,).toBe(30,);
+            expect(scenario.steps[0],).toMatchObject({
+              kind: 'waitFor',
+              timeoutMs: 500,
+              label: 'startup',
+            },);
+            expect(scenario.steps[1],).toMatchObject({ enter: false, },);
+            expect(scenario.steps[2],).toMatchObject({
+              kind: 'key',
+              key: 'Control-C',
+              repeat: 2,
+            },);
+            expect(scenario.steps[3],).toMatchObject({ code: 3, },);
+          },
+        },),
+        it({
+          name: 'refuses a scenario whose final step is not waitForExit',
+          fn: async () => {
+            let caught: unknown;
+            try {
+              validateScenario({
+                name: 'bad',
+                title: 'Bad',
+                steps: [{ kind: 'waitFor', text: 'READY', },],
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain('waitForExit',);
+          },
+        },),
+        it({
+          name: 'refuses an unknown step kind and a missing step array',
+          fn: async () => {
+            let kindError: unknown;
+            try {
+              validateScenario({
+                name: 'bad',
+                title: 'Bad',
+                steps: [
+                  { kind: 'sleep', },
+                  { kind: 'waitForExit', },
+                ],
+              },);
+            }
+            catch (error) {
+              kindError = error;
+            }
+            expect((kindError as Error).message,).toContain('unknown kind "sleep"',);
+            let stepsError: unknown;
+            try {
+              validateScenario({ name: 'bad', title: 'Bad', },);
+            }
+            catch (error) {
+              stepsError = error;
+            }
+            expect((stepsError as Error).message,).toContain('"steps" must be an array',);
+          },
+        },),
+        it({
+          name: 'refuses a malformed timeout, key and label',
+          fn: async () => {
+            const failures: string[] = [];
+            const cases: unknown[] = [
+              {
+                name: 't',
+                title: 'T',
+                steps: [
+                  { kind: 'waitFor', text: 'x', timeoutMs: 0, },
+                  { kind: 'waitForExit', },
+                ],
+              },
+              {
+                name: 'k',
+                title: 'K',
+                steps: [
+                  { kind: 'key', key: 'Hyper-F13', },
+                  { kind: 'waitForExit', },
+                ],
+              },
+              {
+                name: 'l',
+                title: 'L',
+                steps: [
+                  { kind: 'waitFor', text: 'x', label: 7, },
+                  { kind: 'waitForExit', },
+                ],
+              },
+            ];
+            for (const value of cases) {
+              try {
+                validateScenario(value,);
+              }
+              catch (error) {
+                failures.push(caughtValueText(error,),);
+              }
+            }
+            expect(failures,).toHaveLength(3,);
+            expect(failures[0],).toContain('positive integer',);
+            expect(failures[1],).toContain('"key" must be one of',);
+            expect(failures[2],).toContain('"label" must be a string',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: describeScenarioStep.name,
+      children: [
+        it({
+          name: 'names the step number, kind, text and optional label',
+          fn: async () => {
+            expect(
+              describeScenarioStep({
+                step: {
+                  kind: 'waitFor',
+                  text: 'READY',
+                  label: 'startup',
+                },
+                index: 1,
+              }),
+            ).toBe('step 2 (waitFor "READY": startup)',);
+            expect(
+              describeScenarioStep({
+                step: {
+                  kind: 'type',
+                  text: 'exit',
+                },
+                index: 0,
+              }),
+            ).toBe('step 1 (type "exit")',);
+            expect(
+              describeScenarioStep({
+                step: {
+                  kind: 'key',
+                  key: 'Control-C',
+                },
+                index: 2,
+              }),
+            ).toBe('step 3 (key Control-C)',);
+            expect(
+              describeScenarioStep({
+                step: {
+                  kind: 'waitForExit',
+                  code: 0,
+                },
+                index: 3,
+              }),
+            ).toBe('step 4 (waitForExit code 0)',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: keyBytesOf.name,
+      children: [
+        it({
+          name: 'maps Enter and Control-C to their terminal byte sequences',
+          fn: async () => {
+            expect(keyBytesOf('Enter',),).toBe('\r',);
+            expect(keyBytesOf('Control-C',),).toBe('\u0003',);
+            expect(keyBytesOf('Control-D',),).toBe('\u0004',);
+          },
+        },),
+      ],
+    },),
+  ],
+},);
