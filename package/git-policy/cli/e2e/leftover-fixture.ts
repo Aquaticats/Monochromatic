@@ -26,9 +26,10 @@ const PERSISTENT_CAPTURE_ENTRIES: ReadonlySet<string> = new Set([
 ],);
 
 /**
- Name prefix of the scratch directory a commit client prepares in (`cli-git-service-<id>`).
- A client removes it when it ends,
- so one that remains belongs to a client that died.
+ Name prefix of the commit's scratch directory (`monochromatic-git-policy-cli-service-<id>-<attempt>`),
+ under the repository scratch directory or at an earlier release's location.
+ A client killed before its landing leaves one until the age sweep collects it,
+ so a finished run's leftover check reports it wherever it stands.
  */
 const CLIENT_SCRATCH_PREFIX = 'monochromatic-git-policy-cli-service-';
 

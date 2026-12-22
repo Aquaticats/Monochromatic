@@ -28,7 +28,7 @@ await describe({
       },
     },),
     it({
-      name: 'reports a commit client scratch directory once, in the common directory and in a linked worktree directory',
+      name: 'reports a commit client scratch directory once, in the common directory, in the repository scratch directory and in a linked worktree directory',
       fn: async () => {
         expect(classifyLeftovers([
           'cli-git-service-7321ec41',
@@ -37,12 +37,42 @@ await describe({
           'worktrees/linked/cli-git-service-0f0f/commit.index',
           'monochromatic-git-policy-cli-service-aa11',
           'monochromatic-git-policy-cli-service-aa11/captured.index',
+          'monochromatic-git-policy-cli-scratch',
+          'monochromatic-git-policy-cli-scratch/monochromatic-git-policy-cli-service-0a1b2c3d-0',
+          'monochromatic-git-policy-cli-scratch/monochromatic-git-policy-cli-service-0a1b2c3d-0/commit.index',
+          'monochromatic-git-policy-cli-scratch/monochromatic-git-policy-cli-service-0a1b2c3d-0/shadow/HEAD',
+          'cli-git-scratch',
+          'cli-git-scratch/cli-git-service-4e5f6a7b-0',
+          'cli-git-scratch/cli-git-service-4e5f6a7b-0/commit.index',
           'monochromatic-git-policy-cli/work/done/push-abc',
         ],),).toEqual([
+          'cli-git-scratch/cli-git-service-4e5f6a7b-0',
           'cli-git-service-7321ec41',
+          'monochromatic-git-policy-cli-scratch/monochromatic-git-policy-cli-service-0a1b2c3d-0',
           'monochromatic-git-policy-cli-service-aa11',
           'worktrees/linked/cli-git-service-0f0f',
         ],);
+      },
+    },),
+    it({
+      name: 'does not report after-commit work records or a staging file as Git leftovers, and still reports a lock in the same folder',
+      fn: async () => {
+        expect(classifyLeftovers([
+          'monochromatic-git-policy-cli',
+          'monochromatic-git-policy-cli/work',
+          'monochromatic-git-policy-cli/work/pending',
+          'monochromatic-git-policy-cli/work/pending/maintenance-0a1b2c3d',
+          'monochromatic-git-policy-cli/work/pending/.maintenance-0a1b2c3d.83T9Ia.partial',
+          'monochromatic-git-policy-cli/work/pending/push-4e5f6a7b-11223344',
+          'monochromatic-git-policy-cli/work/claimed/maintenance-0a1b2c3d~holder~stamp',
+          'monochromatic-git-policy-cli/work/pending/index.lock',
+        ],),).toEqual(['monochromatic-git-policy-cli/work/pending/index.lock',],);
+        expect(classifyLeftovers([
+          'monochromatic-git-policy-cli-scratch',
+          'monochromatic-git-policy-cli-scratch/not-a-service-tree',
+          'not-monochromatic-git-policy-cli-service-0a1b',
+          'monochromatic-git-policy-cli-service',
+        ],),).toEqual([],);
       },
     },),
     it({
