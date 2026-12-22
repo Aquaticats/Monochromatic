@@ -28,7 +28,7 @@ use super::{
     OrcaKeyboardMonitor,
 };
 
-/// Builds one key event with no unicode character and a placeholder keycode.
+/// Builds one key event with no unicode character and a keycode that differs per keysym.
 fn event(
     released: bool,
     keysym: u32,
@@ -39,7 +39,7 @@ fn event(
         state,
         keysym,
         unichar: 0,
-        keycode: 0,
+        keycode: keysym as u16,
     };
 }
 
@@ -93,6 +93,21 @@ fn set_key_grabs_replaces_previous_grabs() {
     client.set_key_grabs(Vec::new(), vec![(0x66, 0)]);
     assert_eq!(client.note_key(event(false, 0x61, 0)), (false, false));
     assert_eq!(client.note_key(event(false, 0x66, 0)), (true, true));
+}
+
+/// A release goes where its press went,
+///  even when the held modifiers changed in between,
+///  so the hosted app never keeps a key stuck down.
+#[test]
+fn a_release_follows_its_press() {
+    let mut client = MonitorClient::default();
+    client.set_key_grabs(vec![0xff63], Vec::new());
+    assert_eq!(client.note_key(event(false, 0x61, 0)), (false, false));
+    assert_eq!(client.note_key(event(false, 0xff63, 0)), (true, true));
+    assert_eq!(client.note_key(event(true, 0x61, 0)), (false, false));
+    assert_eq!(client.note_key(event(false, 0x66, 0)), (true, true));
+    assert_eq!(client.note_key(event(true, 0xff63, 0)), (true, true));
+    assert_eq!(client.note_key(event(true, 0x66, 0)), (true, true));
 }
 
 /// Connects a client that owns Orca's keyboard monitor name.
