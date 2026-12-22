@@ -2445,7 +2445,7 @@
       {
         "seed": 1,
         "seedHex": "00000001",
-        "label": "\ud83d",
+        "label": {"utf16CodeUnits":[55357]},
         "labelUtf8BytesHex": "efbfbd",
         "labelUtf16CodeUnits": [
           {
@@ -2454,7 +2454,7 @@
             "hex": "d83d"
           }
         ],
-        "text": "1:\ud83d",
+        "text": {"utf16CodeUnits":[49,58,55357]},
         "textUtf8BytesHex": "313aefbfbd",
         "textUtf16Length": 3,
         "textUtf16CodeUnits": [
@@ -2508,7 +2508,7 @@
       {
         "seed": 1,
         "seedHex": "00000001",
-        "label": "\ude00",
+        "label": {"utf16CodeUnits":[56832]},
         "labelUtf8BytesHex": "efbfbd",
         "labelUtf16CodeUnits": [
           {
@@ -2517,7 +2517,7 @@
             "hex": "de00"
           }
         ],
-        "text": "1:\ude00",
+        "text": {"utf16CodeUnits":[49,58,56832]},
         "textUtf8BytesHex": "313aefbfbd",
         "textUtf16Length": 3,
         "textUtf16CodeUnits": [

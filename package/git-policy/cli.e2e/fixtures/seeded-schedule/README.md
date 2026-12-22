@@ -160,3 +160,18 @@ but derive different seeds.
   or machine-dependent state.
   A fresh-seed callback result is recorded as an input fact,
   not as randomness from the host.
+
+## Reading unpaired UTF-16 values at 2026-12-21T21:19:42-05:00
+
+Codex checked the captured labels with Node and jq.
+Node accepts a JSON string containing an unpaired surrogate.
+jq rejects the input at the high surrogate.
+For each affected `label` and `text` field,
+the fixture stores an object whose `utf16CodeUnits` array lists the original unsigned units.
+Every other string remains a string.
+Use those units directly in the Rust comparison.
+Decoding them with `String.fromCharCode` in Node restored every original value,
+including the distinct high and low surrogates.
+No generated seed or hash changed.
+This is a storage conversion.
+The owner selected the seed inputs and has not reviewed the conversion.
