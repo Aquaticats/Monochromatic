@@ -5,7 +5,8 @@
 //! compares its normalized outcome with the committed oracle,
 //! and keeps the recorded commit words for the caller's own assertions.
 
-/// Fixture loading, materialization and tree snapshots.
+/// Fixture loading,
+/// materialization and tree snapshots.
 mod fixture_files;
 /// Small outcome readers used by the move tests.
 mod assertion_helpers;
@@ -26,7 +27,9 @@ mod multi_case_runner;
 
 /// Replay one captured simple case by its operation name.
 pub use case_dispatch::replay_case;
-/// Outcome readers for path pairs, widened lines, tree text and commit names.
+/// Outcome readers for path pairs,
+/// widened lines,
+/// tree text and commit names.
 pub use assertion_helpers::assert_commit_names;
 pub use assertion_helpers::moved_pairs;
 pub use assertion_helpers::placement_pairs;
@@ -34,7 +37,8 @@ pub use assertion_helpers::tree_text;
 pub use assertion_helpers::widened_lines;
 /// Read one file's text from a replayed tree.
 pub use fixture_snapshot::read_tree_file;
-/// Replay one captured move case and compare its full report, tree and commit words.
+/// Replay one captured move case and compare its full report,
+/// tree and commit words.
 pub use move_case_runner::replay_move_case;
 /// Replay the sweep-versus-two-file-move case.
 pub use multi_case_runner::replay_sweep_and_two_files;

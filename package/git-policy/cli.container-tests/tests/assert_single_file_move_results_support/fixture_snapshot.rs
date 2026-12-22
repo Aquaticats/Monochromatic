@@ -2,7 +2,8 @@
 //!  Snapshots a disposable fixture tree and reads single fixture files.
 //! Why:
 //!  Captured outcomes hold every changed and unchanged path
-//!  with file texts, link targets and directory entries.
+//!  with file texts,
+//!  link targets and directory entries.
 
 /// Import filesystem operations.
 use std::fs;
@@ -101,7 +102,8 @@ pub fn snapshot_tree(root: &Path) -> Value {
     return Value::Object(entries);
 }
 
-/// Read one fixture file's text, empty when the path stands nowhere.
+/// Read one fixture file's text,
+/// empty when the path stands nowhere.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -25,7 +25,8 @@ use git_policy_cli_container_tests::source_move_apply_process_error::ProcessFail
 /// const standIn = { calls: [] as string[][], run: (args) => { calls.push(args); return args[0] === 'rev-parse' ? HASH : ''; } };
 /// ```
 pub struct RecordingGit {
-    /// Every argument array passed to the backend, in call order.
+    /// Every argument array passed to the backend,
+    /// in call order.
     calls: RefCell<Vec<Vec<String>>>,
     /// The fixed hash the stand-in answers to `rev-parse`.
     hash: String,
@@ -61,7 +62,8 @@ impl RecordingGit {
         };
     }
 
-    /// Every recorded argument array, copied for JSON comparison.
+    /// Every recorded argument array,
+    /// copied for JSON comparison.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -7,7 +7,8 @@
 /// Import placement records and the braced-use rewrite.
 use git_policy_cli_container_tests::source_placement::FilePlacement;
 use git_policy_cli_container_tests::source_move_path_braced_uses::braced_use_rewrites_of;
-/// Import the rewrite-text input, rewrite function and rewrite type.
+/// Import the rewrite-text input,
+/// rewrite function and rewrite type.
 use git_policy_cli_container_tests::source_move_path_rewrite_text::RewriteTextInput;
 use git_policy_cli_container_tests::source_move_path_rewrite_text::rewrite_text;
 use git_policy_cli_container_tests::source_move_path_types::PathRewrite;

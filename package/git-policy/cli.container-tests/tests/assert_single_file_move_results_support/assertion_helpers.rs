@@ -1,7 +1,9 @@
 //! What:
 //!  Small readers that spell one fixture outcome the way the TypeScript assertions did.
 //! Why:
-//!  The move tests assert path pairs, widened lines, commit words and tree text
+//!  The move tests assert path pairs,
+//!  widened lines,
+//!  commit words and tree text
 //!  without repeating the same JSON walking code in every test.
 
 /// Import JSON values.
