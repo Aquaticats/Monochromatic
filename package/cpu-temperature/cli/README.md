@@ -34,7 +34,12 @@ and turn control off:
 </a>
 
 Watch the service follow the target on the sample sensor and CPUFreq files,
-then release the ceilings:
+then release the ceilings.
+The sample sensor reads 86 °C (`86000`),
+which is over the target of 80 °C,
+so the service lowers the highest frequency the processor may use.
+The entry `policy0` under `limited` marks the processor policy that carries its limit,
+and `release` raises that limit to the hardware maximum again:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/cpu-temperature/cli/asset/readme/watch-sample.cast">
 <picture>
