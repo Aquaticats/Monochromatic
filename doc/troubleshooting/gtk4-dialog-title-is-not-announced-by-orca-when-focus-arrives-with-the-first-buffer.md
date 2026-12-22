@@ -54,10 +54,14 @@ GTK then mapped the window and emitted its active and focused events before its
 dialog accessible object answered the first query from Orca.
 Waiting a fixed `INITIAL_FOCUS_DELAY` (100 ms) after the mapped window commit before
 sending `wl_keyboard.enter` narrowed the race but did not remove it.
-The final fix waits until the new window's named toplevel appears on the private
+The readiness fix waits until the new window's named toplevel appears on the private
 accessibility bus,
 with a one-second fallback bound for an app that never registers;
 see the Verified workarounds section.
+It removes the dead-source race,
+but a separate Orca focused-before-active queue race can still skip the title,
+documented in
+[`orca-51-2-dequeues-focused-before-active-skips-window-title.md`](orca-51-2-dequeues-focused-before-active-skips-window-title.md).
 
 ## Verification
 
@@ -121,6 +125,16 @@ once it appears;
 bound still releases focus when no matching accessible toplevel appears.
 No repeated full test runs or synthetic host load were used.
 
+On 2026-12-22 a `verify.container` run after merging the browser tests and the readiness
+fix failed the GTK 4 dialog test again with the missing-title transcript.
+Twelve paired GTK 4 probes in the same 2 CPU container missed the title in three sessions,
+with the dialog's live active event queued after Orca had already dequeued the focused
+event;
+see
+[`orca-51-2-dequeues-focused-before-active-skips-window-title.md`](orca-51-2-dequeues-focused-before-active-skips-window-title.md)
+for the kept logs,
+accessibility tree and test fixture change.
+
 ## Verified workarounds
 
 In screen reader sessions only,
@@ -147,6 +161,12 @@ waits that long;
 the clients tested here draw their first buffer before waiting for focus.
 The former fixed 100 ms delay (`INITIAL_FOCUS_DELAY`) is removed because it still lost
 the title under concurrent load.
+The GTK 4 dialog test now hosts
+`package/nested-wayland-session/cli/tests/fixtures/gtk4_question_dialog.py`,
+which focuses Yes from `notify::is-active` so GTK emits the active event before the
+focused event;
+this addresses the separate focused-before-active queue race without weakening the
+test's title and focused-button assertions.
 
 ## What does not work
 
@@ -159,6 +179,10 @@ the title under concurrent load.
   compositor thread for the tree read budget while GTK waits for Wayland events,
   which also stalls Orca event processing;
   the integration test waits for speech first and reads `a11y` afterwards.
+- Waiting only for the named accessible toplevel before keyboard focus does not prevent
+  Orca from dequeuing GTK's focused-button event before the active-dialog event;
+  see
+  [`orca-51-2-dequeues-focused-before-active-skips-window-title.md`](orca-51-2-dequeues-focused-before-active-skips-window-title.md).
 
 ## Upstream filing decision
 

@@ -1,6 +1,6 @@
 //! End-to-end test of `--screen-reader orca` with a real Orca and a GTK 4 dialog.
 //!
-//! The session is started headless with `zenity --question` as its hosted client.
+//! The session is started headless with the GTK 4 dialog fixture as its hosted client.
 //! The test waits for the dialog's accessibility tree and reads Orca's speech over the
 //!  control socket,
 //! asserts the title and focused button were spoken and that the dialog has a focused widget,
@@ -357,7 +357,7 @@ fn wait_for_dialog_tree(socket: &Path) -> Result<Vec<String>> {
             }
         }
         if Instant::now() >= deadline {
-            bail!("the zenity dialog tree with a focused Yes button did not appear: {reply}");
+            bail!("the GTK 4 dialog tree with a focused Yes button did not appear: {reply}");
         }
         std::thread::sleep(Duration::from_millis(100));
     }
@@ -465,18 +465,26 @@ fn wait_until(
 fn a_real_orca_speaks_a_gtk4_dialog_and_no_helper_outlives_the_session() -> Result<()> {
     let runtime = runtime_directory();
     let _ = std::fs::remove_dir_all(test_directory());
-    let (socket, mut session) = start_session(
-        "dialog",
-        true,
-        &[
-            "zenity",
-            "--question",
-            "--title",
-            "Question dialogue",
-            "--text",
-            "Hello?",
-        ],
-    )?;
+    // What: the fixture path inside the package tree; `PathBuf` keeps the path owned
+    //           across spawning the session.
+    // Why: GTK emits a startup-focused button's event before the dialog activation event,
+    //           so the fixture focuses Yes only after the window is active.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fixture = join(import.meta.dirname, 'fixtures/gtk4_question_dialog.py');
+    // ```
+    let fixture =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/gtk4_question_dialog.py");
+    // What: `to_string_lossy().into_owned()` yields an owned command-line argument from the path.
+    // Why: `start_session` borrows string slices for the child's argument list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fixtureText = fixture.toString();
+    // ```
+    let fixture_text = fixture.to_string_lossy().into_owned();
+    let (socket, mut session) = start_session("dialog", true, &["python3", fixture_text.as_str()])?;
     wait_for_ping(&socket, &mut session)?;
     // Read speech before polling `a11y`: an early accessibility read of a toolkit still
     // mapping its first window can hold the compositor thread to the read budget while the
