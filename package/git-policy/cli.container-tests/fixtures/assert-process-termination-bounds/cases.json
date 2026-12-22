@@ -1,0 +1,118 @@
+{
+  "sourceRevision": "0b697af5a5f776069bcaab1e25d8bbf6fbbafc9d",
+  "typescriptModule": "package/git-policy/cli/bin/native-verification-process.ts",
+  "typescriptTest": "package/git-policy/cli/bin/native-verification-process.unit.test.ts",
+  "processGroupReporterScript": "const { readFileSync, writeFileSync } = require('node:fs');\nconst reported = readFileSync('/proc/self/stat', 'utf8');\nconst afterTheName = reported.slice(reported.lastIndexOf(')') + 2).split(' ');\nwriteFileSync(process.env.PROCESS_GROUP_FILE, String(process.pid) + ' ' + afterTheName[2]);\n",
+  "escapedChildScript": "const { spawn } = require('node:child_process');\nconst record = 'const { writeFileSync } = require(\"node:fs\"); writeFileSync(process.env.ESCAPED_PID_FILE, String(process.pid)); setTimeout(() => {}, 60000);';\nspawn(process.execPath, ['--eval', record], { detached: true, stdio: ['ignore', 'inherit', 'inherit'] });\nsetTimeout(() => {}, 60000);\n",
+  "cases": [
+    {
+      "id": "deadline-stop-elapsed-and-error",
+      "kind": "deadlineStop",
+      "args": [
+        "--eval",
+        "setTimeout(() => {}, 3000)"
+      ],
+      "capture": true,
+      "allowFailure": false,
+      "deadlineMilliseconds": 300,
+      "expected": {
+        "name": "CommandStoppedAtItsDeadlineError",
+        "message": "<node> --eval was still running after 300 ms, the bound it is given, so it and everything it started were stopped.",
+        "maxElapsedMilliseconds": 2500
+      }
+    },
+    {
+      "id": "deadline-success-captured",
+      "kind": "deadlineSuccess",
+      "args": [
+        "--eval",
+        "process.stdout.write(\"answered\")"
+      ],
+      "capture": true,
+      "allowFailure": false,
+      "deadlineMilliseconds": 60000,
+      "expected": {
+        "status": 0,
+        "signal": null,
+        "stdout": "answered",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "deadline-nonzero-allowed",
+      "kind": "deadlineNonzero",
+      "args": [
+        "--eval",
+        "process.stderr.write(\"refused\\n\"); process.exitCode = 2"
+      ],
+      "capture": true,
+      "allowFailure": true,
+      "deadlineMilliseconds": 60000,
+      "expected": {
+        "status": 2,
+        "signal": null,
+        "stdout": "",
+        "stderr": "refused\n"
+      }
+    },
+    {
+      "id": "process-group-matrix",
+      "kind": "processGroups",
+      "deadlineMilliseconds": 5000,
+      "expected": [
+        {
+          "capture": true,
+          "deadline": true,
+          "leadsOwnGroup": true,
+          "sharesCallerGroup": false
+        },
+        {
+          "capture": true,
+          "deadline": false,
+          "leadsOwnGroup": false,
+          "sharesCallerGroup": true
+        },
+        {
+          "capture": false,
+          "deadline": true,
+          "leadsOwnGroup": true,
+          "sharesCallerGroup": false
+        },
+        {
+          "capture": false,
+          "deadline": false,
+          "leadsOwnGroup": false,
+          "sharesCallerGroup": true
+        }
+      ]
+    },
+    {
+      "id": "detached-output-holder-releases-caller",
+      "kind": "detachedOutputHolder",
+      "args": [
+        "--eval",
+        "@ESCAPED_CHILD_SCRIPT@"
+      ],
+      "capture": true,
+      "allowFailure": false,
+      "deadlineMilliseconds": 1500,
+      "expected": {
+        "name": "CommandStoppedAtItsDeadlineError",
+        "message": "<node> --eval was still running after 1500 ms, the bound it is given, so it and everything it started were stopped.",
+        "maxElapsedMilliseconds": 30000,
+        "escapedChildAliveAfterRun": true
+      }
+    },
+    {
+      "id": "build-environment-keeps-other-variables",
+      "kind": "buildEnvironment",
+      "preservedVariables": [
+        "PATH",
+        "HOME"
+      ],
+      "expected": {
+        "tmpdir": "/dev/shm"
+      }
+    }
+  ]
+}

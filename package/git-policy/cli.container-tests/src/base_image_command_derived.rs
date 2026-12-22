@@ -892,3 +892,16 @@ pub fn ensure_end_to_end_base(
     // ```
     return ensure_end_to_end_base_writing(input, &mut standard_error);
 }
+
+/// What:
+///  The direct controls of the private build environment helper.
+/// Why:
+///  The helper is private to this module and its variables must be checked without a Podman start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // direct checks of podmanBuildEnvironment()
+/// ```
+#[cfg(test)]
+#[path = "base_image_command_derived_environment_tests.rs"]
+mod environment_tests;
