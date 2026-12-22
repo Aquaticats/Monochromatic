@@ -794,3 +794,106 @@ pub(crate) mod concurrent_worker_recording_input;
 /// ```
 #[cfg(test)]
 pub(crate) mod concurrent_worker_foreign_replay;
+
+/// What:
+///  The repository boundary and typed reads used by concurrent observation.
+/// Why:
+///  Observation modules depend on one typed seam instead of concrete Git and service ports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ScenarioRepository } from './repository-fixture.ts';
+/// ```
+pub mod concurrent_observations_repository_reads;
+
+/// What:
+///  Leftover references and entries,
+///  staged index differences and amends of published history.
+/// Why:
+///  Run observation reports transaction state,
+///  index drift and non-fast-forward history from real Git facts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { findLeftovers, findStagedDifferences, findAmendedPublished } from './observation-fixture-the-observations.ts';
+/// ```
+pub mod concurrent_observations_the_observations;
+
+/// What:
+///  Attempt contents,
+///  acceptable merges,
+///  later captures and settled push-record counts.
+/// Why:
+///  Attempt observation measures landed bytes against captured and merged content.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { acceptableContents, laterCaptureContents, settledPushRecords } from './observation-attempt-fixture-the-attempt-parts.ts';
+/// ```
+pub mod concurrent_observations_attempt_fixture_the_attempt_parts;
+
+/// What:
+///  One attempt observation from its ledger record,
+///  history and hook checks.
+/// Why:
+///  Each attempt's landings,
+///  event contract and rejection surfacing feed the run observation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { observeAttempt } from './observation-attempt-fixture.ts';
+/// ```
+pub mod concurrent_observations_attempt_fixture;
+
+/// What:
+///  The complete observation of one scenario run.
+/// Why:
+///  It assembles settled work,
+///  attempts,
+///  auxiliaries,
+///  worktree,
+///  staged,
+///  leftover and fsck records for the invariant checker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { observeRun } from './observation-fixture.ts';
+/// ```
+pub mod concurrent_observations_observation_fixture;
+
+/// What:
+///  Test-only typed loading of the concurrent observation fixture corpus.
+/// Why:
+///  Observation controls share one parser for captured reads,
+///  inputs and expected values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(readFileSync('fixtures/concurrent-observations/observation_cases.json', 'utf8'))
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_observations_fixture_cases;
+
+/// What:
+///  Test-only replay of sibling leftover classification and push-rejection checks.
+/// Why:
+///  The read trait supplies those sibling checks to the observation fixture controls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { classifyLeftovers } from './leftover-fixture.ts';
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_observations_fixture_pure_reads;
+
+/// What:
+///  Test-only replay of the observation read trait over captured fixture reads.
+/// Why:
+///  Observation logic runs against the durable TypeScript corpus without starting Git or services.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new FixtureReads(case.reads)
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_observations_fixture_reads;
