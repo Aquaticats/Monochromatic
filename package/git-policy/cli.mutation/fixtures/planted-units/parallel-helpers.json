@@ -1,0 +1,804 @@
+{
+  "about": "Constants, authoritative variables, image option, controls-unit plan and inspection environment of the planted parallel launcher.",
+  "captureRevision": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
+  "sources": [
+    "package/git-policy/cli/bin/native-planted-controls-unit.ts",
+    "package/git-policy/cli/bin/native-planted-controls-units.ts",
+    "package/git-policy/cli/bin/native-planted-parallel.ts",
+    "package/git-policy/cli/bin/native-planted-parallel.unit.test.ts"
+  ],
+  "normalizedFields": [
+    "The disposable working root in paths and messages is replaced by <root>."
+  ],
+  "constants": {
+    "plantedTask": "//package/git-policy/cli:native:mutation:planted",
+    "skipPlantedEntry": "NATIVE_MUTATION_SKIP_PLANTED=1",
+    "plantedUnitsEnvironmentVariable": "NATIVE_MUTATION_PLANTED_UNITS"
+  },
+  "cases": [
+    {
+      "name": "lists the tag variable before the coordination variable",
+      "term": "authoritativeVariables",
+      "operation": "authoritative-variables",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        }
+      },
+      "expected": [
+        "GIT_POLICY_NATIVE_IMAGE_TAG",
+        "NATIVE_MUTATION_PLANTED_UNITS"
+      ]
+    },
+    {
+      "name": "lists a custom tag variable before the coordination variable",
+      "term": "authoritativeVariables",
+      "operation": "authoritative-variables",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "--tag-env",
+            "CUSTOM_IMAGE_TAG",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        }
+      },
+      "expected": [
+        "CUSTOM_IMAGE_TAG",
+        "NATIVE_MUTATION_PLANTED_UNITS"
+      ]
+    },
+    {
+      "name": "reads a full image ID",
+      "term": "imageOptionOf",
+      "operation": "image-option-of",
+      "input": {
+        "options": [
+          "--image",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "image": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      }
+    },
+    {
+      "name": "returns no image when absent",
+      "term": "imageOptionOf",
+      "operation": "image-option-of",
+      "input": {
+        "options": []
+      },
+      "expected": {
+        "kind": "ok",
+        "image": []
+      }
+    },
+    {
+      "name": "refuses a short image ID",
+      "term": "imageOptionOf",
+      "operation": "image-option-of",
+      "input": {
+        "options": [
+          "--image",
+          "abc"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "The controls-only task takes --memory, --cpus, --pids-limit and one --image <full image ID>, got [\"--image\",\"abc\"]."
+      }
+    },
+    {
+      "name": "refuses a missing image value",
+      "term": "imageOptionOf",
+      "operation": "image-option-of",
+      "input": {
+        "options": [
+          "--image"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "The controls-only task takes --memory, --cpus, --pids-limit and one --image <full image ID>, got [\"--image\"]."
+      }
+    },
+    {
+      "name": "refuses another option",
+      "term": "imageOptionOf",
+      "operation": "image-option-of",
+      "input": {
+        "options": [
+          "--timeout",
+          "9"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "The controls-only task takes --memory, --cpus, --pids-limit and one --image <full image ID>, got [\"--timeout\",\"9\"]."
+      }
+    },
+    {
+      "name": "refuses an extra argument after the image",
+      "term": "imageOptionOf",
+      "operation": "image-option-of",
+      "input": {
+        "options": [
+          "--image",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "--x"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "The controls-only task takes --memory, --cpus, --pids-limit and one --image <full image ID>, got [\"--image\",\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"--x\"]."
+      }
+    },
+    {
+      "name": "refuses a 63-character image ID",
+      "term": "imageOptionOf",
+      "operation": "image-option-of",
+      "input": {
+        "options": [
+          "--image",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "The controls-only task takes --memory, --cpus, --pids-limit and one --image <full image ID>, got [\"--image\",\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"]."
+      }
+    },
+    {
+      "name": "refuses a 65-character image ID",
+      "term": "imageOptionOf",
+      "operation": "image-option-of",
+      "input": {
+        "options": [
+          "--image",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "The controls-only task takes --memory, --cpus, --pids-limit and one --image <full image ID>, got [\"--image\",\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"]."
+      }
+    },
+    {
+      "name": "refuses an uppercase image ID",
+      "term": "imageOptionOf",
+      "operation": "image-option-of",
+      "input": {
+        "options": [
+          "--image",
+          "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "The controls-only task takes --memory, --cpus, --pids-limit and one --image <full image ID>, got [\"--image\",\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"]."
+      }
+    },
+    {
+      "name": "quotes hostile option texts in the refusal",
+      "term": "imageOptionOf",
+      "operation": "image-option-of",
+      "input": {
+        "options": [
+          "--image",
+          "bad\"quote\nline"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "The controls-only task takes --memory, --cpus, --pids-limit and one --image <full image ID>, got [\"--image\",\"bad\\\"quote\\nline\"]."
+      }
+    },
+    {
+      "name": "plans the default capped controls unit",
+      "term": "planControlsUnit",
+      "operation": "plan-controls-unit",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tag": "w50",
+        "taken": [],
+        "launchToken": "a1b2c3d4"
+      },
+      "expected": {
+        "kind": "ok",
+        "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+        "log": "/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1",
+        "systemdRunArguments": [
+          "--user",
+          "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+          "--collect",
+          "--expand-environment=no",
+          "--property=MemoryMax=12G",
+          "--property=CPUQuota=500%",
+          "--property=TasksMax=256",
+          "--property=IOWeight=10",
+          "--working-directory=<root>",
+          "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+          "--setenv=TMPDIR=/h/temp/agent/tmp",
+          "--setenv=PATH=/usr/bin:/bin",
+          "--setenv=HOME=/h",
+          "sh",
+          "-c",
+          "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+        ]
+      }
+    },
+    {
+      "name": "passes memory and cpus arguments to the planted task",
+      "term": "planControlsUnit",
+      "operation": "plan-controls-unit",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "--memory",
+            "3g",
+            "--cpus",
+            "4",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tag": "w50",
+        "taken": [],
+        "launchToken": "a1b2c3d4"
+      },
+      "expected": {
+        "kind": "ok",
+        "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+        "log": "/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1",
+        "systemdRunArguments": [
+          "--user",
+          "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+          "--collect",
+          "--expand-environment=no",
+          "--property=MemoryMax=12G",
+          "--property=CPUQuota=500%",
+          "--property=TasksMax=256",
+          "--property=IOWeight=10",
+          "--working-directory=<root>",
+          "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+          "--setenv=TMPDIR=/h/temp/agent/tmp",
+          "--setenv=PATH=/usr/bin:/bin",
+          "--setenv=HOME=/h",
+          "sh",
+          "-c",
+          "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' '--memory' '3g' '--cpus' '4' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+        ]
+      }
+    },
+    {
+      "name": "passes extra environment and tag without the coordination entry",
+      "term": "planControlsUnit",
+      "operation": "plan-controls-unit",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "--setenv",
+            "CONTAINERS_STORAGE_CONF=/s.conf",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tag": "w50",
+        "taken": [],
+        "launchToken": "a1b2c3d4"
+      },
+      "expected": {
+        "kind": "ok",
+        "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+        "log": "/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1",
+        "systemdRunArguments": [
+          "--user",
+          "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+          "--collect",
+          "--expand-environment=no",
+          "--property=MemoryMax=12G",
+          "--property=CPUQuota=500%",
+          "--property=TasksMax=256",
+          "--property=IOWeight=10",
+          "--working-directory=<root>",
+          "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+          "--setenv=CONTAINERS_STORAGE_CONF=/s.conf",
+          "--setenv=TMPDIR=/h/temp/agent/tmp",
+          "--setenv=PATH=/usr/bin:/bin",
+          "--setenv=HOME=/h",
+          "sh",
+          "-c",
+          "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+        ]
+      }
+    },
+    {
+      "name": "caps the controls unit at the launcher task limit",
+      "term": "planControlsUnit",
+      "operation": "plan-controls-unit",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "--unit-tasks-max",
+            "96",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tag": "w50",
+        "taken": [],
+        "launchToken": "a1b2c3d4"
+      },
+      "expected": {
+        "kind": "ok",
+        "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+        "log": "/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1",
+        "systemdRunArguments": [
+          "--user",
+          "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+          "--collect",
+          "--expand-environment=no",
+          "--property=MemoryMax=12G",
+          "--property=CPUQuota=500%",
+          "--property=TasksMax=96",
+          "--property=IOWeight=10",
+          "--working-directory=<root>",
+          "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+          "--setenv=TMPDIR=/h/temp/agent/tmp",
+          "--setenv=PATH=/usr/bin:/bin",
+          "--setenv=HOME=/h",
+          "sh",
+          "-c",
+          "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+        ]
+      }
+    },
+    {
+      "name": "refuses a controls unit name a campaign unit already has",
+      "term": "planControlsUnit",
+      "operation": "plan-controls-unit",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tag": "w50",
+        "taken": [
+          "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+        ],
+        "launchToken": "a1b2c3d4"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "The planted-controls unit name \"cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4\" equals a campaign unit's; rename the label or the prefix."
+      }
+    },
+    {
+      "name": "draws another unit name for another launch token",
+      "term": "planControlsUnit",
+      "operation": "plan-controls-unit",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tag": "w50",
+        "taken": [],
+        "launchToken": "bbbb2222"
+      },
+      "expected": {
+        "kind": "ok",
+        "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-bbbb2222",
+        "log": "/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-bbbb2222.log.1",
+        "systemdRunArguments": [
+          "--user",
+          "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-bbbb2222",
+          "--collect",
+          "--expand-environment=no",
+          "--property=MemoryMax=12G",
+          "--property=CPUQuota=500%",
+          "--property=TasksMax=256",
+          "--property=IOWeight=10",
+          "--working-directory=<root>",
+          "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+          "--setenv=TMPDIR=/h/temp/agent/tmp",
+          "--setenv=PATH=/usr/bin:/bin",
+          "--setenv=HOME=/h",
+          "sh",
+          "-c",
+          "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-bbbb2222.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+        ]
+      }
+    },
+    {
+      "name": "refuses a unit name over the systemd limit",
+      "term": "planControlsUnit",
+      "operation": "plan-controls-unit",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "wxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tag": "w50",
+        "taken": [],
+        "launchToken": "a1b2c3d4"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "The unit name for \"planted-aaaaaaaaaaaa-a1b2c3d4\" is 256 characters, over the limit of 200; use a shorter label or prefix."
+      }
+    },
+    {
+      "name": "refuses a shell argument holding NUL",
+      "term": "planControlsUnit",
+      "operation": "plan-controls-unit",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/",
+          "overrides": {
+            "gateSlotPath": "bad\u0000gate"
+          }
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tag": "w50",
+        "taken": [],
+        "launchToken": "a1b2c3d4"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "A shell body argument cannot contain a NUL character, got \"bad\\u0000gate\"."
+      }
+    },
+    {
+      "name": "is the unit assignments with runtime directory and nothing else",
+      "term": "inspectionEnvironment",
+      "operation": "inspection-environment",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "--setenv",
+            "CONTAINERS_STORAGE_CONF=/alternate/storage.conf",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "tag": "w50",
+        "runtimeDirectory": "/run/user/1000"
+      },
+      "expected": {
+        "XDG_RUNTIME_DIR": "/run/user/1000",
+        "GIT_POLICY_NATIVE_IMAGE_TAG": "w50",
+        "CONTAINERS_STORAGE_CONF": "/alternate/storage.conf",
+        "TMPDIR": "/h/temp/agent/tmp",
+        "PATH": "/usr/bin:/bin",
+        "HOME": "/h"
+      }
+    },
+    {
+      "name": "omits the runtime directory when the launcher has none",
+      "term": "inspectionEnvironment",
+      "operation": "inspection-environment",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "--setenv",
+            "CONTAINERS_STORAGE_CONF=/alternate/storage.conf",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "tag": "w50"
+      },
+      "expected": {
+        "GIT_POLICY_NATIVE_IMAGE_TAG": "w50",
+        "CONTAINERS_STORAGE_CONF": "/alternate/storage.conf",
+        "TMPDIR": "/h/temp/agent/tmp",
+        "PATH": "/usr/bin:/bin",
+        "HOME": "/h"
+      }
+    },
+    {
+      "name": "keeps an empty runtime directory assignment",
+      "term": "inspectionEnvironment",
+      "operation": "inspection-environment",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "tag": "w50",
+        "runtimeDirectory": ""
+      },
+      "expected": {
+        "XDG_RUNTIME_DIR": "",
+        "GIT_POLICY_NATIVE_IMAGE_TAG": "w50",
+        "TMPDIR": "/h/temp/agent/tmp",
+        "PATH": "/usr/bin:/bin",
+        "HOME": "/h"
+      }
+    },
+    {
+      "name": "omits PATH when the launcher has none",
+      "term": "inspectionEnvironment",
+      "operation": "inspection-environment",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {},
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "tag": "w50"
+      },
+      "expected": {
+        "GIT_POLICY_NATIVE_IMAGE_TAG": "w50",
+        "TMPDIR": "/h/temp/agent/tmp",
+        "HOME": "/h"
+      }
+    }
+  ]
+}
