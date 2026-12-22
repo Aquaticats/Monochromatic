@@ -1,12 +1,17 @@
 import {
+  mkdtemp,
+  readdir,
   readFile,
+  rm,
 } from 'node:fs/promises';
+import { join, } from 'node:path';
 
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   findRootCached,
   PNPM_WORKSPACE,
@@ -151,6 +156,35 @@ async function exchange(
 }
 
 /**
+ Creates a disposable folder Node writes its coverage reports to, which name every file a process loaded.
+
+ @returns the folder, removed when its scope ends
+
+ @example
+ ```ts
+ await using folder = await createCoverageFolder();
+ ```
+ */
+async function createCoverageFolder(): Promise<AsyncDisposable & { readonly path: string; }> {
+  /**
+   Path of the new folder.
+   */
+  const path = await mkdtemp(join(
+    scratchRoot(),
+    'mcp-mvm-loaded-',
+  ),);
+  return {
+    path,
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        path,
+        { force: true, recursive: true, },
+      );
+    },
+  };
+}
+
+/**
  Backend name no registered kind answers to.
  
  Keeps every tool call in this suite inert: a call that got past argument validation still
@@ -213,6 +247,49 @@ await describe({
     // No tool call fires, so no KVM VM is ever provisioned (every mvm tool would mutate VM state). This executes
     // the built bin end-to-end (registers all 8 tools, runs the stdio transport loop) without side effects.
 
+    it({
+      name: 'has loaded every backend before it reads a call, so a later change of the source cannot mix in',
+      fn: async () => {
+        await using folder = await createCoverageFolder();
+        await spawn(
+          'node',
+          [BIN_PATH,],
+          {
+            cwd: REPO_ROOT,
+            // Node writes no coverage reports under `--permission-audit`, which a session's NODE_OPTIONS can carry.
+            env: {
+              NODE_OPTIONS: '',
+              NODE_V8_COVERAGE: folder.path,
+            },
+            stdin: 'ignore',
+          },
+        );
+        /**
+         Names of the reports Node wrote when the server ended.
+         */
+        const names = await readdir(folder.path,);
+        /**
+         Every report's text, which names each file the server loaded.
+         */
+        const reports = await Promise.all(names.map(function readReport(name,) {
+          return readFile(
+            join(
+              folder.path,
+              name,
+            ),
+            'utf8',
+          );
+        },),);
+        /**
+         All reports as one text.
+         */
+        const loaded = reports.join('\n',);
+        // Reports that do not name the server's own entry say nothing about what it loaded.
+        expect(loaded,).toContain('/package/mcp/mvm/src/index.ts',);
+        for (const kind of ['hetzner', 'ovh', 'local-beam-gcloud',])
+          expect(loaded,).toContain(`/backend/${kind}/index.ts`,);
+      },
+    },),
     it({
       name: 'constructs the server and exits 0 when stdin is closed',
       fn: async () => {

@@ -35,9 +35,11 @@ This page says in what order, and how each piece is shown to work.
 
 ## State
 
-- Piece 1 is written, on branch `feat/windows-firewall-rule-core`: 50 tests pass on Linux.
-  Its first version was sent back for six faults, among them blocks that went missing.
-- Piece 2 is being written on the same branch.
+- Pieces 1 and 2 are written, on branch `feat/windows-firewall-rule-core`: 94 tests pass on Linux.
+  Both were sent back once: piece 1 for six faults, among them blocks that went missing,
+  piece 2 because a short answer erased a lasting one and three versions of Junie were three choices.
+- Piece 3 is being written on the same branch.
+  Screens the recording does not show have their words in the crate's `testdata/further-screens.txt`.
 - "Until the PC restarts" is recognised by the number Windows gives each start.
   Measured on Windows Server 2025 on 2026-12-22:
   `BootId` under `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters`
