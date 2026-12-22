@@ -1692,3 +1692,57 @@ pub mod fuzz_controls_planted_run;
 /// // planted-controls.ts top-level observations over a disposable copy
 /// ```
 pub mod fuzz_controls_planted_workflow;
+
+/// The typed refusal of the fuzz container command and its captured class names.
+pub mod fuzz_command_error;
+
+/// Output sinks the fuzz container command writes progress and warnings to.
+pub mod fuzz_command_output;
+
+/// Ordered child environments and Node-compatible host facts for the fuzz container command.
+pub mod fuzz_command_environment;
+
+/// The shared env,
+/// working folder and output sink of one fuzz container run.
+pub mod fuzz_command_runtime;
+
+/// Shell-free commands,
+/// bounded capture,
+/// container creation and forced removal for the fuzz container command.
+pub mod fuzz_command_process;
+
+/// Host and fixed glibc loader report providers for base image resolution.
+pub mod fuzz_command_base_image_loader;
+
+/// CachyOS base image resolution,
+/// pull and inspect for the fuzz container campaign.
+pub mod fuzz_command_base_image;
+
+/// Pinned cargo-nextest cache verification and context extraction.
+pub mod fuzz_command_nextest;
+
+/// Shared container bounds for fuzz build and run containers.
+pub mod fuzz_command_bounds;
+
+/// Generated fuzz Containerfiles and vendored Cargo configuration.
+pub mod fuzz_command_containerfile;
+
+/// Control proof,
+/// instrumented compilation and target binary copies.
+pub mod fuzz_command_compile;
+
+/// Fuzz build context preparation and build image creation.
+pub mod fuzz_command_build;
+
+/// Fuzz run image construction from the compiled binaries and corpus.
+pub mod fuzz_command_run_image;
+
+/// Fuzzer target execution,
+/// log tails and executed-unit reading.
+pub mod fuzz_command_run;
+
+/// Campaign manifest rendering.
+pub mod fuzz_command_manifest;
+
+/// The complete fuzz container campaign entry used by the CLI and fixture tests.
+pub mod fuzz_command_campaign;
