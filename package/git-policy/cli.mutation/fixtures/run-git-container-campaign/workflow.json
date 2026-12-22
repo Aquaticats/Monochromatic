@@ -1,0 +1,2102 @@
+{
+  "about": "Composed container campaign workflow, hooks, manifest and refusals with inert local stand-ins.",
+  "captureRevision": "b2d331183bd3312fb277dc2ac5c9ea1e42f05fec",
+  "sources": [
+    {
+      "path": "package/git-policy/cli/bin/mutate-native-container.ts",
+      "sha256": "0dcf0e225bb2cc4876392f0a541877c4ff711b5c62a69bec821023c4be337948",
+      "bytes": 10116
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-proof.ts",
+      "sha256": "c0a4d4203e5de844d6aab4f8a695e034646570bf2aa5547dbb48af619534b49f",
+      "bytes": 12307
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-ensure.ts",
+      "sha256": "3320e7277cf3245262caad370e749ef75c24472a4842ec3b1dbca26190d7e266",
+      "bytes": 8652
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-obligation.ts",
+      "sha256": "ea2edf3d8e48f00ab1917e41c3a19460cc9c099d19fb7bb62a64dae8b7cfcdb1",
+      "bytes": 13298
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-key-parts.ts",
+      "sha256": "6027f3630b125b29cfd6822f616b3031a28017e5e0bb21d31d8f784f60ab167f",
+      "bytes": 1458
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-record.ts",
+      "sha256": "8859eaea6c993c64954af7fa08bbc7e4ae9c8fcf42b01298293e78de56dd0798",
+      "bytes": 7710
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-proof.ts",
+      "sha256": "2344a83cfe14a2c502b6d3a53206b4294df0fb62f15364cb251131ae342b2067",
+      "bytes": 9223
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-manifest.ts",
+      "sha256": "2fb391d905f0462422f3c314e92d192e359d874ce3e2d67b8de75e06f13683f4",
+      "bytes": 13388
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-units.ts",
+      "sha256": "ffea1a9f0533fb9011834c224bc99246eee9df847e56bcfbfb4fa6934ce37033",
+      "bytes": 3540
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-unit.ts",
+      "sha256": "36fb528c50c11c8a24bd263f19e98fd27ec8884ca6ef06def2be4b58f9af1391",
+      "bytes": 2492
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-harness.ts",
+      "sha256": "050a4d77fefb0d52c8eee052b5f1c2050fd91a1934874d27abd0db3200549bd1",
+      "bytes": 3171
+    }
+  ],
+  "normalizedFields": [
+    "<root> replaces the disposable case directory in paths, lines and errors.",
+    "<repo> replaces the repository root in the scratch base.",
+    "The runtime detail after a Node filesystem error code is replaced by <runtime-error>.",
+    "The fixture replaces the loaded planted controls table, harness identity, planted control runner, unit inspector and runCampaign with local inert stand-ins."
+  ],
+  "fixture": {
+    "controls": [
+      {
+        "name": "beta guard",
+        "file": "src/native/beta.rs",
+        "from": "if b {",
+        "to": "if false {",
+        "failing": "beta::tests::guards"
+      },
+      {
+        "name": "alpha guard",
+        "file": "src/native/alpha.rs",
+        "from": "if a {",
+        "to": "if false {",
+        "failing": "alpha::tests::guards"
+      }
+    ],
+    "controlsKey": {
+      "sha256": "b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391",
+      "names": [
+        "alpha guard",
+        "beta guard"
+      ]
+    },
+    "harness": "harness-fixture-a",
+    "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "containerArguments": [
+      "--init",
+      "--network=none",
+      "--memory=2g",
+      "--cpus=2",
+      "--pids-limit=512",
+      "--blkio-weight=10",
+      "--cgroup-conf=io.weight=10"
+    ],
+    "recordLimits": [
+      "--rm",
+      "--init",
+      "--network=none",
+      "--memory=2g",
+      "--cpus=2",
+      "--pids-limit=512",
+      "--blkio-weight=10",
+      "--cgroup-conf=io.weight=10"
+    ]
+  },
+  "cases": [
+    {
+      "id": "defaults one pass",
+      "operation": "definition",
+      "input": {
+        "args": [],
+        "environment": {}
+      },
+      "expected": {
+        "lines": [],
+        "ok": true,
+        "runCampaignCalls": 1,
+        "stderr": [],
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--in-place",
+            "--baseline",
+            "run",
+            "--iterate",
+            "--build-timeout",
+            "300",
+            "--timeout",
+            "300",
+            "--no-config",
+            "--no-shuffle",
+            "--test-tool",
+            "nextest",
+            "--output",
+            "/work/mutation-report",
+            "--cargo-arg=--offline",
+            "--cargo-arg=--locked",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /=",
+            "--cargo-arg=--features",
+            "--cargo-arg=test-only-switches"
+          ],
+          "containerReport": "/work/mutation-report",
+          "contextPrefix": "monochromatic-git-policy-cli-mutation-",
+          "evidencePrefix": "native-mutation-",
+          "evidenceRoot": "<root>/target/verification",
+          "hooks": {
+            "afterReport": "function",
+            "baselineProof": "function",
+            "beforeBuild": "function",
+            "manifest": "function"
+          },
+          "keyParts": [
+            "b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391",
+            "harness-fixture-a",
+            "2147483648",
+            "512"
+          ],
+          "limits": {
+            "cpus": 2,
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "manifest": {
+            "baseImage": "base-image",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "300",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches"
+            ],
+            "container": "container-id",
+            "limits": {
+              "buildTimeoutSeconds": 300,
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 512,
+              "testTimeoutSeconds": 300
+            },
+            "scopes": [],
+            "toolSha256": "tool-sha256"
+          },
+          "mutationImage": "localhost/git-policy-native-mutation:development",
+          "passOne": null,
+          "scratchBase": "<repo>/package/git-policy/cli/node_modules/.monochromatic",
+          "testImage": "localhost/git-policy-native-test:development",
+          "testImageHint": "; run native:test:container first"
+        }
+      }
+    },
+    {
+      "id": "set gate tag limits skip examine and scope",
+      "operation": "definition",
+      "input": {
+        "args": [
+          "--memory",
+          "1g",
+          "--cpus",
+          "1",
+          "--pids-limit",
+          "64",
+          "--timeout",
+          "60",
+          "--build-timeout",
+          "120",
+          "--examine",
+          "foo",
+          "--file",
+          "src/alpha.rs"
+        ],
+        "environment": {
+          "GIT_POLICY_NATIVE_IMAGE_TAG": "w50",
+          "NATIVE_MUTATION_BASELINE_SKIP": "alpha::tests::one"
+        }
+      },
+      "expected": {
+        "lines": [],
+        "ok": true,
+        "runCampaignCalls": 1,
+        "stderr": [],
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--in-place",
+            "--baseline",
+            "run",
+            "--iterate",
+            "--build-timeout",
+            "120",
+            "--timeout",
+            "60",
+            "--no-config",
+            "--no-shuffle",
+            "--test-tool",
+            "nextest",
+            "--output",
+            "/work/mutation-report",
+            "--cargo-arg=--offline",
+            "--cargo-arg=--locked",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /=",
+            "--cargo-arg=--features",
+            "--cargo-arg=test-only-switches",
+            "--re",
+            "foo",
+            "--file",
+            "src/alpha.rs",
+            "--",
+            "--",
+            "--skip",
+            "alpha::tests::one"
+          ],
+          "containerReport": "/work/mutation-report",
+          "contextPrefix": "monochromatic-git-policy-cli-mutation-",
+          "evidencePrefix": "native-mutation-",
+          "evidenceRoot": "<root>/target/verification",
+          "hooks": {
+            "afterReport": "function",
+            "baselineProof": "function",
+            "beforeBuild": "function",
+            "manifest": "function"
+          },
+          "keyParts": [
+            "b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391",
+            "harness-fixture-a",
+            "1073741824",
+            "64"
+          ],
+          "limits": {
+            "cpus": 1,
+            "memory": "1g",
+            "pidsLimit": 64
+          },
+          "manifest": {
+            "baseImage": "base-image",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "120",
+              "--timeout",
+              "60",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches",
+              "--re",
+              "foo",
+              "--file",
+              "src/alpha.rs",
+              "--",
+              "--",
+              "--skip",
+              "alpha::tests::one"
+            ],
+            "container": "container-id",
+            "limits": {
+              "buildTimeoutSeconds": 120,
+              "cpus": 1,
+              "memory": "1g",
+              "pids": 64,
+              "testTimeoutSeconds": 60
+            },
+            "scopes": [
+              "src/alpha.rs"
+            ],
+            "toolSha256": "tool-sha256"
+          },
+          "mutationImage": "localhost/git-policy-native-mutation:w50",
+          "passOne": null,
+          "scratchBase": "<repo>/package/git-policy/cli/node_modules/.monochromatic",
+          "testImage": "localhost/git-policy-native-test:w50",
+          "testImageHint": "; run native:test:container first"
+        }
+      }
+    },
+    {
+      "id": "two passes with pass one selection",
+      "operation": "definition",
+      "input": {
+        "args": [
+          "--passes",
+          "2",
+          "--file",
+          "src/alpha.rs"
+        ],
+        "environment": {
+          "NATIVE_MUTATION_CRATE_DIRECTORY": "fixture-crate"
+        },
+        "copyFixtureCrate": true
+      },
+      "expected": {
+        "lines": [
+          "Pass 1 selects the tests of 3 of 6 library modules and the test targets other_target (the closure of the importers of alpha); pass 2 runs the whole suite on its survivors."
+        ],
+        "ok": true,
+        "runCampaignCalls": 1,
+        "stderr": [],
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--in-place",
+            "--baseline",
+            "run",
+            "--iterate",
+            "--build-timeout",
+            "300",
+            "--timeout",
+            "300",
+            "--no-config",
+            "--no-shuffle",
+            "--test-tool",
+            "nextest",
+            "--output",
+            "/work/mutation-report",
+            "--cargo-arg=--offline",
+            "--cargo-arg=--locked",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /=",
+            "--cargo-arg=--features",
+            "--cargo-arg=test-only-switches",
+            "--file",
+            "src/alpha.rs"
+          ],
+          "containerReport": "/work/mutation-report",
+          "contextPrefix": "monochromatic-git-policy-cli-mutation-",
+          "evidencePrefix": "native-mutation-",
+          "evidenceRoot": "<root>/target/verification",
+          "hooks": {
+            "afterReport": "function",
+            "baselineProof": "function",
+            "beforeBuild": "function",
+            "manifest": "function"
+          },
+          "keyParts": [
+            "b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391",
+            "harness-fixture-a",
+            "2147483648",
+            "512"
+          ],
+          "limits": {
+            "cpus": 2,
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "manifest": {
+            "baseImage": "base-image",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "300",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches",
+              "--file",
+              "src/alpha.rs"
+            ],
+            "container": "container-id",
+            "limits": {
+              "buildTimeoutSeconds": 300,
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 512,
+              "testTimeoutSeconds": 300
+            },
+            "passOne": {
+              "filterset": "(kind(lib) & test(/^(?:alpha|beta|gamma)::/)) | binary(=other_target)",
+              "libraryModuleCount": 6,
+              "mutatedModules": [
+                "alpha"
+              ],
+              "selectedModules": 3,
+              "testTargets": [
+                "other_target"
+              ]
+            },
+            "scopes": [
+              "src/alpha.rs"
+            ],
+            "toolSha256": "tool-sha256"
+          },
+          "mutationImage": "localhost/git-policy-native-mutation:development",
+          "passOne": {
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "300",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches",
+              "--file",
+              "src/alpha.rs",
+              "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:alpha|beta|gamma)::/)) | binary(=other_target)",
+              "--cargo-test-arg=--no-tests=pass"
+            ]
+          },
+          "scratchBase": "<repo>/package/git-policy/cli/node_modules/.monochromatic",
+          "testImage": "localhost/git-policy-native-test:development",
+          "testImageHint": "; run native:test:container first"
+        }
+      }
+    },
+    {
+      "id": "empty gate tag stays empty",
+      "operation": "definition",
+      "input": {
+        "args": [],
+        "environment": {
+          "GIT_POLICY_NATIVE_IMAGE_TAG": ""
+        }
+      },
+      "expected": {
+        "lines": [],
+        "ok": true,
+        "runCampaignCalls": 1,
+        "stderr": [],
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--in-place",
+            "--baseline",
+            "run",
+            "--iterate",
+            "--build-timeout",
+            "300",
+            "--timeout",
+            "300",
+            "--no-config",
+            "--no-shuffle",
+            "--test-tool",
+            "nextest",
+            "--output",
+            "/work/mutation-report",
+            "--cargo-arg=--offline",
+            "--cargo-arg=--locked",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /=",
+            "--cargo-arg=--features",
+            "--cargo-arg=test-only-switches"
+          ],
+          "containerReport": "/work/mutation-report",
+          "contextPrefix": "monochromatic-git-policy-cli-mutation-",
+          "evidencePrefix": "native-mutation-",
+          "evidenceRoot": "<root>/target/verification",
+          "hooks": {
+            "afterReport": "function",
+            "baselineProof": "function",
+            "beforeBuild": "function",
+            "manifest": "function"
+          },
+          "keyParts": [
+            "b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391",
+            "harness-fixture-a",
+            "2147483648",
+            "512"
+          ],
+          "limits": {
+            "cpus": 2,
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "manifest": {
+            "baseImage": "base-image",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "300",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches"
+            ],
+            "container": "container-id",
+            "limits": {
+              "buildTimeoutSeconds": 300,
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 512,
+              "testTimeoutSeconds": 300
+            },
+            "scopes": [],
+            "toolSha256": "tool-sha256"
+          },
+          "mutationImage": "localhost/git-policy-native-mutation:",
+          "passOne": null,
+          "scratchBase": "<repo>/package/git-policy/cli/node_modules/.monochromatic",
+          "testImage": "localhost/git-policy-native-test:",
+          "testImageHint": "; run native:test:container first"
+        }
+      }
+    },
+    {
+      "id": "empty baseline skip adds no argument",
+      "operation": "definition",
+      "input": {
+        "args": [],
+        "environment": {
+          "NATIVE_MUTATION_BASELINE_SKIP": ""
+        }
+      },
+      "expected": {
+        "lines": [],
+        "ok": true,
+        "runCampaignCalls": 1,
+        "stderr": [],
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--in-place",
+            "--baseline",
+            "run",
+            "--iterate",
+            "--build-timeout",
+            "300",
+            "--timeout",
+            "300",
+            "--no-config",
+            "--no-shuffle",
+            "--test-tool",
+            "nextest",
+            "--output",
+            "/work/mutation-report",
+            "--cargo-arg=--offline",
+            "--cargo-arg=--locked",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /=",
+            "--cargo-arg=--features",
+            "--cargo-arg=test-only-switches"
+          ],
+          "containerReport": "/work/mutation-report",
+          "contextPrefix": "monochromatic-git-policy-cli-mutation-",
+          "evidencePrefix": "native-mutation-",
+          "evidenceRoot": "<root>/target/verification",
+          "hooks": {
+            "afterReport": "function",
+            "baselineProof": "function",
+            "beforeBuild": "function",
+            "manifest": "function"
+          },
+          "keyParts": [
+            "b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391",
+            "harness-fixture-a",
+            "2147483648",
+            "512"
+          ],
+          "limits": {
+            "cpus": 2,
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "manifest": {
+            "baseImage": "base-image",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "300",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches"
+            ],
+            "container": "container-id",
+            "limits": {
+              "buildTimeoutSeconds": 300,
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 512,
+              "testTimeoutSeconds": 300
+            },
+            "scopes": [],
+            "toolSha256": "tool-sha256"
+          },
+          "mutationImage": "localhost/git-policy-native-mutation:development",
+          "passOne": null,
+          "scratchBase": "<repo>/package/git-policy/cli/node_modules/.monochromatic",
+          "testImage": "localhost/git-policy-native-test:development",
+          "testImageHint": "; run native:test:container first"
+        }
+      }
+    },
+    {
+      "id": "unknown option refuses",
+      "operation": "definition",
+      "input": {
+        "args": [
+          "--bogus"
+        ],
+        "environment": {}
+      },
+      "expected": {
+        "error": {
+          "message": "Only repeated --file <glob> options are accepted, got --bogus .",
+          "name": "CargoMutantsToolingError"
+        },
+        "lines": [],
+        "ok": false,
+        "runCampaignCalls": 0,
+        "stderr": []
+      }
+    },
+    {
+      "id": "invalid memory refuses",
+      "operation": "definition",
+      "input": {
+        "args": [
+          "--memory",
+          "many"
+        ],
+        "environment": {}
+      },
+      "expected": {
+        "error": {
+          "message": "--memory must be a whole number of bytes with an optional unit b, k, m or g (for example 512m or 2g), got many.",
+          "name": "CargoMutantsToolingError"
+        },
+        "lines": [],
+        "ok": false,
+        "runCampaignCalls": 0,
+        "stderr": []
+      }
+    },
+    {
+      "id": "scope outside source refuses",
+      "operation": "definition",
+      "input": {
+        "args": [
+          "--file",
+          "tests/a.rs"
+        ],
+        "environment": {}
+      },
+      "expected": {
+        "error": {
+          "message": "--file must be a src/*.rs glob, got tests/a.rs.",
+          "name": "CargoMutantsToolingError"
+        },
+        "lines": [],
+        "ok": false,
+        "runCampaignCalls": 0,
+        "stderr": []
+      }
+    },
+    {
+      "id": "two passes glob refuses",
+      "operation": "definition",
+      "input": {
+        "args": [
+          "--passes",
+          "2",
+          "--file",
+          "src/*.rs"
+        ],
+        "environment": {
+          "NATIVE_MUTATION_CRATE_DIRECTORY": "fixture-crate"
+        },
+        "copyFixtureCrate": true
+      },
+      "expected": {
+        "error": {
+          "message": "--passes 2 needs literal --file paths, but src/*.rs is a glob; name each file, or run one pass.",
+          "name": "CargoMutantsToolingError"
+        },
+        "lines": [],
+        "ok": false,
+        "runCampaignCalls": 0,
+        "stderr": []
+      }
+    },
+    {
+      "id": "two passes without scope refuses",
+      "operation": "definition",
+      "input": {
+        "args": [
+          "--passes",
+          "2"
+        ],
+        "environment": {
+          "NATIVE_MUTATION_CRATE_DIRECTORY": "fixture-crate"
+        },
+        "copyFixtureCrate": true
+      },
+      "expected": {
+        "error": {
+          "message": "--passes 2 needs at least one --file scope, because the tests that reach a file are found from the file.",
+          "name": "CargoMutantsToolingError"
+        },
+        "lines": [],
+        "ok": false,
+        "runCampaignCalls": 0,
+        "stderr": []
+      }
+    },
+    {
+      "id": "invalid timeout refuses",
+      "operation": "definition",
+      "input": {
+        "args": [
+          "--timeout",
+          "0"
+        ],
+        "environment": {}
+      },
+      "expected": {
+        "error": {
+          "message": "--timeout must be a whole number of seconds from 1 to 3600, got 0.",
+          "name": "CargoMutantsToolingError"
+        },
+        "lines": [],
+        "ok": false,
+        "runCampaignCalls": 0,
+        "stderr": []
+      }
+    },
+    {
+      "id": "gate proof accepted on same limits",
+      "operation": "baseline",
+      "input": {
+        "args": [],
+        "environment": {},
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "files": {
+          "target/verification/native-gate-a/manifest.json": "{\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\",\n    \"--blkio-weight=10\",\n    \"--cgroup-conf=io.weight=10\"\n  ]\n}\n",
+          "target/verification/native-gate-a/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        }
+      },
+      "expected": {
+        "lines": [],
+        "ok": true,
+        "stderr": [],
+        "value": [
+          "<root>/target/verification/native-gate-a"
+        ]
+      }
+    },
+    {
+      "id": "gate proof at higher recorded limits rejected",
+      "operation": "baseline",
+      "input": {
+        "args": [],
+        "environment": {},
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "files": {
+          "target/verification/native-gate-a/manifest.json": "{\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\",\n    \"--blkio-weight=10\",\n    \"--cgroup-conf=io.weight=10\"\n  ]\n}\n",
+          "target/verification/native-gate-a/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        }
+      },
+      "expected": {
+        "lines": [
+          "Gate evidence <root>/target/verification/native-gate-a passed on this image at --memory 4g --pids-limit 512, but this campaign runs at --memory 2g --pids-limit 512; with less than the gate had, its failures may be limits and not mutants, so the baseline runs."
+        ],
+        "ok": true,
+        "stderr": [],
+        "value": []
+      }
+    },
+    {
+      "id": "gate proof absent when evidence root is missing",
+      "operation": "baseline",
+      "input": {
+        "args": [],
+        "environment": {},
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "files": {}
+      },
+      "expected": {
+        "lines": [],
+        "ok": true,
+        "stderr": [],
+        "value": []
+      }
+    },
+    {
+      "id": "gate proof evidence root not directory refuses",
+      "operation": "baseline",
+      "input": {
+        "args": [],
+        "environment": {},
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "files": {
+          "target/verification": "not a directory\n"
+        }
+      },
+      "expected": {
+        "error": {
+          "code": "ENOTDIR",
+          "message": "ENOTDIR: <runtime-error>",
+          "name": "Error"
+        },
+        "lines": [],
+        "ok": false,
+        "stderr": []
+      }
+    },
+    {
+      "id": "skip requested runs nothing and writes no obligation",
+      "operation": "hook",
+      "input": {
+        "args": [],
+        "environment": {
+          "NATIVE_MUTATION_SKIP_PLANTED": "1"
+        },
+        "context": {
+          "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "containerArguments": [
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "contextPath": "<root>/context-one",
+          "evidence": "<root>/target/verification/native-mutation-one",
+          "scoredMutants": 0
+        },
+        "runMode": "unused",
+        "manifests": [
+          {
+            "write": true
+          }
+        ],
+        "callAfterReport": true
+      },
+      "expected": {
+        "afterReport": {
+          "lines": [],
+          "ok": true
+        },
+        "beforeBuild": {
+          "ok": true
+        },
+        "files": {
+          "target/verification/native-mutation-one/manifest.json": "{\n  \"baseImage\": \"base-image\",\n  \"toolSha256\": \"tool-sha256\",\n  \"container\": \"container-id\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"300\",\n    \"--timeout\",\n    \"300\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/work/mutation-report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\",\n    \"--cargo-arg=--features\",\n    \"--cargo-arg=test-only-switches\"\n  ],\n  \"scopes\": [],\n  \"limits\": {\n    \"memory\": \"2g\",\n    \"cpus\": 2,\n    \"pids\": 512,\n    \"buildTimeoutSeconds\": 300,\n    \"testTimeoutSeconds\": 300\n  }\n}\n"
+        },
+        "inspectCalls": [],
+        "lines": [
+          "Planted controls skipped: another campaign over this snapshot ran them."
+        ],
+        "manifest": [
+          {
+            "baseImage": "base-image",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "300",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches"
+            ],
+            "container": "container-id",
+            "limits": {
+              "buildTimeoutSeconds": 300,
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 512,
+              "testTimeoutSeconds": 300
+            },
+            "scopes": [],
+            "toolSha256": "tool-sha256"
+          }
+        ],
+        "ok": true,
+        "runCalls": [],
+        "stderr": []
+      }
+    },
+    {
+      "id": "prior record proves controls and writes no obligation",
+      "operation": "hook",
+      "input": {
+        "args": [],
+        "environment": {},
+        "files": {
+          "target/verification/native-mutation-prev/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\",\n    \"--blkio-weight=10\",\n    \"--cgroup-conf=io.weight=10\"\n  ],\n  \"controls\": [\n    \"beta guard\",\n    \"alpha guard\"\n  ],\n  \"controlsSha256\": \"b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391\",\n  \"harnessId\": \"harness-fixture-a\"\n}\n"
+        },
+        "context": {
+          "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "containerArguments": [
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "contextPath": "<root>/context-one",
+          "evidence": "<root>/target/verification/native-mutation-one",
+          "scoredMutants": 0
+        },
+        "runMode": "unused",
+        "manifests": [
+          {
+            "write": true
+          }
+        ],
+        "callAfterReport": true
+      },
+      "expected": {
+        "afterReport": {
+          "lines": [],
+          "ok": true
+        },
+        "beforeBuild": {
+          "ok": true
+        },
+        "files": {
+          "target/verification/native-mutation-one/manifest.json": "{\n  \"baseImage\": \"base-image\",\n  \"toolSha256\": \"tool-sha256\",\n  \"container\": \"container-id\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"300\",\n    \"--timeout\",\n    \"300\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/work/mutation-report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\",\n    \"--cargo-arg=--features\",\n    \"--cargo-arg=test-only-switches\"\n  ],\n  \"scopes\": [],\n  \"limits\": {\n    \"memory\": \"2g\",\n    \"cpus\": 2,\n    \"pids\": 512,\n    \"buildTimeoutSeconds\": 300,\n    \"testTimeoutSeconds\": 300\n  }\n}\n",
+          "target/verification/native-mutation-prev/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\",\n    \"--blkio-weight=10\",\n    \"--cgroup-conf=io.weight=10\"\n  ],\n  \"controls\": [\n    \"beta guard\",\n    \"alpha guard\"\n  ],\n  \"controlsSha256\": \"b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391\",\n  \"harnessId\": \"harness-fixture-a\"\n}\n"
+        },
+        "inspectCalls": [],
+        "lines": [
+          "Planted controls skipped, because <root>/target/verification/native-mutation-prev/planted-controls-passed.json proves they already passed on this image."
+        ],
+        "manifest": [
+          {
+            "baseImage": "base-image",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "300",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches"
+            ],
+            "container": "container-id",
+            "limits": {
+              "buildTimeoutSeconds": 300,
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 512,
+              "testTimeoutSeconds": 300
+            },
+            "scopes": [],
+            "toolSha256": "tool-sha256"
+          }
+        ],
+        "ok": true,
+        "runCalls": [],
+        "stderr": []
+      }
+    },
+    {
+      "id": "defers to running beside unit and manifest holds obligation",
+      "operation": "hook",
+      "input": {
+        "args": [],
+        "environment": {
+          "NATIVE_MUTATION_PLANTED_UNITS": "[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\"}]"
+        },
+        "inspect": {
+          "unit-x": {
+            "state": "active",
+            "invocation": "invocation-1"
+          }
+        },
+        "context": {
+          "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "containerArguments": [
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "contextPath": "<root>/context-one",
+          "evidence": "<root>/target/verification/native-mutation-one",
+          "scoredMutants": 0
+        },
+        "runMode": "unused",
+        "manifests": [
+          {
+            "write": true
+          }
+        ],
+        "callAfterReport": true
+      },
+      "expected": {
+        "afterReport": {
+          "lines": [
+            "Planted controls of <root>/target/verification/native-mutation-one: no record yet; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 still runs, so the mutant results hold only once it leaves a record."
+          ],
+          "ok": true
+        },
+        "beforeBuild": {
+          "ok": true
+        },
+        "files": {
+          "target/verification/native-mutation-one/manifest.json": "{\n  \"baseImage\": \"base-image\",\n  \"toolSha256\": \"tool-sha256\",\n  \"container\": \"container-id\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"300\",\n    \"--timeout\",\n    \"300\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/work/mutation-report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\",\n    \"--cargo-arg=--features\",\n    \"--cargo-arg=test-only-switches\"\n  ],\n  \"plantedControlsDeferred\": {\n    \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"unit\": \"unit-x\",\n    \"log\": \"/logs/unit-x.log.1\",\n    \"invocation\": \"invocation-1\",\n    \"limits\": {\n      \"memory\": \"2g\",\n      \"pidsLimit\": 512\n    },\n    \"controls\": {\n      \"sha256\": \"b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391\",\n      \"names\": [\n        \"alpha guard\",\n        \"beta guard\"\n      ]\n    },\n    \"harness\": \"harness-fixture-a\"\n  },\n  \"scopes\": [],\n  \"limits\": {\n    \"memory\": \"2g\",\n    \"cpus\": 2,\n    \"pids\": 512,\n    \"buildTimeoutSeconds\": 300,\n    \"testTimeoutSeconds\": 300\n  }\n}\n"
+        },
+        "inspectCalls": [
+          "unit-x",
+          "unit-x"
+        ],
+        "lines": [
+          "Planted controls skipped here, without proof: unit unit-x (invocation invocation-1) runs them for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa beside this campaign and has not recorded a pass. The results of this campaign hold only once that unit leaves a planted-controls-passed.json for this image; its log /logs/unit-x.log.1 ends with the record path or with the control that was not noticed. This campaign's manifest keeps the obligation, and finalization and native:mutation:reconcile look for the record and fail when that invocation ended without one.",
+          "Planted controls of <root>/target/verification/native-mutation-one: no record yet; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 still runs, so the mutant results hold only once it leaves a record."
+        ],
+        "manifest": [
+          {
+            "baseImage": "base-image",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "300",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches"
+            ],
+            "container": "container-id",
+            "limits": {
+              "buildTimeoutSeconds": 300,
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 512,
+              "testTimeoutSeconds": 300
+            },
+            "plantedControlsDeferred": {
+              "controls": {
+                "names": [
+                  "alpha guard",
+                  "beta guard"
+                ],
+                "sha256": "b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391"
+              },
+              "harness": "harness-fixture-a",
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "invocation": "invocation-1",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "log": "/logs/unit-x.log.1",
+              "unit": "unit-x"
+            },
+            "scopes": [],
+            "toolSha256": "tool-sha256"
+          }
+        ],
+        "ok": true,
+        "runCalls": [],
+        "stderr": []
+      }
+    },
+    {
+      "id": "deferred unit ended without record refuses after report",
+      "operation": "hook",
+      "input": {
+        "args": [],
+        "environment": {
+          "NATIVE_MUTATION_PLANTED_UNITS": "[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\"}]"
+        },
+        "inspect": {
+          "unit-x": {
+            "state": "active",
+            "invocation": "invocation-1"
+          }
+        },
+        "context": {
+          "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "containerArguments": [
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "contextPath": "<root>/context-one",
+          "evidence": "<root>/target/verification/native-mutation-one",
+          "scoredMutants": 0
+        },
+        "runMode": "unused",
+        "manifests": [
+          {
+            "write": true
+          }
+        ],
+        "beforeAfterReport": {
+          "inspect": {
+            "unit-x": {
+              "state": "inactive",
+              "invocation": ""
+            }
+          }
+        },
+        "callAfterReport": true
+      },
+      "expected": {
+        "afterReport": {
+          "error": {
+            "message": "The mutants of this campaign were scored while a controls unit was to prove the planted controls, and that is not established. Planted controls of <root>/target/verification/native-mutation-one: unvalidated; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record. The results are not validated; inspect the controls unit's log, then start this campaign again (it resumes) once a record exists.",
+            "name": "NativeVerificationError"
+          },
+          "lines": [
+            "Planted controls of <root>/target/verification/native-mutation-one: unvalidated; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record."
+          ],
+          "ok": false
+        },
+        "beforeBuild": {
+          "ok": true
+        },
+        "files": {
+          "target/verification/native-mutation-one/manifest.json": "{\n  \"baseImage\": \"base-image\",\n  \"toolSha256\": \"tool-sha256\",\n  \"container\": \"container-id\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"300\",\n    \"--timeout\",\n    \"300\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/work/mutation-report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\",\n    \"--cargo-arg=--features\",\n    \"--cargo-arg=test-only-switches\"\n  ],\n  \"plantedControlsDeferred\": {\n    \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"unit\": \"unit-x\",\n    \"log\": \"/logs/unit-x.log.1\",\n    \"invocation\": \"invocation-1\",\n    \"limits\": {\n      \"memory\": \"2g\",\n      \"pidsLimit\": 512\n    },\n    \"controls\": {\n      \"sha256\": \"b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391\",\n      \"names\": [\n        \"alpha guard\",\n        \"beta guard\"\n      ]\n    },\n    \"harness\": \"harness-fixture-a\"\n  },\n  \"scopes\": [],\n  \"limits\": {\n    \"memory\": \"2g\",\n    \"cpus\": 2,\n    \"pids\": 512,\n    \"buildTimeoutSeconds\": 300,\n    \"testTimeoutSeconds\": 300\n  }\n}\n"
+        },
+        "inspectCalls": [
+          "unit-x",
+          "unit-x"
+        ],
+        "lines": [
+          "Planted controls skipped here, without proof: unit unit-x (invocation invocation-1) runs them for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa beside this campaign and has not recorded a pass. The results of this campaign hold only once that unit leaves a planted-controls-passed.json for this image; its log /logs/unit-x.log.1 ends with the record path or with the control that was not noticed. This campaign's manifest keeps the obligation, and finalization and native:mutation:reconcile look for the record and fail when that invocation ended without one.",
+          "Planted controls of <root>/target/verification/native-mutation-one: unvalidated; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record."
+        ],
+        "manifest": [
+          {
+            "baseImage": "base-image",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "300",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches"
+            ],
+            "container": "container-id",
+            "limits": {
+              "buildTimeoutSeconds": 300,
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 512,
+              "testTimeoutSeconds": 300
+            },
+            "plantedControlsDeferred": {
+              "controls": {
+                "names": [
+                  "alpha guard",
+                  "beta guard"
+                ],
+                "sha256": "b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391"
+              },
+              "harness": "harness-fixture-a",
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "invocation": "invocation-1",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "log": "/logs/unit-x.log.1",
+              "unit": "unit-x"
+            },
+            "scopes": [],
+            "toolSha256": "tool-sha256"
+          }
+        ],
+        "ok": true,
+        "runCalls": [],
+        "stderr": []
+      }
+    },
+    {
+      "id": "beside unit ended runs controls itself",
+      "operation": "hook",
+      "input": {
+        "args": [],
+        "environment": {
+          "NATIVE_MUTATION_PLANTED_UNITS": "[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\"}]"
+        },
+        "inspect": {
+          "unit-x": {
+            "state": "inactive",
+            "invocation": ""
+          }
+        },
+        "context": {
+          "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "containerArguments": [
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "contextPath": "<root>/context-one",
+          "evidence": "<root>/target/verification/native-mutation-one",
+          "scoredMutants": 0
+        },
+        "runMode": "success",
+        "manifests": [
+          {
+            "write": true
+          }
+        ],
+        "callAfterReport": true
+      },
+      "expected": {
+        "afterReport": {
+          "lines": [],
+          "ok": true
+        },
+        "beforeBuild": {
+          "ok": true
+        },
+        "files": {
+          "target/verification/native-mutation-one/manifest.json": "{\n  \"baseImage\": \"base-image\",\n  \"toolSha256\": \"tool-sha256\",\n  \"container\": \"container-id\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"300\",\n    \"--timeout\",\n    \"300\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/work/mutation-report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\",\n    \"--cargo-arg=--features\",\n    \"--cargo-arg=test-only-switches\"\n  ],\n  \"scopes\": [],\n  \"limits\": {\n    \"memory\": \"2g\",\n    \"cpus\": 2,\n    \"pids\": 512,\n    \"buildTimeoutSeconds\": 300,\n    \"testTimeoutSeconds\": 300\n  }\n}\n"
+        },
+        "inspectCalls": [
+          "unit-x"
+        ],
+        "lines": [
+          "Planted controls: unit unit-x is no longer running and left no record for this image, so this campaign runs them itself."
+        ],
+        "manifest": [
+          {
+            "baseImage": "base-image",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "300",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches"
+            ],
+            "container": "container-id",
+            "limits": {
+              "buildTimeoutSeconds": 300,
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 512,
+              "testTimeoutSeconds": 300
+            },
+            "scopes": [],
+            "toolSha256": "tool-sha256"
+          }
+        ],
+        "ok": true,
+        "runCalls": [
+          {
+            "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "context": "<root>/context-one",
+            "evidence": "<root>/target/verification/native-mutation-one",
+            "limits": [
+              "--init",
+              "--network=none",
+              "--memory=2g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--blkio-weight=10",
+              "--cgroup-conf=io.weight=10"
+            ]
+          }
+        ],
+        "stderr": [
+          "The planted controls passed, but their record could not be written, so a later campaign runs them again: Error: ENOENT: <runtime-error>"
+        ]
+      }
+    },
+    {
+      "id": "no beside runs controls and records pass",
+      "operation": "hook",
+      "input": {
+        "args": [],
+        "environment": {},
+        "context": {
+          "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "containerArguments": [
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "contextPath": "<root>/context-one",
+          "evidence": "<root>/target/verification/native-mutation-one",
+          "scoredMutants": 0
+        },
+        "runMode": "success",
+        "manifests": [
+          {
+            "write": true
+          }
+        ],
+        "callAfterReport": true
+      },
+      "expected": {
+        "afterReport": {
+          "lines": [],
+          "ok": true
+        },
+        "beforeBuild": {
+          "ok": true
+        },
+        "files": {
+          "target/verification/native-mutation-one/manifest.json": "{\n  \"baseImage\": \"base-image\",\n  \"toolSha256\": \"tool-sha256\",\n  \"container\": \"container-id\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"300\",\n    \"--timeout\",\n    \"300\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/work/mutation-report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\",\n    \"--cargo-arg=--features\",\n    \"--cargo-arg=test-only-switches\"\n  ],\n  \"scopes\": [],\n  \"limits\": {\n    \"memory\": \"2g\",\n    \"cpus\": 2,\n    \"pids\": 512,\n    \"buildTimeoutSeconds\": 300,\n    \"testTimeoutSeconds\": 300\n  }\n}\n"
+        },
+        "inspectCalls": [],
+        "lines": [
+          "Planted controls: run, because no campaign evidence proves they already passed on this image."
+        ],
+        "manifest": [
+          {
+            "baseImage": "base-image",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "300",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches"
+            ],
+            "container": "container-id",
+            "limits": {
+              "buildTimeoutSeconds": 300,
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 512,
+              "testTimeoutSeconds": 300
+            },
+            "scopes": [],
+            "toolSha256": "tool-sha256"
+          }
+        ],
+        "ok": true,
+        "runCalls": [
+          {
+            "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "context": "<root>/context-one",
+            "evidence": "<root>/target/verification/native-mutation-one",
+            "limits": [
+              "--init",
+              "--network=none",
+              "--memory=2g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--blkio-weight=10",
+              "--cgroup-conf=io.weight=10"
+            ]
+          }
+        ],
+        "stderr": [
+          "The planted controls passed, but their record could not be written, so a later campaign runs them again: Error: ENOENT: <runtime-error>"
+        ]
+      }
+    },
+    {
+      "id": "running controls failure refuses before manifest",
+      "operation": "hook",
+      "input": {
+        "args": [],
+        "environment": {},
+        "context": {
+          "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "containerArguments": [
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "contextPath": "<root>/context-one",
+          "evidence": "<root>/target/verification/native-mutation-one",
+          "scoredMutants": 0
+        },
+        "runMode": "fail",
+        "manifests": [],
+        "callAfterReport": false
+      },
+      "expected": {
+        "beforeBuild": {
+          "error": {
+            "message": "stand-in planted run failed",
+            "name": "Error"
+          },
+          "ok": false
+        },
+        "files": {},
+        "inspectCalls": [],
+        "lines": [
+          "Planted controls: run, because no campaign evidence proves they already passed on this image."
+        ],
+        "manifest": [],
+        "ok": true,
+        "runCalls": [
+          {
+            "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "context": "<root>/context-one",
+            "evidence": "<root>/target/verification/native-mutation-one",
+            "limits": [
+              "--init",
+              "--network=none",
+              "--memory=2g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--blkio-weight=10",
+              "--cgroup-conf=io.weight=10"
+            ]
+          }
+        ],
+        "stderr": []
+      }
+    },
+    {
+      "id": "pass one owed requires published record but limits unreadable refuses",
+      "operation": "hook",
+      "input": {
+        "args": [],
+        "environment": {},
+        "files": {
+          "target/verification/native-mutation-one/pass-1/manifest.json": "{\n  \"baseImage\": \"base-image\",\n  \"toolSha256\": \"tool-sha256\",\n  \"container\": \"container-id\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"plantedControlsDeferred\": {\n    \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"unit\": \"unit-x\",\n    \"log\": \"/logs/unit-x.log.1\",\n    \"invocation\": \"invocation-1\",\n    \"limits\": {\n      \"memory\": \"2g\",\n      \"pidsLimit\": 512\n    },\n    \"controls\": {\n      \"sha256\": \"b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391\",\n      \"names\": [\n        \"alpha guard\",\n        \"beta guard\"\n      ]\n    },\n    \"harness\": \"harness-fixture-a\"\n  }\n}\n"
+        },
+        "context": {
+          "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "containerArguments": [
+            "--init",
+            "--network=none"
+          ],
+          "contextPath": "<root>/context-one",
+          "evidence": "<root>/target/verification/native-mutation-one",
+          "scoredMutants": 0
+        },
+        "runMode": "success",
+        "manifests": [],
+        "callAfterReport": false
+      },
+      "expected": {
+        "beforeBuild": {
+          "error": {
+            "message": "The planted controls passed, but their container arguments hold no readable --memory and --pids-limit, so no record could be written.",
+            "name": "NativeVerificationError"
+          },
+          "ok": false
+        },
+        "files": {
+          "target/verification/native-mutation-one/pass-1/manifest.json": "{\n  \"baseImage\": \"base-image\",\n  \"toolSha256\": \"tool-sha256\",\n  \"container\": \"container-id\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"plantedControlsDeferred\": {\n    \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"unit\": \"unit-x\",\n    \"log\": \"/logs/unit-x.log.1\",\n    \"invocation\": \"invocation-1\",\n    \"limits\": {\n      \"memory\": \"2g\",\n      \"pidsLimit\": 512\n    },\n    \"controls\": {\n      \"sha256\": \"b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391\",\n      \"names\": [\n        \"alpha guard\",\n        \"beta guard\"\n      ]\n    },\n    \"harness\": \"harness-fixture-a\"\n  }\n}\n"
+        },
+        "inspectCalls": [],
+        "lines": [],
+        "manifest": [],
+        "ok": true,
+        "runCalls": [
+          {
+            "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "context": "<root>/context-one",
+            "evidence": "<root>/target/verification/native-mutation-one",
+            "limits": [
+              "--init",
+              "--network=none"
+            ]
+          }
+        ],
+        "stderr": [
+          "The recorded container arguments do not hold exactly one --memory= and one --pids-limit=, so the effective limits cannot be established."
+        ]
+      }
+    },
+    {
+      "id": "lost expected obligation refuses after report",
+      "operation": "hook",
+      "input": {
+        "args": [],
+        "environment": {
+          "NATIVE_MUTATION_PLANTED_UNITS": "[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\"}]"
+        },
+        "inspect": {
+          "unit-x": {
+            "state": "active",
+            "invocation": "invocation-1"
+          }
+        },
+        "context": {
+          "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "containerArguments": [
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "contextPath": "<root>/context-one",
+          "evidence": "<root>/target/verification/native-mutation-one",
+          "scoredMutants": 0
+        },
+        "runMode": "unused",
+        "manifests": [
+          {
+            "write": true
+          }
+        ],
+        "beforeAfterReport": {
+          "delete": [
+            "target/verification/native-mutation-one/manifest.json"
+          ]
+        },
+        "callAfterReport": true
+      },
+      "expected": {
+        "afterReport": {
+          "error": {
+            "message": "The mutants of this campaign were scored while a controls unit was to prove the planted controls, and that is not established.  The manifest no longer holds the obligation on unit unit-x (log /logs/unit-x.log.1). The results are not validated; inspect the controls unit's log, then start this campaign again (it resumes) once a record exists.",
+            "name": "NativeVerificationError"
+          },
+          "lines": [],
+          "ok": false
+        },
+        "beforeBuild": {
+          "ok": true
+        },
+        "files": {},
+        "inspectCalls": [
+          "unit-x"
+        ],
+        "lines": [
+          "Planted controls skipped here, without proof: unit unit-x (invocation invocation-1) runs them for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa beside this campaign and has not recorded a pass. The results of this campaign hold only once that unit leaves a planted-controls-passed.json for this image; its log /logs/unit-x.log.1 ends with the record path or with the control that was not noticed. This campaign's manifest keeps the obligation, and finalization and native:mutation:reconcile look for the record and fail when that invocation ended without one."
+        ],
+        "manifest": [
+          {
+            "baseImage": "base-image",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "300",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches"
+            ],
+            "container": "container-id",
+            "limits": {
+              "buildTimeoutSeconds": 300,
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 512,
+              "testTimeoutSeconds": 300
+            },
+            "plantedControlsDeferred": {
+              "controls": {
+                "names": [
+                  "alpha guard",
+                  "beta guard"
+                ],
+                "sha256": "b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391"
+              },
+              "harness": "harness-fixture-a",
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "invocation": "invocation-1",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "log": "/logs/unit-x.log.1",
+              "unit": "unit-x"
+            },
+            "scopes": [],
+            "toolSha256": "tool-sha256"
+          }
+        ],
+        "ok": true,
+        "runCalls": [],
+        "stderr": []
+      }
+    },
+    {
+      "id": "two passes manifest carries pass one summary proof and obligation",
+      "operation": "hook",
+      "input": {
+        "args": [
+          "--passes",
+          "2",
+          "--file",
+          "src/alpha.rs"
+        ],
+        "environment": {
+          "NATIVE_MUTATION_CRATE_DIRECTORY": "fixture-crate",
+          "NATIVE_MUTATION_PLANTED_UNITS": "[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\"}]"
+        },
+        "copyFixtureCrate": true,
+        "inspect": {
+          "unit-x": {
+            "state": "active",
+            "invocation": "invocation-1"
+          }
+        },
+        "context": {
+          "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "containerArguments": [
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "contextPath": "<root>/context-one",
+          "evidence": "<root>/target/verification/native-mutation-one",
+          "scoredMutants": 0
+        },
+        "runMode": "unused",
+        "manifests": [
+          {
+            "pass": 1,
+            "write": true
+          },
+          {
+            "pass": 2,
+            "baselineProof": "<root>/proof.json"
+          }
+        ],
+        "callAfterReport": true
+      },
+      "expected": {
+        "afterReport": {
+          "lines": [
+            "Planted controls of <root>/target/verification/native-mutation-one: no record yet; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 still runs, so the mutant results hold only once it leaves a record."
+          ],
+          "ok": true
+        },
+        "beforeBuild": {
+          "ok": true
+        },
+        "files": {
+          "fixture-crate/Cargo.toml": "[package]\nname = \"git-mutation-options-fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\nname = \"git_mutation_fixture_lib\"\npath = \"src/lib.rs\"\n\n[[test]]\nname = \"native_binary\"\npath = \"tests/native_binary.rs\"\n\n[[test]]\nname = \"other_target\"\npath = \"tests/other_target.rs\"\n\n[[test]]\nname = \"unrelated_target\"\npath = \"tests/unrelated_target.rs\"\n",
+          "fixture-crate/src/alpha.rs": "pub fn alpha_value() -> u32 {\n    1\n}\n",
+          "fixture-crate/src/beta.rs": "use crate::alpha::alpha_value;\n\npub fn beta_value() -> u32 {\n    alpha_value()\n}\n",
+          "fixture-crate/src/delta.rs": "pub fn delta_value() -> u32 {\n    4\n}\n",
+          "fixture-crate/src/gamma.rs": "use crate::beta::beta_value;\n\npub fn gamma_value() -> u32 {\n    beta_value()\n}\n",
+          "fixture-crate/src/island.rs": "// use crate::alpha::alpha_value;\n\npub fn island_value() -> &'static str {\n    \"crate::alpha::alpha_value\"\n}\n",
+          "fixture-crate/src/lib.rs": "pub mod alpha;\npub mod beta;\npub mod gamma;\npub mod delta;\npub mod nested;\npub mod island;\n",
+          "fixture-crate/src/nested.rs": "pub mod thing;\n",
+          "fixture-crate/src/nested/thing.rs": "pub fn thing_value() -> u32 {\n    5\n}\n",
+          "fixture-crate/tests/native_binary.rs": "use git_mutation_fixture_lib::{\n    alpha,\n    delta,\n};\n\n#[test]\nfn binary_uses_alpha_and_delta() {\n    let _ = alpha::alpha_value() + delta::delta_value();\n}\n",
+          "fixture-crate/tests/other_target.rs": "use git_mutation_fixture_lib::{\n    alpha,\n    nested::thing,\n};\n\n#[test]\nfn other_uses_alpha_and_nested() {\n    let _ = alpha::alpha_value() + thing::thing_value();\n}\n",
+          "fixture-crate/tests/unrelated_target.rs": "use git_mutation_fixture_lib::delta;\n\n#[test]\nfn unrelated_uses_delta() {\n    let _ = delta::delta_value();\n}\n",
+          "target/verification/native-mutation-one/manifest.json": "{\n  \"baseImage\": \"base-image\",\n  \"toolSha256\": \"tool-sha256\",\n  \"container\": \"container-id\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"300\",\n    \"--timeout\",\n    \"300\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/work/mutation-report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\",\n    \"--cargo-arg=--features\",\n    \"--cargo-arg=test-only-switches\",\n    \"--file\",\n    \"src/alpha.rs\"\n  ],\n  \"pass\": 1,\n  \"plantedControlsDeferred\": {\n    \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"unit\": \"unit-x\",\n    \"log\": \"/logs/unit-x.log.1\",\n    \"invocation\": \"invocation-1\",\n    \"limits\": {\n      \"memory\": \"2g\",\n      \"pidsLimit\": 512\n    },\n    \"controls\": {\n      \"sha256\": \"b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391\",\n      \"names\": [\n        \"alpha guard\",\n        \"beta guard\"\n      ]\n    },\n    \"harness\": \"harness-fixture-a\"\n  },\n  \"passOne\": {\n    \"mutatedModules\": [\n      \"alpha\"\n    ],\n    \"selectedModules\": 3,\n    \"libraryModuleCount\": 6,\n    \"testTargets\": [\n      \"other_target\"\n    ],\n    \"filterset\": \"(kind(lib) & test(/^(?:alpha|beta|gamma)::/)) | binary(=other_target)\"\n  },\n  \"scopes\": [\n    \"src/alpha.rs\"\n  ],\n  \"limits\": {\n    \"memory\": \"2g\",\n    \"cpus\": 2,\n    \"pids\": 512,\n    \"buildTimeoutSeconds\": 300,\n    \"testTimeoutSeconds\": 300\n  }\n}\n"
+        },
+        "inspectCalls": [
+          "unit-x",
+          "unit-x"
+        ],
+        "lines": [
+          "Pass 1 selects the tests of 3 of 6 library modules and the test targets other_target (the closure of the importers of alpha); pass 2 runs the whole suite on its survivors.",
+          "Planted controls skipped here, without proof: unit unit-x (invocation invocation-1) runs them for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa beside this campaign and has not recorded a pass. The results of this campaign hold only once that unit leaves a planted-controls-passed.json for this image; its log /logs/unit-x.log.1 ends with the record path or with the control that was not noticed. This campaign's manifest keeps the obligation, and finalization and native:mutation:reconcile look for the record and fail when that invocation ended without one.",
+          "Planted controls of <root>/target/verification/native-mutation-one: no record yet; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 still runs, so the mutant results hold only once it leaves a record."
+        ],
+        "manifest": [
+          {
+            "baseImage": "base-image",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "300",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches",
+              "--file",
+              "src/alpha.rs"
+            ],
+            "container": "container-id",
+            "limits": {
+              "buildTimeoutSeconds": 300,
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 512,
+              "testTimeoutSeconds": 300
+            },
+            "pass": 1,
+            "passOne": {
+              "filterset": "(kind(lib) & test(/^(?:alpha|beta|gamma)::/)) | binary(=other_target)",
+              "libraryModuleCount": 6,
+              "mutatedModules": [
+                "alpha"
+              ],
+              "selectedModules": 3,
+              "testTargets": [
+                "other_target"
+              ]
+            },
+            "plantedControlsDeferred": {
+              "controls": {
+                "names": [
+                  "alpha guard",
+                  "beta guard"
+                ],
+                "sha256": "b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391"
+              },
+              "harness": "harness-fixture-a",
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "invocation": "invocation-1",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "log": "/logs/unit-x.log.1",
+              "unit": "unit-x"
+            },
+            "scopes": [
+              "src/alpha.rs"
+            ],
+            "toolSha256": "tool-sha256"
+          },
+          {
+            "baseImage": "base-image",
+            "baselineProof": "<root>/proof.json",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "300",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches",
+              "--file",
+              "src/alpha.rs"
+            ],
+            "container": "container-id",
+            "limits": {
+              "buildTimeoutSeconds": 300,
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 512,
+              "testTimeoutSeconds": 300
+            },
+            "pass": 2,
+            "passOne": {
+              "filterset": "(kind(lib) & test(/^(?:alpha|beta|gamma)::/)) | binary(=other_target)",
+              "libraryModuleCount": 6,
+              "mutatedModules": [
+                "alpha"
+              ],
+              "selectedModules": 3,
+              "testTargets": [
+                "other_target"
+              ]
+            },
+            "plantedControlsDeferred": {
+              "controls": {
+                "names": [
+                  "alpha guard",
+                  "beta guard"
+                ],
+                "sha256": "b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391"
+              },
+              "harness": "harness-fixture-a",
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "invocation": "invocation-1",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "log": "/logs/unit-x.log.1",
+              "unit": "unit-x"
+            },
+            "scopes": [
+              "src/alpha.rs"
+            ],
+            "toolSha256": "tool-sha256"
+          }
+        ],
+        "ok": true,
+        "runCalls": [],
+        "stderr": []
+      }
+    }
+  ]
+}
