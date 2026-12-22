@@ -1,0 +1,17 @@
+{
+  "name": "crate-paths-not-inside-longer-names",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "use my_monochromatic_a::x::Y; use xmonochromatic_a::z; use monochromatic_a::real;",
+    "crates": [
+      "a"
+    ]
+  },
+  "expected": [
+    {
+      "crate": "a",
+      "written": "monochromatic_a::real",
+      "inBraceList": false
+    }
+  ]
+}

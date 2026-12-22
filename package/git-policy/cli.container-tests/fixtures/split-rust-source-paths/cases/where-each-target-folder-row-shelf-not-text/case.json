@@ -1,0 +1,14 @@
+{
+  "expected": {
+    "ok": false,
+    "problem": "the row 'cli/folder_one' of package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json holds no stands_under text"
+  },
+  "name": "where-each-target-folder-row-shelf-not-text",
+  "request": {
+    "base": "empty",
+    "childRequest": {
+      "rows": []
+    },
+    "operation": "whereEachTargetFolderStandsOf"
+  }
+}

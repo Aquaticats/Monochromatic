@@ -1,0 +1,5 @@
+[workspace.dependencies]
+program = { workspace = true }
+
+[workspace.dependencies.program.features]
+default = []

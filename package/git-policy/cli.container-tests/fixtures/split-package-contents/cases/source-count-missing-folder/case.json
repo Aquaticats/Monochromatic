@@ -1,0 +1,12 @@
+{
+  "name": "source-count-missing-folder",
+  "request": {
+    "operation": "packageSourceCountOf",
+    "library": "safe-file-saving",
+    "base": "empty"
+  },
+  "expected": {
+    "ok": true,
+    "value": 0
+  }
+}

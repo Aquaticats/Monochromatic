@@ -464,7 +464,7 @@ fn a_whole_worktree_refuses_its_removal() {
 
 /// What:
 ///  A slot with no record,
-///  and a slot whose record says the add is unfinished,
+///  and a slot whose add has recorded a snapshot but no clone,
 ///  are left to Git.
 /// Why:
 ///  The add's own refusal names `git worktree remove <slot>` as its way forward,
@@ -487,6 +487,69 @@ fn every_other_slot_stays_gits() {
     assert!(refusal_of_or_none(&facts_of(&adding)).is_none());
     remove(unrecorded.root.as_path());
     remove(adding.root.as_path());
+}
+
+/// What:
+///  A yet unmounted clone stays on the managed removal path even while its add can resume.
+/// Why:
+///  With an indexless registration and a lone pointer,
+///  ordinary folder cleanup would leave the dataset behind.
+///  Issue 7191 reached this state after a failed proof and a refused destroy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const state of pendingClones) verifyRemoval(state, { noForce: 'keep', force: 'prove' });
+/// ```
+#[test]
+fn unmounted_pending_clones_keep_the_registration_until_managed_removal() {
+    // Both reasons for settling keep the same clone identity.
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::SettleReason;
+    for (phase, reason) in [
+        (Phase::Settling, Some(SettleReason::Proof)),
+        (Phase::Settling, Some(SettleReason::Enospc)),
+        (Phase::Cloned, None),
+    ] {
+        let bound = bound_slot("unmounted-pending-clone");
+        let mut record = record_naming(
+            phase,
+            bound.slot.as_path(),
+            bound.registration.as_path(),
+            Some(bound.pointer.clone()),
+        );
+        record.settle_reason = reason;
+        publish_under(bound.common.as_path(), &record, "one");
+        let before = the_tree(bound.root.as_path());
+        let mounts = nothing_is_mounted();
+        let intents = no_intent_asked();
+        let sources = SlotReadingSources {
+            mounts: &mounts,
+            intents: &intents,
+        };
+        let request = TheSlotRemoval {
+            cleanliness: &AWorktreeNoControlMayRead,
+            ..a_request(bound.slot.as_path(), bound.common.as_path())
+        };
+        let readings = TheRemovalsReadings {
+            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
+            sources: &sources,
+        };
+        let ordinary = the_removal_with(&request, &readings)
+            .expect("the ordinary folder remover must never see a pending unmounted clone");
+        assert_eq!(ordinary.code, REFUSED_EXIT_CODE);
+        assert!(ordinary.stderr.contains("is unmounted from its slot"), "{ordinary:?}");
+        // A force reaches the normal proof. It cannot discard the registration on a pool error.
+        let forced = the_removal_with(
+            &TheSlotRemoval {
+                force: RemovalForce::of_count(1),
+                ..request
+            },
+            &readings,
+        )
+        .expect("the managed route owns even a forced removal");
+        assert!(forced.stderr.contains(NO_POOL_WAS_ASKED), "{forced:?}");
+        assert_eq!(the_tree(bound.root.as_path()), before);
+        remove(bound.root.as_path());
+    }
 }
 
 /// What:

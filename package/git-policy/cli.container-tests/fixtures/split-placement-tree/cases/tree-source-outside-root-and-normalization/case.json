@@ -1,0 +1,64 @@
+{
+  "name": "tree-source-outside-root-and-normalization",
+  "request": {
+    "operation": "placementTreeOf",
+    "input": {
+      "sourceRoot": "/repo/src",
+      "sources": [
+        {
+          "path": "/repo/src/z.rs",
+          "text": ""
+        },
+        {
+          "path": "/repo/src/a/b.rs",
+          "text": ""
+        },
+        {
+          "path": "/repo/other.rs",
+          "text": ""
+        }
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "declarers": {},
+      "paths": [
+        "../other.rs",
+        "a/b.rs",
+        "z.rs"
+      ],
+      "sourceRoot": "/repo/src",
+      "sources": {
+        "files": [
+          "/repo/src/z.rs",
+          "/repo/src/a/b.rs",
+          "/repo/other.rs"
+        ],
+        "sources": [
+          "/repo/src/z.rs",
+          "/repo/src/a/b.rs",
+          "/repo/other.rs"
+        ],
+        "texts": {
+          "/repo/other.rs": "",
+          "/repo/src/a/b.rs": "",
+          "/repo/src/z.rs": ""
+        }
+      },
+      "standing": {
+        "": [
+          "z"
+        ],
+        "..": [
+          "other"
+        ],
+        "a": [
+          "b"
+        ]
+      },
+      "subjects": {}
+    }
+  }
+}

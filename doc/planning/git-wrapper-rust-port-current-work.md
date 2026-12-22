@@ -170,3 +170,75 @@ No owner acceptance of the new implementation is recorded.
 [issue]: https://github.com/Aquaticats/Monochromatic/issues/6360
 [scope]: ../decision/git-wrapper-typescript-port-and-current-scope.md
 [plan]: git-policy-cli-typescript-to-rust.md
+
+## Integrating the runners at 2026-12-22T02:30:33-05:00
+
+The readers and operations in `747ca53425c` include 48 matching local and remote branch tips.
+Pi supplied the reference captures,
+Rust operations and controls.
+Codex compared each branch to its scope,
+recovered the implementation files left outside five earlier commits by the repository refusal,
+combined the declarations and checked the integration.
+The merge touched only the four Git sidecars and the shared mutation engine.
+The TypeScript implementations still serve the commands whose Rust bindings are incomplete.
+
+The integrated selections initially passed 210 concurrent tool tests,
+338 shared mutation tests,
+60 benchmark tests and 18 Git mutation tests.
+The initial container selection passed 1,329 out of 1,344.
+The failures exposed helpers using today's Rust row for a historical tag,
+index digests for two reformatted Markdown files,
+and a fixture tree excluded by `target/` and `meta.json`.
+Codex restored the original lock from the capture revision,
+verified its digest against the vector,
+preserved the fixture tree under inert names and checked that only Markdown whitespace changed.
+The live command expectations prove the original tag before varying the Rust argument and digest.
+The corrected selections passed 80 movement cases,
+12 image and index cases and 13 command cases.
+The fresh toolchain checks then passed five Git reader tests and 43 machine and gate tests.
+Sharing one checked local calendar conversion fixed the incompatible declarations of `localtime_r`.
+The 20 branch and timestamp checks passed.
+
+These are overlapping selections.
+They establish the components exercised by their named fixtures.
+The comparisons still needed include the complete concurrent scenarios and the executable dispatch paths.
+No live campaign or rental ran.
+The owner has not accepted this implementation.
+
+## Repository setup and placement comparisons at 2026-12-22T04:21:46-05:00
+
+Pi captured the TypeScript behavior and implemented the individual readers.
+Codex combined the branches and checked both declaration order and the selection of nextest binaries.
+The merged readers in `5fa94abf966` passed 180 selected cases.
+The final source path group passed three index checks and 37 cases in the direct and fixture binaries.
+Another 422 tests in the other new binaries had names outside the first filter.
+Codex selected these by binary with the original names excluded and all passed.
+The combined file placement,
+manifest use,
+lifted library and linter checks in `d941dd868e8` passed 272 selected tests.
+Both integrations retain the original line endings of captured manifest bytes.
+
+The integration at `63a2f3e1edf` joins the repository's concrete runner to the process tracker,
+the service to the requested Git directory and workers to the selected checkout.
+Codex replaced the independent fixture launcher and exercised the real command path.
+All ten selected repository and service tests passed.
+Substituting the direct Git environment for the worker's wrapper environment broke the setup check.
+Restoring the wrapper environment passed it again.
+The combined run passed 78 checks including setup,
+amend evidence,
+service recovery,
+worker plans,
+shared edits and commit barriers.
+The real-service test here used a private stand-in which implements the service lifecycle.
+
+In `df84173d82a` Codex checked a real held editor in an isolated nextest process.
+Direct cancellation worked,
+but the timeout path saw zero active worker groups.
+The control stopped and reaped its own child before failing.
+At `4f635277c28` the suite and worker use one process tracker.
+All 19 selected worker and process checks passed,
+including scenario cancellation and an already settled child.
+Codex compared both main tips and removed 61 superseded local and remote branches with no linked checkout.
+
+No full Rust seed replay or owner acceptance is asserted by these results.
+Keep the TypeScript catalog and all unmatched entry points until the corresponding live comparisons pass.

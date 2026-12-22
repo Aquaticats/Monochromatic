@@ -1,0 +1,9 @@
+[package]
+name = "monochromatic-safe-file-saving"
+version = "0.0.0"
+
+[dev-dependencies]
+alias = { package = "monochromatic-safe-file-saving", path = "..." }
+
+[target.'cfg(unix)'.build-dependencies]
+monochromatic-git-policy-cli = "1"

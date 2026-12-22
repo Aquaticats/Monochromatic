@@ -1,0 +1,17 @@
+{
+  "name": "round-six-package-folder-no-manifest",
+  "operation": "roundSix",
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 6,
+      "round": "split-flat-re-exports",
+      "done": true,
+      "read": {
+        "count": 2,
+        "noun": "source files"
+      },
+      "reason": "no re-export stands outside a mod.rs; a package folder that holds no manifest declaring a package is read as not there: package/dependent-version-bump-check/core-rust; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+    }
+  }
+}

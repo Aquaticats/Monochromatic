@@ -20,6 +20,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_fixtures::{
     OWN,
     an_owed_record,
+    the_bytes,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::destroying_the_origin_snapshot_each_worktree_command_finds::origin_cleanup_look::{
     LookAnswer,
@@ -42,6 +43,7 @@ use std::cell::{
     Cell,
     RefCell,
 };
+use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -329,6 +331,312 @@ fn a_record_the_reader_refuses_is_named_and_left() {
     assert!(device.sent.borrow().is_empty());
 }
 
+/// What:
+///  A listed record another command retired before its acquisition is absent and says nothing.
+/// Why:
+///  Issue 7192's ordinary removal listed a record,
+///  another command destroyed the snapshot and retired the record,
+///  and this look then reported an unreadable refusal for an absent file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pending = PendingOrigins.beforeCommand(commonDir);
+/// folder.remove(OWN);
+/// const answer = pending.attemptRecords(neverAttempted);
+/// expect(answer.lines).toEqual([]);
+/// expect(answer.refused).toBe(0);
+/// ```
+#[test]
+fn a_listed_record_retired_before_its_read_is_absent_and_silent() {
+    let (common, folder) = a_folder("retired-before-read");
+    folder
+        .publish(&an_owed_record())
+        .expect("the record is written");
+    let pending: PendingOrigins =
+        PendingOrigins::before_command(common.as_path()).expect("the record was listed");
+    folder
+        .remove(OWN)
+        .expect("another command retired the record");
+    let answer: LookAnswer =
+        pending.attempt_records(&|_: &OriginCleanupRecord| -> super::CleanupOutcome {
+            panic!("a retired record must not be attempted")
+        });
+    assert!(answer.lines.is_empty(), "{answer:?}");
+    assert_eq!(answer.finished, 0, "{answer:?}");
+    assert_eq!(answer.blocked, 0, "{answer:?}");
+    assert_eq!(answer.refused, 0, "{answer:?}");
+    std::fs::remove_dir_all(common).expect("remove the fixture");
+}
+
+/// What:
+///  A listed record whose cleanup folder another command removed is absent and says nothing.
+/// Why:
+///  The folder can go between the listing and the read,
+///  and a missing folder proves no record stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pending = PendingOrigins.beforeCommand(commonDir);
+/// removeDirAll(folder);
+/// const answer = pending.attemptRecords(neverAttempted);
+/// expect(answer.lines).toEqual([]);
+/// ```
+#[test]
+fn a_listed_record_whose_folder_was_retired_is_absent_and_silent() {
+    let (common, folder) = a_folder("folder-retired-before-read");
+    folder
+        .publish(&an_owed_record())
+        .expect("the record is written");
+    let pending: PendingOrigins =
+        PendingOrigins::before_command(common.as_path()).expect("the record was listed");
+    std::fs::remove_dir_all(folder.path()).expect("the cleanup folder is retired");
+    let answer: LookAnswer =
+        pending.attempt_records(&|_: &OriginCleanupRecord| -> super::CleanupOutcome {
+            panic!("a record with no folder must not be attempted")
+        });
+    assert!(answer.lines.is_empty(), "{answer:?}");
+    assert_eq!(answer.finished, 0, "{answer:?}");
+    assert_eq!(answer.blocked, 0, "{answer:?}");
+    assert_eq!(answer.refused, 0, "{answer:?}");
+    std::fs::remove_dir_all(common).expect("remove the fixture");
+}
+
+/// What:
+///  A replacement published under the listed name while its attempt runs is kept.
+/// Why:
+///  Retiring the record this attempt acquired must not remove another command's newer record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pending = PendingOrigins.beforeCommand(commonDir);
+/// const answer = pending.attemptRecords((record) => {
+///   folder.remove(OWN); folder.publish(replacement);
+///   return { kind: 'finished', destroyed: undefined };
+/// });
+/// expect(read(folder / OWN)).toEqual(replacementBytes);
+/// ```
+#[test]
+fn a_replacement_published_while_a_listed_record_attempts_is_kept() {
+    let (common, folder) = a_folder("replacement-kept");
+    folder
+        .publish(&an_owed_record())
+        .expect("the record is written");
+    let pending: PendingOrigins =
+        PendingOrigins::before_command(common.as_path()).expect("the record was listed");
+    let replacement: OriginCleanupRecord = an_owed_record().blocked(
+        CleanupBlock {
+            reason: BlockReason::Dependency,
+            errno: 0,
+            clones: 1,
+            holds: 0,
+        },
+        NOW,
+    );
+    let replacement_bytes: Vec<u8> = replacement.encode().expect("the replacement encodes");
+    let answer: LookAnswer =
+        pending.attempt_records(&|record: &OriginCleanupRecord| -> super::CleanupOutcome {
+            assert_eq!(record, &an_owed_record());
+            folder
+                .remove(OWN)
+                .expect("another command retired the listed record");
+            folder
+                .publish(&replacement)
+                .expect("another command published a replacement");
+            return super::CleanupOutcome::Finished {
+                destroyed: None,
+            };
+        });
+    assert_eq!(answer.finished, 1, "{answer:?}");
+    assert_eq!(answer.blocked, 0, "{answer:?}");
+    assert_eq!(answer.refused, 0, "{answer:?}");
+    assert!(answer.lines.is_empty(), "{answer:?}");
+    let kept: Vec<u8> = std::fs::read(folder.path().join(OWN)).expect("the replacement stands");
+    assert_eq!(kept, replacement_bytes);
+    std::fs::remove_dir_all(common).expect("remove the fixture");
+}
+
+/// What:
+///  A replacement published under a listed name before its read is kept and not attempted.
+/// Why:
+///  The listing names an older file,
+///  and the new record may be another command's work
+///  or this command's own record,
+///  which the later check must not retry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pending = PendingOrigins.beforeCommand(commonDir);
+/// folder.remove(OWN); folder.publish(replacement);
+/// const answer = pending.attemptRecords(neverAttempted);
+/// expect(answer.lines).toEqual([]);
+/// expect(read(folder / OWN)).toEqual(replacementBytes);
+/// ```
+#[test]
+fn a_replacement_between_listing_and_reading_is_preserved_and_not_attempted() {
+    let (common, folder) = a_folder("replacement-before-read");
+    folder
+        .publish(&an_owed_record())
+        .expect("the record is written");
+    let pending: PendingOrigins =
+        PendingOrigins::before_command(common.as_path()).expect("the record was listed");
+    let replacement: OriginCleanupRecord = an_owed_record().blocked(
+        CleanupBlock {
+            reason: BlockReason::Dependency,
+            errno: 0,
+            clones: 1,
+            holds: 0,
+        },
+        NOW,
+    );
+    let replacement_bytes: Vec<u8> = replacement.encode().expect("the replacement encodes");
+    folder
+        .remove(OWN)
+        .expect("another command retired the listed record");
+    folder
+        .publish(&replacement)
+        .expect("another command published a replacement");
+    let answer: LookAnswer =
+        pending.attempt_records(&|_: &OriginCleanupRecord| -> super::CleanupOutcome {
+            panic!("a replacement under a listed name must not be attempted")
+        });
+    assert!(answer.lines.is_empty(), "{answer:?}");
+    assert_eq!(answer.finished, 0, "{answer:?}");
+    assert_eq!(answer.blocked, 0, "{answer:?}");
+    assert_eq!(answer.refused, 0, "{answer:?}");
+    let kept: Vec<u8> = std::fs::read(folder.path().join(OWN)).expect("the replacement stands");
+    assert_eq!(kept, replacement_bytes);
+    std::fs::remove_dir_all(common).expect("remove the fixture");
+}
+
+/// What:
+///  A replacement published while a listed record attempts to block is kept.
+/// Why:
+///  Recording a block must not overwrite a newer record another command published under the same name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pending = PendingOrigins.beforeCommand(commonDir);
+/// const answer = pending.attemptRecords((record) => {
+///   folder.remove(OWN); folder.publish(replacement);
+///   return { kind: 'blocked', record: next, detail: 'pinned' };
+/// });
+/// expect(read(folder / OWN)).toEqual(replacementBytes);
+/// ```
+#[test]
+fn a_replacement_published_while_a_listed_record_blocks_is_kept() {
+    let (common, folder) = a_folder("replacement-during-block");
+    folder
+        .publish(&an_owed_record())
+        .expect("the record is written");
+    let pending: PendingOrigins =
+        PendingOrigins::before_command(common.as_path()).expect("the record was listed");
+    let replacement: OriginCleanupRecord = an_owed_record().blocked(
+        CleanupBlock {
+            reason: BlockReason::Dependency,
+            errno: 0,
+            clones: 2,
+            holds: 0,
+        },
+        NOW,
+    );
+    let replacement_bytes: Vec<u8> = replacement.encode().expect("the replacement encodes");
+    let next: OriginCleanupRecord = an_owed_record().blocked(
+        CleanupBlock {
+            reason: BlockReason::Dependency,
+            errno: 0,
+            clones: 1,
+            holds: 0,
+        },
+        NOW,
+    );
+    let answer: LookAnswer =
+        pending.attempt_records(&|record: &OriginCleanupRecord| -> super::CleanupOutcome {
+            assert_eq!(record, &an_owed_record());
+            folder
+                .remove(OWN)
+                .expect("another command retired the listed record");
+            folder
+                .publish(&replacement)
+                .expect("another command published a replacement");
+            return super::CleanupOutcome::Blocked {
+                record: Box::new(next.clone()),
+                detail: String::from("1 clone(s) pin the snapshot"),
+            };
+        });
+    assert!(answer.lines.is_empty(), "{answer:?}");
+    assert_eq!(answer.finished, 0, "{answer:?}");
+    assert_eq!(answer.blocked, 0, "{answer:?}");
+    assert_eq!(answer.refused, 0, "{answer:?}");
+    let kept: Vec<u8> = std::fs::read(folder.path().join(OWN)).expect("the replacement stands");
+    assert_eq!(kept, replacement_bytes);
+    std::fs::remove_dir_all(common).expect("remove the fixture");
+}
+
+/// What:
+///  A listed record rewritten in place as malformed,
+///  missing a field or naming another snapshot still refuses.
+/// Why:
+///  Treating one retired name as absent must keep every bad record named,
+///  left and never acted on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const bytes of [malformed, missingKey, mismatched]) {
+///   write(folder / OWN, bytes);
+///   const answer = pending.attemptRecords(neverAttempted);
+///   expect(answer.refused).toBe(1);
+/// }
+/// ```
+#[test]
+fn a_listed_record_that_becomes_malformed_missing_or_mismatched_is_still_refused() {
+    let other: String = String::from("git-worktree-clone-origin-00112233445566778899aabbccddeeff");
+    let missing_key: Vec<u8> = the_bytes()
+        .lines()
+        .filter(|line| return !line.starts_with("originSnapshotGuid="))
+        .map(|line| return format!("{line}\n"))
+        .collect::<String>()
+        .into_bytes();
+    let mut mismatched: OriginCleanupRecord = an_owed_record();
+    mismatched.origin_snapshot = other;
+    let mismatched_bytes: Vec<u8> = mismatched.encode().expect("the mismatched record encodes");
+    let cases: [(&str, Vec<u8>); 3] = [
+        ("malformed", b"not a record\n".to_vec()),
+        ("missing-key", missing_key),
+        ("identity-mismatch", mismatched_bytes),
+    ];
+    for (case, bytes) in cases {
+        let (common, folder) = a_folder(&format!("bad-after-listing-{case}"));
+        folder
+            .publish(&an_owed_record())
+            .expect("the record is written");
+        let pending: PendingOrigins =
+            PendingOrigins::before_command(common.as_path()).expect("the record was listed");
+        let path: PathBuf = folder.path().join(OWN);
+        std::fs::write(path.as_path(), bytes.as_slice()).expect("the listed record is rewritten");
+        std::fs::set_permissions(path.as_path(), std::fs::Permissions::from_mode(0o600))
+            .expect("the rewritten record has the private mode");
+        let answer: LookAnswer =
+            pending.attempt_records(&|_: &OriginCleanupRecord| -> super::CleanupOutcome {
+                panic!("{case}: a refused record must not be attempted")
+            });
+        assert_eq!(answer.refused, 1, "{case}: {answer:?}");
+        assert_eq!(answer.finished, 0, "{case}: {answer:?}");
+        assert_eq!(answer.blocked, 0, "{case}: {answer:?}");
+        assert_eq!(answer.lines.len(), 1, "{case}: {answer:?}");
+        assert!(
+            answer.lines[0].contains("cannot be used"),
+            "{case}: {}",
+            answer.lines[0]
+        );
+        assert_eq!(
+            std::fs::read(path.as_path()).expect("the record is left"),
+            bytes,
+            "{case}"
+        );
+        std::fs::remove_dir_all(common).expect("remove the fixture");
+    }
+}
+
 #[test]
 fn a_block_whose_counts_changed_speaks_again() {
     let (common, folder) = a_folder("changed");
@@ -381,4 +689,96 @@ impl SnapshotDestroyDevice for OneDestroy {
         self.present.set(false);
         return Ok(None);
     }
+}
+
+/// An older blocked answer must not recreate a debt another cleanup has already paid.
+#[test]
+fn a_blocked_answer_keeps_a_concurrently_retired_record_absent() {
+    let (common, folder) = a_folder("retired-during-block");
+    let record: OriginCleanupRecord = an_owed_record();
+    let path = folder.publish(&record).expect("the record is written");
+    let pending: PendingOrigins =
+        PendingOrigins::before_command(common.as_path()).expect("the record was listed");
+    let answer: LookAnswer =
+        pending.attempt_records(&|read: &OriginCleanupRecord| -> super::CleanupOutcome {
+            assert_eq!(read, &record);
+            folder.remove(OWN).expect("another command retired the listed record");
+            let older: OriginCleanupRecord = an_owed_record().blocked(
+                CleanupBlock {
+                    reason: BlockReason::Dependency,
+                    errno: 0,
+                    clones: 1,
+                    holds: 0,
+                },
+                NOW,
+            );
+            return super::CleanupOutcome::Blocked {
+                record: Box::new(older),
+                detail: String::from("1 clone(s) pin the snapshot"),
+            };
+        });
+    assert!(!path.try_exists().expect("the entry can be checked"), "{answer:?}");
+    assert!(answer.lines.is_empty(), "{answer:?}");
+    assert_eq!(answer.blocked, 0, "{answer:?}");
+    assert_eq!(answer.refused, 0, "{answer:?}");
+    std::fs::remove_dir_all(common).expect("remove the fixture");
+}
+
+/// A failed metadata read for one name must not hide the other pending snapshots.
+#[test]
+fn a_single_unreadable_identity_leaves_the_other_origin_actionable() {
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::list_with_metadata;
+    let (common, folder) = a_folder("one-unreadable-identity");
+    let usable = folder.publish(&an_owed_record()).expect("the record is written");
+    let mut other = String::from(OWN);
+    let last = other.pop().expect("a snapshot ends in a hex digit");
+    other.push(if last == '0' { '1' } else { '0' });
+    let blocked = folder.path().join(&other);
+    std::fs::write(&blocked, b"unreadable").expect("the second name exists");
+    let listing = list_with_metadata(&common, |entry| {
+        if entry.path() == blocked {
+            return Err(std::io::Error::other("fixture metadata read failed"));
+        }
+        return entry.metadata();
+    })
+    .expect("one metadata error must leave the other names visible")
+    .expect("the folder exists");
+    let pending = PendingOrigins {
+        common_dir: common.clone(),
+        listing: Ok(listing),
+    };
+    let answer = pending.attempt_records(&|read: &OriginCleanupRecord| {
+        assert_eq!(read, &an_owed_record());
+        return super::CleanupOutcome::Finished { destroyed: None };
+    });
+    assert_eq!(answer.finished, 1, "{answer:?}");
+    assert_eq!(answer.refused, 1, "{answer:?}");
+    assert!(answer.lines.iter().any(|line| return line.contains(&other) && line.contains("fixture metadata read failed")));
+    assert!(!usable.try_exists().expect("the good record was retired"));
+    assert_eq!(std::fs::read(&blocked).expect("the blocked record was kept"), b"unreadable");
+    std::fs::remove_dir_all(common).expect("remove the fixture");
+}
+
+/// A second cleanup must leave the same record alone during another writer's final update.
+#[test]
+fn a_second_writer_cannot_replace_the_answer_being_retired() {
+    let (common, folder) = a_folder("update-in-progress");
+    let path = folder.publish(&an_owed_record()).expect("the record is written");
+    let holder = std::fs::File::open(&path).expect("an update read the original");
+    holder.try_lock().expect("the first writer owns this record");
+    let pending = PendingOrigins::before_command(&common).expect("the entry was listed");
+    let answer = pending.attempt_records(&|_: &OriginCleanupRecord| {
+        return super::CleanupOutcome::Finished { destroyed: None };
+    });
+    assert!(path.try_exists().expect("the entry can be checked"), "{answer:?}");
+    assert!(answer.lines.is_empty(), "{answer:?}");
+    assert_eq!(answer.finished, 0, "{answer:?}");
+    drop(holder);
+    let retry = PendingOrigins::before_command(&common).expect("the next command sees the record");
+    let result = retry.attempt_records(&|_: &OriginCleanupRecord| {
+        return super::CleanupOutcome::Finished { destroyed: None };
+    });
+    assert_eq!(result.finished, 1, "{result:?}");
+    assert!(!path.try_exists().expect("the next writer retired the record"));
+    std::fs::remove_dir_all(common).expect("remove the fixture");
 }

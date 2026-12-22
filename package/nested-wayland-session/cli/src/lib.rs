@@ -179,8 +179,59 @@ pub mod wire_text;
 
 /// The private session bus shared by the appearance portal,
 ///  the launcher listener,
-///  and the fake services.
+///  and the fake services,
+///  and the private accessibility bus.
 pub mod private_bus;
+
+/// Starting helper processes so they never outlive the session process.
+pub mod helper_process_lifetime;
+
+/// The system at-spi2-registryd supervised on the private accessibility bus.
+pub mod registry_daemon;
+
+/// The private speech-dispatcher that records what a client asks it to say.
+pub mod speech_capture;
+
+/// Listing applications registered with the private accessibility registry.
+pub mod a11y_applications;
+
+/// The temporary Orca home,
+/// its keyfile settings,
+/// and its kept diagnostic logs.
+pub mod orca_layout;
+
+/// Finding and starting the host's Orca inside its bubblewrap sandbox.
+pub mod orca_process;
+
+/// Watching the accessibility bus for Orca's listener registration.
+pub mod orca_readiness;
+
+/// Building the bubblewrap arguments that isolate Orca.
+pub mod orca_sandbox;
+
+/// The per-session Orca GSettings keyfile.
+pub mod orca_settings;
+
+/// The combined screen reader session:
+/// speech capture,
+/// Orca,
+/// and its readiness proof.
+pub mod screen_reader;
+
+/// Starting the hosted command only once the screen reader is ready.
+pub mod screen_reader_startup;
+
+/// The `--screen-reader` choice value.
+pub mod screen_reader_choice;
+
+/// The `speech` control command's timer-driven reader.
+pub mod control_speech;
+
+/// The append-only event log shared by the recording module and its reader.
+mod speech_record_log;
+
+/// The hidden speech-dispatcher output module that writes the speech event log.
+pub mod speech_recording_module;
 
 /// What:
 ///      `pub mod dnd;`.

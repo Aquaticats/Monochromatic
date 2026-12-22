@@ -1,0 +1,17 @@
+{
+  "command": "async-prompt",
+  "entry": "target/release/async-prompt",
+  "build": [
+    {
+      "program": "node",
+      "arguments": [
+        "package/linter/monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "package/async-prompt/cli/Cargo.toml"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "request": {
+    "operation": "standingLiftedPackagesOf",
+    "base": "standing-minimal",
+    "unreadable": [
+      "package/one-library/core-rust/Cargo.toml"
+    ]
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "<os-error>"
+    }
+  }
+}

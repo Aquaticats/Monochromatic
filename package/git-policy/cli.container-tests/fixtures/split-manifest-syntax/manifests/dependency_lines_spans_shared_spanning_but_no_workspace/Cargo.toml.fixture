@@ -1,0 +1,7 @@
+[dependencies]
+program = "1"
+
+[workspace.dependencies]
+program = {
+  package = "monochromatic-git-policy-cli",
+}

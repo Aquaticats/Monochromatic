@@ -1,0 +1,261 @@
+{
+  "schemaVersion": 1,
+  "about": "Recorded behavior of runCommand in package/git-policy/cli/bin/native-verification-process.ts, the TypeScript behind TestBaseLayers::run_command.",
+  "normalizations": [
+    "The fixture node executable is a symlink in a disposable bin folder, recorded as programKind fixture-node or node-on-path.",
+    "A missing program is named definitely-no-such-program-gate-live-base-fixture.",
+    "Inherited process working directories are recorded as <inherited-cwd>.",
+    "A node failure with no status or problem detail is recorded as <spawn-error> when it carries an operating-system ENOENT suffix."
+  ],
+  "cases": [
+    {
+      "name": "accepted-success-captured",
+      "input": {
+        "programKind": "fixture-node",
+        "args": [
+          "-e",
+          "process.stdout.write(\"answered\")"
+        ],
+        "capture": true,
+        "environment": null,
+        "deadlineMilliseconds": null,
+        "allowFailure": false
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "status": 0,
+          "signal": null,
+          "stdout": "answered",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "name": "accepted-nonzero-allow-failure-outcome",
+      "input": {
+        "programKind": "node-on-path",
+        "args": [
+          "-e",
+          "process.stdout.write(\"out\"); process.stderr.write(\"err\"); process.exit(2)"
+        ],
+        "capture": true,
+        "environment": {
+          "PATH": "<standin-bin>"
+        },
+        "deadlineMilliseconds": null,
+        "allowFailure": true
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "status": 2,
+          "signal": null,
+          "stdout": "out",
+          "stderr": "err"
+        }
+      }
+    },
+    {
+      "name": "rejected-nonzero-without-allow-failure",
+      "input": {
+        "programKind": "node-on-path",
+        "args": [
+          "-e",
+          "process.stdout.write(\"out\"); process.stderr.write(\"err\"); process.exit(2)"
+        ],
+        "capture": true,
+        "environment": {
+          "PATH": "<standin-bin>"
+        },
+        "deadlineMilliseconds": null,
+        "allowFailure": false
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "node -e failed (status 2, signal none). err"
+      }
+    },
+    {
+      "name": "accepted-signal-allow-failure-outcome",
+      "input": {
+        "programKind": "node-on-path",
+        "args": [
+          "-e",
+          "process.kill(process.pid, \"SIGTERM\")"
+        ],
+        "capture": true,
+        "environment": {
+          "PATH": "<standin-bin>"
+        },
+        "deadlineMilliseconds": null,
+        "allowFailure": true
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "status": null,
+          "signal": "SIGTERM",
+          "stdout": "",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "name": "rejected-signal-without-allow-failure",
+      "input": {
+        "programKind": "node-on-path",
+        "args": [
+          "-e",
+          "process.kill(process.pid, \"SIGTERM\")"
+        ],
+        "capture": true,
+        "environment": {
+          "PATH": "<standin-bin>"
+        },
+        "deadlineMilliseconds": null,
+        "allowFailure": false
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "node -e failed (status none, signal SIGTERM). "
+      }
+    },
+    {
+      "name": "rejected-missing-program",
+      "input": {
+        "programKind": "missing",
+        "args": [],
+        "capture": true,
+        "environment": null,
+        "deadlineMilliseconds": null,
+        "allowFailure": true
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "definitely-no-such-program-gate-live-base-fixture could not start or its output could not be read."
+      }
+    },
+    {
+      "name": "rejected-deadline",
+      "input": {
+        "programKind": "node-on-path",
+        "args": [
+          "-e",
+          "setTimeout(() => {}, 60000)"
+        ],
+        "capture": true,
+        "environment": {
+          "PATH": "<standin-bin>"
+        },
+        "deadlineMilliseconds": 100,
+        "allowFailure": true
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "CommandStoppedAtItsDeadlineError",
+        "message": "node -e was still running after 100 ms, the bound it is given, so it and everything it started were stopped."
+      }
+    },
+    {
+      "name": "accepted-output-not-captured",
+      "input": {
+        "programKind": "fixture-node",
+        "args": [
+          "-e",
+          "process.exit(0)"
+        ],
+        "capture": false,
+        "environment": null,
+        "deadlineMilliseconds": null,
+        "allowFailure": false
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "status": 0,
+          "signal": null,
+          "stdout": "",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "name": "accepted-explicit-environment-and-inherited-cwd",
+      "input": {
+        "programKind": "node-on-path",
+        "args": [
+          "-e",
+          "process.stdout.write((process.env.LIVE_BASE_MARKER ?? \"<unset>\") + \"|\" + process.cwd())"
+        ],
+        "capture": true,
+        "environment": {
+          "PATH": "<standin-bin>",
+          "LIVE_BASE_MARKER": "explicit-only"
+        },
+        "deadlineMilliseconds": null,
+        "allowFailure": false
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "status": 0,
+          "signal": null,
+          "stdout": "explicit-only|<inherited-cwd>",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "name": "accepted-explicit-environment-without-marker",
+      "input": {
+        "programKind": "node-on-path",
+        "args": [
+          "-e",
+          "process.stdout.write((process.env.LIVE_BASE_MARKER ?? \"<unset>\") + \"|\" + process.cwd())"
+        ],
+        "capture": true,
+        "environment": {
+          "PATH": "<standin-bin>"
+        },
+        "deadlineMilliseconds": null,
+        "allowFailure": false
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "status": 0,
+          "signal": null,
+          "stdout": "<unset>|<inherited-cwd>",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "name": "accepted-inherited-cwd",
+      "input": {
+        "programKind": "fixture-node",
+        "args": [
+          "-e",
+          "process.stdout.write(process.cwd())"
+        ],
+        "capture": true,
+        "environment": null,
+        "deadlineMilliseconds": null,
+        "allowFailure": false
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "status": 0,
+          "signal": null,
+          "stdout": "<inherited-cwd>",
+          "stderr": ""
+        }
+      }
+    }
+  ]
+}

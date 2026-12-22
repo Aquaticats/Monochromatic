@@ -1,0 +1,9 @@
+{
+  "expected": "crate::",
+  "name": "written-crate",
+  "request": {
+    "beginning": "crate",
+    "operation": "writtenBeginningOf",
+    "upSteps": 1
+  }
+}

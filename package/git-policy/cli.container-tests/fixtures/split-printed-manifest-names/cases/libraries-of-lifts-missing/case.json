@@ -1,0 +1,20 @@
+{
+  "description": "librariesOf answers the lifted list refusal when the lifts file is absent.",
+  "expected": {
+    "ok": true,
+    "value": {
+      "inLibraries": [],
+      "liftedProblem": "no list of lifted libraries stands at package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json"
+    }
+  },
+  "request": {
+    "needsTree": true,
+    "operation": "librariesOf",
+    "paths": [
+      "package/git-policy/cli/src/native/reading_holders/holder_identity_parts.rs"
+    ],
+    "remove": [
+      "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json"
+    ]
+  }
+}

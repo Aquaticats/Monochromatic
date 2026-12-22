@@ -1,0 +1,14 @@
+{
+  "native/decided/one.rs": {
+    "crate": "cli",
+    "folder": "a_folder",
+    "file": "decided_one",
+    "why": "The fixture decided this row."
+  },
+  "native/decided/two.rs": {
+    "crate": "cli",
+    "folder": "an_entry",
+    "file": "decided_two",
+    "why": "The fixture decided this row too."
+  }
+}

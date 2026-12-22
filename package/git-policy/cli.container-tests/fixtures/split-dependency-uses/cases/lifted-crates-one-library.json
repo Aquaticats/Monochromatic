@@ -1,0 +1,92 @@
+{
+  "name": "lifted-crates-one-library",
+  "operation": "liftedCratesOf",
+  "request": {
+    "base": "lifted/one-library",
+    "programRoots": [
+      "program_root",
+      "shared_root"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "chainsOfFiles": [
+        [
+          "<root>/package/alpha-library/core-rust/src/inner_tests.rs",
+          [
+            "inner",
+            "inner_tests"
+          ]
+        ],
+        [
+          "<root>/package/alpha-library/core-rust/src/inner.rs",
+          [
+            "inner"
+          ]
+        ],
+        [
+          "<root>/package/alpha-library/core-rust/src/lib.rs",
+          [
+            "lib"
+          ]
+        ],
+        [
+          "<root>/package/alpha-library/core-rust/src/model/leaf.rs",
+          [
+            "model",
+            "leaf"
+          ]
+        ],
+        [
+          "<root>/package/alpha-library/core-rust/src/model/mod.rs",
+          [
+            "model"
+          ]
+        ],
+        [
+          "<root>/package/alpha-library/core-rust/src/renamed.rs",
+          [
+            "lib",
+            "alias_name"
+          ]
+        ]
+      ],
+      "crates": [
+        [
+          "alpha-library",
+          {
+            "chains": [
+              "inner",
+              "inner::inner_tests",
+              "lib",
+              "lib::alias_name",
+              "model",
+              "model::leaf"
+            ],
+            "items": [
+              "InnerItem",
+              "LITERAL_TEXT",
+              "LeafChoice",
+              "ROOT_TEXT",
+              "RenamedTrait",
+              "RootItem",
+              "alias_name",
+              "an_inner_control_reads_the_value",
+              "inner",
+              "inner_call",
+              "inner_tests",
+              "leaf",
+              "model",
+              "root_call"
+            ],
+            "programRoots": [
+              "program_root",
+              "shared_root"
+            ]
+          }
+        ]
+      ]
+    }
+  }
+}

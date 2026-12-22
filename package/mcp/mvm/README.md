@@ -5,7 +5,10 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
 ## Tools
 
 - **list_vms**:
-   lists all managed VMs with their current state
+   lists managed VMs with their current state.
+   When part of the inventory is unavailable,
+   the tool returns the readable rows with `isError: true`.
+   A missing name in that response does not prove the machine is gone.
 - **create_vm**:
    creates and starts a new machine:
    a container unless `needs_vm` declares a

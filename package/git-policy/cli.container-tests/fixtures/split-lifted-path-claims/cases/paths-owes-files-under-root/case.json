@@ -1,0 +1,18 @@
+{
+  "request": {
+    "operation": "pathsNoFileStandsAtOf",
+    "pathsUnderRoot": [
+      "package/git-policy/cli/Cargo.toml",
+      "package/git-policy/cli/src/nope.rs",
+      "package/git-policy/cli/src"
+    ],
+    "base": "path-fixture"
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      "package/git-policy/cli/src/nope.rs",
+      "package/git-policy/cli/src"
+    ]
+  }
+}

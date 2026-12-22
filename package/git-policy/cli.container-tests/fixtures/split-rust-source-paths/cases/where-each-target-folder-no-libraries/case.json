@@ -1,0 +1,14 @@
+{
+  "expected": {
+    "ok": false,
+    "problem": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json holds no libraries object"
+  },
+  "name": "where-each-target-folder-no-libraries",
+  "request": {
+    "base": "empty",
+    "childRequest": {
+      "rows": []
+    },
+    "operation": "whereEachTargetFolderStandsOf"
+  }
+}

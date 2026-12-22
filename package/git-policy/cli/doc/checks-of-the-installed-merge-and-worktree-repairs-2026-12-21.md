@@ -332,3 +332,84 @@ No acceptance of the implementation is recorded.
 [port131]: https://github.com/Aquaticats/Monochromatic/issues/6360
 [agents131]: ../../../../AGENTS.md#architecture-decisions
 [why131]: ../../../../doc/philosophy/agents.md#what-a-fault-can-affect
+
+## Removing the late mount and an independent backup at 2026-12-22T02:18:18-05:00
+
+For [the late mount][late131],
+Codex identified the original dataset and origin snapshot,
+confirmed that the writer never started,
+and checked the entries modified after clone creation.
+The changes were the empty directory from setting aside the unchanged inherited client identifier,
+a dead helper's lock record and its parent directory.
+The identifier matched its copy in the checkout.
+The candidate wrapper removed the bound clone,
+its own snapshot and the registration with one explicit force.
+The operation stopped no helper and used no lock override.
+The main checkout then reported no warning on `git log` or `git status`.
+The separate `async-prompt-cli-layout` draft was left intact.
+
+The [backup control][push129] reproduced the busy checkout with the global file set to `/dev/null`.
+The control with a missing file passed.
+Codex changed the reader to accept an empty configuration only for the verified Linux null device.
+The variant with `/dev/zero` still declined the read.
+Both held transfers,
+seven configuration controls and all 26 selected push-failure controls passed.
+A Sonnet review of the combined changes reported no confirmed defect.
+The merge is `2669be1f49e`.
+
+GitHub verified the signature on `3e1d01b0610` and the [publisher][publish132] produced `0.6.1-alpha.132`.
+Codex verified the archive checksum and workflow attestation,
+installed it through the release task,
+and compared the active binary to the root handler after its atomic replacement.
+The lock change is `cbd495c3178`.
+Both launchers reported the release.
+The standard installed command removed the linked checkout and its registration without force
+while a local server still held the backup.
+After the hook resumed,
+the server named the requested commit and the tracked file held the requested bytes.
+The disabled global configuration was active throughout.
+The probe checked identity and delivery.
+It did not measure service shutdown.
+No acceptance of this implementation is recorded.
+
+[publish132]: https://github.com/Aquaticats/Monochromatic/actions/runs/50995977871
+
+## A stopped fallback after unmount at 2026-12-22T04:23:52-05:00
+
+Codex found [issue 7191][unmounted-issue] while checking abandoned Pi launches for issue 6360.
+The affected adds had recorded `phase=settling`,
+`settleReason=proof` and `next=fallback`.
+The clone had been unmounted and its destroy returned `EBUSY`.
+Each slot held only a Git pointer and an indexless locked registration.
+No Pi writer had started and the branches were already in both copies of `main`.
+The installed `0.6.1-alpha.132` removed one pointer and registration through ordinary folder cleanup.
+The dataset,
+its origin and its recovery records remained.
+Codex left the remaining registrations in place.
+
+The host control failed before the change.
+The unrecorded and pre-clone controls retained their existing behavior.
+Codex reproduced the missing pointer on a real encrypted pool in a disposable `mvm` guest,
+using the ordinary wrapper and root handler from the same nextest archive.
+The retry path still reports an add in progress.
+The removal path at `2d3147fc104` keeps unmounted clones under managed removal as soon as their identity is recorded.
+The selected host tests passed 53 cases.
+An initial guest experiment unmounted the slot directly.
+It left the handler's previous mount request and identity in place,
+so the handler reached a different state.
+The improved control placed a snapshot on the clone and resumed a refused proof through the actual handler.
+That unmounted the clone before its destroy failed.
+An unforced removal then preserved the two pointer files.
+One explicit force removed the clone,
+its own snapshot,
+the slot and its registration.
+
+The guest fixture at `dd1ed45fcae` also expects a replacement empty pool to allocate a new inode,
+even on the same device.
+It refuses a change to a nonempty checkout or to the owner's identity or permissions.
+Both guest cases passed on Linux `7.3.5-1-cachyos` with OpenZFS `2.4.4-1`.
+Codex checked both Clippy configurations and the repository linter.
+This is a test and source record.
+It records no owner acceptance or authorization to discard any unverified checkout.
+
+[unmounted-issue]: https://github.com/Aquaticats/Monochromatic/issues/7191

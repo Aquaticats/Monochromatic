@@ -1,0 +1,10 @@
+{
+  "shelves": {
+    "bad": {
+      "kind": "other",
+      "purpose": "p"
+    }
+  },
+  "libraries": {},
+  "target_folders": {}
+}

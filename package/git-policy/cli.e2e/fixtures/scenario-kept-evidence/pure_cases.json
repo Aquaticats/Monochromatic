@@ -1,0 +1,2170 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "19c8ea515295aff8a610a5db84657ed54e8e2b7f",
+    "files": {
+      "scenario-kept-reference-fixture.ts": "46b78f5adbd50e757b75de4217700770d33d14e3",
+      "scenario-kept-reference-judge-fixture.ts": "46b78f5adbd50e757b75de4217700770d33d14e3",
+      "scenario-phase-kill-fixture.ts": "46b78f5adbd50e757b75de4217700770d33d14e3",
+      "scenario-phase-kill-fixture.unit.test.ts": "46b78f5adbd50e757b75de4217700770d33d14e3"
+    },
+    "node": "v26.15.1",
+    "git": "git version 2.56.1"
+  },
+  "normalization": {
+    "syntaxErrors": "V8 JSON.parse SyntaxError messages normalized to \"invalid JSON\"; structural error messages preserved exactly."
+  },
+  "cases": [
+    {
+      "name": "constants",
+      "operation": "constants",
+      "input": {},
+      "expected": {
+        "ok": {
+          "SCRATCH_REFERENCE_NAMESPACE": "refs/worktree/cli-git-service/",
+          "KEPT_REFERENCE_NAMESPACE": "refs/cli-git/kept/",
+          "KEPT_REFERENCE_RESCUE_SUFFIX": "-rescue",
+          "PRUNED_KEPT_REFERENCE_LOG_NAME": "monochromatic-git-policy-cli-kept-references.jsonl",
+          "KEPT_REFERENCE_PRUNED_WHY_REACHED_BRANCH": "reached-a-branch"
+        }
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/cli-git/kept/7",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/cli-git/kept/7"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/cli-git/kept/1797911117350975",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/cli-git/kept/1797911117350975"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/cli-git/kept/7-rescue",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/cli-git/kept/7-rescue"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/cli-git/kept/0",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/cli-git/kept/0"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/cli-git/kept/0-rescue",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/cli-git/kept/0-rescue"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/cli-git/kept/000",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/cli-git/kept/000"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/cli-git/kept/not-a-number",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/cli-git/kept/not-a-number"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/cli-git/kept/7-other",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/cli-git/kept/7-other"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/cli-git/kept/7/nested",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/cli-git/kept/7/nested"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/cli-git/kept/",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/cli-git/kept/"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/cli-git/kept/-rescue",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/cli-git/kept/-rescue"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/cli-git/kept/7-rescue-rescue",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/cli-git/kept/7-rescue-rescue"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/cli-git/kept/7-rescue-extra",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/cli-git/kept/7-rescue-extra"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/cli-git/kept",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/cli-git/kept"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/cli-git/keptfoo/7",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/cli-git/keptfoo/7"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/cli-git/kept/7 ",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/cli-git/kept/7 "
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/cli-git/kept/٧",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/cli-git/kept/٧"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/worktree/cli-git-service/7",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/worktree/cli-git-service/7"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "isKeptReferenceName:refs/cli-git/carried/7",
+      "operation": "isKeptReferenceName",
+      "input": {
+        "name": "refs/cli-git/carried/7"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "attemptTokensInSubject:e2e [E2E-TOKEN-a] then [E2E-TOKEN-b]",
+      "operation": "attemptTokensInSubject",
+      "input": {
+        "subject": "e2e [E2E-TOKEN-a] then [E2E-TOKEN-b]"
+      },
+      "expected": {
+        "ok": [
+          "E2E-TOKEN-a",
+          "E2E-TOKEN-b"
+        ]
+      }
+    },
+    {
+      "name": "attemptTokensInSubject:e2e victim [E2E-TOKEN-victim]",
+      "operation": "attemptTokensInSubject",
+      "input": {
+        "subject": "e2e victim [E2E-TOKEN-victim]"
+      },
+      "expected": {
+        "ok": [
+          "E2E-TOKEN-victim"
+        ]
+      }
+    },
+    {
+      "name": "attemptTokensInSubject:e2e seed",
+      "operation": "attemptTokensInSubject",
+      "input": {
+        "subject": "e2e seed"
+      },
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "attemptTokensInSubject:e2e victim E2E-TOKEN-victim",
+      "operation": "attemptTokensInSubject",
+      "input": {
+        "subject": "e2e victim E2E-TOKEN-victim"
+      },
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "attemptTokensInSubject:e2e [E2E-TOKEN-x",
+      "operation": "attemptTokensInSubject",
+      "input": {
+        "subject": "e2e [E2E-TOKEN-x"
+      },
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "attemptTokensInSubject:[other] [E2E-TOKEN-a]",
+      "operation": "attemptTokensInSubject",
+      "input": {
+        "subject": "[other] [E2E-TOKEN-a]"
+      },
+      "expected": {
+        "ok": [
+          "E2E-TOKEN-a"
+        ]
+      }
+    },
+    {
+      "name": "attemptTokensInSubject:[[E2E-TOKEN-a]]",
+      "operation": "attemptTokensInSubject",
+      "input": {
+        "subject": "[[E2E-TOKEN-a]]"
+      },
+      "expected": {
+        "ok": [
+          "E2E-TOKEN-a"
+        ]
+      }
+    },
+    {
+      "name": "attemptTokensInSubject:e2e [E2E-TOKEN-]",
+      "operation": "attemptTokensInSubject",
+      "input": {
+        "subject": "e2e [E2E-TOKEN-]"
+      },
+      "expected": {
+        "ok": [
+          "E2E-TOKEN-"
+        ]
+      }
+    },
+    {
+      "name": "attemptTokensInSubject:é [E2E-TOKEN-a]",
+      "operation": "attemptTokensInSubject",
+      "input": {
+        "subject": "é [E2E-TOKEN-a]"
+      },
+      "expected": {
+        "ok": [
+          "E2E-TOKEN-a"
+        ]
+      }
+    },
+    {
+      "name": "attemptTokensInSubject:[E2E-TOKEN-a][E2E-TOKEN-b]",
+      "operation": "attemptTokensInSubject",
+      "input": {
+        "subject": "[E2E-TOKEN-a][E2E-TOKEN-b]"
+      },
+      "expected": {
+        "ok": [
+          "E2E-TOKEN-a",
+          "E2E-TOKEN-b"
+        ]
+      }
+    },
+    {
+      "name": "attemptTokensInSubject:[] [E2E-TOKEN-]",
+      "operation": "attemptTokensInSubject",
+      "input": {
+        "subject": "[] [E2E-TOKEN-]"
+      },
+      "expected": {
+        "ok": [
+          "E2E-TOKEN-"
+        ]
+      }
+    },
+    {
+      "name": "attemptTokensInSubject:[E2E-TOKEN-a[b]",
+      "operation": "attemptTokensInSubject",
+      "input": {
+        "subject": "[E2E-TOKEN-a[b]"
+      },
+      "expected": {
+        "ok": [
+          "E2E-TOKEN-a[b"
+        ]
+      }
+    },
+    {
+      "name": "attemptTokensInSubject:] [E2E-TOKEN-a] [",
+      "operation": "attemptTokensInSubject",
+      "input": {
+        "subject": "] [E2E-TOKEN-a] ["
+      },
+      "expected": {
+        "ok": [
+          "E2E-TOKEN-a"
+        ]
+      }
+    },
+    {
+      "name": "subjectCarriesOneOfAttemptTokens:0",
+      "operation": "subjectCarriesOneOfAttemptTokens",
+      "input": {
+        "subject": "e2e victim [E2E-TOKEN-victim]",
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "subjectCarriesOneOfAttemptTokens:1",
+      "operation": "subjectCarriesOneOfAttemptTokens",
+      "input": {
+        "subject": "e2e bystander [E2E-TOKEN-bystander]",
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "subjectCarriesOneOfAttemptTokens:2",
+      "operation": "subjectCarriesOneOfAttemptTokens",
+      "input": {
+        "subject": "e2e follow-up [E2E-TOKEN-follow-up]",
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "subjectCarriesOneOfAttemptTokens:3",
+      "operation": "subjectCarriesOneOfAttemptTokens",
+      "input": {
+        "subject": "e2e victim [E2E-TOKEN-victim-extra]",
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "subjectCarriesOneOfAttemptTokens:4",
+      "operation": "subjectCarriesOneOfAttemptTokens",
+      "input": {
+        "subject": "e2e victim [E2E-TOKEN-victim] [E2E-TOKEN-bystander]",
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "subjectCarriesOneOfAttemptTokens:5",
+      "operation": "subjectCarriesOneOfAttemptTokens",
+      "input": {
+        "subject": "e2e victim E2E-TOKEN-victim",
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "subjectCarriesOneOfAttemptTokens:6",
+      "operation": "subjectCarriesOneOfAttemptTokens",
+      "input": {
+        "subject": "e2e seed",
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "subjectCarriesOneOfAttemptTokens:7",
+      "operation": "subjectCarriesOneOfAttemptTokens",
+      "input": {
+        "subject": "e2e [E2E-TOKEN-]",
+        "tokens": [
+          "E2E-TOKEN-"
+        ]
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "subjectCarriesOneOfAttemptTokens:8",
+      "operation": "subjectCarriesOneOfAttemptTokens",
+      "input": {
+        "subject": "e2e victim [E2E-TOKEN-victim]",
+        "tokens": []
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "subjectCarriesOneOfAttemptTokens:9",
+      "operation": "subjectCarriesOneOfAttemptTokens",
+      "input": {
+        "subject": "[other] e2e victim [E2E-TOKEN-victim]",
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "parsePrunedKeptReferences:empty",
+      "operation": "parsePrunedKeptReferences",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "parsePrunedKeptReferences:newline-only",
+      "operation": "parsePrunedKeptReferences",
+      "input": {
+        "text": "\n"
+      },
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "parsePrunedKeptReferences:blank-lines-around",
+      "operation": "parsePrunedKeptReferences",
+      "input": {
+        "text": "\n\n{\"reference\":\"refs/cli-git/kept/7\",\"commit\":\"abc\",\"why\":\"reached-a-branch\"}\n\n"
+      },
+      "expected": {
+        "ok": [
+          {
+            "reference": "refs/cli-git/kept/7",
+            "commit": "abc",
+            "why": "reached-a-branch"
+          }
+        ]
+      }
+    },
+    {
+      "name": "parsePrunedKeptReferences:single",
+      "operation": "parsePrunedKeptReferences",
+      "input": {
+        "text": "{\"reference\":\"refs/cli-git/kept/7\",\"commit\":\"abc\",\"why\":\"reached-a-branch\"}\n"
+      },
+      "expected": {
+        "ok": [
+          {
+            "reference": "refs/cli-git/kept/7",
+            "commit": "abc",
+            "why": "reached-a-branch"
+          }
+        ]
+      }
+    },
+    {
+      "name": "parsePrunedKeptReferences:multiple-extra-fields",
+      "operation": "parsePrunedKeptReferences",
+      "input": {
+        "text": "{\"outcome\":\"pruned\",\"reference\":\"refs/cli-git/kept/7\",\"commit\":\"1111\",\"age_seconds\":5,\"why\":\"too-old\"}\n{\"reference\":\"refs/cli-git/kept/8\",\"commit\":\"2222\",\"why\":\"reached-a-branch\"}\n"
+      },
+      "expected": {
+        "ok": [
+          {
+            "reference": "refs/cli-git/kept/7",
+            "commit": "1111",
+            "why": "too-old"
+          },
+          {
+            "reference": "refs/cli-git/kept/8",
+            "commit": "2222",
+            "why": "reached-a-branch"
+          }
+        ]
+      }
+    },
+    {
+      "name": "parsePrunedKeptReferences:spaces-in-json",
+      "operation": "parsePrunedKeptReferences",
+      "input": {
+        "text": "  {\"reference\": \"refs/cli-git/kept/9\", \"commit\": \"abc\", \"why\": \"too-much-kept\"}  "
+      },
+      "expected": {
+        "ok": [
+          {
+            "reference": "refs/cli-git/kept/9",
+            "commit": "abc",
+            "why": "too-much-kept"
+          }
+        ]
+      }
+    },
+    {
+      "name": "parsePrunedKeptReferences:not-json",
+      "operation": "parsePrunedKeptReferences",
+      "input": {
+        "text": "not json\n"
+      },
+      "expected": {
+        "error": "invalid JSON"
+      }
+    },
+    {
+      "name": "parsePrunedKeptReferences:missing-fields",
+      "operation": "parsePrunedKeptReferences",
+      "input": {
+        "text": "{\"reference\":\"refs/cli-git/kept/7\"}\n"
+      },
+      "expected": {
+        "error": "the pruned kept reference line lacks reference, commit or why: {\"reference\":\"refs/cli-git/kept/7\"}"
+      }
+    },
+    {
+      "name": "parsePrunedKeptReferences:missing-why",
+      "operation": "parsePrunedKeptReferences",
+      "input": {
+        "text": "{\"reference\":\"refs/cli-git/kept/7\",\"commit\":\"abc\"}\n"
+      },
+      "expected": {
+        "error": "the pruned kept reference line lacks reference, commit or why: {\"reference\":\"refs/cli-git/kept/7\",\"commit\":\"abc\"}"
+      }
+    },
+    {
+      "name": "parsePrunedKeptReferences:wrong-type-reference",
+      "operation": "parsePrunedKeptReferences",
+      "input": {
+        "text": "{\"reference\":1,\"commit\":\"a\",\"why\":\"b\"}\n"
+      },
+      "expected": {
+        "error": "the pruned kept reference line lacks reference, commit or why: {\"reference\":1,\"commit\":\"a\",\"why\":\"b\"}"
+      }
+    },
+    {
+      "name": "parsePrunedKeptReferences:wrong-type-why-null",
+      "operation": "parsePrunedKeptReferences",
+      "input": {
+        "text": "{\"reference\":\"a\",\"commit\":\"a\",\"why\":null}\n"
+      },
+      "expected": {
+        "error": "the pruned kept reference line lacks reference, commit or why: {\"reference\":\"a\",\"commit\":\"a\",\"why\":null}"
+      }
+    },
+    {
+      "name": "parsePrunedKeptReferences:null-line",
+      "operation": "parsePrunedKeptReferences",
+      "input": {
+        "text": "null\n"
+      },
+      "expected": {
+        "error": "the pruned kept reference line is not an object: null"
+      }
+    },
+    {
+      "name": "parsePrunedKeptReferences:array-line",
+      "operation": "parsePrunedKeptReferences",
+      "input": {
+        "text": "[]\n"
+      },
+      "expected": {
+        "error": "the pruned kept reference line lacks reference, commit or why: []"
+      }
+    },
+    {
+      "name": "parsePrunedKeptReferences:string-line",
+      "operation": "parsePrunedKeptReferences",
+      "input": {
+        "text": "\"text\"\n"
+      },
+      "expected": {
+        "error": "the pruned kept reference line is not an object: \"text\""
+      }
+    },
+    {
+      "name": "parsePrunedKeptReferences:number-line",
+      "operation": "parsePrunedKeptReferences",
+      "input": {
+        "text": "42\n"
+      },
+      "expected": {
+        "error": "the pruned kept reference line is not an object: 42"
+      }
+    },
+    {
+      "name": "parsePrunedKeptReferences:boolean-line",
+      "operation": "parsePrunedKeptReferences",
+      "input": {
+        "text": "true\n"
+      },
+      "expected": {
+        "error": "the pruned kept reference line is not an object: true"
+      }
+    },
+    {
+      "name": "parsePrunedKeptReferences:second-line-bad",
+      "operation": "parsePrunedKeptReferences",
+      "input": {
+        "text": "{\"reference\":\"a\",\"commit\":\"b\",\"why\":\"c\"}\n{\"reference\":\"d\"}\n"
+      },
+      "expected": {
+        "error": "the pruned kept reference line lacks reference, commit or why: {\"reference\":\"d\"}"
+      }
+    },
+    {
+      "name": "parsePrunedKeptReferences:whitespace-line",
+      "operation": "parsePrunedKeptReferences",
+      "input": {
+        "text": "   \n"
+      },
+      "expected": {
+        "error": "invalid JSON"
+      }
+    },
+    {
+      "name": "parseKeptRecoveryLog:empty",
+      "operation": "parseKeptRecoveryLog",
+      "input": {
+        "serviceLog": ""
+      },
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "parseKeptRecoveryLog:newline-only",
+      "operation": "parseKeptRecoveryLog",
+      "input": {
+        "serviceLog": "\n"
+      },
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "parseKeptRecoveryLog:after-objects",
+      "operation": "parseKeptRecoveryLog",
+      "input": {
+        "serviceLog": "monochromatic-git-policy-cli-service: batch 1797911117350975 in the repository at /work/repo: the commit 1111111111111111111111111111111111111111 of a batch that did not land is kept at refs/cli-git/kept/1797911117350975 at_ms=1797911117351\n"
+      },
+      "expected": {
+        "ok": [
+          {
+            "reference": "refs/cli-git/kept/1797911117350975",
+            "commit": "1111111111111111111111111111111111111111"
+          }
+        ]
+      }
+    },
+    {
+      "name": "parseKeptRecoveryLog:after-intent",
+      "operation": "parseKeptRecoveryLog",
+      "input": {
+        "serviceLog": "monochromatic-git-policy-cli-service: batch 1797911117903277 in the repository at /work/repo is not on its branch, so its commit 1111111111111111111111111111111111111111 is kept at refs/cli-git/kept/1797911117903277 at_ms=1797911117903\n"
+      },
+      "expected": {
+        "ok": [
+          {
+            "reference": "refs/cli-git/kept/1797911117903277",
+            "commit": "1111111111111111111111111111111111111111"
+          }
+        ]
+      }
+    },
+    {
+      "name": "parseKeptRecoveryLog:already-kept",
+      "operation": "parseKeptRecoveryLog",
+      "input": {
+        "serviceLog": "monochromatic-git-policy-cli-service: batch 7 in the repository at /work/repo is not on its branch, and its commit 1111111111111111111111111111111111111111 is already kept at refs/cli-git/kept/7 at_ms=1\n"
+      },
+      "expected": {
+        "ok": [
+          {
+            "reference": "refs/cli-git/kept/7",
+            "commit": "1111111111111111111111111111111111111111"
+          }
+        ]
+      }
+    },
+    {
+      "name": "parseKeptRecoveryLog:failure-line",
+      "operation": "parseKeptRecoveryLog",
+      "input": {
+        "serviceLog": "monochromatic-git-policy-cli-service: batch 7 in the repository at /work/repo: the commit 1111111111111111111111111111111111111111 of a batch that did not land could not be kept at refs/cli-git/kept/7 at_ms=1\n"
+      },
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "parseKeptRecoveryLog:empty-commit",
+      "operation": "parseKeptRecoveryLog",
+      "input": {
+        "serviceLog": "batch 7: the commit    of a batch that did not land is kept at refs/cli-git/kept/7 at_ms=1"
+      },
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "parseKeptRecoveryLog:empty-reference",
+      "operation": "parseKeptRecoveryLog",
+      "input": {
+        "serviceLog": "batch 7: the commit 1111111111111111111111111111111111111111 of a batch that did not land is kept at    \n"
+      },
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "parseKeptRecoveryLog:extra-after-reference",
+      "operation": "parseKeptRecoveryLog",
+      "input": {
+        "serviceLog": "x: the commit 1111111111111111111111111111111111111111 of a batch that did not land is kept at refs/cli-git/kept/7 extra words at_ms=1"
+      },
+      "expected": {
+        "ok": [
+          {
+            "reference": "refs/cli-git/kept/7",
+            "commit": "1111111111111111111111111111111111111111"
+          }
+        ]
+      }
+    },
+    {
+      "name": "parseKeptRecoveryLog:missing-after-marker",
+      "operation": "parseKeptRecoveryLog",
+      "input": {
+        "serviceLog": "x: the commit 1111111111111111111111111111111111111111 of a batch that did not land"
+      },
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "parseKeptRecoveryLog:multiple-lines",
+      "operation": "parseKeptRecoveryLog",
+      "input": {
+        "serviceLog": "monochromatic-git-policy-cli-service: batch 7 in the repository at /work/repo: the commit 1111111111111111111111111111111111111111 of a batch that did not land could not be kept at refs/cli-git/kept/7 at_ms=1\nmonochromatic-git-policy-cli-service: batch 1797911117350975 in the repository at /work/repo: the commit 1111111111111111111111111111111111111111 of a batch that did not land is kept at refs/cli-git/kept/1797911117350975 at_ms=1797911117351\n\nmonochromatic-git-policy-cli-service: batch 1797911117903277 in the repository at /work/repo is not on its branch, so its commit 1111111111111111111111111111111111111111 is kept at refs/cli-git/kept/1797911117903277 at_ms=1797911117903\nmonochromatic-git-policy-cli-service: batch 7 in the repository at /work/repo is not on its branch, and its commit 1111111111111111111111111111111111111111 is already kept at refs/cli-git/kept/7 at_ms=1\n"
+      },
+      "expected": {
+        "ok": [
+          {
+            "reference": "refs/cli-git/kept/1797911117350975",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          {
+            "reference": "refs/cli-git/kept/1797911117903277",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          {
+            "reference": "refs/cli-git/kept/7",
+            "commit": "1111111111111111111111111111111111111111"
+          }
+        ]
+      }
+    },
+    {
+      "name": "parseKeptRecoveryLog:trimmed-fields",
+      "operation": "parseKeptRecoveryLog",
+      "input": {
+        "serviceLog": "x: the commit   1111111111111111111111111111111111111111   of a batch that did not land is kept at   refs/cli-git/kept/7 at_ms=1"
+      },
+      "expected": {
+        "ok": [
+          {
+            "reference": "refs/cli-git/kept/7",
+            "commit": "1111111111111111111111111111111111111111"
+          }
+        ]
+      }
+    },
+    {
+      "name": "parseKeptRecoveryLog:commit-with-space",
+      "operation": "parseKeptRecoveryLog",
+      "input": {
+        "serviceLog": "x: the commit abc def of a batch that did not land is kept at refs/cli-git/kept/7"
+      },
+      "expected": {
+        "ok": [
+          {
+            "reference": "refs/cli-git/kept/7",
+            "commit": "abc def"
+          }
+        ]
+      }
+    },
+    {
+      "name": "parseKeptRecoveryLog:reported-not-kept",
+      "operation": "parseKeptRecoveryLog",
+      "input": {
+        "serviceLog": "batch 7 in the repository at /work/repo is not on its branch, and refs/cli-git/kept/7 names other, so its commit 1111111111111111111111111111111111111111 is not kept there and is left where the landing put it"
+      },
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "recoveredKeptReferenceIdentities:after-move",
+      "operation": "recoveredKeptReferenceIdentities",
+      "input": {
+        "beforeTheBranchMoved": false,
+        "serviceLog": "monochromatic-git-policy-cli-service: batch 1797911117350975 in the repository at /work/repo: the commit 1111111111111111111111111111111111111111 of a batch that did not land is kept at refs/cli-git/kept/1797911117350975 at_ms=1797911117351\n"
+      },
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "recoveredKeptReferenceIdentities:before-move-empty",
+      "operation": "recoveredKeptReferenceIdentities",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "serviceLog": ""
+      },
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "recoveredKeptReferenceIdentities:before-move-after-objects",
+      "operation": "recoveredKeptReferenceIdentities",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "serviceLog": "monochromatic-git-policy-cli-service: batch 1797911117350975 in the repository at /work/repo: the commit 1111111111111111111111111111111111111111 of a batch that did not land is kept at refs/cli-git/kept/1797911117350975 at_ms=1797911117351\n"
+      },
+      "expected": {
+        "ok": [
+          [
+            "refs/cli-git/kept/1797911117350975",
+            "1111111111111111111111111111111111111111"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "recoveredKeptReferenceIdentities:before-move-after-intent",
+      "operation": "recoveredKeptReferenceIdentities",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "serviceLog": "monochromatic-git-policy-cli-service: batch 1797911117903277 in the repository at /work/repo is not on its branch, so its commit 1111111111111111111111111111111111111111 is kept at refs/cli-git/kept/1797911117903277 at_ms=1797911117903\n"
+      },
+      "expected": {
+        "ok": [
+          [
+            "refs/cli-git/kept/1797911117903277",
+            "1111111111111111111111111111111111111111"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "recoveredKeptReferenceIdentities:before-move-already-kept",
+      "operation": "recoveredKeptReferenceIdentities",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "serviceLog": "monochromatic-git-policy-cli-service: batch 7 in the repository at /work/repo is not on its branch, and its commit 1111111111111111111111111111111111111111 is already kept at refs/cli-git/kept/7 at_ms=1\n"
+      },
+      "expected": {
+        "ok": [
+          [
+            "refs/cli-git/kept/7",
+            "1111111111111111111111111111111111111111"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "recoveredKeptReferenceIdentities:before-move-multiple",
+      "operation": "recoveredKeptReferenceIdentities",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "serviceLog": "monochromatic-git-policy-cli-service: batch 1797911117350975 in the repository at /work/repo: the commit 1111111111111111111111111111111111111111 of a batch that did not land is kept at refs/cli-git/kept/1797911117350975 at_ms=1797911117351\nmonochromatic-git-policy-cli-service: batch 7 in the repository at /work/repo is not on its branch, and its commit 1111111111111111111111111111111111111111 is already kept at refs/cli-git/kept/7 at_ms=1\n"
+      },
+      "expected": {
+        "ok": [
+          [
+            "refs/cli-git/kept/1797911117350975",
+            "1111111111111111111111111111111111111111"
+          ],
+          [
+            "refs/cli-git/kept/7",
+            "1111111111111111111111111111111111111111"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "recoveredKeptReferenceIdentities:before-move-failure",
+      "operation": "recoveredKeptReferenceIdentities",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "serviceLog": "monochromatic-git-policy-cli-service: batch 7 in the repository at /work/repo: the commit 1111111111111111111111111111111111111111 of a batch that did not land could not be kept at refs/cli-git/kept/7 at_ms=1\n"
+      },
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "recoveredKeptReferenceIdentities:before-move-empty-reference",
+      "operation": "recoveredKeptReferenceIdentities",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "serviceLog": "batch 7: the commit 1111111111111111111111111111111111111111 of a batch that did not land is kept at \n"
+      },
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "judgeKeptReferences:after-branch-moved-empty",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": false,
+        "duringRecovery": [],
+        "final": [],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-branch-took-the-commit",
+            "holds": true,
+            "detail": "0 kept references at the end: []; 0 pruned kept records: []"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": true,
+            "detail": "the branch took the commit and no kept reference stands"
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:after-branch-moved-explicit-empty",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": false,
+        "duringRecovery": [],
+        "final": [],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ],
+        "pruned": [],
+        "reachable": []
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-branch-took-the-commit",
+            "holds": true,
+            "detail": "0 kept references at the end: []; 0 pruned kept records: []"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": true,
+            "detail": "the branch took the commit and no kept reference stands"
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:after-branch-moved-final-kept",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": false,
+        "duringRecovery": [],
+        "final": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-branch-took-the-commit",
+            "holds": false,
+            "detail": "1 kept references at the end: [{\"name\":\"refs/cli-git/kept/7\",\"object\":\"1111111111111111111111111111111111111111\",\"subject\":\"e2e victim [E2E-TOKEN-victim]\"}]; 0 pruned kept records: []"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": false,
+            "detail": "unexpected kept state after the branch moved: [{\"name\":\"refs/cli-git/kept/7\",\"object\":\"1111111111111111111111111111111111111111\",\"subject\":\"e2e victim [E2E-TOKEN-victim]\"}]"
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:after-branch-moved-during-kept",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": false,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "final": [],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-branch-took-the-commit",
+            "holds": false,
+            "detail": "0 kept references at the end: []; 0 pruned kept records: []"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": false,
+            "detail": "unexpected kept state after the branch moved: []"
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:after-branch-moved-pruned",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": false,
+        "duringRecovery": [],
+        "final": [],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ],
+        "pruned": [
+          {
+            "reference": "refs/cli-git/kept/7",
+            "commit": "1111111111111111111111111111111111111111",
+            "why": "reached-a-branch"
+          }
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-branch-took-the-commit",
+            "holds": false,
+            "detail": "0 kept references at the end: []; 1 pruned kept records: [{\"reference\":\"refs/cli-git/kept/7\",\"commit\":\"1111111111111111111111111111111111111111\",\"why\":\"reached-a-branch\"}]"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": false,
+            "detail": "unexpected kept state after the branch moved: []"
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-no-during",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [],
+        "final": [],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "0 kept references seen during recovery: []"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": false,
+            "detail": "no single kept reference was seen after recovery"
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-no-during-final-kept",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [],
+        "final": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "0 kept references seen during recovery: []"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": false,
+            "detail": "no single kept reference was seen after recovery"
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-two-during",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          },
+          {
+            "name": "refs/cli-git/kept/8",
+            "object": "2222222222222222222222222222222222222222",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "final": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "2 kept references seen during recovery: [{\"name\":\"refs/cli-git/kept/7\",\"object\":\"1111111111111111111111111111111111111111\",\"subject\":\"e2e victim [E2E-TOKEN-victim]\"},{\"name\":\"refs/cli-git/kept/8\",\"object\":\"2222222222222222222222222222222222222222\",\"subject\":\"e2e victim [E2E-TOKEN-victim]\"}]"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": false,
+            "detail": "no single kept reference was seen after recovery"
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-still-kept",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "final": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": true,
+            "detail": "refs/cli-git/kept/7 at 1111111111111111111111111111111111111111 holds \"e2e victim [E2E-TOKEN-victim]\""
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": true,
+            "detail": "the kept reference holds \"e2e victim [E2E-TOKEN-victim]\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-still-kept-different-subject",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "final": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e bystander [E2E-TOKEN-bystander]"
+          }
+        ],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": true,
+            "detail": "refs/cli-git/kept/7 at 1111111111111111111111111111111111111111 holds \"e2e bystander [E2E-TOKEN-bystander]\""
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": true,
+            "detail": "the kept reference holds \"e2e victim [E2E-TOKEN-victim]\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-pruned-reached",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "final": [],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ],
+        "pruned": [
+          {
+            "reference": "refs/cli-git/kept/7",
+            "commit": "1111111111111111111111111111111111111111",
+            "why": "reached-a-branch"
+          }
+        ],
+        "reachable": [
+          "1111111111111111111111111111111111111111"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": true,
+            "detail": "refs/cli-git/kept/7 at 1111111111111111111111111111111111111111 was pruned once a branch reached it"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": true,
+            "detail": "the kept reference holds \"e2e victim [E2E-TOKEN-victim]\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-pruned-unreached",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "final": [],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ],
+        "pruned": [
+          {
+            "reference": "refs/cli-git/kept/7",
+            "commit": "1111111111111111111111111111111111111111",
+            "why": "reached-a-branch"
+          }
+        ],
+        "reachable": [
+          "2222222222222222222222222222222222222222"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "refs/cli-git/kept/7 at 1111111111111111111111111111111111111111 was recorded as pruned for reached-a-branch, but no local branch, remote-tracking reference or tag reaches 1111111111111111111111111111111111111111"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": true,
+            "detail": "the kept reference holds \"e2e victim [E2E-TOKEN-victim]\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-pruned-wrong-why",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "final": [],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ],
+        "pruned": [
+          {
+            "reference": "refs/cli-git/kept/7",
+            "commit": "1111111111111111111111111111111111111111",
+            "why": "too-old"
+          }
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "refs/cli-git/kept/7 at 1111111111111111111111111111111111111111 was pruned as too-old"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": true,
+            "detail": "the kept reference holds \"e2e victim [E2E-TOKEN-victim]\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-gone-no-record",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "final": [],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "refs/cli-git/kept/7 at 1111111111111111111111111111111111111111 is gone without its pruning record: []"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": true,
+            "detail": "the kept reference holds \"e2e victim [E2E-TOKEN-victim]\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-pruned-other-record",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "final": [],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ],
+        "pruned": [
+          {
+            "reference": "refs/cli-git/kept/7",
+            "commit": "1111111111111111111111111111111111111111",
+            "why": "reached-a-branch"
+          },
+          {
+            "reference": "refs/cli-git/kept/8",
+            "commit": "1111111111111111111111111111111111111111",
+            "why": "reached-a-branch"
+          }
+        ],
+        "reachable": [
+          "1111111111111111111111111111111111111111"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": true,
+            "detail": "refs/cli-git/kept/7 at 1111111111111111111111111111111111111111 was pruned once a branch reached it"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": true,
+            "detail": "the kept reference holds \"e2e victim [E2E-TOKEN-victim]\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-pruned-duplicate-record",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "final": [],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ],
+        "pruned": [
+          {
+            "reference": "refs/cli-git/kept/7",
+            "commit": "1111111111111111111111111111111111111111",
+            "why": "reached-a-branch"
+          },
+          {
+            "reference": "refs/cli-git/kept/7",
+            "commit": "1111111111111111111111111111111111111111",
+            "why": "reached-a-branch"
+          }
+        ],
+        "reachable": [
+          "1111111111111111111111111111111111111111"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "refs/cli-git/kept/7 at 1111111111111111111111111111111111111111 is gone without its pruning record: [{\"reference\":\"refs/cli-git/kept/7\",\"commit\":\"1111111111111111111111111111111111111111\",\"why\":\"reached-a-branch\"},{\"reference\":\"refs/cli-git/kept/7\",\"commit\":\"1111111111111111111111111111111111111111\",\"why\":\"reached-a-branch\"}]"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": true,
+            "detail": "the kept reference holds \"e2e victim [E2E-TOKEN-victim]\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-final-two",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "final": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          },
+          {
+            "name": "refs/cli-git/kept/8",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "2 kept references at the end: [{\"name\":\"refs/cli-git/kept/7\",\"object\":\"1111111111111111111111111111111111111111\",\"subject\":\"e2e victim [E2E-TOKEN-victim]\"},{\"name\":\"refs/cli-git/kept/8\",\"object\":\"1111111111111111111111111111111111111111\",\"subject\":\"e2e victim [E2E-TOKEN-victim]\"}]"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": true,
+            "detail": "the kept reference holds \"e2e victim [E2E-TOKEN-victim]\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-final-one-and-pruned",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "final": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ],
+        "pruned": [
+          {
+            "reference": "refs/cli-git/kept/7",
+            "commit": "1111111111111111111111111111111111111111",
+            "why": "reached-a-branch"
+          }
+        ],
+        "reachable": [
+          "1111111111111111111111111111111111111111"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "the kept reference changed or a pruning record unexpectedly appeared after recovery: {\"name\":\"refs/cli-git/kept/7\",\"object\":\"1111111111111111111111111111111111111111\",\"subject\":\"e2e victim [E2E-TOKEN-victim]\"}; pruned [{\"reference\":\"refs/cli-git/kept/7\",\"commit\":\"1111111111111111111111111111111111111111\",\"why\":\"reached-a-branch\"}]"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": true,
+            "detail": "the kept reference holds \"e2e victim [E2E-TOKEN-victim]\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-final-changed-object",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "final": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "2222222222222222222222222222222222222222",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "the kept reference changed or a pruning record unexpectedly appeared after recovery: {\"name\":\"refs/cli-git/kept/7\",\"object\":\"2222222222222222222222222222222222222222\",\"subject\":\"e2e victim [E2E-TOKEN-victim]\"}; pruned []"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": true,
+            "detail": "the kept reference holds \"e2e victim [E2E-TOKEN-victim]\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-final-empty-subject",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "final": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": ""
+          }
+        ],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "the kept reference changed or a pruning record unexpectedly appeared after recovery: {\"name\":\"refs/cli-git/kept/7\",\"object\":\"1111111111111111111111111111111111111111\",\"subject\":\"\"}; pruned []"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": true,
+            "detail": "the kept reference holds \"e2e victim [E2E-TOKEN-victim]\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-final-unreadable",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "final": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "unreadable": "fatal: bad object"
+          }
+        ],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "the kept reference changed or a pruning record unexpectedly appeared after recovery: {\"name\":\"refs/cli-git/kept/7\",\"object\":\"1111111111111111111111111111111111111111\",\"unreadable\":\"fatal: bad object\"}; pruned []"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": true,
+            "detail": "the kept reference holds \"e2e victim [E2E-TOKEN-victim]\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-target-empty-subject",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": ""
+          }
+        ],
+        "final": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "the kept reference refs/cli-git/kept/7 names 1111111111111111111111111111111111111111 that cannot be read: no commit subject"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": false,
+            "detail": "the kept reference holds \"\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-target-unreadable",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "unreadable": "fatal: bad object 111"
+          }
+        ],
+        "final": [],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "the kept reference refs/cli-git/kept/7 names 1111111111111111111111111111111111111111 that cannot be read: fatal: bad object 111"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": false,
+            "detail": "the kept reference holds \"\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-target-missing-subject",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111"
+          }
+        ],
+        "final": [],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "the kept reference refs/cli-git/kept/7 names 1111111111111111111111111111111111111111 that cannot be read: no commit subject"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": false,
+            "detail": "the kept reference holds \"\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-target-wrong-name",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/not-a-number",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "final": [],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "the recovered reference is not a kept reference name: {\"name\":\"refs/cli-git/kept/not-a-number\",\"object\":\"1111111111111111111111111111111111111111\",\"subject\":\"e2e victim [E2E-TOKEN-victim]\"}"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": false,
+            "detail": "the kept reference holds \"e2e victim [E2E-TOKEN-victim]\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-target-rescue-name",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7-rescue",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "final": [
+          {
+            "name": "refs/cli-git/kept/7-rescue",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": true,
+            "detail": "refs/cli-git/kept/7-rescue at 1111111111111111111111111111111111111111 holds \"e2e victim [E2E-TOKEN-victim]\""
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": true,
+            "detail": "the kept reference holds \"e2e victim [E2E-TOKEN-victim]\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-target-wrong-token",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e other [E2E-TOKEN-other]"
+          }
+        ],
+        "final": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e other [E2E-TOKEN-other]"
+          }
+        ],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": true,
+            "detail": "refs/cli-git/kept/7 at 1111111111111111111111111111111111111111 holds \"e2e other [E2E-TOKEN-other]\""
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": false,
+            "detail": "the kept reference holds \"e2e other [E2E-TOKEN-other]\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-target-extra-token",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim] [E2E-TOKEN-other]"
+          }
+        ],
+        "final": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim] [E2E-TOKEN-other]"
+          }
+        ],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": true,
+            "detail": "refs/cli-git/kept/7 at 1111111111111111111111111111111111111111 holds \"e2e victim [E2E-TOKEN-victim] [E2E-TOKEN-other]\""
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": false,
+            "detail": "the kept reference holds \"e2e victim [E2E-TOKEN-victim] [E2E-TOKEN-other]\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-target-prefix-token",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim-extra]"
+          }
+        ],
+        "final": [],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "refs/cli-git/kept/7 at 1111111111111111111111111111111111111111 is gone without its pruning record: []"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": false,
+            "detail": "the kept reference holds \"e2e victim [E2E-TOKEN-victim-extra]\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-target-no-token",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e seed"
+          }
+        ],
+        "final": [],
+        "tokens": [
+          "E2E-TOKEN-victim",
+          "E2E-TOKEN-bystander"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "refs/cli-git/kept/7 at 1111111111111111111111111111111111111111 is gone without its pruning record: []"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": false,
+            "detail": "the kept reference holds \"e2e seed\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "judgeKeptReferences:before-target-other-attempt-token",
+      "operation": "judgeKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "duringRecovery": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "subject": "e2e victim [E2E-TOKEN-victim]"
+          }
+        ],
+        "final": [],
+        "tokens": [
+          "E2E-TOKEN-other"
+        ]
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "the-unlanded-commit-is-kept",
+            "holds": false,
+            "detail": "refs/cli-git/kept/7 at 1111111111111111111111111111111111111111 is gone without its pruning record: []"
+          },
+          {
+            "name": "the-kept-commit-carries-an-agents-token",
+            "holds": false,
+            "detail": "the kept reference holds \"e2e victim [E2E-TOKEN-victim]\""
+          }
+        ]
+      }
+    }
+  ]
+}

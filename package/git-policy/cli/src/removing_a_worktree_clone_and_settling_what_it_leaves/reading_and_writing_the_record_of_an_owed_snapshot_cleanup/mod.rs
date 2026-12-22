@@ -33,6 +33,9 @@
 //!   the folder,
 //!   the name grammar,
 //!   the listing and the owner-and-mode read.
+//! - `origin_cleanup_acquisition.rs`:
+//!   one listed record read after its command ran,
+//!   its file identity and the absence a retired entry answers.
 //! - `origin_cleanup_publication.rs`:
 //!   the folder's creation,
 //!   one write and one removal.
@@ -52,6 +55,8 @@ mod origin_cleanup_parse_hexadecimal;
 mod origin_cleanup_parse_the_record;
 
 pub mod origin_cleanup_parse;
+
+pub(crate) mod origin_cleanup_acquisition;
 
 pub mod origin_cleanup_publication;
 

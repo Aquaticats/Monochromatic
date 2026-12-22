@@ -42,11 +42,14 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     LiveRemovalReads,
     RemovalPoolReads,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_acquisition::{
+    ListedRecordRead,
+    acquire_a_listed_cleanup_record,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::{
     CleanupListing,
     list_the_origin_cleanups,
     origin_cleanups_folder,
-    read_the_cleanup_record,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::CleanupRefusal;
@@ -300,10 +303,14 @@ pub(crate) fn doctor_origin_report(common_dir: &Path) -> String {
         ).as_str());
     }
     let live: OnceCell<Result<LiveRemovalReads, String>> = OnceCell::new();
-    for name in &listing.records {
+    for (name, listed_identity) in &listing.identities {
         let path = folder.join(name);
-        let record = match read_the_cleanup_record(common_dir, name) {
-            Ok(read) => read,
+        let record = match acquire_a_listed_cleanup_record(common_dir, name, listed_identity) {
+            Ok(ListedRecordRead::Record {
+                record,
+                ..
+            }) => *record,
+            Ok(ListedRecordRead::Retired | ListedRecordRead::Replaced) => continue,
             Err(error) => {
                 report.push_str(
                     format!("zfs: origin cleanup: {}\n", error.message(path.as_path())).as_str(),

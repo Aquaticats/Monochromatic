@@ -1,0 +1,19 @@
+{
+  "name": "manifest-use-manifest-is-directory",
+  "operation": "libraryManifestUsesOf",
+  "request": {
+    "base": "manifests/directory-manifest",
+    "lifted": [
+      "first-library"
+    ],
+    "folded": [],
+    "order": [
+      "first-library",
+      "cli"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": []
+  }
+}

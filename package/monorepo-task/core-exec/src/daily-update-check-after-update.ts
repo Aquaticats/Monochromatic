@@ -6,6 +6,7 @@
  @module
  */
 
+import { errorOf, } from './daily-update-error-for-issue.ts';
 import { CHECK_PASS_DEADLINE_MS, } from './daily-update-check-bounds.ts';
 import { compareAfterUpdate, } from './daily-update-check-failed-packages.ts';
 import {
@@ -35,9 +36,7 @@ import type {
   CheckComparison,
   CheckEffects,
   CheckReport,
-  CheckResult,
   CheckVerdict,
-  FirstError,
 } from './daily-update-package-check-types.ts';
 import type {
   DailyUpdateEffects,
@@ -71,39 +70,6 @@ export const NO_CHECK_REPORT: CheckReport = {
   recovered: [],
   outcomes: [],
 };
-
-/**
- First error to show for a check that did not pass, with a stand-in when it printed no error line.
-
- @param result - the failed or stopped result
-
- @returns the error
-
- @example
- ```ts
- const error = errorOf(result,);
- ```
- */
-export function errorOf(result: CheckResult,): FirstError {
-  if (result.firstError !== undefined)
-    return result.firstError;
-  /**
-   The bounded tail of the check's own output, empty when none was kept.
-   */
-  const outputTail = result.outputTail ?? '';
-  if (outputTail !== '') {
-    return {
-      code: '',
-      message: 'the check failed without printing a line that starts with error',
-      excerpt: outputTail,
-    };
-  }
-  return {
-    code: '',
-    message: 'the check failed without printing a line that starts with error',
-    excerpt: 'the check failed without printing a line that starts with error; run the command below for its output',
-  };
-}
 
 /**
  Checks what the update moved after it commits, compares against the recorded failed packages and publishes an issue for

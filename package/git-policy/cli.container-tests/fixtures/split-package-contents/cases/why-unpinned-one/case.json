@@ -1,0 +1,22 @@
+{
+  "name": "why-unpinned-one",
+  "request": {
+    "operation": "whyThePackageFallsShort",
+    "named": "package/a/core-rust/Cargo.toml",
+    "packageFacts": {
+      "readmeStands": true,
+      "buildStands": true,
+      "unpinnedDependencies": [
+        "monochromatic-one"
+      ],
+      "programDependencies": [],
+      "programPaths": []
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      "its manifest holds no path dependency pinned to one version for monochromatic-one"
+    ]
+  }
+}

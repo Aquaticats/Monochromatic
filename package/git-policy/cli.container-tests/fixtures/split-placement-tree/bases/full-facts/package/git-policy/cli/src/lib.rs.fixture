@@ -1,0 +1,6 @@
+//! Fixture crate.
+#[path = "alpha_tests.rs"]
+mod tests;
+#[path = "nested/plain_child.rs"]
+pub mod plain_child;
+mod nested;

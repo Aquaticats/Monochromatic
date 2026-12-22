@@ -1,0 +1,48 @@
+{
+  "name": "lifted-file-super-longest-chain-in-own-crate",
+  "request": {
+    "operation": "countedPathsOfALiftedFile",
+    "text": "use super::own_folder::own_module::Thing;\n",
+    "ownChain": [
+      "outer",
+      "own_folder",
+      "own_module"
+    ],
+    "crate": {
+      "chains": [
+        "own_module",
+        "own_folder",
+        "own_folder::own_module",
+        "shared_name"
+      ],
+      "items": [
+        "OWN_CONST",
+        "owned_item",
+        "shared_name"
+      ],
+      "programRoots": [
+        "program_module",
+        "shared_name"
+      ]
+    },
+    "own": "own-library",
+    "order": [
+      "above-lib",
+      "own-library",
+      "below-lib",
+      "cli",
+      "folded-lib"
+    ],
+    "folded": [
+      "folded-lib"
+    ]
+  },
+  "expected": [
+    {
+      "use": "unplaced",
+      "beginning": "super",
+      "written": "super::own_folder::own_module::Thing",
+      "inBraceList": false
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "invalid-placement-json",
+  "tsName": "round 13 rejects when placement data is not JSON",
+  "operation": "roundThirteen",
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "SyntaxError",
+      "message": "<json-parse-error>"
+    }
+  }
+}

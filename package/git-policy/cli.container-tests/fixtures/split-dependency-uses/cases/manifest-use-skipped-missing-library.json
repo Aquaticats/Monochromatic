@@ -1,0 +1,31 @@
+{
+  "name": "manifest-use-skipped-missing-library",
+  "operation": "libraryManifestUsesOf",
+  "request": {
+    "base": "manifests/below",
+    "lifted": [
+      "missing-library",
+      "first-library",
+      "second-library"
+    ],
+    "folded": [],
+    "order": [
+      "first-library",
+      "second-library",
+      "missing-library",
+      "cli"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "key": "monochromatic-second-library",
+        "manifest": "package/first-library/core-rust/Cargo.toml",
+        "package": "monochromatic-second-library",
+        "table": "dependencies",
+        "use": "below"
+      }
+    ]
+  }
+}

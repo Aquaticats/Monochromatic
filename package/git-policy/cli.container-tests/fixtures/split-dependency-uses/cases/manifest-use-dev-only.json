@@ -1,0 +1,28 @@
+{
+  "name": "manifest-use-dev-only",
+  "operation": "libraryManifestUsesOf",
+  "request": {
+    "base": "manifests/dev-only",
+    "lifted": [
+      "first-library"
+    ],
+    "folded": [],
+    "order": [
+      "first-library",
+      "cli"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "key": "monochromatic-git-policy-cli",
+        "manifest": "package/first-library/core-rust/Cargo.toml",
+        "package": "monochromatic-git-policy-cli",
+        "table": "dev-dependencies",
+        "use": "program"
+      }
+    ]
+  },
+  "sourceTest": "package/git-policy/cli/bin/the-crate-split-rounds-left-round-five-reads-a-lifted-librarys-manifest.unit.test.ts::round 5 does not read done when a lifted library's manifest lists the program in `[dev-dependencies]` only"
+}

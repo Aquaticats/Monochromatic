@@ -1,0 +1,68 @@
+{
+  "cases": [
+    {
+      "name": "zero",
+      "count": 0,
+      "expected": []
+    },
+    {
+      "name": "one",
+      "count": 1,
+      "expected": [
+        {
+          "label": "w0",
+          "paths": [
+            "w-0.txt"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "two",
+      "count": 2,
+      "expected": [
+        {
+          "label": "w0",
+          "paths": [
+            "w-0.txt"
+          ]
+        },
+        {
+          "label": "w1",
+          "paths": [
+            "w-1.txt"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "negative",
+      "count": -1,
+      "expected": []
+    },
+    {
+      "name": "fractional",
+      "count": 3.9,
+      "expected": [
+        {
+          "label": "w0",
+          "paths": [
+            "w-0.txt"
+          ]
+        },
+        {
+          "label": "w1",
+          "paths": [
+            "w-1.txt"
+          ]
+        },
+        {
+          "label": "w2",
+          "paths": [
+            "w-2.txt"
+          ]
+        }
+      ]
+    }
+  ]
+}

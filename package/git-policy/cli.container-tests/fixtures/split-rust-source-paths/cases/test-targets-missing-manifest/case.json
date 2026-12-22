@@ -1,0 +1,15 @@
+{
+  "expected": {
+    "error": {
+      "message": "<os-error>: open '<root>/package/git-policy/cli/Cargo.toml'",
+      "name": "Error"
+    },
+    "ok": false
+  },
+  "name": "test-targets-missing-manifest",
+  "request": {
+    "base": "empty",
+    "childRequest": {},
+    "operation": "testTargetsOf"
+  }
+}

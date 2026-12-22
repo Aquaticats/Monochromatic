@@ -1,0 +1,12 @@
+{
+  "name": "helper-named-in-tree-same-path",
+  "operation": "namedInTree",
+  "request": {
+    "root": "/repo",
+    "path": "/repo"
+  },
+  "expected": {
+    "ok": true,
+    "value": ""
+  }
+}

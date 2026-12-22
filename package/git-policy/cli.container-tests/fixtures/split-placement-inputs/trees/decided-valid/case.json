@@ -1,0 +1,88 @@
+{
+  "name": "decided-valid",
+  "links": [],
+  "operations": [
+    {
+      "name": "decided-rows-valid-and-skipped",
+      "operation": "decidedRowsOf",
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": [
+          [
+            "0",
+            {
+              "crate": "cli",
+              "file": "first",
+              "folder": "array_top"
+            }
+          ],
+          [
+            "native/a.rs",
+            {
+              "crate": "cli",
+              "file": "a",
+              "folder": "target_a"
+            }
+          ],
+          [
+            "native/array_extra.rs",
+            {
+              "crate": "cli",
+              "file": "file",
+              "folder": "folder"
+            }
+          ],
+          [
+            "native/array_row.rs",
+            {
+              "crate": "cli",
+              "file": "array_row",
+              "folder": "target_array"
+            }
+          ],
+          [
+            "native/bad_folder.rs",
+            {
+              "crate": "cli",
+              "file": "bad_folder",
+              "folder": ""
+            }
+          ],
+          [
+            "native/nested_object.rs",
+            {
+              "crate": "cli",
+              "file": "nested",
+              "folder": ""
+            }
+          ],
+          [
+            "native/no_file.rs",
+            {
+              "crate": "cli",
+              "file": "",
+              "folder": "no_file_folder"
+            }
+          ],
+          [
+            "native/no_folder.rs",
+            {
+              "crate": "cli",
+              "file": "no_folder",
+              "folder": ""
+            }
+          ],
+          [
+            "native/other.rs",
+            {
+              "crate": "cli",
+              "file": "other",
+              "folder": "other"
+            }
+          ]
+        ]
+      }
+    }
+  ]
+}

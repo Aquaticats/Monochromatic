@@ -1,0 +1,11 @@
+{
+  "name": "crate-paths-needs-separator",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "monochromatic_a as alias; monochromatic_a; monochromatic_a { Field }",
+    "crates": [
+      "a"
+    ]
+  },
+  "expected": []
+}

@@ -1,0 +1,2810 @@
+{
+  "about": "Concurrent end-to-end host runner reference cases captured from package/git-policy/cli/bin/e2e-native-container.ts",
+  "captureCommit": "6d2784f571cdbca9f39e2906dc7915a35e2dbbbb",
+  "captureStartedAt": "2026-12-22T08:58:17.379Z",
+  "cases": [
+    {
+      "description": "base finds the derived end-to-end base image and prints found with elapsed seconds",
+      "expected": {
+        "error": null,
+        "invocations": [
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          }
+        ],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 0,
+        "stderr": "",
+        "stdout": "found localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5 in <seconds> s\n"
+      },
+      "group": "base",
+      "id": "base-found-existing",
+      "input": {
+        "arguments": [
+          "base"
+        ],
+        "environment": {},
+        "standInResponses": {
+          "node": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            }
+          ],
+          "podman": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:1111111111111111111111111111111111111111111111111111111111111111\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:3333333333333333333333333333333333333333333333333333333333333333\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "base builds the derived end-to-end base image when the host holds none",
+      "expected": {
+        "error": null,
+        "invocations": [
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "/dev/shm",
+            "args": [
+              "build",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--file",
+              "<root>/package/git-policy/cli/e2e/concurrent-commits.Containerfile",
+              "<root>/<base-context>"
+            ],
+            "contextEntries": [],
+            "contextFiles": {},
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          }
+        ],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 0,
+        "stderr": "standin podman build stderr\n",
+        "stdout": "standin podman build stdout\nbuilt localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5 in <seconds> s\n"
+      },
+      "group": "base",
+      "id": "base-built-new",
+      "input": {
+        "arguments": [
+          "base"
+        ],
+        "environment": {},
+        "standInResponses": {
+          "node": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            }
+          ],
+          "podman": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:1111111111111111111111111111111111111111111111111111111111111111\n"
+            },
+            {
+              "status": 1,
+              "stderr": "no such image\n",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "standin podman build stderr\n",
+              "stdout": "standin podman build stdout\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:3333333333333333333333333333333333333333333333333333333333333333\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "base uses CLI and environment limit options with the last CLI repeat winning",
+      "expected": {
+        "error": null,
+        "invocations": [
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "/dev/shm",
+            "args": [
+              "build",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest",
+              "--memory=3g",
+              "--cpu-period=100000",
+              "--cpu-quota=150000",
+              "--tag",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--file",
+              "<root>/package/git-policy/cli/e2e/concurrent-commits.Containerfile",
+              "<root>/<base-context>"
+            ],
+            "contextEntries": [],
+            "contextFiles": {},
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          }
+        ],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 0,
+        "stderr": "standin podman build stderr\n",
+        "stdout": "standin podman build stdout\nbuilt localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5 in <seconds> s\n"
+      },
+      "group": "base",
+      "id": "base-custom-limits",
+      "input": {
+        "arguments": [
+          "base",
+          "--memory",
+          "3g",
+          "--cpus",
+          "1.5"
+        ],
+        "environment": {
+          "usage_cpus": "4",
+          "usage_git": "ignored",
+          "usage_memory": "1g",
+          "usage_scenario": "ignored",
+          "usage_seed": "ignored-for-base"
+        },
+        "standInResponses": {
+          "node": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            }
+          ],
+          "podman": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:1111111111111111111111111111111111111111111111111111111111111111\n"
+            },
+            {
+              "status": 1,
+              "stderr": "no such image\n",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "standin podman build stderr\n",
+              "stdout": "standin podman build stdout\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:3333333333333333333333333333333333333333333333333333333333333333\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "base takes limits from usage_memory and usage_cpus when no CLI flag is given",
+      "expected": {
+        "error": null,
+        "invocations": [
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "/dev/shm",
+            "args": [
+              "build",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest",
+              "--memory=512m",
+              "--cpu-period=100000",
+              "--cpu-quota=50000",
+              "--tag",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--file",
+              "<root>/package/git-policy/cli/e2e/concurrent-commits.Containerfile",
+              "<root>/<base-context>"
+            ],
+            "contextEntries": [],
+            "contextFiles": {},
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          }
+        ],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 0,
+        "stderr": "standin podman build stderr\n",
+        "stdout": "standin podman build stdout\nbuilt localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5 in <seconds> s\n"
+      },
+      "group": "base",
+      "id": "base-custom-limits-from-environment",
+      "input": {
+        "arguments": [
+          "base"
+        ],
+        "environment": {
+          "usage_cpus": "0.5",
+          "usage_memory": "512m"
+        },
+        "standInResponses": {
+          "node": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            }
+          ],
+          "podman": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:1111111111111111111111111111111111111111111111111111111111111111\n"
+            },
+            {
+              "status": 1,
+              "stderr": "no such image\n",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "standin podman build stderr\n",
+              "stdout": "standin podman build stdout\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:3333333333333333333333333333333333333333333333333333333333333333\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "base warns on stderr and continues when pull fails but the host holds the image",
+      "expected": {
+        "error": null,
+        "invocations": [
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          }
+        ],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 0,
+        "stderr": "Pulling docker.io/cachyos/cachyos-v4:latest failed (status 1); continuing with the copy the host holds, which may not be the registry's latest. registry unreachable\n\n",
+        "stdout": "found localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5 in <seconds> s\n"
+      },
+      "group": "base",
+      "id": "base-pull-failure-uses-local-copy",
+      "input": {
+        "arguments": [
+          "base"
+        ],
+        "environment": {},
+        "standInResponses": {
+          "node": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            }
+          ],
+          "podman": [
+            {
+              "status": 1,
+              "stderr": "registry unreachable\n",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:1111111111111111111111111111111111111111111111111111111111111111\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:3333333333333333333333333333333333333333333333333333333333333333\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "base refuses with the pull sentence when pull fails and the host holds no copy",
+      "expected": {
+        "error": {
+          "message": "Pulling docker.io/cachyos/cachyos-v4:latest failed (status 1) and the host holds no copy. registry unreachable\n",
+          "name": "NativeVerificationError"
+        },
+        "invocations": [
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          }
+        ],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 1,
+        "stderr": "file://<root>/package/git-policy/cli/bin/native-test-base-the-base-image.ts:320\n    throw new NativeVerificationError(`Pulling ${cachyosImage} failed (status ${String(pulled.status ?? 'none')}) and the host holds no copy. ${pulled.stderr}`);\n          ^\n\nNativeVerificationError: Pulling docker.io/cachyos/cachyos-v4:latest failed (status 1) and the host holds no copy. registry unreachable\n\n\nNode.js v26.15.1\n",
+        "stdout": ""
+      },
+      "group": "refusal",
+      "id": "base-pull-failure-without-copy-refused",
+      "input": {
+        "arguments": [
+          "base"
+        ],
+        "environment": {},
+        "standInResponses": {
+          "node": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            }
+          ],
+          "podman": [
+            {
+              "status": 1,
+              "stderr": "registry unreachable\n",
+              "stdout": ""
+            },
+            {
+              "status": 1,
+              "stderr": "no such image\n",
+              "stdout": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "base refuses when the image resolver prints no image",
+      "expected": {
+        "error": {
+          "message": "The CachyOS image resolver printed no image.",
+          "name": "NativeVerificationError"
+        },
+        "invocations": [
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          }
+        ],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 1,
+        "stderr": "file://<root>/package/git-policy/cli/bin/native-test-base-the-base-image.ts:234\n    throw new NativeVerificationError('The CachyOS image resolver printed no image.');\n          ^\n\nNativeVerificationError: The CachyOS image resolver printed no image.\n\nNode.js v26.15.1\n",
+        "stdout": ""
+      },
+      "group": "refusal",
+      "id": "base-resolver-empty-refused",
+      "input": {
+        "arguments": [
+          "base"
+        ],
+        "environment": {},
+        "standInResponses": {
+          "node": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "base refuses when the derived base build exits nonzero",
+      "expected": {
+        "error": {
+          "message": "podman build failed (status 1, signal none). ",
+          "name": "NativeVerificationError"
+        },
+        "invocations": [
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "/dev/shm",
+            "args": [
+              "build",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--file",
+              "<root>/package/git-policy/cli/e2e/concurrent-commits.Containerfile",
+              "<root>/<base-context>"
+            ],
+            "contextEntries": [],
+            "contextFiles": {},
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          }
+        ],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 1,
+        "stderr": "build failed\nfile://<root>/package/git-policy/cli/bin/native-verification-process.ts:438\n    throw new NativeVerificationError(\n          ^\n\nNativeVerificationError: podman build failed (status 1, signal none). \n\nNode.js v26.15.1\n",
+        "stdout": "standin podman build stdout\n"
+      },
+      "group": "refusal",
+      "id": "base-build-failure-refused",
+      "input": {
+        "arguments": [
+          "base"
+        ],
+        "environment": {},
+        "standInResponses": {
+          "node": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            }
+          ],
+          "podman": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:1111111111111111111111111111111111111111111111111111111111111111\n"
+            },
+            {
+              "status": 1,
+              "stderr": "no such image\n",
+              "stdout": ""
+            },
+            {
+              "status": 1,
+              "stderr": "build failed\n",
+              "stdout": "standin podman build stdout\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "base refuses when a finished build leaves no image to inspect",
+      "expected": {
+        "error": {
+          "message": "The build of localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5 finished but the host holds no such image.",
+          "name": "NativeVerificationError"
+        },
+        "invocations": [
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "/dev/shm",
+            "args": [
+              "build",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--file",
+              "<root>/package/git-policy/cli/e2e/concurrent-commits.Containerfile",
+              "<root>/<base-context>"
+            ],
+            "contextEntries": [],
+            "contextFiles": {},
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          }
+        ],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 1,
+        "stderr": "standin podman build stderr\nfile://<root>/package/git-policy/cli/bin/native-test-base.ts:186\n    throw new NativeVerificationError(`The build of ${tag} finished but the host holds no such image.`);\n          ^\n\nNativeVerificationError: The build of localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5 finished but the host holds no such image.\n\nNode.js v26.15.1\n",
+        "stdout": "standin podman build stdout\n"
+      },
+      "group": "refusal",
+      "id": "base-build-without-image-refused",
+      "input": {
+        "arguments": [
+          "base"
+        ],
+        "environment": {},
+        "standInResponses": {
+          "node": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            }
+          ],
+          "podman": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:1111111111111111111111111111111111111111111111111111111111111111\n"
+            },
+            {
+              "status": 1,
+              "stderr": "no such image\n",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "standin podman build stderr\n",
+              "stdout": "standin podman build stdout\n"
+            },
+            {
+              "status": 1,
+              "stderr": "no such image\n",
+              "stdout": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "image pulls once, builds both derived bases, vendors dependencies, writes the Containerfile and builds the native image",
+      "expected": {
+        "error": null,
+        "invocations": [
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:111111111111-70cfac891e83",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "/dev/shm",
+            "args": [
+              "build",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest",
+              "--build-arg",
+              "BROWSERSLIST_DATA_LOCK={\"lockfileVersion\":3,\"packages\":{}}\n",
+              "--build-arg",
+              "BROWSERSLIST_DATA_DOWNLOAD=# fixture download program\n",
+              "--build-arg",
+              "RUST_TOOLCHAIN=nightly-2026-11-30",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/git-policy-native-test-base:111111111111-70cfac891e83",
+              "--file",
+              "<root>/package/git-policy/cli/native-test-base.Containerfile",
+              "<root>/<base-context>"
+            ],
+            "contextEntries": [],
+            "contextFiles": {},
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:111111111111-70cfac891e83",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "/dev/shm",
+            "args": [
+              "build",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--file",
+              "<root>/package/git-policy/cli/e2e/concurrent-commits.Containerfile",
+              "<root>/<base-context>"
+            ],
+            "contextEntries": [],
+            "contextFiles": {},
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<root>/<native-context>/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<root>/<native-context>/vendor"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "cargo"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/cli-git-concurrent-e2e-native:development",
+              "<root>/<native-context>"
+            ],
+            "contextEntries": [
+              "Containerfile",
+              "cargo-config/config.toml",
+              "package/catalog-specifier/core-rust/Cargo.lock",
+              "package/catalog-specifier/core-rust/Cargo.toml",
+              "package/catalog-specifier/core-rust/fixtures/sample.json",
+              "package/catalog-specifier/core-rust/src/lib.rs",
+              "package/dependent-version-bump-check/core-rust/Cargo.lock",
+              "package/dependent-version-bump-check/core-rust/Cargo.toml",
+              "package/dependent-version-bump-check/core-rust/src/lib.rs",
+              "package/disposable-test-folders/core-rust/Cargo.lock",
+              "package/disposable-test-folders/core-rust/Cargo.toml",
+              "package/disposable-test-folders/core-rust/README.md",
+              "package/disposable-test-folders/core-rust/src/lib.rs",
+              "package/fix-packages-after-copying-a-folder/core-rust/Cargo.lock",
+              "package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml",
+              "package/fix-packages-after-copying-a-folder/core-rust/src/lib.rs",
+              "package/forbidden-strings/cli/Cargo.lock",
+              "package/forbidden-strings/cli/Cargo.toml",
+              "package/forbidden-strings/cli/build.rs",
+              "package/forbidden-strings/cli/data/rules.txt",
+              "package/forbidden-strings/cli/src/lib.rs",
+              "package/forbidden-strings/core/Cargo.lock",
+              "package/forbidden-strings/core/Cargo.toml",
+              "package/forbidden-strings/core/src/lib.rs",
+              "package/git-policy/cli/.config/nextest.toml",
+              "package/git-policy/cli/Cargo.lock",
+              "package/git-policy/cli/Cargo.toml",
+              "package/git-policy/cli/README.md",
+              "package/git-policy/cli/SPEC.md",
+              "package/git-policy/cli/clippy.toml",
+              "package/git-policy/cli/e2e/concurrent-commits.Containerfile",
+              "package/git-policy/cli/layout-allow-list/allow.txt",
+              "package/git-policy/cli/layout-placement/placement.json",
+              "package/git-policy/cli/src/native/lib.rs",
+              "package/jsonc-edit/core-rust/Cargo.lock",
+              "package/jsonc-edit/core-rust/Cargo.toml",
+              "package/jsonc-edit/core-rust/fixtures/sample.json",
+              "package/jsonc-edit/core-rust/src/lib.rs",
+              "package/linter/monochromatic-lint/Cargo.lock",
+              "package/linter/monochromatic-lint/Cargo.toml",
+              "package/linter/monochromatic-lint/src/lib.rs",
+              "package/parallel-work-within-a-budget/core-rust/Cargo.lock",
+              "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+              "package/parallel-work-within-a-budget/core-rust/src/lib.rs",
+              "package/starting-and-watching-programs/core-rust/Cargo.lock",
+              "package/starting-and-watching-programs/core-rust/Cargo.toml",
+              "package/starting-and-watching-programs/core-rust/src/lib.rs",
+              "package/zfs/request-to-openzfs-kernel-device/Cargo.lock",
+              "package/zfs/request-to-openzfs-kernel-device/Cargo.toml",
+              "package/zfs/request-to-openzfs-kernel-device/src/lib.rs"
+            ],
+            "contextFiles": {
+              "Containerfile": "FROM 2222222222222222222222222222222222222222222222222222222222222222 AS compile\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY cargo-config /work/.cargo\nENV CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 CARGO_INCREMENTAL=0\nWORKDIR /work/package/git-policy/cli\nRUN [\"cargo\", \"build\", \"--offline\", \"--locked\", \"--release\", \"--features\", \"test-only-switches\", \"--bin\", \"monochromatic-git-policy-cli\"]\n\nFROM 3333333333333333333333333333333333333333333333333333333333333333\nRUN [\"mkdir\", \"--parents\", \"/opt/native/bin\"]\nCOPY --from=compile /work/package/git-policy/cli/target/release/monochromatic-git-policy-cli /opt/native/monochromatic-git-policy-cli\nRUN [\"ln\", \"--symbolic\", \"/opt/native/monochromatic-git-policy-cli\", \"/opt/native/bin/git\"]\nRUN [\"sh\", \"-c\", \"! ldd /opt/native/monochromatic-git-policy-cli 2>&1 | grep --quiet 'not found'\"]\n",
+              "cargo-config/config.toml": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = \"/work/vendor\"\n"
+            },
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          }
+        ],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 0,
+        "stderr": "standin podman build stderr\nstandin podman build stderr\nstandin podman build stderr\n",
+        "stdout": "standin podman build stdout\nstandin podman build stdout\nstandin podman build stdout\nbuilt localhost/cli-git-concurrent-e2e-native:development\n"
+      },
+      "group": "image",
+      "id": "image-builds-both-bases-and-native-image",
+      "input": {
+        "arguments": [
+          "image"
+        ],
+        "environment": {},
+        "standInResponses": {
+          "cargo": [
+            {
+              "cargoVendorMapping": true,
+              "status": 0,
+              "stderr": "",
+              "stdout": ""
+            }
+          ],
+          "node": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            }
+          ],
+          "podman": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:1111111111111111111111111111111111111111111111111111111111111111\n"
+            },
+            {
+              "status": 1,
+              "stderr": "no such image\n",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "standin podman build stderr\n",
+              "stdout": "standin podman build stdout\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:2222222222222222222222222222222222222222222222222222222222222222\n"
+            },
+            {
+              "status": 1,
+              "stderr": "no such image\n",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "standin podman build stderr\n",
+              "stdout": "standin podman build stdout\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:3333333333333333333333333333333333333333333333333333333333333333\n"
+            },
+            {
+              "status": 0,
+              "stderr": "standin podman build stderr\n",
+              "stdout": "standin podman build stdout\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "image reuses both existing derived bases and still vendors and builds the native image",
+      "expected": {
+        "error": null,
+        "invocations": [
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:111111111111-70cfac891e83",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<root>/<native-context>/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<root>/<native-context>/vendor"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "cargo"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/cli-git-concurrent-e2e-native:development",
+              "<root>/<native-context>"
+            ],
+            "contextEntries": [
+              "Containerfile",
+              "cargo-config/config.toml",
+              "package/catalog-specifier/core-rust/Cargo.lock",
+              "package/catalog-specifier/core-rust/Cargo.toml",
+              "package/catalog-specifier/core-rust/fixtures/sample.json",
+              "package/catalog-specifier/core-rust/src/lib.rs",
+              "package/dependent-version-bump-check/core-rust/Cargo.lock",
+              "package/dependent-version-bump-check/core-rust/Cargo.toml",
+              "package/dependent-version-bump-check/core-rust/src/lib.rs",
+              "package/disposable-test-folders/core-rust/Cargo.lock",
+              "package/disposable-test-folders/core-rust/Cargo.toml",
+              "package/disposable-test-folders/core-rust/README.md",
+              "package/disposable-test-folders/core-rust/src/lib.rs",
+              "package/fix-packages-after-copying-a-folder/core-rust/Cargo.lock",
+              "package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml",
+              "package/fix-packages-after-copying-a-folder/core-rust/src/lib.rs",
+              "package/forbidden-strings/cli/Cargo.lock",
+              "package/forbidden-strings/cli/Cargo.toml",
+              "package/forbidden-strings/cli/build.rs",
+              "package/forbidden-strings/cli/data/rules.txt",
+              "package/forbidden-strings/cli/src/lib.rs",
+              "package/forbidden-strings/core/Cargo.lock",
+              "package/forbidden-strings/core/Cargo.toml",
+              "package/forbidden-strings/core/src/lib.rs",
+              "package/git-policy/cli/.config/nextest.toml",
+              "package/git-policy/cli/Cargo.lock",
+              "package/git-policy/cli/Cargo.toml",
+              "package/git-policy/cli/README.md",
+              "package/git-policy/cli/SPEC.md",
+              "package/git-policy/cli/clippy.toml",
+              "package/git-policy/cli/e2e/concurrent-commits.Containerfile",
+              "package/git-policy/cli/layout-allow-list/allow.txt",
+              "package/git-policy/cli/layout-placement/placement.json",
+              "package/git-policy/cli/src/native/lib.rs",
+              "package/jsonc-edit/core-rust/Cargo.lock",
+              "package/jsonc-edit/core-rust/Cargo.toml",
+              "package/jsonc-edit/core-rust/fixtures/sample.json",
+              "package/jsonc-edit/core-rust/src/lib.rs",
+              "package/linter/monochromatic-lint/Cargo.lock",
+              "package/linter/monochromatic-lint/Cargo.toml",
+              "package/linter/monochromatic-lint/src/lib.rs",
+              "package/parallel-work-within-a-budget/core-rust/Cargo.lock",
+              "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+              "package/parallel-work-within-a-budget/core-rust/src/lib.rs",
+              "package/starting-and-watching-programs/core-rust/Cargo.lock",
+              "package/starting-and-watching-programs/core-rust/Cargo.toml",
+              "package/starting-and-watching-programs/core-rust/src/lib.rs",
+              "package/zfs/request-to-openzfs-kernel-device/Cargo.lock",
+              "package/zfs/request-to-openzfs-kernel-device/Cargo.toml",
+              "package/zfs/request-to-openzfs-kernel-device/src/lib.rs"
+            ],
+            "contextFiles": {
+              "Containerfile": "FROM 2222222222222222222222222222222222222222222222222222222222222222 AS compile\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY cargo-config /work/.cargo\nENV CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 CARGO_INCREMENTAL=0\nWORKDIR /work/package/git-policy/cli\nRUN [\"cargo\", \"build\", \"--offline\", \"--locked\", \"--release\", \"--features\", \"test-only-switches\", \"--bin\", \"monochromatic-git-policy-cli\"]\n\nFROM 3333333333333333333333333333333333333333333333333333333333333333\nRUN [\"mkdir\", \"--parents\", \"/opt/native/bin\"]\nCOPY --from=compile /work/package/git-policy/cli/target/release/monochromatic-git-policy-cli /opt/native/monochromatic-git-policy-cli\nRUN [\"ln\", \"--symbolic\", \"/opt/native/monochromatic-git-policy-cli\", \"/opt/native/bin/git\"]\nRUN [\"sh\", \"-c\", \"! ldd /opt/native/monochromatic-git-policy-cli 2>&1 | grep --quiet 'not found'\"]\n",
+              "cargo-config/config.toml": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = \"/work/vendor\"\n"
+            },
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          }
+        ],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 0,
+        "stderr": "standin podman build stderr\n",
+        "stdout": "standin podman build stdout\nbuilt localhost/cli-git-concurrent-e2e-native:development\n"
+      },
+      "group": "image",
+      "id": "image-reuses-existing-bases",
+      "input": {
+        "arguments": [
+          "image"
+        ],
+        "environment": {},
+        "standInResponses": {
+          "cargo": [
+            {
+              "cargoVendorMapping": true,
+              "status": 0,
+              "stderr": "",
+              "stdout": ""
+            }
+          ],
+          "node": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            }
+          ],
+          "podman": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:1111111111111111111111111111111111111111111111111111111111111111\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:2222222222222222222222222222222222222222222222222222222222222222\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:3333333333333333333333333333333333333333333333333333333333333333\n"
+            },
+            {
+              "status": 0,
+              "stderr": "standin podman build stderr\n",
+              "stdout": "standin podman build stdout\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "image uses GIT_POLICY_NATIVE_IMAGE_TAG and container limits in Containerfile jobs, build bounds and image tag",
+      "expected": {
+        "error": null,
+        "invocations": [
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:111111111111-70cfac891e83",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<root>/<native-context>/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<root>/<native-context>/vendor"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "cargo"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--memory=4g",
+              "--cpu-period=100000",
+              "--cpu-quota=350000",
+              "--tag",
+              "localhost/cli-git-concurrent-e2e-native:fixture-tag",
+              "<root>/<native-context>"
+            ],
+            "contextEntries": [
+              "Containerfile",
+              "cargo-config/config.toml",
+              "package/catalog-specifier/core-rust/Cargo.lock",
+              "package/catalog-specifier/core-rust/Cargo.toml",
+              "package/catalog-specifier/core-rust/fixtures/sample.json",
+              "package/catalog-specifier/core-rust/src/lib.rs",
+              "package/dependent-version-bump-check/core-rust/Cargo.lock",
+              "package/dependent-version-bump-check/core-rust/Cargo.toml",
+              "package/dependent-version-bump-check/core-rust/src/lib.rs",
+              "package/disposable-test-folders/core-rust/Cargo.lock",
+              "package/disposable-test-folders/core-rust/Cargo.toml",
+              "package/disposable-test-folders/core-rust/README.md",
+              "package/disposable-test-folders/core-rust/src/lib.rs",
+              "package/fix-packages-after-copying-a-folder/core-rust/Cargo.lock",
+              "package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml",
+              "package/fix-packages-after-copying-a-folder/core-rust/src/lib.rs",
+              "package/forbidden-strings/cli/Cargo.lock",
+              "package/forbidden-strings/cli/Cargo.toml",
+              "package/forbidden-strings/cli/build.rs",
+              "package/forbidden-strings/cli/data/rules.txt",
+              "package/forbidden-strings/cli/src/lib.rs",
+              "package/forbidden-strings/core/Cargo.lock",
+              "package/forbidden-strings/core/Cargo.toml",
+              "package/forbidden-strings/core/src/lib.rs",
+              "package/git-policy/cli/.config/nextest.toml",
+              "package/git-policy/cli/Cargo.lock",
+              "package/git-policy/cli/Cargo.toml",
+              "package/git-policy/cli/README.md",
+              "package/git-policy/cli/SPEC.md",
+              "package/git-policy/cli/clippy.toml",
+              "package/git-policy/cli/e2e/concurrent-commits.Containerfile",
+              "package/git-policy/cli/layout-allow-list/allow.txt",
+              "package/git-policy/cli/layout-placement/placement.json",
+              "package/git-policy/cli/src/native/lib.rs",
+              "package/jsonc-edit/core-rust/Cargo.lock",
+              "package/jsonc-edit/core-rust/Cargo.toml",
+              "package/jsonc-edit/core-rust/fixtures/sample.json",
+              "package/jsonc-edit/core-rust/src/lib.rs",
+              "package/linter/monochromatic-lint/Cargo.lock",
+              "package/linter/monochromatic-lint/Cargo.toml",
+              "package/linter/monochromatic-lint/src/lib.rs",
+              "package/parallel-work-within-a-budget/core-rust/Cargo.lock",
+              "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+              "package/parallel-work-within-a-budget/core-rust/src/lib.rs",
+              "package/starting-and-watching-programs/core-rust/Cargo.lock",
+              "package/starting-and-watching-programs/core-rust/Cargo.toml",
+              "package/starting-and-watching-programs/core-rust/src/lib.rs",
+              "package/zfs/request-to-openzfs-kernel-device/Cargo.lock",
+              "package/zfs/request-to-openzfs-kernel-device/Cargo.toml",
+              "package/zfs/request-to-openzfs-kernel-device/src/lib.rs"
+            ],
+            "contextFiles": {
+              "Containerfile": "FROM 2222222222222222222222222222222222222222222222222222222222222222 AS compile\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY cargo-config /work/.cargo\nENV CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=3 CARGO_INCREMENTAL=0\nWORKDIR /work/package/git-policy/cli\nRUN [\"cargo\", \"build\", \"--offline\", \"--locked\", \"--release\", \"--features\", \"test-only-switches\", \"--bin\", \"monochromatic-git-policy-cli\"]\n\nFROM 3333333333333333333333333333333333333333333333333333333333333333\nRUN [\"mkdir\", \"--parents\", \"/opt/native/bin\"]\nCOPY --from=compile /work/package/git-policy/cli/target/release/monochromatic-git-policy-cli /opt/native/monochromatic-git-policy-cli\nRUN [\"ln\", \"--symbolic\", \"/opt/native/monochromatic-git-policy-cli\", \"/opt/native/bin/git\"]\nRUN [\"sh\", \"-c\", \"! ldd /opt/native/monochromatic-git-policy-cli 2>&1 | grep --quiet 'not found'\"]\n",
+              "cargo-config/config.toml": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = \"/work/vendor\"\n"
+            },
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          }
+        ],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 0,
+        "stderr": "standin podman build stderr\n",
+        "stdout": "standin podman build stdout\nbuilt localhost/cli-git-concurrent-e2e-native:fixture-tag\n"
+      },
+      "group": "image",
+      "id": "image-custom-tag-and-limits",
+      "input": {
+        "arguments": [
+          "image",
+          "--memory",
+          "4g",
+          "--cpus",
+          "3.5"
+        ],
+        "environment": {
+          "GIT_POLICY_NATIVE_IMAGE_TAG": "fixture-tag"
+        },
+        "standInResponses": {
+          "cargo": [
+            {
+              "cargoVendorMapping": true,
+              "status": 0,
+              "stderr": "",
+              "stdout": ""
+            }
+          ],
+          "node": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            }
+          ],
+          "podman": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:1111111111111111111111111111111111111111111111111111111111111111\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:2222222222222222222222222222222222222222222222222222222222222222\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:3333333333333333333333333333333333333333333333333333333333333333\n"
+            },
+            {
+              "status": 0,
+              "stderr": "standin podman build stderr\n",
+              "stdout": "standin podman build stdout\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "image refuses when cargo vendor exits nonzero and removes its context",
+      "expected": {
+        "error": {
+          "message": "cargo vendor failed (status 1, signal none). cargo vendor failed\n",
+          "name": "NativeVerificationError"
+        },
+        "invocations": [
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:111111111111-70cfac891e83",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<root>/<native-context>/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<root>/<native-context>/vendor"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "cargo"
+          }
+        ],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 1,
+        "stderr": "file://<root>/package/git-policy/cli/bin/native-verification-process.ts:438\n    throw new NativeVerificationError(\n          ^\n\nNativeVerificationError: cargo vendor failed (status 1, signal none). cargo vendor failed\n\n\nNode.js v26.15.1\n",
+        "stdout": ""
+      },
+      "group": "refusal",
+      "id": "image-vendor-failure-refused",
+      "input": {
+        "arguments": [
+          "image"
+        ],
+        "environment": {},
+        "standInResponses": {
+          "cargo": [
+            {
+              "status": 1,
+              "stderr": "cargo vendor failed\n",
+              "stdout": ""
+            }
+          ],
+          "node": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            }
+          ],
+          "podman": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:1111111111111111111111111111111111111111111111111111111111111111\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:2222222222222222222222222222222222222222222222222222222222222222\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:3333333333333333333333333333333333333333333333333333333333333333\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "image refuses when cargo vendor output lacks the expected /work/vendor mapping",
+      "expected": {
+        "error": {
+          "message": "Cargo vendor did not provide the expected offline source mapping.",
+          "name": "NativeVerificationError"
+        },
+        "invocations": [
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:111111111111-70cfac891e83",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<root>/<native-context>/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<root>/<native-context>/vendor"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "cargo"
+          }
+        ],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 1,
+        "stderr": "file://<root>/package/git-policy/cli/bin/native-scanner-snapshot.ts:90\n    throw new NativeVerificationError('Cargo vendor did not provide the expected offline source mapping.');\n          ^\n\nNativeVerificationError: Cargo vendor did not provide the expected offline source mapping.\n\nNode.js v26.15.1\n",
+        "stdout": ""
+      },
+      "group": "refusal",
+      "id": "image-vendor-missing-mapping-refused",
+      "input": {
+        "arguments": [
+          "image"
+        ],
+        "environment": {},
+        "standInResponses": {
+          "cargo": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n"
+            }
+          ],
+          "node": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            }
+          ],
+          "podman": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:1111111111111111111111111111111111111111111111111111111111111111\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:2222222222222222222222222222222222222222222222222222222222222222\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:3333333333333333333333333333333333333333333333333333333333333333\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "image refuses when the native image build exits nonzero and removes its context",
+      "expected": {
+        "error": {
+          "message": "podman build failed (status 1, signal none). ",
+          "name": "NativeVerificationError"
+        },
+        "invocations": [
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:111111111111-70cfac891e83",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<root>/<native-context>/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<root>/<native-context>/vendor"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "cargo"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/cli-git-concurrent-e2e-native:development",
+              "<root>/<native-context>"
+            ],
+            "contextEntries": [
+              "Containerfile",
+              "cargo-config/config.toml",
+              "package/catalog-specifier/core-rust/Cargo.lock",
+              "package/catalog-specifier/core-rust/Cargo.toml",
+              "package/catalog-specifier/core-rust/fixtures/sample.json",
+              "package/catalog-specifier/core-rust/src/lib.rs",
+              "package/dependent-version-bump-check/core-rust/Cargo.lock",
+              "package/dependent-version-bump-check/core-rust/Cargo.toml",
+              "package/dependent-version-bump-check/core-rust/src/lib.rs",
+              "package/disposable-test-folders/core-rust/Cargo.lock",
+              "package/disposable-test-folders/core-rust/Cargo.toml",
+              "package/disposable-test-folders/core-rust/README.md",
+              "package/disposable-test-folders/core-rust/src/lib.rs",
+              "package/fix-packages-after-copying-a-folder/core-rust/Cargo.lock",
+              "package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml",
+              "package/fix-packages-after-copying-a-folder/core-rust/src/lib.rs",
+              "package/forbidden-strings/cli/Cargo.lock",
+              "package/forbidden-strings/cli/Cargo.toml",
+              "package/forbidden-strings/cli/build.rs",
+              "package/forbidden-strings/cli/data/rules.txt",
+              "package/forbidden-strings/cli/src/lib.rs",
+              "package/forbidden-strings/core/Cargo.lock",
+              "package/forbidden-strings/core/Cargo.toml",
+              "package/forbidden-strings/core/src/lib.rs",
+              "package/git-policy/cli/.config/nextest.toml",
+              "package/git-policy/cli/Cargo.lock",
+              "package/git-policy/cli/Cargo.toml",
+              "package/git-policy/cli/README.md",
+              "package/git-policy/cli/SPEC.md",
+              "package/git-policy/cli/clippy.toml",
+              "package/git-policy/cli/e2e/concurrent-commits.Containerfile",
+              "package/git-policy/cli/layout-allow-list/allow.txt",
+              "package/git-policy/cli/layout-placement/placement.json",
+              "package/git-policy/cli/src/native/lib.rs",
+              "package/jsonc-edit/core-rust/Cargo.lock",
+              "package/jsonc-edit/core-rust/Cargo.toml",
+              "package/jsonc-edit/core-rust/fixtures/sample.json",
+              "package/jsonc-edit/core-rust/src/lib.rs",
+              "package/linter/monochromatic-lint/Cargo.lock",
+              "package/linter/monochromatic-lint/Cargo.toml",
+              "package/linter/monochromatic-lint/src/lib.rs",
+              "package/parallel-work-within-a-budget/core-rust/Cargo.lock",
+              "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+              "package/parallel-work-within-a-budget/core-rust/src/lib.rs",
+              "package/starting-and-watching-programs/core-rust/Cargo.lock",
+              "package/starting-and-watching-programs/core-rust/Cargo.toml",
+              "package/starting-and-watching-programs/core-rust/src/lib.rs",
+              "package/zfs/request-to-openzfs-kernel-device/Cargo.lock",
+              "package/zfs/request-to-openzfs-kernel-device/Cargo.toml",
+              "package/zfs/request-to-openzfs-kernel-device/src/lib.rs"
+            ],
+            "contextFiles": {
+              "Containerfile": "FROM 2222222222222222222222222222222222222222222222222222222222222222 AS compile\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY cargo-config /work/.cargo\nENV CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 CARGO_INCREMENTAL=0\nWORKDIR /work/package/git-policy/cli\nRUN [\"cargo\", \"build\", \"--offline\", \"--locked\", \"--release\", \"--features\", \"test-only-switches\", \"--bin\", \"monochromatic-git-policy-cli\"]\n\nFROM 3333333333333333333333333333333333333333333333333333333333333333\nRUN [\"mkdir\", \"--parents\", \"/opt/native/bin\"]\nCOPY --from=compile /work/package/git-policy/cli/target/release/monochromatic-git-policy-cli /opt/native/monochromatic-git-policy-cli\nRUN [\"ln\", \"--symbolic\", \"/opt/native/monochromatic-git-policy-cli\", \"/opt/native/bin/git\"]\nRUN [\"sh\", \"-c\", \"! ldd /opt/native/monochromatic-git-policy-cli 2>&1 | grep --quiet 'not found'\"]\n",
+              "cargo-config/config.toml": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = \"/work/vendor\"\n"
+            },
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          }
+        ],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 1,
+        "stderr": "native build failed\nfile://<root>/package/git-policy/cli/bin/native-verification-process.ts:438\n    throw new NativeVerificationError(\n          ^\n\nNativeVerificationError: podman build failed (status 1, signal none). \n\nNode.js v26.15.1\n",
+        "stdout": "native build stdout\n"
+      },
+      "group": "refusal",
+      "id": "image-native-build-failure-refused",
+      "input": {
+        "arguments": [
+          "image"
+        ],
+        "environment": {},
+        "standInResponses": {
+          "cargo": [
+            {
+              "cargoVendorMapping": true,
+              "status": 0,
+              "stderr": "",
+              "stdout": ""
+            }
+          ],
+          "node": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            }
+          ],
+          "podman": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:1111111111111111111111111111111111111111111111111111111111111111\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:2222222222222222222222222222222222222222222222222222222222222222\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "sha256:3333333333333333333333333333333333333333333333333333333333333333\n"
+            },
+            {
+              "status": 1,
+              "stderr": "native build failed\n",
+              "stdout": "native build stdout\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "run starts the consumer with native wrapper environment, empty selection variables and read-only shared-label volumes",
+      "expected": {
+        "error": null,
+        "invocations": [
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "run",
+              "--memory=2g",
+              "--cpus=2",
+              "--rm",
+              "--network=none",
+              "--env",
+              "E2E_WRAPPER=native",
+              "--env",
+              "E2E_SEED=",
+              "--env",
+              "E2E_SCENARIOS=",
+              "--env",
+              "E2E_GIT_VERSIONS=",
+              "--volume",
+              "<root>/package/git-policy/cli/e2e:/fixture/e2e:ro,z",
+              "--volume",
+              "<root>/package/caught-value/core:/fixture/caught-value:ro,z",
+              "localhost/cli-git-concurrent-e2e-native:development",
+              "node",
+              "/fixture/e2e/concurrent-e2e-consumer.ts"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          }
+        ],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 0,
+        "stderr": "standin podman run stderr\n",
+        "stdout": "standin podman run stdout\n"
+      },
+      "group": "run",
+      "id": "run-default",
+      "input": {
+        "arguments": [
+          "run"
+        ],
+        "environment": {},
+        "standInResponses": {
+          "podman": [
+            {
+              "status": 0,
+              "stderr": "standin podman run stderr\n",
+              "stdout": "standin podman run stdout\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "run forwards usage_seed, usage_scenario, usage_git, custom image tag and limits",
+      "expected": {
+        "error": null,
+        "invocations": [
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "run",
+              "--memory=1g",
+              "--cpus=2.5",
+              "--rm",
+              "--network=none",
+              "--env",
+              "E2E_WRAPPER=native",
+              "--env",
+              "E2E_SEED=1",
+              "--env",
+              "E2E_SCENARIOS=concurrent-paths,merge-conflict",
+              "--env",
+              "E2E_GIT_VERSIONS=2.45.0",
+              "--volume",
+              "<root>/package/git-policy/cli/e2e:/fixture/e2e:ro,z",
+              "--volume",
+              "<root>/package/caught-value/core:/fixture/caught-value:ro,z",
+              "localhost/cli-git-concurrent-e2e-native:run-tag",
+              "node",
+              "/fixture/e2e/concurrent-e2e-consumer.ts"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          }
+        ],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 0,
+        "stderr": "standin podman run stderr\n",
+        "stdout": "standin podman run stdout\n"
+      },
+      "group": "run",
+      "id": "run-selection-and-custom-tag",
+      "input": {
+        "arguments": [
+          "run",
+          "--memory",
+          "1g",
+          "--cpus",
+          "2.5"
+        ],
+        "environment": {
+          "GIT_POLICY_NATIVE_IMAGE_TAG": "run-tag",
+          "usage_cpus": "4",
+          "usage_git": "2.45.0",
+          "usage_memory": "3g",
+          "usage_scenario": "concurrent-paths,merge-conflict",
+          "usage_seed": "1"
+        },
+        "standInResponses": {
+          "podman": [
+            {
+              "status": 0,
+              "stderr": "standin podman run stderr\n",
+              "stdout": "standin podman run stdout\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "run ignores empty usage_memory and usage_cpus environment values",
+      "expected": {
+        "error": null,
+        "invocations": [
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "run",
+              "--memory=2g",
+              "--cpus=2",
+              "--rm",
+              "--network=none",
+              "--env",
+              "E2E_WRAPPER=native",
+              "--env",
+              "E2E_SEED=",
+              "--env",
+              "E2E_SCENARIOS=",
+              "--env",
+              "E2E_GIT_VERSIONS=",
+              "--volume",
+              "<root>/package/git-policy/cli/e2e:/fixture/e2e:ro,z",
+              "--volume",
+              "<root>/package/caught-value/core:/fixture/caught-value:ro,z",
+              "localhost/cli-git-concurrent-e2e-native:development",
+              "node",
+              "/fixture/e2e/concurrent-e2e-consumer.ts"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "podman"
+          }
+        ],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 0,
+        "stderr": "",
+        "stdout": ""
+      },
+      "group": "run",
+      "id": "run-empty-environment-options",
+      "input": {
+        "arguments": [
+          "run"
+        ],
+        "environment": {
+          "usage_cpus": "",
+          "usage_memory": ""
+        },
+        "standInResponses": {
+          "podman": [
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "run refuses an extra positional argument with the usage sentence before any command",
+      "expected": {
+        "error": {
+          "message": "Usage: node bin/e2e-native-container.ts base|image|run [--memory <size>] [--cpus <count>]",
+          "name": "NativeVerificationError"
+        },
+        "invocations": [],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 1,
+        "stderr": "file://<root>/package/git-policy/cli/bin/e2e-native-container.ts:273\n  throw new NativeVerificationError('Usage: node bin/e2e-native-container.ts base|image|run [--memory <size>] [--cpus <count>]');\n        ^\n\nNativeVerificationError: Usage: node bin/e2e-native-container.ts base|image|run [--memory <size>] [--cpus <count>]\n\nNode.js v26.15.1\n",
+        "stdout": ""
+      },
+      "group": "refusal",
+      "id": "run-extra-argument-refused",
+      "input": {
+        "arguments": [
+          "run",
+          "extra"
+        ],
+        "environment": {},
+        "standInResponses": {}
+      }
+    },
+    {
+      "description": "an unknown subcommand is refused with the usage sentence",
+      "expected": {
+        "error": {
+          "message": "Usage: node bin/e2e-native-container.ts base|image|run [--memory <size>] [--cpus <count>]",
+          "name": "NativeVerificationError"
+        },
+        "invocations": [],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 1,
+        "stderr": "file://<root>/package/git-policy/cli/bin/e2e-native-container.ts:273\n  throw new NativeVerificationError('Usage: node bin/e2e-native-container.ts base|image|run [--memory <size>] [--cpus <count>]');\n        ^\n\nNativeVerificationError: Usage: node bin/e2e-native-container.ts base|image|run [--memory <size>] [--cpus <count>]\n\nNode.js v26.15.1\n",
+        "stdout": ""
+      },
+      "group": "refusal",
+      "id": "unknown-subcommand-refused",
+      "input": {
+        "arguments": [
+          "other"
+        ],
+        "environment": {},
+        "standInResponses": {}
+      }
+    },
+    {
+      "description": "no subcommand is refused with the usage sentence",
+      "expected": {
+        "error": {
+          "message": "Usage: node bin/e2e-native-container.ts base|image|run [--memory <size>] [--cpus <count>]",
+          "name": "NativeVerificationError"
+        },
+        "invocations": [],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 1,
+        "stderr": "file://<root>/package/git-policy/cli/bin/e2e-native-container.ts:273\n  throw new NativeVerificationError('Usage: node bin/e2e-native-container.ts base|image|run [--memory <size>] [--cpus <count>]');\n        ^\n\nNativeVerificationError: Usage: node bin/e2e-native-container.ts base|image|run [--memory <size>] [--cpus <count>]\n\nNode.js v26.15.1\n",
+        "stdout": ""
+      },
+      "group": "refusal",
+      "id": "missing-subcommand-refused",
+      "input": {
+        "arguments": [],
+        "environment": {},
+        "standInResponses": {}
+      }
+    },
+    {
+      "description": "--pids-limit is refused because this task accepts no process cap",
+      "expected": {
+        "error": {
+          "message": "--pids-limit is not accepted by this task: its container has no process cap.",
+          "name": "CargoMutantsToolingError"
+        },
+        "invocations": [],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 1,
+        "stderr": "file://<root>/package/mutation-test/cli-cargo-mutants/src/container-limits.ts:481\n      throw new CargoMutantsToolingError('--pids-limit is not accepted by this task: its container has no process cap.',);\n            ^\n\nCargoMutantsToolingError: --pids-limit is not accepted by this task: its container has no process cap.\n\nNode.js v26.15.1\n",
+        "stdout": ""
+      },
+      "group": "refusal",
+      "id": "pids-limit-refused",
+      "input": {
+        "arguments": [
+          "run",
+          "--pids-limit",
+          "5"
+        ],
+        "environment": {},
+        "standInResponses": {}
+      }
+    },
+    {
+      "description": "a malformed --memory value is refused with the shared tooling sentence",
+      "expected": {
+        "error": {
+          "message": "--memory must be a whole number of bytes with an optional unit b, k, m or g (for example 512m or 2g), got bogus.",
+          "name": "CargoMutantsToolingError"
+        },
+        "invocations": [],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 1,
+        "stderr": "file://<root>/package/mutation-test/cli-cargo-mutants/src/container-limits.ts:380\n      throw new CargoMutantsToolingError(`--memory must be a whole number of bytes with an optional unit b, k, m or g (for example 512m or 2g), got ${got}.`,);\n            ^\n\nCargoMutantsToolingError: --memory must be a whole number of bytes with an optional unit b, k, m or g (for example 512m or 2g), got bogus.\n\nNode.js v26.15.1\n",
+        "stdout": ""
+      },
+      "group": "refusal",
+      "id": "memory-malformed-refused",
+      "input": {
+        "arguments": [
+          "run",
+          "--memory",
+          "bogus"
+        ],
+        "environment": {},
+        "standInResponses": {}
+      }
+    },
+    {
+      "description": "a --memory option with no value is refused with the shared tooling sentence",
+      "expected": {
+        "error": {
+          "message": "--memory must be a whole number of bytes with an optional unit b, k, m or g (for example 512m or 2g), got no value.",
+          "name": "CargoMutantsToolingError"
+        },
+        "invocations": [],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 1,
+        "stderr": "file://<root>/package/mutation-test/cli-cargo-mutants/src/container-limits.ts:380\n      throw new CargoMutantsToolingError(`--memory must be a whole number of bytes with an optional unit b, k, m or g (for example 512m or 2g), got ${got}.`,);\n            ^\n\nCargoMutantsToolingError: --memory must be a whole number of bytes with an optional unit b, k, m or g (for example 512m or 2g), got no value.\n\nNode.js v26.15.1\n",
+        "stdout": ""
+      },
+      "group": "refusal",
+      "id": "memory-missing-value-refused",
+      "input": {
+        "arguments": [
+          "run",
+          "--memory"
+        ],
+        "environment": {},
+        "standInResponses": {}
+      }
+    },
+    {
+      "description": "a --cpus value below the minimum is refused with the shared tooling sentence",
+      "expected": {
+        "error": {
+          "message": "--cpus must be a number of CPUs from 0.01 with at most 2 decimals; fractions are allowed (for example 2 or 1.5), got 0.001.",
+          "name": "CargoMutantsToolingError"
+        },
+        "invocations": [],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 1,
+        "stderr": "file://<root>/package/mutation-test/cli-cargo-mutants/src/container-limits.ts:388\n      throw new CargoMutantsToolingError(`--cpus must be a number of CPUs from ${String(minimumCpus,)} with at most ${String(maximumCpuDecimals,)} decimals; fractions are allowed (for example 2 or 1.5), got ${got}.`,);\n            ^\n\nCargoMutantsToolingError: --cpus must be a number of CPUs from 0.01 with at most 2 decimals; fractions are allowed (for example 2 or 1.5), got 0.001.\n\nNode.js v26.15.1\n",
+        "stdout": ""
+      },
+      "group": "refusal",
+      "id": "cpus-malformed-refused",
+      "input": {
+        "arguments": [
+          "base",
+          "--cpus",
+          "0.001"
+        ],
+        "environment": {},
+        "standInResponses": {}
+      }
+    },
+    {
+      "description": "an unknown option and its following word become extra arguments and are refused by the usage sentence",
+      "expected": {
+        "error": {
+          "message": "Usage: node bin/e2e-native-container.ts base|image|run [--memory <size>] [--cpus <count>]",
+          "name": "NativeVerificationError"
+        },
+        "invocations": [],
+        "scratchEntriesAfter": [],
+        "signal": null,
+        "status": 1,
+        "stderr": "file://<root>/package/git-policy/cli/bin/e2e-native-container.ts:273\n  throw new NativeVerificationError('Usage: node bin/e2e-native-container.ts base|image|run [--memory <size>] [--cpus <count>]');\n        ^\n\nNativeVerificationError: Usage: node bin/e2e-native-container.ts base|image|run [--memory <size>] [--cpus <count>]\n\nNode.js v26.15.1\n",
+        "stdout": ""
+      },
+      "group": "refusal",
+      "id": "unknown-option-refused-as-extra",
+      "input": {
+        "arguments": [
+          "run",
+          "--bogus",
+          "value"
+        ],
+        "environment": {},
+        "standInResponses": {}
+      }
+    }
+  ],
+  "gaps": [
+    "No real Podman, container, image pull or image build ran.",
+    "The node, podman and cargo programs are inert stand-ins recording arguments, working directory, TMPDIR, selected environment and build context contents.",
+    "The stand-in cargo vendor process does not create a vendor directory; the script writes cargo-config/config.toml itself.",
+    "The snapshot source tree is a small synthetic repository-shaped mirror with minimal crate files; e2e/concurrent-commits.Containerfile and native-test-base.Containerfile keep their captured bytes.",
+    "No disk-weight arguments are captured because CONTAINER_LIMIT_DISK_WEIGHT=off fixes the shared limit output; the shared engine tests cover the weight arguments.",
+    "Rejection stack frames and Node source excerpts are captured as normalized stderr but only the error name and message are the semantic oracle."
+  ],
+  "normalizedFields": [
+    "disposable case root path becomes <root>",
+    "generated base build context path becomes <base-context>",
+    "generated end-to-end build context path becomes <native-context>",
+    "elapsed seconds in built/found lines become <seconds>",
+    "stack frame lines starting with an indented at are omitted from stderr",
+    "JSON object keys sorted recursively",
+    "CONTAINER_LIMIT_DISK_WEIGHT=off fixed for deterministic shared limit arguments"
+  ],
+  "schemaVersion": 1,
+  "sourceFiles": [
+    {
+      "bytes": 9685,
+      "path": "package/git-policy/cli/bin/e2e-native-container.ts",
+      "sha256": "00a6083b5779ae26f070ea456bbaa784816bc449acb0fa8cb43a54c61a3d4765"
+    },
+    {
+      "bytes": 1256,
+      "path": "package/git-policy/cli/bin/native-container-scratch.ts",
+      "sha256": "6984ad864cb31baa2f113b9bfca3d10195c8593eb7b914cdec6ab5ebd3f4ac67"
+    },
+    {
+      "bytes": 473,
+      "path": "package/git-policy/cli/bin/container-limits.ts",
+      "sha256": "ff672b459af64be8ed454c5b8c9b9a7f742e88f865d14c5d0bec7de0ce3e083e"
+    },
+    {
+      "bytes": 644,
+      "path": "package/git-policy/cli/bin/native-e2e-snapshot.ts",
+      "sha256": "7f7146f1cb7f3dadd05423adc2a4094061c8e8c4b3d75e75c688ef1f215bc3a1"
+    },
+    {
+      "bytes": 10649,
+      "path": "package/git-policy/cli/bin/native-wrapper-snapshot.ts",
+      "sha256": "93dcf47177d141e1e9d794e1aefe6f5572042723cf71b80477f347dde32abbfc"
+    },
+    {
+      "bytes": 17526,
+      "path": "package/git-policy/cli/bin/native-verification-process.ts",
+      "sha256": "9a7a3914142a66bc04c0a7b88499192c3afbd8c91a1f697cbf32a2703760d23d"
+    },
+    {
+      "bytes": 4090,
+      "path": "package/git-policy/cli/bin/command-deadline.ts",
+      "sha256": "c5694274dc018058884a7e366bfe5da4acdb34cf65afc37a2060bfb30668ac0d"
+    },
+    {
+      "bytes": 1835,
+      "path": "package/git-policy/cli/bin/process-group-stop.ts",
+      "sha256": "9fac34ce9183dfe7058b37aab4e83fcbf7985b57e21379fe468a66775c43b6e3"
+    },
+    {
+      "bytes": 3149,
+      "path": "package/git-policy/cli/bin/native-scanner-snapshot.ts",
+      "sha256": "bef4b53253118d738c6e35a0392e67e4c4f2d428a544dd52e7fced195b4bcdfa"
+    },
+    {
+      "bytes": 10521,
+      "path": "package/git-policy/cli/bin/native-test-base.ts",
+      "sha256": "1b96e90e39c046fd1563facdebe6043d82bf76d959296e09dced2d55c1a3bd41"
+    },
+    {
+      "bytes": 9577,
+      "path": "package/git-policy/cli/bin/native-test-base-the-base-image.ts",
+      "sha256": "888e693811106289d34a6b395b9b804ad9c130b54aca01a08e322348573463a9"
+    },
+    {
+      "bytes": 1513,
+      "path": "package/git-policy/cli/package.json",
+      "sha256": "bc5a6564eee4df1a194738ca28e350840c37cf2cbc5a704902af464f23e52607"
+    },
+    {
+      "bytes": 2795,
+      "path": "package/git-policy/cli/e2e/concurrent-commits.Containerfile",
+      "sha256": "233eebc2e7f5d29599f8eb6832c87c382f58714040870eabb4b9448f7cfad017"
+    },
+    {
+      "bytes": 12712,
+      "path": "package/git-policy/cli/native-test-base.Containerfile",
+      "sha256": "5ce7ca5b5b00f4dfc506979dbee6cac2975ecbdf2f6feea088bc08cd7b7fa8c8"
+    },
+    {
+      "bytes": 2379,
+      "path": "package/mutation-test/cli-cargo-mutants/package.json",
+      "sha256": "576a3a911d6165d01f688b59a6918c6513b1674dc5e6532b6deecc47ae0940c9"
+    },
+    {
+      "bytes": 14440,
+      "path": "package/mutation-test/cli-cargo-mutants/src/container-limits.ts",
+      "sha256": "2498069295ecede3d3cb71d9b34d7854aa1d22ea8d3693e65b34b98a318afe57"
+    },
+    {
+      "bytes": 499,
+      "path": "package/mutation-test/cli-cargo-mutants/src/error.ts",
+      "sha256": "61109bf532a224ad2fabceb0c27dcb7d4402493daa31d31fdd551b9e2dfc0586"
+    },
+    {
+      "bytes": 920,
+      "path": "package/container-limit/core/package.json",
+      "sha256": "5296a2b35c80c68ed68e0eccea06a4da495dcdee5f698534ecb2157b67296169"
+    },
+    {
+      "bytes": 8067,
+      "path": "package/container-limit/core/src/index.ts",
+      "sha256": "f581581418267aeb1a85b29790b6e49156f802ccd7e8d289231b9d88d75b7560"
+    },
+    {
+      "bytes": 2680,
+      "path": "package/container-limit/core/src/disk-weight-options.ts",
+      "sha256": "7bdae2557483979cf09ad9d66dcef80f82c402cd67e13a45da9a3bc56b0eb0ee"
+    },
+    {
+      "bytes": 10712,
+      "path": "package/container-limit/core/src/disk-weight-support.ts",
+      "sha256": "aa5d4b6b0c4099dafe5e35c17fa4a6c1f73e646e48900ec5702953805bc1c31f"
+    },
+    {
+      "bytes": 6547,
+      "path": "package/container-limit/core/src/disk-weight-files.ts",
+      "sha256": "dba1e4ea8e457aea38ef93c4b739c50d7e37512d825ab07f6a5cbf67ed0b65be"
+    },
+    {
+      "bytes": 1676,
+      "path": "package/test-harness/core-matrix/package.json",
+      "sha256": "7fa0006aa6ac7bc0bb2ff8561fd808e5bb39283c6d96125dad10e8eb60321bc0"
+    },
+    {
+      "bytes": 4649,
+      "path": "package/test-harness/core-matrix/src/locked-rust-toolchain.ts",
+      "sha256": "60484ef3fa5d6a93b9ea3f5273d1123cf6fd7787aa2696248000fc3cb11c4354"
+    },
+    {
+      "bytes": 1314,
+      "path": "package/test-harness/core-matrix/src/reading-the-lock-file.ts",
+      "sha256": "97e9e3b5f18b2d80a7c6fd0019a6a42745b0bbe3bc8d7bcc8d2a33c1ca3b4eed"
+    }
+  ]
+}

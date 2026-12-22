@@ -1,0 +1,34 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "module_alpha": [
+        "cli",
+        "folder_one",
+        "module_alpha"
+      ],
+      "module_of_lifted": [
+        "a-lifted-library",
+        "lifted_folder",
+        "module_of_lifted"
+      ]
+    },
+    "folder_placement": {
+      "src_folder": [
+        {
+          "target": "cli/folder_one",
+          "files": 1
+        }
+      ]
+    },
+    "new_target_folders": {
+      "cli/folder_one": "One fixture folder that holds two modules."
+    },
+    "rows_whose_file_is_gone": [
+      "gone_module",
+      7
+    ]
+  },
+  "items": {
+    "module_alpha::item": "cli/folder_one"
+  }
+}

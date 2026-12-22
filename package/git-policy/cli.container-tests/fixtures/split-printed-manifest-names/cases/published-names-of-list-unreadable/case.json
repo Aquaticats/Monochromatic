@@ -1,0 +1,20 @@
+{
+  "description": "publishedNamesOf answers a refusal when the list cannot be read.",
+  "expected": {
+    "ok": true,
+    "value": {
+      "entries": [],
+      "problem": "package/git-policy/cli/src/native/source_guard/items_nameable_from_outside_release.txt could not be read: <os-error>"
+    }
+  },
+  "request": {
+    "chmod": [
+      {
+        "mode": 0,
+        "path": "package/git-policy/cli/src/native/source_guard/items_nameable_from_outside_release.txt"
+      }
+    ],
+    "needsTree": true,
+    "operation": "publishedNamesOf"
+  }
+}

@@ -23,10 +23,15 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
     the_reason_changed,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_acquisition::{
+    ListedRecordRead,
+    acquire_a_listed_cleanup_record,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::{
     CleanupListing,
+    FileIdentity,
+    file_identity_of,
     origin_cleanups_folder,
-    read_the_cleanup_record,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::{
@@ -134,8 +139,8 @@ pub(super) fn attempt_records(
                 path.display()
             ));
     }
-    for name in &listed.records {
-        attempt_one(common_dir, name, attempt, &mut answer);
+    for (name, listed_identity) in &listed.identities {
+        attempt_one(common_dir, name, listed_identity, attempt, &mut answer);
     }
     return answer;
 }
@@ -197,20 +202,52 @@ impl AnAttemptForOneRecord for AnAttemptWithOneLivePool<'_> {
 fn attempt_one(
     common_dir: &Path,
     name: &str,
+    listed_identity: &Result<FileIdentity, CleanupRefusal>,
     attempt: &dyn AnAttemptForOneRecord,
     answer: &mut AnswerParts,
 ) {
     let path: PathBuf = origin_cleanups_folder(common_dir).join(name);
-    let record: OriginCleanupRecord = match read_the_cleanup_record(common_dir, name) {
-        Ok(read) => read,
-        Err(refusal) => {
+    let (record, identity, file) =
+        match acquire_a_listed_cleanup_record(common_dir, name, listed_identity) {
+            Ok(ListedRecordRead::Record {
+                record,
+                identity,
+                file,
+            }) => (*record, identity, file),
+            Ok(ListedRecordRead::Retired | ListedRecordRead::Replaced) => return,
+            Err(refusal) => {
+                answer.refused += 1;
+                answer
+                    .lines
+                    .push(line_of_a_refusal(name, &refusal, path.as_path()));
+                return;
+            }
+        };
+    // Only this origin may change between the pool check and its resulting unlink or rewrite.
+    // Reserve the opened inode for that operation. A competing look continues to the next
+    // name immediately. Doctor and the preceding Git command never hold this lock.
+    match file.try_lock() {
+        Ok(()) => {}
+        Err(std::fs::TryLockError::WouldBlock) => return,
+        Err(std::fs::TryLockError::Error(error)) => {
+            let refusal = CleanupRefusal::at(CleanupRefusalCause::Unreadable, "file", error.to_string());
             answer.refused += 1;
-            answer
-                .lines
-                .push(line_of_a_refusal(name, &refusal, path.as_path()));
+            answer.lines.push(line_of_a_refusal(name, &refusal, &path));
             return;
         }
-    };
+    }
+    // Another process could have finished between our read and this successful reservation.
+    match path.symlink_metadata() {
+        Ok(current) if file_identity_of(&current) != identity => return,
+        Ok(_) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return,
+        Err(error) => {
+            let refusal = CleanupRefusal::at(CleanupRefusalCause::Unreadable, "file", error.to_string());
+            answer.refused += 1;
+            answer.lines.push(line_of_a_refusal(name, &refusal, &path));
+            return;
+        }
+    }
     let folder: CleanupFolder = match CleanupFolder::open_or_create(common_dir) {
         Ok(opened) => opened,
         Err(refusal) => {
@@ -226,7 +263,7 @@ fn attempt_one(
         CleanupOutcome::Finished {
             destroyed,
         } => {
-            if let Err(refusal) = folder.remove(name) {
+            if let Err(refusal) = folder.remove_only(name, identity) {
                 answer.refused += 1;
                 answer
                     .lines
@@ -242,11 +279,17 @@ fn attempt_one(
             record: next,
             detail,
         } => {
-            if let Err(refusal) = folder.publish(next.as_ref()) {
-                answer.refused += 1;
-                answer
-                    .lines
-                    .push(line_of_a_refusal(name, &refusal, path.as_path()));
+            let published: bool = match folder.publish_keeping_another(next.as_ref(), identity) {
+                Ok(kept) => kept,
+                Err(refusal) => {
+                    answer.refused += 1;
+                    answer
+                        .lines
+                        .push(line_of_a_refusal(name, &refusal, path.as_path()));
+                    return;
+                }
+            };
+            if !published {
                 return;
             }
             answer.blocked += 1;

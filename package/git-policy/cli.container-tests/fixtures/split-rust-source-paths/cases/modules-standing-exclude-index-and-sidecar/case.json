@@ -1,0 +1,55 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "": [
+        "root_file"
+      ],
+      "native": [
+        "gamma"
+      ],
+      "native/folder": [
+        "beta",
+        "alpha"
+      ]
+    }
+  },
+  "name": "modules-standing-exclude-index-and-sidecar",
+  "request": {
+    "base": "empty",
+    "childRequest": {
+      "sourceRootRelative": "package/git-policy/cli/src",
+      "sources": [
+        {
+          "path": "native/gamma.rs",
+          "text": ""
+        },
+        {
+          "path": "native/folder/beta.rs",
+          "text": ""
+        },
+        {
+          "path": "native/folder/alpha.rs",
+          "text": ""
+        },
+        {
+          "path": "native/folder/mod.rs",
+          "text": ""
+        },
+        {
+          "path": "native/folder/subject_tests.rs",
+          "text": ""
+        },
+        {
+          "path": "native/mod.rs",
+          "text": ""
+        },
+        {
+          "path": "root_file.rs",
+          "text": ""
+        }
+      ]
+    },
+    "operation": "modulesStanding"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "lifted, in the order of the lifts": [
+    "beta",
+    "alpha"
+  ],
+  "folded into the program": [
+    "folded-crate"
+  ],
+  "decided": "the fixture's own decision"
+}

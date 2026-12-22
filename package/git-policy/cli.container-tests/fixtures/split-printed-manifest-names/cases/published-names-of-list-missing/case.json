@@ -1,0 +1,17 @@
+{
+  "description": "publishedNamesOf answers a refusal when no list stands in the guard folder.",
+  "expected": {
+    "ok": true,
+    "value": {
+      "entries": [],
+      "problem": "no list of published names stands in the crate's source_guard folder (items_nameable_from_outside_release.txt)"
+    }
+  },
+  "request": {
+    "needsTree": true,
+    "operation": "publishedNamesOf",
+    "remove": [
+      "package/git-policy/cli/src/native/source_guard/items_nameable_from_outside_release.txt"
+    ]
+  }
+}

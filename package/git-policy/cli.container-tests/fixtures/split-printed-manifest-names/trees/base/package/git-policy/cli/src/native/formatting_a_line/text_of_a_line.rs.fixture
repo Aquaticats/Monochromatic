@@ -1,0 +1,4 @@
+//! A module of the crate the plan folds into the program.
+
+/// One number it names.
+pub const TWO: u8 = 2;

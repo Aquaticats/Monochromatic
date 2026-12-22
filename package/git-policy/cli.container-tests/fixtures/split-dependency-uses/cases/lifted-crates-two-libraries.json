@@ -1,0 +1,49 @@
+{
+  "name": "lifted-crates-two-libraries",
+  "operation": "liftedCratesOf",
+  "request": {
+    "base": "lifted/two-libraries",
+    "programRoots": [
+      "program_root"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "chainsOfFiles": [
+        [
+          "<root>/package/alpha-library/core-rust/src/lib.rs",
+          [
+            "lib"
+          ]
+        ]
+      ],
+      "crates": [
+        [
+          "alpha-library",
+          {
+            "chains": [
+              "lib"
+            ],
+            "items": [
+              "AlphaItem"
+            ],
+            "programRoots": [
+              "program_root"
+            ]
+          }
+        ],
+        [
+          "beta-library",
+          {
+            "chains": [],
+            "items": [],
+            "programRoots": [
+              "program_root"
+            ]
+          }
+        ]
+      ]
+    }
+  }
+}

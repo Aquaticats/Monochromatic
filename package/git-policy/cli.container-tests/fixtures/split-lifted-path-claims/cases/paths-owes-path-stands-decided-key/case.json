@@ -1,0 +1,20 @@
+{
+  "request": {
+    "operation": "pathsThePlacingGivesALibrary",
+    "library": "a-library-whose-decided-row-names-no-file",
+    "base": "path-fixture"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "expected": {
+        "paths": [
+          "<root>/package/a-library-whose-decided-row-names-no-file/core-rust/src/repairing_a_package/a_decided_row_named_by_its_key.rs"
+        ],
+        "count": 1,
+        "missingShelves": []
+      },
+      "pathsNoFileStandsAt": []
+    }
+  }
+}

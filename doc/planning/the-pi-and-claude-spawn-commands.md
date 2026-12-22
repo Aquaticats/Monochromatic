@@ -75,3 +75,38 @@ Refusing any grandchild would also bound a chain and would exclude nested work t
 [claude-consume]: ../../package/claude-code-plugin/source/src/handler/claude-spawn/inject.ts
 [claude-install]: ../../package/claude-code-plugin/source/src/handler/claude-spawn/hook-session-start.ts
 [claude-start]: ../../package/claude-code-plugin/source/src/cli/spawn-claude.ts
+
+## Shared launch and delivery checked at 2026-12-22T04:31:38-05:00
+
+The [owner's choice][choices] is implemented in [agent-spawn][shared].
+Pi and Codex moved the host adapters to one reader,
+writer and terminal launcher.
+Codex verified the built Pi extension and both workspace commands.
+The extension registered `session_start`,
+`session_shutdown` and `agent_end`.
+The terminal fixtures confirmed that a missing launcher returned no spawn identifier and left no unclaimed record.
+The Pi command warned and continued without forwarding when it had no parent.
+The Claude command refused a missing parent.
+Both commands printed help from the workspace and with a recorded parent refused at a configured limit of one.
+Neither home link was present.
+The real terminal application and a paid child session were outside these checks.
+
+The file tests used existing Pi and Claude record shapes.
+They checked a completion by a different session,
+two consumers of one record,
+an existing reported marker,
+invalid input and a successful sibling.
+Codex also reproduced a lost preview at a soft and hard limit of 48 descriptors in the test process.
+The reader began with 22 descriptors open.
+It delivered all four control results.
+With 96 saved files it returned 27 messages and logged 69 `EMFILE` errors.
+The records remained on disk.
+The check at `ab3de1fbf0b` failed before the reader change at `a3ec93632d4`.
+The same limit then gave all 96 results on preview and on delivery.
+Preview left all records active and delivery left none active.
+The fixture now gives the reader its own home outside the state directory.
+The type check,
+package lint and named integration tests passed.
+No owner acceptance of this revision is recorded.
+
+[shared]: ../../package/agent-harness-shared/agent-spawn/README.md

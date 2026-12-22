@@ -1,0 +1,48 @@
+{
+  "name": "lifted-crates-typescript-repair-lifted-file",
+  "operation": "liftedCratesOf",
+  "request": {
+    "base": "lifted/repair-lifted",
+    "programRoots": [
+      "foundation"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "chainsOfFiles": [
+        [
+          "<root>/package/fix-packages-after-copying-a-folder/core-rust/src/a_library_module.rs",
+          [
+            "a_library_module"
+          ]
+        ],
+        [
+          "<root>/package/fix-packages-after-copying-a-folder/core-rust/src/a_lifted_library_test_file_tests.rs",
+          [
+            "a_lifted_library_test_file",
+            "a_lifted_library_test_file_tests"
+          ]
+        ]
+      ],
+      "crates": [
+        [
+          "fix-packages-after-copying-a-folder",
+          {
+            "chains": [
+              "a_library_module",
+              "a_lifted_library_test_file::a_lifted_library_test_file_tests"
+            ],
+            "items": [
+              "AnotherThing"
+            ],
+            "programRoots": [
+              "foundation"
+            ]
+          }
+        ]
+      ]
+    }
+  },
+  "sourceTest": "package/git-policy/cli/bin/the-repair-librarys-test-files-name-no-program-file.unit.test.ts::reads the library's test file in its own package, and reports the program crate's name it writes"
+}

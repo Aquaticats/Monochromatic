@@ -1,0 +1,28 @@
+{
+  "name": "manifest-use-renamed-file",
+  "operation": "libraryManifestUsesOf",
+  "request": {
+    "base": "manifests/renamed",
+    "lifted": [
+      "first-library"
+    ],
+    "folded": [],
+    "order": [
+      "first-library",
+      "cli"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "key": "program",
+        "manifest": "package/first-library/core-rust/Cargo.toml",
+        "package": "monochromatic-git-policy-cli",
+        "table": "dependencies",
+        "use": "program"
+      }
+    ]
+  },
+  "sourceTest": "package/git-policy/cli/bin/the-crate-split-rounds-left-round-five-reads-a-lifted-librarys-manifest.unit.test.ts::round 5 does not read done when a lifted library's manifest renames the program as `program` and the file writes `program::a::B`"
+}

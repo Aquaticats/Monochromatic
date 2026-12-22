@@ -131,11 +131,13 @@ const SIGNAL_EXIT_CODE_OFFSET: i32 = 128;
 /// ```
 const FALLBACK_EXIT_CODE: i32 = 1;
 
-/// Applies child-only Wayland and optional private session-bus environment.
+/// Applies child-only Wayland,
+/// private session bus and optional private accessibility bus environment.
 fn configure_child_environment(
     command: &mut Command,
     socket_name: &OsStr,
     session_bus_address: Option<&str>,
+    accessibility_bus_address: Option<&str>,
     gpu_variables: &[(&str, Option<&str>)],
 ) {
     // Keep the child on the compositor's device: variables Mesa reads in the client (headless GPU choice only).
@@ -155,6 +157,9 @@ fn configure_child_environment(
         command.env_remove("DBUS_STARTER_ADDRESS");
         command.env_remove("DBUS_STARTER_BUS_TYPE");
     }
+    if let Some(address) = accessibility_bus_address {
+        command.env("AT_SPI_BUS_ADDRESS", address);
+    }
 }
 
 /// Spawn the hosted client,
@@ -164,10 +169,12 @@ fn configure_child_environment(
 ///      `pub fn spawn_child(...) -> Result<()>` receives compositor state,
 ///           command,
 ///           isolation,
-///           and optional private session-bus address.
+///           optional private session-bus address,
+///           and optional private accessibility-bus address.
 /// Why:
 ///       Launch the one client on nested Wayland and isolated appearance portal
-///           rather than host compositor or host Settings portal.
+///           rather than host compositor or host Settings portal,
+///  and let it find the private accessibility bus without asking the session bus.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -183,6 +190,7 @@ pub fn spawn_child(
     command: &[String],
     isolation: &Isolation,
     session_bus_address: Option<&str>,
+    accessibility_bus_address: Option<&str>,
 ) -> Result<()> {
     // What:     `let program = &command[0];`. Borrow the first token (the executable).
     //           `parse_args` guarantees `command` is non-empty, so index 0 is safe.
@@ -207,6 +215,7 @@ pub fn spawn_child(
         &mut cmd,
         state.socket_name.as_os_str(),
         session_bus_address,
+        accessibility_bus_address,
         &gpu_variables,
     );
 
@@ -413,6 +422,31 @@ pub fn register_exit_poll(loop_handle: &LoopHandle<Compositor>) {
 /// function pollChild(state) { ... }
 /// ```
 fn poll_child(state: &mut Compositor) {
+    // What:     `state.a11y.as_ref()` borrows the optional service and locks its mutex so its
+    //           helper processes can be checked; `.err()` keeps only the failure.
+    // Why:      A helper that exited must end the session with an error naming it.
+    let helper_failure = match state.a11y.as_ref() {
+        Some(service) => service
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .check_helpers()
+            .err(),
+        None => None,
+    };
+    let screen_reader_failure = match state.screen_reader.as_mut() {
+        Some(reader) => reader.check_helpers().err().or(helper_failure),
+        None => helper_failure,
+    };
+    if let Some(error) = screen_reader_failure {
+        if let Some(child) = state.child.as_mut()
+            && let Err(kill_error) = child.kill()
+        {
+            warn!(%kill_error, "failed to stop the hosted client after a helper exited");
+        }
+        state.child = None;
+        state.fail(error);
+        return;
+    }
     let force_shutdown = shutdown_expired(state.shutdown_deadline, Instant::now());
 
     // What:     `let Some(child) = state.child.as_mut() else { return; };`. `as_mut()`

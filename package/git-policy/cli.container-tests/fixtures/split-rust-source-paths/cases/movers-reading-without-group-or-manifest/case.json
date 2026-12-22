@@ -1,0 +1,59 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "data": {
+        "folderPlacement": {
+          "src_folder": [
+            {
+              "files": 1,
+              "target": "cli/folder_one"
+            }
+          ]
+        },
+        "itemPlacements": {
+          "module_alpha::item": "cli/folder_one"
+        },
+        "newTargetFolders": {
+          "cli/folder_one": "One fixture folder that holds two modules."
+        },
+        "placements": {
+          "module_alpha": {
+            "crate": "cli",
+            "file": "module_alpha",
+            "folder": "folder_one"
+          },
+          "module_of_lifted": {
+            "crate": "a-lifted-library",
+            "file": "module_of_lifted",
+            "folder": "lifted_folder"
+          }
+        },
+        "rowsWhoseFileIsGone": [
+          "gone_module"
+        ]
+      },
+      "decided": {
+        "native/folder/module.rs": {
+          "crate": "cli",
+          "file": "module",
+          "folder": "folder_one"
+        }
+      },
+      "group": null,
+      "programCrate": "cli",
+      "sourceFolder": ""
+    }
+  },
+  "name": "movers-reading-without-group-or-manifest",
+  "request": {
+    "base": "movers",
+    "childRequest": {
+      "crateRoot": "package/git-policy/cli",
+      "dataPath": "doc/planning/cli-git-source-layout-groups.json",
+      "decidedPath": "package/git-policy/cli/layout-placement/decided",
+      "groupPath": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json"
+    },
+    "operation": "theMoversReadingOf"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "name": "typescript-repair-lifted-file-names-program",
+  "request": {
+    "operation": "countedPathsOfALiftedFile",
+    "text": "//! A library test file, standing in the library's own package, that names a program module and one of its own crate.\n\nuse crate::a_library_module::AnotherThing;\nuse monochromatic_git_policy_cli::foundation::a_program_module::AThing;\n",
+    "ownChain": [
+      "a_lifted_library_test_file_tests"
+    ],
+    "crate": {
+      "chains": [
+        "a_library_module"
+      ],
+      "items": [
+        "AnotherThing"
+      ],
+      "programRoots": [
+        "foundation"
+      ]
+    },
+    "own": "fix-packages-after-copying-a-folder",
+    "order": [
+      "fix-packages-after-copying-a-folder",
+      "cli"
+    ],
+    "folded": []
+  },
+  "expected": [
+    {
+      "use": "own",
+      "beginning": "crate",
+      "written": "crate::a_library_module::AnotherThing",
+      "inBraceList": false
+    },
+    {
+      "use": "program",
+      "beginning": "crateName",
+      "written": "monochromatic_git_policy_cli::foundation::a_program_module::AThing",
+      "inBraceList": false
+    }
+  ],
+  "sourceTest": "package/git-policy/cli/bin/the-repair-librarys-test-files-name-no-program-file.unit.test.ts::reads the library's test file in its own package, and reports the program crate's name it writes"
+}

@@ -1,0 +1,18 @@
+{
+  "name": "round-twelve-no-ledger-folder",
+  "operation": "roundTwelve",
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 12,
+      "round": "split-test-waits-<folder>",
+      "done": false,
+      "read": {
+        "count": 2,
+        "noun": "files"
+      },
+      "reason": "no folder named test_waits_not_yet_bounded stands under the crate's sources",
+      "toolFailure": "no folder named test_waits_not_yet_bounded stands under the crate's sources, so the waits this round closes cannot be counted"
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "/repo/src/native/declaring.rs": [
+        {
+          "name": "three.rs",
+          "ofIndexFile": false
+        }
+      ],
+      "/repo/src/native/lib.rs": [
+        {
+          "module": "a_fixture",
+          "name": "a_fixture.rs",
+          "ofIndexFile": false
+        },
+        {
+          "module": "a_fixture",
+          "name": "a_fixture.rs",
+          "ofIndexFile": true
+        },
+        {
+          "module": "plain_module",
+          "name": "plain_module.rs",
+          "ofIndexFile": true
+        },
+        {
+          "module": "plain_tests",
+          "name": "plain_tests.rs",
+          "ofIndexFile": true
+        }
+      ],
+      "/repo/src/native/mod.rs": [
+        {
+          "module": "folder_tests",
+          "name": "folder_tests.rs",
+          "ofIndexFile": true
+        },
+        {
+          "module": "nested",
+          "name": "nested.rs",
+          "ofIndexFile": true
+        },
+        {
+          "module": "named_module",
+          "name": "named_module.rs",
+          "ofIndexFile": true
+        }
+      ]
+    }
+  },
+  "name": "declared-files-path-and-index-lines",
+  "request": {
+    "base": "empty",
+    "childRequest": {
+      "sources": [
+        {
+          "path": "/repo/src/native/lib.rs",
+          "text": "//! The crate root.\n#[path = \"../testing/a_fixture.rs\"]\nmod a_fixture;\n// #[path = \"../commented/out.rs\"]\nmod plain_module;\n#[cfg(test)] mod plain_tests;\n"
+        },
+        {
+          "path": "/repo/src/native/mod.rs",
+          "text": "mod folder_tests;\nmod nested;\npub(crate) mod named_module;\n// mod ignored_comment;\nmod inline { mod inside_body; }\n"
+        },
+        {
+          "path": "/repo/src/native/declaring.rs",
+          "text": "#[path = \"one.rs\"] #[path = \"two.rs\"] mod second_name;\n#[path = \"three.rs\"]\n// a comment between the attribute and its item\n#[cfg(test)]\nfn not_a_module() {}\n#[path = \"four.rs\"]\n"
+        },
+        {
+          "path": "/repo/src/native/empty.rs",
+          "text": "//! No declaration here.\n"
+        }
+      ]
+    },
+    "operation": "declaredFilesOf"
+  }
+}

@@ -1,0 +1,8 @@
+["dependencies"]
+"sys info" = "1"
+
+[dependencies."a.b"]
+version = "1"
+
+[dependencies.'c d']
+version = "1"

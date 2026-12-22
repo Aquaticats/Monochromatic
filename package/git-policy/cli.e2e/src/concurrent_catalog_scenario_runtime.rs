@@ -197,10 +197,11 @@ pub trait ConcurrentCatalogScenarioRuntime: Send + Sync {
         service: &'a Self::Service,
     ) -> ConcurrentCatalogFuture<'a, Result<(), String>>;
     /// Gather the complete run observation.
+    /// Showing a deferred push notice can add a command to the ledger before the snapshot.
     fn observe_run<'a>(
         &'a self,
         repository: &'a Self::Repository,
-        ledger: &'a WorkloadLedger,
+        ledger: &'a mut WorkloadLedger,
         checks: ScenarioHookChecks,
         expectations: &'a [ExpectationObservation],
     ) -> ConcurrentCatalogFuture<'a, Result<RunObservation, String>>;

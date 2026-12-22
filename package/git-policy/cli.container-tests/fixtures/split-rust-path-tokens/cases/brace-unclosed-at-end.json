@@ -1,0 +1,16 @@
+{
+  "expected": {
+    "end": 5,
+    "entries": [
+      [
+        "A"
+      ]
+    ]
+  },
+  "name": "brace-unclosed-at-end",
+  "request": {
+    "at": 0,
+    "operation": "braceListFrom",
+    "text": "{A, B"
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "captureRevision": "ed8b96805ecc855b16cfc8b14467d8f2feaca7a6",
+  "sources": [
+    {
+      "path": "package/git-policy/cli/bin/container-limits.ts",
+      "bytes": 473,
+      "sha256": "ff672b459af64be8ed454c5b8c9b9a7f742e88f865d14c5d0bec7de0ce3e083e"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-container-scratch.ts",
+      "bytes": 1256,
+      "sha256": "6984ad864cb31baa2f113b9bfca3d10195c8593eb7b914cdec6ab5ebd3f4ac67"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-container-limits.ts",
+      "bytes": 16552,
+      "sha256": "8a0d77afe98a58f23236d3a5401c6340f767a28ee8a7bec7556092722c5be4ca"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-image-tag.ts",
+      "bytes": 2232,
+      "sha256": "50a2d227a6c4e71cd02582c824789885d2b6049fad523ae71000537cc5b7c645"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-replaced-image.ts",
+      "bytes": 1788,
+      "sha256": "509fd87bd851a961df4dab18aad0c42e99af6155094e3e58925abdba51cfa0df"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-image-retention.ts",
+      "bytes": 6182,
+      "sha256": "f350e191a999631abd1ca9c0bfecd8db8f37a08b441177c799590a8c27d5158a"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-layered-build.ts",
+      "bytes": 11129,
+      "sha256": "f0d0ce9f52fba60c4c9fa00afe6cb5cacb0771baf02e0cab3de515bd9b166728"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-scanner-snapshot.ts",
+      "bytes": 3149,
+      "sha256": "bef4b53253118d738c6e35a0392e67e4c4f2d428a544dd52e7fced195b4bcdfa"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-test-containerfile.ts",
+      "bytes": 9158,
+      "sha256": "874e27338ae3aa814bdab76205e2125333d6beb2c3351ad46bda9c539810707f"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-test-settings-file.ts",
+      "bytes": 2200,
+      "sha256": "7f13b058bcad9f2032e5c39c12930af4d7736a7ad1ba8c810091bd9b5c35d4a4"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-test-snapshot.ts",
+      "bytes": 2924,
+      "sha256": "1174c45d13810def5e70815d995173784b98af3bf0c29ac3fd665a029a2facf5"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-verification-process.ts",
+      "bytes": 17526,
+      "sha256": "9a7a3914142a66bc04c0a7b88499192c3afbd8c91a1f697cbf32a2703760d23d"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-wrapper-snapshot.ts",
+      "bytes": 10649,
+      "sha256": "93dcf47177d141e1e9d794e1aefe6f5572042723cf71b80477f347dde32abbfc"
+    },
+    {
+      "path": "package/git-policy/cli/bin/test-native-container.ts",
+      "bytes": 14743,
+      "sha256": "29c7d59875f284cfb3de56e82f320a0c1ebe46dd4862b15ef40345c9a04135de"
+    }
+  ],
+  "fixtures": [
+    {
+      "path": "README.md",
+      "bytes": 4630,
+      "sha256": "10d931d186a00a69bb3559cef5b5dd94387ef301d036bdf5b0e28dbdb3625948"
+    },
+    {
+      "path": "live-path.json",
+      "bytes": 98860,
+      "sha256": "45ca8c6bdaf009a3a1c1372d2f25097ba1efa1a59d2c78234c17b78271a06a0f"
+    },
+    {
+      "path": "replaced-image.json",
+      "bytes": 7810,
+      "sha256": "4984380270b76e63099c138f68988cd24a198d13dc58448333a713c4f9ff9154"
+    },
+    {
+      "path": "settings.json",
+      "bytes": 1343,
+      "sha256": "8cf4457053dd14203666af139ad63a865dc7687c40a3b7ab3411a6d9b4e46e5a"
+    },
+    {
+      "path": "steps.json",
+      "bytes": 16120,
+      "sha256": "e3930f54a5ea8ce2218c1a5fafd57e9fe7d382fbd909dd8cf3f1ff89564564fa"
+    },
+    {
+      "path": "tag.json",
+      "bytes": 981,
+      "sha256": "11666176e238ee2e8b9bcd32bc2bdc6f543e7b5df2520a4bcb8769c04c8a8f07"
+    }
+  ],
+  "caseCounts": {
+    "tag": 3,
+    "replacedImage": 9,
+    "settings": 4,
+    "livePath": 11,
+    "steps": 10
+  }
+}

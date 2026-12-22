@@ -1,0 +1,22 @@
+{
+  "name": "crate-paths-string-literal-brace-list",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "let s = \"monochromatic_a::x::{One, Two}\";",
+    "crates": [
+      "a"
+    ]
+  },
+  "expected": [
+    {
+      "crate": "a",
+      "written": "monochromatic_a::x::One",
+      "inBraceList": true
+    },
+    {
+      "crate": "a",
+      "written": "monochromatic_a::x::Two",
+      "inBraceList": true
+    }
+  ]
+}

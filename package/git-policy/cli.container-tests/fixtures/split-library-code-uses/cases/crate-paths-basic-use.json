@@ -1,0 +1,17 @@
+{
+  "name": "crate-paths-basic-use",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "use monochromatic_git_policy_cli::one_module::ONE;",
+    "crates": [
+      "cli"
+    ]
+  },
+  "expected": [
+    {
+      "crate": "cli",
+      "written": "monochromatic_git_policy_cli::one_module::ONE",
+      "inBraceList": false
+    }
+  ]
+}

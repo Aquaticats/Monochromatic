@@ -12,6 +12,8 @@ mod size;
 
 /// The device choice produced by the `--gpu` value parser.
 use crate::gpu_choice::GpuChoice;
+/// The `--screen-reader` value parser.
+use crate::screen_reader_choice::ScreenReaderChoice;
 /// Validated output scale produced by the `--scale` value parser.
 use crate::screen_geometry::OutputScale;
 /// Existing private-portal values are unchanged.
@@ -179,6 +181,33 @@ pub fn parse_args(args: &[String]) -> Result<Config> {
         .get_one::<i32>("repeat-delay")
         .copied()
         .context("validated repeat delay is missing")?;
+    // What: `matches.get_one::<String>("screen-reader")` is the optional value clap validated.
+    // Why:  The typed screen reader choice lets startup pick the isolation recipe without re-parsing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let screenReader = matches.getOne("screen-reader");
+    // ```
+    let mut screen_reader = None;
+    if let Some(value) = matches.get_one::<String>("screen-reader") {
+        screen_reader = Some(ScreenReaderChoice::parse(value).map_err(anyhow::Error::msg)?);
+    }
+    // What: `matches.get_one::<String>("screen-reader-settings").map(PathBuf::from)` owns the path.
+    // Why:  The settings file is read only at startup, after clap has checked the arguments.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const screenReaderSettings = matches.getOne("screen-reader-settings");
+    // ```
+    let screen_reader_settings = matches
+        .get_one::<String>("screen-reader-settings")
+        .map(PathBuf::from);
+    if screen_reader_settings.is_some() && screen_reader.is_none() {
+        anyhow::bail!(
+            "--screen-reader-settings requires --screen-reader orca: the settings file is loaded into that \
+             session's Orca settings"
+        );
+    }
     // What: Ok wraps the validated configuration as the successful Result.
     // Why: The caller gets no partially parsed or display-dependent state.
     //
@@ -202,6 +231,8 @@ pub fn parse_args(args: &[String]) -> Result<Config> {
         app_memory_max,
         app_tasks_max,
         accessibility: matches.get_flag("accessibility"),
+        screen_reader,
+        screen_reader_settings,
         repeat_rate,
         repeat_delay,
         headless,

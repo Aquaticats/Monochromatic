@@ -1,0 +1,21 @@
+{
+  "request": {
+    "operation": "pathsThePlacingGivesALibrary",
+    "library": "parallel-work-within-a-budget",
+    "base": "path-fixture"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "expected": {
+        "paths": [
+          "<root>/package/parallel-work-within-a-budget/core-rust/src/running_jobs_side_by_side/a_jobs_module.rs",
+          "<root>/package/parallel-work-within-a-budget/core-rust/src/running_jobs_side_by_side/a_jobs_module_step.rs"
+        ],
+        "count": 2,
+        "missingShelves": []
+      },
+      "pathsNoFileStandsAt": []
+    }
+  }
+}

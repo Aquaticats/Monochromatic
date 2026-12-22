@@ -1,0 +1,5 @@
+[patch.crates-io]
+sysinfo = { path = "../sysinfo" }
+
+[replace]
+foo = "1"

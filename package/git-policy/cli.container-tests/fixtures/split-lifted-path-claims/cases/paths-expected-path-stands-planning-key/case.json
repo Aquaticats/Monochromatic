@@ -1,0 +1,17 @@
+{
+  "request": {
+    "operation": "expectedFilesOf",
+    "library": "a-library-whose-planning-row-names-no-file",
+    "base": "path-fixture"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "paths": [
+        "<root>/package/a-library-whose-planning-row-names-no-file/core-rust/src/reading_a_version/a_row_named_by_its_key.rs"
+      ],
+      "count": 1,
+      "missingShelves": []
+    }
+  }
+}

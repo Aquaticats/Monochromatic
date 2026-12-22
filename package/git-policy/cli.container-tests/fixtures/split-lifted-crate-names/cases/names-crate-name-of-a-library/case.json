@@ -1,0 +1,10 @@
+{
+  "request": {
+    "operation": "libraryCrateNameOf",
+    "library": "safe-file-saving"
+  },
+  "expected": {
+    "ok": true,
+    "value": "monochromatic-safe-file-saving"
+  }
+}

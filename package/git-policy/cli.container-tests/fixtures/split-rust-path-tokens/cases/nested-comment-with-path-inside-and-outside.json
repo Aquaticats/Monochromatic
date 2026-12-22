@@ -1,0 +1,33 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "inside",
+          "C"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "outside",
+          "D"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "crate::inside::C",
+      "crate::outside::D"
+    ]
+  },
+  "name": "nested-comment-with-path-inside-and-outside",
+  "request": {
+    "operation": "pathsIn",
+    "text": "/* a /* b */ use crate::inside::C; */ use crate::outside::D;\n"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "name": "typescript-version-bump-lifted-file-names-program",
+  "request": {
+    "operation": "countedPathsOfALiftedFile",
+    "text": "//! A library file, standing in the library's own package, that names a program module and one of its own crate.\n\nuse crate::another_library_module::AnotherThing;\nuse monochromatic_git_policy_cli::running_every_check_in_order::checking_version_bumps_in_a_commit::a_program_module::AThing;\n",
+    "ownChain": [
+      "a_library_reader"
+    ],
+    "crate": {
+      "chains": [
+        "another_library_module"
+      ],
+      "items": [
+        "AnotherThing"
+      ],
+      "programRoots": [
+        "running_every_check_in_order"
+      ]
+    },
+    "own": "dependent-version-bump-check",
+    "order": [
+      "dependent-version-bump-check",
+      "cli"
+    ],
+    "folded": []
+  },
+  "expected": [
+    {
+      "use": "own",
+      "beginning": "crate",
+      "written": "crate::another_library_module::AnotherThing",
+      "inBraceList": false
+    },
+    {
+      "use": "program",
+      "beginning": "crateName",
+      "written": "monochromatic_git_policy_cli::running_every_check_in_order::checking_version_bumps_in_a_commit::a_program_module::AThing",
+      "inBraceList": false
+    }
+  ],
+  "sourceTest": "package/git-policy/cli/bin/the-version-bump-library-names-no-program-file.unit.test.ts::reports a lifted library file that names a program module by the program crate's name"
+}

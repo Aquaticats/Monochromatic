@@ -19,7 +19,9 @@
 //!  and,
 //!  with a force,
 //!  a destruction plan that cannot be read and a clone an earlier removal's unmount left on its staging folder.
-//!  A pending add's removal is the add's own way forward,
+//!  An unfinished add can already own a clone.
+//!  Its registration then stays with that clone.
+//!  An add before clone creation keeps its ordinary cleanup,
 //!  and a slot nothing proves stays Git's unless the reading is the mount no record names,
 //!  the record of another path,
 //!  or a mount table nobody could read,
@@ -70,6 +72,8 @@
 //! ```
 
 use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
+// A pending add first records the clone identity at the cloned phase.
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::LiveGate;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::{
@@ -354,12 +358,22 @@ pub fn the_removal_with(
                 ..
             }
         );
+    // A pending add with a recorded clone and no mount can still resume. Its lone pointer
+    // looks like an ordinary interrupted checkout. Removing just that folder and registration
+    // would orphan the dataset when the proof fallback stopped after unmounting (issue 7191).
+    let unmounted_clone: bool = matches!(
+        &at.state,
+        SlotRouteState::KnownUnmountedClone { .. }
+            | SlotRouteState::PendingAdd {
+                phase: Phase::Cloned | Phase::Settling,
+                ..
+            }
+    );
     let whole_clone: bool = forced_through
+        || unmounted_clone
         || matches!(
             at.state,
-            SlotRouteState::MountedManagedClone { .. }
-                | SlotRouteState::KnownUnmountedClone { .. }
-                | SlotRouteState::PendingRemoval { .. }
+            SlotRouteState::MountedManagedClone { .. } | SlotRouteState::PendingRemoval { .. }
         );
     if !whole_clone {
         return None;
@@ -369,8 +383,7 @@ pub fn the_removal_with(
     //  slot holds no worktree to read, and Git's own `file_exists` rule leaves it out there too; for Git the files went with the
     //  folder, while here they stand on the clone's dataset, so an unforced removal refuses rather than taking unread files with
     //  it. A removal that resumes its own plan goes on, because its first run read the clone while it was mounted.
-    if !request.force.is_given() && matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. })
-    {
+    if !request.force.is_given() && unmounted_clone {
         return Some(BoundSlotRemovalAnswer {
             stderr: format!("{}\n", an_unmounted_clones_sentence(slot.as_str())),
             code: REFUSED_EXIT_CODE,

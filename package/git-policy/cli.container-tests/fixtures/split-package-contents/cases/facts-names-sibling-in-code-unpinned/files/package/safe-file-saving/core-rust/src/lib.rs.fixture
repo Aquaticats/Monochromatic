@@ -1,0 +1,3 @@
+pub fn use_it() {
+    return monochromatic_parallel_work_within_a_budget::thing();
+}

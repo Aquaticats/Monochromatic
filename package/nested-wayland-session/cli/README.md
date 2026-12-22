@@ -128,7 +128,14 @@ At run time (present on virtually every Linux desktop):
 `dbus-daemon` when `--color-scheme`,
 `--accent-color`,
 `--notifications`,
-or `--launcher-log` is used,
+`--launcher-log`,
+`--accessibility`,
+or `--screen-reader` is used,
+`at-spi2-registryd` (from `at-spi2-core`) and `speech-dispatcher` when `--accessibility` or `--screen-reader` is used,
+and `orca`,
+`bubblewrap`,
+`procps` (`pgrep`),
+and the Orca GSettings schema when `--screen-reader orca` is used,
 and either a running parent session
 (the default is a nested winit client of an existing compositor) or,
 with `--headless`,
@@ -170,6 +177,7 @@ Joined values such as `--size=800x600` are also accepted.
 monochromatic-nested-wayland-session [--socket PATH] [--size WIDTHxHEIGHT]
     [--scale SCALE] [--color-scheme dark|light] [--accent-color RRGGBB]
     [--notifications none|freedesktop|kde] [--launcher-log] [--accessibility]
+    [--screen-reader orca] [--screen-reader-settings PATH]
     [--repeat-rate PER_SECOND] [--repeat-delay MS] [--isolate]
     [--app-cpu-quota PCT] [--app-cpu-weight N] [--app-memory-max SIZE] [--app-tasks-max N] [--headless [--gpu auto|software|NODE]] [--] COMMAND [ARG...]
 monochromatic-nested-wayland-session --list-gpus
@@ -214,9 +222,27 @@ monochromatic-nested-wayland-session --list-gpus
   see [Observe taskbar progress](#observe-taskbar-progress).
   The record is kept whenever the private bus runs,
    so `--color-scheme` alone also records it.
-- `--accessibility` serves a private AT-SPI accessibility bus on the private session bus.
-  The `a11y` control command then reads the tree the app publishes;
+- `--accessibility` serves a real private AT-SPI accessibility bus.
+  It starts a second private `dbus-daemon` with a socket under `XDG_RUNTIME_DIR` and no service directories,
+  starts the host's `at-spi2-registryd` explicitly on that bus,
+  and keeps answering `org.a11y.Bus` (with the new bus address) and `org.a11y.Status` on the private session bus.
+  The `a11y` control command reads the tree from that bus through the real registry;
   see [Read the accessibility tree](#read-the-accessibility-tree).
+- `--screen-reader orca` starts the private session bus,
+  the private accessibility bus and its registry,
+  the private speech capture,
+  and the host's Orca isolated with `bubblewrap`,
+  then starts the hosted command only after Orca has registered its event listeners.
+  Orca gets an empty temporary home,
+  default settings with sound and braille off,
+  and Orca's debug log is kept for diagnosis.
+  The `speech` control command reads what Orca spoke;
+  see [Screen reader (Orca)](#screen-reader-orca).
+- `--screen-reader-settings PATH` loads an Orca GSettings keyfile into the per-session settings file,
+  on top of the defaults (`--screen-reader orca` only).
+  `PATH` uses the GLib keyfile group and key syntax,
+  such as `[org/gnome/orca/default/speech]` and `verbosity-level=0`;
+  see [Screen reader (Orca)](#screen-reader-orca).
 - `--repeat-rate PER_SECOND` (default `25`) and `--repeat-delay MS` (default `200`) are the key repeat pair
   announced to clients with `wl_keyboard.repeat_info`.
   A rate of `0` tells clients not to repeat;
@@ -1503,8 +1529,16 @@ The hosted app may open further windows,
 such as the folder chooser of `zenity` or `kdialog`.
 Each is a toplevel of the same nested session,
 mapped fullscreen above the others.
-A new toplevel takes keyboard focus,
-the previously focused one loses its activated state,
+A new toplevel takes keyboard focus right after its initial configure has been sent,
+so a toolkit sees a configured surface before its first focus-in event.
+With `--screen-reader`,
+it takes focus 100 ms after its first buffer commit instead,
+once per window,
+so the toolkit has exposed its accessibility tree
+before the active-state event reaches the screen reader
+(see [`doc/troubleshooting/gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md`](
+../../../doc/troubleshooting/gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md)).
+The previously focused window loses its activated state,
 and when the focused toplevel is destroyed,
 or its client disconnects,
 keyboard focus returns to the most recently focused remaining toplevel,
@@ -1578,21 +1612,35 @@ Move onto the control first with `move`.
 
 ### Read the accessibility tree
 
-`--accessibility` serves,
-on the private session bus,
-the three pieces of the AT-SPI accessibility bus that a toolkit needs:
-`org.a11y.Bus.GetAddress` (the private bus itself is the accessibility bus),
-`org.a11y.Status` (`IsEnabled` and `ScreenReaderEnabled` are true),
-and the registry's `org.a11y.atspi.Socket.Embed`.
+`--accessibility` gives the hosted app a real private AT-SPI accessibility bus,
+separate from the private session bus.
+A second `dbus-daemon` listens on its own socket under `XDG_RUNTIME_DIR` (never in `/tmp`)
+and reads a configuration with no service directories.
+The host's `at-spi2-registryd` is started explicitly on that bus and owns `org.a11y.atspi.Registry` there;
+the session no longer serves its own registry stub.
+On the private session bus,
+`org.a11y.Bus.GetAddress` answers with that bus's address,
+and `org.a11y.Status` reports `IsEnabled` and `ScreenReaderEnabled` as true.
+The hosted client also receives the address as `AT_SPI_BUS_ADDRESS`.
 AccessKit,
 which Slint's winit backend uses,
-sees an enabled screen reader,
-connects,
-registers its application root,
+connects to that bus,
+registers its application root with `org.a11y.atspi.Socket.Embed` on the real registry,
 and serves its tree from its own bus name.
 The compositor implements no screen reader and routes no events.
+A missing or exiting helper is an error that names it:
+startup fails when `at-spi2-registryd` is missing or exits before registering,
+and a helper that exits while the session runs ends the session with an error naming it
+and makes `a11y` answer `err`.
+No helper process outlives the session,
+also when the compositor is killed:
+the private `dbus-daemon` processes receive the kernel's parent-death signal,
+and `at-spi2-registryd` runs under a supervisor process of the session binary that kills it when the session's pipe closes,
+because its AppArmor profile clears the parent-death signal at exec
+(see `doc/troubleshooting/at-spi2-registryd-apparmor-profile-clears-the-parent-death-signal.md`).
 
-`a11y` walks that tree depth first and answers the count and one record per object:
+`a11y` asks the registry for the registered applications and walks each tree depth first,
+answering the count and one record per object:
 `depth=N role=... name=... states=a,b bounds=x,y,w,h`.
 Role names are the AT-SPI role names (`push button`,
 `check box`,
@@ -1622,6 +1670,34 @@ What is not covered:
 actions on objects (there is no command that invokes the default action),
 text-range and selection queries,
 and change events.
+
+### Speech capture library
+
+The library module `speech_capture` starts a private `speech-dispatcher` for tests
+without Orca and without making any sound.
+`--screen-reader orca` and the `speech` control command use it;
+see [Screen reader (Orca)](#screen-reader-orca).
+`SpeechCapture::start` runs the host's `speech-dispatcher` on a private socket under `XDG_RUNTIME_DIR`,
+with its own configuration,
+its own log directory,
+an empty module directory,
+and only the hidden recording module from this same binary.
+`SpeechCapture::address` returns the `SPEECHD_ADDRESS` value for a client such as `spd-say`.
+The recording module holds each message for a speech-like time based on its length,
+so a second message or a cancel interrupts it instead of racing a natural end;
+it refuses `speech-dispatcher`'s server-audio mode so no audio device is opened.
+`SpeechCapture::read_since(after_sequence, quiet, timeout)` waits at least `quiet`,
+returns the records after `after_sequence` once no message is active and no event arrived for `quiet`,
+and errors at `timeout`.
+Each record carries the sequence number,
+the spoken text with `speech-dispatcher`'s wrapper and index marks removed,
+and an outcome of spoken,
+interrupted,
+or cancelled.
+A missing or exiting `speech-dispatcher` or recording module is an error that names it,
+and no helper outlives the session,
+also when the session process is killed with `SIGKILL`.
+The `test` task covers this with nextest tests that drive a private server through the real `spd-say` client.
 
 ## Control protocol
 
@@ -1817,8 +1893,22 @@ It also checks that `title` and `app-id` follow the client's own title change.
   see [Several windows and focus](#several-windows-and-focus).
 - `cursor` answers the cursor shape the app asked for;
   see [Cursor shape](#cursor-shape).
-- `a11y` reads the accessibility tree started by `--accessibility`;
+- `a11y` reads the accessibility tree started by `--accessibility` or `--screen-reader orca`;
   see [Read the accessibility tree](#read-the-accessibility-tree).
+- `speech --since N --quiet-ms M [--timeout-ms T] [--unregistered-app=status]`
+  returns the recorded utterances after sequence number `N`,
+  once no utterance is active and no new speech has arrived for `M` milliseconds,
+  or errors at the timeout (default 15000 ms).
+  The answer is `ok <count>` followed by records separated by `; `,
+  each `sequence=N outcome=spoken|interrupted|cancelled text=...` with text percent-encoded.
+  A speech helper that exited,
+  or Orca itself having exited,
+  is an error that names the broken part.
+  When no application has registered on the accessibility bus and no speech was recorded,
+  the command answers `err no application registered on the accessibility bus ...`;
+  with `--unregistered-app=status` it answers `ok status=unregistered` instead.
+  Without `--screen-reader orca` it answers `err no screen reader (start with --screen-reader orca)`.
+  See [Screen reader (Orca)](#screen-reader-orca).
 - `gpu` answers the device the compositor renders on;
   see [Choosing the GPU](#choosing-the-gpu).
 - `quit` asks the hosted app to close,
@@ -2111,10 +2201,95 @@ and why.
   text ranges,
   and change events:
   `a11y` reads the tree only.
-- Screen readers, such as Orca:
-  `--accessibility` does not support one.
-  Orca 51.2 started inside a headless session cannot list the applications,
-  because the registry serves only `org.a11y.atspi.Socket.Embed`.
+- Screen reader features not built yet:
+  `--screen-reader orca` captures Orca's speech and keeps its debug log,
+  but produces no audible voice,
+  does not serve `org.freedesktop.a11y.KeyboardMonitor` (so `key` cannot yet press Orca shortcuts),
+  does not expose an Orca command control verb,
+  and leaves braille and pointer tracking out.
+  Only `--screen-reader orca` is supported,
+  with the per-session GSettings keyfile and `--screen-reader-settings PATH`.
+
+## Screen reader (Orca)
+
+`--screen-reader orca` makes the session host the real Orca screen reader beside the hosted app.
+It starts the private session bus,
+starts the private accessibility bus and `at-spi2-registryd` exactly as `--accessibility` does,
+starts the private `speech-dispatcher` and its recording module,
+and starts the host's `orca` inside `bubblewrap`.
+Orca runs in its own process namespace (`--unshare-pid`) and mount namespace,
+with a private `/proc` when the kernel permits mounting one inside the sandbox
+(a rootless container falls back to the process namespace without `/proc`,
+where Orca's `pgrep` check finds no other process),
+with an empty temporary `HOME` and `XDG_*` directories,
+so its one-instance check does not see a desktop Orca or another session,
+and its settings,
+extensions,
+and logs cannot reach the real Orca home.
+The sandbox has a minimal `/dev` with no audio devices,
+and Orca's speech output points at the session's private `speech-dispatcher` socket.
+Several screen reader sessions can run at once,
+also beside a desktop Orca:
+each sandboxed Orca sees only its own processes,
+and the session never looks for or stops an Orca outside it.
+
+Orca's settings are a per-session GLib keyfile (`GSETTINGS_BACKEND=keyfile`) with
+`org/gnome/orca/default/sound` `enabled=false` and `org/gnome/orca/default/braille` `enabled=false`.
+`--screen-reader-settings PATH` copies the keys of another GLib keyfile into that session file,
+with the user's values overriding the defaults;
+GLib's keyfile group syntax is used as written,
+for example `[org/gnome/orca/default/speech]` with `verbosity-level=0`.
+
+Orca is ready when its event listeners are registered on the accessibility bus,
+not only when its D-Bus names exist:
+Orca calls `org.a11y.atspi.Registry.RegisterEvent` for each event type,
+then calls `GetRegisteredEvents` from the same connection.
+The hosted command is spawned only after that call is observed,
+with a 20-second bound.
+Orca's debug log is written to `nws-orca-log-<session pid>-<n>/orca-debug.log` under `XDG_RUNTIME_DIR`
+and is kept after the session ends;
+its path is logged at startup and named in startup errors.
+Any missing or exiting helper,
+including Orca or `bubblewrap`,
+fails startup or the running session with an error naming the broken part,
+and every helper is stopped when the session ends,
+including a `SIGKILL` of the session process.
+
+Use the `speech` control command to read what Orca spoke:
+
+```sh
+monochromatic-nested-wayland-session --headless --socket /tmp/nws.sock --screen-reader orca -- zenity --question --title 'Question dialogue' --text 'Hello?'
+
+# In another terminal, after the dialog opens and Orca speaks:
+printf 'speech --since 0 --quiet-ms 500\n' | nc -U /tmp/nws.sock
+# => ok 4 sequence=2 outcome=spoken text=Screen%20reader%20on.; ...
+```
+
+`speech` waits at least `--quiet-ms M` from the call,
+requires no active utterance and no new event for `M` milliseconds,
+returns the records after sequence `N`,
+and errors at `--timeout-ms T` (default 15000) when quiet is not reached.
+Each record names its outcome:
+`spoken`,
+`interrupted` (stopped and replaced within 500 ms),
+or `cancelled`.
+Silence is never taken as a pass for a broken part:
+an exited speech helper,
+registry helper,
+daemon,
+or Orca makes the command answer `err` naming it.
+An application that never registered on the accessibility bus makes an empty read answer `err`;
+with `--unregistered-app=status` it answers `ok status=unregistered` instead,
+so a test can query whether the hosted app registered without mistaking silence for success.
+
+At run time the task needs `orca` 51 (with its GSettings schema),
+`bubblewrap`,
+`procps` (`pgrep`),
+`dbus-daemon`,
+`at-spi2-core`,
+and `speech-dispatcher`.
+The `test` task runs a real Orca with a `zenity` GTK 4 dialog and asserts that its title and focused
+button are spoken and that the dialog has a focused widget.
 
 ## Changes in 0.6.2
 

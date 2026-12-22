@@ -1,0 +1,118 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      [
+        "native",
+        "repair",
+        "lib",
+        "a_declaring_module",
+        "a_reader"
+      ],
+      [
+        "native",
+        "repair",
+        "lib",
+        "a_declaring_module",
+        "a_sibling"
+      ],
+      [
+        "native",
+        "repair",
+        "a_subject_of_a_sidecar",
+        "a_subject_of_a_sidecar_tests"
+      ],
+      [
+        "native",
+        "repair",
+        "a_subject_of_a_sidecar"
+      ],
+      [
+        "native",
+        "folder",
+        "declarer",
+        "no_module_declared"
+      ]
+    ]
+  },
+  "name": "module-chain-path-declared-child-and-sidecars",
+  "request": {
+    "base": "empty",
+    "childRequest": {
+      "cases": [
+        {
+          "pathUnderSource": "native/repair/a_reader.rs",
+          "subjects": [
+            [
+              "native/repair/a_reader.rs",
+              {
+                "declaringFile": "native/repair/a_declaring_module.rs",
+                "module": "a_reader"
+              }
+            ],
+            [
+              "native/repair/a_declaring_module.rs",
+              {
+                "declaringFile": "native/repair/lib.rs",
+                "module": "a_declaring_module"
+              }
+            ],
+            [
+              "native/repair/lib.rs",
+              {
+                "declaringFile": "native/repair/mod.rs"
+              }
+            ]
+          ]
+        },
+        {
+          "pathUnderSource": "native/repair/a_declaring_module_a_sibling.rs",
+          "subjects": [
+            [
+              "native/repair/a_declaring_module_a_sibling.rs",
+              {
+                "declaringFile": "native/repair/a_declaring_module.rs",
+                "module": "a_sibling"
+              }
+            ],
+            [
+              "native/repair/a_declaring_module.rs",
+              {
+                "declaringFile": "native/repair/lib.rs",
+                "module": "a_declaring_module"
+              }
+            ]
+          ]
+        },
+        {
+          "pathUnderSource": "native/repair/a_subject_of_a_sidecar_tests.rs",
+          "subjects": [
+            [
+              "native/repair/a_subject_of_a_sidecar_tests.rs",
+              {
+                "declaringFile": "native/repair/a_subject_of_a_sidecar.rs",
+                "module": "tests"
+              }
+            ]
+          ]
+        },
+        {
+          "pathUnderSource": "native/repair/a_subject_of_a_sidecar.rs",
+          "subjects": []
+        },
+        {
+          "pathUnderSource": "native/folder/no_module_declared.rs",
+          "subjects": [
+            [
+              "native/folder/no_module_declared.rs",
+              {
+                "declaringFile": "native/folder/declarer.rs"
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    "operation": "moduleChainOf"
+  }
+}

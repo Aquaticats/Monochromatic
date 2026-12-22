@@ -1,0 +1,23 @@
+{
+  "request": {
+    "operation": "liftedLibraryReadingsOf",
+    "libraries": [
+      "disposable-test-folders",
+      "parallel-work-within-a-budget",
+      "dependent-version-bump-check"
+    ],
+    "base": "reading-left",
+    "remove": [
+      "package/git-policy/cli/Cargo.toml"
+    ]
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "<os-error>",
+      "code": "ENOENT",
+      "path": "<root>/package/git-policy/cli/Cargo.toml"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "description": "byteTestDeclarationsIn reads a declaration whose body is its own comparison.",
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "name": "is_space",
+        "parameter": ""
+      }
+    ]
+  },
+  "request": {
+    "operation": "byteTestDeclarationsIn",
+    "text": "//! A file the fixture places in one crate.\n\n/// Whether a byte is_space asks about.\npub(crate) fn is_space(byte: &u8) -> bool {\n    return *byte == b' ';\n}\n"
+  }
+}

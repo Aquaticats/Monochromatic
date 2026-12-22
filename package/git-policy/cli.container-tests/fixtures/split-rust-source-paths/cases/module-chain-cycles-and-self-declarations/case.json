@@ -1,0 +1,76 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      [
+        "native",
+        "self",
+        "changed"
+      ],
+      [
+        "native",
+        "two",
+        "one"
+      ],
+      [
+        "native",
+        "folder",
+        "tests_a",
+        "tests_a_tests",
+        "tests_a_tests"
+      ]
+    ]
+  },
+  "name": "module-chain-cycles-and-self-declarations",
+  "request": {
+    "base": "empty",
+    "childRequest": {
+      "cases": [
+        {
+          "pathUnderSource": "native/self.rs",
+          "subjects": [
+            [
+              "native/self.rs",
+              {
+                "declaringFile": "native/self.rs",
+                "module": "changed"
+              }
+            ]
+          ]
+        },
+        {
+          "pathUnderSource": "native/one.rs",
+          "subjects": [
+            [
+              "native/one.rs",
+              {
+                "declaringFile": "native/two.rs",
+                "module": "one"
+              }
+            ],
+            [
+              "native/two.rs",
+              {
+                "declaringFile": "native/one.rs",
+                "module": "two"
+              }
+            ]
+          ]
+        },
+        {
+          "pathUnderSource": "native/folder/tests_a_tests.rs",
+          "subjects": [
+            [
+              "native/folder/tests_a_tests.rs",
+              {
+                "declaringFile": "native/folder/tests_a_tests.rs",
+                "module": "ignored"
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    "operation": "moduleChainOf"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "about": "Recorded behavior of createNativeContext in package/git-policy/cli/bin/native-container-scratch.ts, the TypeScript behind TestBaseLayers::create_build_context.",
+  "normalizations": [
+    "Only existence and relative shape booleans are recorded; the disposable base path and random suffix are not recorded."
+  ],
+  "cases": [
+    {
+      "name": "accepted-context-removed-after-success",
+      "input": {
+        "prefix": "gate-live-base-",
+        "bodyThrows": false
+      },
+      "outcome": {
+        "existsWhileOpen": true,
+        "existsAfterClose": false,
+        "baseCreated": true,
+        "nameStartsWithPrefix": true,
+        "underBase": true,
+        "thrown": null
+      }
+    },
+    {
+      "name": "accepted-context-removed-after-failure",
+      "input": {
+        "prefix": "gate-live-base-",
+        "bodyThrows": true
+      },
+      "outcome": {
+        "existsWhileOpen": true,
+        "existsAfterClose": false,
+        "baseCreated": true,
+        "nameStartsWithPrefix": true,
+        "underBase": true,
+        "thrown": "fixture failure"
+      }
+    }
+  ]
+}

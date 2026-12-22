@@ -1,0 +1,16 @@
+{
+  "expected": {
+    "end": 12,
+    "entries": [
+      [
+        "A"
+      ]
+    ]
+  },
+  "name": "brace-line-comment-unclosed",
+  "request": {
+    "at": 3,
+    "operation": "braceListFrom",
+    "text": "// {\n// A, B\nuse crate::after::X;"
+  }
+}

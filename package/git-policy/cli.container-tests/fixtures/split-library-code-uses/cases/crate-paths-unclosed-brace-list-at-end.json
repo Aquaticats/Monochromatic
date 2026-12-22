@@ -1,0 +1,17 @@
+{
+  "name": "crate-paths-unclosed-brace-list-at-end",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "use monochromatic_a::x::{One, Two",
+    "crates": [
+      "a"
+    ]
+  },
+  "expected": [
+    {
+      "crate": "a",
+      "written": "monochromatic_a::x::One",
+      "inBraceList": true
+    }
+  ]
+}

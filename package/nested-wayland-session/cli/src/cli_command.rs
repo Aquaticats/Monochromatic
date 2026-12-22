@@ -241,6 +241,27 @@ pub(super) fn command() -> Command {
     );
     command = command.arg(accessibility);
 
+    let mut screen_reader = Arg::new("screen-reader");
+    screen_reader = screen_reader
+        .long("screen-reader")
+        .value_name("NAME")
+        .value_parser(["orca"]);
+    screen_reader = screen_reader.help(
+        "Host the named screen reader with the private accessibility bus and speech capture, and start the \
+         hosted command only once its event listeners are registered; only orca is supported",
+    );
+    command = command.arg(screen_reader);
+
+    let mut screen_reader_settings = Arg::new("screen-reader-settings");
+    screen_reader_settings = screen_reader_settings
+        .long("screen-reader-settings")
+        .value_name("PATH");
+    screen_reader_settings = screen_reader_settings.help(
+        "Load an Orca GLib keyfile of GSettings values into the per-session settings file, on top of the \
+         defaults (requires --screen-reader orca)",
+    );
+    command = command.arg(screen_reader_settings);
+
     let mut repeat_rate = Arg::new("repeat-rate");
     repeat_rate = repeat_rate.long("repeat-rate").value_name("PER_SECOND");
     repeat_rate = repeat_rate.default_value("25");

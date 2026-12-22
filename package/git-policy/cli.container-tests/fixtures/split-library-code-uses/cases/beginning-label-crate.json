@@ -1,0 +1,8 @@
+{
+  "name": "beginning-label-crate",
+  "request": {
+    "operation": "beginningLabelOf",
+    "beginning": "crate"
+  },
+  "expected": "crate::"
+}

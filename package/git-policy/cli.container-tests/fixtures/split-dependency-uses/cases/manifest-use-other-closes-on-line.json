@@ -1,0 +1,20 @@
+{
+  "name": "manifest-use-other-closes-on-line",
+  "operation": "libraryManifestUsesOf",
+  "request": {
+    "base": "manifests/closes-on-line",
+    "lifted": [
+      "first-library"
+    ],
+    "folded": [],
+    "order": [
+      "first-library",
+      "cli"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": []
+  },
+  "sourceTest": "package/git-policy/cli/bin/the-crate-split-rounds-left-round-five-reads-a-lifted-librarys-manifest.unit.test.ts::round 5 reads done when an entry of another crate closes its inline table on its line or lists its features over several lines in a table of its own"
+}

@@ -1,0 +1,23 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "a",
+          "B"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "crate::a::B"
+    ]
+  },
+  "name": "lifetime-vs-char-literal",
+  "request": {
+    "operation": "pathsIn",
+    "text": "fn f<'a>(x: &'a str) -> char { '\\n' }\nuse crate::a::B;\n"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "program-packages-malformed-header",
+  "request": {
+    "operation": "programPackagesIn",
+    "manifest": "package/git-policy/cli/Cargo.toml",
+    "folded": [],
+    "files": "files"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "programPackages": []
+    }
+  }
+}

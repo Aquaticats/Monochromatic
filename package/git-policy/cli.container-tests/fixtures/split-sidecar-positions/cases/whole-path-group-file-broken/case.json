@@ -1,0 +1,23 @@
+{
+  "name": "whole-path-group-file-broken",
+  "base": "whole-path",
+  "operations": [
+    "roundSeven"
+  ],
+  "remove": [],
+  "expected": {
+    "roundSeven": {
+      "ok": true,
+      "value": {
+        "done": false,
+        "number": 7,
+        "read": {
+          "count": 5,
+          "noun": "files"
+        },
+        "reason": "no target folder's shelf could be read, so no file's whole path after the move is known: package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json is not valid JSON: <json-parse-error>",
+        "round": "split-group-into-folders"
+      }
+    }
+  }
+}

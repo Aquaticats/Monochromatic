@@ -1,0 +1,19 @@
+{
+  "name": "decided-read-error",
+  "links": [],
+  "operations": [
+    {
+      "name": "decided-rows-read-error",
+      "operation": "decidedRowsOf",
+      "input": {},
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "<os-error>",
+          "code": "EISDIR"
+        }
+      }
+    }
+  ]
+}

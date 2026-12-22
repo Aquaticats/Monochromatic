@@ -104,6 +104,7 @@ export {
   INVENTED_CONTAINER_UID,
   INVENTED_IDENTITY,
   INVENTED_PROMPT,
+  INVENTED_RUNTIME_DIRECTORY,
   isSafeCommandName,
   resolveImageReference,
   type EnvironmentRecordingRequest,

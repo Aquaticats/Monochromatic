@@ -24,8 +24,8 @@ with the colour escape sequences and trailing spaces removed:
 
 ```text
 # output of the render command
-~/example-project                                                      13:55:28
-fi  ❯
+~/example-project                                                       02:52:57
+fi ❯
 ```
 
 The first row holds the segments whose values are known at once,
@@ -46,6 +46,62 @@ The second row holds `shell` and `character`.
   or a new prompt appears without one,
   the work the earlier prompt started ends,
   and nothing of it is painted afterwards.
+
+The recordings use the bash hook loaded from `~/.bashrc`,
+the way [Install](#install) says.
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+The prompt appears at once with the folder and clock,
+and a slow `checks` segment fills in later from its configuration:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/slow-segment-fills-in.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/slow-segment-fills-in-still-light.svg">
+<img src="asset/readme/slow-segment-fills-in-animated-light.svg" width="824" height="200" alt="Terminal recording: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
+</picture>
+</a>
+
+**Known issue**:
+when a slow result arrives just as the next prompt appears,
+the earlier prompt's result can replace the old prompt row and leave one fewer prompt row on screen
+([issue 7186](https://github.com/Aquaticats/Monochromatic/issues/7186)).
+
+Moving into a Git repository with a merge in progress shows the branch and the operation read from its Git folder:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/git-repository-with-merge.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/git-repository-with-merge-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/git-repository-with-merge-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/git-repository-with-merge-still-light.svg">
+<img src="asset/readme/git-repository-with-merge-animated-light.svg" width="824" height="156" alt="Terminal recording: moving into a Git repository shows its folder, branch main and a merge operation in progress in the prompt.">
+</picture>
+</a>
+
+**Known issue**:
+the mark for changed files is missing from this picture because Git was refused inside the recording's own container;
+your own prompt shows that mark
+([issue 7187](https://github.com/Aquaticats/Monochromatic/issues/7187)).
+
+A failed command shows the red prompt character;
+the Up and Backspace keys recall the command and correct it to a successful one:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/failed-command.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/failed-command-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/failed-command-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/failed-command-still-light.svg">
+<img src="asset/readme/failed-command-animated-light.svg" width="824" height="244" alt="Terminal recording: a missing file makes async-prompt show a red prompt character, then the Up and Backspace keys recall and correct the command to a successful one.">
+</picture>
+</a>
+
+**Known issues**:
+the bash limits listed under [What stays wrong](#what-stays-wrong) can still appear in ordinary use,
+including overpainting the start of a wrapped typed line,
+losing late rows after clear screen or a completion listing,
+and laying out a late result at the old window width.
 
 ## Install
 
@@ -174,7 +230,8 @@ Its second line has `shell` and `character` in its `start` list.
   Patterns are those of the Rust `regex` library,
   which has no look-around and no backreferences.
 - `cut`:
-  removed, because segments wrap instead of being cut.
+  removed,
+  because segments wrap instead of being cut.
   A configuration that still names it gets a notice and is otherwise read.
 - `when-folder-has`,
   `when-folder-has-extension`,
@@ -225,8 +282,7 @@ so a multi-byte character counts as one.
 An account of fewer than three characters does not match this pattern:
 a one-character account becomes one star,
 and a two-character account keeps its first character and stars the second.
-A rewrite whose pattern matches nothing in the account
-shows that same earlier mask,
+A rewrite whose pattern matches nothing in the account shows that same earlier mask,
 not the address.
 
 Replace `segments.gcloud.rewrite` in your own file to change the mask,
@@ -555,7 +611,9 @@ the segment shows nothing until its fresh result arrives.
 - In bash and PowerShell on Linux,
   when a late result inserts rows above the prompt row,
   the shell does not know its prompt moved,
-  so until the next prompt its own redraws (a wrapped typed line, a completion listing, clear screen) can land that many rows off.
+  so until the next prompt its own redraws (a wrapped typed line,
+  a completion listing,
+  clear screen) can land that many rows off.
 - In bash,
   after clear screen and after a completion listing,
   the rows painted late are missing or off the prompt until another result arrives;

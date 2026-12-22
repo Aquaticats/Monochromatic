@@ -46,6 +46,7 @@ export {
   INVENTED_CONTAINER_UID,
   INVENTED_IDENTITY,
   INVENTED_PROMPT,
+  INVENTED_RUNTIME_DIRECTORY,
   isSafeCommandName,
   type EnvironmentRecordingRequest,
   type EnvironmentRecordingResult,

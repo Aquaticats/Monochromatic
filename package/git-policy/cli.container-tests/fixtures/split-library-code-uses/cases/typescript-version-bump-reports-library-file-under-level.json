@@ -1,0 +1,65 @@
+{
+  "name": "typescript-version-bump-reports-library-file-under-level",
+  "request": {
+    "operation": "countedPathsOfACrateFile",
+    "text": "//! A library file that names a module the plan places in the program.\n\nuse crate::checking_version_bumps_in_a_commit::a_program_module::AThing;\n",
+    "ownChain": [
+      "native",
+      "reading_a_version",
+      "a_library_reader"
+    ],
+    "chainsByName": [
+      [
+        "a_program_module",
+        [
+          "native",
+          "running_every_check_in_order",
+          "checking_version_bumps_in_a_commit",
+          "a_program_module"
+        ]
+      ],
+      [
+        "another_library_module",
+        [
+          "native",
+          "reading_a_version",
+          "another_library_module"
+        ]
+      ]
+    ],
+    "moduleChains": [
+      [
+        "native::running_every_check_in_order::checking_version_bumps_in_a_commit::a_program_module",
+        "cli"
+      ],
+      [
+        "native::reading_a_version::another_library_module",
+        "dependent-version-bump-check"
+      ]
+    ],
+    "treeChains": [
+      "native",
+      "native::reading_a_version",
+      "native::reading_a_version::a_library_reader",
+      "native::reading_a_version::another_library_module",
+      "native::running_every_check_in_order",
+      "native::running_every_check_in_order::checking_version_bumps_in_a_commit",
+      "native::running_every_check_in_order::checking_version_bumps_in_a_commit::a_program_module"
+    ],
+    "own": "dependent-version-bump-check",
+    "order": [
+      "dependent-version-bump-check",
+      "cli"
+    ],
+    "folded": []
+  },
+  "expected": [
+    {
+      "use": "program",
+      "beginning": "crate",
+      "written": "crate::checking_version_bumps_in_a_commit::a_program_module::AThing",
+      "inBraceList": false
+    }
+  ],
+  "sourceTest": "package/git-policy/cli/bin/the-version-bump-library-names-no-program-file.unit.test.ts::reports the library file that names a program module, under the level"
+}

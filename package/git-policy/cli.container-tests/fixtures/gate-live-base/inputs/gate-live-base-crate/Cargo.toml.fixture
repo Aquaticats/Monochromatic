@@ -1,0 +1,15 @@
+[package]
+name = "gate-live-base-fixture"
+version = "0.0.0"
+edition = "2024"
+
+[lib]
+path = "src/lib.rs"
+
+[[test]]
+name = "fast_lead"
+path = "tests/fast_lead.rs"
+
+[[test]]
+name = "native_binary"
+path = "tests/native_binary.rs"

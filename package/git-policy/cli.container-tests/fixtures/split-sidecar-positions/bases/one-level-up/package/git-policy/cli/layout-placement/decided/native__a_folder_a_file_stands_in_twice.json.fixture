@@ -1,0 +1,8 @@
+{
+  "native/a_folder_a_file_stands_in_twice/a_file_that_stands_twice.rs": {
+    "crate": "cli",
+    "folder": "where_that_row_sends_it",
+    "file": "a_file_that_stands_twice",
+    "why": "The fixture decides this row, and no case reads the sentence."
+  }
+}

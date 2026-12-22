@@ -1,0 +1,14 @@
+{
+  "expected": {
+    "ok": false,
+    "problem": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json is not valid JSON: <json-error>"
+  },
+  "name": "where-each-target-folder-not-json",
+  "request": {
+    "base": "empty",
+    "childRequest": {
+      "rows": []
+    },
+    "operation": "whereEachTargetFolderStandsOf"
+  }
+}

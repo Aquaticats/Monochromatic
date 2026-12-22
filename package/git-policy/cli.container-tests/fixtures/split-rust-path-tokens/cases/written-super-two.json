@@ -1,0 +1,9 @@
+{
+  "expected": "super::super::",
+  "name": "written-super-two",
+  "request": {
+    "beginning": "super",
+    "operation": "writtenBeginningOf",
+    "upSteps": 2
+  }
+}

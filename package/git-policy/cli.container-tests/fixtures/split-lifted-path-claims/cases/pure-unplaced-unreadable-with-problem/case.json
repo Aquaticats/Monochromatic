@@ -1,0 +1,20 @@
+{
+  "request": {
+    "operation": "unplacedFilesSentenceOf",
+    "library": "disposable-test-folders",
+    "expected": {
+      "paths": [],
+      "count": 0,
+      "missingShelves": []
+    },
+    "pathsNoFileStandsAt": [],
+    "shelfReadable": false,
+    "shelfProblem": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json is missing"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "sentence": "the file that names each target folder's shelf could not be read, so no path inside its package is known: package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json is missing"
+    }
+  }
+}

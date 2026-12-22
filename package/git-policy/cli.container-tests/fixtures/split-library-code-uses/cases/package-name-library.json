@@ -1,0 +1,8 @@
+{
+  "name": "package-name-library",
+  "request": {
+    "operation": "crateOfPackage",
+    "packageName": "monochromatic-safe-file-saving"
+  },
+  "expected": "safe-file-saving"
+}

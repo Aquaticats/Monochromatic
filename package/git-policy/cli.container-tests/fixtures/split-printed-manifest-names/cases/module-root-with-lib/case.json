@@ -1,0 +1,11 @@
+{
+  "description": "moduleRootOf finds the folder of the shallowest lib.rs.",
+  "expected": {
+    "ok": true,
+    "value": "<root>/package/git-policy/cli/src/native"
+  },
+  "request": {
+    "needsTree": true,
+    "operation": "moduleRootOf"
+  }
+}

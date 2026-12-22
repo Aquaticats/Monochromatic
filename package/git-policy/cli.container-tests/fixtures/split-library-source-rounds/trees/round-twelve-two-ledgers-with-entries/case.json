@@ -1,0 +1,17 @@
+{
+  "name": "round-twelve-two-ledgers-with-entries",
+  "operation": "roundTwelve",
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 12,
+      "round": "split-test-waits-<folder>",
+      "done": false,
+      "read": {
+        "count": 5,
+        "noun": "files"
+      },
+      "reason": "2 waits are given no bound in package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded: binary.txt 1, second.txt 1; it does not read whether the guard's scan reaches the lifted packages' sources"
+    }
+  }
+}

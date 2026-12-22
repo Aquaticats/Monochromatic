@@ -1,0 +1,6 @@
+use gate_live_base_fixture::lead::lead_value;
+
+#[test]
+fn fast_lead_test() {
+    let _ = lead_value();
+}

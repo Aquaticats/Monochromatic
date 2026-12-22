@@ -1,0 +1,12 @@
+{
+  "request": {
+    "operation": "standingLiftedPackagesOf",
+    "base": "standing-no-package"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "packages": []
+    }
+  }
+}

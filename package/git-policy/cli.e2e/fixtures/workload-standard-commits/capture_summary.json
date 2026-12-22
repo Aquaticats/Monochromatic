@@ -1,0 +1,28 @@
+{
+  "sourceRevision": "63a2f3e1edf08e978d3cb8f015de90bc5863381d",
+  "nodeVersion": "v26.15.1",
+  "gitVersion": "2.56.1",
+  "scenarios": [
+    "baseline-explicit-commit",
+    "baseline-index-commit",
+    "baseline-trace-sequential",
+    "concurrent-disjoint-paths",
+    "concurrent-trace-replay"
+  ],
+  "seeds": [
+    0,
+    1,
+    4294967295
+  ],
+  "maxJitterMs": 40,
+  "normalization": [
+    "temporary root paths in strings, environments and errors become <root>",
+    "attempt startedAt and outcome durationMs become 0",
+    "attempt captured bytes and final worktree files are stored by ledger content state digest and length",
+    "ledger worktree and file entries are sorted by path",
+    "staged paths are sorted",
+    "attempts and auxiliaries are sorted by label",
+    "wrapper invocations of scenarios whose TS workload captures paths or stages through Promise.all are sorted by their normalized JSON text",
+    "the rejected concurrent disjoint rewrite case replaces whichever w-<index>.txt path the first failing directory read names with w-<index>.txt"
+  ]
+}

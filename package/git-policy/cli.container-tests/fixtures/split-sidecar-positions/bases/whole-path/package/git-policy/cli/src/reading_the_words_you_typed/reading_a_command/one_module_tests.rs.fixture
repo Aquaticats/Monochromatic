@@ -1,0 +1,4 @@
+//! The controls of the one module.
+
+/// One control of the program module.
+pub fn it_reads_one() {}

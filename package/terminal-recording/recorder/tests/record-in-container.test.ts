@@ -274,6 +274,30 @@ await describe({
       },
     },),
     it({
+      name: 'sources a scenario home bashrc and prepares the invented runtime folder',
+      timeout: 180_000,
+      fn: async () => {
+        const out = join(readmeDirectory, 'bashrc.cast',);
+        const result = await runCli({
+          cacheRoot,
+          args: [
+            'record',
+            join(fixturesDirectory, 'bashrc.scenario.ts',),
+            '--cli',
+            cliPath,
+            '--name',
+            'terminal-recorder',
+            '--out',
+            out,
+          ],
+        },);
+        expect(result.code,).toBe(0,);
+        const castText = await readFile(out, 'utf8',);
+        expect(castText,).toContain('loaded from home bashrc',);
+        expect(castText,).toContain('runtime folder ready',);
+      },
+    },),
+    it({
       name: 'reports a planted change in a cast',
       timeout: 60_000,
       fn: async () => {

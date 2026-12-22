@@ -1,0 +1,6 @@
+{
+  "native/folder/module.rs": {
+    "crate": "cli",
+    "folder": "folder_one"
+  }
+}

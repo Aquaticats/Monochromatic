@@ -1,0 +1,24 @@
+{
+  "request": {
+    "operation": "roundTwo",
+    "linterProgram": "stand-in-linter"
+  },
+  "base": "round-two-lifted",
+  "unreadable": [
+    "package/dependent-version-bump-check/core-rust/Cargo.toml"
+  ],
+  "linter": {
+    "program": "stand-in-linter",
+    "arguments": null,
+    "response": null
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "<os-error>",
+      "code": "EACCES",
+      "path": "<root>/package/dependent-version-bump-check/core-rust/Cargo.toml"
+    }
+  }
+}

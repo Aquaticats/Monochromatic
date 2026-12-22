@@ -1,0 +1,12 @@
+{
+  "name": "helper-named-in-tree-repository-file",
+  "operation": "namedInTree",
+  "request": {
+    "root": "/repo",
+    "path": "/repo/package/git-policy/cli/Cargo.toml"
+  },
+  "expected": {
+    "ok": true,
+    "value": "package/git-policy/cli/Cargo.toml"
+  }
+}

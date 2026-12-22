@@ -1,0 +1,9 @@
+{
+  "name": "is-program-crate",
+  "request": {
+    "operation": "isTheProgram",
+    "crate": "cli",
+    "folded": []
+  },
+  "expected": true
+}

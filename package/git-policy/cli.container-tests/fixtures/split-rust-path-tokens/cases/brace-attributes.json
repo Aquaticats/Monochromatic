@@ -1,0 +1,19 @@
+{
+  "expected": {
+    "end": 19,
+    "entries": [
+      [
+        "A"
+      ],
+      [
+        "B"
+      ]
+    ]
+  },
+  "name": "brace-attributes",
+  "request": {
+    "at": 0,
+    "operation": "braceListFrom",
+    "text": "{#[cfg(test)] A, B}"
+  }
+}

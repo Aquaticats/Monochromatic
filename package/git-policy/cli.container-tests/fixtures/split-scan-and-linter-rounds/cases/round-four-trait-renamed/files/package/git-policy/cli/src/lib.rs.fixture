@@ -1,0 +1,36 @@
+//! The call shapes round four reads.
+
+/// What a command that only finishes hands back.
+pub struct Finished {
+    pub code: u8,
+}
+
+/// The command a step hands the top level to run next.
+pub struct NextCommand {
+    pub arguments: Vec<String>,
+}
+
+/// The step record this run is inside.
+pub struct CurrentStepRecord {
+    pub step: String,
+}
+
+/// The step record on the git context.
+pub struct ConversionEnvironment {
+    pub step_record: CurrentStepRecord,
+}
+
+/// The settings and attributes files a scope is built from.
+pub fn from_variables(
+    system_default: Option<String>,
+    system_attributes: Option<String>,
+) -> ConversionEnvironment {
+    return ConversionEnvironment { step_record: CurrentStepRecord { step: system_default.unwrap_or_default() } };
+}
+
+/// The action a caller builds to run after a stopped step.
+pub trait AfterStopX {
+    fn after_the_stop(&self);
+}
+
+pub fn watch(after_the_stop: Option<&dyn AfterStopX>) {}

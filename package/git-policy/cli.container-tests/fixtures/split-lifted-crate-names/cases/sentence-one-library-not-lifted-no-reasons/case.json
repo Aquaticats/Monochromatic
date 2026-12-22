@@ -1,0 +1,18 @@
+{
+  "request": {
+    "operation": "oneLibrarySentenceOf",
+    "reading": {
+      "library": "safe-file-saving",
+      "manifest": "package/safe-file-saving/core-rust/Cargo.toml",
+      "packageSources": 1,
+      "namedPlaces": 0,
+      "stillStanding": [],
+      "lifted": false,
+      "why": []
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": "safe-file-saving does not read lifted: ; files the placing gives it: safe-file-saving: places 0, standing 0"
+  }
+}

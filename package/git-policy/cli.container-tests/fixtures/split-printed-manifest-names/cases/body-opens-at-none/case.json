@@ -1,0 +1,12 @@
+{
+  "description": "bodyOpensAt answers -1 when no opening brace stands in code.",
+  "expected": {
+    "ok": true,
+    "value": -1
+  },
+  "request": {
+    "from": 0,
+    "operation": "bodyOpensAt",
+    "text": "// {\nconst X: &str = \"{\";\n"
+  }
+}

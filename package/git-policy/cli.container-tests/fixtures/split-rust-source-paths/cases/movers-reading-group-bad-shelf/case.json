@@ -1,0 +1,20 @@
+{
+  "expected": {
+    "error": {
+      "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the shelf bad is neither a group nor an entry",
+      "name": "TheGroupOfEachTargetFolderError"
+    },
+    "ok": false
+  },
+  "name": "movers-reading-group-bad-shelf",
+  "request": {
+    "base": "movers",
+    "childRequest": {
+      "crateRoot": "package/git-policy/cli",
+      "dataPath": "doc/planning/cli-git-source-layout-groups.json",
+      "decidedPath": "package/git-policy/cli/layout-placement/decided",
+      "groupPath": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json"
+    },
+    "operation": "theMoversReadingOf"
+  }
+}

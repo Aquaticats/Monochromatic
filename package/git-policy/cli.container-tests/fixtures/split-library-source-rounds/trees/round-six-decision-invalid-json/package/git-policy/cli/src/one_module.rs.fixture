@@ -1,0 +1,4 @@
+//! A module of the crate.
+
+/// One number this module names.
+pub const ONE: u8 = 1;

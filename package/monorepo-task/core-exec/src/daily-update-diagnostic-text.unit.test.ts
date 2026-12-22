@@ -87,7 +87,7 @@ async function runFailedCheck(outcome: {
 }
 
 await describe({
-  name: '',
+  name: 'diagnostics in the daily check log and issue',
   concurrency: 1,
   children: [
     it({
@@ -192,6 +192,74 @@ await describe({
         },);
         expect(issue.body,).toContain(outputTail,);
         expect(issue.comment,).toContain(outputTail,);
+      },
+    },),
+    it({
+      name: 'keeps file dumps local when the failure tail contains no diagnostic',
+      fn: async () => {
+        const contents = 'private fixture contents';
+        const size = contents.length;
+        // The bounded tail can start in the digest of a Pants file listing.
+        const headers = [
+          'binary\0text',
+          'invalid\uFFFDencoding',
+          `2.) file digest=abcde size=${size}:`,
+          `bcde size=${size}:`,
+        ];
+        await Promise.all(headers.map(async function checkLocalOutput(header,) {
+          const outputTail = `${header}\n\n${contents}`;
+          const { result, journal, } = await runFailedCheck({ outputTail, },);
+          expect(result.outputTail,).toBe(outputTail,);
+          expect(journal.join('\n',),).toContain(contents,);
+          const issue = renderIssue({
+            check: CHECK,
+            firstError: errorOf(result,),
+            updateCommits: [],
+            baselineCommit: 'c0',
+            moves: [],
+          },);
+          for (const text of [issue.body, issue.comment,]) {
+            expect(text,).not.toContain(contents,);
+            expect(text,).not.toContain(header,);
+            expect(text,).toContain('local journal',);
+          }
+        },),);
+      },
+    },),
+    it({
+      name: 'retains a readable compiler diagnosis and marker when binary output follows it',
+      fn: async () => {
+        const found = firstErrorOf(TS2307_OUTPUT,);
+        if (found === NO_ERROR_IN_OUTPUT)
+          throw new Error('the recorded TypeScript output has no error',);
+        const { result, } = await runFailedCheck({
+          firstError: { ...found, excerpt: `${found.excerpt}\nprivate\0file`, },
+        },);
+        const details = { check: CHECK, updateCommits: [], baselineCommit: 'c0', moves: [], };
+        const issue = renderIssue({ ...details, firstError: errorOf(result,), },);
+        expect(issue.marker,).toBe(renderIssue({ ...details, firstError: found, },).marker,);
+        for (const text of [issue.body, issue.comment,]) {
+          expect(text,).toContain(TS2307_OUTPUT,);
+          expect(text,).not.toContain('private',);
+        }
+      },
+    },),
+    it({
+      name: 'omits a non-text error message from every published field',
+      fn: async () => {
+        const found = firstErrorOf('error: private\0bytes',);
+        if (found === NO_ERROR_IN_OUTPUT)
+          throw new Error('the recorded output has no error',);
+        const { result, } = await runFailedCheck({ firstError: found, },);
+        const issue = renderIssue({
+          check: CHECK,
+          firstError: errorOf(result,),
+          updateCommits: [],
+          baselineCommit: 'c0',
+          moves: [],
+        },);
+        for (const text of [issue.title, issue.body, issue.comment,])
+          expect(text,).not.toContain('private',);
       },
     },),
     it({

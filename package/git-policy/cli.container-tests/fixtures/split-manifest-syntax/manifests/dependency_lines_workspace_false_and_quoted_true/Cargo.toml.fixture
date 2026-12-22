@@ -1,0 +1,7 @@
+[dependencies]
+foo = { workspace = false }
+bar = { workspace = "true" }
+baz = { workspace = true # comment }
+
+[workspace.dependencies]
+bar = { package = "bar-package" }

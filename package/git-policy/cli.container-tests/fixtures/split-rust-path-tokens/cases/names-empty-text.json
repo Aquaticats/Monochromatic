@@ -1,0 +1,12 @@
+{
+  "expected": {
+    "end": 0,
+    "segments": []
+  },
+  "name": "names-empty-text",
+  "request": {
+    "from": 0,
+    "operation": "namesFrom",
+    "text": ""
+  }
+}

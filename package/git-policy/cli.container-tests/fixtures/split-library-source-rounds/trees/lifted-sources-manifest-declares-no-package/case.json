@@ -1,0 +1,20 @@
+{
+  "name": "lifted-sources-manifest-declares-no-package",
+  "operation": "liftedReading",
+  "expected": {
+    "ok": true,
+    "value": {
+      "libraries": [
+        {
+          "library": "dependent-version-bump-check",
+          "packageFolder": "<root>/package/dependent-version-bump-check/core-rust",
+          "sourceFolder": "<root>/package/dependent-version-bump-check/core-rust/src",
+          "files": [],
+          "sources": [],
+          "texts": []
+        }
+      ],
+      "files": []
+    }
+  }
+}

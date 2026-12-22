@@ -1,0 +1,4 @@
+[dependencies]
+program = { package = "first" }
+program = { package = "second" }
+program.package = "third"

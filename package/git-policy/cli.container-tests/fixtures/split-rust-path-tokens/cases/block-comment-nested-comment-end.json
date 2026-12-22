@@ -1,0 +1,43 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": true,
+        "segments": [
+          "a",
+          "B"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "c",
+          "THREE"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "d",
+          "FOUR"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "crate::a::B in a brace list",
+      "crate::c::THREE",
+      "crate::d::FOUR"
+    ]
+  },
+  "name": "block-comment-nested-comment-end",
+  "request": {
+    "operation": "pathsIn",
+    "text": "/* outer /* inner */ still use crate::a::{ B }; use crate::c::THREE; */ use crate::d::FOUR;\n"
+  }
+}

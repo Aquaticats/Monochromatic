@@ -1,0 +1,1076 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "3c11c520ae51ddc42d40df1d500548021d28169c",
+    "lastChange": "03feeb79526185e3e9cfbbea28bb54d0b3b32a57",
+    "files": [
+      "package/git-policy/cli/e2e/shared-file-hunk-fixture.ts",
+      "package/git-policy/cli/e2e/shared-file-hunk-expectations-fixture.ts",
+      "package/git-policy/cli/e2e/prepared-commit-barrier-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-expectation-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-shared-file-fixture.unit.test.ts"
+    ]
+  },
+  "normalization": {
+    "normalizedFields": [],
+    "note": "All attempts, arrivals, contents, tips and barrier expectation results are computed by the TypeScript sources from fixed inputs; no field varies between runs."
+  },
+  "sharedBaseLines": [
+    "base line 0",
+    "base line 1",
+    "base line 2",
+    "base line 3",
+    "base line 4",
+    "base line 5",
+    "base line 6",
+    "base line 7",
+    "base line 8",
+    "base line 9",
+    "base line 10",
+    "base line 11",
+    "base line 12",
+    "base line 13",
+    "base line 14",
+    "base line 15",
+    "base line 16",
+    "base line 17",
+    "base line 18",
+    "base line 19",
+    "base line 20",
+    "base line 21",
+    "base line 22",
+    "base line 23",
+    "base line 24",
+    "base line 25",
+    "base line 26",
+    "base line 27",
+    "base line 28",
+    "base line 29",
+    "base line 30",
+    "base line 31",
+    "base line 32",
+    "base line 33",
+    "base line 34",
+    "base line 35",
+    "base line 36",
+    "base line 37",
+    "base line 38",
+    "base line 39",
+    "base line 40",
+    "base line 41",
+    "base line 42",
+    "base line 43",
+    "base line 44",
+    "base line 45",
+    "base line 46",
+    "base line 47",
+    "base line 48",
+    "base line 49",
+    "base line 50",
+    "base line 51",
+    "base line 52",
+    "base line 53",
+    "base line 54",
+    "base line 55",
+    "base line 56",
+    "base line 57",
+    "base line 58",
+    "base line 59"
+  ],
+  "cases": [
+    {
+      "id": "non-overlapping-both-land",
+      "kind": "nonOverlapping",
+      "firstFrom": 2,
+      "secondFrom": 40,
+      "attempts": [
+        {
+          "label": "first",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        },
+        {
+          "label": "second",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2\nbase line 3\nbase line 4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        }
+      ],
+      "arrivals": [
+        {
+          "label": "first",
+          "arrival": "marker"
+        },
+        {
+          "label": "second",
+          "arrival": "marker"
+        }
+      ],
+      "tip": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+      "content": {
+        "first": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "second": "base line 0\nbase line 1\nbase line 2\nbase line 3\nbase line 4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "combined": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n"
+      },
+      "preparedAttemptsExpectation": {
+        "name": "agents-prepared-before-either-landed",
+        "holds": true,
+        "detail": ""
+      },
+      "capturedTextExpectation": {
+        "name": "prepared-content-matches-intended",
+        "holds": true,
+        "detail": ""
+      },
+      "expected": [
+        {
+          "name": "agents-prepared-before-either-landed",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "prepared-content-matches-intended",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "all-commits-succeed",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "tip-holds-both-hunks",
+          "holds": true,
+          "detail": "the tip's shared.txt is not the base with both agents' hunks"
+        }
+      ]
+    },
+    {
+      "id": "non-overlapping-tip-lost-first-hunk",
+      "kind": "nonOverlapping",
+      "firstFrom": 2,
+      "secondFrom": 40,
+      "attempts": [
+        {
+          "label": "first",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        },
+        {
+          "label": "second",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2\nbase line 3\nbase line 4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        }
+      ],
+      "arrivals": [
+        {
+          "label": "first",
+          "arrival": "marker"
+        },
+        {
+          "label": "second",
+          "arrival": "marker"
+        }
+      ],
+      "tip": "base line 0\nbase line 1\nbase line 2\nbase line 3\nbase line 4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+      "content": {
+        "first": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "second": "base line 0\nbase line 1\nbase line 2\nbase line 3\nbase line 4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "combined": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n"
+      },
+      "preparedAttemptsExpectation": {
+        "name": "agents-prepared-before-either-landed",
+        "holds": true,
+        "detail": ""
+      },
+      "capturedTextExpectation": {
+        "name": "prepared-content-matches-intended",
+        "holds": true,
+        "detail": ""
+      },
+      "expected": [
+        {
+          "name": "agents-prepared-before-either-landed",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "prepared-content-matches-intended",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "all-commits-succeed",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "tip-holds-both-hunks",
+          "holds": false,
+          "detail": "the tip's shared.txt is not the base with both agents' hunks"
+        }
+      ]
+    },
+    {
+      "id": "non-overlapping-second-captured-combined",
+      "kind": "nonOverlapping",
+      "firstFrom": 2,
+      "secondFrom": 40,
+      "attempts": [
+        {
+          "label": "first",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        },
+        {
+          "label": "second",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        }
+      ],
+      "arrivals": [
+        {
+          "label": "first",
+          "arrival": "marker"
+        },
+        {
+          "label": "second",
+          "arrival": "marker"
+        }
+      ],
+      "tip": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+      "content": {
+        "first": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "second": "base line 0\nbase line 1\nbase line 2\nbase line 3\nbase line 4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "combined": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n"
+      },
+      "preparedAttemptsExpectation": {
+        "name": "agents-prepared-before-either-landed",
+        "holds": true,
+        "detail": ""
+      },
+      "capturedTextExpectation": {
+        "name": "prepared-content-matches-intended",
+        "holds": false,
+        "detail": "second captured bytes other than the intended content"
+      },
+      "expected": [
+        {
+          "name": "agents-prepared-before-either-landed",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "prepared-content-matches-intended",
+          "holds": false,
+          "detail": "second captured bytes other than the intended content"
+        },
+        {
+          "name": "all-commits-succeed",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "tip-holds-both-hunks",
+          "holds": true,
+          "detail": "the tip's shared.txt is not the base with both agents' hunks"
+        }
+      ]
+    },
+    {
+      "id": "non-overlapping-second-arrival-timeout",
+      "kind": "nonOverlapping",
+      "firstFrom": 2,
+      "secondFrom": 40,
+      "attempts": [
+        {
+          "label": "first",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        },
+        {
+          "label": "second",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2\nbase line 3\nbase line 4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        }
+      ],
+      "arrivals": [
+        {
+          "label": "first",
+          "arrival": "marker"
+        },
+        {
+          "label": "second",
+          "arrival": "timeout"
+        }
+      ],
+      "tip": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+      "content": {
+        "first": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "second": "base line 0\nbase line 1\nbase line 2\nbase line 3\nbase line 4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "combined": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n"
+      },
+      "preparedAttemptsExpectation": {
+        "name": "agents-prepared-before-either-landed",
+        "holds": false,
+        "detail": "second ended as timeout before the preparation marker"
+      },
+      "capturedTextExpectation": {
+        "name": "prepared-content-matches-intended",
+        "holds": true,
+        "detail": ""
+      },
+      "expected": [
+        {
+          "name": "agents-prepared-before-either-landed",
+          "holds": false,
+          "detail": "second ended as timeout before the preparation marker"
+        },
+        {
+          "name": "prepared-content-matches-intended",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "all-commits-succeed",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "tip-holds-both-hunks",
+          "holds": true,
+          "detail": "the tip's shared.txt is not the base with both agents' hunks"
+        }
+      ]
+    },
+    {
+      "id": "overlap-first-lands-second-conflict",
+      "kind": "overlap",
+      "firstFrom": 2,
+      "secondFrom": 3,
+      "attempts": [
+        {
+          "label": "first",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        },
+        {
+          "label": "second",
+          "exitCode": 1,
+          "captured": "base line 0\nbase line 1\nbase line 2\nbase line 3 second_edit_3\nbase line 4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"core-finding\",\"trigger\":\"pre-forward\",\"coreId\":\"concurrent-commit\",\"code\":\"concurrent-commit/replay-conflict\",\"message\":\"overlap on `shared.txt`\"}\n"
+        }
+      ],
+      "arrivals": [
+        {
+          "label": "first",
+          "arrival": "marker"
+        },
+        {
+          "label": "second",
+          "arrival": "marker"
+        }
+      ],
+      "tip": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+      "content": {
+        "first": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "second": "base line 0\nbase line 1\nbase line 2\nbase line 3 second_edit_3\nbase line 4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "combined": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3 second_edit_3\nbase line 4 first_edit_4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n"
+      },
+      "preparedAttemptsExpectation": {
+        "name": "agents-prepared-before-either-landed",
+        "holds": true,
+        "detail": ""
+      },
+      "capturedTextExpectation": {
+        "name": "prepared-content-matches-intended",
+        "holds": true,
+        "detail": ""
+      },
+      "expected": [
+        {
+          "name": "agents-prepared-before-either-landed",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "prepared-content-matches-intended",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "first-lands",
+          "holds": true,
+          "detail": "first exited 0 and second exited 1; expected first to land and second to report a conflict"
+        },
+        {
+          "name": "one-lands",
+          "holds": true,
+          "detail": "1 of 2 attempts failed; expected exactly one landing and one reported conflict"
+        },
+        {
+          "name": "conflict-reported",
+          "holds": true,
+          "detail": "second exited 1 without a replay-conflict finding naming its path: {\"schemaVersion\":1,\"sequence\":0,\"type\":\"core-finding\",\"trigger\":\"pre-forward\",\"coreId\":\"concurrent-commit\",\"code\":\"concurrent-commit/replay-conflict\",\"message\":\"overlap on `shared.txt`\"}"
+        },
+        {
+          "name": "tip-holds-first-hunk",
+          "holds": true,
+          "detail": "the tip's shared.txt is not the bytes the first agent captured"
+        }
+      ]
+    },
+    {
+      "id": "overlap-second-reports-already-committed",
+      "kind": "overlap",
+      "firstFrom": 2,
+      "secondFrom": 3,
+      "attempts": [
+        {
+          "label": "first",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        },
+        {
+          "label": "second",
+          "exitCode": 1,
+          "captured": "base line 0\nbase line 1\nbase line 2\nbase line 3 second_edit_3\nbase line 4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"core-finding\",\"trigger\":\"pre-forward\",\"coreId\":\"concurrent-commit\",\"code\":\"concurrent-commit/already-committed\",\"message\":\"nothing is left to commit\"}\n"
+        }
+      ],
+      "arrivals": [
+        {
+          "label": "first",
+          "arrival": "marker"
+        },
+        {
+          "label": "second",
+          "arrival": "marker"
+        }
+      ],
+      "tip": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+      "content": {
+        "first": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "second": "base line 0\nbase line 1\nbase line 2\nbase line 3 second_edit_3\nbase line 4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "combined": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3 second_edit_3\nbase line 4 first_edit_4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n"
+      },
+      "preparedAttemptsExpectation": {
+        "name": "agents-prepared-before-either-landed",
+        "holds": true,
+        "detail": ""
+      },
+      "capturedTextExpectation": {
+        "name": "prepared-content-matches-intended",
+        "holds": true,
+        "detail": ""
+      },
+      "expected": [
+        {
+          "name": "agents-prepared-before-either-landed",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "prepared-content-matches-intended",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "first-lands",
+          "holds": true,
+          "detail": "first exited 0 and second exited 1; expected first to land and second to report a conflict"
+        },
+        {
+          "name": "one-lands",
+          "holds": true,
+          "detail": "1 of 2 attempts failed; expected exactly one landing and one reported conflict"
+        },
+        {
+          "name": "conflict-reported",
+          "holds": false,
+          "detail": "second exited 1 without a replay-conflict finding naming its path: {\"schemaVersion\":1,\"sequence\":0,\"type\":\"core-finding\",\"trigger\":\"pre-forward\",\"coreId\":\"concurrent-commit\",\"code\":\"concurrent-commit/already-committed\",\"message\":\"nothing is left to commit\"}"
+        },
+        {
+          "name": "tip-holds-first-hunk",
+          "holds": true,
+          "detail": "the tip's shared.txt is not the bytes the first agent captured"
+        }
+      ]
+    },
+    {
+      "id": "overlap-both-land",
+      "kind": "overlap",
+      "firstFrom": 2,
+      "secondFrom": 3,
+      "attempts": [
+        {
+          "label": "first",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        },
+        {
+          "label": "second",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2\nbase line 3 second_edit_3\nbase line 4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        }
+      ],
+      "arrivals": [
+        {
+          "label": "first",
+          "arrival": "marker"
+        },
+        {
+          "label": "second",
+          "arrival": "marker"
+        }
+      ],
+      "tip": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+      "content": {
+        "first": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "second": "base line 0\nbase line 1\nbase line 2\nbase line 3 second_edit_3\nbase line 4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "combined": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3 second_edit_3\nbase line 4 first_edit_4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n"
+      },
+      "preparedAttemptsExpectation": {
+        "name": "agents-prepared-before-either-landed",
+        "holds": true,
+        "detail": ""
+      },
+      "capturedTextExpectation": {
+        "name": "prepared-content-matches-intended",
+        "holds": true,
+        "detail": ""
+      },
+      "expected": [
+        {
+          "name": "agents-prepared-before-either-landed",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "prepared-content-matches-intended",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "first-lands",
+          "holds": false,
+          "detail": "first exited 0 and second exited 0; expected first to land and second to report a conflict"
+        },
+        {
+          "name": "one-lands",
+          "holds": false,
+          "detail": "0 of 2 attempts failed; expected exactly one landing and one reported conflict"
+        },
+        {
+          "name": "conflict-reported",
+          "holds": false,
+          "detail": "no attempt failed"
+        },
+        {
+          "name": "tip-holds-first-hunk",
+          "holds": true,
+          "detail": "the tip's shared.txt is not the bytes the first agent captured"
+        }
+      ]
+    },
+    {
+      "id": "overlap-tip-is-second",
+      "kind": "overlap",
+      "firstFrom": 2,
+      "secondFrom": 3,
+      "attempts": [
+        {
+          "label": "first",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        },
+        {
+          "label": "second",
+          "exitCode": 1,
+          "captured": "base line 0\nbase line 1\nbase line 2\nbase line 3 second_edit_3\nbase line 4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"core-finding\",\"trigger\":\"pre-forward\",\"coreId\":\"concurrent-commit\",\"code\":\"concurrent-commit/replay-conflict\",\"message\":\"overlap on `shared.txt`\"}\n"
+        }
+      ],
+      "arrivals": [
+        {
+          "label": "first",
+          "arrival": "marker"
+        },
+        {
+          "label": "second",
+          "arrival": "marker"
+        }
+      ],
+      "tip": "base line 0\nbase line 1\nbase line 2\nbase line 3 second_edit_3\nbase line 4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+      "content": {
+        "first": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "second": "base line 0\nbase line 1\nbase line 2\nbase line 3 second_edit_3\nbase line 4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "combined": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3 second_edit_3\nbase line 4 first_edit_4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n"
+      },
+      "preparedAttemptsExpectation": {
+        "name": "agents-prepared-before-either-landed",
+        "holds": true,
+        "detail": ""
+      },
+      "capturedTextExpectation": {
+        "name": "prepared-content-matches-intended",
+        "holds": true,
+        "detail": ""
+      },
+      "expected": [
+        {
+          "name": "agents-prepared-before-either-landed",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "prepared-content-matches-intended",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "first-lands",
+          "holds": true,
+          "detail": "first exited 0 and second exited 1; expected first to land and second to report a conflict"
+        },
+        {
+          "name": "one-lands",
+          "holds": true,
+          "detail": "1 of 2 attempts failed; expected exactly one landing and one reported conflict"
+        },
+        {
+          "name": "conflict-reported",
+          "holds": true,
+          "detail": "second exited 1 without a replay-conflict finding naming its path: {\"schemaVersion\":1,\"sequence\":0,\"type\":\"core-finding\",\"trigger\":\"pre-forward\",\"coreId\":\"concurrent-commit\",\"code\":\"concurrent-commit/replay-conflict\",\"message\":\"overlap on `shared.txt`\"}"
+        },
+        {
+          "name": "tip-holds-first-hunk",
+          "holds": false,
+          "detail": "the tip's shared.txt is not the bytes the first agent captured"
+        }
+      ]
+    },
+    {
+      "id": "overlap-first-fails-second-conflicts",
+      "kind": "overlap",
+      "firstFrom": 2,
+      "secondFrom": 3,
+      "attempts": [
+        {
+          "label": "first",
+          "exitCode": 1,
+          "captured": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"core-finding\",\"trigger\":\"pre-forward\",\"coreId\":\"concurrent-commit\",\"code\":\"concurrent-commit/replay-conflict\",\"message\":\"overlap on `shared.txt`\"}\n"
+        },
+        {
+          "label": "second",
+          "exitCode": 1,
+          "captured": "base line 0\nbase line 1\nbase line 2\nbase line 3 second_edit_3\nbase line 4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"core-finding\",\"trigger\":\"pre-forward\",\"coreId\":\"concurrent-commit\",\"code\":\"concurrent-commit/replay-conflict\",\"message\":\"overlap on `shared.txt`\"}\n"
+        }
+      ],
+      "arrivals": [
+        {
+          "label": "first",
+          "arrival": "marker"
+        },
+        {
+          "label": "second",
+          "arrival": "marker"
+        }
+      ],
+      "tip": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+      "content": {
+        "first": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "second": "base line 0\nbase line 1\nbase line 2\nbase line 3 second_edit_3\nbase line 4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "combined": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3 second_edit_3\nbase line 4 first_edit_4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n"
+      },
+      "preparedAttemptsExpectation": {
+        "name": "agents-prepared-before-either-landed",
+        "holds": true,
+        "detail": ""
+      },
+      "capturedTextExpectation": {
+        "name": "prepared-content-matches-intended",
+        "holds": true,
+        "detail": ""
+      },
+      "expected": [
+        {
+          "name": "agents-prepared-before-either-landed",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "prepared-content-matches-intended",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "first-lands",
+          "holds": false,
+          "detail": "first exited 1 and second exited 1; expected first to land and second to report a conflict"
+        },
+        {
+          "name": "one-lands",
+          "holds": false,
+          "detail": "2 of 2 attempts failed; expected exactly one landing and one reported conflict"
+        },
+        {
+          "name": "conflict-reported",
+          "holds": false,
+          "detail": "first exited 1 without a replay-conflict finding naming its path: {\"schemaVersion\":1,\"sequence\":0,\"type\":\"core-finding\",\"trigger\":\"pre-forward\",\"coreId\":\"concurrent-commit\",\"code\":\"concurrent-commit/replay-conflict\",\"message\":\"overlap on `shared.txt`\"}; second exited 1 without a replay-conflict finding naming its path: {\"schemaVersion\":1,\"sequence\":0,\"type\":\"core-finding\",\"trigger\":\"pre-forward\",\"coreId\":\"concurrent-commit\",\"code\":\"concurrent-commit/replay-conflict\",\"message\":\"overlap on `shared.txt`\"}"
+        },
+        {
+          "name": "tip-holds-first-hunk",
+          "holds": true,
+          "detail": "the tip's shared.txt is not the bytes the first agent captured"
+        }
+      ]
+    },
+    {
+      "id": "overlap-first-fails-second-lands",
+      "kind": "overlap",
+      "firstFrom": 2,
+      "secondFrom": 3,
+      "attempts": [
+        {
+          "label": "first",
+          "exitCode": 1,
+          "captured": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"core-finding\",\"trigger\":\"pre-forward\",\"coreId\":\"concurrent-commit\",\"code\":\"concurrent-commit/replay-conflict\",\"message\":\"overlap on `shared.txt`\"}\n"
+        },
+        {
+          "label": "second",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2\nbase line 3 second_edit_3\nbase line 4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        }
+      ],
+      "arrivals": [
+        {
+          "label": "first",
+          "arrival": "marker"
+        },
+        {
+          "label": "second",
+          "arrival": "marker"
+        }
+      ],
+      "tip": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+      "content": {
+        "first": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "second": "base line 0\nbase line 1\nbase line 2\nbase line 3 second_edit_3\nbase line 4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "combined": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3 second_edit_3\nbase line 4 first_edit_4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n"
+      },
+      "preparedAttemptsExpectation": {
+        "name": "agents-prepared-before-either-landed",
+        "holds": true,
+        "detail": ""
+      },
+      "capturedTextExpectation": {
+        "name": "prepared-content-matches-intended",
+        "holds": true,
+        "detail": ""
+      },
+      "expected": [
+        {
+          "name": "agents-prepared-before-either-landed",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "prepared-content-matches-intended",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "first-lands",
+          "holds": false,
+          "detail": "first exited 1 and second exited 0; expected first to land and second to report a conflict"
+        },
+        {
+          "name": "one-lands",
+          "holds": true,
+          "detail": "1 of 2 attempts failed; expected exactly one landing and one reported conflict"
+        },
+        {
+          "name": "conflict-reported",
+          "holds": true,
+          "detail": "first exited 1 without a replay-conflict finding naming its path: {\"schemaVersion\":1,\"sequence\":0,\"type\":\"core-finding\",\"trigger\":\"pre-forward\",\"coreId\":\"concurrent-commit\",\"code\":\"concurrent-commit/replay-conflict\",\"message\":\"overlap on `shared.txt`\"}"
+        },
+        {
+          "name": "tip-holds-first-hunk",
+          "holds": true,
+          "detail": "the tip's shared.txt is not the bytes the first agent captured"
+        }
+      ]
+    },
+    {
+      "id": "overlap-unrelated-failure-last-line",
+      "kind": "overlap",
+      "firstFrom": 2,
+      "secondFrom": 3,
+      "attempts": [
+        {
+          "label": "first",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        },
+        {
+          "label": "second",
+          "exitCode": 1,
+          "captured": "base line 0\nbase line 1\nbase line 2\nbase line 3 second_edit_3\nbase line 4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": "first line\nlast diagnostic line\n"
+        }
+      ],
+      "arrivals": [
+        {
+          "label": "first",
+          "arrival": "marker"
+        },
+        {
+          "label": "second",
+          "arrival": "marker"
+        }
+      ],
+      "tip": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+      "content": {
+        "first": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "second": "base line 0\nbase line 1\nbase line 2\nbase line 3 second_edit_3\nbase line 4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "combined": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3 second_edit_3\nbase line 4 first_edit_4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n"
+      },
+      "preparedAttemptsExpectation": {
+        "name": "agents-prepared-before-either-landed",
+        "holds": true,
+        "detail": ""
+      },
+      "capturedTextExpectation": {
+        "name": "prepared-content-matches-intended",
+        "holds": true,
+        "detail": ""
+      },
+      "expected": [
+        {
+          "name": "agents-prepared-before-either-landed",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "prepared-content-matches-intended",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "first-lands",
+          "holds": true,
+          "detail": "first exited 0 and second exited 1; expected first to land and second to report a conflict"
+        },
+        {
+          "name": "one-lands",
+          "holds": true,
+          "detail": "1 of 2 attempts failed; expected exactly one landing and one reported conflict"
+        },
+        {
+          "name": "conflict-reported",
+          "holds": false,
+          "detail": "second exited 1 without a replay-conflict finding naming its path: last diagnostic line"
+        },
+        {
+          "name": "tip-holds-first-hunk",
+          "holds": true,
+          "detail": "the tip's shared.txt is not the bytes the first agent captured"
+        }
+      ]
+    },
+    {
+      "id": "overlap-empty-stderr-failure",
+      "kind": "overlap",
+      "firstFrom": 2,
+      "secondFrom": 3,
+      "attempts": [
+        {
+          "label": "first",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        },
+        {
+          "label": "second",
+          "exitCode": 1,
+          "captured": "base line 0\nbase line 1\nbase line 2\nbase line 3 second_edit_3\nbase line 4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        }
+      ],
+      "arrivals": [
+        {
+          "label": "first",
+          "arrival": "marker"
+        },
+        {
+          "label": "second",
+          "arrival": "marker"
+        }
+      ],
+      "tip": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+      "content": {
+        "first": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "second": "base line 0\nbase line 1\nbase line 2\nbase line 3 second_edit_3\nbase line 4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "combined": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3 second_edit_3\nbase line 4 first_edit_4 second_edit_4\nbase line 5 second_edit_5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n"
+      },
+      "preparedAttemptsExpectation": {
+        "name": "agents-prepared-before-either-landed",
+        "holds": true,
+        "detail": ""
+      },
+      "capturedTextExpectation": {
+        "name": "prepared-content-matches-intended",
+        "holds": true,
+        "detail": ""
+      },
+      "expected": [
+        {
+          "name": "agents-prepared-before-either-landed",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "prepared-content-matches-intended",
+          "holds": true,
+          "detail": ""
+        },
+        {
+          "name": "first-lands",
+          "holds": true,
+          "detail": "first exited 0 and second exited 1; expected first to land and second to report a conflict"
+        },
+        {
+          "name": "one-lands",
+          "holds": true,
+          "detail": "1 of 2 attempts failed; expected exactly one landing and one reported conflict"
+        },
+        {
+          "name": "conflict-reported",
+          "holds": false,
+          "detail": "second exited 1 without a replay-conflict finding naming its path: "
+        },
+        {
+          "name": "tip-holds-first-hunk",
+          "holds": true,
+          "detail": "the tip's shared.txt is not the bytes the first agent captured"
+        }
+      ]
+    }
+  ],
+  "preparedContentCases": [
+    {
+      "id": "matching-attempts",
+      "content": {
+        "first": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "second": "base line 0\nbase line 1\nbase line 2\nbase line 3\nbase line 4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "combined": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n"
+      },
+      "attempts": [
+        {
+          "label": "first",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        },
+        {
+          "label": "second",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2\nbase line 3\nbase line 4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        }
+      ],
+      "capturedTextExpectation": {
+        "name": "prepared-content-matches-intended",
+        "holds": true,
+        "detail": ""
+      },
+      "expected": {
+        "name": "prepared-content-matches-intended",
+        "holds": true,
+        "detail": ""
+      }
+    },
+    {
+      "id": "second-captured-combined",
+      "content": {
+        "first": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "second": "base line 0\nbase line 1\nbase line 2\nbase line 3\nbase line 4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "combined": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n"
+      },
+      "attempts": [
+        {
+          "label": "first",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        },
+        {
+          "label": "second",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        }
+      ],
+      "capturedTextExpectation": {
+        "name": "prepared-content-matches-intended",
+        "holds": false,
+        "detail": "second captured bytes other than the intended content"
+      },
+      "expected": {
+        "name": "prepared-content-matches-intended",
+        "holds": false,
+        "detail": "second captured bytes other than the intended content"
+      }
+    },
+    {
+      "id": "unexpected-label",
+      "content": {
+        "first": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "second": "base line 0\nbase line 1\nbase line 2\nbase line 3\nbase line 4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+        "combined": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n"
+      },
+      "attempts": [
+        {
+          "label": "first",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2 first_edit_2\nbase line 3 first_edit_3\nbase line 4 first_edit_4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40\nbase line 41\nbase line 42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        },
+        {
+          "label": "other",
+          "exitCode": 0,
+          "captured": "base line 0\nbase line 1\nbase line 2\nbase line 3\nbase line 4\nbase line 5\nbase line 6\nbase line 7\nbase line 8\nbase line 9\nbase line 10\nbase line 11\nbase line 12\nbase line 13\nbase line 14\nbase line 15\nbase line 16\nbase line 17\nbase line 18\nbase line 19\nbase line 20\nbase line 21\nbase line 22\nbase line 23\nbase line 24\nbase line 25\nbase line 26\nbase line 27\nbase line 28\nbase line 29\nbase line 30\nbase line 31\nbase line 32\nbase line 33\nbase line 34\nbase line 35\nbase line 36\nbase line 37\nbase line 38\nbase line 39\nbase line 40 second_edit_40\nbase line 41 second_edit_41\nbase line 42 second_edit_42\nbase line 43\nbase line 44\nbase line 45\nbase line 46\nbase line 47\nbase line 48\nbase line 49\nbase line 50\nbase line 51\nbase line 52\nbase line 53\nbase line 54\nbase line 55\nbase line 56\nbase line 57\nbase line 58\nbase line 59\n",
+          "stderr": ""
+        }
+      ],
+      "capturedTextExpectation": {
+        "name": "prepared-content-matches-intended",
+        "holds": false,
+        "detail": "other captured bytes other than the intended content"
+      },
+      "expected": {
+        "name": "prepared-content-matches-intended",
+        "holds": false,
+        "detail": "other captured bytes other than the intended content"
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "program-packages-empty-name",
+  "request": {
+    "operation": "programPackagesIn",
+    "manifest": "package/git-policy/cli/Cargo.toml",
+    "folded": [
+      "safe-file-saving"
+    ],
+    "files": "files"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "programPackage": "",
+      "programCratePath": "::",
+      "programPackages": [
+        "",
+        "monochromatic-safe-file-saving"
+      ]
+    }
+  }
+}

@@ -60,6 +60,13 @@ The retained commit checks now cover branch reachability and its value at recove
 Compare the Rust scenarios against the captured reports and account for each name before removing old code.
 Check every other caller against the current graph and both sets of fixtures before its old source goes.
 Keep the separate mutation campaign hold and native platform holds.
+The Rust runners and fixture checks in `747ca53425c` still need the concrete command bindings.
+The placement and source readers are on main through `d941dd868e8`.
+Finish the dependent rounds and bind them to the existing command.
+The concurrent workloads use the repository and service adapters in `63a2f3e1edf`.
+Integrate their socket and worker controls and compare the live reports.
+Keep the reference cases byte-exact,
+including the line endings in the recorded manifests.
 
 #### Check delivery and ordinary use
 
@@ -80,7 +87,8 @@ Keep the separate mutation campaign hold and native platform holds.
   The [guest and Pi checks][shared-commands] cover guest commands and the configuration part of issue 624.
   Codex verified the shared message readers and the active goal verifier.
   Both hosts use the [shared launch and delivery code](../planning/the-pi-and-claude-spawn-commands.md).
-  Check the final race controls and the deployed commands for issue 625.
+  The record races and workspace commands passed for issue 625.
+  Check delivery in newly started hosts.
   The hooks no longer create the removed home links.
   Keep the owner decisions about the decryption and response deadlines separate from issue 6556.
   The [launcher plan][pi-limits] describes the current command lookup for issue 470.
@@ -99,12 +107,15 @@ Keep the separate mutation campaign hold and native platform holds.
   The installed release records ignored entries for issue 7159.
   Check ordinary use with caller-specific exclusions.
   The [held backup push](https://github.com/Aquaticats/Monochromatic/issues/7160) reached a live Pi cleanup.
-  The linked backup now passes the held upload and server tests.
-  The ordinary release passed with a missing global configuration file.
-  Check the separate failure with `GIT_CONFIG_GLOBAL=/dev/null`.
-  The [late mount][late-mount] still needs the corrected removal in the installed wrapper.
-  Keep the unproved clone in place until identity and contents have been checked.
-  Its registration lock belongs to the wrapper.
+  Both held transfers passed through the installed wrapper,
+  including `GIT_CONFIG_GLOBAL=/dev/null`.
+  Check actual Pi cleanup for the same kind of live holder.
+  [The late mount][late-mount] was removed by the tested candidate.
+  Check a new occurrence on the published release before closing the issue.
+  [Issue 7191](https://github.com/Aquaticats/Monochromatic/issues/7191) needs release and installation.
+  Keep the unregistered branch verification clone and both unmounted registrations for the owner decision.
+  Do not infer the absence of edits from the space used.
+  Check concurrent retirement of an unrelated origin cleanup record for issue 7192.
   The conditional include,
   staged LFS input and changed working file controls failed before the repairs
   and passed in `7080bf83995`.

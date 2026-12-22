@@ -1,0 +1,15 @@
+{
+  "expected": {
+    "end": 6,
+    "segments": [
+      "a",
+      "b"
+    ]
+  },
+  "name": "names-non-name-start",
+  "request": {
+    "from": 0,
+    "operation": "namesFrom",
+    "text": "::a::b"
+  }
+}

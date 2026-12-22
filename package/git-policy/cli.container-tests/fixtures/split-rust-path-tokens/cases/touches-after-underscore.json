@@ -1,0 +1,9 @@
+{
+  "expected": true,
+  "name": "touches-after-underscore",
+  "request": {
+    "at": 2,
+    "operation": "nameTouches",
+    "text": "a_crate::thing"
+  }
+}

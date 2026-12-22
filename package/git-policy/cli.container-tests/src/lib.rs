@@ -1635,7 +1635,8 @@ pub mod service_manager_proof_install_proof;
 pub mod service_manager_proof_run;
 
 /// What:
-///  Planted defect records, exact edit matching and JavaScript replacement rules.
+///  Planted defect records,
+///  exact edit matching and JavaScript replacement rules.
 /// Why:
 ///  The planted controls apply text edits that must match exactly once and report exact refusals.
 ///
@@ -1692,7 +1693,9 @@ pub mod fuzz_controls_plant_table;
 /// What:
 ///  Nextest result-line scanning and the parsed generator-controls outcome.
 /// Why:
-///  Failed names, pass count, combined output and the notice verdict feed the planted workflow.
+///  Failed names,
+///  pass count,
+///  combined output and the notice verdict feed the planted workflow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1703,7 +1706,9 @@ pub mod fuzz_controls_outcome;
 /// What:
 ///  Running the generator controls through the shared process supervisor.
 /// Why:
-///  The command words, working folder, target folder and bounded wait match the TypeScript runner.
+///  The command words,
+///  working folder,
+///  target folder and bounded wait match the TypeScript runner.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1725,7 +1730,9 @@ pub mod fuzz_controls_planted_inputs;
 /// What:
 ///  One planted-defect run over a fresh disposable copy and its observation record.
 /// Why:
-///  The workflow finds the module, edits it, restores it and writes its evidence log.
+///  The workflow finds the module,
+///  edits it,
+///  restores it and writes its evidence log.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1737,7 +1744,9 @@ pub mod fuzz_controls_planted_run;
 /// What:
 ///  The complete planted-control workflow and its typed report or failure.
 /// Why:
-///  It checks the baseline, runs plants in order, writes results.json and refuses unnoticed defects.
+///  It checks the baseline,
+///  runs plants in order,
+///  writes results.json and refuses unnoticed defects.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1850,16 +1859,21 @@ pub mod source_groups_group_check;
 /// Gate unit and container caps and their refusal sentences.
 pub mod gate_scope_caps;
 
-/// Gate worktree, log folder, checkout search and environment answers.
+/// Gate worktree,
+/// log folder,
+/// checkout search and environment answers.
 pub mod gate_scope_paths;
 
-/// Gate option names, deadlines and caps read from a parsed command line.
+/// Gate option names,
+/// deadlines and caps read from a parsed command line.
 pub mod gate_scope_arguments;
 
-/// Gate labels, local stamps and systemd unit names.
+/// Gate labels,
+/// local stamps and systemd unit names.
 pub mod gate_scope_unit_name;
 
-/// The one gate unit's task, shell command and start arguments.
+/// The one gate unit's task,
+/// shell command and start arguments.
 pub mod gate_scope_unit;
 
 /// Bounded shell-free command starts and refusal sentences for gate commands.
@@ -1901,7 +1915,8 @@ pub mod gate_scope_main_tip;
 ///  process reader and gate command runner.
 /// Why:
 ///  One role,
-///  identity and outcome shape is passed between the runner, hooks and records.
+///  identity and outcome shape is passed between the runner,
+///  hooks and records.
 pub mod gate_child_types;
 
 /// What:
@@ -1996,16 +2011,21 @@ pub mod source_move_model_group_wire;
 /// Report records one source-folder move answers with.
 pub mod source_move_model_report_records;
 
-/// Plan, option, block, path and undo records of the mover.
+/// Plan,
+/// option,
+/// block,
+/// path and undo records of the mover.
 pub mod source_move_model_records;
 
-/// Allow-list line options, context and answer records.
+/// Allow-list line options,
+/// context and answer records.
 pub mod source_move_model_allow_line_records;
 
 /// Path helpers of the source-folder mover.
 pub mod source_move_model_path_of_each_move;
 
-/// Files one folder keeps, with sidecars and staying placements.
+/// Files one folder keeps,
+/// with sidecars and staying placements.
 pub mod source_move_model_files_a_folder_keeps;
 
 /// Typed integration seams for sibling modules the model calls.
@@ -2017,16 +2037,19 @@ pub mod source_move_model_folder_paths_of_a_move;
 /// Target tree block reader and checked line and word lookups.
 pub mod source_move_model_reading_the_target_blocks;
 
-/// Target folder files, standing files and test-only mounted names.
+/// Target folder files,
+/// standing files and test-only mounted names.
 pub mod source_move_model_files_a_target_folder_holds;
 
 /// Placement reading with single-item proof and collision checks.
 pub mod source_move_model_reading_the_placement;
 
-/// Files one folder leaves, read from its rows and placements.
+/// Files one folder leaves,
+/// read from its rows and placements.
 pub mod source_move_model_files_a_folder_leaves;
 
-/// Paths one source-folder move writes, worked out before any write.
+/// Paths one source-folder move writes,
+/// worked out before any write.
 pub mod source_move_model_paths_a_move_writes;
 
 /// Authoritative shared data model of the source-folder mover.
@@ -2123,10 +2146,12 @@ pub mod source_move_apply_plan_types;
 /// Refusing a move from an uncommitted tree.
 pub mod source_move_apply_refuse_dirty_tree;
 
-/// Repository paths, emptied folders and staging.
+/// Repository paths,
+/// emptied folders and staging.
 pub mod source_move_apply_commit_paths;
 
-/// Uncommitted-path refusal, unstaging and committing.
+/// Uncommitted-path refusal,
+/// unstaging and committing.
 pub mod source_move_apply_commit;
 
 /// Undo log recording and restoring move writes.
@@ -2138,7 +2163,10 @@ pub mod source_move_apply_written_paths;
 /// Rename and link re-aiming step of plan application.
 pub mod source_move_apply_plan_moves;
 
-/// Text, list, removal, folder and link steps of plan application.
+/// Text,
+/// list,
+/// removal,
+/// folder and link steps of plan application.
 pub mod source_move_apply_plan_files;
 
 /// Applying a plan to a disposable crate root.
@@ -2176,7 +2204,8 @@ pub mod source_layout_source_folder;
 /// The lifted and folded crate lists of the libraries file.
 pub mod source_layout_lifted_crates;
 
-/// The program crate's name, source root and edition read from the layout files.
+/// The program crate's name,
+/// source root and edition read from the layout files.
 pub mod source_layout;
 
 /// Finding one Rust module's file by the module's own name.
@@ -2330,10 +2359,12 @@ pub mod remote_verdict_verdict;
 /// Typed machine and preparation operations for the gate run module.
 pub mod remote_verdict_machine_operations;
 
-/// Typed podman, image and toolchain operations for the gate program.
+/// Typed podman,
+/// image and toolchain operations for the gate program.
 pub mod remote_verdict_program_operations;
 
-/// Gate preparation, script run and machine file reads.
+/// Gate preparation,
+/// script run and machine file reads.
 pub mod remote_verdict_run;
 
 /// Container bounds and argument helpers of the gate program.
@@ -2342,7 +2373,8 @@ pub mod remote_verdict_program_bounds;
 /// The gate program lifecycle on a rented machine.
 pub mod remote_verdict_program;
 
-/// Reading a gate call's files, printing its report and verdict.
+/// Reading a gate call's files,
+/// printing its report and verdict.
 pub mod remote_verdict_gate_report;
 
 /// One whole rented gate call and its verdict.
@@ -2366,7 +2398,9 @@ pub mod guest_execution_live_steps_process;
 /// Bounded waits for a grouped child through the shared supervisor.
 pub mod guest_execution_program_runner_wait;
 
-/// The create, prepare, work and destroy lifecycle of a whole guest run.
+/// The create,
+/// prepare,
+/// work and destroy lifecycle of a whole guest run.
 pub mod guest_execution_whole_run;
 
 /// The injectable program runner and its shared-supervisor implementation.
@@ -2375,10 +2409,13 @@ pub mod guest_execution_program_runner;
 /// The step and host command helpers over the injectable runner.
 pub mod guest_execution_step_commands;
 
-/// Host commands, recipe steps and the checkout snapshot push.
+/// Host commands,
+/// recipe steps and the checkout snapshot push.
 pub mod guest_execution_host_command;
 
-/// The hooks connecting guest CLI options, backend words, script arguments,
+/// The hooks connecting guest CLI options,
+/// backend words,
+/// script arguments,
 /// shared folders and detached completion.
 pub mod guest_execution_guest_cli_hooks;
 
@@ -2397,13 +2434,15 @@ pub mod source_move_allow_refusal;
 /// Path spelling and ordering helpers for the allow-list port.
 pub mod source_move_allow_paths;
 
-/// Production-text, folder-name and entry-walking readers.
+/// Production-text,
+/// folder-name and entry-walking readers.
 pub mod source_move_allow_source_text;
 
 /// Crate-path scanners for uses and moved item names.
 pub mod source_move_allow_scan;
 
-/// Shared path, text and scanner helpers for the allow-list port.
+/// Shared path,
+/// text and scanner helpers for the allow-list port.
 pub mod source_move_allow_text;
 
 /// Allow-list line proofs and the refusal sentence.
@@ -2424,7 +2463,8 @@ pub mod source_move_allow_context;
 /// Allow-list branch for a nested folder.
 pub mod source_move_allow_folder_named;
 
-/// Group, summary and group-file allow-list branches.
+/// Group,
+/// summary and group-file allow-list branches.
 pub mod source_move_allow_group_lines;
 
 /// Link and glob allow-list branches.
@@ -2439,7 +2479,8 @@ pub mod source_move_allow_two_ended;
 /// Allow-list line dispatch.
 pub mod source_move_allow_lines;
 
-/// Post-move folder graph, loop walk and line counts.
+/// Post-move folder graph,
+/// loop walk and line counts.
 pub mod source_move_allow_graph;
 
 /// Allow-list reconciliation and stale-line refusal.
@@ -2448,10 +2489,12 @@ pub mod source_move_allow_reconcile;
 /// Allow-list planning and report generation.
 pub mod source_move_allow_plan;
 
-/// Typed visibility, link and refusal inputs and answers.
+/// Typed visibility,
+/// link and refusal inputs and answers.
 pub mod source_move_visibility_types;
 
-/// Regex-free visibility, declaration and word-boundary scanners.
+/// Regex-free visibility,
+/// declaration and word-boundary scanners.
 pub mod source_move_visibility_rust_scanner;
 
 /// POSIX path arithmetic and link-target resolution.
@@ -2478,13 +2521,15 @@ pub mod source_move_visibility_links_of_a_move;
 /// Links of a standing folder whose files partly leave.
 pub mod source_move_visibility_links_of_files_leaving;
 
-/// Links a move renames, makes and removes.
+/// Links a move renames,
+/// makes and removes.
 pub mod source_move_visibility_link_moves;
 
 /// Collisions and retired-index refusals before a first write.
 pub mod source_move_visibility_taken_targets;
 
-/// Already-aimed links, taken link names and symlink tests.
+/// Already-aimed links,
+/// taken link names and symlink tests.
 pub mod source_move_visibility_link_targets;
 
 /// Narrow report view traits read by the source-move sweep and runner printers.
@@ -2517,7 +2562,8 @@ pub mod source_move_sweep_boundary;
 /// Everything a sweep reads before its first folder moves.
 pub mod source_move_sweep_reading;
 
-/// The walk over one sweep's folders, one move at a time.
+/// The walk over one sweep's folders,
+/// one move at a time.
 pub mod source_move_sweep_walk;
 
 /// What one every-folder run prints and its failure decision.
@@ -2653,6 +2699,10 @@ pub mod gate_checks_wrapper_unbound;
 /// Parse and dispatch adapter for the ported gate checks operations.
 pub mod gate_checks_wrapper;
 
+/// Live execution layers for the test base,
+/// pass one test selection and gate commands.
+pub mod gate_live_base;
+
 /// Shared readers and scratch folders for the gate checks fixture tests.
 #[cfg(test)]
 pub(crate) mod gate_checks_fixture_support;
@@ -2720,3 +2770,647 @@ pub mod remote_branch_options;
 
 /// The branch check orchestration equivalent to `native:rented:branch`.
 pub mod remote_branch;
+
+/// The typed refusals of the shared crate-split source readers.
+pub mod split_placement_inputs_error;
+
+/// The reading context,
+/// source record,
+/// round reading shapes and constants shared by the crate-split rounds.
+pub mod split_placement_inputs_reading;
+
+/// The shared JSON object guard,
+/// member lookup and placement row reader.
+pub mod split_placement_inputs_data_shapes;
+
+/// The crate source walk and file or folder questions shared by the rounds.
+pub mod split_placement_inputs_sources;
+
+/// The decided row reader over `layout-placement/decided`.
+pub mod split_placement_inputs_decided_rows;
+
+/// The program folder group reader over the plan's `program_groups` map.
+pub mod split_placement_inputs_groups_of_program_folders;
+
+/// The public surface re-exporting the shared crate-split reader contracts.
+pub mod split_placement_inputs;
+
+/// The typed folder and command refusals of the split scan and linter rounds.
+pub mod split_scan_and_linter_rounds_error;
+
+/// The linter finding record and standard-output parser.
+pub mod split_scan_and_linter_rounds_linter_findings;
+
+/// The folders handed to the linter and the lifted Rust source count.
+pub mod split_scan_and_linter_rounds_linter_folders;
+
+/// Round four's call-shape reading.
+pub mod split_scan_and_linter_rounds_round_four;
+
+/// The typed linter runner seam and shared supervisor default.
+pub mod split_scan_and_linter_rounds_linter_runner;
+
+/// Round two's linter reading and its injected-runner entry.
+pub mod split_scan_and_linter_rounds_round_two;
+
+/// The public surface re-exporting the split scan and linter round contracts.
+pub mod split_scan_and_linter_rounds;
+
+/// Names,
+/// quotes,
+/// dotted paths and inline-table fields of a manifest.
+pub mod split_manifest_syntax_names;
+
+/// Dependency table and section header reading for a manifest.
+pub mod split_manifest_syntax_tables;
+
+/// Walked entries,
+/// line entries and package answers of a manifest table.
+pub mod split_manifest_syntax_entries;
+
+/// Dependency entries of a manifest's own dependency tables.
+pub mod split_manifest_syntax_lines;
+
+/// Package names and path dependency facts read from a manifest.
+pub mod split_manifest_syntax_paths;
+
+/// Public manifest dependency grammar exports for the crate-split readings.
+pub mod split_manifest_syntax;
+
+/// The plain refusal shared by the lifted crate names readers.
+pub mod split_lifted_crate_names_error;
+
+/// One text folded onto one line with whitespace runs as single spaces.
+pub mod split_lifted_crate_names_one_line;
+
+/// JavaScript object shape and value ordering over the order-preserving JSON tree.
+pub mod split_lifted_crate_names_json_object_values;
+
+/// The plan's lifted and folded library lists,
+/// read as an answer or a refusal.
+pub mod split_lifted_crate_names_lifted_libraries;
+
+/// The folder,
+/// manifest,
+/// crate name and Rust path of one lifted library.
+pub mod split_lifted_crate_names_library_names;
+
+/// The sentences rounds 10 and 11 print about a library's lift.
+pub mod split_lifted_crate_names_sentences;
+
+/// Every standing lifted package with its two layout allow lists.
+pub mod split_lifted_crate_names_standing_packages;
+
+/// The line,
+/// name,
+/// path and folding readers the split's syntax scans share.
+pub mod split_syntax_in_code_lines;
+
+/// Literal and comment pieces of one text and the end of a block comment.
+pub mod split_syntax_in_code_pieces;
+
+/// Held comments,
+/// line-comment runs and block-comment margins of one text.
+pub mod split_syntax_in_code_comments;
+
+/// Item declarations,
+/// declaration positions and declared item names of one code text.
+pub mod split_syntax_in_code_declarations;
+
+/// Line declarations,
+/// field and parameter scans,
+/// re-export paths and code blanking.
+pub mod split_syntax_in_code_scans;
+
+/// Inline module bodies,
+/// declared item names and published imports of one text.
+pub mod split_module_exports_inline_modules_in_a_text;
+
+/// Whether a re-export path stays inside the inline module bodies of one file.
+pub mod split_module_exports_whether_a_path_stays_inside_a_body;
+
+/// The characters a Rust path is written with,
+/// name runs and the UTF-16 and byte position conversions.
+pub mod split_rust_path_tokens_characters;
+
+/// Which comment holds one place of a text,
+/// where that comment ends and whether a star is a block comment margin.
+pub mod split_rust_path_tokens_comment_places;
+
+/// The entries of one `use` brace list,
+/// with nested lists,
+/// globs,
+/// aliases and comment limits.
+pub mod split_rust_path_tokens_entries;
+
+/// The `crate::`,
+/// `self::` and `super::` paths one text writes,
+/// including each brace list entry as its own path.
+pub mod split_rust_path_tokens_paths_in_text;
+
+/// Split placement destination target folder keys and standing paths.
+pub mod split_placement_destinations_target_folder_rules;
+
+/// Split placement destination index,
+/// split rule and one-target lookup.
+pub mod split_placement_destinations_placement_index;
+
+/// Split placement destination row lookup in the placement order.
+pub mod split_placement_destinations_row_lookup;
+
+/// Split placement destination reporting and crate folding.
+pub mod split_placement_destinations_reporting;
+
+/// Split placement destination row and doubled-place fault checks.
+pub mod split_placement_destinations_faults;
+
+/// Public facade of the split placement destination rules.
+pub mod split_placement_destinations;
+
+/// The line and path helpers the split printed manifest names readers share.
+pub mod split_printed_manifest_names_text_and_paths;
+
+/// The typed refusal of the split printed manifest names reading.
+pub mod split_printed_manifest_names_reading_error;
+
+/// The published-name list and module paths of the crate's source files.
+pub mod split_printed_manifest_names_published_names;
+
+/// The code-region boundary,
+/// signature,
+/// parameter and call readers of byte tests.
+pub mod split_printed_manifest_names_byte_test_code_regions;
+
+/// The byte-test declarations one source text holds.
+pub mod split_printed_manifest_names_byte_test_declarations;
+
+/// The narrow boundary to the existing crate-split placement modules.
+pub mod split_printed_manifest_names_placement;
+
+/// The lifted-library file filter of round eight.
+pub mod split_printed_manifest_names_round_eight_libraries;
+
+/// The byte-test reading of round eight and its printed clauses.
+pub mod split_printed_manifest_names_round_eight_byte_test_reading;
+
+/// The round eight line of the crate split.
+pub mod split_printed_manifest_names_round_eight;
+
+/// What:
+///  The crate source walk record and shared names of the split's source readings.
+/// Why:
+///  Every source path,
+///  standing,
+///  subject and target folder reading shares them.
+pub mod split_rust_source_paths_sources;
+
+/// What:
+///  Source path names,
+///  module chains and the crate each file belongs to.
+/// Why:
+///  Split readings name files by their path under `src` and follow declarations.
+pub mod split_rust_source_paths_paths;
+
+/// What:
+///  The modules standing in each source folder of the crate.
+/// Why:
+///  The split rule joins a module with placed modules in its own folder.
+pub mod split_rust_source_paths_standing;
+
+/// What:
+///  The files each source declares through `#[path]` and an index's `mod` lines.
+/// Why:
+///  Sidecar subjects and placement readings read declarations from source text.
+pub mod split_rust_source_paths_declarations;
+
+/// What:
+///  Sidecar subjects and the test target roots the manifest names.
+/// Why:
+///  A sidecar follows its declaring file while a test target takes its own row.
+pub mod split_rust_source_paths_sidecar_subjects;
+
+/// What:
+///  Where each target folder of the plan's data stands after the move.
+/// Why:
+///  A row's folder name is compared at the shelf path or lifted spelled folder.
+pub mod split_rust_source_paths_target_folders;
+
+/// What:
+///  The tree facts and mover reading one placement is handed.
+/// Why:
+///  A placing combines the plan's data with the tree's own standing and subjects.
+pub mod split_rust_source_paths_placement_facts;
+
+/// What:
+///  The public facade of the split rust source path modules.
+/// Why:
+///  One import reaches every reusable record and function this group ported.
+pub mod split_rust_source_paths;
+
+/// What:
+///  The refusal of reading the placement data and its tree facts.
+/// Why:
+///  Callers branch on the TypeScript error name,
+///  sentence,
+///  code and path.
+pub mod split_placement_tree_error;
+
+/// What:
+///  The planning placement rows and folder target strings readers.
+/// Why:
+///  The placement data reading keeps JavaScript entry order while it walks.
+pub mod split_placement_tree_placement_data_rows;
+
+/// What:
+///  The walked tree facts one placement reading is handed.
+/// Why:
+///  Standing modules,
+///  sidecar subjects and `#[path]` declarers come from one walk.
+pub mod split_placement_tree_tree_facts;
+
+/// What:
+///  Each source folder's own files and its files with every folder below it.
+/// Why:
+///  A sidecar subject reads a folder's own files and an index split reads its descendants.
+pub mod split_placement_tree_files_of_each_folder;
+
+/// What:
+///  The plan's placement data joined with the tree facts and mover reading.
+/// Why:
+///  One call reads every map and fact a placement reading is handed.
+pub mod split_placement_tree_placement_data;
+
+/// What:
+///  The public facade of the split placement tree modules.
+/// Why:
+///  Follow-up placement rules import one module for the tree and data readings.
+pub mod split_placement_tree;
+
+/// The level the plan's path keys carry and the key spelling checks.
+pub mod split_file_placement_level;
+
+/// The placement rule,
+/// answer,
+/// refusal and prepared folder file record.
+pub mod split_file_placement_types;
+
+/// The folders the plan names as target folders.
+pub mod split_file_placement_target_folders;
+
+/// The mover's one rule for an old index or a sidecar.
+pub mod split_file_placement_mover_rule;
+
+/// One file's placement over the plan's rows and the tree's facts.
+pub mod split_file_placement_placements;
+
+/// Public facade of the split file placement reading.
+pub mod split_file_placement;
+
+/// The target folder paths the sidecar and old-index checks compare.
+pub mod split_sidecar_positions_target_folders;
+
+/// The sidecar and old-index reading.
+pub mod split_sidecar_positions_leftovers;
+
+/// The input source walk conversion for the tree facts readers.
+pub mod split_sidecar_positions_tree_sources;
+
+/// The round-seven refusal type and its wrapped errors.
+pub mod split_sidecar_positions_round_seven_error;
+
+/// Round seven over the placement tree and placement reading.
+pub mod split_sidecar_positions_round_seven;
+
+/// Public facade of the split sidecar positions group.
+pub mod split_sidecar_positions;
+
+/// What:
+///  The crate order,
+///  crate spelling,
+///  program and order predicates and module path resolution.
+/// Why:
+///  Library use readings share these answers for crate names and module chains.
+pub mod split_library_code_uses_library_uses;
+
+/// What:
+///  The paths one text writes by a split crate's own name.
+/// Why:
+///  A lifted library's file reaches another crate through its written crate name.
+pub mod split_library_code_uses_crate_names_in_a_text;
+
+/// What:
+///  The use categories,
+///  path beginnings,
+///  labels and count readouts of the library code use reading.
+/// Why:
+///  Counted path records and their printed lines share one shape.
+pub mod split_library_code_uses_library_path_counts;
+
+/// What:
+///  The counted paths of one program-crate file and one lifted library file.
+/// Why:
+///  Round five assigns each path its use from the file's own place.
+pub mod split_library_code_uses_library_file_uses;
+
+/// What:
+///  The public facade of the split library code use modules.
+/// Why:
+///  One import reaches every reusable record and function this group ported.
+pub mod split_library_code_uses;
+
+/// The library manifest path and tree-relative name helpers of the crate split.
+/// Why:
+///  Round thirteen and the manifest uses reading share these two path facts.
+pub mod split_dependency_uses_library_and_folder_readings;
+
+/// The forbidden dependency entries of each standing lifted library's manifest.
+/// Why:
+///  Round five counts manifest entries that name the program or a below library.
+pub mod split_dependency_uses_library_manifest_uses;
+
+/// The crate each lifted library's own package holds as its files declare it.
+/// Why:
+///  Round five resolves lifted crate paths against these module chains and items.
+pub mod split_dependency_uses_lifted_crates;
+
+/// The public facade of the split dependency uses modules.
+/// Why:
+///  One import reaches every reusable record and function this group ported.
+pub mod split_dependency_uses;
+
+/// The lifted libraries' own sources read with the shared crate-split readers.
+pub mod split_library_source_rounds_lifted_sources;
+
+/// Counting the re-export lines one file writes outside its inline bodies.
+pub mod split_library_source_rounds_re_export_lines;
+
+/// Round one:
+/// the named step 2 changes read as item declarations.
+pub mod split_library_source_rounds_round_one;
+
+/// Round six:
+/// re-export lines outside a mod.rs in crate and lifted packages.
+pub mod split_library_source_rounds_round_six;
+
+/// Round twelve:
+/// the unbounded wait ledger in program and lifted packages.
+pub mod split_library_source_rounds_round_twelve;
+
+/// Public facade of the split library source rounds group.
+pub mod split_library_source_rounds;
+
+/// What:
+///  The program package names a lifted package may not depend on.
+/// Why:
+///  Lifted package manifests and files are checked against names read from the
+///  program's own manifest and the plan's folded list.
+pub mod split_package_contents_program_packages;
+
+/// What:
+///  The page,
+///  task file,
+///  dependency checks and program path check of one lifted package.
+/// Why:
+///  Step ten of the crate split asks these package facts of every lift.
+pub mod split_package_contents_package_facts;
+
+/// What:
+///  How many Rust sources one lifted library's package holds.
+/// Why:
+///  A lift that wrote no source of its own is not done.
+pub mod split_package_contents_package_source_count;
+
+/// What:
+///  One sentence for each lifted package fact that does not hold.
+/// Why:
+///  Round lines print every package fault in one stable order.
+pub mod split_package_contents_why_package_falls_short;
+
+/// What:
+///  The public facade of the split package contents readers.
+/// Why:
+///  One import reaches every record and function this group ported.
+pub mod split_package_contents;
+
+/// What:
+///  The public inputs of one live gate checks pair run.
+/// Why:
+///  The pair contract carries checked limits,
+///  run containers,
+///  manifest,
+///  toolchain,
+///  image,
+///  filter and hooks as one typed record.
+pub(crate) mod gate_live_pair_inputs;
+
+/// What:
+///  The production naming adapter of the live gate pair.
+/// Why:
+///  The container runner consumes sibling container names and lines through its hook.
+pub(crate) mod gate_live_pair_naming;
+
+/// What:
+///  The production memory meter adapter of the live gate pair.
+/// Why:
+///  The container runner consumes the sibling memory watch through its hook.
+pub(crate) mod gate_live_pair_memory;
+
+/// What:
+///  The check layer implementation over actual gate container runs.
+/// Why:
+///  The pair runner supervises the suite and Clippy containers and records Started IDs.
+pub(crate) mod gate_live_pair_layers;
+
+/// What:
+///  The top-level live gate checks pair call and public input contract.
+/// Why:
+///  One call binds the check pair runner to the actual gate container runner.
+pub mod gate_live_pair;
+
+/// What:
+///  Typed refusals of the gate live test image build path.
+/// Why:
+///  The recorded corpus compares captured error class names and sentences.
+pub mod gate_live_build_error;
+
+/// What:
+///  Caller inputs and observed results of the gate live test image build path.
+/// Why:
+///  The assembled operation takes typed paths,
+///  limits,
+///  base identity and programs.
+pub mod gate_live_build_types;
+
+/// What:
+///  Bounded listing and cleanup of the gate image a build replaced.
+/// Why:
+///  Only the untagged image this build replaced is removed,
+///  with its printed line.
+pub mod gate_live_build_image_cleanup;
+
+/// What:
+///  Disposable build context preparation for the gate live test image.
+/// Why:
+///  It copies the source snapshot,
+///  writes stand-ins,
+///  vendors and writes the Containerfile.
+pub mod gate_live_build_context_preparation;
+
+/// What:
+///  Assembled gate live test image build,
+///  inspection and cleanup operation.
+/// Why:
+///  This is the callable Rust path for test-native-container.ts's image build.
+pub mod gate_live_build_test_image;
+
+/// What:
+///  The typed refusals of the concurrent end-to-end image runner.
+/// Why:
+///  Captured rejection cases compare the TypeScript error class name and sentence.
+pub mod concurrent_image_error;
+
+/// What:
+///  The command line and environment options of the concurrent image runner.
+/// Why:
+///  Base,
+///  image and run actions share the captured limit flags and usage refusal.
+pub mod concurrent_image_arguments;
+
+/// What:
+///  The monotonic clock seam of the concurrent image runner.
+/// Why:
+///  The base action prints elapsed seconds and tests inject a fixed reading.
+pub mod concurrent_image_clock;
+
+/// What:
+///  The typed request and rendered native Containerfile of the concurrent image runner.
+/// Why:
+///  All actions share one injected request record and image naming text.
+pub mod concurrent_image_request;
+
+/// What:
+///  The typed host command and context layer of the concurrent image runner.
+/// Why:
+///  Production uses the shared supervisor while tests record inert commands.
+pub mod concurrent_image_layers;
+
+/// What:
+///  The base,
+///  image and run actions of the concurrent end-to-end suite runner.
+/// Why:
+///  The Rust equivalent of the host runner starts its suite consumer through a typed choice.
+pub mod concurrent_image_actions;
+
+/// What:
+///  The typed refusals of the program dependency lines and round thirteen
+///  readers.
+/// Why:
+///  Manifest,
+///  placement and source refusals share one error channel.
+pub mod split_program_dependencies_error;
+
+/// What:
+///  The typed records the program dependency lines reading returns.
+/// Why:
+///  Follow-up bindings read lines,
+///  files and counts through public records.
+pub mod split_program_dependencies_types;
+
+/// What:
+///  The crate path writers and lifted crate map reader.
+/// Why:
+///  Round thirteen asks one word-boundary path predicate for every crate.
+pub mod split_program_dependencies_crate_paths;
+
+/// What:
+///  The program files and the lifted libraries' files one placing gives.
+/// Why:
+///  Both sides of the split come from one placement and source walk.
+pub mod split_program_dependencies_two_sides;
+
+/// What:
+///  The taken crate map and the manifest lines that must go.
+/// Why:
+///  Round thirteen reads which crates the libraries took from the files.
+pub mod split_program_dependencies_line_lists;
+
+/// What:
+///  The dependency lines the program's manifest keeps or owes.
+/// Why:
+///  The manifest is read once for both questions round thirteen asks.
+pub mod split_program_dependencies_program_keeps;
+
+/// What:
+///  Round thirteen of the crate split.
+/// Why:
+///  Step eleven keeps the program crate's own sections and dependencies.
+pub mod split_program_dependencies_round_thirteen;
+
+/// What:
+///  The public facade of the program dependency lines and round thirteen
+///  group.
+/// Why:
+///  One import reaches every record and function this group ported.
+pub mod split_program_dependencies;
+
+/// What:
+///  The refusals of reading a library's lifted paths and lift state.
+/// Why:
+///  Callers branch on the TypeScript class name and print one sentence.
+pub mod split_lifted_path_claims_error;
+
+/// What:
+///  The public records of a lifted library's path claims.
+/// Why:
+///  Follow-up rounds bind to these typed records.
+pub mod split_lifted_path_claims_types;
+
+/// What:
+///  The conversions into the existing tree facts and declarations readers.
+/// Why:
+///  One conversion serves every lifted path reading.
+pub mod split_lifted_path_claims_conversions;
+
+/// What:
+///  The target path,
+///  sentence and missing-file shapes of a lifted file claim.
+/// Why:
+///  These pure shapes answer where a row puts a file and how a line speaks.
+pub mod split_lifted_path_claims_shapes;
+
+/// What:
+///  The sidecar path a library's package keeps beside its subject.
+/// Why:
+///  A sidecar the lift lost still has an expected path.
+pub mod split_lifted_path_claims_sidecars;
+
+/// What:
+///  Every path a lifted library's files must stand at.
+/// Why:
+///  A lift compares its files with every row and declaration.
+pub mod split_lifted_path_claims_expected_files;
+
+/// What:
+///  The paths one lift owes and the paths no file stands at.
+/// Why:
+///  Round eleven reads the paths a lift wrote.
+pub mod split_lifted_path_claims_owed;
+
+/// What:
+///  The program manifest dependency check and program files naming a crate.
+/// Why:
+///  Both read one library's crate name out of the program's text.
+pub mod split_lifted_path_claims_manifest_names;
+
+/// What:
+///  Whether each lifted library has left the program crate.
+/// Why:
+///  Rounds 3,
+///  9,
+///  10 and 11 read one record per library.
+pub mod split_lifted_path_claims_readings;
+
+/// The public facade of the split lifted path claims group.
+/// Why:
+///  One import reaches every record and function this group ported.
+pub mod split_lifted_path_claims;

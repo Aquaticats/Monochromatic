@@ -1,0 +1,13 @@
+{
+  "request": {
+    "operation": "noExpectedFiles"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "paths": [],
+      "count": 0,
+      "missingShelves": []
+    }
+  }
+}

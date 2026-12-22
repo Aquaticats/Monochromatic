@@ -1,0 +1,56 @@
+{
+  "suite": "repositorySettingsFileName over disposable roots",
+  "source": [
+    "package/git-policy/cli/bin/native-test-settings-file.ts"
+  ],
+  "normalization": "Only logical existing file names and the returned name are recorded; disposable root paths are omitted.",
+  "cases": [
+    {
+      "name": "settings-current-file",
+      "input": {
+        "existingFiles": [
+          "monochromatic-git-policy-cli.config.jsonc"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "monochromatic-git-policy-cli.config.jsonc"
+      }
+    },
+    {
+      "name": "settings-earlier-file",
+      "input": {
+        "existingFiles": [
+          "cli-git.config.jsonc"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "cli-git.config.jsonc"
+      }
+    },
+    {
+      "name": "settings-both-current-wins",
+      "input": {
+        "existingFiles": [
+          "monochromatic-git-policy-cli.config.jsonc",
+          "cli-git.config.jsonc"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "monochromatic-git-policy-cli.config.jsonc"
+      }
+    },
+    {
+      "name": "settings-none-falls-back-current",
+      "input": {
+        "existingFiles": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": "monochromatic-git-policy-cli.config.jsonc"
+      }
+    }
+  ]
+}

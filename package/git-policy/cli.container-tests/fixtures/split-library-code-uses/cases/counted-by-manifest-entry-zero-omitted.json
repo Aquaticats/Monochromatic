@@ -1,0 +1,14 @@
+{
+  "name": "counted-by-manifest-entry-zero-omitted",
+  "request": {
+    "operation": "countedBy",
+    "counts": {
+      "crate": 2,
+      "crateName": 0,
+      "manifestEntry": 0,
+      "self": 1,
+      "super": 3
+    }
+  },
+  "expected": "crate::2, super::3, self::1, a crate name::0"
+}

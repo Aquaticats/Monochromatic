@@ -1,0 +1,17 @@
+{
+  "name": "decided-invalid-json",
+  "request": {
+    "base": "minimal",
+    "operation": "placementDataOf",
+    "directories": [
+      "package/git-policy/cli/src"
+    ]
+  },
+  "expected": {
+    "error": {
+      "message": "<json-parse-error>",
+      "name": "SyntaxError"
+    },
+    "ok": false
+  }
+}

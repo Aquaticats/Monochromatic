@@ -1,0 +1,7 @@
+//! A program module of the fixture tree.
+
+pub const ONE: u8 = 1;
+
+pub fn thing() {}
+
+// The reader of this module used to ask monochromatic_parallel_work_within_a_budget::System for the memory of the machine, and it is gone now.

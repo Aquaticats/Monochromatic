@@ -81,6 +81,7 @@ fn child_environment_isolates_wayland_and_private_bus() {
         &mut command,
         OsStr::new("wayland-nested"),
         Some("unix:path=/tmp/private-bus"),
+        Some("unix:path=/tmp/private-accessibility-bus"),
         &[],
     );
     assert_eq!(
@@ -100,6 +101,12 @@ fn child_environment_isolates_wayland_and_private_bus() {
         environment_change(&command, "DBUS_STARTER_BUS_TYPE"),
         Some(None)
     );
+    assert_eq!(
+        environment_change(&command, "AT_SPI_BUS_ADDRESS"),
+        Some(Some(OsString::from(
+            "unix:path=/tmp/private-accessibility-bus"
+        ))),
+    );
 }
 
 /// Prevents clipboard libraries from falling back to the host X11 connection.
@@ -116,7 +123,7 @@ fn child_environment_removes_host_x11_fallback() {
     let mut command = Command::new("app");
     command.env("DISPLAY", ":host");
     command.env("XAUTHORITY", "/fixture/host-authority");
-    configure_child_environment(&mut command, OsStr::new("wayland-nested"), None, &[]);
+    configure_child_environment(&mut command, OsStr::new("wayland-nested"), None, None, &[]);
     // Some(None) means explicitly removed, not merely absent from the override map.
     assert_eq!(environment_change(&command, "DISPLAY"), Some(None));
     assert_eq!(environment_change(&command, "XAUTHORITY"), Some(None));
@@ -126,13 +133,14 @@ fn child_environment_removes_host_x11_fallback() {
 #[test]
 fn child_environment_without_override_keeps_session_bus_inherited() {
     let mut command = Command::new("app");
-    configure_child_environment(&mut command, OsStr::new("wayland-nested"), None, &[]);
+    configure_child_environment(&mut command, OsStr::new("wayland-nested"), None, None, &[]);
     assert_eq!(
         environment_change(&command, "DBUS_SESSION_BUS_ADDRESS"),
         None
     );
     assert_eq!(environment_change(&command, "DBUS_STARTER_ADDRESS"), None);
     assert_eq!(environment_change(&command, "DBUS_STARTER_BUS_TYPE"), None);
+    assert_eq!(environment_change(&command, "AT_SPI_BUS_ADDRESS"), None);
 }
 
 /// Confirms the headless GPU variables are applied to the child:
@@ -147,6 +155,7 @@ fn child_environment_applies_gpu_variables() {
         &mut command,
         OsStr::new("wayland-nested"),
         None,
+        None,
         &[("LIBGL_ALWAYS_SOFTWARE", Some("1")), ("DRI_PRIME", None)],
     );
     assert_eq!(
@@ -156,7 +165,13 @@ fn child_environment_applies_gpu_variables() {
     assert_eq!(environment_change(&command, "DRI_PRIME"), Some(None));
 
     let mut untouched = Command::new("app");
-    configure_child_environment(&mut untouched, OsStr::new("wayland-nested"), None, &[]);
+    configure_child_environment(
+        &mut untouched,
+        OsStr::new("wayland-nested"),
+        None,
+        None,
+        &[],
+    );
     assert_eq!(
         environment_change(&untouched, "LIBGL_ALWAYS_SOFTWARE"),
         None

@@ -84,7 +84,10 @@ When the system has none of its commands,
 through the package manager directly when chromapm was launched with `sudo`,
 else through password-free `sudo --non-interactive`,
 else through the desktop authorization prompt such as `pkexec`,
-else it prints the exact command to copy and stops.
+else it prints the exact command to copy.
+The failed row stays unavailable and the install reports failure after checking independent tools.
+If a launch through `sudo` cannot return to the caller's account,
+the install stops before another row can write under the wrong identity.
 The desktop prompt is skipped inside an agent run or without a desktop session.
 Every command is named in the output before it runs.
 A missing system command never falls back to the locked archive on a mutable Linux.

@@ -1,0 +1,14 @@
+{
+  "name": "dependency-lines-base",
+  "tsName": "dependencyLinesTheProgramKeeps over the base tree",
+  "operation": "dependencyLines",
+  "expected": {
+    "ok": true,
+    "value": {
+      "programFiles": 1,
+      "libraryFiles": 4,
+      "owed": [],
+      "toLose": []
+    }
+  }
+}

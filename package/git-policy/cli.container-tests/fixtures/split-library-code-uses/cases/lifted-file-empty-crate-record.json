@@ -1,0 +1,42 @@
+{
+  "name": "lifted-file-empty-crate-record",
+  "request": {
+    "operation": "countedPathsOfALiftedFile",
+    "text": "use crate::installed_lib::a_module::Thing;\nuse monochromatic_git_policy_cli::x;\n",
+    "ownChain": [
+      "own_module"
+    ],
+    "crate": {
+      "chains": [],
+      "items": [],
+      "programRoots": [
+        "installed_lib"
+      ]
+    },
+    "own": "own-library",
+    "order": [
+      "above-lib",
+      "own-library",
+      "below-lib",
+      "cli",
+      "folded-lib"
+    ],
+    "folded": [
+      "folded-lib"
+    ]
+  },
+  "expected": [
+    {
+      "use": "program",
+      "beginning": "crate",
+      "written": "crate::installed_lib::a_module::Thing",
+      "inBraceList": false
+    },
+    {
+      "use": "program",
+      "beginning": "crateName",
+      "written": "monochromatic_git_policy_cli::x",
+      "inBraceList": false
+    }
+  ]
+}

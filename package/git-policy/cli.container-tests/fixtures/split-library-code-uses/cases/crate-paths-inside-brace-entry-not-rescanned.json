@@ -1,0 +1,22 @@
+{
+  "name": "crate-paths-inside-brace-entry-not-rescanned",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "use monochromatic_a::x::{monochromatic_a::y, Two};",
+    "crates": [
+      "a"
+    ]
+  },
+  "expected": [
+    {
+      "crate": "a",
+      "written": "monochromatic_a::x::monochromatic_a::y",
+      "inBraceList": true
+    },
+    {
+      "crate": "a",
+      "written": "monochromatic_a::x::Two",
+      "inBraceList": true
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "expected": {
+    "end": 15,
+    "entries": [
+      [
+        "A"
+      ],
+      [
+        "B"
+      ]
+    ]
+  },
+  "name": "brace-line-comment",
+  "request": {
+    "at": 0,
+    "operation": "braceListFrom",
+    "text": "{A, // note\n B}"
+  }
+}

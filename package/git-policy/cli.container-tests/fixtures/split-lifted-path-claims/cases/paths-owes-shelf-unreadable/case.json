@@ -1,0 +1,21 @@
+{
+  "request": {
+    "operation": "pathsThePlacingGivesALibrary",
+    "library": "disposable-test-folders",
+    "base": "reading-left",
+    "remove": [
+      "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "expected": {
+        "paths": [],
+        "count": 0,
+        "missingShelves": []
+      },
+      "pathsNoFileStandsAt": []
+    }
+  }
+}

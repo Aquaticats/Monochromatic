@@ -1,0 +1,21 @@
+[package]
+name = "fixture"
+
+[[bin]]
+path = "src/main.rs"
+
+[[test]]
+name = "one"
+path = "src/native/one_tests.rs"
+
+[[test]]
+name = "two"
+path="src/nested/two_tests.rs"
+
+[[test]]
+name = "inside"
+path = "tests/three_tests.rs"
+
+[[test]]
+name = "spaced"
+path =   "src/spaced_tests.rs"

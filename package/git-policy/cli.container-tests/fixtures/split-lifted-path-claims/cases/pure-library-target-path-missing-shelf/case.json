@@ -1,0 +1,22 @@
+{
+  "request": {
+    "operation": "libraryTargetPathOf",
+    "row": {
+      "crate": "cli",
+      "folder": "missing_folder",
+      "file": "one_module"
+    },
+    "key": "one_module",
+    "level": "",
+    "stands": {
+      "shelves": {},
+      "liftedCrates": []
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "missing": "cli/missing_folder"
+    }
+  }
+}

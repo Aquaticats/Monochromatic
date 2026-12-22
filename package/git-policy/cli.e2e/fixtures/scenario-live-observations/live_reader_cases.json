@@ -1,0 +1,1116 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "b10f477d443beeb6f903828f4caeb265ba246aed",
+    "files": [
+      "package/git-policy/cli/e2e/git-read-fixture.ts",
+      "package/git-policy/cli/e2e/observation-fixture.ts",
+      "package/git-policy/cli/e2e/observation-fixture-the-observations.ts",
+      "package/git-policy/cli/e2e/observation-attempt-fixture.ts",
+      "package/git-policy/cli/e2e/observation-attempt-fixture-the-attempt-parts.ts",
+      "package/git-policy/cli/e2e/push-notice-fixture.ts",
+      "package/git-policy/cli/e2e/push-rejection-fixture.ts",
+      "package/git-policy/cli/e2e/process-fixture.ts",
+      "package/git-policy/cli/e2e/leftover-fixture.ts",
+      "package/git-policy/cli/e2e/worker-fixture.ts",
+      "package/git-policy/cli/e2e/repository-fixture.ts",
+      "package/git-policy/cli/e2e/repository-model-fixture.ts",
+      "package/git-policy/cli/e2e/ledger-fixture.ts"
+    ],
+    "fileRevisions": {
+      "package/git-policy/cli/e2e/git-read-fixture.ts": "75e8c15fd5999d391e687bddd43bc32b76a2be4a",
+      "package/git-policy/cli/e2e/observation-fixture.ts": "c8a5c30d661342654e448deb87025d4fad25e0e2",
+      "package/git-policy/cli/e2e/observation-fixture-the-observations.ts": "c8a5c30d661342654e448deb87025d4fad25e0e2",
+      "package/git-policy/cli/e2e/observation-attempt-fixture.ts": "ab3f51a3d008cded5b1ab94725d0af7c22eb5ccc",
+      "package/git-policy/cli/e2e/observation-attempt-fixture-the-attempt-parts.ts": "915faf3b3d72341dcb5ea68da30afcb14b246108",
+      "package/git-policy/cli/e2e/push-notice-fixture.ts": "7aed53446452e9592b83068b1e09c466ff06881a",
+      "package/git-policy/cli/e2e/push-rejection-fixture.ts": "7aed53446452e9592b83068b1e09c466ff06881a",
+      "package/git-policy/cli/e2e/process-fixture.ts": "36564f0129771d874ce07fedfc3d0597320bad44",
+      "package/git-policy/cli/e2e/leftover-fixture.ts": "05ebeceef77c305fc473a743cab99ed153af6618",
+      "package/git-policy/cli/e2e/worker-fixture.ts": "cb72400c00836a76cfc8d3cf4cce97a66eb006c3",
+      "package/git-policy/cli/e2e/repository-fixture.ts": "36564f0129771d874ce07fedfc3d0597320bad44",
+      "package/git-policy/cli/e2e/repository-model-fixture.ts": "a201a397940556aa4f8e19920090805da67d00b2",
+      "package/git-policy/cli/e2e/ledger-fixture.ts": "a9f7c49881f7e80dad14731384b115034468e8ac"
+    },
+    "node": "v26.15.1",
+    "git": "git version 2.56.1"
+  },
+  "normalization": {
+    "fields": [
+      "repository and environment paths replaced with <root> placeholders",
+      "commit object IDs replaced with <commit:name> tokens from the deterministic repository recipe",
+      "ProcessOutcome.durationMs normalized to 0 because reads compare exitCode, signal, stdout and stderr only",
+      "recursive common-directory entries sorted with localeCompare because readdir order is filesystem-dependent",
+      "observeRun observation has no paths or timings; durations are absent from its result"
+    ],
+    "note": "Expected values are serialized directly from the TypeScript modules on one fixed disposable repository set. Running capture twice over separate disposable roots must produce byte-identical JSON. No timing, temporary path, host name or user identifier is retained."
+  },
+  "repository": {
+    "identity": {
+      "name": "e2e",
+      "email": "e2e@example.invalid"
+    },
+    "defaultBranch": "main",
+    "operations": [
+      {
+        "kind": "config",
+        "key": "user.name",
+        "value": "e2e"
+      },
+      {
+        "kind": "config",
+        "key": "user.email",
+        "value": "e2e@example.invalid"
+      },
+      {
+        "kind": "config",
+        "key": "commit.gpgsign",
+        "value": "false"
+      },
+      {
+        "kind": "config",
+        "key": "core.autocrlf",
+        "value": "false"
+      },
+      {
+        "kind": "write",
+        "path": "a.txt",
+        "bytes": [
+          98,
+          101,
+          102,
+          111,
+          114,
+          101,
+          10
+        ],
+        "mode": "100644"
+      },
+      {
+        "kind": "write",
+        "path": "binary.bin",
+        "bytes": [
+          0,
+          255,
+          1,
+          128,
+          10,
+          0,
+          254,
+          13,
+          10
+        ],
+        "mode": "100644"
+      },
+      {
+        "kind": "write",
+        "path": "empty.txt",
+        "bytes": [],
+        "mode": "100644"
+      },
+      {
+        "kind": "write",
+        "path": "nested/dir/file.txt",
+        "bytes": [
+          110,
+          101,
+          115,
+          116,
+          101,
+          100,
+          10
+        ],
+        "mode": "100644"
+      },
+      {
+        "kind": "commit",
+        "name": "root",
+        "message": "root subject\n\nroot body line\n",
+        "allowEmpty": false
+      },
+      {
+        "kind": "branch",
+        "name": "feature"
+      },
+      {
+        "kind": "checkout",
+        "branch": "feature"
+      },
+      {
+        "kind": "write",
+        "path": "feature.txt",
+        "bytes": [
+          102,
+          101,
+          97,
+          116,
+          117,
+          114,
+          101,
+          10
+        ],
+        "mode": "100644"
+      },
+      {
+        "kind": "commit",
+        "name": "feature",
+        "message": "feature commit [feature]\n",
+        "allowEmpty": false
+      },
+      {
+        "kind": "checkout",
+        "branch": "main"
+      },
+      {
+        "kind": "write",
+        "path": "a.txt",
+        "bytes": [
+          115,
+          101,
+          99,
+          111,
+          110,
+          100,
+          10
+        ],
+        "mode": "100644"
+      },
+      {
+        "kind": "delete",
+        "path": "empty.txt"
+      },
+      {
+        "kind": "write",
+        "path": "added.txt",
+        "bytes": [
+          97,
+          100,
+          100,
+          101,
+          100,
+          10
+        ],
+        "mode": "100644"
+      },
+      {
+        "kind": "commit",
+        "name": "second",
+        "message": "\nleading newline message [second]\n",
+        "allowEmpty": false
+      },
+      {
+        "kind": "bareRemote",
+        "path": "remote.git"
+      }
+    ]
+  },
+  "controlledTree": {
+    "files": [
+      "keep.txt",
+      "index.lock",
+      "sub/one.txt",
+      "sub/deep/two.txt",
+      "objects/pack/x.pack"
+    ],
+    "emptyDirectories": [
+      "empty"
+    ],
+    "notADirectoryFile": "not-a-directory.txt"
+  },
+  "cases": {
+    "readHistory": [
+      {
+        "name": "main",
+        "worktree": "main",
+        "expected": [
+          {
+            "oid": "commit:second",
+            "parent": "commit:root",
+            "message": "\nleading newline message [second]\n"
+          },
+          {
+            "oid": "commit:feature",
+            "parent": "commit:root",
+            "message": "feature commit [feature]\n"
+          },
+          {
+            "oid": "commit:root",
+            "message": "root subject\n\nroot body line\n"
+          }
+        ]
+      },
+      {
+        "name": "empty-repository",
+        "worktree": "empty",
+        "expected": []
+      },
+      {
+        "name": "not-a-repository",
+        "worktree": "notRepo",
+        "expectedError": "/usr/bin/git log --branches --format=%H%x00%P%x00%B%x1e exited 128\nfatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n"
+      },
+      {
+        "name": "missing-git-program",
+        "worktree": "main",
+        "realGit": "missing",
+        "expectedError": "could not start <root>/no-git-program"
+      }
+    ],
+    "treeBytes": [
+      {
+        "name": "present-text",
+        "commit": "<commit:second>",
+        "path": "a.txt",
+        "expected": {
+          "kind": "present",
+          "bytes": [
+            115,
+            101,
+            99,
+            111,
+            110,
+            100,
+            10
+          ]
+        }
+      },
+      {
+        "name": "present-binary",
+        "commit": "<commit:root>",
+        "path": "binary.bin",
+        "expected": {
+          "kind": "present",
+          "bytes": [
+            0,
+            255,
+            1,
+            128,
+            10,
+            0,
+            254,
+            13,
+            10
+          ]
+        }
+      },
+      {
+        "name": "deleted-path-absent",
+        "commit": "<commit:second>",
+        "path": "empty.txt",
+        "expected": {
+          "kind": "absent"
+        }
+      },
+      {
+        "name": "never-present-path-absent",
+        "commit": "<commit:second>",
+        "path": "missing.txt",
+        "expected": {
+          "kind": "absent"
+        }
+      },
+      {
+        "name": "unknown-commit-rejected",
+        "commit": "refs/heads/missing",
+        "path": "a.txt",
+        "expectedError": "/usr/bin/git ls-tree -z refs/heads/missing -- a.txt exited 128\nfatal: Not a valid object name refs/heads/missing\n"
+      },
+      {
+        "name": "missing-git-program",
+        "commit": "<commit:second>",
+        "path": "a.txt",
+        "realGit": "missing",
+        "expectedError": "could not start <root>/no-git-program"
+      }
+    ],
+    "isAncestor": [
+      {
+        "name": "root-reaches-main",
+        "oid": "<commit:root>",
+        "ref": "refs/heads/main",
+        "expected": true
+      },
+      {
+        "name": "feature-does-not-reach-main",
+        "oid": "<commit:feature>",
+        "ref": "refs/heads/main",
+        "expected": false
+      },
+      {
+        "name": "equal-commit-is-ancestor",
+        "oid": "<commit:second>",
+        "ref": "refs/heads/main",
+        "expected": true
+      },
+      {
+        "name": "remote-git-dir-holds-root",
+        "oid": "<commit:root>",
+        "ref": "refs/heads/main",
+        "gitDir": "remote",
+        "expected": true
+      },
+      {
+        "name": "missing-git-program",
+        "oid": "<commit:root>",
+        "ref": "refs/heads/main",
+        "realGit": "missing",
+        "expectedError": "could not start <root>/no-git-program"
+      }
+    ],
+    "changedPaths": [
+      {
+        "name": "root-commit",
+        "commit": "<commit:root>",
+        "expected": [
+          "a.txt",
+          "binary.bin",
+          "empty.txt",
+          "nested/dir/file.txt"
+        ]
+      },
+      {
+        "name": "second-commit",
+        "commit": "<commit:second>",
+        "expected": [
+          "a.txt",
+          "added.txt",
+          "empty.txt"
+        ]
+      },
+      {
+        "name": "feature-commit",
+        "commit": "<commit:feature>",
+        "expected": [
+          "feature.txt"
+        ]
+      },
+      {
+        "name": "unknown-commit-rejected",
+        "commit": "refs/heads/missing",
+        "expectedError": "/usr/bin/git diff-tree --root --no-commit-id --name-only --no-renames -r -z refs/heads/missing exited 128\nfatal: ambiguous argument 'refs/heads/missing': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\n"
+      }
+    ],
+    "firstParentChain": [
+      {
+        "name": "second-back-to-root",
+        "newest": "<commit:second>",
+        "oldest": "<commit:root>",
+        "expected": [
+          "commit:second",
+          "commit:root"
+        ]
+      },
+      {
+        "name": "same-commit",
+        "newest": "<commit:root>",
+        "oldest": "<commit:root>",
+        "expected": [
+          "commit:root"
+        ]
+      },
+      {
+        "name": "feature-back-to-root",
+        "newest": "<commit:feature>",
+        "oldest": "<commit:root>",
+        "expected": [
+          "commit:feature",
+          "commit:root"
+        ]
+      },
+      {
+        "name": "unknown-newest-rejected",
+        "newest": "refs/heads/missing",
+        "oldest": "<commit:root>",
+        "expectedError": "/usr/bin/git rev-list --first-parent --max-count=64 commit:root..refs/heads/missing exited 128\nfatal: ambiguous argument 'commit:root..refs/heads/missing': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\n"
+      }
+    ],
+    "mergeOnto": [
+      {
+        "name": "clean-disjoint-change",
+        "current": [
+          97,
+          10,
+          89,
+          10,
+          99,
+          10,
+          100,
+          10,
+          101,
+          10
+        ],
+        "base": [
+          97,
+          10,
+          98,
+          10,
+          99,
+          10,
+          100,
+          10,
+          101,
+          10
+        ],
+        "other": [
+          97,
+          10,
+          98,
+          10,
+          99,
+          10,
+          100,
+          10,
+          69,
+          10
+        ],
+        "expected": {
+          "kind": "merged",
+          "bytes": [
+            97,
+            10,
+            89,
+            10,
+            99,
+            10,
+            100,
+            10,
+            69,
+            10
+          ]
+        }
+      },
+      {
+        "name": "conflicting-change",
+        "current": [
+          97,
+          10,
+          89,
+          10,
+          99,
+          10,
+          100,
+          10,
+          101,
+          10
+        ],
+        "base": [
+          97,
+          10,
+          98,
+          10,
+          99,
+          10,
+          100,
+          10,
+          101,
+          10
+        ],
+        "other": [
+          97,
+          10,
+          88,
+          10,
+          99,
+          10,
+          100,
+          10,
+          101,
+          10
+        ],
+        "expected": {
+          "kind": "conflict"
+        }
+      }
+    ],
+    "gitText": [
+      {
+        "name": "branch-ref-listing",
+        "args": [
+          "for-each-ref",
+          "--format=%(refname)",
+          "refs/heads/"
+        ],
+        "expected": "refs/heads/feature\nrefs/heads/main\n"
+      },
+      {
+        "name": "missing-branch-rejected",
+        "args": [
+          "rev-parse",
+          "--verify",
+          "refs/heads/missing"
+        ],
+        "expectedError": "/usr/bin/git rev-parse --verify refs/heads/missing exited 128\nfatal: Needed a single revision\n"
+      },
+      {
+        "name": "missing-git-program",
+        "args": [
+          "rev-parse",
+          "HEAD"
+        ],
+        "realGit": "missing",
+        "expectedError": "could not start <root>/no-git-program"
+      }
+    ],
+    "runProcess": [
+      {
+        "name": "fsck-clean",
+        "program": "realGit",
+        "args": [
+          "fsck",
+          "--strict",
+          "--no-dangling",
+          "--no-progress"
+        ],
+        "expected": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": "",
+          "durationMs": 0
+        }
+      },
+      {
+        "name": "nonzero-outcome-returned",
+        "program": "realGit",
+        "args": [
+          "rev-parse",
+          "--verify",
+          "refs/heads/missing"
+        ],
+        "expected": {
+          "exitCode": 128,
+          "stdout": "",
+          "stderr": "fatal: Needed a single revision\n",
+          "durationMs": 0
+        }
+      },
+      {
+        "name": "missing-git-program",
+        "program": "missingGit",
+        "args": [
+          "rev-parse",
+          "HEAD"
+        ],
+        "expectedError": "could not start <root>/no-git-program"
+      }
+    ],
+    "runBytes": [
+      {
+        "name": "binary-blob-bytes",
+        "args": [
+          "cat-file",
+          "blob",
+          "<commit:root>:binary.bin"
+        ],
+        "expected": [
+          0,
+          255,
+          1,
+          128,
+          10,
+          0,
+          254,
+          13,
+          10
+        ]
+      },
+      {
+        "name": "unknown-blob-rejected",
+        "args": [
+          "cat-file",
+          "blob",
+          "missing"
+        ],
+        "expectedError": "/usr/bin/git cat-file blob missing exited 128\nfatal: Not a valid object name missing\n"
+      }
+    ],
+    "readWorktree": [
+      {
+        "name": "present-text",
+        "path": "a.txt",
+        "expected": {
+          "kind": "present",
+          "bytes": [
+            115,
+            101,
+            99,
+            111,
+            110,
+            100,
+            10
+          ]
+        }
+      },
+      {
+        "name": "present-binary",
+        "path": "binary.bin",
+        "expected": {
+          "kind": "present",
+          "bytes": [
+            0,
+            255,
+            1,
+            128,
+            10,
+            0,
+            254,
+            13,
+            10
+          ]
+        }
+      },
+      {
+        "name": "missing-path-absent",
+        "path": "missing.txt",
+        "expected": {
+          "kind": "absent"
+        }
+      },
+      {
+        "name": "directory-rejected",
+        "path": "nested",
+        "expectedError": "EISDIR: illegal operation on a directory, read"
+      },
+      {
+        "name": "path-below-file-rejected",
+        "path": "a.txt/child.txt",
+        "expectedError": "ENOTDIR: not a directory, open '<root>/repo/a.txt/child.txt'"
+      }
+    ],
+    "readCommonEntries": [
+      {
+        "name": "recursive-entries",
+        "directory": "controlled",
+        "expected": [
+          "empty",
+          "index.lock",
+          "keep.txt",
+          "objects",
+          "objects/pack",
+          "objects/pack/x.pack",
+          "sub",
+          "sub/deep",
+          "sub/deep/two.txt",
+          "sub/one.txt"
+        ]
+      },
+      {
+        "name": "missing-directory-rejected",
+        "directory": "missing",
+        "expectedError": "ENOENT: no such file or directory, scandir '<root>/missing-dir'"
+      },
+      {
+        "name": "regular-file-rejected",
+        "directory": "file",
+        "expectedError": "ENOTDIR: not a directory, scandir '<root>/not-a-directory.txt'"
+      }
+    ],
+    "classifyLeftovers": [
+      {
+        "name": "set-1",
+        "entries": [
+          "index.lock",
+          "objects/pack/x.lock",
+          "cli-git-transactions",
+          "cli-git-transactions/tx-1/owner.json",
+          "refs/heads/main",
+          "monochromatic-git-policy-cli/shadow/s1/HEAD",
+          "cli-git-captures/tmp",
+          "cli-git-captures/worktree-id",
+          "cli-git-captures/landed/abc",
+          "monochromatic-git-policy-cli-service-abc/scratch"
+        ],
+        "expected": [
+          "cli-git-captures/landed/abc",
+          "cli-git-captures/tmp",
+          "cli-git-transactions/tx-1",
+          "index.lock",
+          "monochromatic-git-policy-cli-service-abc",
+          "monochromatic-git-policy-cli/shadow/s1"
+        ]
+      },
+      {
+        "name": "set-2",
+        "entries": [
+          "cli-git-transaction/journal",
+          "cli-git/shadow/old/HEAD",
+          "cli-git-service-old/file",
+          "cli-git-captures/sequence",
+          "cli-git-captures/landed",
+          "objects/ab/cd"
+        ],
+        "expected": [
+          "cli-git-service-old",
+          "cli-git-transaction",
+          "cli-git/shadow/old"
+        ]
+      }
+    ],
+    "rejectionReachedPerson": [
+      {
+        "name": "own-stderr-surfaces",
+        "attempt": {
+          "label": "a",
+          "token": "a",
+          "mode": "explicit",
+          "selectedPaths": [],
+          "captured": [],
+          "startedAt": 1,
+          "headBefore": "",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "git push failed: non-fast-forward\nauto-push to origin failed\n",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": false
+        },
+        "attempts": [],
+        "auxiliaries": [],
+        "expected": true
+      },
+      {
+        "name": "own-reconcile-line-surfaces",
+        "attempt": {
+          "label": "a",
+          "token": "a",
+          "mode": "explicit",
+          "selectedPaths": [],
+          "captured": [],
+          "startedAt": 1,
+          "headBefore": "",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "non-fast-forward\nauto-push: not published: conflict\n",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": false
+        },
+        "attempts": [],
+        "auxiliaries": [],
+        "expected": true
+      },
+      {
+        "name": "later-attempt-surfaces",
+        "attempt": {
+          "label": "a",
+          "token": "a",
+          "mode": "explicit",
+          "selectedPaths": [],
+          "captured": [],
+          "startedAt": 1,
+          "headBefore": "",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "nothing to report\n",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": false
+        },
+        "attempts": [
+          {
+            "label": "b",
+            "token": "b",
+            "mode": "explicit",
+            "selectedPaths": [],
+            "captured": [],
+            "startedAt": 2,
+            "headBefore": "",
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "git push failed: non-fast-forward\nauto-push to origin failed\n",
+              "durationMs": 0
+            },
+            "killed": false,
+            "requiresRemote": false
+          }
+        ],
+        "auxiliaries": [],
+        "expected": true
+      },
+      {
+        "name": "later-foreign-attempt-ignored",
+        "attempt": {
+          "label": "a",
+          "token": "a",
+          "mode": "explicit",
+          "selectedPaths": [],
+          "captured": [],
+          "startedAt": 1,
+          "headBefore": "",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "nothing to report\n",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": false
+        },
+        "attempts": [
+          {
+            "label": "b",
+            "token": "b",
+            "mode": "foreign",
+            "selectedPaths": [],
+            "captured": [],
+            "startedAt": 2,
+            "headBefore": "",
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "git push failed: non-fast-forward\nauto-push to origin failed\n",
+              "durationMs": 0
+            },
+            "killed": false,
+            "requiresRemote": false
+          }
+        ],
+        "auxiliaries": [],
+        "expected": false
+      },
+      {
+        "name": "earlier-attempt-ignored",
+        "attempt": {
+          "label": "a",
+          "token": "a",
+          "mode": "explicit",
+          "selectedPaths": [],
+          "captured": [],
+          "startedAt": 2,
+          "headBefore": "",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "nothing to report\n",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": false
+        },
+        "attempts": [
+          {
+            "label": "b",
+            "token": "b",
+            "mode": "explicit",
+            "selectedPaths": [],
+            "captured": [],
+            "startedAt": 1,
+            "headBefore": "",
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "git push failed: non-fast-forward\nauto-push to origin failed\n",
+              "durationMs": 0
+            },
+            "killed": false,
+            "requiresRemote": false
+          }
+        ],
+        "auxiliaries": [],
+        "expected": false
+      },
+      {
+        "name": "wrapper-auxiliary-surfaces",
+        "attempt": {
+          "label": "a",
+          "token": "a",
+          "mode": "explicit",
+          "selectedPaths": [],
+          "captured": [],
+          "startedAt": 1,
+          "headBefore": "",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "nothing to report\n",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": false
+        },
+        "attempts": [],
+        "auxiliaries": [
+          {
+            "label": "aux",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "git push failed: non-fast-forward\nauto-push to origin failed\n",
+              "durationMs": 0
+            },
+            "mustSucceed": true,
+            "wrapper": true
+          }
+        ],
+        "expected": true
+      },
+      {
+        "name": "non-wrapper-auxiliary-ignored",
+        "attempt": {
+          "label": "a",
+          "token": "a",
+          "mode": "explicit",
+          "selectedPaths": [],
+          "captured": [],
+          "startedAt": 1,
+          "headBefore": "",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "nothing to report\n",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": false
+        },
+        "attempts": [],
+        "auxiliaries": [
+          {
+            "label": "aux",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "git push failed: non-fast-forward\nauto-push to origin failed\n",
+              "durationMs": 0
+            },
+            "mustSucceed": true,
+            "wrapper": false
+          }
+        ],
+        "expected": false
+      },
+      {
+        "name": "missing-wrapper-note-ignored",
+        "attempt": {
+          "label": "a",
+          "token": "a",
+          "mode": "explicit",
+          "selectedPaths": [],
+          "captured": [],
+          "startedAt": 1,
+          "headBefore": "",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "non-fast-forward\n",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": false
+        },
+        "attempts": [],
+        "auxiliaries": [],
+        "expected": false
+      }
+    ],
+    "showPushNotices": [
+      {
+        "name": "absent",
+        "expected": {
+          "auxiliaries": []
+        }
+      },
+      {
+        "name": "empty",
+        "expected": {
+          "auxiliaries": []
+        }
+      },
+      {
+        "name": "one-notice",
+        "expected": {
+          "auxiliaries": [
+            {
+              "label": "show push notices",
+              "outcome": {
+                "exitCode": 0,
+                "stdout": "?? untracked.txt\n",
+                "stderr": "",
+                "durationMs": 0
+              },
+              "mustSucceed": true,
+              "wrapper": true
+            }
+          ]
+        }
+      },
+      {
+        "name": "notice-is-file",
+        "expectedError": "ENOTDIR: not a directory, scandir '<root>/repo/.git/monochromatic-git-policy-cli/notices'"
+      }
+    ],
+    "findLeftovers": [
+      {
+        "name": "missing-common-directory",
+        "commonDir": "missing",
+        "expectedError": "ENOENT: no such file or directory, scandir '<root>/missing-common'"
+      },
+      {
+        "name": "regular-file-common-directory",
+        "commonDir": "file",
+        "expectedError": "ENOTDIR: not a directory, scandir '<root>/not-a-directory.txt'"
+      }
+    ],
+    "observeRun": [
+      {
+        "name": "records-staged-leftover-worktree-evidence",
+        "expected": {
+          "attempts": [],
+          "auxiliaries": [],
+          "worktree": [
+            {
+              "path": "a.txt",
+              "expected": {
+                "state": "present",
+                "digest": "480c2336b410f1ad5f8bf1b28944490255804b65350c527787e74ebdd511e3a4"
+              },
+              "actual": {
+                "state": "present",
+                "digest": "480c2336b410f1ad5f8bf1b28944490255804b65350c527787e74ebdd511e3a4"
+              }
+            }
+          ],
+          "staged": [
+            {
+              "path": "staged.txt",
+              "expectedByHarness": true,
+              "revertsLandedContent": false
+            }
+          ],
+          "leftovers": [
+            "refs/cli-git/abandoned",
+            ".git/index.lock"
+          ],
+          "unsettledWork": [],
+          "fsck": {
+            "exitCode": 0,
+            "output": ""
+          },
+          "expectations": []
+        }
+      },
+      {
+        "name": "rejects-missing-git-program",
+        "realGit": "missing",
+        "expectedError": "could not start <root>/no-git-program"
+      }
+    ]
+  }
+}

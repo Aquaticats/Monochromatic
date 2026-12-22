@@ -21,6 +21,7 @@ use super::{
     KeyAction,
     NotificationCommand,
     PointerButton,
+    SpeechRequest,
 };
 /// A parsed control command.
 ///
@@ -200,6 +201,11 @@ pub enum Command {
     Gpu,
     /// Read the hosted application's accessibility tree.
     Accessibility,
+    /// Read recorded screen reader speech after a sequence number once quiet.
+    Speech(
+        /// The speech read parameters.
+        SpeechRequest,
+    ),
     /// Answer the Wayland socket name hosted clients connect to.
     Display,
     /// Move the pointer to a logical point without pressing a button.

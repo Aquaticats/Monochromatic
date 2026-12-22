@@ -1,0 +1,13 @@
+{
+  "name": "library-path-beginnings",
+  "request": {
+    "operation": "libraryPathBeginnings"
+  },
+  "expected": [
+    "crate",
+    "super",
+    "self",
+    "crateName",
+    "manifestEntry"
+  ]
+}

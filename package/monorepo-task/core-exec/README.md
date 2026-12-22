@@ -733,7 +733,12 @@ the update selects the checks to run and tells the owner what it found:
   and that other package's own check is where its build runs.
   A failed check's journal line is followed by its own error text,
   bounded to the first error's excerpt or to the output tail's bound when no line starts a recognised error;
-  the check result keeps that bounded tail and the issue names it under "First error".
+  the check result keeps that bounded tail.
+  The issue and follow-up comment show readable diagnostics under "First error".
+  When the excerpt contains a NUL character,
+  a Unicode replacement character or a Pants file dump header,
+  the report directs the reader to the local journal.
+  A readable compiler error line and code still identify the failure when only its continuation is affected.
   A package declaration that does not parse names its `package.json` path in the line it prints.
   What this cost,
   measured on 2026-12-04,

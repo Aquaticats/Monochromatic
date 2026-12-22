@@ -153,15 +153,6 @@ fn an_exclude_that_names_another_folder_keeps_the_member_in_the_workspace() {
 }
 
 /// What:
-/// `relative_crate_dir` names a crate root inside the catalog repository by its folder with forward slashes,
-/// names the catalog root itself `.`,
-/// and answers none for a crate root that stands above the catalog repository.
-/// Why:
-/// That text is the crate dir the install,
-/// the journal and the remembered passes file one crate root under:
-/// the empty text would name no folder,
-/// and a leading `/` would name a lockfile outside the repository.
-/// What:
 /// A named pipe at a manifest's name is skipped without waiting for a writer,
 /// and the walk continues to the workspace above it.
 /// Why:
@@ -229,6 +220,15 @@ fn a_linked_manifest_still_names_its_folder_and_a_missing_one_names_none() {
     );
 }
 
+/// What:
+/// `relative_crate_dir` names a crate root inside the catalog repository by its folder with forward slashes,
+/// names the catalog root itself `.`,
+/// and answers none for a crate root that stands above the catalog repository.
+/// Why:
+/// That text is the crate dir the install,
+/// the journal and the remembered passes file one crate root under:
+/// the empty text would name no folder,
+/// and a leading `/` would name a lockfile outside the repository.
 #[test]
 fn a_crate_dir_is_named_below_the_catalog_root_and_dot_at_the_catalog_root() {
     let catalog: &Path = Path::new("/a/catalog");

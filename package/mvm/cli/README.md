@@ -1427,6 +1427,16 @@ mvm --backend ovh list --prefix yd-
 That count is the whole of what the line says about another round,
 so a log of a round's own listing may be committed where a whole one may not.
 
+When a backend reports an incomplete inventory,
+`mvm list` prints the readable rows,
+explains what is missing on standard error and exits with status 1.
+With `--prefix`,
+the count of other machines covers only the readable rows.
+The error omits names belonging to other rounds even with `--verbose`.
+A missing name is inconclusive.
+Retry before using the listing to decide that a name is free or a machine is gone.
+The virtual provider keeps its records when another provider could not be read.
+
 ### On the hetzner backend
 
 The same rule runs over server types,

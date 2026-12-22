@@ -1,0 +1,11 @@
+{
+  "name": "lifted-sources-decision-missing",
+  "operation": "liftedReading",
+  "expected": {
+    "ok": true,
+    "value": {
+      "libraries": [],
+      "files": []
+    }
+  }
+}

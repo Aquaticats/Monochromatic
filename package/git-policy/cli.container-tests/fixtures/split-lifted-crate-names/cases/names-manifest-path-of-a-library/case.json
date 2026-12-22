@@ -1,0 +1,11 @@
+{
+  "request": {
+    "operation": "libraryManifestPathOf",
+    "root": "/repo",
+    "library": "safe-file-saving"
+  },
+  "expected": {
+    "ok": true,
+    "value": "/repo/package/safe-file-saving/core-rust/Cargo.toml"
+  }
+}

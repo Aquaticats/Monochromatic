@@ -1,0 +1,17 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "a_program_module": [
+        "cli",
+        "reading_the_command",
+        "a_program_module"
+      ],
+      "a_library_module": [
+        "a-library-the-plan-gives-no-file",
+        "reading_a_library",
+        "a_library_module"
+      ]
+    },
+    "folder_placement": {}
+  }
+}
