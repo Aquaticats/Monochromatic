@@ -7,7 +7,7 @@ The captured source revision is `9f34c2218c4869e9604c78d8e259c06ed90975a5`.
 
 ## Boundary
 
-`cases.json` records 145 cases across these TypeScript modules:
+`cases.json` records 148 cases across these TypeScript modules:
 
 - `package/git-policy/cli/bin/native-rented-branch.ts`
 - `package/git-policy/cli/bin/native-rented-branch-branching.ts`

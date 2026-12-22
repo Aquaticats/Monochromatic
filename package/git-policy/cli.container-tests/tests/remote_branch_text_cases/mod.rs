@@ -188,6 +188,9 @@ fn settings_reader_matches_the_captured_corpus() {
         let operation: &str = case["operation"].as_str().expect("operation");
         let input: &Value = &case["input"];
         let expected: &Value = &case["expected"];
+        if operation == "knownPatternTest" {
+            continue;
+        }
         if operation == "areTwoLowerCaseLetters" {
             let actual: bool =
                 are_two_lower_case_letters(input["text"].as_str().expect("text"));
@@ -211,6 +214,44 @@ fn settings_reader_matches_the_captured_corpus() {
         );
         let normalized: Value = normalize_value(&actual, temp.path());
         assert_eq!(normalized, *expected, "{id}");
+    }
+}
+
+/// What:
+///  Replays the captured settings known-pattern tests against the Rust pattern reader.
+/// Why:
+///  the TypeScript settings unit test tested each compiled pattern against a failed test name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(settings.known[1]?.test('a::flaky')).toBe(true);
+/// ```
+#[test]
+fn known_pattern_tests_match_the_captured_corpus() {
+    for case in fixture_cases() {
+        let id: &str = case["id"].as_str().expect("id");
+        let group: &str = case["group"].as_str().expect("group");
+        let operation: &str = case["operation"].as_str().expect("operation");
+        if group != "settings" || operation != "knownPatternTest" {
+            continue;
+        }
+        let temp = scratch_root("known-pattern");
+        let input: &Value = &case["input"];
+        let relative: &str = input["relativePath"].as_str().expect("relativePath");
+        let settings_path = temp.path().join(relative);
+        if let Some(parent) = settings_path.parent() {
+            fs::create_dir_all(parent).expect("settings parent");
+        }
+        let content: &str = input["content"].as_str().expect("content");
+        fs::write(settings_path.as_path(), content).expect("settings file written");
+        let settings_path_text: String = settings_path.to_string_lossy().into_owned();
+        let settings = branch_settings_of(settings_path_text.as_str()).expect("settings read");
+        let index_value: i64 = input["knownIndex"].as_i64().expect("knownIndex");
+        let index: usize = usize::try_from(index_value).expect("known index fits");
+        let pattern: &KnownPattern = settings.known.get(index).expect("known pattern exists");
+        let name: &str = input["name"].as_str().expect("name");
+        let expected: &Value = &case["expected"];
+        assert_eq!(Value::Bool(pattern.test(name)), *expected, "{id}");
     }
 }
 
