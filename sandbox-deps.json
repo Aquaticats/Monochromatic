@@ -7772,6 +7772,16 @@
         "version": "3.0.2"
       }
     },
+    "package/wg/cli-quicker-exempt": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      }
+    },
     "package/wg/core-allowedips": {
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",

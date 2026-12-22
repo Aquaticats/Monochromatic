@@ -2,6 +2,54 @@
 
 Marks sockets from selected cgroups so policy routing can keep application traffic outside a WireGuard tunnel.
 
+## What it does
+
+`list-targets` prints the cgroups it would mark for the recorded user,
+without attaching anything.
+The shell prepares a sample cgroup tree and a sample process tree before the first prompt,
+in a private user and mount namespace that puts them where `list-targets` reads them:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker-exempt/asset/readme/list-targets.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/list-targets-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/list-targets-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/list-targets-still-light.svg">
+<img src="asset/readme/list-targets-animated-light.svg" width="1024" height="508" alt="wg-quicker-exempt lists the sample app-slice cgroups it would mark and reports the Steam cgroup whose process is not Steam">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+The Firefox release unit is listed because its cgroup holds the Firefox program,
+the updates slice and the Pi unit are listed by name,
+and the Steam unit is reported as not marked because its cgroup holds `/usr/bin/sleep`.
+
+A user id with no app slice and a lifecycle command run without root each print only a system error:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker-exempt/asset/readme/refused-without-rights.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refused-without-rights-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refused-without-rights-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refused-without-rights-still-light.svg">
+<img src="asset/readme/refused-without-rights-animated-light.svg" width="1024" height="200" alt="wg-quicker-exempt prints bare system errors for a user id with no app slice and for attach without root">
+</picture>
+</a>
+
+**Known issues**:
+when the user id has no systemd user manager app slice,
+`list-targets` prints only `error: No such file or directory (os error 2)`,
+naming neither the path nor the user id
+([issue 7236](https://github.com/Aquaticats/Monochromatic/issues/7236)).
+Without root,
+`attach`,
+`detach`,
+`watch-start` and `watch-stop` print only `error: Permission denied (os error 13)`,
+naming neither the lock file nor the required capabilities
+([issue 7235](https://github.com/Aquaticats/Monochromatic/issues/7235)).
+
+The recordings use invented process IDs,
+cgroup names and program paths.
+
 ## Why
 
 `wg-quicker` installs a dedicated bypass table and an `ip rule` matching an exemption mark.
