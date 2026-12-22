@@ -307,3 +307,50 @@ No owner acceptance or full parity is recorded here.
 
 [prune]: https://github.com/Aquaticats/Monochromatic/issues/7193
 [foreign]: https://github.com/Aquaticats/Monochromatic/issues/7194
+
+## Comparing both checkers on live observations at 2026-12-22T06:21:24-05:00
+
+Codex rebuilt the wrapper image with the bounded cleanup change at `e60152a4df1`.
+The TypeScript and Rust consumers ran separately in that same local image with Git `2.56.1`.
+Podman supplied an init process,
+two CPUs,
+2 GiB of memory,
+a limit of 512 processes and no network.
+Each consumer ran the complete catalog at seeds 0,
+1 and 4294967295.
+Each run reported 37 passes and the same two skips for Git before 2.40.
+The scenario names,
+order,
+workload fingerprints,
+planted failures and reasons for skipping matched.
+No retained index or unanswered write recurred in this comparison.
+It cannot establish that every service timeout had the same cause.
+
+At seed 0 in `concurrent-trace-replay`,
+the TypeScript workers `t13` and `t14` exited 1 and 0 respectively.
+The Rust pair exited 0 and 1.
+The check in `scenario-expectation-fixture.ts` accepts a reported conflict,
+a commit already present or a changing branch.
+At seed 4294967295 in `sigkill-offset` the TypeScript client returned 0 and the Rust client was killed.
+The kill point in `scenario-sigkill-fixture-the-kill-points.ts` allows either outcome.
+Neither comparison requires the operating system to choose the same winner.
+
+A separate capture run for each consumer at each seed recorded the inputs at the checker boundary.
+The Rust checks in `f83484f615f` replayed all 111 [TypeScript records][observations].
+The TypeScript checker read all 111 Rust records in a disposable copy of the reference consumer.
+Each direction covered 130,
+129 and 128 attempts at the respective seeds.
+The ordered findings matched for every record,
+including the five deliberately planted faults per seed.
+Adding one extra retained tree to every Rust observation changed the TypeScript result every time.
+The consumer also checks the full list against an independent catalog before applying any scenario filter.
+The omission,
+duplicate,
+unknown name and order controls passed.
+
+The new host command and container build at `89ab3feae7c` passed the selected 19 checks and both package lints.
+The standalone image must still run the compiled programs without a checkout.
+Keep the TypeScript entry until the task graph and the remaining controls have been checked.
+This record cites no additional owner acceptance.
+
+[observations]: ../../package/git-policy/cli.e2e/fixtures/concurrent-commit-suite/observations/README.md
