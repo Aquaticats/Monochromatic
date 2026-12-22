@@ -26,6 +26,9 @@ real Podman,
 container,
 image pull or image build ran.
 
+The replay test materializes the committed `inputs/` files and the `workspace/`
+`.fixture` tree into a disposable mirror without touching the source bytes.
+
 The normalizations applied to the committed corpus are:
 
 - the disposable case root becomes `<root>`;

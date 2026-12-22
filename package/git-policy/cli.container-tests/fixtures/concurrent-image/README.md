@@ -69,8 +69,9 @@ the two Containerfiles,
 `chromapm.lock.json`,
 `browserslist-data.lock.json`,
 and `native-test-base/browserslist-data-download.py`.
-The replay test materializes them into each disposable mirror.
-The rest of the synthetic snapshot crate files are minimal placeholders created by the replay test.
+`workspace/` holds the synthetic snapshot crate files under `.fixture` names;
+the replay test strips that suffix when materializing them into a disposable mirror
+so their bytes stay unchanged.
 
 Each case records its input arguments and environment,
 the inert stand-in responses,
@@ -107,7 +108,8 @@ and the scratch folder entries left after exit.
   the script itself writes `cargo-config/config.toml`,
   which the build context record captures.
 - The snapshot source tree is a small synthetic repository-shaped mirror with minimal crate files.
-  The two Containerfiles keep their captured bytes.
+  The two Containerfiles keep their captured bytes;
+  the synthetic crate placeholders live under `workspace/`.
 - Disk-weight arguments are not present in recorded `podman run` cases because the switch is off.
   The shared mutation engine tests cover the disk-weight argument builder and its switch.
 - `stderr` keeps code excerpt lines and the error sentence,
