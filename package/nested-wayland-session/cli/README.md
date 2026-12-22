@@ -63,6 +63,8 @@ A plain-language overview is in
    and can ask a window to close.
 - Reports the cursor shape the app shows,
    and the accessibility tree it publishes.
+- Starts a real Orca screen reader in an isolated session when `--screen-reader orca` is given,
+   and records what it speaks for tests to assert on.
 - Moves the pointer without pressing anything,
    so the app sees real hover (enter,
    motion,
@@ -1674,6 +1676,9 @@ Without `--accessibility` it answers `err no accessibility service (start with -
 
 The tree is the toolkit's own,
 so the labels a screen reader would speak are what `a11y` shows.
+It reads each object's `Name` with `org.freedesktop.DBus.Properties.Get` rather than `GetAll`,
+because Qt 6 does not answer `GetAll` for `org.a11y.atspi.Accessible` and returns an error for it,
+while Slint and GTK 4 answer both.
 Against the desktop music player on its first page,
 `a11y` returned 65 objects:
 the window frame,
@@ -2357,6 +2362,31 @@ button are spoken,
 that a pressed Orca shortcut and an Orca D-Bus command each change what Orca says,
 that an ordinary key still reaches the dialog,
 and that the dialog has a focused widget.
+
+The real-Orca tests cover GTK 4,
+Slint,
+and Qt 6 apps:
+
+- `zenity --question` supplies the GTK 4 dialog.
+- `slint-viewer` runs `tests/fixtures/slint_browser_picker.slint`,
+  a small picker fixture built from the browser selector's `package/browser-selector/desktop-app/ui/picker.slint`.
+  Its controls are Slint `FocusScope`s under accessible buttons,
+  so `Tab` moves Slint's focus and the focused button is exposed to Orca.
+- `qml6` runs `tests/fixtures/qt_browser_picker.qml`,
+  a Qt Quick Controls window with two buttons,
+  built from the minimal QML shape of `package/file-manager/variant-qt/qml/main.qml`.
+  It needs `qml6` from `qt6-declarative` and the Wayland platform plugin from `qt6-wayland`.
+  Its buttons take no startup focus,
+  so the first `Tab` focuses the first button;
+  the Slint fixture opens with its first button focused.
+
+The `Containerfile` installs `qt6-declarative`,
+`qt6-wayland`,
+and the pinned `slint-viewer` binary for these tests.
+Each toolkit test asserts that Orca speaks the window title and the focused control,
+that the accessibility tree has a focused widget,
+and that `Tab` keys pressed through the session's `key` command make Orca speak the next control
+and then the first control again.
 
 ## Changes in 0.6.2
 
