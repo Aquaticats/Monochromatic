@@ -1154,3 +1154,172 @@ pub(crate) mod concurrent_git_read_test_repository;
 /// ```
 #[cfg(test)]
 pub(crate) mod concurrent_git_read_test_repository_recipe;
+
+/// What:
+///  The reference namespaces,
+///  pruning words and timing values of the kept-evidence fixture.
+/// Why:
+///  The kept-reference readers and judgement share one set of constants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './scenario-kept-reference-fixture.ts'
+/// ```
+pub mod scenario_kept_evidence_constants;
+
+/// What:
+///  The typed records of the kept-evidence fixture and judge.
+/// Why:
+///  Parsers,
+///  reads and judgement exchange explicit reference and pruning shapes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // types from './scenario-kept-reference-fixture.ts' and './scenario-kept-reference-judge-fixture.ts'
+/// ```
+pub mod scenario_kept_evidence_types;
+
+/// What:
+///  Kept reference name recognition and attempt-token extraction.
+/// Why:
+///  Judgement accepts only numbered kept names and one allowed agent token.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './scenario-kept-reference-judge-fixture.ts'
+/// ```
+pub mod scenario_kept_evidence_names_and_tokens;
+
+/// What:
+///  Reader for the pruned kept reference JSON lines log.
+/// Why:
+///  Pruning records are matched and rejected with the TypeScript messages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // parsePrunedKeptReferences from './scenario-kept-reference-fixture.ts'
+/// ```
+pub mod scenario_kept_evidence_pruned_log;
+
+/// What:
+///  Readers for the service's kept-reference recovery lines.
+/// Why:
+///  The recovered identity comes from service stderr rather than final state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // parseKeptRecoveryLog from './scenario-kept-reference-fixture.ts'
+/// ```
+pub mod scenario_kept_evidence_recovery_log;
+
+/// What:
+///  The kept-reference judgement for service phase-kill scenarios.
+/// Why:
+///  Recovered commits must be kept,
+///  readable,
+///  carry one agent token and be pruned only with reachability support.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './scenario-kept-reference-judge-fixture.ts'
+/// ```
+pub mod scenario_kept_evidence_judge;
+
+/// What:
+///  Real-Git reads of kept references,
+///  pruning records,
+///  reachability and recovered subjects.
+/// Why:
+///  Scenarios read the live scenario repository through the shared runner seam.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // reads from './scenario-kept-reference-fixture.ts'
+/// ```
+pub mod scenario_kept_evidence_reads;
+
+/// What:
+///  The bounded wait for kept references to settle after a branch reaches one.
+/// Why:
+///  Final kept state is read after the pruning pass has had time to act.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // settledKeptReferences from './scenario-kept-reference-fixture.ts'
+/// ```
+pub mod scenario_kept_evidence_settle;
+
+/// What:
+///  Test-only recipe execution for the kept-evidence Git fixture.
+/// Why:
+///  The committed recipe data rebuilds the disposable history and refs shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // fixture recipe builder for fixtures/scenario-kept-evidence/git_cases.json
+/// ```
+#[cfg(test)]
+pub(crate) mod scenario_kept_evidence_git_recipe;
+
+/// What:
+///  Test-only materialization of the kept-evidence Git fixture recipe.
+/// Why:
+///  Git read cases run against one disposable repository with symbolic commit names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // fixture recipe builder for fixtures/scenario-kept-evidence/git_cases.json
+/// ```
+#[cfg(test)]
+pub(crate) mod scenario_kept_evidence_git_fixture;
+
+/// What:
+///  Test-only command and normalization methods for the kept-evidence fixture.
+/// Why:
+///  Tests resolve commit tokens and normalize commit IDs and fixture paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // fixture handle methods for fixtures/scenario-kept-evidence/git_cases.json
+/// ```
+#[cfg(test)]
+pub(crate) mod scenario_kept_evidence_git_normalize;
+
+/// What:
+///  Captured pure-case controls for the kept-evidence modules.
+/// Why:
+///  The TypeScript oracle pins names,
+///  tokens,
+///  parsers and judgement outputs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // pure cases from fixtures/scenario-kept-evidence/pure_cases.json
+/// ```
+#[cfg(test)]
+mod scenario_kept_evidence_pure_tests;
+
+/// What:
+///  Captured real-Git controls for the kept-evidence reads and settle wait.
+/// Why:
+///  The TypeScript oracle pins reference reads,
+///  parsing and state transitions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // git cases from fixtures/scenario-kept-evidence/git_cases.json
+/// ```
+#[cfg(test)]
+mod scenario_kept_evidence_git_tests;
+
+/// What:
+///  Rust source declaration guards for the kept-evidence constants.
+/// Why:
+///  The wrapper's Rust names and keep-line markers must match the fixture constants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // source readers from './scenario-phase-kill-fixture.unit.test.ts'
+/// ```
+#[cfg(test)]
+mod scenario_kept_evidence_source_guard_tests;
