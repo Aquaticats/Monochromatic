@@ -54,6 +54,19 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
+      text: 'head allowed.txt',
+    },
+    {
+      kind: 'waitFor',
+      text: '192.0.2.256',
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after showing the mistyped address',
+    },
+    {
+      kind: 'type',
       text: 'wg-allowedips --allowed allowed.txt --disallowed disallowed.txt',
     },
     {

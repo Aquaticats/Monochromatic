@@ -28,7 +28,7 @@ const scenario: Scenario = {
   name: 'uncovered-loopback',
   title: 'wg-allowedips warns when disallowed input leaves loopback uncovered',
   columns: 110,
-  rows: 8,
+  rows: 14,
   sampleFiles: [
     {
       path: 'allowed.txt',
@@ -45,6 +45,19 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: PROMPT,
       label: 'first prompt',
+    },
+    {
+      kind: 'type',
+      text: 'head allowed.txt disallowed.txt',
+    },
+    {
+      kind: 'waitFor',
+      text: '192.0.2.128/25',
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after showing the files',
     },
     {
       kind: 'type',

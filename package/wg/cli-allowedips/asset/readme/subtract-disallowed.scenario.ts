@@ -22,13 +22,10 @@ const LOGGER_FALLBACK =
   'logger file sink: No ancestor node_modules directory was found; using fallback "/home/recorder/.local/state/monochromatic/log"';
 
 /**
- Allowed input with a comment and IPv4 and IPv6 ranges.
+ Allowed input with IPv4 and IPv6 documentation ranges.
  */
 const ALLOWED = [
-  '# Private IPv4',
   '10.0.0.0/8',
-  '',
-  '# Documentation IPv6 range',
   '2001:db8::/126',
   '',
 ].join('\n',);
@@ -51,7 +48,7 @@ const scenario: Scenario = {
   name: 'subtract-disallowed',
   title: 'wg-allowedips subtracts disallowed ranges from the allowed set',
   columns: 90,
-  rows: 6,
+  rows: 16,
   sampleFiles: [
     {
       path: 'allowed.txt',
@@ -68,6 +65,19 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: PROMPT,
       label: 'first prompt',
+    },
+    {
+      kind: 'type',
+      text: 'head allowed.txt disallowed.txt',
+    },
+    {
+      kind: 'waitFor',
+      text: '::1/128',
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after showing the files',
     },
     {
       kind: 'type',
