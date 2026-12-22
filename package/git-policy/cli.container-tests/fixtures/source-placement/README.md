@@ -95,3 +95,14 @@ Their needed behavior is reported as a missing shared dependency.
 - No move,
   host change,
   container run or benchmark was performed.
+
+## Exact input bytes at 2026-12-21T23:19:53-05:00
+
+Codex compared the integrated fixture trees with the capture in `f855612eca5`.
+The Markdown formatter changed five Rust files after the capture,
+splitting a paragraph that the mover must carry unchanged.
+Both nested folder checks caught the difference.
+The 69 Rust and Cargo inputs now have a `.fixture` suffix.
+The tests strip it while copying the original bytes into a private crate.
+Release discovery and Markdown formatting must leave the captured inputs alone.
+The expected TypeScript outputs are unchanged.

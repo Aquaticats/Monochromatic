@@ -56,7 +56,13 @@ fn copy_tree(
     for entry_result in entries {
         let entry = entry_result.expect("fixture entry is readable");
         let path: PathBuf = entry.path();
-        let target: PathBuf = to.join(entry.file_name());
+        // Rust and Cargo inputs retain the captured bytes as .fixture files.
+        // Only this disposable copy is a crate that discovery or formatting can see.
+        let target: PathBuf = if path.extension().is_some_and(|ext| return ext == "fixture") {
+            to.join(path.file_stem().expect("input filename before .fixture"))
+        } else {
+            to.join(entry.file_name())
+        };
         let file_type = entry.file_type().expect("fixture entry type is readable");
         if file_type.is_dir() {
             fs::create_dir_all(&target).expect("fixture subdirectory is created");
