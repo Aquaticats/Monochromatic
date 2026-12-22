@@ -4,9 +4,10 @@
 
  A wait for room that reaches its deadline refuses to start the batch, names what it waited for, and looks at no round.
 
- A round has started when its unit is active or it has one more run folder than it had before the start. An earlier shape took any
- run folder as a start, so a round resumed from a finished run, whose first folder already stood, read as started when its start
- had failed.
+ A round has started when its unit is active, or when it has one more run folder than it had before the start and no failure log
+ was written since the start began. A failed start recorded for this attempt is failure even when it allocated a run folder first;
+ an active unit stays started and an earlier start's failure log is separate. An earlier shape took any run folder as a start, so a
+ round resumed from a finished run, whose first folder already stood, read as started when its start had failed.
 
  @module
  */
@@ -265,11 +266,14 @@ export const ROUND_NOT_STARTED: unique symbol = Symbol(
  ```
  */
 export function standingOfRound(round: RoundStanding,): 'started' | 'failed' | typeof ROUND_NOT_STARTED {
-  if (round.unitActive || (round.foldersNow > round.foldersBefore)) {
+  if (round.unitActive) {
     return 'started';
   }
   if (round.failedAfterTheStartBegan) {
     return 'failed';
+  }
+  if (round.foldersNow > round.foldersBefore) {
+    return 'started';
   }
   return ROUND_NOT_STARTED;
 }

@@ -659,6 +659,19 @@ fn an_older_managed_copy_a_running_process_executes_is_kept_and_a_later_install_
     duo.install_under(&duo.repository_root(), "0.4.5");
     duo.install_under(&duo.global_root(), "0.4.4");
     duo.list_own_worktree();
+    // A machine-global launcher whose record names the global root's current link,
+    // the shape the real global `git` launcher has.
+    let global_launcher = duo.global.launcher_dir.join(GIT_BIN);
+    fs::create_dir_all(&duo.global.launcher_dir).expect("make the launcher directory");
+    fs::write(
+        record_path(&global_launcher),
+        format!(
+            "{{\"toolId\":\"{GIT_TOOL}\",\"lockFile\":\"{}\",\"real\":\"{}\",\"scope\":\"global\"}}",
+            duo.global.lock_file.display(),
+            duo.copy_in(&duo.global_root()).display()
+        ),
+    )
+    .expect("write the record");
     let older_directory = version_directory(&duo.global_root(), GIT_CRATE, "0.4.4");
     let older_file = older_directory.join("bin").join(GIT_BIN);
     let table = AProcessTable::a_process_table_in(duo.rig._directory.path());
@@ -669,6 +682,18 @@ fn an_older_managed_copy_a_running_process_executes_is_kept_and_a_later_install_
     assert!(
         older_directory.is_dir(),
         "the older copy a process executes stays: {first:?}"
+    );
+    assert_eq!(
+        fs::read_link(current_link(&duo.global_root(), GIT_CRATE)).expect("a link"),
+        current_link(&duo.repository_root(), GIT_CRATE),
+        "the root whose active copy stays still forwards current to the winner: {first:?}"
+    );
+    let record = launcher_record(&global_launcher);
+    let resolved = fs::canonicalize(&record.real).expect("the global launcher's program resolves");
+    assert!(
+        resolved.ends_with(Path::new("0.4.5").join("bin").join(GIT_BIN)),
+        "the global launcher runs the winner while the active copy stays: {}",
+        resolved.display()
     );
     let kept_lines: Vec<&String> = first
         .warnings

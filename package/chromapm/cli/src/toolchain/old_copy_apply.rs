@@ -246,12 +246,13 @@ fn loser_copy_kept_by_processes(
 /// Applies the plan for the older managed copies of one tool in one root:
 /// moves the links that resolve to them,
 /// removes the versions when nothing that could be seen still resolves to one and no process uses it,
-/// and leaves the emptied root's `current` forwarding to the winner's.
+/// and leaves the root's `current` forwarding to the winner's whenever the planned older copies are the only finished
+/// versions in it,
+/// whether they go now or stay only for a running process.
 /// Why:
-/// The forwarding link is why a launcher record or a link that names the emptied root's `current` keeps running the winner.
-/// A version a running process executes or maps stays,
-/// and the root is then not emptied,
-/// so its `current` is left where it is for a later install to judge.
+/// The forwarding link is why a launcher record or a link that names that root's `current` keeps running the winner.
+/// A version a running process executes or maps stays on disk for that process,
+/// while every later start through the root's `current` reaches the winner.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -281,8 +282,8 @@ fn apply_loser(
         }
     }
     // What: the copies this run keeps because a process still executes or maps them.
-    // Why: a kept copy is still a finished version in the root, so the root is not emptied and no forward may overwrite
-    //  its link, while the other older copies still go.
+    // Why: an active older copy stays on disk for the process that already opened it,
+    //  while the other older copies still go and the forward below still serves later starts.
     let mut kept_by_processes: Vec<&LoserCopy> = Vec::new();
     for copy in &plan.copies {
         let held_by: usize = processes.count_holding(&copy.directory);
@@ -294,10 +295,9 @@ fn apply_loser(
         }
     }
     // The forward comes first, so no launcher or link that names this root's `current` ever sees it dangle,
-    // and only while every finished version left in the root is one that goes: a newer version another tree just
-    // installed here owns its `current`.
-    if kept_by_processes.is_empty()
-        && let Some((link, target)) = &plan.forward
+    // and it runs while every finished version in the root is one of the planned older ones,
+    // even when a process keeps one of them: another tree's newer finished version owns its `current` instead.
+    if let Some((link, target)) = &plan.forward
         && emptied_by(ctx, plan)
     {
         match atomic_symlink(link, target) {

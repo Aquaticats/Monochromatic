@@ -7,7 +7,8 @@ Prioritize active breakage and risk to work.
 Cover `package/mvm` and its MCP integration,
 the Git wrapper and its dependencies,
 the Pi driver and plugins,
-`chromapm` and the Cargo, pnpm and search shadows.
+`chromapm` and the Cargo,
+pnpm and search shadows.
 Include Windows guests.
 Native Windows and Mac work and separate owner holds stay outside the assignment.
 The [original wrapper responsibility][original-scope] continues.
@@ -86,10 +87,13 @@ Keep the separate mutation campaign hold and native platform holds.
   Use pnpm's workspace command and the file-enforcer shell path.
   Create no launcher link in the home directory.
   The feature branch has passed the disposable rollback and failed-launch checks.
-  Check controller loss, stale units and the installed runtime before completing activation.
+  Check controller loss,
+  stale units and the installed runtime before completing activation.
   Both cost-dismissal writers remain off after the checks for issues 3583 and 3584.
 - **Verify Git cleanup and commit retries.**
-  The [recovery checks][retries] cover the rewound merge, queued removal, mount reply and prepared pointer.
+  The [recovery checks][retries] cover the rewound merge,
+  queued removal,
+  mount reply and prepared pointer.
   The [installed checks][repairs] used disposable repositories for issues 6387 and 7155.
   Check an ordinary project occurrence before closing either issue.
   The installed release records ignored entries for issue 7159.
@@ -101,7 +105,8 @@ Keep the separate mutation campaign hold and native platform holds.
   The [late mount][late-mount] still needs the corrected removal in the installed wrapper.
   Keep the unproved clone in place until identity and contents have been checked.
   Its registration lock belongs to the wrapper.
-  The conditional include, staged LFS input and changed working file controls failed before the repairs
+  The conditional include,
+  staged LFS input and changed working file controls failed before the repairs
   and passed in `7080bf83995`.
 - **Check Pi use after the router change.**
   The live `auto` refusal and reply for issue 6966 are [recorded with the Qwen decision][router].
@@ -168,7 +173,8 @@ Keep the separate mutation campaign hold and native platform holds.
   and the design is to be built".
   The December 21 service ran from 01:59:39 to 02:14:20.
   The [first full pass][first-night] took 14 minutes 41.393 seconds.
-  Of 280 checks selected once, 274 passed.
+  Of 280 checks selected once,
+  274 passed.
   Issues 7140 through 7145 track the six package failures.
   The journal contained no `MDB_` lines and the read-only store walk found all 48 shards whole.
   Check the next scheduled pass with an existing failure list before closing issue 7117.
@@ -189,14 +195,16 @@ Keep the separate mutation campaign hold and native platform holds.
   The December 21 run had no failed step and the logger check passed in 2.8 seconds.
   Issue 7119's cause is open;
   the next failure keeps its error text.
-- **IDE inspections.** No tool row provides `rust-analyzer` when an agent runs the IDE's Rust inspections.
+- **IDE inspections.**
+  No tool row provides `rust-analyzer` when an agent runs the IDE's Rust inspections.
 - **Interrupted ZFS adds (issue 7133).**
   Pi corrected the claim and clone identity checks.
   Codex verified the [guest and landing results][recovery-checks] and merged the fix at 2026-12-20T21:07:10-05:00.
   The installed `0.6.1-alpha.128` also protects copied administration and working drafts during retries.
   Check issues 7148 and 7152 after an ordinary interrupted add.
   Check the next ordinary interrupted add for issue 7133.
-  The merged code walks the mounted tree at mount, after leave-outs and after restore.
+  The merged code walks the mounted tree at mount,
+  after leave-outs and after restore.
   Codex [timed ordinary adds][recovery-timing] on the same revision with the same root handler.
   The optimized build took 2.03 to 6.02 times as long as the adjacent installed controls.
   After compilation ended the ratios were 4.26 and 4.46.
@@ -537,7 +545,10 @@ and each stays in force until the owner changes it.
 - Authorization to dispatch an alpha still follows [the release timing rule](../../AGENTS.md#when-to-release).
   The [dispatch decision][judgment] permits alpha releases without a new request.
   Ask before other releases.
-- The [assigned areas][ownership] include `mvm`, the Git wrapper, Pi, `chromapm` and the shadows.
+- The [assigned areas][ownership] include `mvm`,
+  the Git wrapper,
+  Pi,
+  `chromapm` and the shadows.
 - Every run is kept moving:
   when one ends,
   its result is read,
