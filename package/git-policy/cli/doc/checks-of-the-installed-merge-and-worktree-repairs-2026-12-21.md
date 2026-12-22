@@ -212,3 +212,52 @@ with ordinary project use of the specific retry paths still to be verified.
 [proof128]: ../../../../doc/planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md
 [alpha-gate]: ../../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md
 [track128]: ../../../../doc/agent/issue-tracker.md
+
+## Installed deletion evidence at 2026-12-21T21:12:13-05:00
+
+Codex built the wrapper from `510c6a18617` and checked the signed `0.6.1-alpha.129` release.
+The [release job][archive129] prepared the version and tag.
+The [publication run][registry129] published the crate and produced GNU Linux archives for x86-64 and arm64.
+The verified x86-64 archive SHA-256 was
+`d8dd1c8775b7e06c33b4301811b2e560d0001a1bd9d7b1a3fbb1262b75723e51`.
+`gh attestation verify` confirmed the source.
+The toolchain commit was `5393db4bf0b`.
+The personal executable and the root-owned handler matched byte for byte after the atomic replacement.
+The owner authorized this update and future ones without a manual copy because ZFS retains snapshots.
+No new acceptance of the implementation is recorded.
+
+The built wrapper passed the 285 selected Btrfs checks.
+A source visibility check first found an exported removal setting.
+Restricting the field to the crate made the affected controls pass.
+The [foreign volume decision][foreign129] says "Remove around it (Recommended)".
+The tests cover a volume at the top of the tree,
+multiple nested volumes and refusing to remove a volume with a registered worktree.
+An untracked item can still prevent an unforced removal.
+The wrapper leaves foreign contents in place.
+
+Codex replayed installed `git worktree remove` in disposable repositories.
+An ordinary removal,
+a removal with `--no-worktree-copy` and a shell alias each logged the ignored local note exactly once.
+The caller supplied `core.excludesFile`.
+The check compared the named file with Git's own ignore result.
+A process still using a tree prevented its removal.
+[Issue 7159][log129] still needs evidence of ordinary use on that path.
+
+## A backup push and a finished Pi worktree at 2026-12-21T22:32:04-05:00
+
+Live cleanup ran while a service push still used the linked checkout.
+Pi reproduced the conflict with a disposable local server and wrote the binary regression in `ed9ef95d04f`.
+The busy guard correctly refused removal.
+Codex changed the transfer working directory for [issue 7160][push129] in `018ed99cd2d`.
+The same remote gate stayed closed while an unforced removal completed and the registration disappeared.
+After releasing the gate,
+the remote branch named the exact commit.
+The checks for a worktree-specific destination and a relative destination also passed.
+The relative path still needs the checkout until delivery ends.
+LFS and the ordinary installed path remain to check.
+
+[archive129]: https://github.com/Aquaticats/Monochromatic/actions/runs/50949780139
+[registry129]: https://github.com/Aquaticats/Monochromatic/actions/runs/50950057994
+[foreign129]: ../../../../doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md
+[log129]: https://github.com/Aquaticats/Monochromatic/issues/7159
+[push129]: https://github.com/Aquaticats/Monochromatic/issues/7160
