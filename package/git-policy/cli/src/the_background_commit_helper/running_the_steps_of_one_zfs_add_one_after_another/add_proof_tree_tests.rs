@@ -227,8 +227,10 @@ fn the_kept_tree_refusal_names_the_slot_the_clone_the_snapshot_and_both_ways_out
     );
 }
 
-/// A legacy record stores the entire tree together. A mount record also stores a second
-/// proof for the descendants of the copied top-level Git directory. Encode the previous
+/// A legacy record stores the entire tree together.
+/// A mount record also stores a second
+/// proof for the descendants of the copied top-level Git directory.
+/// Encode the previous
 /// format directly so using the same new encoder on both sides cannot mask a change.
 #[test]
 fn legacy_and_split_proofs_preserve_the_existing_field_order() {
@@ -251,10 +253,10 @@ fn legacy_and_split_proofs_preserve_the_existing_field_order() {
     let mut copied = sha2::Sha256::new();
     // Sorted siblings come before children. Only the descendants belong in the copied part.
     for (path, tag, in_copy) in [
-        (".git", super::DIRECTORY_TAG, false),
-        ("run", super::REGULAR_TAG, false),
-        (".git/HEAD", super::REGULAR_TAG, true),
-        (".git/symbolic", super::LINK_TAG, true),
+        (".git", super::super::add_proof_tree_entry::DIRECTORY_TAG, false),
+        ("run", super::super::add_proof_tree_entry::REGULAR_TAG, false),
+        (".git/HEAD", super::super::add_proof_tree_entry::REGULAR_TAG, true),
+        (".git/symbolic", super::super::add_proof_tree_entry::LINK_TAG, true),
     ] {
         let entry = root.join(path);
         let metadata = std::fs::symlink_metadata(&entry).expect("recorded entry");
@@ -296,23 +298,19 @@ fn legacy_and_split_proofs_preserve_the_existing_field_order() {
 /// A dangling symlink is itself evidence and must not be followed.
 #[test]
 fn one_failed_lookup_leaves_the_held_directory_ready_for_its_siblings() {
-    use std::ffi::OsString;
+    use std::ffi::OsStr;
     use std::io::ErrorKind;
     let root = fixture("metadata-siblings");
     let held = std::fs::File::open(&root).expect("hold the parent");
     std::os::unix::fs::symlink("../outside", root.join("link")).expect("link");
-    let names = ["..", "/absolute", "part/file", "missing", "link"].map(OsString::from);
-    let mut read = super::metadata_of_siblings(&held, Vec::from(names));
+    let mut siblings = super::SiblingMetadata::new(&held);
     for name in ["..", "/absolute", "part/file"] {
-        let (actual, answer) = read.next().expect("a refused name");
-        assert_eq!(actual, name);
-        assert_eq!(answer.expect_err("one component only").kind(), ErrorKind::InvalidInput);
+        let refusal = siblings.read(OsStr::new(name)).expect_err("one component only");
+        assert_eq!(refusal.kind(), ErrorKind::InvalidInput);
     }
-    let (_, missing) = read.next().expect("missing file");
-    assert_eq!(missing.expect_err("the file is absent").kind(), ErrorKind::NotFound);
-    let (link, metadata) = read.next().expect("the last entry");
-    assert_eq!(link, "link");
-    assert!(metadata.expect("symlink metadata").is_symlink());
-    assert!(read.next().is_none());
+    let missing = siblings.read(OsStr::new("missing")).expect_err("the file is absent");
+    assert_eq!(missing.kind(), ErrorKind::NotFound);
+    let link = siblings.read(OsStr::new("link")).expect("the last file");
+    assert!(link.is_symlink());
     remove(&root);
 }

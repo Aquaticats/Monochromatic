@@ -127,7 +127,8 @@ fn the_shared_path_is_one_plain_name_at_a_time() {
     remove(root.as_path());
 }
 
-/// The walk owns a root and one open parent. A visitor borrows the parent.
+/// The walk owns a root and one open parent.
+/// A visitor borrows the parent.
 /// Duplicating it at every path can fail even when all the handles needed to read the path are open.
 #[test]
 fn tracked_names_do_not_need_a_spare_descriptor_for_every_visit() {
