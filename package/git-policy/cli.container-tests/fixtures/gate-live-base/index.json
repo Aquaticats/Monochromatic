@@ -120,8 +120,8 @@
   "fixtureFiles": [
     {
       "path": "README.md",
-      "sha256": "518319ea244ea3322a0bd6e1aec0c20ec83d2fbc43460e96cb6b00a91a6d0c90",
-      "bytes": 4238
+      "sha256": "e6fe5220d212d2cf04cec3b9dbc1e33f60078d7d87356150cd63cb313dcb92f5",
+      "bytes": 8515
     },
     {
       "path": "REPRODUCE.md",
