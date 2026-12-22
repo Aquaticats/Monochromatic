@@ -1,0 +1,17 @@
+{
+  "command": "chromapm",
+  "entry": "target/release/chromapm",
+  "build": [
+    {
+      "program": "node",
+      "arguments": [
+        "package/linter/monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "package/chromapm/cli/Cargo.toml"
+      ]
+    }
+  ]
+}

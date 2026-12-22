@@ -32,6 +32,58 @@ Every command that reads a plan,
 a lock or a store takes `--global` to act on the machine-wide pair instead of a checkout's,
 and every prune takes `--lockfile <file>` for a lock a checkout `git` does not list.
 
+## What it does
+
+The recordings use an invented plan for a tool named `trimly`,
+which does not exist.
+A stand-in HTTPS server in the invented home serves the lock's download URL,
+and the lock's SHA-256 is the hash of the stand-in file.
+In the install recording,
+the invented home's `.bashrc` creates a certificate for the stand-in server,
+starts it on loopback with `openssl s_server`,
+trusts that certificate and adds the exposure folder to `PATH`.
+
+Install the tools a lock names,
+link their programs and run one:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/install-a-locked-tool.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-a-locked-tool-still-light.svg">
+<img src="asset/readme/install-a-locked-tool-animated-light.svg" width="1024" height="376" alt="Terminal recording: chromapm shows an invented plan and lock, installs the locked tool from a local stand-in server, runs trimly, and chromapm list reports it in sync.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+Keep a plan and its lock in agreement and update declaration fields without the network:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/check-and-update-the-lock.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-and-update-the-lock-still-light.svg">
+<img src="asset/readme/check-and-update-the-lock-animated-light.svg" width="1024" height="310" alt="Terminal recording: chromapm refuses a plan whose bins changed and names the offline command, rewrites the lock offline, and then verifies the digest.">
+</picture>
+</a>
+
+A plan whose `bins` changed fails the frozen check,
+which names `chromapm install --lockfile-only --offline`;
+that command rewrites the lock and keeps every resolved version.
+
+Check a downloaded file against the lock before running it:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/verify-a-downloaded-archive.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/verify-a-downloaded-archive-still-light.svg">
+<img src="asset/readme/verify-a-downloaded-archive-animated-light.svg" width="1024" height="266" alt="Terminal recording: chromapm store status hashes a downloaded stand-in file and reports that its SHA-256 matches the lock for trimly 1.4.0 on linux-x64.">
+</picture>
+</a>
+
 ## Project and account configuration
 
 Keep `chromapm.plan.jsonc` and `chromapm.lock.json` together.
@@ -2152,7 +2204,15 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   so a Go tool with no binaries is absent there too.
 - `archive` tools are downloaded,
   checked against the lock's SHA-256,
-  and only then unpacked with `tar` or `unzip`.
+  and only then unpacked with `tar` or `unzip` when the URL ends in one of these suffixes:
+  `.tar.gz`,
+  `.tgz`,
+  `.tar.xz`,
+  `.tar.bz2`,
+  `.tar` or `.zip`;
+  any other URL is one program,
+  gunzipped when it ends in `.gz` and otherwise copied,
+  saved under the tool's first `bins` name.
   A file that does not match is deleted and nothing is installed from it.
   Every `archive` tool,
   not only the ones this repository publishes,
