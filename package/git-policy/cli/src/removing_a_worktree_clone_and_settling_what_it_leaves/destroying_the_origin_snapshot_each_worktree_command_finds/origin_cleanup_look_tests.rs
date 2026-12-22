@@ -911,6 +911,7 @@ fn a_destroyed_origin_whose_record_removal_fails_keeps_the_destruction_line() {
     let record: OriginCleanupRecord = an_owed_record();
     let path: PathBuf = folder.publish(&record).expect("the record is written");
     let record_bytes: Vec<u8> = std::fs::read(path.as_path()).expect("the record reads");
+    let original = std::fs::metadata(&path).expect("published record").permissions();
     let pool: VisiblePool = VisiblePool::free();
     let device: OneDestroyThatChangesTheRecord = OneDestroyThatChangesTheRecord {
         path: path.clone(),
@@ -941,6 +942,24 @@ fn a_destroyed_origin_whose_record_removal_fails_keeps_the_destruction_line() {
     assert!(!text.contains("snapshot stays until a person acts"), "{text}");
     assert!(!device.present.get(), "the origin snapshot was destroyed");
     assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
+    let retry = || {
+        return the_origin_cleanup_look(&OriginCleanupLook {
+            common_dir: common.as_path(),
+            reads: &pool,
+            device: &device,
+            now: NOW,
+        });
+    };
+    let still_refused = retry();
+    assert_eq!(still_refused.refused, 1, "{still_refused:?}");
+    assert_eq!(std::fs::read(&path).expect("still blocked"), record_bytes);
+    std::fs::set_permissions(&path, original).expect("restore private access");
+    let repaired = retry();
+    assert_eq!(repaired.finished, 1, "{repaired:?}");
+    assert_eq!(repaired.refused, 0, "{repaired:?}");
+    assert!(!path.try_exists().expect("check the retired record"));
+    assert_eq!(device.sent.borrow().len(), 1, "only the first look destroys a snapshot");
+    assert!(text.contains("Correct the reported problem"), "{text}");
 }
 
 /// An absent origin whose record removal fails is reported without a destruction line.
@@ -991,6 +1010,7 @@ fn an_absent_origin_whose_record_removal_fails_reports_absence_without_a_destruc
         A_RECORD_MODE_THE_READER_REFUSES
     );
     assert!(text.contains(refusal.as_str()), "{text}");
+    assert!(text.contains("Correct the reported problem"), "{text}");
     assert!(!text.to_ascii_lowercase().contains("nothing was destroyed"), "{text}");
     assert!(device.sent.borrow().is_empty(), "no destroy request was sent");
     assert!(!device.present.get(), "the origin snapshot remains absent");
@@ -1043,6 +1063,7 @@ fn a_blocked_origin_whose_record_write_fails_keeps_the_blocked_outcome() {
     assert!(text.contains("could not be written"), "{text}");
     assert!(text.contains(path.display().to_string().as_str()), "{text}");
     assert!(text.contains("unreadable on `file`"), "{text}");
+    assert!(text.contains("Correct the reported problem"), "{text}");
     assert!(!text.to_ascii_lowercase().contains("nothing was destroyed"), "{text}");
     assert!(device.sent.borrow().is_empty(), "the snapshot stayed blocked");
     assert!(device.present.get(), "the origin snapshot remains");

@@ -837,6 +837,8 @@ fn a_blocked_origin_whose_record_write_fails_keeps_the_blocked_outcome() {
         message.contains("1 clone(s) and 0 hold(s) pin the snapshot"),
         "{message}"
     );
+    assert!(!message.contains("a later worktree command tries it again"), "{message}");
+    assert!(message.contains("fix what refused the record update"), "{message}");
     assert!(message.contains("could not be updated"), "{message}");
     assert!(message.contains(path.display().to_string().as_str()), "{message}");
     assert!(message.contains("unreadable on `file`"), "{message}");
