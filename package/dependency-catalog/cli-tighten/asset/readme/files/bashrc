@@ -1,0 +1,2 @@
+chmod u+x "$HOME/bin/pnpm"
+export PATH="$HOME/bin:$PATH"

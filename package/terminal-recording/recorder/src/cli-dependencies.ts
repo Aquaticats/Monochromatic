@@ -28,6 +28,9 @@ import {
 } from 'node:path';
 
 import { RecordingEnvironmentError, } from './errors.ts';
+import {
+  stripModuleComments,
+} from './module-text-without-comments.ts';
 import { runtimeDependencies, } from './package-manifest-dependencies.ts';
 
 /**
@@ -239,7 +242,11 @@ async function importedPackageNames(
       ),
       'utf8',
     );
-    for (const match of text.matchAll(IMPORT_SPECIFIER_PATTERN,)) {
+    /**
+     Module text with comments removed before import scanning.
+     */
+    const uncommented = stripModuleComments(text,);
+    for (const match of uncommented.matchAll(IMPORT_SPECIFIER_PATTERN,)) {
       /**
        Captured import specifier.
        */

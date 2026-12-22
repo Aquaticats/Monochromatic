@@ -1,0 +1,9 @@
+{
+  "name": "invented-app",
+  "private": true,
+  "version": "0.0.0",
+  "dependencies": {
+    "picomatch": "catalog:",
+    "yaml": "catalog:"
+  }
+}

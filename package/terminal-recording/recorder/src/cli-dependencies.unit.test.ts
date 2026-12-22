@@ -226,6 +226,46 @@ await describe({
           },
         },),
         it({
+          name: 'ignores import lines written inside generated module comments',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'cli-dependencies-comment-',),
+            );
+            const packageDirectory = join(directory.path, 'pkg',);
+            const cliPath = join(packageDirectory, 'dist', 'final', 'node', 'cli.mjs',);
+            await mkdir(join(packageDirectory, 'dist', 'final', 'node',), { recursive: true, },);
+            await writeFile(
+              join(packageDirectory, 'package.json',),
+              JSON.stringify({ name: 'comment-cli', dependencies: {}, },),
+              'utf8',
+            );
+            await writeFile(
+              cliPath,
+              [
+                '/* example',
+                'import { value } from "not-installed-example";',
+                '*/',
+                '// import "another-example";',
+                'console.log("ran");',
+                '',
+              ].join('\n',),
+              'utf8',
+            );
+            const binDirectory = join(directory.path, 'input', 'bin',);
+            await mkdir(binDirectory, { recursive: true, },);
+            await stageCliDependencies({
+              cliExecutablePath: cliPath,
+              binDirectory,
+            },);
+            expect(
+              await exists(join(binDirectory, 'node_modules', 'not-installed-example',),),
+            ).toBe(false,);
+            const stagedCli = join(binDirectory, 'comment-cli',);
+            await copyFile(cliPath, stagedCli,);
+            expect(await runNode(stagedCli,),).toBe('ran\n',);
+          },
+        },),
+        it({
           name: 'stages present optional dependencies and skips absent ones',
           fn: async () => {
             await using directory = await mkdtempDisposable(

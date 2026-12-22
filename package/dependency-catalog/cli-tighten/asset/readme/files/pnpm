@@ -1,0 +1,2 @@
+#!/bin/sh
+printf 'node_modules\n'

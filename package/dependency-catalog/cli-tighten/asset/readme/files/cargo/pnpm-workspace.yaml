@@ -1,0 +1,5 @@
+packages:
+  - 'package/*/*'
+
+catalog:
+  'yaml': '>=2.8.1'

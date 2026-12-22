@@ -91,6 +91,9 @@ export {
   stageCliDependencies,
 } from './cli-dependencies.ts';
 export {
+  stripModuleComments,
+} from './module-text-without-comments.ts';
+export {
   INSTALLED_HOME_DIRECTORY_NAME,
   placeInstalledHomePackage,
   stageInstalledHomePackage,
