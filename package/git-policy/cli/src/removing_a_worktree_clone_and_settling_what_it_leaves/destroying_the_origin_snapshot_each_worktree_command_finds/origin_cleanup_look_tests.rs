@@ -723,3 +723,62 @@ fn a_blocked_answer_keeps_a_concurrently_retired_record_absent() {
     assert_eq!(answer.refused, 0, "{answer:?}");
     std::fs::remove_dir_all(common).expect("remove the fixture");
 }
+
+/// A failed metadata read for one name must not hide the other pending snapshots.
+#[test]
+fn a_single_unreadable_identity_leaves_the_other_origin_actionable() {
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::list_with_metadata;
+    let (common, folder) = a_folder("one-unreadable-identity");
+    let usable = folder.publish(&an_owed_record()).expect("the record is written");
+    let mut other = String::from(OWN);
+    let last = other.pop().expect("a snapshot ends in a hex digit");
+    other.push(if last == '0' { '1' } else { '0' });
+    let blocked = folder.path().join(&other);
+    std::fs::write(&blocked, b"unreadable").expect("the second name exists");
+    let listing = list_with_metadata(&common, |entry| {
+        if entry.path() == blocked {
+            return Err(std::io::Error::other("fixture metadata read failed"));
+        }
+        return entry.metadata();
+    })
+    .expect("one metadata error must leave the other names visible")
+    .expect("the folder exists");
+    let pending = PendingOrigins {
+        common_dir: common.clone(),
+        listing: Ok(listing),
+    };
+    let answer = pending.attempt_records(&|read: &OriginCleanupRecord| {
+        assert_eq!(read, &an_owed_record());
+        return super::CleanupOutcome::Finished { destroyed: None };
+    });
+    assert_eq!(answer.finished, 1, "{answer:?}");
+    assert_eq!(answer.refused, 1, "{answer:?}");
+    assert!(answer.lines.iter().any(|line| return line.contains(&other) && line.contains("fixture metadata read failed")));
+    assert!(!usable.try_exists().expect("the good record was retired"));
+    assert_eq!(std::fs::read(&blocked).expect("the blocked record was kept"), b"unreadable");
+    std::fs::remove_dir_all(common).expect("remove the fixture");
+}
+
+/// A second cleanup must leave the same record alone during another writer's final update.
+#[test]
+fn a_second_writer_cannot_replace_the_answer_being_retired() {
+    let (common, folder) = a_folder("update-in-progress");
+    let path = folder.publish(&an_owed_record()).expect("the record is written");
+    let holder = std::fs::File::open(&path).expect("an update read the original");
+    holder.try_lock().expect("the first writer owns this record");
+    let pending = PendingOrigins::before_command(&common).expect("the entry was listed");
+    let answer = pending.attempt_records(&|_: &OriginCleanupRecord| {
+        return super::CleanupOutcome::Finished { destroyed: None };
+    });
+    assert!(path.try_exists().expect("the entry can be checked"), "{answer:?}");
+    assert!(answer.lines.is_empty(), "{answer:?}");
+    assert_eq!(answer.finished, 0, "{answer:?}");
+    drop(holder);
+    let retry = PendingOrigins::before_command(&common).expect("the next command sees the record");
+    let result = retry.attempt_records(&|_: &OriginCleanupRecord| {
+        return super::CleanupOutcome::Finished { destroyed: None };
+    });
+    assert_eq!(result.finished, 1, "{result:?}");
+    assert!(!path.try_exists().expect("the next writer retired the record"));
+    std::fs::remove_dir_all(common).expect("remove the fixture");
+}

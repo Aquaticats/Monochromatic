@@ -242,6 +242,15 @@ impl CleanupListing {
 pub fn list_the_origin_cleanups(
     common_dir: &Path
 ) -> Result<Option<CleanupListing>, CleanupRefusal> {
+    return list_with_metadata(common_dir, std::fs::DirEntry::metadata);
+}
+
+/// Separate reading an entry's metadata from reading the list of names.
+/// A control can fail only one of those reads while using a real directory.
+pub(crate) fn list_with_metadata(
+    common_dir: &Path,
+    metadata_of: impl Fn(&std::fs::DirEntry) -> std::io::Result<std::fs::Metadata>,
+) -> Result<Option<CleanupListing>, CleanupRefusal> {
     let folder: PathBuf = origin_cleanups_folder(common_dir);
     let entries: std::fs::ReadDir = match std::fs::read_dir(folder.as_path()) {
         Ok(listed) => listed,
@@ -258,7 +267,7 @@ pub fn list_the_origin_cleanups(
         let held: std::fs::DirEntry = listed.map_err(the_folder_could_not_be_read)?;
         let name: String = held.file_name().to_string_lossy().into_owned();
         if is_a_record_name(name.as_str()) {
-            let metadata: std::fs::Metadata = match held.metadata() {
+            let metadata: std::fs::Metadata = match metadata_of(&held) {
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
                 Err(error) => return Err(the_file_could_not_be_read(error)),
                 Ok(found) => found,
