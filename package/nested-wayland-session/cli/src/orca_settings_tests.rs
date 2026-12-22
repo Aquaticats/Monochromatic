@@ -29,6 +29,13 @@ fn defaults_disable_sound_and_braille() {
     assert_eq!(DEFAULT_ORCA_SETTINGS.matches("enabled=false").count(), 2);
 }
 
+/// The defaults turn off automatic language switching so speech never asks for voices mid-hold.
+#[test]
+fn defaults_disable_automatic_language_switching() {
+    assert!(DEFAULT_ORCA_SETTINGS.contains("[org/gnome/orca/default/speech]"));
+    assert!(DEFAULT_ORCA_SETTINGS.contains("auto-language-switching=false"));
+}
+
 /// A user keyfile is appended after the defaults so its keys override them.
 #[test]
 fn a_user_settings_file_overrides_the_defaults() {

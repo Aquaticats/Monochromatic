@@ -32,6 +32,9 @@ FROM ${CACHYOS_IMAGE}
 #   orca                   the real screen reader the --screen-reader orca tests start
 #   glib2                  GSettings and the Orca GSettings schema (org.gnome.Orca)
 #   zenity                 the GTK 4 dialog the real-Orca test opens
+#   chromium               the browser the Chromium screen reader test hosts
+#   firefox                the browser the Firefox screen reader test hosts
+#   electron44             the runtime the Electron screen reader test hosts
 # libEGL / libGLESv2 / libwayland-client themselves are dlopened by the binary at
 # RUNTIME on the host, so they are not part of this build image.
 # --disable-sandbox: pacman's hook sandbox needs a network namespace a rootless podman build cannot create, and without it
@@ -52,6 +55,9 @@ RUN pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed 
       orca \
       glib2 \
       zenity \
+      chromium \
+      firefox \
+      electron44 \
     && rm --recursive --force /var/cache/pacman/pkg/*
 
 # Rust toolchain via rustup, not the distro `rust` package, matching the

@@ -77,6 +77,7 @@ fn child_environment_isolates_wayland_and_private_bus() {
     command.env("WAYLAND_SOCKET", "9");
     command.env("DBUS_STARTER_ADDRESS", "host-address");
     command.env("DBUS_STARTER_BUS_TYPE", "session");
+    command.env("NO_AT_BRIDGE", "1");
     configure_child_environment(
         &mut command,
         OsStr::new("wayland-nested"),
@@ -107,6 +108,17 @@ fn child_environment_isolates_wayland_and_private_bus() {
             "unix:path=/tmp/private-accessibility-bus"
         ))),
     );
+    // Chromium and Electron read these switches to build their accessibility tree.
+    assert_eq!(
+        environment_change(&command, "GNOME_ACCESSIBILITY"),
+        Some(Some(OsString::from("1"))),
+    );
+    assert_eq!(
+        environment_change(&command, "ACCESSIBILITY_ENABLED"),
+        Some(Some(OsString::from("1"))),
+    );
+    // An inherited bridge opt-out must not hide the hosted app from the screen reader.
+    assert_eq!(environment_change(&command, "NO_AT_BRIDGE"), Some(None));
 }
 
 /// Prevents clipboard libraries from falling back to the host X11 connection.
@@ -141,6 +153,9 @@ fn child_environment_without_override_keeps_session_bus_inherited() {
     assert_eq!(environment_change(&command, "DBUS_STARTER_ADDRESS"), None);
     assert_eq!(environment_change(&command, "DBUS_STARTER_BUS_TYPE"), None);
     assert_eq!(environment_change(&command, "AT_SPI_BUS_ADDRESS"), None);
+    assert_eq!(environment_change(&command, "GNOME_ACCESSIBILITY"), None);
+    assert_eq!(environment_change(&command, "ACCESSIBILITY_ENABLED"), None);
+    assert_eq!(environment_change(&command, "NO_AT_BRIDGE"), None);
 }
 
 /// Confirms the headless GPU variables are applied to the child:

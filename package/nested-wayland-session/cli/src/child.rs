@@ -159,6 +159,15 @@ fn configure_child_environment(
     }
     if let Some(address) = accessibility_bus_address {
         command.env("AT_SPI_BUS_ADDRESS", address);
+        // What: Chromium and Electron enable their accessibility tree from this variable.
+        // Why: They ignore the true org.a11y.Status properties, so a browser would expose no content.
+        command.env("GNOME_ACCESSIBILITY", "1");
+        // What: Older Chromium versions read this second accessibility switch.
+        // Why: Setting both covers Electron and Chromium builds that check either name.
+        command.env("ACCESSIBILITY_ENABLED", "1");
+        // What: Drop any inherited bridge switch that turns GTK accessibility off.
+        // Why: A screen reader session must publish the hosted app's tree even when the caller disabled it.
+        command.env_remove("NO_AT_BRIDGE");
     }
 }
 
