@@ -640,7 +640,7 @@ fn after_cleanup<T>(
     action: &str,
 ) -> Result<T, MeasureGitError> {
     return match (outcome, cleanup) {
-        (outcome, Ok(())) => outcome,
+        (measured, Ok(())) => measured,
         (Ok(_), Err(error)) => Err(error),
         (Err(error), Err(cleanup_error)) => Err(MeasureGitError::message(
             format!("{error}\nCould not {action} ({cleanup_error})"),
@@ -710,7 +710,7 @@ async fn measure_in_root(
     // ```
     let measured = measure_all(&mut MeasureContext {
         options,
-        root: root,
+        root,
         wrapped_repository: wrapped_repository.as_path(),
         keygen_program,
         edits: &edits,
