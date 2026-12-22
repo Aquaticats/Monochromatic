@@ -78,7 +78,6 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: 'Hello, Ada!',
       label: 'greeting result',
-      timeoutMs: 120_000,
     },
     {
       kind: 'waitFor',
@@ -93,7 +92,6 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: '42',
       label: 'addition result',
-      timeoutMs: 120_000,
     },
     {
       kind: 'waitFor',

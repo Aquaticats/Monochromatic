@@ -78,7 +78,6 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: 'text::shout',
       label: 'function list',
-      timeoutMs: 120_000,
     },
     {
       kind: 'waitFor',

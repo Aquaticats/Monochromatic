@@ -78,7 +78,6 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: '[ready]',
       label: 'expression result',
-      timeoutMs: 120_000,
     },
     {
       kind: 'waitFor',
