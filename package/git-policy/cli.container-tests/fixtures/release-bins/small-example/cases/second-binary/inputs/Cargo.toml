@@ -1,0 +1,11 @@
+[package]
+name = "monochromatic-git-policy-cli"
+version = "0.0.0"
+
+[[bin]]
+name = "monochromatic-git-policy-cli"
+path = "src/main.rs"
+
+[[bin]]
+name = "cli-git-planted-second"
+path = "src/native/planted.rs"

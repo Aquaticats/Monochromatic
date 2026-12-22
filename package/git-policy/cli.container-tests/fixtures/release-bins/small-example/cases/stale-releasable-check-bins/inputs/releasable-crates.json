@@ -1,0 +1,7 @@
+{
+  "monochromatic-git-policy-cli": {
+    "checkBins": [
+      "cli-git-native"
+    ]
+  }
+}
