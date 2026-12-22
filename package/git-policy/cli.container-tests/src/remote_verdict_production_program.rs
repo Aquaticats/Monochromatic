@@ -1,5 +1,9 @@
-//! Production gate program operations: the gate program's image, seccomp profile, Clippy toolchain,
-//! PID-namespace control, command and shared container-bound operations.
+//! Production gate program operations:
+//! the gate program's image,
+//! seccomp profile,
+//! Clippy toolchain,
+//! PID-namespace control,
+//! command and shared container-bound operations.
 //! The layer adapters call the existing Rust port modules and return typed refusals.
 
 use std::path::Path;
@@ -48,7 +52,8 @@ impl SystemProgramOperations {
         self.layers.remember_pulled(pulled);
     }
 
-    /// Clone the last pulled base record, when a pull has run.
+    /// Clone the last pulled base record,
+    /// when a pull has run.
     pub fn pulled_record(&self) -> Option<PulledCachyos> {
         return self.layers.pulled_record();
     }

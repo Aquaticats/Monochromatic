@@ -182,7 +182,8 @@ fn replay_program_scratch(
     assert_eq!(expected["calls"], Value::Array(Vec::new()));
 }
 
-/// Replay one control or program scratch case, answering whether it was handled.
+/// Replay one control or program scratch case,
+/// answering whether it was handled.
 pub fn replay(
     operation: &str,
     input: &Value,

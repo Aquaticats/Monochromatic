@@ -141,7 +141,8 @@ fn replay_build_image(
     }
 }
 
-/// Replay one test image operation case, answering whether it was handled.
+/// Replay one test image operation case,
+/// answering whether it was handled.
 pub fn replay(
     operation: &str,
     input: &Value,

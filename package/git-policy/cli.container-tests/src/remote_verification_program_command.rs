@@ -8,7 +8,8 @@
 //! ```
 
 /// What:
-///  `Command`, `Stdio` and `ExitStatusExt` build the direct child and read its exit code or signal.
+///  `Command`,
+///  `Stdio` and `ExitStatusExt` build the direct child and read its exit code or signal.
 /// Why:
 ///  the gate program starts no shell and names the signal a failed command died from.
 ///
@@ -33,7 +34,10 @@ use std::process::{
 use std::time::Duration;
 
 /// What:
-///  `output_watched_within`, `WatchTerms`, `Cadence`, `StepBound` and `is_ceiling` are the shared
+///  `output_watched_within`,
+///  `WatchTerms`,
+///  `Cadence`,
+///  `StepBound` and `is_ceiling` are the shared
 ///  supervisor's bounded one-shot run and its stop reason.
 /// Why:
 ///  program control uses the repository's supervisor only and tells a deadline stop from a failed start.
@@ -68,7 +72,8 @@ use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 /// What:
 ///  `RemoteVerdictError` is the refusal type of the gate program's operations.
 /// Why:
-///  failed starts, nonzero refusals and deadline stops surface as the same typed error.
+///  failed starts,
+///  nonzero refusals and deadline stops surface as the same typed error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,7 +94,8 @@ use crate::remote_verdict_program_operations::ProgramCommandRequest;
 /// What:
 ///  `ProgramCommandOutcome` holds the Node-compatible exit code or signal and captured streams.
 /// Why:
-///  tests and the production adapter distinguish a normal exit, a signal and an empty streamed capture.
+///  tests and the production adapter distinguish a normal exit,
+///  a signal and an empty streamed capture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -97,13 +103,17 @@ use crate::remote_verdict_program_operations::ProgramCommandRequest;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProgramCommandOutcome {
-    /// Exit code, or absent when a signal ended the child.
+    /// Exit code,
+    /// or absent when a signal ended the child.
     pub status: Option<i32>,
-    /// Unix signal number, or absent when the child exited by itself.
+    /// Unix signal number,
+    /// or absent when the child exited by itself.
     pub signal: Option<i32>,
-    /// Captured standard output, empty when the request did not capture streams.
+    /// Captured standard output,
+    /// empty when the request did not capture streams.
     pub stdout: String,
-    /// Captured standard error, empty when the request did not capture streams.
+    /// Captured standard error,
+    /// empty when the request did not capture streams.
     pub stderr: String,
 }
 
@@ -210,7 +220,8 @@ pub fn run_verification_program_command(
 ///  `run_verification_program_command_with` runs one request under an optional complete environment
 ///  and forwards uncaptured streams to the supplied sink.
 /// Why:
-///  the gate's probe and container calls need Node-compatible status, capture and refusal rules,
+///  the gate's probe and container calls need Node-compatible status,
+///  capture and refusal rules,
 ///  while tests point the same path at a disposable native stand-in.
 ///
 /// In TS you'd write (pseudocode):

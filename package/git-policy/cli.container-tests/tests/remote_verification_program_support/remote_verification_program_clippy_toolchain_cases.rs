@@ -163,7 +163,8 @@ fn replay_clippy_toolchain(
     drop(root_handle);
 }
 
-/// Replay one Clippy toolchain case, answering whether it was handled.
+/// Replay one Clippy toolchain case,
+/// answering whether it was handled.
 pub fn replay(
     operation: &str,
     input: &Value,

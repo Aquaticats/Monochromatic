@@ -1,4 +1,6 @@
-//! Fixture repository, scratch folder, corpus loading and normalization helpers for the remote
+//! Fixture repository,
+//! scratch folder,
+//! corpus loading and normalization helpers for the remote
 //! verification program reference tests.
 
 use std::fs;
@@ -41,7 +43,8 @@ pub fn scratch_dir(prefix: &str) -> TempDir {
         .expect("scratch folder is made");
 }
 
-/// Copy one file, making its destination parent folder.
+/// Copy one file,
+/// making its destination parent folder.
 pub fn copy_file(
     from: &Path,
     to: &Path,
@@ -118,7 +121,9 @@ pub fn object_value(entries: Vec<(&str, Value)>) -> Value {
     return Value::Object(object);
 }
 
-/// Replace disposable path strings, stage timing, JSON parser details and derived build contexts.
+/// Replace disposable path strings,
+/// stage timing,
+/// JSON parser details and derived build contexts.
 pub fn normalize_string(
     text: &str,
     roots: &[(PathBuf, &str)],
@@ -173,7 +178,8 @@ fn normalize_json_details(text: &str) -> String {
     return text.to_string();
 }
 
-/// Normalize one argument array, replacing a derived base build context with its wildcard.
+/// Normalize one argument array,
+/// replacing a derived base build context with its wildcard.
 pub fn normalize_argument(
     argument: &str,
     roots: &[(PathBuf, &str)],
@@ -212,7 +218,8 @@ pub fn normalize_value(
     return value.clone();
 }
 
-/// Read a JSONL call log into a normalized value array, sorting concurrent metadata calls when asked.
+/// Read a JSONL call log into a normalized value array,
+/// sorting concurrent metadata calls when asked.
 pub fn normalized_calls(
     calls_path: &Path,
     roots: &[(PathBuf, &str)],
@@ -257,7 +264,8 @@ pub fn normalized_calls(
     return Value::Array(calls);
 }
 
-/// Sort only the cargo metadata calls by their manifest path, keeping other call positions.
+/// Sort only the cargo metadata calls by their manifest path,
+/// keeping other call positions.
 fn sort_metadata_calls(calls: &mut [Value]) {
     let mut metadata_indices: Vec<usize> = Vec::new();
     let mut metadata: Vec<Value> = Vec::new();

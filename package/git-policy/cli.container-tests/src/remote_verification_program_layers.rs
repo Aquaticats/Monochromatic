@@ -1,6 +1,10 @@
 //! Production layers behind `SystemProgramOperations`.
-//! Each gate program operation delegates to the existing Rust image, profile, Clippy and PID-control
-//! layer functions, keeping the program word, argument array and typed refusal of the deployed TypeScript.
+//! Each gate program operation delegates to the existing Rust image,
+//! profile,
+//! Clippy and PID-control
+//! layer functions,
+//! keeping the program word,
+//! argument array and typed refusal of the deployed TypeScript.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -8,7 +12,10 @@
 //! ```
 
 /// What:
-///  `RefCell`, `BTreeMap`, `Write` and path types hold injectable runners, outputs and repository paths.
+///  `RefCell`,
+///  `BTreeMap`,
+///  `Write` and path types hold injectable runners,
+///  outputs and repository paths.
 /// Why:
 ///  trait methods take `&self` while the shared layer runners mutate their recorded state.
 ///
@@ -25,8 +32,11 @@ use std::path::{
 };
 
 /// What:
-///  `GateCommandRunner`, `PlainGateCommands`, `PidControlRunner` and the PID control entry run the
-///  gate's external image, profile and control commands.
+///  `GateCommandRunner`,
+///  `PlainGateCommands`,
+///  `PidControlRunner` and the PID control entry run the
+///  gate's external image,
+///  profile and control commands.
 /// Why:
 ///  the production adapter routes every command through the repository's shared bounded runner.
 ///
@@ -45,7 +55,8 @@ use crate::remote_prepare_pid_controls::{
 };
 
 /// What:
-///  `PlainPodmanSecurity`, `PodmanSecurityReporter` and `syscall_profile_for_the_gate_containers`
+///  `PlainPodmanSecurity`,
+///  `PodmanSecurityReporter` and `syscall_profile_for_the_gate_containers`
 ///  read podman's security report and derive the container seccomp profile.
 /// Why:
 ///  the gate program's syscall profile step uses the existing profile layer without a second parser.
@@ -130,7 +141,8 @@ use crate::remote_prepare_pid_control_words::running_as_root;
 /// What:
 ///  `run_verification_program_command` is the Node-compatible command runner.
 /// Why:
-///  program requests share one capture, allow-failure and deadline implementation.
+///  program requests share one capture,
+///  allow-failure and deadline implementation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -179,7 +191,8 @@ use crate::remote_verdict_program_operations::{
 /// type ProgramLayerParts = { commands, pidRunner, security, securityEnvironment, repositoryRoot, crateDirectory, runAsRoot, rustupEnvironment, lines, warnings };
 /// ```
 pub struct ProgramLayerParts {
-    /// Runner for resolver, Podman and Cargo commands of the image steps.
+    /// Runner for resolver,
+    /// Podman and Cargo commands of the image steps.
     pub commands: Box<dyn GateCommandRunner>,
     /// Runner for the four PID-namespace control calls.
     pub pid_runner: Box<dyn PidControlRunner>,
@@ -187,7 +200,8 @@ pub struct ProgramLayerParts {
     pub security: Box<dyn PodmanSecurityReporter>,
     /// Optional complete environment for the podman security query.
     pub security_environment: Option<Vec<(String, String)>>,
-    /// Repository root holding the base Containerfile, lock and wrapper crates.
+    /// Repository root holding the base Containerfile,
+    /// lock and wrapper crates.
     pub repository_root: PathBuf,
     /// Crate folder inside the unpacked tree for the PID controls.
     pub crate_directory: String,
@@ -269,7 +283,8 @@ impl RemoteVerificationProgramLayers {
         self.pulled.replace(Some(pulled));
     }
 
-    /// Clone the last pulled base record, when a pull has run.
+    /// Clone the last pulled base record,
+    /// when a pull has run.
     pub fn pulled_record(&self) -> Option<PulledCachyos> {
         return self.pulled.borrow().clone();
     }

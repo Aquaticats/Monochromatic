@@ -163,7 +163,8 @@ fn replay_syscall_profile(
     assert!(fixture.warnings.borrow().is_empty());
 }
 
-/// Replay one syscall profile case, answering whether it was handled.
+/// Replay one syscall profile case,
+/// answering whether it was handled.
 pub fn replay(
     operation: &str,
     input: &Value,

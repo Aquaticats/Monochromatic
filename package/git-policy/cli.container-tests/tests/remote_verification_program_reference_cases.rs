@@ -81,7 +81,8 @@ fn remote_verification_program_corpus_schema_is_the_captured_reference() {
     assert_eq!(cases.len(), 32);
 }
 
-/// The host command cases match their captured program calls, streams and refusals.
+/// The host command cases match their captured program calls,
+/// streams and refusals.
 #[test]
 fn remote_verification_program_host_command_cases_match_captured_typescript() {
     assert_eq!(replay_operations(&["runCommand"]), 6);
@@ -99,7 +100,8 @@ fn remote_verification_program_program_scratch_cases_match_captured_typescript()
     assert_eq!(replay_operations(&["programScratch"]), 2);
 }
 
-/// The pulled base cases match their captured calls, warnings and refusals.
+/// The pulled base cases match their captured calls,
+/// warnings and refusals.
 #[test]
 fn remote_verification_program_pull_base_cases_match_captured_typescript() {
     assert_eq!(replay_operations(&["pullBase"]), 4);
@@ -111,13 +113,15 @@ fn remote_verification_program_ensure_base_cases_match_captured_typescript() {
     assert_eq!(replay_operations(&["ensureBase"]), 3);
 }
 
-/// The test image cases match their captured context, builds and refusals.
+/// The test image cases match their captured context,
+/// builds and refusals.
 #[test]
 fn remote_verification_program_build_test_image_cases_match_captured_typescript() {
     assert_eq!(replay_operations(&["buildTestImage"]), 3);
 }
 
-/// The seccomp profile cases match their captured arguments, files and refusals.
+/// The seccomp profile cases match their captured arguments,
+/// files and refusals.
 #[test]
 fn remote_verification_program_syscall_profile_cases_match_captured_typescript() {
     assert_eq!(replay_operations(&["syscallProfile"]), 7);

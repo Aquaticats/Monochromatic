@@ -14,17 +14,23 @@ and are not committed.
    a `node_modules/@monochromatic-dev` link to the workspace packages,
    and the minimal manifests and sample Rust sources materialized from the `.fixture` files.
 2. Make one disposable folder per case with a `bin` folder holding inert Node fake programs named
-   `node`, `podman`, `cargo`, `rustup`, `env` and `fixture-program`.
+   `node`,
+   `podman`,
+   `cargo`,
+   `rustup`,
+   `env` and `fixture-program`.
    Each records its argument array and reads scripted answers from a scenario file.
 3. Run each case in a child Node process with a clean environment:
    `PATH` holding the case bin folder and `/usr/bin:/bin`,
-   `HOME`, `TMPDIR` and `XDG_RUNTIME_DIR` inside the run root,
+   `HOME`,
+   `TMPDIR` and `XDG_RUNTIME_DIR` inside the run root,
    `DBUS_SESSION_BUS_ADDRESS` unset,
    and `CONTAINER_LIMIT_DISK_WEIGHT=off`.
 4. The child imports the copied TypeScript module for the operation,
    runs it,
    and writes the caught error or result record to a result file.
-   The parent records captured standard streams, the fake programs' call arrays and the result.
+   The parent records captured standard streams,
+   the fake programs' call arrays and the result.
 5. Normalize only the fields listed in `README.md`,
    and write `cases.json` with two-space indentation and one trailing newline.
 6. Run the capture twice into separate run roots and outputs,

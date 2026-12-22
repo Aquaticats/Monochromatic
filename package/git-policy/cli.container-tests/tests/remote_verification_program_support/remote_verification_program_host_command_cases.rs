@@ -124,7 +124,8 @@ fn replay_run_command(
     assert_eq!(Value::String(streamed_stderr), expected["stderr"]);
 }
 
-/// Replay one host command case, answering whether it was handled.
+/// Replay one host command case,
+/// answering whether it was handled.
 pub fn replay(
     operation: &str,
     input: &Value,

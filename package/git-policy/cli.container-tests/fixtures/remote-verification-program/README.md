@@ -1,8 +1,10 @@
 # Remote verification program reference fixtures
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 Captured from the live TypeScript before the Rust port for the remote verification program group of issue 6360.
-Open: owner review and a live rented gate run.
+Open:
+owner review and a live rented gate run.
 
 ## Boundary and revision
 
@@ -43,7 +45,8 @@ and a sample Rust crate whose manifest and library use `.fixture` names.
   including every program word,
   working folder and printed line.
 - `pullBase`:
-  a successful resolver, pull and local image lookup,
+  a successful resolver,
+  pull and local image lookup,
   a failed registry pull keeping the local copy with the warning on standard error,
   a failed pull with no local copy,
   and an empty resolver answer.
@@ -52,7 +55,9 @@ and a sample Rust crate whose manifest and library use `.fixture` names.
   a missing tag built and inspected,
   and a build whose later inspection finds no image.
 - `buildTestImage`:
-  a successful context write, cargo metadata and vendor calls, podman build and image inspection,
+  a successful context write,
+  cargo metadata and vendor calls,
+  podman build and image inspection,
   a failed podman build,
   and a build that prints an empty image ID.
 - `syscallProfile`:
@@ -126,7 +131,9 @@ The TypeScript capture driver and fake programs stayed in scratch and are not co
   error names and messages,
   external program argument arrays,
   standard streams and printed lines compare exactly,
-  with the stated wildcards for timing, parser detail, concurrent metadata order and disposable contexts.
+  with the stated wildcards for timing,
+  parser detail,
+  concurrent metadata order and disposable contexts.
 - The Rust port compares its `SystemProgramOperations` methods with the same cases,
   using recorded runners or native inert stand-in programs.
 
@@ -143,5 +150,6 @@ The TypeScript capture driver and fake programs stayed in scratch and are not co
 - The capture does not run the TypeScript top-level `main` of `native-rented-gate-program.ts`,
   whose scratch root is the absolute machine path.
   Its component lifecycle is already replayed by `fixtures/remote-verdict` with injected operations.
-- The host seccomp profile profiles are fixture bytes, not the host's live file.
+- The host seccomp profile profiles are fixture bytes,
+  not the host's live file.
 - Timing is not compared beyond the fixed bound value and its deterministic sentence.

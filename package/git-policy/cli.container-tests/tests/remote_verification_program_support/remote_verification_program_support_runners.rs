@@ -1,4 +1,5 @@
-//! Native stand-in links, recording sinks and scenario helpers for the remote verification program tests.
+//! Native stand-in links,
+//! recording sinks and scenario helpers for the remote verification program tests.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;

@@ -1,7 +1,14 @@
-//! An inert native stand-in for the gate program's external programs: `node`, `podman`, `cargo`,
-//! `rustup`, `env` and a test fixture program.
-//! It records its argument array, reads scripted answers from a scenario JSON file and never reaches
-//! a real container engine, registry, toolchain or network.
+//! An inert native stand-in for the gate program's external programs:
+//! `node`,
+//! `podman`,
+//! `cargo`,
+//! `rustup`,
+//! `env` and a test fixture program.
+//! It records its argument array,
+//! reads scripted answers from a scenario JSON file and never reaches
+//! a real container engine,
+//! registry,
+//! toolchain or network.
 
 use std::collections::BTreeMap;
 use std::env;

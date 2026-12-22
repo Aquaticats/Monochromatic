@@ -229,7 +229,8 @@ fn replay_ensure_base(
     );
 }
 
-/// Replay one base image operation case, answering whether it was handled.
+/// Replay one base image operation case,
+/// answering whether it was handled.
 pub fn replay(
     operation: &str,
     input: &Value,
