@@ -18,7 +18,7 @@
     "./ts": "./src/index.ts"
   },
   "bin": {
-    "pi": "./bin/pi.ts"
+    "pi": "./src/workspace-command.ts"
   },
   "pi": {
     "extensions": [
@@ -26,7 +26,6 @@
     ]
   },
   "files": [
-    "bin",
     "dist/final",
     "src"
   ],

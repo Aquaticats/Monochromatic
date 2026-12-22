@@ -12,8 +12,8 @@ import { driverOwnsTheRun, } from '@monochromatic-dev/agent-harness-shared-agent
 import {
   fallbackNotice,
   terminalWarning,
-} from '../src/diagnostic.ts';
-import { invokePi, } from '../src/host-cli.ts';
+} from './diagnostic.ts';
+import { invokePi, } from './host-cli.ts';
 
 //region Workspace entry
 

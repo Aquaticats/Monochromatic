@@ -19,7 +19,10 @@ import {
   fallbackNotice,
   terminalWarning,
 } from './diagnostic.ts';
-import { runInScope, } from './scope-controller.ts';
+import {
+  type Execution,
+  runInScope,
+} from './scope-controller.ts';
 import {
   inheritedSession,
   type Session,
@@ -82,11 +85,13 @@ async function runLimited({
   readonly session: Session;
   readonly command: string;
 },): Promise<number> {
+  /**
+   An approved monitor reports an outcome even on failure.
+   Keep all rendering outside the setup fallback.
+   */
+  const state: { result?: Execution; } = {};
   try {
-    /**
-     An approved monitor reports an outcome even on failure.
-     */
-    const result = await runInScope({
+    state.result = await runInScope({
       session,
       profile: 'process',
       monitor: MONITOR,
@@ -98,10 +103,6 @@ async function runLimited({
       cwd: process.cwd(),
       env: process.env,
     },);
-    if (result.diagnostic
-      .length
-      > 0) terminalWarning(result.diagnostic,);
-    return result.exitCode;
   } catch (error) {
     terminalWarning(fallbackNotice({
       surface: 'managed process',
@@ -110,6 +111,8 @@ async function runLimited({
     },),);
     return await direct(command,);
   }
+  if (state.result.diagnostic.length > 0) terminalWarning(state.result.diagnostic,);
+  return state.result.exitCode;
 }
 
 /**

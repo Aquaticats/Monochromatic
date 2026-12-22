@@ -22,12 +22,12 @@ import {
   VERSION,
 } from '@earendil-works/pi-coding-agent';
 
-import { FIRST_ARGUMENT, } from '../src/artifacts.ts';
-import { ResourceSetupError, } from '../src/cgroup.ts';
+import { FIRST_ARGUMENT, } from './artifacts.ts';
+import { ResourceSetupError, } from './cgroup.ts';
 import {
   installSettings,
   rollbackSettings,
-} from '../src/install-settings.ts';
+} from './install-settings.ts';
 
 //region Installation paths
 
