@@ -34,7 +34,7 @@ const scenario: Scenario = {
   name: 'git-repository-with-merge',
   title: 'async-prompt shows the Git branch and merge operation after moving into a repository',
   columns: 80,
-  rows: 12,
+  rows: 6,
   sampleFiles: [
     {
       path: '.bashrc',

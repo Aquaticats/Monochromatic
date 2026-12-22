@@ -60,9 +60,14 @@ and a slow `checks` segment fills in later from its configuration:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/slow-segment-fills-in-still-light.svg">
-<img src="asset/readme/slow-segment-fills-in-animated-light.svg" width="824" height="288" alt="Terminal recording: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
+<img src="asset/readme/slow-segment-fills-in-animated-light.svg" width="824" height="200" alt="Terminal recording: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
 </picture>
 </a>
+
+**Known issue**:
+when a slow result arrives just as the next prompt appears,
+the earlier prompt's result can replace the old prompt row and leave one fewer prompt row on screen
+([issue 7186](https://github.com/Aquaticats/Monochromatic/issues/7186)).
 
 Moving into a Git repository with a merge in progress shows the branch and the operation read from its Git folder:
 
@@ -71,9 +76,14 @@ Moving into a Git repository with a merge in progress shows the branch and the o
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/git-repository-with-merge-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/git-repository-with-merge-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/git-repository-with-merge-still-light.svg">
-<img src="asset/readme/git-repository-with-merge-animated-light.svg" width="824" height="288" alt="Terminal recording: moving into a Git repository shows its folder, branch main and a merge operation in progress in the prompt.">
+<img src="asset/readme/git-repository-with-merge-animated-light.svg" width="824" height="156" alt="Terminal recording: moving into a Git repository shows its folder, branch main and a merge operation in progress in the prompt.">
 </picture>
 </a>
+
+**Known issue**:
+the mark for changed files is missing from this picture because Git was refused inside the recording's own container;
+your own prompt shows that mark
+([issue 7187](https://github.com/Aquaticats/Monochromatic/issues/7187)).
 
 A failed command shows the red prompt character;
 the Up and Backspace keys recall the command and correct it to a successful one:
@@ -83,9 +93,15 @@ the Up and Backspace keys recall the command and correct it to a successful one:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/failed-command-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/failed-command-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/failed-command-still-light.svg">
-<img src="asset/readme/failed-command-animated-light.svg" width="824" height="288" alt="Terminal recording: a missing file makes async-prompt show a red prompt character, then the Up and Backspace keys recall and correct the command to a successful one.">
+<img src="asset/readme/failed-command-animated-light.svg" width="824" height="244" alt="Terminal recording: a missing file makes async-prompt show a red prompt character, then the Up and Backspace keys recall and correct the command to a successful one.">
 </picture>
 </a>
+
+**Known issues**:
+the bash limits listed under [What stays wrong](#what-stays-wrong) can still appear in ordinary use,
+including overpainting the start of a wrapped typed line,
+losing late rows after clear screen or a completion listing,
+and laying out a late result at the old window width.
 
 ## Install
 

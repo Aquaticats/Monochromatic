@@ -46,7 +46,7 @@ const scenario: Scenario = {
   name: 'slow-segment-fills-in',
   title: 'async-prompt shows the prompt at once and fills a slow segment later',
   columns: 80,
-  rows: 12,
+  rows: 8,
   sampleFiles: [
     {
       path: '.bashrc',

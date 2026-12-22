@@ -32,7 +32,7 @@ const scenario: Scenario = {
   name: 'failed-command',
   title: 'async-prompt shows the red prompt character after a failed command',
   columns: 80,
-  rows: 12,
+  rows: 10,
   sampleFiles: [
     {
       path: '.bashrc',
