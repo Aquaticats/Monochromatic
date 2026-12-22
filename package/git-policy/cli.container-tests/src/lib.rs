@@ -1024,3 +1024,89 @@ pub mod guest_script_detached_start;
 
 /// Waiting for a detached guest script and judging its pulled log.
 pub mod guest_script_detached_await;
+
+/// What:
+///  The shared typed records of the gate container runner,
+///  ID file,
+///  process reader and gate command runner.
+/// Why:
+///  One role,
+///  identity and outcome shape is passed between the runner, hooks and records.
+pub mod gate_child_types;
+
+/// What:
+///  The typed naming integration point for the gate container runner and ID file.
+/// Why:
+///  Naming is a concurrent module,
+///  and this group consumes its values through this hook.
+pub mod gate_child_naming_hook;
+
+/// What:
+///  The typed memory measurement integration point for a running gate container.
+/// Why:
+///  Measurement is a concurrent module,
+///  and this group starts,
+///  stops and reports its watch through this hook.
+pub mod gate_child_memory_hook;
+
+/// What:
+///  The verification refusal type of the gate container client and ID file.
+/// Why:
+///  Callers distinguish an ordinary verification failure from a deadline stop by
+///  its TypeScript class name.
+pub mod gate_child_error;
+
+/// What:
+///  Bounded reads of one child's captured output pipe.
+/// Why:
+///  A command or container client stops reading at its capture limit.
+pub(crate) mod gate_child_captured_stream;
+
+/// What:
+///  Stopping a bounded program's process group and reaping its child.
+/// Why:
+///  A deadline or overflow ends every helper the client started.
+pub(crate) mod gate_child_process_group;
+
+/// What:
+///  One shell-free program run with a deadline,
+///  process group,
+///  bounded capture and cleanup.
+/// Why:
+///  The command runner and container client share one bounded start and stop.
+pub mod gate_child_bounded_process;
+
+/// What:
+///  The bounded gate command runner and its refusal sentence.
+/// Why:
+///  Gate steps ask programs one bounded question and quote a failure's last lines.
+pub mod gate_child_command_runner;
+
+/// What:
+///  The container ID file wait,
+///  unreadable-file refusal and printed lines.
+/// Why:
+///  A container's ID must appear before its output so a person can stop it.
+pub mod gate_child_container_id_file;
+
+/// What:
+///  The processes of one running gate container,
+///  named and charged heaviest first.
+/// Why:
+///  A memory sample names the holders through this process reader.
+pub mod gate_child_container_processes;
+
+/// What:
+///  The two containers of one gate run and the IDs each client reported.
+/// Why:
+///  The run records each container's role,
+///  identity and ID file in suite-then-clippy order.
+pub mod gate_child_run_containers;
+
+/// What:
+///  One gate container's run,
+///  ID announcement,
+///  memory kill line and forced removal.
+/// Why:
+///  A stopped client leaves its container running unless the runner removes it.
+pub mod gate_child_container;
