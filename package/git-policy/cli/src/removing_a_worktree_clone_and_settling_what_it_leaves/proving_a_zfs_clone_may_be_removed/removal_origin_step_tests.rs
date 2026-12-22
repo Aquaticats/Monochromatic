@@ -36,8 +36,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     the_origin_full_name,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
+    CLONE_GUID,
     ORIGIN_DATASET,
     RemovalFixture,
+    guid,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
@@ -52,6 +54,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::BlockReason;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::Pool;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN;
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -551,4 +554,66 @@ impl RemovalPoolReads for AWriterDuringTheOriginAttempt<'_> {
     ) -> Result<Vec<LiveObject>, String> {
         return self.inner.bookmarks_of(dataset, dataset_guid);
     }
+}
+
+/// A removal can lose the first publication while its private file is staged.
+/// Keep the winning writer's exact bytes and refuse before the first destroy
+/// when its clone differs from the one in the removal plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(await completeWhileAnotherClonePublishes()).toRefuseBeforeDestroy();
+/// ```
+#[test]
+fn the_first_origin_write_keeps_a_different_clone_published_during_staging() {
+    let fixture: RemovalFixture = a_fixture("origin-write-lost-first-publication");
+    let folder = CleanupFolder::open_or_create(fixture.common()).expect("the cleanup folder opens");
+    let path = folder.path().join(ORIGIN_OWN_NAME);
+    let mut replacement = an_owed_record();
+    replacement.clone_guid = Some(guid(CLONE_GUID + 1));
+    let expected = replacement.encode().expect("the other clone's record encodes");
+    let published = Rc::new(Cell::new(false));
+    let fired = Rc::clone(&published);
+    AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+        *hook.borrow_mut() = Some(Box::new(move || {
+            // Ignore staging in the plan folder and the other writer's own publication.
+            if fired.get() || std::fs::read_dir(folder.path())?.next().is_none() {
+                return Ok(());
+            }
+            fired.set(true);
+            folder.publish(&replacement).expect("the other writer wins the name");
+            return Ok(());
+        }));
+    });
+    let pool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let hidden = Rc::new(Cell::new(false));
+    let probe = EpochProbe {
+        pool: the_checks_pool(),
+        hidden: Rc::clone(&hidden),
+    };
+    let head = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let result = complete(&TheCompletion {
+        fixture: &fixture,
+        pool: &pool,
+        check: &probe,
+        probe: &probe,
+        device: &ClearingDevice::over(&pool),
+        head: &head,
+        holders: &ScriptedHolders::always(a_clear_scan()),
+        settle: &ScriptedSettle::succeeding(),
+        cancelling: None,
+        budget: the_budget(),
+    });
+    AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| *hook.borrow_mut() = None);
+    assert!(published.get(), "the writer published after staging");
+    assert!(
+        matches!(result, Err(RemovalStop::TheOriginCleanupCouldNotBeRecorded { .. })),
+        "a different clone must stop the removal before the head is destroyed: {result:?}"
+    );
+    assert!(!hidden.get(), "the clone head still stands");
+    assert_eq!(std::fs::read(path).expect("the winning record stands"), expected);
 }
