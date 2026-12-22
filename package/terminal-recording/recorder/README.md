@@ -327,7 +327,9 @@ or at the start of the line after it when the notice moves,
 so leading terminal control sequences do not decide a line difference.
 An extra occurrence,
 a changed program line beside a moved notice,
-or any other changed, missing, new or reordered line is still reported.
+or any other changed,
+missing,
+new or reordered line is still reported.
 When a replay has fewer occurrences than the committed cast,
 the recording still matches and the replay output names the absent line and its issue.
 A scenario declaration for the same line takes precedence over the list.
