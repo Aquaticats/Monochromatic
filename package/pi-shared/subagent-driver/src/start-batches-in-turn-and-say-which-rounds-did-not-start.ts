@@ -5,9 +5,10 @@
  which of its rounds did not start. A wait that reaches its deadline refuses to start the batch and ends `1`. See `README.md` for
  the options.
 
- A round has started when its unit is active or it has one more run folder than it had before the start; a start that failed leaves
- `<name>-start-failure.log`, and one written after this start began counts as this start's. The batch's unit is started by this
- package's own `start-a-batch-in-its-own-unit`, from the checkout the command was run in.
+ A round has started when its unit is active, or when it has one more run folder than it had before the start and no failure log
+ was written since this start began; a start that failed leaves `<name>-start-failure.log`, and one written after this start began
+ counts as this start's failure even when it allocated a run folder first. The batch's unit is started by this package's own
+ `start-a-batch-in-its-own-unit`, from the checkout the command was run in.
 
  The batch's own unit is what this command's status reports: it ends `0` when that unit stands, whether this start brought it up or
  it was already there, and `1` when the manager could not bring it up, having printed the unit's state and named the file the unit
