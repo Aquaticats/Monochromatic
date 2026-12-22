@@ -68,6 +68,62 @@ The merged tree already covers these parts:
 This corpus does not copy those fixtures or their covered cases.
 It covers the three producer functions and their rejected inputs.
 
+## Rust implementation and test files
+
+The Rust implementation lives in these files under `src/`:
+
+- `split_placement_tree_error.rs`:
+  `SplitPlacementTreeError`;
+- `split_placement_tree_placement_data_rows.rs`:
+  `placement_rows_in` and `folder_targets_in`;
+- `split_placement_tree_tree_facts.rs`:
+  `placement_tree_of`;
+- `split_placement_tree_files_of_each_folder.rs`:
+  `FilesOfEachFolder` and `files_of_each_folder_of`;
+- `split_placement_tree_placement_data.rs`:
+  `placement_data_of`;
+- `split_placement_tree.rs`:
+  the facade re-exporting these exports and the shared
+  `PlacementTree`,
+  `PlacementDataWithTheFacts` and `TheMoversReading` records.
+
+The Rust tests live in these files under `tests/`:
+
+- `split_placement_tree_reference_corpus.rs`:
+  the integration test binary;
+- `split_placement_tree_support/split_placement_tree_fixture_tree.rs`:
+  disposable fixture materialization;
+- `split_placement_tree_support/split_placement_tree_normalization.rs`:
+  outcome envelopes and normalizations;
+- `split_placement_tree_support/split_placement_tree_placement_values.rs`:
+  captured value builders;
+- `split_placement_tree_support/split_placement_tree_outcomes.rs`:
+  pure and tree operation dispatch;
+- `split_placement_tree_support/split_placement_tree_fixture_index.rs`:
+  index digest and case checks;
+- `split_placement_tree_support/split_placement_tree_pure_cases.rs`:
+  the five pure cases;
+- `split_placement_tree_support/split_placement_tree_tree_cases.rs`:
+  the twenty-four tree cases;
+- `split_placement_tree_support/split_placement_tree_rows_cases.rs`:
+  direct row and folder target tolerance controls;
+- `split_placement_tree_support/split_placement_tree_typescript_cases.rs`:
+  the direct TypeScript suite cases.
+
+The direct TypeScript cases preserve these case names:
+
+- from `the-crate-split-rounds-left-a-path-declared-child-module.unit.test.ts`:
+  the `#[path]` sibling case,
+  the bare path case,
+  the folder index `mod` line case,
+  the sidecar subject case and the `#[path]` own-row case;
+- from `the-two-readers-of-the-placement-data-place-every-file-alike.unit.test.ts`:
+  the source and decided row reach case and the source file,
+  queued folder and mover placement reach case,
+  both run over the committed `full-facts` fixture;
+- from `the-crate-split-rounds-left-placements-of-a-moved-file-a-split-file-and-a-sidecar.unit.test.ts`:
+  the round five broken lifted libraries list case.
+
 ## Fixture groups
 
 - `bases/full-facts/`:
@@ -149,6 +205,13 @@ and a decided path that is a file.
   missing.
   The Rust binding supplies the same empty decided reading the TypeScript mover
   sees for a decided path that is not a folder.
+- The existing mover `read_placement_data` requires `placements` and
+  `folder_placement` to be JSON objects while TypeScript admits arrays as
+  objects.
+  The three producer exports read such maps with `placement_rows_in` and
+  `folder_targets_in`,
+  while the shared mover reading reports its own refusal as `moverProblem`.
+  A shared helper change is missing for array maps in the mover reading.
 - Cases of the repair,
   version-bump and parallel library suites reach `placementDataOf` only as
   setup,

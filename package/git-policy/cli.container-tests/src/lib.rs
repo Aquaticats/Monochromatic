@@ -2981,3 +2981,42 @@ pub mod split_rust_source_paths_placement_facts;
 /// Why:
 ///  One import reaches every reusable record and function this group ported.
 pub mod split_rust_source_paths;
+
+/// What:
+///  The refusal of reading the placement data and its tree facts.
+/// Why:
+///  Callers branch on the TypeScript error name,
+///  sentence,
+///  code and path.
+pub mod split_placement_tree_error;
+
+/// What:
+///  The planning placement rows and folder target strings readers.
+/// Why:
+///  The placement data reading keeps JavaScript entry order while it walks.
+pub mod split_placement_tree_placement_data_rows;
+
+/// What:
+///  The walked tree facts one placement reading is handed.
+/// Why:
+///  Standing modules,
+///  sidecar subjects and `#[path]` declarers come from one walk.
+pub mod split_placement_tree_tree_facts;
+
+/// What:
+///  Each source folder's own files and its files with every folder below it.
+/// Why:
+///  A sidecar subject reads a folder's own files and an index split reads its descendants.
+pub mod split_placement_tree_files_of_each_folder;
+
+/// What:
+///  The plan's placement data joined with the tree facts and mover reading.
+/// Why:
+///  One call reads every map and fact a placement reading is handed.
+pub mod split_placement_tree_placement_data;
+
+/// What:
+///  The public facade of the split placement tree modules.
+/// Why:
+///  Follow-up placement rules import one module for the tree and data readings.
+pub mod split_placement_tree;
