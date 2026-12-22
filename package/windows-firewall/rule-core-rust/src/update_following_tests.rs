@@ -1,0 +1,204 @@
+//! Controls for following a signed program to a new version folder.
+
+/// Everything in the file under test,
+/// its private names included.
+use super::*;
+/// What:
+///     `crate::WindowsPath` is the crate's case-insensitive Windows path text.
+/// Why:
+///     The tests build old and new program paths as Windows text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WindowsPath } from '../index.ts';
+/// ```
+use crate::WindowsPath;
+
+/// The Junie path measured on the owner's PC keeps its rule when the version folder changes
+/// and JetBrains still signs it.
+#[test]
+fn junie_update_is_followed() {
+    let old_path: WindowsPath = WindowsPath::new(
+        r"C:\Users\user\AppData\Local\Programs\Junie\versions\4231.2\junie\junie.exe",
+    );
+    let new_path: WindowsPath = WindowsPath::new(
+        r"C:\Users\user\AppData\Local\Programs\Junie\versions\4327.10\junie\junie.exe",
+    );
+    // `Some(...)` is the present variant of `Option`; its sibling `None` says there is no signature.
+    // Here both sides have the company name, so the update follows.
+    let old_signer: Option<&str> = Some("JetBrains s.r.o.");
+    let new_signer: Option<&str> = Some("JetBrains s.r.o.");
+    assert!(follows_update(&old_path, old_signer, &new_path, new_signer));
+}
+
+/// The Lenovo path under `Program Files (x86)` keeps its rule across its version folder.
+#[test]
+fn lenovo_update_with_x86_program_files_is_followed() {
+    let old_path: WindowsPath = WindowsPath::new(
+        r"C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.78\LenovoVantageService.exe",
+    );
+    let new_path: WindowsPath = WindowsPath::new(
+        r"C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.79\LenovoVantageService.exe",
+    );
+    assert!(follows_update(
+        &old_path,
+        Some("Lenovo"),
+        &new_path,
+        Some("Lenovo"),
+    ));
+}
+
+/// All three version folder forms match when their other parts stay equal,
+/// and a folder that is not a version does not.
+#[test]
+fn version_folder_forms() {
+    assert!(paths_match_across_update(
+        &WindowsPath::new(r"C:\Apps\1.2.3\app.exe"),
+        &WindowsPath::new(r"C:\Apps\2.0\app.exe"),
+    ));
+    assert!(paths_match_across_update(
+        &WindowsPath::new(r"C:\Apps\app-1.2.3\app.exe"),
+        &WindowsPath::new(r"C:\Apps\app-9.9\app.exe"),
+    ));
+    assert!(paths_match_across_update(
+        &WindowsPath::new(
+            r"C:\Program Files\WindowsApps\Microsoft.Calculator_11.2210.29011.0_x64__8wekyb3d8bbwe\Calculator.exe",
+        ),
+        &WindowsPath::new(
+            r"C:\Program Files\WindowsApps\Microsoft.Calculator_11.2301.1.0_x64__8wekyb3d8bbwe\Calculator.exe",
+        ),
+    ));
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(r"C:\Apps\123\app.exe"),
+        &WindowsPath::new(r"C:\Apps\456\app.exe"),
+    ));
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(r"C:\Apps\app-123\app.exe"),
+        &WindowsPath::new(r"C:\Apps\app-456\app.exe"),
+    ));
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(r"C:\Apps\1.2\app.exe"),
+        &WindowsPath::new(r"C:\Apps\app-2.0\app.exe"),
+    ));
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(r"C:\Apps\1.2\app.exe"),
+        &WindowsPath::new(r"C:\Apps\release\app.exe"),
+    ));
+}
+
+/// A Store package folder matches only when its name,
+/// architecture,
+/// resource id and publisher id stay equal,
+/// and its version field is a version.
+#[test]
+fn package_folder_keeps_every_field_but_its_version() {
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(r"C:\WindowsApps\Contoso.App_1.0.0.0_x64__abc\app.exe"),
+        &WindowsPath::new(r"C:\WindowsApps\Contoso.App_2.0.0.0_x86__abc\app.exe"),
+    ));
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(r"C:\WindowsApps\Contoso.App_1.0.0.0_x64__abc\app.exe"),
+        &WindowsPath::new(r"C:\WindowsApps\Other.App_2.0.0.0_x64__abc\app.exe"),
+    ));
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(r"C:\WindowsApps\Contoso.App_1.0.0.0_x64__abc\app.exe"),
+        &WindowsPath::new(r"C:\WindowsApps\Contoso.App_2.0.0.0_x64__xyz\app.exe"),
+    ));
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(r"C:\WindowsApps\Contoso.App_1.0.0.0_x64__\app.exe"),
+        &WindowsPath::new(r"C:\WindowsApps\Contoso.App_2.0.0.0_x64__\app.exe"),
+    ));
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(r"C:\WindowsApps\Contoso.App_1.0_x64\app.exe"),
+        &WindowsPath::new(r"C:\WindowsApps\Contoso.App_2.0_x64\app.exe"),
+    ));
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(r"C:\WindowsApps\_1.0.0.0_x64__abc\app.exe"),
+        &WindowsPath::new(r"C:\WindowsApps\_2.0.0.0_x64__abc\app.exe"),
+    ));
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(r"C:\WindowsApps\Contoso.App_version_x64__abc\app.exe"),
+        &WindowsPath::new(r"C:\WindowsApps\Contoso.App_other_x64__abc\app.exe"),
+    ));
+}
+
+/// The file name must stay equal,
+/// and moving to another folder depth is not the same path.
+#[test]
+fn file_name_and_folder_count_must_match() {
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(r"C:\Apps\1.2\app.exe"),
+        &WindowsPath::new(r"C:\Apps\2.0\other.exe"),
+    ));
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(r"C:\Apps\1.2\app.exe"),
+        &WindowsPath::new(r"C:\Apps\2.0\bin\app.exe"),
+    ));
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(""),
+        &WindowsPath::new(""),
+    ));
+}
+
+/// A different spelling of case,
+/// spaces or non-ASCII letters does not stop the match.
+#[test]
+fn spaces_and_non_ascii_compare_without_case() {
+    assert!(paths_match_across_update(
+        &WindowsPath::new(r"C:\Program Files (x86)\Café\1.2\app.exe"),
+        &WindowsPath::new(r"c:\program files (x86)\café\2.0\APP.EXE"),
+    ));
+}
+
+/// Similar folder names are compared whole,
+/// so a version folder named like another does not bridge them.
+#[test]
+fn similar_folder_names_do_not_match() {
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(r"C:\Games\app.exe"),
+        &WindowsPath::new(r"C:\Games2\app.exe"),
+    ));
+}
+
+/// An update is followed only when both sides have a non-empty signer naming the same company.
+#[test]
+fn no_signature_or_different_company_means_no_following() {
+    let old_path: WindowsPath = WindowsPath::new(r"C:\Apps\1.2\app.exe");
+    let new_path: WindowsPath = WindowsPath::new(r"C:\Apps\2.0\app.exe");
+    assert!(!follows_update(&old_path, None, &new_path, Some("Contoso")));
+    assert!(!follows_update(&old_path, Some("Contoso"), &new_path, None));
+    assert!(!follows_update(&old_path, None, &new_path, None));
+    assert!(!follows_update(
+        &old_path,
+        Some("   "),
+        &new_path,
+        Some("Contoso")
+    ));
+    assert!(!follows_update(
+        &old_path,
+        Some("Contoso"),
+        &new_path,
+        Some("Fabrikam")
+    ));
+    assert!(follows_update(
+        &old_path,
+        Some("  Contoso  "),
+        &new_path,
+        Some("contoso"),
+    ));
+}
+
+/// An exact path without a signature still does not count as update following,
+/// and the same signer does not follow a path that is not an update of the stored one.
+#[test]
+fn exact_path_without_signature_and_different_path_do_not_follow() {
+    let path: WindowsPath = WindowsPath::new(r"C:\Apps\app.exe");
+    assert!(!follows_update(&path, None, &path, None));
+    let other: WindowsPath = WindowsPath::new(r"C:\Other\app.exe");
+    assert!(!follows_update(
+        &path,
+        Some("Contoso"),
+        &other,
+        Some("Contoso")
+    ));
+}

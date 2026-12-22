@@ -1,0 +1,186 @@
+//! What:
+//!     The rule core of wfwc:
+//!     one kind of stored rule for a program file,
+//!     a folder or visitors on a port,
+//!     which rule wins,
+//!     update following,
+//!     the exact Windows rules that must exist,
+//!     and the versioned JSON file that stores them.
+//! Why:
+//!     This piece has no Windows dependency,
+//!     so every decision is tested on Linux before the Windows code uses it.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `windows_path.rs`:
+//!   Windows path text that compares without regard to letter case.
+//! - `update_following.rs`:
+//!   matching a program across version folder changes with the same valid signer.
+//! - `rule.rs`:
+//!   the one stored rule,
+//!   its action,
+//!   target,
+//!   expiry and ports or addresses.
+//! - `precedence.rs`:
+//!   choosing the program rule or deepest folder rule that answers for a file.
+//! - `windows_rules.rs`:
+//!   exact Windows Firewall rules and the smallest additions and removals.
+//! - `store.rs`:
+//!   reading and writing the one versioned JSON rules file.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export { WindowsPath } from './windows_path.ts';
+//! export { followsUpdate } from './update_following.ts';
+//! export { Action, Expiry, Rule, Target, removeEnded } from './rule.ts';
+//! export { winningRule } from './precedence.ts';
+//! export { PresentFile, RuleChanges, WindowsRule, computeWindowsRules, planChanges, reconcile } from './windows_rules.ts';
+//! export { StoredRules, StoreError, readRulesFile, writeRulesFile, RULES_FILE_VERSION } from './store.ts';
+//! ```
+
+/// What:
+///     `mod precedence` declares the file `src/precedence.rs`,
+///     which chooses the winning stored rule for one present file.
+/// Why:
+///     It is public so callers can explain which rule answered without computing Windows rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as precedence from './precedence.ts';
+/// ```
+pub mod precedence;
+/// What:
+///     `mod rule` declares the file `src/rule.rs`,
+///     which holds the one stored rule and its action,
+///     target and expiry.
+/// Why:
+///     It is public so every command and the storage file use the same rule type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as rule from './rule.ts';
+/// ```
+pub mod rule;
+/// What:
+///     `mod store` declares the file `src/store.rs`,
+///     which reads and writes the versioned JSON rules file.
+/// Why:
+///     It is public so the command and the service share one file format and refusal message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as store from './store.ts';
+/// ```
+pub mod store;
+/// What:
+///     `mod update_following` declares the file `src/update_following.rs`,
+///     which decides whether a stored program rule follows a moved program.
+/// Why:
+///     It is public so callers can ask the update question directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as update_following from './update_following.ts';
+/// ```
+pub mod update_following;
+/// What:
+///     `mod windows_path` declares the file `src/windows_path.rs`,
+///     which holds Windows paths as case-insensitive text.
+/// Why:
+///     It is public so callers can build paths and compare them with the same rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as windows_path from './windows_path.ts';
+/// ```
+pub mod windows_path;
+/// What:
+///     `mod windows_rules` declares the file `src/windows_rules.rs`,
+///     which computes exact Windows Firewall rules and their smallest changes.
+/// Why:
+///     It is public so the Windows piece receives only exact rules to add and remove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as windows_rules from './windows_rules.ts';
+/// ```
+pub mod windows_rules;
+
+/// What:
+///     The precedence question exported for callers that only need which rule wins.
+/// Why:
+///     The pop-up and `wfwc rules` show the winning rule without reconciling Windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { winningRule } from './precedence.ts';
+/// ```
+pub use precedence::winning_rule;
+/// What:
+///     The stored rule,
+///     its action,
+///     expiry,
+///     target and the ended-rule remover.
+/// Why:
+///     Commands build and filter stored rules through these names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { Action, Expiry, Rule, Target, removeEnded } from './rule.ts';
+/// ```
+pub use rule::{
+    Action,
+    Expiry,
+    Rule,
+    Target,
+    remove_ended,
+};
+/// What:
+///     The versioned rules file type,
+///     its error and the read and write functions.
+/// Why:
+///     Every command loads and saves its rules through this one file format.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { StoredRules, StoreError, readRulesFile, writeRulesFile, RULES_FILE_VERSION } from './store.ts';
+/// ```
+pub use store::{
+    RULES_FILE_VERSION,
+    StoreError,
+    StoredRules,
+    read_rules_file,
+    write_rules_file,
+};
+/// What:
+///     `pub use` passes a name from a module on to users of the crate,
+///     like `export { ... } from` in TypeScript.
+///     `follows_update` is the update-following question and `WindowsPath` is the path type.
+/// Why:
+///     Most callers import the short names from the crate root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { WindowsPath, followsUpdate } from ...
+/// ```
+pub use update_following::follows_update;
+/// The Windows path type exported beside the update-following function.
+pub use windows_path::WindowsPath;
+/// What:
+///     The exact Windows rule types and the desired and smallest-change functions.
+/// Why:
+///     The Windows piece applies only this list of exact additions and removals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { PresentFile, RuleChanges, WindowsRule, computeWindowsRules, planChanges, reconcile } from './windows_rules.ts';
+/// ```
+pub use windows_rules::{
+    PresentFile,
+    RuleChanges,
+    WindowsRule,
+    compute_windows_rules,
+    plan_changes,
+    reconcile,
+};
