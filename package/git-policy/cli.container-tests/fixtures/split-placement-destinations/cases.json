@@ -5320,21 +5320,21 @@
           ],
           "rowsAtNeitherEnd": [
             {
-              "key": "a_module_of_a_library",
-              "kind": "planning",
-              "row": {
-                "crate": "cli",
-                "file": "a_module_of_a_library",
-                "folder": "watching_a_program"
-              }
-            },
-            {
               "key": "a_module_no_file_holds",
               "kind": "planning",
               "row": {
                 "crate": "cli",
                 "file": "a_module_no_file_holds",
                 "folder": "a_folder_no_file_stands_in"
+              }
+            },
+            {
+              "key": "a_module_of_a_library",
+              "kind": "planning",
+              "row": {
+                "crate": "cli",
+                "file": "a_module_of_a_library",
+                "folder": "watching_a_program"
               }
             },
             {
@@ -5365,6 +5365,24 @@
               }
             },
             {
+              "key": "placed_module_in_its_own_folder",
+              "kind": "planning",
+              "row": {
+                "crate": "cli",
+                "file": "a_placed_module",
+                "folder": "the_same_folder"
+              }
+            },
+            {
+              "key": "policy_events",
+              "kind": "planning",
+              "row": {
+                "crate": "cli",
+                "file": "events_of_a_policy_pass",
+                "folder": "running_policies"
+              }
+            },
+            {
               "key": "second_row_to_one_place",
               "kind": "planning",
               "row": {
@@ -5380,24 +5398,6 @@
                 "crate": "cli",
                 "file": "the_file_both_names",
                 "folder": "the_shared_place"
-              }
-            },
-            {
-              "key": "policy_events",
-              "kind": "planning",
-              "row": {
-                "crate": "cli",
-                "file": "events_of_a_policy_pass",
-                "folder": "running_policies"
-              }
-            },
-            {
-              "key": "placed_module_in_its_own_folder",
-              "kind": "planning",
-              "row": {
-                "crate": "cli",
-                "file": "a_placed_module",
-                "folder": "the_same_folder"
               }
             },
             {
@@ -5437,21 +5437,21 @@
               }
             },
             {
-              "key": "native/policy/old_name.rs",
-              "kind": "decided",
-              "row": {
-                "crate": "cli",
-                "file": "new_name",
-                "folder": "the_built_in"
-              }
-            },
-            {
               "key": "native/policy/another_old.rs",
               "kind": "decided",
               "row": {
                 "crate": "cli",
                 "file": "another_file",
                 "folder": "another_place"
+              }
+            },
+            {
+              "key": "native/policy/old_name.rs",
+              "kind": "decided",
+              "row": {
+                "crate": "cli",
+                "file": "new_name",
+                "folder": "the_built_in"
               }
             },
             {
