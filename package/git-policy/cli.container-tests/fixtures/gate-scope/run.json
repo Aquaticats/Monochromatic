@@ -1,0 +1,198 @@
+{
+  "about": "Bounded command running, step naming and refusal sentences with a disposable native-stand-in argument shape.",
+  "captureRevision": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-run.ts",
+    "package/git-policy/cli/bin/native-gate-run.unit.test.ts"
+  ],
+  "recordKind": "command-runner outcomes over disposable stand-in invocations",
+  "normalizedFields": [
+    "start diagnostics are recorded as <start-error>; the timeout case compares no wall-clock duration",
+    "the stand-in program name and its mode arguments are part of the captured step name"
+  ],
+  "cases": [
+    {
+      "name": "accepted-run-command-stdout",
+      "operation": "run-gate-command",
+      "input": {
+        "program": "gate-scope-stand-in",
+        "args": [
+          "mode",
+          "write"
+        ],
+        "deadlineMilliseconds": 60000
+      },
+      "expected": {
+        "outcome": {
+          "status": 0,
+          "stdout": "answered",
+          "stderr": "",
+          "timedOut": false
+        }
+      }
+    },
+    {
+      "name": "accepted-run-command-nonzero",
+      "operation": "run-gate-command",
+      "input": {
+        "program": "gate-scope-stand-in",
+        "args": [
+          "mode",
+          "fail"
+        ],
+        "deadlineMilliseconds": 60000
+      },
+      "expected": {
+        "outcome": {
+          "status": 2,
+          "stdout": "",
+          "stderr": "refused\n",
+          "timedOut": false
+        }
+      }
+    },
+    {
+      "name": "accepted-run-command-timeout",
+      "operation": "run-gate-command",
+      "input": {
+        "program": "gate-scope-stand-in",
+        "args": [
+          "mode",
+          "hang"
+        ],
+        "deadlineMilliseconds": 300
+      },
+      "expected": {
+        "outcome": {
+          "status": -1,
+          "stdout": "",
+          "stderr": "",
+          "timedOut": true
+        }
+      }
+    },
+    {
+      "name": "rejected-run-command-missing-program",
+      "operation": "run-gate-command",
+      "input": {
+        "program": "/nonexistent/gate-command-that-is-not-there",
+        "args": [],
+        "deadlineMilliseconds": 60000,
+        "normalizeStartError": true
+      },
+      "expected": {
+        "outcome": {
+          "status": -1,
+          "stdout": "",
+          "stderr": "",
+          "timedOut": false,
+          "problem": "<start-error>"
+        }
+      }
+    },
+    {
+      "name": "accepted-or-throw-stdout",
+      "operation": "run-gate-command-or-throw",
+      "input": {
+        "program": "gate-scope-stand-in",
+        "args": [
+          "mode",
+          "write"
+        ],
+        "deadlineMilliseconds": 60000
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "stdout": "answered",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "name": "rejected-or-throw-lines",
+      "operation": "run-gate-command-or-throw",
+      "input": {
+        "program": "gate-scope-stand-in",
+        "args": [
+          "mode",
+          "lines"
+        ],
+        "deadlineMilliseconds": 60000
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "gate-scope-stand-in mode failed with status 3 and said: line 6 | line 7 | line 8 | line 9 | line 10 | line 11 | line 12 | line 13 | line 14 | line 15"
+        }
+      }
+    },
+    {
+      "name": "rejected-or-throw-timeout",
+      "operation": "run-gate-command-or-throw",
+      "input": {
+        "program": "gate-scope-stand-in",
+        "args": [
+          "mode",
+          "hang"
+        ],
+        "deadlineMilliseconds": 300
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "gate-scope-stand-in mode was still running after 300 ms, the bound it is given, so it was stopped and told nothing."
+        }
+      }
+    },
+    {
+      "name": "rejected-or-throw-missing",
+      "operation": "run-gate-command-or-throw",
+      "input": {
+        "program": "/nonexistent/gate-command-that-is-not-there",
+        "args": [],
+        "deadlineMilliseconds": 60000,
+        "normalizeStartError": true
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "/nonexistent/gate-command-that-is-not-there could not be run: <start-error>"
+        }
+      }
+    },
+    {
+      "name": "accepted-step-name-with-args",
+      "operation": "step-name-of",
+      "input": {
+        "program": "git",
+        "args": [
+          "-C",
+          "/w",
+          "checkout",
+          "--quiet",
+          "--detach",
+          "abc"
+        ]
+      },
+      "expected": {
+        "step": "git -C"
+      }
+    },
+    {
+      "name": "accepted-step-name-program-only",
+      "operation": "step-name-of",
+      "input": {
+        "program": "git",
+        "args": []
+      },
+      "expected": {
+        "step": "git"
+      }
+    }
+  ]
+}
