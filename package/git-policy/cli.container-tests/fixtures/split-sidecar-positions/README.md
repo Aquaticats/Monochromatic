@@ -111,6 +111,7 @@ old-index and target-folder controls are:
 - `leftovers-sidecar-chain-without-subject`;
 - `leftovers-sidecar-chain-circle`;
 - `leftovers-sidecar-chain-too-long`;
+- `leftovers-sidecar-chain-too-long-to-a-placed-subject`;
 - `target-folders-folder-targets-and-malformed`.
 
 Each case records the round-seven reading,
@@ -163,6 +164,11 @@ The Rust implementation lives in these files under `src/`:
   `LeftoversReading`,
   the sidecar placement and chain rules,
   and `leftovers_read`.
+- `split_sidecar_positions_tree_sources.rs`:
+  the typed conversion from the shared source walk to the tree source
+  record.
+- `split_sidecar_positions_round_seven_error.rs`:
+  `RoundSevenError` and its wrapped refusals.
 - `split_sidecar_positions_round_seven.rs`:
   `round_seven` and its real-input reading over the placement tree and
   placement modules.
@@ -170,4 +176,9 @@ The Rust implementation lives in these files under `src/`:
   the public facade re-exporting these exports and the shared reading types.
 
 The Rust tests live in `tests/split_sidecar_positions_cases.rs`
-and its support folder `tests/split_sidecar_positions_support/`.
+and its support folder `tests/split_sidecar_positions_support/`:
+`split_sidecar_positions_fixture_tree.rs`,
+`split_sidecar_positions_envelopes.rs`,
+`split_sidecar_positions_leftovers_operation.rs`,
+`split_sidecar_positions_outcomes.rs` and
+`split_sidecar_positions_index.rs`.

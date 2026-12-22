@@ -1,0 +1,5 @@
+//! Sidecar 7 of the placed chain.
+
+#[path = "chain_6_tests.rs"]
+mod chain_6_tests;
+pub const CHAIN: u8 = 7;

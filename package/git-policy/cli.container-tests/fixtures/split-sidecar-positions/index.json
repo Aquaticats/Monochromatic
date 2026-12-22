@@ -223,6 +223,61 @@
       "sha256": "f50bd01168a345b4566c92200e66c06650e6a379e982dd39cbc691f8e01ce48b"
     },
     {
+      "path": "cases/leftovers-sidecar-chain-too-long-to-a-placed-subject/case.json",
+      "bytes": 1488,
+      "sha256": "c67e465d37ba98b9797a1694091640ff327aebc7f2786cc6be916f1597de07eb"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long-to-a-placed-subject/files/package/git-policy/cli/src/reading_the_words_you_typed/reading_a_command/chain_0_tests.rs.fixture",
+      "bytes": 61,
+      "sha256": "f4f16588cae4e0b9c97c816c734255d038a1e4e3c4fed45c9269824505e48296"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long-to-a-placed-subject/files/package/git-policy/cli/src/reading_the_words_you_typed/reading_a_command/chain_1_tests.rs.fixture",
+      "bytes": 109,
+      "sha256": "f6bfe0383592e698eb48afdf0a672befc567ae825a8770c4b87e714a80ffa426"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long-to-a-placed-subject/files/package/git-policy/cli/src/reading_the_words_you_typed/reading_a_command/chain_2_tests.rs.fixture",
+      "bytes": 109,
+      "sha256": "53a04db41547e9861959c9a632f6e89b107075fcf60476aa128933f5ebc1359b"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long-to-a-placed-subject/files/package/git-policy/cli/src/reading_the_words_you_typed/reading_a_command/chain_3_tests.rs.fixture",
+      "bytes": 109,
+      "sha256": "6647321d9f763da738459bf8d22752361567b23c71ca917b898500b2e1b53f8a"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long-to-a-placed-subject/files/package/git-policy/cli/src/reading_the_words_you_typed/reading_a_command/chain_4_tests.rs.fixture",
+      "bytes": 109,
+      "sha256": "2350832f402de7c6389009065364d4e87fa5e6031ac901ce035ed7ffab33485c"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long-to-a-placed-subject/files/package/git-policy/cli/src/reading_the_words_you_typed/reading_a_command/chain_5_tests.rs.fixture",
+      "bytes": 109,
+      "sha256": "5eca52065a9c8df8e4302e3206f063242992ff81b6a9461764fd8fbd62316d84"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long-to-a-placed-subject/files/package/git-policy/cli/src/reading_the_words_you_typed/reading_a_command/chain_6_tests.rs.fixture",
+      "bytes": 109,
+      "sha256": "f9d2f97e82ecdff813c114ab25b4deeeef25a451e2034e57d7c151f7ff95a6a0"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long-to-a-placed-subject/files/package/git-policy/cli/src/reading_the_words_you_typed/reading_a_command/chain_7_tests.rs.fixture",
+      "bytes": 109,
+      "sha256": "45a9652996f62d515e84924e0f97021c83a4b37c28fc89910a198dc39f0a0e0f"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long-to-a-placed-subject/files/package/git-policy/cli/src/reading_the_words_you_typed/reading_a_command/chain_8_tests.rs.fixture",
+      "bytes": 109,
+      "sha256": "3e6b32b080fc485f3575796f2d072dcfc5692e5f8177d794c077809bcd2af7ad"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long-to-a-placed-subject/files/package/git-policy/cli/src/reading_the_words_you_typed/reading_a_command/one_module.rs.fixture",
+      "bytes": 112,
+      "sha256": "0b1ef6ae73579c14fe0ff576632f847a227d8c9eaac168a0d38d1201e460f3ef"
+    },
+    {
       "path": "cases/leftovers-sidecar-chain-too-long/case.json",
       "bytes": 1787,
       "sha256": "dd0923e51b5a2381055576eb474ac74998651fe1cf01b2103d1890d9e92073a5"
