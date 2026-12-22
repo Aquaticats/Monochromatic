@@ -402,8 +402,9 @@ starts the image with `--network=none`,
 a read-only root,
 a read-only input mount and a writable output mount,
 and runs the recorder's own Node process inside the container.
-The built CLI's bare imports are scanned and the installed packages they
-reach,
+The built CLI's sibling `.mjs` chunks are copied beside the staged command,
+its bare imports are scanned,
+and the installed packages they reach,
 with their runtime dependencies,
 are dereferenced into a `node_modules` folder beside the staged command,
 so a CLI such as `watch-restart` finds `chokidar` without any host folder
@@ -414,6 +415,9 @@ named for the command,
 and each imported package is copied under `bin/.sources` and linked from
 `bin/node_modules`,
 where Node can strip its types without reading a file under `node_modules`.
+An optional dependency of a staged package is staged when it is installed
+and skipped when it is absent,
+so platform bindings for other operating systems do not stop staging.
 
 Inside the container:
 
@@ -507,6 +511,11 @@ It then applies these declared masks to both sides:
 - `process`:
   `pid`,
   `PID` or `process` followed by a number.
+- `fs-id`:
+  a filesystem identity,
+  a mechanism name from `monochromatic-fs-id` and the value after its
+  underscore replaced by `<fs-id>`,
+  keeping the mechanism name.
 
 A declared change outside those masks is reported.
 `compare` takes two casts and has no scenario,
@@ -549,6 +558,15 @@ beside its scenarios and casts:
 and `build` lists commands that run in the repository root before replay.
 The replay check finds every `package/**/asset/readme/*.scenario.ts` file,
 so adding a package needs no list elsewhere.
+
+A package whose README tells a person to run it through `node` and declares no
+`bin` in its manifest sets `"installInHome": true`.
+That stages the built entry under the invented home instead of the input bin folder.
+The recorder places the built entry at `node_modules/<package name>/<entry>` in the invented home
+and copies its runtime dependencies to the home's `node_modules`.
+A scenario then types the README's built-output command,
+such as `node node_modules/@scope/package/dist/final/node/index.mjs`.
+The matching `record` option is `--install-in-home`.
 
 Replay one package or every package:
 

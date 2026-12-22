@@ -40,7 +40,7 @@ import {
   RecordingEnvironmentError,
 } from './errors.ts';
 import {
-  runtimeDependencyNames,
+  runtimeDependencies,
 } from './package-manifest-dependencies.ts';
 
 //region Constants
@@ -72,6 +72,7 @@ const STAGED_CLI_PACKAGE = '.cli';
 type PendingPackage = {
   readonly name: string;
   readonly fromDirectory: string;
+  readonly optional: boolean;
 };
 
 /**
@@ -186,6 +187,36 @@ async function linkStagedPackage({
     relativeDestination,
     linkPath,
   );
+}
+
+/**
+ Sentinel returned when an optional source package is not installed.
+ */
+const SKIPPED_OPTIONAL_SOURCE_PACKAGE: unique symbol = Symbol(
+  'optional source package was not installed',
+);
+
+/**
+ Resolves one pending package, skipping an absent optional dependency.
+
+ @param entry - pending package entry
+
+ @returns real installed folder, or {@link SKIPPED_OPTIONAL_SOURCE_PACKAGE}
+ */
+async function resolveSourcePackageOrSkip(
+  entry: PendingPackage,
+): Promise<string | typeof SKIPPED_OPTIONAL_SOURCE_PACKAGE> {
+  try {
+    return await resolveInstalledPackage({
+      name: entry.name,
+      fromDirectory: entry.fromDirectory,
+    },);
+  }
+  catch (error) {
+    if (entry.optional)
+      return SKIPPED_OPTIONAL_SOURCE_PACKAGE;
+    throw error;
+  }
 }
 
 /**
@@ -304,32 +335,42 @@ export async function stageTypeScriptCli({
   );
 
   /**
-   Packages waiting to be staged from the CLI and its dependencies.
+   CLI manifest runtime dependencies, keeping whether each is optional.
    */
+  const cliDependencies = await runtimeDependencies(cliPackageDirectory,);
   /**
-   CLI manifest runtime dependency names and source graph imports.
-   */
-  const cliDependencies = await runtimeDependencyNames(cliPackageDirectory,);
-  /**
-   CLI source graph package imports.
+   CLI source graph package imports, each required at run time.
    */
   const cliImports = await cliEntryPackageImports(cliSourcePath,);
   /**
-   De-duplicated package names the CLI starts with.
+   De-duplicated package names the CLI starts with, mapped to optionality.
    */
-  const cliNames = new Set([
-    ...cliDependencies,
-    ...cliImports,
-  ],);
+  const cliNames = new Map<string, boolean>();
+  for (const dependency of cliDependencies) {
+    /**
+     Earlier optionality recorded for this dependency name.
+     */
+    const existing = cliNames.get(dependency.name,);
+    cliNames.set(
+      dependency.name,
+      existing === false ? false : dependency.optional,
+    );
+  }
+  for (const name of cliImports) {
+    cliNames.set(
+      name,
+      false,
+    );
+  }
   /**
    Packages waiting to be staged from the CLI.
    */
-  const pending: PendingPackage[] = [...cliNames]
-    .map(function initial(name,): PendingPackage {
-      return {
-        name,
-        fromDirectory: cliPackageDirectory,
-      };
+  const pending: PendingPackage[] = [];
+  for (const [name, optional,] of cliNames)
+    pending.push({
+      name,
+      fromDirectory: cliPackageDirectory,
+      optional,
     },);
   /**
    Installed folder chosen for each staged package name.
@@ -344,13 +385,13 @@ export async function stageTypeScriptCli({
       continue;
     /* oxlint-disable eslint/no-await-in-loop -- looks up each pending package before its copy. */
     /**
-     Real installed folder of this package.
+     Real installed folder of this package, or the skipped sentinel for an
+     absent optional dependency.
      */
-    const installedDirectory = await resolveInstalledPackage({
-      name: entry.name,
-      fromDirectory: entry.fromDirectory,
-    },);
+    const installedDirectory = await resolveSourcePackageOrSkip(entry,);
     /* oxlint-enable eslint/no-await-in-loop */
+    if (installedDirectory === SKIPPED_OPTIONAL_SOURCE_PACKAGE)
+      continue;
     /**
      Folder already staged under this package name, when present.
      */
@@ -373,27 +414,41 @@ export async function stageTypeScriptCli({
       installedDirectory,
       binDirectory,
     },);
-    /* oxlint-disable eslint/no-await-in-loop -- reads each package's dependencies before queuing them. */
+    /* oxlint-disable eslint/no-await-in-loop -- reads each package's dependencies and imports before queuing them. */
     /**
-     Runtime dependency names of the staged package.
+     Runtime dependencies of the staged package, keeping optionality.
      */
-    const dependencies = await runtimeDependencyNames(installedDirectory,);
+    const dependencies = await runtimeDependencies(installedDirectory,);
     /**
      Bare imports read from the staged package's source graph.
      */
     const imports = await sourcePackageImports(installedDirectory,);
     /* oxlint-enable eslint/no-await-in-loop */
     /**
-     De-duplicated dependency and import names queued for staging.
+     De-duplicated dependency and import names queued for staging, mapped to optionality.
      */
-    const names = new Set([
-      ...dependencies,
-      ...imports,
-    ],);
-    for (const name of names) {
+    const names = new Map<string, boolean>();
+    for (const dependency of dependencies) {
+      /**
+       Earlier optionality recorded for this dependency name.
+       */
+      const earlierOptionality = names.get(dependency.name,);
+      names.set(
+        dependency.name,
+        earlierOptionality === false ? false : dependency.optional,
+      );
+    }
+    for (const name of imports) {
+      names.set(
+        name,
+        false,
+      );
+    }
+    for (const [name, optional,] of names) {
       pending.push({
         name,
         fromDirectory: installedDirectory,
+        optional,
       },);
     }
   }

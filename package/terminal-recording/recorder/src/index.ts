@@ -68,6 +68,7 @@ export {
   CLOCK_MASK,
   COMPARISON_MASKS,
   DURATION_MASK,
+  FS_ID_MASK,
   LOG_FILE_MASK,
   PROCESS_MASK,
   VERSION_MASK,
@@ -86,6 +87,7 @@ export {
   GITHUB_TOKEN_VARIABLE,
 } from './child-environment.ts';
 export {
+  packageDirectoryOf,
   stageCliDependencies,
 } from './cli-dependencies.ts';
 export {
@@ -94,6 +96,14 @@ export {
 export {
   stageTypeScriptCli,
 } from './cli-source-staging.ts';
+export {
+  INSTALLED_HOME_DIRECTORY_NAME,
+  placeInstalledHomePackage,
+  stageInstalledHomePackage,
+} from './installed-home-package.ts';
+export {
+  packageNameOf,
+} from './package-manifest-dependencies.ts';
 export {
   CAPTURED_ENVIRONMENT_VARIABLES,
   ASCIINEMA_PROGRAM,

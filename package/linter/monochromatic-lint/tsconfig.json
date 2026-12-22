@@ -8,6 +8,7 @@
   // The Rust crate has no TypeScript under src; the verification scripts in bin and the evidence scripts in doc are
   // the package's TypeScript.
   "include": [
+    "asset/readme/*.ts",
     "bin/**/*.ts",
     "doc/**/*.ts",
     "../../git-policy/cli/bin/native-nextest-snapshot.ts",

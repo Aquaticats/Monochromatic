@@ -49,6 +49,9 @@ import {
   RecordingEnvironmentError,
 } from './errors.ts';
 import {
+  stageInstalledHomePackage,
+} from './installed-home-package.ts';
+import {
   resolveScenarioSampleFiles,
   writeSampleFilesManifest,
 } from './sample-files.ts';
@@ -376,6 +379,12 @@ export async function stageInputs(request: EnvironmentRecordingRequest,): Promis
       cliSourcePath: request.cliExecutablePath,
       commandName: request.commandName,
       binDirectory,
+    },);
+  }
+  else if (request.installInHome === true) {
+    await stageInstalledHomePackage({
+      cliExecutablePath: request.cliExecutablePath,
+      inputDirectory,
     },);
   }
   else {

@@ -65,20 +65,44 @@ function parseManifestJson({
 }
 
 /**
- Reads runtime dependency names of an installed package.
+ One runtime dependency named by an installed package manifest.
+ */
+export type RuntimeDependency = {
+  /**
+   Package name from the dependency table.
+   */
+  readonly name: string;
+  /**
+   Whether the dependency is listed under `optionalDependencies`.
+   */
+  readonly optional: boolean;
+};
+
+/**
+ Dependency tables read from an installed package manifest, in staging order.
+ */
+const RUNTIME_DEPENDENCY_TABLES = [
+  {
+    field: 'dependencies',
+    optional: false,
+  },
+  {
+    field: 'optionalDependencies',
+    optional: true,
+  },
+] as const;
+
+/**
+ Reads an installed package's manifest object.
 
  @param packageDirectory - installed package folder
 
- @returns dependency names from `dependencies` and `optionalDependencies`
+ @returns parsed manifest object
 
- @example
- ```ts
- const dependencies = await runtimeDependencyNames(packageDirectory);
- ```
+ @throws RecordingEnvironmentError when the manifest cannot be read, is not
+   JSON or is not an object
  */
-export async function runtimeDependencyNames(
-  packageDirectory: string,
-): Promise<readonly string[]> {
+async function packageManifestOf(packageDirectory: string,): Promise<Record<string, unknown>> {
   /**
    Manifest text of the installed package.
    */
@@ -95,22 +119,87 @@ export async function runtimeDependencyNames(
       `package.json of ${packageDirectory} is not an object`,
     );
   }
+  return manifest;
+}
+
+/**
+ Reads an installed package's name from its manifest.
+
+ @param packageDirectory - installed package folder
+
+ @returns package name from the manifest
+
+ @throws RecordingEnvironmentError when the manifest has no non-empty name
+
+ @example
+ ```ts
+ const name = await packageNameOf(packageDirectory);
+ ```
+ */
+export async function packageNameOf(packageDirectory: string,): Promise<string> {
   /**
-   Names collected from both dependency tables.
+   Parsed manifest of the installed package.
    */
-  const names: string[] = [];
-  for (const field of [
-    'dependencies',
-    'optionalDependencies',
-  ]) {
+  const manifest = await packageManifestOf(packageDirectory,);
+  /**
+   Raw package name field from the manifest.
+   */
+  const { name, } = manifest;
+  if (((typeof name) !== 'string') || (name.length === 0)) {
+    throw new RecordingEnvironmentError(
+      `package.json of ${packageDirectory} has no package name`,
+    );
+  }
+  return name;
+}
+
+/**
+ Reads runtime dependencies of an installed package, keeping track of which
+ table each came from so an absent optional dependency does not fail staging.
+
+ @param packageDirectory - installed package folder
+
+ @returns dependencies from `dependencies` and `optionalDependencies`
+
+ @example
+ ```ts
+ const dependencies = await runtimeDependencies(packageDirectory);
+ ```
+ */
+export async function runtimeDependencies(
+  packageDirectory: string,
+): Promise<readonly RuntimeDependency[]> {
+  /**
+   Parsed manifest object before checking fields.
+   */
+  const manifest = await packageManifestOf(packageDirectory,);
+  /**
+   Dependencies collected from both tables, each name once in first-seen order.
+   */
+  const dependencies: RuntimeDependency[] = [];
+  /**
+   Names already collected, so an optional table entry cannot repeat a required one.
+   */
+  const seen = new Set<string>();
+  for (const {
+    field,
+    optional,
+  } of RUNTIME_DEPENDENCY_TABLES) {
     /**
      Dependency table value from the manifest.
      */
     const table: unknown = manifest[field];
     if (!isUnknownRecord(table,))
       continue;
-    for (const name of Object.keys(table,))
-      names.push(name,);
+    for (const name of Object.keys(table,)) {
+      if (seen.has(name,))
+        continue;
+      seen.add(name,);
+      dependencies.push({
+        name,
+        optional,
+      },);
+    }
   }
-  return names;
+  return dependencies;
 }

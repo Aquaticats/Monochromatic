@@ -2494,6 +2494,11 @@ and that the dialog has a focused widget.
   are refused before the WebSocket upgrade with `404 Not Found`.
 - Requests carrying an `Origin` header are refused before the WebSocket upgrade with `403 Forbidden`,
   so a browser page cannot connect even with the secret.
+- The WebSocket transport is `tungstenite` `0.30.0`.
+  The handshake callback refuses any present `Origin` header with `403` and any other path with `404`.
+  Frames and reassembled messages are bounded to `1048576` bytes,
+  protocol or capacity failures send close code `1002` or `1009` before the connection drops,
+  and invalid UTF-8 sends close code `1007`.
 - `session.new` returns the Orca capabilities (`atName` `orca`,
   the installed Orca version as `atVersion`,
   and `platformName` `linux`),
