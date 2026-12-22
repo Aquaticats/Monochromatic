@@ -878,9 +878,9 @@ adhoc_tool(
 # Workspace: runs host programs or toolchains from the workspace
 adhoc_tool(
     name="native.perf",
-    runnable="//:node",
-    args=["bin/native-perf.ts", "--binary", "target/release/monochromatic-git-policy-cli", "--samples", "30"],
-    execution_dependencies=[":sources", "//:gitignore", ":build"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.bench/Cargo.toml", "--bin", "measure_git", "--", "--binary", "target/release/monochromatic-git-policy-cli", "--samples", "30"],
+    execution_dependencies=[":sources", "//:gitignore", ":build", "//package/git-policy/cli.bench:sources"],
     workdir=".",
     runnable_dependencies=["//:strace"],
     environment="workspace",

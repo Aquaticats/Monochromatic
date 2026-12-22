@@ -13,7 +13,6 @@ homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/git-po
 clap = { workspace = true, features = ["derive"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
-toml = { workspace = true }
 monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.135" }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 
@@ -22,6 +21,9 @@ tokio = { workspace = true, features = ["rt", "rt-multi-thread", "net", "time", 
 tracing = { workspace = true }
 tempfile = { workspace = true }
 rustix = { workspace = true, features = ["process", "fs"] }
+
+[dev-dependencies]
+toml = { workspace = true }
 
 # Match the subject's build-script optimization. The forbidden-strings scanner
 # compiles its baseline at build time, as measured in package/forbidden-strings/cli/Cargo.toml.
