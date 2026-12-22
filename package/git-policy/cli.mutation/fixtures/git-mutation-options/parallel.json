@@ -1,6 +1,24 @@
 {
   "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
   "module": "package/git-policy/cli/bin/native-mutation-parallel.ts",
+  "gateImage": {
+    "repository": "localhost/git-policy-native-test",
+    "defaultTag": "development"
+  },
+  "standIns": {
+    "plantedLines": [
+      "planted line one"
+    ],
+    "plantedUnits": [
+      "fixture-planted-unit"
+    ],
+    "plantedEnvironment": [
+      "NATIVE_MUTATION_PLANTED_UNITS=fixture"
+    ],
+    "launchLines": [
+      "launch line one"
+    ]
+  },
   "normalizedFields": [
     "disposable fake fixture directory becomes /work",
     "repository root becomes /repo",

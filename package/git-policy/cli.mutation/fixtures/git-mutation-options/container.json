@@ -1,6 +1,10 @@
 {
   "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
   "module": "package/git-policy/cli/bin/mutate-native-container.ts",
+  "gateImage": {
+    "repository": "localhost/git-policy-native-test",
+    "defaultTag": "development"
+  },
   "normalizedFields": [
     "repository root becomes /repo",
     "disposable working directory becomes /work"
