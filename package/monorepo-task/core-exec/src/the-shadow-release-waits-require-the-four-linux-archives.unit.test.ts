@@ -93,64 +93,62 @@ function expectedAssetTemplatesFor(packageName: string,): readonly string[] {
 //region Reading a target out of a BUILD file
 
 /**
- One shadow package's `BUILD` file and the runnable and words its `release.wait` target runs.
+ One shadow package's `BUILD` file and the words of the command its `release.wait` target runs.
  */
 type ShadowWaitTask = {
   readonly packageName: string;
-  readonly runnable: string;
   readonly words: readonly string[];
 };
 
 /**
- Quoted strings in one text slice, in order.
- */
-function quotedStringsIn(text: string,): readonly string[] {
-  const values: string[] = [];
-  let at = 0;
-  while (at < text.length) {
-    const start = text.indexOf('"', at,);
-    if (start === (-1)) break;
-    const end = text.indexOf('"', start + 1,);
-    if (end === (-1)) break;
-    values.push(text.slice(start + 1, end,),);
-    at = end + 1;
-  }
-  return values;
-}
+ Reads the command words of the `release.wait` target from one package `BUILD` file.
 
-/**
- Reads the `release.wait` target's runnable and argument words from one package `BUILD` file.
+ The target passes the caller's own arguments on through a final `"$@"`, which is left out here.
+ Single quotes keep the braces of a template from the shell and are no part of the word.
+
+ @param packageName - the shadow package the file belongs to
+
+ @param text - the `BUILD` file
+
+ @returns the words after `exec`, or none when the file holds no such target with a command
  */
 function waitTargetOf({ packageName, text, }: { readonly packageName: string; readonly text: string; },): ShadowWaitTask {
-  const openMarker = 'adhoc_tool(';
-  const closeMarker = '\n)';
-  for (let from = 0; from < text.length;) {
-    const open = text.indexOf(openMarker, from,);
-    if (open === (-1)) break;
-    const close = text.indexOf(closeMarker, open + openMarker.length,);
-    if (close === (-1)) break;
-    const block = text.slice(open, close + closeMarker.length,);
-    const lines = block.split('\n',);
-    let name = '';
-    let runnable = '';
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (trimmed.startsWith('name="',)) name = trimmed.slice('name="'.length, -2,);
-      else if (trimmed.startsWith('runnable="',)) runnable = trimmed.slice('runnable="'.length, -2,);
-    }
-    if (name === WAIT_TARGET_NAME) {
-      let words: readonly string[] = [];
-      const argsAt = block.indexOf('args=[',);
-      if (argsAt !== (-1)) {
-        const listStart = argsAt + 'args=['.length;
-        const listEnd = block.indexOf(']', listStart,);
-        if (listEnd !== (-1)) words = quotedStringsIn(block.slice(listStart, listEnd,),);
-      }
-      return { packageName, runnable, words, };
-    }
-    from = close + closeMarker.length;
-  }
-  return { packageName, runnable: '', words: [], };
+  /**
+   The target file's lines.
+   */
+  const lines = text.split('\n',).map(function trimmed(line,) {
+    return line.trim();
+  },);
+  /**
+   The line that names the target.
+   */
+  const nameLine = lines.indexOf(`name="${WAIT_TARGET_NAME}",`,);
+  if (nameLine === (-1)) return { packageName, words: [], };
+  /**
+   The target's lines after its name, up to its closing parenthesis.
+   */
+  const block = lines.slice(nameLine, lines.indexOf(')', nameLine,),);
+  /**
+   The line that holds the command.
+   */
+  const commandLine = block.find(function holdsCommand(line,) {
+    return line.startsWith('command=',);
+  },);
+  if (commandLine === undefined) return { packageName, words: [], };
+  /**
+   The command as the shell receives it: the quoted text without the comma that ends the line.
+   */
+  const command = JSON.parse(commandLine.slice('command='.length, -1,),) as string;
+  return {
+    packageName,
+    words: command.split(' ',)
+      .filter(function isOwnWord(word,) {
+        return (word !== 'exec') && (word !== '"$@"');
+      },)
+      .map(function withoutQuotes(word,) {
+        return word.replaceAll("'", '',);
+      },),
+  };
 }
 
 /**
@@ -210,14 +208,14 @@ await describe({
       fn: async function runsTheAwaitCommand() {
         const wrong = SHADOW_WAIT_TASKS.filter(function namesAnotherCrate(task,) {
           const expected = [
+            'node',
             '../../crate-release/cli/bin/await-release.ts',
             '--crate',
             `monochromatic-${task.packageName}`,
           ];
-          return (task.runnable !== '//:node')
-            || expected.some(function differs(word, index,) {
-              return task.words[index] !== word;
-            },);
+          return expected.some(function differs(word, index,) {
+            return task.words[index] !== word;
+          },);
         },).map(function nameTask(task,) {
           return `${task.packageName}: ${task.words.join(' ',)}`;
         },);
