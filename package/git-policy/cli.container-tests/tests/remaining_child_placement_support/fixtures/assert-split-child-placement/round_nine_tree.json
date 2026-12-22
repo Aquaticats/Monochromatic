@@ -1,0 +1,6 @@
+{
+  "files": {
+    "package/git-policy/cli/layout-allow-list/folder-rule.txt": "# The folder findings this fixture tolerates.\nlink src/alpha/uses/beta not-a-source-folder\n# A comment between two entries.\nunused-link src/gamma/uses/delta\n",
+    "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json": "{\n  \"lifted, in the order of the lifts\": [\n    \"a-library\"\n  ],\n  \"folded into the program\": []\n}"
+  }
+}
