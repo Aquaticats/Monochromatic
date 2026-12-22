@@ -3096,6 +3096,26 @@ pub mod split_library_code_uses_library_file_uses;
 ///  One import reaches every reusable record and function this group ported.
 pub mod split_library_code_uses;
 
+/// The library manifest path and tree-relative name helpers of the crate split.
+/// Why:
+///  Round thirteen and the manifest uses reading share these two path facts.
+pub mod split_dependency_uses_library_and_folder_readings;
+
+/// The forbidden dependency entries of each standing lifted library's manifest.
+/// Why:
+///  Round five counts manifest entries that name the program or a below library.
+pub mod split_dependency_uses_library_manifest_uses;
+
+/// The crate each lifted library's own package holds as its files declare it.
+/// Why:
+///  Round five resolves lifted crate paths against these module chains and items.
+pub mod split_dependency_uses_lifted_crates;
+
+/// The public facade of the split dependency uses modules.
+/// Why:
+///  One import reaches every reusable record and function this group ported.
+pub mod split_dependency_uses;
+
 /// The lifted libraries' own sources read with the shared crate-split readers.
 pub mod split_library_source_rounds_lifted_sources;
 
