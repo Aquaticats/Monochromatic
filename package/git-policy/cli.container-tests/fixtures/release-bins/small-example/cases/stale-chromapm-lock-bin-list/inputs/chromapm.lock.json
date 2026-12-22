@@ -1,0 +1,9 @@
+{
+  "tools": {
+    "cargo:monochromatic-git-policy-cli": {
+      "bins": [
+        "cli-git-native"
+      ]
+    }
+  }
+}
