@@ -16,7 +16,9 @@ A disposable Node TypeScript script under `$HOME/temp/agent` did the following f
    its files list and its literal from `package/git-policy/cli/bin/native-planted-controls-harness.ts`
    at the source commit.
 1. Materialize each case's directories and files under a fresh disposable directory below the capture output directory.
-1. Resolve fixture file references, such as the sample Rust harness files, from `fixtures/planted-proof-identity`.
+1. Resolve fixture file references,
+   such as the sample Rust harness files,
+   from `fixtures/planted-proof-identity`.
 1. Run `plantedHarnessDigest({ files: selectedFiles, directory })`.
 1. Normalize only the Node filesystem error detail after a Node code to `<runtime-error>`.
 1. Write the case name,
