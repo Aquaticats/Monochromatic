@@ -4,26 +4,111 @@
 //! One JSON object per line in `changes.jsonl` beside the watch list,
 //! which only administrators can write.
 
+/// What:
+///     `use std::io::Write;` imports `Write` from Rust's standard input/output traits and helpers.
+/// Why:
+///     This file needs `Write` for its job:
+///     A record of the changes a person made,
+///     so each one can be taken back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node streams and `node:fs` read/write helpers.
+/// ```
 use std::io::Write;
+/// What:
+///     `use std::path::{ Path, PathBuf, };` imports `Path`,
+///     `PathBuf` from Rust's standard filesystem path module.
+/// Why:
+///     This file needs `Path`,
+///     `PathBuf` for its job:
+///     A record of the changes a person made,
+///     so each one can be taken back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
 
+/// What:
+///     `use serde::{ Deserialize, Serialize, };` imports `Deserialize`,
+///     `Serialize` from Serde's `Serialize` and `Deserialize` derive macros and traits for turning types into data formats such as JSON.
+/// Why:
+///     This file needs `Deserialize`,
+///     `Serialize` for its job:
+///     A record of the changes a person made,
+///     so each one can be taken back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `JSON.parse` and `JSON.stringify` with a schema such as zod.
+/// ```
 use serde::{
     Deserialize,
     Serialize,
 };
 
+/// What:
+///     `use crate::backend::{ FirewallBackend, NewRule, };` imports `FirewallBackend`,
+///     `NewRule` from the sibling module `crate::backend` inside this crate.
+/// Why:
+///     This file needs `FirewallBackend`,
+///     `NewRule` for its job:
+///     A record of the changes a person made,
+///     so each one can be taken back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FirewallBackend, NewRule } from './backend';
+/// ```
 use crate::backend::{
     FirewallBackend,
     NewRule,
 };
+/// What:
+///     `use crate::config::Watch;` imports `Watch` from the sibling module `crate::config::Watch` inside this crate.
+/// Why:
+///     This file needs `Watch` for its job:
+///     A record of the changes a person made,
+///     so each one can be taken back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Watch } from './config';
+/// ```
 use crate::config::Watch;
+/// What:
+///     `use crate::error::{ Result, WfwcError, };` imports `Result`,
+///     `WfwcError` from the sibling module `crate::error` inside this crate.
+/// Why:
+///     This file needs `Result`,
+///     `WfwcError` for its job:
+///     A record of the changes a person made,
+///     so each one can be taken back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Result, WfwcError } from './error';
+/// ```
 use crate::error::{
     Result,
     WfwcError,
 };
+/// What:
+///     `use crate::model::Rule;` imports `Rule` from the sibling module `crate::model::Rule` inside this crate.
+/// Why:
+///     This file needs `Rule` for its job:
+///     A record of the changes a person made,
+///     so each one can be taken back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Rule } from './model';
+/// ```
 use crate::model::Rule;
 
 /// What one command did to the firewall's rules.
@@ -113,6 +198,16 @@ pub fn undo_last(
     return Ok(change);
 }
 
+/// What:
+///     `mod tests;` declares the sidecar test module for this file.
+/// Why:
+///     It keeps tests in their own file and out of the shipped binary,
+///     and the child module can reach private items in its parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `journal.test.ts` next to the source file; tests may import internal helpers.
+/// ```
 #[cfg(test)]
 #[path = "journal_tests.rs"]
 mod tests;

@@ -5,7 +5,37 @@
 //! a block rule that matches wins over any allow rule;
 //! with no matching rule the profile's default for that direction decides.
 
+/// What:
+///     `use crate::backend::ProfilePolicy;` imports `ProfilePolicy` from the sibling module `crate::backend::ProfilePolicy` inside this crate.
+/// Why:
+///     This file needs `ProfilePolicy` for its job:
+///     Deciding whether the firewall lets one kind of traffic through,
+///     and why.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ProfilePolicy } from './backend';
+/// ```
 use crate::backend::ProfilePolicy;
+/// What:
+///     `use crate::model::{ Action, Direction, PROTOCOL_ANY, Profiles, Rule, };` imports `Action`,
+///     `Direction`,
+///     `PROTOCOL_ANY`,
+///     `Profiles`,
+///     `Rule` from the sibling module `crate::model` inside this crate.
+/// Why:
+///     This file needs `Action`,
+///     `Direction`,
+///     `PROTOCOL_ANY`,
+///     `Profiles`,
+///     `Rule` for its job:
+///     Deciding whether the firewall lets one kind of traffic through,
+///     and why.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Direction, PROTOCOL_ANY, Profiles, Rule } from './model';
+/// ```
 use crate::model::{
     Action,
     Direction,
@@ -194,6 +224,16 @@ pub fn judge(
     };
 }
 
+/// What:
+///     `mod tests;` declares the sidecar test module for this file.
+/// Why:
+///     It keeps tests in their own file and out of the shipped binary,
+///     and the child module can reach private items in its parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `reach.test.ts` next to the source file; tests may import internal helpers.
+/// ```
 #[cfg(test)]
 #[path = "reach_tests.rs"]
 mod tests;

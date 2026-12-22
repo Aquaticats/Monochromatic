@@ -5,48 +5,91 @@
 //! Overlapping watches with conflicting policies are the motivating use case:
 //!
 //! ```text
-//! wfwc watch add "C:\Program Files"        --direction out --action allow
-//! wfwc watch add "C:\Program Files\Adobe"  --direction out --action block
+//! wfwc allow "C:\Program Files" --out
+//! wfwc block "C:\Program Files\Adobe" --out
 //! ```
 //!
 //! **Windows Firewall has no rule ordering.**
-//! Precedence is fixed and not
-//! configurable:
+//! Precedence is fixed and not configurable:
 //! an explicit block beats an explicit allow,
-//! which beats the
-//! profile default.
+//! which beats the profile default.
 //! So if wfwc emitted *both* watches' rules for
 //! `Adobe\reader.exe` — an ALLOW from the outer watch and a BLOCK from the inner
 //! — the block would win by accident and the example above would appear to work.
 //!
 //! Invert it,
 //! though — blocklist a tree,
-//! allowlist a subfolder — and emitting
-//! both rules **cannot** work,
+//! allowlist a subfolder — and emitting both rules **cannot** work,
 //! because the outer block still wins.
-//! There is no
-//! firewall-level setting that fixes it.
+//! There is no firewall-level setting that fixes it.
 //!
 //! Hence the rule this module enforces:
-//! **exactly one watch owns each
-//! executable,
+//! **exactly one watch owns each executable,
 //! and only that watch's rules are ever emitted.**
 //! Both nesting directions then behave identically,
 //! because precedence is resolved here,
 //! before anything reaches the firewall.
 
+/// What:
+///     `use std::path::{ Path, PathBuf, };` imports `Path`,
+///     `PathBuf` from Rust's standard filesystem path module.
+/// Why:
+///     This file needs `Path`,
+///     `PathBuf` for its job:
+///     Which watch owns a given executable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
 
+/// What:
+///     `use globset::{ Glob, GlobSet, GlobSetBuilder, };` imports `Glob`,
+///     `GlobSet`,
+///     `GlobSetBuilder` from the `globset` crate for matching many paths against compiled shell-style glob patterns.
+/// Why:
+///     This file needs `Glob`,
+///     `GlobSet`,
+///     `GlobSetBuilder` for its job:
+///     Which watch owns a given executable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node's `minimatch` or `picomatch` package.
+/// ```
 use globset::{
     Glob,
     GlobSet,
     GlobSetBuilder,
 };
 
+/// What:
+///     `use crate::config::Watch;` imports `Watch` from the sibling module `crate::config::Watch` inside this crate.
+/// Why:
+///     This file needs `Watch` for its job:
+///     Which watch owns a given executable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Watch } from './config';
+/// ```
 use crate::config::Watch;
+/// What:
+///     `use crate::error::{ Result, WfwcError, };` imports `Result`,
+///     `WfwcError` from the sibling module `crate::error` inside this crate.
+/// Why:
+///     This file needs `Result`,
+///     `WfwcError` for its job:
+///     Which watch owns a given executable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Result, WfwcError } from './error';
+/// ```
 use crate::error::{
     Result,
     WfwcError,
@@ -55,12 +98,32 @@ use crate::error::{
 /// A watch with its exclude patterns compiled,
 /// plus its root in comparison form.
 struct Entry<'a> {
+    /// What:
+    ///     `watch: &'a Watch` holds watch as a borrowed `&'a Watch` reference that only lends the value rather than owning it (its owning sibling is an owned `String`,
+    ///     `PathBuf` or `Vec<T>`).
+    /// Why:
+    ///     It records watch for `Entry`;
+    ///     `&'a Watch` is used because borrowing avoids taking ownership when this value must outlive or be shared with the owner.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// 'a Watch
+    /// ```
     watch: &'a Watch,
+    /// What:
+    ///     `excludes: GlobSet` holds excludes as a compiled set of glob patterns `GlobSet` (its sibling would be matching pattern strings one by one).
+    /// Why:
+    ///     It records excludes for `Entry`;
+    ///     `GlobSet` is used because it matches many paths against the configured patterns quickly.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// RegExp[]
+    /// ```
     excludes: GlobSet,
     /// Case-folded root,
     /// for prefix comparison.
-    /// Windows paths are
-    /// case-insensitive,
+    /// Windows paths are case-insensitive,
     /// so `c:\games` and `C:\Games` are the same directory.
     folded_root: PathBuf,
     /// Number of path components,
@@ -71,13 +134,43 @@ struct Entry<'a> {
 /// Resolves ownership for a set of watches.
 ///
 /// Compiles every watch's globs once,
-/// because the claim predicate runs per file
-/// on every sweep and a tree can hold tens of thousands of them.
+/// because the claim predicate runs per file on every sweep and a tree can hold tens of thousands of them.
 pub struct Resolver<'a> {
+    /// What:
+    ///     `entries: Vec<Entry<'a>>` holds entries as a growable owned list `Vec<Entry<'a>>` of a `Entry<'a>` value (its siblings are a borrowed `&[T]` slice and a fixed-size `[T; N]` array).
+    /// Why:
+    ///     It records entries for `Resolver`;
+    ///     `Vec<Entry<'a>>` is used because the list grows while the program runs and this value owns its elements;
+    ///     it carries the `Entry` data this code needs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Entry[]
+    /// ```
     entries: Vec<Entry<'a>>,
 }
 
+/// What:
+///     `impl Resolver<'a>` adds the inherent methods and constants of `Resolver<'a>`.
+/// Why:
+///     It gives `Resolver<'a>` the operations it needs for its job in this file:
+///     Which watch owns a given executable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Methods on `Resolver`
+/// ```
 impl<'a> Resolver<'a> {
+    /// What:
+    ///     `pub fn new(watches: &'a [Watch]) -> Result<Self>` computes `new` as part of this file.
+    /// Why:
+    ///     This file needs `new` to new as part of its job:
+    ///     Which watch owns a given executable.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function new(watches: 'a [Watch]): Self;
+    /// ```
     pub fn new(watches: &'a [Watch]) -> Result<Self> {
         let mut entries = Vec::with_capacity(watches.len());
 
@@ -126,8 +219,7 @@ impl<'a> Resolver<'a> {
     /// or `None` if no watch claims it.
     ///
     /// `None` is meaningful:
-    /// it means any wfwc rule that exists for this path
-    /// should be removed.
+    /// it means any wfwc rule that exists for this path should be removed.
     /// That is what makes an `--exclude` on an inner watch
     /// hand ownership back to an enclosing one rather than deleting coverage —
     /// the outer watch is simply the next candidate in the list.
@@ -144,7 +236,7 @@ impl<'a> Resolver<'a> {
 
     /// Every watch,
     /// deepest first.
-    /// Used by `watch list --tree`.
+    /// Used by `wfwc sync`.
     pub fn watches_deepest_first(&self) -> impl Iterator<Item = &'a Watch> {
         return self.entries.iter().map(|e| return e.watch);
     }
@@ -152,8 +244,7 @@ impl<'a> Resolver<'a> {
     /// Watches whose root lies inside another watch's root,
     /// as (inner,
     /// outer) pairs.
-    /// Reported by `watch list` so overlap is visible rather than
-    /// surprising.
+    /// Reported by the folder-rule listing so overlap is visible rather than surprising.
     pub fn overlaps(&self) -> Vec<(&'a Watch, &'a Watch)> {
         let mut out = Vec::new();
         for inner in &self.entries {
@@ -235,6 +326,16 @@ fn normalise_pattern(pattern: &str) -> String {
     return pattern.replace('\\', "/").to_lowercase();
 }
 
+/// What:
+///     `mod tests;` declares the sidecar test module for this file.
+/// Why:
+///     It keeps tests in their own file and out of the shipped binary,
+///     and the child module can reach private items in its parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `own.test.ts` next to the source file; tests may import internal helpers.
+/// ```
 #[cfg(test)]
 #[path = "own_tests.rs"]
 mod tests;

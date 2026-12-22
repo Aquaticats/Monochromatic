@@ -1,19 +1,62 @@
 //! Walking a watched directory tree.
 //!
 //! Recursion is the default here,
-//! not an option — a game or application
-//! directory is never flat.
-//! What the walker must not do is escape the tree it was
-//! pointed at,
+//! not an option — a game or application directory is never flat.
+//! What the walker must not do is escape the tree it was pointed at,
 //! which is why reparse points are skipped unless explicitly allowed.
 
+/// What:
+///     `use std::collections::HashSet;` imports `HashSet` from Rust's standard collection types,
+///     kept in the standard library rather than a package.
+/// Why:
+///     This file needs `HashSet` for its job:
+///     Walking a watched directory tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Map`, `Set`, `Array` and their iterators.
+/// ```
 use std::collections::HashSet;
+/// What:
+///     `use std::path::{ Path, PathBuf, };` imports `Path`,
+///     `PathBuf` from Rust's standard filesystem path module.
+/// Why:
+///     This file needs `Path`,
+///     `PathBuf` for its job:
+///     Walking a watched directory tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
 
+/// What:
+///     `use crate::error::Result;` imports `Result` from the sibling module `crate::error::Result` inside this crate.
+/// Why:
+///     This file needs `Result` for its job:
+///     Walking a watched directory tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Result } from './error';
+/// ```
 use crate::error::Result;
+/// What:
+///     `use crate::scan_path::{ strip_verbatim, to_verbatim, };` imports `strip_verbatim`,
+///     `to_verbatim` from the sibling module `crate::scan_path` inside this crate.
+/// Why:
+///     This file needs `strip_verbatim`,
+///     `to_verbatim` for its job:
+///     Walking a watched directory tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { strip_verbatim, to_verbatim } from './scan_path';
+/// ```
 use crate::scan_path::{
     strip_verbatim,
     to_verbatim,
@@ -25,22 +68,44 @@ pub struct WalkOpts {
     /// Lowercase,
     /// dot-prefixed extensions to collect.
     pub ext: Vec<String>,
+    /// What:
+    ///     `recursive: bool` holds recursive as a boolean `bool` with only `true` and `false` (Rust has no other boolean type).
+    /// Why:
+    ///     It records recursive for `WalkOpts`;
+    ///     `bool` is used because the flag has exactly two states,
+    ///     so a boolean makes the choice explicit.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// boolean
+    /// ```
     pub recursive: bool,
+    /// What:
+    ///     `max_depth: Option<usize>` holds max depth as an optional value `Option<usize>` that is either present or absent (Rust's explicit nullable wrapper around an unsigned memory-sized integer `usize` (its fixed-width siblings are `u32`,
+    ///     `u64`,
+    ///     `i32` and `i64`);
+    ///     a sibling would be a bare nullable pointer or sentinel value).
+    /// Why:
+    ///     It records max depth for `WalkOpts`;
+    ///     `Option<usize>` is used because the value may genuinely be absent,
+    ///     and the ``Option<usize>`` type forces every reader to check before using it;
+    ///     it counts or indexes memory and matches the standard library's size type without casts.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// number | undefined
+    /// ```
     pub max_depth: Option<usize>,
     /// Require a valid PE header,
     /// not just a matching extension.
     ///
     /// Two reasons to leave this on.
-    /// A `.exe` that is not a PE binary produces a
-    /// firewall rule that can never match anything;
-    /// and a file an installer is
-    /// still writing usually fails the check,
-    /// so the sniff doubles as a
-    /// "finished copying" test on the live-event path.
+    /// A `.exe` that is not a PE binary produces a firewall rule that can never match anything;
+    /// and a file an installer is still writing usually fails the check,
+    /// so the sniff doubles as a "finished copying" test on the live-event path.
     ///
     /// The cost is three short reads per candidate,
-    /// which is negligible next to
-    /// the directory enumeration that found it.
+    /// which is negligible next to the directory enumeration that found it.
     pub verify_pe: bool,
 }
 
@@ -48,24 +113,19 @@ pub struct WalkOpts {
 /// in both the forms that matter.
 ///
 /// These differ whenever a junction or symlink is involved,
-/// and conflating them
-/// produces one of two silent failures:
+/// and conflating them produces one of two silent failures:
 ///
 /// * using the logical path for the rule → **the rule never matches**.
 ///   Verified:
 ///   a block rule naming a junction path does not block,
-///   even when the program is
-///   launched through that exact path.
-///   Windows Filtering Platform resolves the
-///   image to its real path before matching.
-/// * using the real path for ownership → a followed junction escapes its own
-///   watch,
+///   even when the program is launched through that exact path.
+///   Windows Filtering Platform resolves the image to its real path before matching.
+/// * using the real path for ownership → a followed junction escapes its own watch,
 ///   because the target lives outside the watched root.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct FoundExe {
     /// Where the walk found it — under the watch root.
-    /// Ownership is judged on
-    /// this,
+    /// Ownership is judged on this,
     /// so `own.rs` sees a path the watch actually contains.
     pub logical: PathBuf,
     /// The canonical path,
@@ -75,13 +135,21 @@ pub struct FoundExe {
     pub real: PathBuf,
 }
 
+/// What:
+///     `impl FoundExe` adds the inherent methods and constants of `FoundExe`.
+/// Why:
+///     It gives `FoundExe` the operations it needs for its job in this file:
+///     Walking a watched directory tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Methods on `FoundExe`
+/// ```
 impl FoundExe {
     /// True when the two forms differ,
-    /// i.e. a link was involved somewhere in the
-    /// path.
+    /// i.e. a link was involved somewhere in the path.
     /// Worth surfacing,
-    /// because the rule will name somewhere the user did
-    /// not type.
+    /// because the rule will name somewhere the user did not type.
     pub fn is_indirect(&self) -> bool {
         return self.logical != self.real;
     }
@@ -95,15 +163,12 @@ impl FoundExe {
 /// scoop,
 /// nvm and friends all install each version as a link into a content-addressed store,
 /// so the executable a user points at is routinely behind one.
-/// A walker that
-/// skipped links would silently cover nothing,
-/// which is the worst possible
-/// outcome for a firewall tool and exactly the mistake a `--follow-links` flag
+/// A walker that skipped links would silently cover nothing,
+/// which is the worst possible outcome for a firewall tool and exactly the mistake a `--follow-links` flag
 /// invites by defaulting one way or the other.
 ///
 /// What replaces the flag is a refusal:
-/// a link whose target lands in a system
-/// location is not followed,
+/// a link whose target lands in a system location is not followed,
 /// and saying so is an error rather than a note.
 #[derive(Debug, Clone)]
 pub struct LinkNote {
@@ -113,13 +178,11 @@ pub struct LinkNote {
     /// Where it points.
     pub target: PathBuf,
     /// Set when the link was **not** followed.
-    /// Its contents are excluded from
-    /// `files`,
+    /// Its contents are excluded from `files`,
     /// and the caller should treat this as an error rather than a note.
     pub refused: Option<String>,
     /// True when the target lies outside the watch root.
-    /// Not a problem in itself
-    /// — it is the whole point of following a link — but worth showing,
+    /// Not a problem in itself — it is the whole point of following a link — but worth showing,
     /// because the resulting rules will name somewhere the user did not type.
     pub escapes_root: bool,
 }
@@ -133,19 +196,15 @@ pub struct WalkResult {
     /// Every junction or symlink met along the way,
     /// followed or refused.
     pub links: Vec<LinkNote>,
-    /// Files with a matching extension that are not PE binaries — either not
-    /// executables at all,
+    /// Files with a matching extension that are not PE binaries — either not executables at all,
     /// or not finished being written yet.
     pub not_executable: Vec<PathBuf>,
     /// Directories that could not be read,
     /// with the reason.
-    /// Reported rather than
-    /// fatal:
-    /// one unreadable subdirectory should not abort a sweep of 10,000
-    /// files,
+    /// Reported rather than fatal:
+    /// one unreadable subdirectory should not abort a sweep of 10,000 files,
     /// but it must not be silent either,
-    /// because it means the resulting
-    /// rule set is incomplete.
+    /// because it means the resulting rule set is incomplete.
     pub errors: Vec<(PathBuf, String)>,
 }
 
@@ -154,10 +213,8 @@ pub struct WalkResult {
 ///
 /// Iterative rather than recursive:
 /// a deep tree,
-/// or a symlink cycle under
-/// `--follow-links`,
-/// would otherwise be able to blow the stack — an ungraceful
-/// way for a service to die.
+/// or a symlink cycle under `--follow-links`,
+/// would otherwise be able to blow the stack — an ungraceful way for a service to die.
 pub fn walk(
     root: &Path,
     opts: &WalkOpts,
@@ -301,12 +358,10 @@ pub fn walk(
 }
 
 /// The canonical path with `\\?\` stripped,
-/// or the input unchanged if it cannot
-/// be resolved.
+/// or the input unchanged if it cannot be resolved.
 ///
 /// Falling back to the input is deliberate:
-/// a file that vanished between being
-/// listed and being resolved should not abort a sweep of ten thousand others,
+/// a file that vanished between being listed and being resolved should not abort a sweep of ten thousand others,
 /// and the next sweep will not find it at all.
 fn canonical_or(path: &Path) -> PathBuf {
     return std::fs::canonicalize(to_verbatim(path))
@@ -317,8 +372,7 @@ fn canonical_or(path: &Path) -> PathBuf {
 /// Resolve a link and decide whether following it is safe.
 ///
 /// Returns `None` when the target cannot be resolved at all,
-/// which means there is
-/// nothing to follow.
+/// which means there is nothing to follow.
 fn note_link(
     link: &Path,
     root: &Path,
@@ -355,8 +409,7 @@ fn note_link(
 }
 
 /// Does the path end in one of these extensions?
-/// Comparison is lowercase because
-/// Windows filenames are case-insensitive and `.EXE` is entirely legal.
+/// Comparison is lowercase because Windows filenames are case-insensitive and `.EXE` is entirely legal.
 pub fn matches_ext(
     path: &Path,
     ext: &[String],
@@ -368,9 +421,40 @@ pub fn matches_ext(
     return ext.contains(&dotted);
 }
 
+/// What:
+///     `#[cfg(windows)] fn is_reparse_point(entry: &std::fs::DirEntry) -> bool` computes `is reparse point` as part of this file.
+/// Why:
+///     This file needs `is_reparse_point` to is reparse point as part of its job:
+///     Walking a watched directory tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function is_reparse_point(entry: std::fs::DirEntry): boolean;
+/// ```
 #[cfg(windows)]
 fn is_reparse_point(entry: &std::fs::DirEntry) -> bool {
+    /// What:
+    ///     `use std::os::windows::fs::MetadataExt;` imports `MetadataExt` from Rust's standard library module `std::os`.
+    /// Why:
+    ///     This file needs `MetadataExt` for its job:
+    ///     Walking a watched directory tree.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // Built-in or Node equivalent of `std::os`.
+    /// ```
     use std::os::windows::fs::MetadataExt;
+    /// What:
+    ///     `const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400` is the Win32 file-attribute bit that marks a reparse point (junctions and symlinks);
+    ///     its sibling bits are the other file attributes,
+    ///     and `u32` mirrors the Win32 attribute mask rather than `usize`.
+    /// Why:
+    ///     It lets `is_reparse_point` test the metadata flags with the documented Windows bit instead of a bare hexadecimal literal.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const FILE_ATTRIBUTE_REPARSE_POINT = 0x400;
+    /// ```
     const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
 
     // `symlink_metadata` semantics: DirEntry::metadata does not traverse the
@@ -381,6 +465,16 @@ fn is_reparse_point(entry: &std::fs::DirEntry) -> bool {
         .unwrap_or(false);
 }
 
+/// What:
+///     `#[cfg(not(windows))] fn is_reparse_point(entry: &std::fs::DirEntry) -> bool` computes `is reparse point` as part of this file.
+/// Why:
+///     This file needs `is_reparse_point` to is reparse point as part of its job:
+///     Walking a watched directory tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function is_reparse_point(entry: std::fs::DirEntry): boolean;
+/// ```
 #[cfg(not(windows))]
 fn is_reparse_point(entry: &std::fs::DirEntry) -> bool {
     entry.file_type().map(|t| t.is_symlink()).unwrap_or(false)
@@ -389,8 +483,7 @@ fn is_reparse_point(entry: &std::fs::DirEntry) -> bool {
 /// Record a directory's canonical identity;
 /// returns false if already seen.
 ///
-/// When the path cannot be canonicalised the descent is allowed — the depth
-/// limit and the rule cap are the backstop,
+/// When the path cannot be canonicalised the descent is allowed — the depth limit and the rule cap are the backstop,
 /// and refusing to walk a directory
 /// because its metadata was momentarily unreadable would silently drop coverage.
 fn mark_visited(
@@ -403,6 +496,16 @@ fn mark_visited(
     }
 }
 
+/// What:
+///     `mod tests;` declares the sidecar test module for this file.
+/// Why:
+///     It keeps tests in their own file and out of the shipped binary,
+///     and the child module can reach private items in its parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `scan.test.ts` next to the source file; tests may import internal helpers.
+/// ```
 #[cfg(test)]
 #[path = "scan_tests.rs"]
 mod tests;

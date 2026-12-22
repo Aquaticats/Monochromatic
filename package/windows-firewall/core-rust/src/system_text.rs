@@ -1,7 +1,42 @@
 //! Turning what Windows reports into text a person can read.
 
+/// What:
+///     `use windows::Win32::Storage::FileSystem::QueryDosDeviceW;` imports `QueryDosDeviceW` from Microsoft's official `windows` crate binding for `windows::Win32::Storage::FileSystem::QueryDosDeviceW`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `QueryDosDeviceW` for its job:
+///     Turning what Windows reports into text a person can read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::Storage::FileSystem::QueryDosDeviceW;
+/// What:
+///     `use windows::Win32::UI::Shell::SHLoadIndirectString;` imports `SHLoadIndirectString` from Microsoft's official `windows` crate binding for `windows::Win32::UI::Shell::SHLoadIndirectString`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `SHLoadIndirectString` for its job:
+///     Turning what Windows reports into text a person can read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::UI::Shell::SHLoadIndirectString;
+/// What:
+///     `use windows::core::{ HSTRING, PCWSTR, };` imports `HSTRING`,
+///     `PCWSTR` from Microsoft's official `windows` crate binding for `windows::core`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `HSTRING`,
+///     `PCWSTR` for its job:
+///     Turning what Windows reports into text a person can read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::core::{
     HSTRING,
     PCWSTR,

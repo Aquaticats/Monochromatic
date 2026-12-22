@@ -1,8 +1,39 @@
 //! Reading the few fields wfwc needs from one Windows event's XML.
 
+/// What:
+///     `use std::collections::HashMap;` imports `HashMap` from Rust's standard collection types,
+///     kept in the standard library rather than a package.
+/// Why:
+///     This file needs `HashMap` for its job:
+///     Reading the few fields wfwc needs from one Windows event's XML.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Map`, `Set`, `Array` and their iterators.
+/// ```
 use std::collections::HashMap;
 
+/// What:
+///     `use quick_xml::events::Event;` imports `Event` from the `quick-xml` streaming XML reader.
+/// Why:
+///     This file needs `Event` for its job:
+///     Reading the few fields wfwc needs from one Windows event's XML.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node's `fast-xml-parser` or `sax` package.
+/// ```
 use quick_xml::events::Event;
+/// What:
+///     `use quick_xml::reader::Reader;` imports `Reader` from the `quick-xml` streaming XML reader.
+/// Why:
+///     This file needs `Reader` for its job:
+///     Reading the few fields wfwc needs from one Windows event's XML.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node's `fast-xml-parser` or `sax` package.
+/// ```
 use quick_xml::reader::Reader;
 
 /// One event reduced to its number,
@@ -84,6 +115,16 @@ pub fn parse(xml: &str) -> WindowsEvent {
     return event;
 }
 
+/// What:
+///     `mod tests;` declares the sidecar test module for this file.
+/// Why:
+///     It keeps tests in their own file and out of the shipped binary,
+///     and the child module can reach private items in its parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `event_xml.test.ts` next to the source file; tests may import internal helpers.
+/// ```
 #[cfg(test)]
 #[path = "event_xml_tests.rs"]
 mod tests;

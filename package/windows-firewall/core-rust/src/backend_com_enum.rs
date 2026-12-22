@@ -1,9 +1,7 @@
 //! Enumerating `INetFwRules`.
 //!
-//! This is its own file because the `windows` crate ships no `Iterator` impl for
-//! COM collections (windows-rs#2260),
-//! so reading the rule list means driving
-//! `IEnumVARIANT` by hand — the same four-step dance Microsoft's own C++ sample
+//! This is its own file because the `windows` crate ships no `Iterator` impl for COM collections (windows-rs#2260),
+//! so reading the rule list means driving `IEnumVARIANT` by hand — the same four-step dance Microsoft's own C++ sample
 //! does:
 //! `_NewEnum` -> `QueryInterface(IEnumVARIANT)` -> `Next` -> coerce the
 //! `VARIANT` to `IDispatch` -> `QueryInterface(INetFwRule)`.
@@ -14,36 +12,134 @@
 //!   not `Win32::System::Com`.
 //! * `Next` returns a bare `HRESULT`,
 //!   not a `Result`.
-//!   It yields `S_FALSE` (a
-//!   *success* code) when it runs short,
-//!   so `hr.is_ok()` is true at the end of
-//!   the collection and cannot be the loop's exit condition.
+//!   It yields `S_FALSE` (a *success* code) when it runs short,
+//!   so `hr.is_ok()` is true at the end of the collection and cannot be the loop's exit condition.
 
+/// What:
+///     `use windows::Win32::Foundation::S_OK;` imports `S_OK` from Microsoft's official `windows` crate binding for `windows::Win32::Foundation::S_OK`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `S_OK` for its job:
+///     Enumerating `INetFwRules`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::Foundation::S_OK;
+/// What:
+///     `use windows::Win32::NetworkManagement::WindowsFirewall::INetFwRule;` imports `INetFwRule` from Microsoft's official `windows` crate binding for `windows::Win32::NetworkManagement::WindowsFirewall::INetFwRule`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `INetFwRule` for its job:
+///     Enumerating `INetFwRules`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::NetworkManagement::WindowsFirewall::INetFwRule;
+/// What:
+///     `use windows::Win32::System::Ole::IEnumVARIANT;` imports `IEnumVARIANT` from Microsoft's official `windows` crate binding for `windows::Win32::System::Ole::IEnumVARIANT`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `IEnumVARIANT` for its job:
+///     Enumerating `INetFwRules`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::System::Ole::IEnumVARIANT;
+/// What:
+///     `use windows::Win32::System::Variant::VARIANT;` imports `VARIANT` from Microsoft's official `windows` crate binding for `windows::Win32::System::Variant::VARIANT`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `VARIANT` for its job:
+///     Enumerating `INetFwRules`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::System::Variant::VARIANT;
+/// What:
+///     `use windows::core::{ IUnknown, Interface, };` imports `IUnknown`,
+///     `Interface` from Microsoft's official `windows` crate binding for `windows::core`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `IUnknown`,
+///     `Interface` for its job:
+///     Enumerating `INetFwRules`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::core::{
     IUnknown,
     Interface,
 };
 
+/// What:
+///     `use crate::backend_com::{ ComFirewall, com_err, };` imports `ComFirewall`,
+///     `com_err` from the sibling module `crate::backend_com` inside this crate.
+/// Why:
+///     This file needs `ComFirewall`,
+///     `com_err` for its job:
+///     Enumerating `INetFwRules`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ComFirewall, com_err } from './backend_com';
+/// ```
 use crate::backend_com::{
     ComFirewall,
     com_err,
 };
+/// What:
+///     `use crate::backend_com_properties::read_rule;` imports `read_rule` from the sibling module `crate::backend_com_properties::read_rule` inside this crate.
+/// Why:
+///     This file needs `read_rule` for its job:
+///     Enumerating `INetFwRules`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { read_rule } from './backend_com_properties';
+/// ```
 use crate::backend_com_properties::read_rule;
+/// What:
+///     `use crate::error::{ Result, WfwcError, };` imports `Result`,
+///     `WfwcError` from the sibling module `crate::error` inside this crate.
+/// Why:
+///     This file needs `Result`,
+///     `WfwcError` for its job:
+///     Enumerating `INetFwRules`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Result, WfwcError } from './error';
+/// ```
 use crate::error::{
     Result,
     WfwcError,
 };
+/// What:
+///     `use crate::model::Rule;` imports `Rule` from the sibling module `crate::model::Rule` inside this crate.
+/// Why:
+///     This file needs `Rule` for its job:
+///     Enumerating `INetFwRules`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Rule } from './model';
+/// ```
 use crate::model::Rule;
 
 /// Read every rule in the local policy store.
 ///
 /// Returns rules in the order the firewall yields them,
-/// which is not documented
-/// to be stable — callers that care about order must sort.
+/// which is not documented to be stable — callers that care about order must sort.
 pub(crate) fn enumerate(firewall: &ComFirewall) -> Result<Vec<Rule>> {
     return Ok(objects(firewall)?
         .into_iter()

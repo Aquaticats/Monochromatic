@@ -7,6 +7,21 @@
 //! its tests can run on any platform and without a firewall.
 //! `backend_com.rs` is the only place that knows these values map onto `NET_FW_*` constants.
 
+/// What:
+///     `use serde::{ Deserialize, Serialize, };` imports `Deserialize`,
+///     `Serialize` from Serde's `Serialize` and `Deserialize` derive macros and traits for turning types into data formats such as JSON.
+/// Why:
+///     This file needs `Deserialize`,
+///     `Serialize` for its job:
+///     The rule model:
+///     plain data,
+///     no COM,
+///     no I/O.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `JSON.parse` and `JSON.stringify` with a schema such as zod.
+/// ```
 use serde::{
     Deserialize,
     Serialize,
@@ -17,28 +32,60 @@ use serde::{
 ///
 /// What:
 ///           A "fieldless" enum — the variants carry no payload,
-///         so this is just a
-///         named integer,
+///         so this is just a named integer,
 ///         and `Copy` means passing it around never moves it.
 /// Why:
 ///            Direction is a closed set of two;
-///         modelling it as a type instead of a
-///         bool or string makes `Direction::In` unmistakable at call sites.
-/// TS map:
-///         `type Direction = "in" | "out"`,
-///         but with a real runtime
-///         representation and exhaustive matching.
+///         modelling it as a type instead of a bool or string makes `Direction::In` unmistakable at call sites.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Direction = "in" | "out";
+/// // With a real runtime representation and exhaustive matching.
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Direction {
+    /// What:
+    ///     `In` is the `Direction` variant for in.
+    /// Why:
+    ///     It names one allowed case of `Direction`,
+    ///     so code that matches on `Direction` must handle it explicitly.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "In" }
+    /// ```
     In,
+    /// What:
+    ///     `Out` is the `Direction` variant for out.
+    /// Why:
+    ///     It names one allowed case of `Direction`,
+    ///     so code that matches on `Direction` must handle it explicitly.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "Out" }
+    /// ```
     Out,
 }
 
+/// What:
+///     `impl Direction` adds the inherent methods and constants of `Direction`.
+/// Why:
+///     It gives `Direction` the operations it needs for its job in this file:
+///     The rule model:
+///     plain data,
+///     no COM,
+///     no I/O.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Methods on `Direction`
+/// ```
 impl Direction {
     /// The `NET_FW_RULE_DIRECTION` value.
-    /// Kept here rather than in the COM
-    /// backend so the mapping is visible next to the type it describes;
+    /// Kept here rather than in the COM backend so the mapping is visible next to the type it describes;
     /// the backend wraps it in the newtype.
     pub const fn as_com(self) -> i32 {
         match self {
@@ -49,6 +96,19 @@ impl Direction {
         }
     }
 
+    /// What:
+    ///     `pub const fn from_com(v: i32) -> Option<Self>` computes `from com` as part of this file.
+    /// Why:
+    ///     This file needs `from_com` to from com as part of its job:
+    ///     The rule model:
+    ///     plain data,
+    ///     no COM,
+    ///     no I/O.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function from_com(v: i32): Self | undefined;
+    /// ```
     pub const fn from_com(v: i32) -> Option<Self> {
         match v {
             1 => return Some(Self::In),
@@ -69,18 +129,62 @@ impl Direction {
 /// What the firewall does with matching traffic.
 ///
 /// Note there is no `Allow` vs `AllowSecure` distinction here:
-/// wfwc does not
-/// create IPsec-authenticated rules,
-/// so `NET_FW_ACTION_ALLOW` is the only allow
-/// form we ever write.
+/// wfwc does not create IPsec-authenticated rules,
+/// so `NET_FW_ACTION_ALLOW` is the only allow form we ever write.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Action {
+    /// What:
+    ///     `Allow` is the `Action` variant for allow.
+    /// Why:
+    ///     It names one allowed case of `Action`,
+    ///     so code that matches on `Action` must handle it explicitly.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "Allow" }
+    /// ```
     Allow,
+    /// What:
+    ///     `Block` is the `Action` variant for block.
+    /// Why:
+    ///     It names one allowed case of `Action`,
+    ///     so code that matches on `Action` must handle it explicitly.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "Block" }
+    /// ```
     Block,
 }
 
+/// What:
+///     `impl Action` adds the inherent methods and constants of `Action`.
+/// Why:
+///     It gives `Action` the operations it needs for its job in this file:
+///     The rule model:
+///     plain data,
+///     no COM,
+///     no I/O.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Methods on `Action`
+/// ```
 impl Action {
+    /// What:
+    ///     `pub const fn as_com(self) -> i32` computes `as com` as part of this file.
+    /// Why:
+    ///     This file needs `as_com` to as com as part of its job:
+    ///     The rule model:
+    ///     plain data,
+    ///     no COM,
+    ///     no I/O.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function as_com(self): number;
+    /// ```
     pub const fn as_com(self) -> i32 {
         match self {
             // NET_FW_ACTION_BLOCK
@@ -90,6 +194,19 @@ impl Action {
         }
     }
 
+    /// What:
+    ///     `pub const fn from_com(v: i32) -> Option<Self>` computes `from com` as part of this file.
+    /// Why:
+    ///     This file needs `from_com` to from com as part of its job:
+    ///     The rule model:
+    ///     plain data,
+    ///     no COM,
+    ///     no I/O.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function from_com(v: i32): Self | undefined;
+    /// ```
     pub const fn from_com(v: i32) -> Option<Self> {
         match v {
             0 => return Some(Self::Block),
@@ -98,6 +215,19 @@ impl Action {
         }
     }
 
+    /// What:
+    ///     `pub const fn token(self) -> &'static str` computes `token` as part of this file.
+    /// Why:
+    ///     This file needs `token` to token as part of its job:
+    ///     The rule model:
+    ///     plain data,
+    ///     no COM,
+    ///     no I/O.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function token(self): 'static str;
+    /// ```
     pub const fn token(self) -> &'static str {
         match self {
             Self::Allow => return "ALLOW",
@@ -110,33 +240,90 @@ impl Action {
 ///
 /// What:
 ///           A newtype over a bitmask.
-///         `pub struct X(pub i32)` is a tuple struct
-///         with one field — a distinct type at compile time,
+///         `pub struct X(pub i32)` is a tuple struct with one field — a distinct type at compile time,
 ///         an `i32` at runtime.
 /// Why:
 ///            `Profiles` and a raw `i32` are both 4 bytes,
-///         but only one of them can
-///         be passed to a function expecting a protocol number by mistake.
-/// TS map:
-///         TS has no zero-cost newtype;
-///         the usual trick is a branded type
-///         (`type Profiles = number & { __brand: "Profiles" }`).
+///         but only one of them can be passed to a function expecting a protocol number by mistake.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // TS has no zero-cost newtype; the usual trick is a branded type:
+/// type Profiles = number & { __brand: "Profiles" };
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct Profiles(pub i32);
+pub struct Profiles(/** profile bitmask */ pub i32);
 
+/// What:
+///     `impl Profiles` adds the inherent methods and constants of `Profiles`.
+/// Why:
+///     It gives `Profiles` the operations it needs for its job in this file:
+///     The rule model:
+///     plain data,
+///     no COM,
+///     no I/O.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Methods on `Profiles`
+/// ```
 impl Profiles {
+    /// What:
+    ///     `pub const DOMAIN: Self = Self(1)` is the bit for Windows' domain profile;
+    ///     its siblings are `PRIVATE` and `PUBLIC`,
+    ///     and `Self` is the `Profiles` newtype over an `i32` bitmask.
+    /// Why:
+    ///     It matches `NET_FW_PROFILE2_DOMAIN` so rules and policy checks use the same bit Windows does.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const DOMAIN = 1;
+    /// ```
     pub const DOMAIN: Self = Self(1);
+    /// What:
+    ///     `pub const PRIVATE: Self = Self(2)` is the bit for Windows' private (home or work) profile;
+    ///     its siblings are `DOMAIN` and `PUBLIC`,
+    ///     and `Self` is the `Profiles` newtype over an `i32` bitmask.
+    /// Why:
+    ///     It matches `NET_FW_PROFILE2_PRIVATE` so rules and policy checks use the same bit Windows does.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const PRIVATE = 2;
+    /// ```
     pub const PRIVATE: Self = Self(2);
+    /// What:
+    ///     `pub const PUBLIC: Self = Self(4)` is the bit for Windows' public (untrusted) profile;
+    ///     its siblings are `DOMAIN` and `PRIVATE`,
+    ///     and `Self` is the `Profiles` newtype over an `i32` bitmask.
+    /// Why:
+    ///     It matches `NET_FW_PROFILE2_PUBLIC` so rules and policy checks use the same bit Windows does.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const PUBLIC = 4;
+    /// ```
     pub const PUBLIC: Self = Self(4);
     /// `NET_FW_PROFILE2_ALL` is 0x7FFFFFFF,
     /// not `1|2|4`.
-    /// Using the documented
-    /// sentinel rather than the union matters:
-    /// a rule stored with the sentinel
-    /// stays "all profiles" if Microsoft ever defines a fourth profile,
+    /// Using the documented sentinel rather than the union matters:
+    /// a rule stored with the sentinel stays "all profiles" if Microsoft ever defines a fourth profile,
     /// whereas `7` would silently become "the first three of four".
     pub const ALL: Self = Self(0x7FFF_FFFF);
 
+    /// What:
+    ///     `pub const fn contains( self, other: Self, ) -> bool` computes `contains` as part of this file.
+    /// Why:
+    ///     This file needs `contains` to contains as part of its job:
+    ///     The rule model:
+    ///     plain data,
+    ///     no COM,
+    ///     no I/O.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function contains(self, other: Self,): boolean;
+    /// ```
     pub const fn contains(
         self,
         other: Self,
@@ -149,8 +336,7 @@ impl Profiles {
 
     /// Human-readable list,
     /// e.g. `"domain,private"`.
-    /// Used by `rule list` and by
-    /// the `explain` output.
+    /// Used by `wfwc rules` and by the `explain` output.
     pub fn label(self) -> String {
         if self.0 == Self::ALL.0 {
             return "all".to_string();
@@ -175,19 +361,21 @@ impl Profiles {
 
 /// Where a rule came from.
 /// Stored in the rule's description so the reconciler
-/// can tell a hand-made `wfwc rule add` from something a watch generated,
+/// can tell a hand-made `wfwc allow` or `wfwc block` rule from something a watch generated,
 /// and so a watch-derived rule can name its owning watch.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "k", rename_all = "lowercase")]
 pub enum Origin {
-    /// Created by `wfwc rule add`.
+    /// Created by `wfwc allow` or `wfwc block`.
     /// The reconciler never touches these.
     Manual,
     /// Created by a watch.
     /// `w` is the owning watch's id;
-    /// the reconciler will
-    /// delete this rule if the watch stops claiming the program.
-    Watch { w: String },
+    /// the reconciler will delete this rule if the watch stops claiming the program.
+    Watch {
+        /** owning watch id */
+        w: String,
+    },
 }
 
 /// IP protocol number the firewall uses for "any protocol".
@@ -244,7 +432,29 @@ pub struct RuleDetail {
     pub secure_flags: i32,
 }
 
+/// What:
+///     `impl Default for RuleDetail` provides the `Default` behavior for `RuleDetail`.
+/// Why:
+///     It supplies the default value `RuleDetail::default()` returns when callers omit one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RuleDetail implements Default { /* methods */ }
+/// ```
 impl Default for RuleDetail {
+    /// What:
+    ///     `fn default() -> Self` computes `default` as part of this file.
+    /// Why:
+    ///     This file needs `default` to default as part of its job:
+    ///     The rule model:
+    ///     plain data,
+    ///     no COM,
+    ///     no I/O.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function default(): Self;
+    /// ```
     fn default() -> Self {
         return Self {
             protocol: PROTOCOL_ANY,
@@ -271,7 +481,7 @@ impl Default for RuleDetail {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Rule {
     /// The 12-hex-character identity wfwc embeds in the rule name.
-    /// `None` for rules wfwc did not create (visible via `rule list --all`).
+    /// `None` for rules wfwc did not create (visible via `wfwc rules --all`).
     pub id: Option<String>,
     /// `INetFwRule::Name` — the firewall's *display* name.
     /// Not unique,
@@ -281,8 +491,7 @@ pub struct Rule {
     /// see `identity.rs` for why wfwc embeds its own id here instead.
     pub name: String,
     /// `INetFwRule::Description`.
-    /// For wfwc rules this holds the JSON metadata
-    /// blob that `identity.rs` encodes and decodes.
+    /// For wfwc rules this holds the JSON metadata blob that `identity.rs` encodes and decodes.
     pub description: String,
     /// `INetFwRule::Grouping`.
     /// wfwc rules carry the literal string `wfwc`.
@@ -292,13 +501,56 @@ pub struct Rule {
     /// see `scan_path.rs`.
     pub program: Option<String>,
     /// `INetFwRule::ServiceName`.
-    /// Only set by `policy bootstrap`,
-    /// which scopes its svchost rules to individual services rather than allowing every
-    /// service hosted in svchost.exe.
+    /// Only set by `wfwc lockdown`,
+    /// which scopes its svchost rules to individual services rather than allowing every service hosted in svchost.exe.
     pub service: Option<String>,
+    /// What:
+    ///     `direction: Direction` holds direction as a `Direction` value from this crate's model (its raw siblings would be a `bool`,
+    ///     `String` or integer).
+    /// Why:
+    ///     It records direction for `Rule`;
+    ///     `Direction` is used because it names the domain choice the rest of the engine matches on instead of passing a raw value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Direction
+    /// ```
     pub direction: Direction,
+    /// What:
+    ///     `action: Action` holds action as a `Action` value from this crate's model (its raw siblings would be a `bool`,
+    ///     `String` or integer).
+    /// Why:
+    ///     It records action for `Rule`;
+    ///     `Action` is used because it names the domain choice the rest of the engine matches on instead of passing a raw value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Action
+    /// ```
     pub action: Action,
+    /// What:
+    ///     `profiles: Profiles` holds profiles as a `Profiles` value from this crate's model (its raw siblings would be a `bool`,
+    ///     `String` or integer).
+    /// Why:
+    ///     It records profiles for `Rule`;
+    ///     `Profiles` is used because it names the domain choice the rest of the engine matches on instead of passing a raw value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Profiles
+    /// ```
     pub profiles: Profiles,
+    /// What:
+    ///     `enabled: bool` holds enabled as a boolean `bool` with only `true` and `false` (Rust has no other boolean type).
+    /// Why:
+    ///     It records enabled for `Rule`;
+    ///     `bool` is used because the flag has exactly two states,
+    ///     so a boolean makes the choice explicit.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// boolean
+    /// ```
     pub enabled: bool,
     /// Protocol,
     /// ports,
@@ -306,6 +558,19 @@ pub struct Rule {
     pub detail: RuleDetail,
 }
 
+/// What:
+///     `impl Rule` adds the inherent methods and constants of `Rule`.
+/// Why:
+///     It gives `Rule` the operations it needs for its job in this file:
+///     The rule model:
+///     plain data,
+///     no COM,
+///     no I/O.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Methods on `Rule`
+/// ```
 impl Rule {
     /// True for rules Windows ships:
     /// their group is a reference into a system file,
@@ -327,9 +592,22 @@ impl Rule {
 // at it explicitly because it is not a subdirectory module, and `#[cfg(test)]`
 // keeps it out of the shipped binary entirely.
 //
-// TS map: `model.test.ts` next to `model.ts`, except the test module can reach
-// private items in its parent, so there is no need to export anything just to
-// test it.
+// In TS you'd write (pseudocode):
+// ```ts
+// // `model.test.ts` next to `model.ts`, except the test module can reach
+// // private items in its parent, so there is no need to export anything just
+// // to test it.
+// ```
+/// What:
+///     `mod tests;` declares the sidecar test module for this file.
+/// Why:
+///     It keeps tests in their own file and out of the shipped binary,
+///     and the child module can reach private items in its parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `model.test.ts` next to the source file; tests may import internal helpers.
+/// ```
 #[cfg(test)]
 #[path = "model_tests.rs"]
 mod tests;

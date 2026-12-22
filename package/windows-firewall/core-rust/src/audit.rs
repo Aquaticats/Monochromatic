@@ -1,11 +1,51 @@
 //! Whether Windows records refused connections,
 //! and switching that on or off.
 
+/// What:
+///     `use windows::Win32::Foundation::{ CloseHandle, HANDLE, LUID, };` imports `CloseHandle`,
+///     `HANDLE`,
+///     `LUID` from Microsoft's official `windows` crate binding for `windows::Win32::Foundation`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `CloseHandle`,
+///     `HANDLE`,
+///     `LUID` for its job:
+///     Whether Windows records refused connections,
+///     and switching that on or off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::Foundation::{
     CloseHandle,
     HANDLE,
     LUID,
 };
+/// What:
+///     `use windows::Win32::Security::Authentication::Identity::{ AUDIT_POLICY_INFORMATION, AuditFree, AuditQuerySystemPolicy, AuditSetSystemPolicy, POLICY_AUDIT_EVENT_FAILURE, POLICY_AUDIT_EVENT_NONE, POLICY_AUDIT_EVENT_SUCCESS, };` imports `AUDIT_POLICY_INFORMATION`,
+///     `AuditFree`,
+///     `AuditQuerySystemPolicy`,
+///     `AuditSetSystemPolicy`,
+///     `POLICY_AUDIT_EVENT_FAILURE`,
+///     `POLICY_AUDIT_EVENT_NONE`,
+///     `POLICY_AUDIT_EVENT_SUCCESS` from Microsoft's official `windows` crate binding for `windows::Win32::Security::Authentication::Identity`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `AUDIT_POLICY_INFORMATION`,
+///     `AuditFree`,
+///     `AuditQuerySystemPolicy`,
+///     `AuditSetSystemPolicy`,
+///     `POLICY_AUDIT_EVENT_FAILURE`,
+///     `POLICY_AUDIT_EVENT_NONE`,
+///     `POLICY_AUDIT_EVENT_SUCCESS` for its job:
+///     Whether Windows records refused connections,
+///     and switching that on or off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::Security::Authentication::Identity::{
     AUDIT_POLICY_INFORMATION,
     AuditFree,
@@ -15,6 +55,30 @@ use windows::Win32::Security::Authentication::Identity::{
     POLICY_AUDIT_EVENT_NONE,
     POLICY_AUDIT_EVENT_SUCCESS,
 };
+/// What:
+///     `use windows::Win32::Security::{ AdjustTokenPrivileges, LUID_AND_ATTRIBUTES, LookupPrivilegeValueW, SE_PRIVILEGE_ENABLED, SE_SECURITY_NAME, TOKEN_ADJUST_PRIVILEGES, TOKEN_PRIVILEGES, };` imports `AdjustTokenPrivileges`,
+///     `LUID_AND_ATTRIBUTES`,
+///     `LookupPrivilegeValueW`,
+///     `SE_PRIVILEGE_ENABLED`,
+///     `SE_SECURITY_NAME`,
+///     `TOKEN_ADJUST_PRIVILEGES`,
+///     `TOKEN_PRIVILEGES` from Microsoft's official `windows` crate binding for `windows::Win32::Security`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `AdjustTokenPrivileges`,
+///     `LUID_AND_ATTRIBUTES`,
+///     `LookupPrivilegeValueW`,
+///     `SE_PRIVILEGE_ENABLED`,
+///     `SE_SECURITY_NAME`,
+///     `TOKEN_ADJUST_PRIVILEGES`,
+///     `TOKEN_PRIVILEGES` for its job:
+///     Whether Windows records refused connections,
+///     and switching that on or off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::Security::{
     AdjustTokenPrivileges,
     LUID_AND_ATTRIBUTES,
@@ -24,15 +88,56 @@ use windows::Win32::Security::{
     TOKEN_ADJUST_PRIVILEGES,
     TOKEN_PRIVILEGES,
 };
+/// What:
+///     `use windows::Win32::System::Threading::{ GetCurrentProcess, OpenProcessToken, };` imports `GetCurrentProcess`,
+///     `OpenProcessToken` from Microsoft's official `windows` crate binding for `windows::Win32::System::Threading`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `GetCurrentProcess`,
+///     `OpenProcessToken` for its job:
+///     Whether Windows records refused connections,
+///     and switching that on or off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::System::Threading::{
     GetCurrentProcess,
     OpenProcessToken,
 };
+/// What:
+///     `use windows::core::{ GUID, PCWSTR, };` imports `GUID`,
+///     `PCWSTR` from Microsoft's official `windows` crate binding for `windows::core`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `GUID`,
+///     `PCWSTR` for its job:
+///     Whether Windows records refused connections,
+///     and switching that on or off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::core::{
     GUID,
     PCWSTR,
 };
 
+/// What:
+///     `use crate::error::{ Result, WfwcError, };` imports `Result`,
+///     `WfwcError` from the sibling module `crate::error` inside this crate.
+/// Why:
+///     This file needs `Result`,
+///     `WfwcError` for its job:
+///     Whether Windows records refused connections,
+///     and switching that on or off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Result, WfwcError } from './error';
+/// ```
 use crate::error::{
     Result,
     WfwcError,

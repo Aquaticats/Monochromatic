@@ -3,8 +3,7 @@
 //! These deliberately do not write to the real `%ProgramData%\wfwc` — that
 //! directory is shared with the service and with any real watches the user has.
 //! Only path derivation and the pure logic are covered here;
-//! the ACL behaviour
-//! is exercised by the integration suite,
+//! the ACL behaviour is exercised by the integration suite,
 //! which needs elevation anyway.
 
 use super::*;

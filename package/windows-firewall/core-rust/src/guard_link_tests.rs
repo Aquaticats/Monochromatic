@@ -1,11 +1,8 @@
 //! Tests for `system_root_containing` — the check that replaced `--follow-links`.
 //!
 //! Junctions are always followed now,
-//! so this predicate is the only thing
-//! standing between a watch and the operating system's binaries.
-//! It has to be
-//! narrow enough not to refuse ordinary installs and wide enough to catch the
-//! genuinely dangerous target.
+//! so this predicate is the only thing standing between a watch and the operating system's binaries.
+//! It has to be narrow enough not to refuse ordinary installs and wide enough to catch the genuinely dangerous target.
 
 use super::*;
 

@@ -20,8 +20,7 @@ fn spec() -> RuleSpec {
 }
 
 /// Round-trip a built rule back through the read path,
-/// as if it had been written
-/// to the firewall and enumerated again.
+/// as if it had been written to the firewall and enumerated again.
 fn as_read_back(n: &crate::backend::NewRule) -> Rule {
     return Rule {
         id: None,
@@ -85,7 +84,7 @@ fn every_built_rule_gets_a_distinct_id() {
 
 #[test]
 fn build_with_id_preserves_identity_across_an_update() {
-    // `rule update` is implemented as remove-then-add because the COM API has no
+    // `wfwc edit` is implemented as remove-then-add because the COM API has no
     // stable-key in-place update. Carrying the id across is what makes that a
     // modification rather than a delete-and-recreate, so a script holding the old
     // id still finds the rule.
@@ -142,7 +141,7 @@ fn watch_origin_survives_the_round_trip() {
 
 #[test]
 fn service_rules_scope_to_one_service_not_the_whole_host_process() {
-    // This is what keeps `policy bootstrap` from allowing every service that
+    // This is what keeps `wfwc lockdown` from allowing every service that
     // happens to share an svchost.exe with DHCP.
     let rule = build_service_rule(
         r"C:\Windows\System32\svchost.exe",

@@ -1,15 +1,11 @@
 //! Tests for `scan.rs`.
 //!
 //! These build real directory trees in the OS temp directory.
-//! That is a
-//! deliberate choice over mocking the filesystem:
-//! the behaviours worth testing
-//! here — reparse points,
+//! That is a deliberate choice over mocking the filesystem:
+//! the behaviours worth testing here — reparse points,
 //! depth pruning,
-//! unreadable directories — are properties
-//! of the real filesystem,
-//! and a mock would just re-implement my assumptions
-//! about it.
+//! unreadable directories — are properties of the real filesystem,
+//! and a mock would just re-implement my assumptions about it.
 
 use super::*;
 
@@ -59,9 +55,7 @@ impl Drop for Tmp {
 }
 
 /// The smallest byte sequence that satisfies the PE sniff.
-/// Test files must be
-/// real-enough binaries now that the walker verifies headers rather than
-/// trusting the extension.
+/// Test files must be real-enough binaries now that the walker verifies headers rather than trusting the extension.
 fn minimal_pe() -> Vec<u8> {
     let mut v = vec![0u8; 68];
     v[0] = b'M';

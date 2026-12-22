@@ -1,11 +1,9 @@
 //! Tests for `scan_path.rs`.
 //!
 //! The round-trip assertions here are the ones that matter.
-//! A verbatim `\\?\`
-//! prefix reaching `ApplicationName` produces a firewall rule that is accepted,
+//! A verbatim `\\?\` prefix reaching `ApplicationName` produces a firewall rule that is accepted,
 //! displays correctly in `wf.msc`,
-//! and silently never matches traffic — so this
-//! is checked rather than assumed.
+//! and silently never matches traffic — so this is checked rather than assumed.
 
 use super::*;
 

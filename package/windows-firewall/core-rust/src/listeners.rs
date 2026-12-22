@@ -1,28 +1,117 @@
 //! Which program is waiting for connections on each port,
 //! without `netstat`.
 
+/// What:
+///     `use windows::Win32::Foundation::{ CloseHandle, NO_ERROR, };` imports `CloseHandle`,
+///     `NO_ERROR` from Microsoft's official `windows` crate binding for `windows::Win32::Foundation`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `CloseHandle`,
+///     `NO_ERROR` for its job:
+///     Which program is waiting for connections on each port,
+///     without `netstat`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::Foundation::{
     CloseHandle,
     NO_ERROR,
 };
+/// What:
+///     `use windows::Win32::NetworkManagement::IpHelper::{ GetExtendedTcpTable, GetExtendedUdpTable, TCP_TABLE_OWNER_PID_LISTENER, UDP_TABLE_OWNER_PID, };` imports `GetExtendedTcpTable`,
+///     `GetExtendedUdpTable`,
+///     `TCP_TABLE_OWNER_PID_LISTENER`,
+///     `UDP_TABLE_OWNER_PID` from Microsoft's official `windows` crate binding for `windows::Win32::NetworkManagement::IpHelper`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `GetExtendedTcpTable`,
+///     `GetExtendedUdpTable`,
+///     `TCP_TABLE_OWNER_PID_LISTENER`,
+///     `UDP_TABLE_OWNER_PID` for its job:
+///     Which program is waiting for connections on each port,
+///     without `netstat`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::NetworkManagement::IpHelper::{
     GetExtendedTcpTable,
     GetExtendedUdpTable,
     TCP_TABLE_OWNER_PID_LISTENER,
     UDP_TABLE_OWNER_PID,
 };
+/// What:
+///     `use windows::Win32::Networking::WinSock::{ AF_INET, AF_INET6, };` imports `AF_INET`,
+///     `AF_INET6` from Microsoft's official `windows` crate binding for `windows::Win32::Networking::WinSock`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `AF_INET`,
+///     `AF_INET6` for its job:
+///     Which program is waiting for connections on each port,
+///     without `netstat`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::Networking::WinSock::{
     AF_INET,
     AF_INET6,
 };
+/// What:
+///     `use windows::Win32::System::Threading::{ OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW, };` imports `OpenProcess`,
+///     `PROCESS_NAME_WIN32`,
+///     `PROCESS_QUERY_LIMITED_INFORMATION`,
+///     `QueryFullProcessImageNameW` from Microsoft's official `windows` crate binding for `windows::Win32::System::Threading`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `OpenProcess`,
+///     `PROCESS_NAME_WIN32`,
+///     `PROCESS_QUERY_LIMITED_INFORMATION`,
+///     `QueryFullProcessImageNameW` for its job:
+///     Which program is waiting for connections on each port,
+///     without `netstat`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::System::Threading::{
     OpenProcess,
     PROCESS_NAME_WIN32,
     PROCESS_QUERY_LIMITED_INFORMATION,
     QueryFullProcessImageNameW,
 };
+/// What:
+///     `use windows::core::PWSTR;` imports `PWSTR` from Microsoft's official `windows` crate binding for `windows::core::PWSTR`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `PWSTR` for its job:
+///     Which program is waiting for connections on each port,
+///     without `netstat`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::core::PWSTR;
 
+/// What:
+///     `use crate::model::{ PROTOCOL_TCP, PROTOCOL_UDP, };` imports `PROTOCOL_TCP`,
+///     `PROTOCOL_UDP` from the sibling module `crate::model` inside this crate.
+/// Why:
+///     This file needs `PROTOCOL_TCP`,
+///     `PROTOCOL_UDP` for its job:
+///     Which program is waiting for connections on each port,
+///     without `netstat`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PROTOCOL_TCP, PROTOCOL_UDP } from './model';
+/// ```
 use crate::model::{
     PROTOCOL_TCP,
     PROTOCOL_UDP,

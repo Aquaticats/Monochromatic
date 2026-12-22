@@ -3,24 +3,138 @@
 //! diff against the firewall,
 //! plan.
 //!
-//! Shared by `wfwc watch sync` and by the service's periodic sweep,
-//! so the two
-//! can never disagree about what the desired state is.
+//! Shared by `wfwc sync` and by the service's periodic sweep,
+//! so the two can never disagree about what the desired state is.
 
+/// What:
+///     `use std::collections::BTreeSet;` imports `BTreeSet` from Rust's standard collection types,
+///     kept in the standard library rather than a package.
+/// Why:
+///     This file needs `BTreeSet` for its job:
+///     A full reconcile:
+///     walk every watch root,
+///     diff against the firewall,
+///     plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Map`, `Set`, `Array` and their iterators.
+/// ```
 use std::collections::BTreeSet;
+/// What:
+///     `use std::path::{ Path, PathBuf, };` imports `Path`,
+///     `PathBuf` from Rust's standard filesystem path module.
+/// Why:
+///     This file needs `Path`,
+///     `PathBuf` for its job:
+///     A full reconcile:
+///     walk every watch root,
+///     diff against the firewall,
+///     plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
 
+/// What:
+///     `use crate::backend::FirewallBackend;` imports `FirewallBackend` from the sibling module `crate::backend::FirewallBackend` inside this crate.
+/// Why:
+///     This file needs `FirewallBackend` for its job:
+///     A full reconcile:
+///     walk every watch root,
+///     diff against the firewall,
+///     plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FirewallBackend } from './backend';
+/// ```
 use crate::backend::FirewallBackend;
+/// What:
+///     `use crate::config::WatchConfig;` imports `WatchConfig` from the sibling module `crate::config::WatchConfig` inside this crate.
+/// Why:
+///     This file needs `WatchConfig` for its job:
+///     A full reconcile:
+///     walk every watch root,
+///     diff against the firewall,
+///     plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WatchConfig } from './config';
+/// ```
 use crate::config::WatchConfig;
+/// What:
+///     `use crate::error::Result;` imports `Result` from the sibling module `crate::error::Result` inside this crate.
+/// Why:
+///     This file needs `Result` for its job:
+///     A full reconcile:
+///     walk every watch root,
+///     diff against the firewall,
+///     plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Result } from './error';
+/// ```
 use crate::error::Result;
+/// What:
+///     `use crate::plan::Plan;` imports `Plan` from the sibling module `crate::plan::Plan` inside this crate.
+/// Why:
+///     This file needs `Plan` for its job:
+///     A full reconcile:
+///     walk every watch root,
+///     diff against the firewall,
+///     plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Plan } from './plan';
+/// ```
 use crate::plan::Plan;
+/// What:
+///     `use crate::reconcile::{ orphaned_watch_rules, reconcile, };` imports `orphaned_watch_rules`,
+///     `reconcile` from the sibling module `crate::reconcile` inside this crate.
+/// Why:
+///     This file needs `orphaned_watch_rules`,
+///     `reconcile` for its job:
+///     A full reconcile:
+///     walk every watch root,
+///     diff against the firewall,
+///     plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { orphaned_watch_rules, reconcile } from './reconcile';
+/// ```
 use crate::reconcile::{
     orphaned_watch_rules,
     reconcile,
 };
+/// What:
+///     `use crate::scan::{ FoundExe, LinkNote, WalkOpts, walk, };` imports `FoundExe`,
+///     `LinkNote`,
+///     `WalkOpts`,
+///     `walk` from the sibling module `crate::scan` inside this crate.
+/// Why:
+///     This file needs `FoundExe`,
+///     `LinkNote`,
+///     `WalkOpts`,
+///     `walk` for its job:
+///     A full reconcile:
+///     walk every watch root,
+///     diff against the firewall,
+///     plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FoundExe, LinkNote, WalkOpts, walk } from './scan';
+/// ```
 use crate::scan::{
     FoundExe,
     LinkNote,
@@ -31,33 +145,51 @@ use crate::scan::{
 /// What a sweep found and what it proposes.
 #[derive(Debug, Default)]
 pub struct SweepReport {
+    /// What:
+    ///     `plan: Plan` holds plan as a `Plan` value from this crate's model (its raw siblings would be a `bool`,
+    ///     `String` or integer).
+    /// Why:
+    ///     It records plan for `SweepReport`;
+    ///     `Plan` is used because it names the domain choice the rest of the engine matches on instead of passing a raw value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Plan
+    /// ```
     pub plan: Plan,
     /// Candidate executables discovered across **all** roots,
     /// deduplicated.
     ///
     /// Machine-wide,
     /// not per-watch.
-    /// `wfwc watch add` once reported this as
-    /// "covers N executable(s) under <the new root>",
-    /// which was simply untrue
-    /// whenever another watch existed — adding a 12-binary Firefox watch beside
+    /// `wfwc block` once reported this as "covers N executable(s) under <the new root>",
+    /// which was simply untrue whenever another watch existed — adding a 12-binary Firefox watch beside
     /// a 1-binary tool watch announced 13.
     pub discovered: usize,
     /// Everything found,
     /// so a caller can attribute files to a particular watch
     /// via [`crate::own::Resolver`] rather than guessing from the total.
     pub files: Vec<FoundExe>,
-    /// Roots that could not be read at all — typically a removable or network
-    /// path that is offline,
+    /// Roots that could not be read at all — typically a removable or network path that is offline,
     /// or a directory that has been deleted.
     pub unreachable_roots: Vec<PathBuf>,
     /// Junctions and symlinks met along the way,
     /// followed or refused.
     pub links: Vec<LinkNote>,
     /// Extension matched but the PE header did not — a non-executable,
-    /// or a file
-    /// still being written.
+    /// or a file still being written.
     pub not_executable: Vec<PathBuf>,
+    /// What:
+    ///     `errors: Vec<(PathBuf, String)>` holds errors as a growable owned list `Vec<(PathBuf, String)>` of a `(PathBuf, String)` value (its siblings are a borrowed `&[T]` slice and a fixed-size `[T; N]` array).
+    /// Why:
+    ///     It records errors for `SweepReport`;
+    ///     `Vec<(PathBuf, String)>` is used because the list grows while the program runs and this value owns its elements;
+    ///     it carries the `(PathBuf, String)` data this code needs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// (PathBuf, String)[]
+    /// ```
     pub errors: Vec<(PathBuf, String)>,
 }
 
@@ -153,15 +285,26 @@ pub fn sweep(
     return Ok(report);
 }
 
+/// What:
+///     `impl SweepReport` adds the inherent methods and constants of `SweepReport`.
+/// Why:
+///     It gives `SweepReport` the operations it needs for its job in this file:
+///     A full reconcile:
+///     walk every watch root,
+///     diff against the firewall,
+///     plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Methods on `SweepReport`
+/// ```
 impl SweepReport {
     /// How many discovered executables the given watch actually owns.
     ///
     /// Ownership,
     /// not containment:
-    /// a file inside this watch's root but claimed by
-    /// a nested watch belongs to the nested one,
-    /// and counting it here would
-    /// overstate what this watch covers.
+    /// a file inside this watch's root but claimed by a nested watch belongs to the nested one,
+    /// and counting it here would overstate what this watch covers.
     pub fn owned_by(
         &self,
         watches: &[crate::config::Watch],
@@ -180,8 +323,7 @@ impl SweepReport {
     }
 }
 
-/// Drop removal steps that target a program underneath a root that is currently
-/// unreachable.
+/// Drop removal steps that target a program underneath a root that is currently unreachable.
 ///
 /// Without this,
 /// unplugging a USB drive would remove every rule covering it,
@@ -222,6 +364,16 @@ fn retain_rules_under_unreachable_roots(
     };
 }
 
+/// What:
+///     `mod tests;` declares the sidecar test module for this file.
+/// Why:
+///     It keeps tests in their own file and out of the shipped binary,
+///     and the child module can reach private items in its parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `sweep.test.ts` next to the source file; tests may import internal helpers.
+/// ```
 #[cfg(test)]
 #[path = "sweep_tests.rs"]
 mod tests;

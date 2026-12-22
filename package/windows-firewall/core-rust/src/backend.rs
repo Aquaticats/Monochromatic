@@ -10,10 +10,37 @@
 //!    and on any OS,
 //!    against `backend_fake::FakeFirewall`.
 //! 2. If the COM route ever becomes untenable,
-//!    the CIM/PowerShell route can be
-//!    dropped in behind the same trait without touching the reconciler.
+//!    the CIM/PowerShell route can be dropped in behind the same trait without touching the reconciler.
 
+/// What:
+///     `use crate::error::Result;` imports `Result` from the sibling module `crate::error::Result` inside this crate.
+/// Why:
+///     This file needs `Result` for its job:
+///     The seam between the engine and the actual Windows Firewall.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Result } from './error';
+/// ```
 use crate::error::Result;
+/// What:
+///     `use crate::model::{ Action, Direction, Profiles, Rule, RuleDetail, };` imports `Action`,
+///     `Direction`,
+///     `Profiles`,
+///     `Rule`,
+///     `RuleDetail` from the sibling module `crate::model` inside this crate.
+/// Why:
+///     This file needs `Action`,
+///     `Direction`,
+///     `Profiles`,
+///     `Rule`,
+///     `RuleDetail` for its job:
+///     The seam between the engine and the actual Windows Firewall.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Direction, Profiles, Rule, RuleDetail } from './model';
+/// ```
 use crate::model::{
     Action,
     Direction,
@@ -28,18 +55,132 @@ use crate::model::{
 /// "to be created" and "read back from the firewall" as one type would mean a
 /// pile of `Option` fields that are only meaningful in one direction.
 ///
-/// TS map:
-/// the classic `CreateFooInput` vs `Foo` split.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // The classic `CreateFooInput` vs `Foo` split:
+/// type NewRule = { name: string; description: string; /* ... */ };
+/// type Rule = NewRule & { id: string; enabled: boolean };
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NewRule {
+    /// What:
+    ///     `name: String` holds name as an owned,
+    ///     heap-allocated growable UTF-8 string `String` (its sibling `&str` is a borrowed view that does not own its bytes).
+    /// Why:
+    ///     It records name for `NewRule`;
+    ///     `String` is used because the text must outlive the call that produced it,
+    ///     so it owns its bytes rather than borrowing them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// string
+    /// ```
     pub name: String,
+    /// What:
+    ///     `description: String` holds description as an owned,
+    ///     heap-allocated growable UTF-8 string `String` (its sibling `&str` is a borrowed view that does not own its bytes).
+    /// Why:
+    ///     It records description for `NewRule`;
+    ///     `String` is used because the text must outlive the call that produced it,
+    ///     so it owns its bytes rather than borrowing them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// string
+    /// ```
     pub description: String,
+    /// What:
+    ///     `grouping: String` holds grouping as an owned,
+    ///     heap-allocated growable UTF-8 string `String` (its sibling `&str` is a borrowed view that does not own its bytes).
+    /// Why:
+    ///     It records grouping for `NewRule`;
+    ///     `String` is used because the text must outlive the call that produced it,
+    ///     so it owns its bytes rather than borrowing them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// string
+    /// ```
     pub grouping: String,
+    /// What:
+    ///     `program: Option<String>` holds program as an optional value `Option<String>` that is either present or absent (Rust's explicit nullable wrapper around an owned,
+    ///     heap-allocated growable UTF-8 string `String` (its sibling `&str` is a borrowed view that does not own its bytes);
+    ///     a sibling would be a bare nullable pointer or sentinel value).
+    /// Why:
+    ///     It records program for `NewRule`;
+    ///     `Option<String>` is used because the value may genuinely be absent,
+    ///     and the ``Option<String>`` type forces every reader to check before using it;
+    ///     the text must outlive the call that produced it,
+    ///     so it owns its bytes rather than borrowing them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// string | undefined
+    /// ```
     pub program: Option<String>,
+    /// What:
+    ///     `service: Option<String>` holds service as an optional value `Option<String>` that is either present or absent (Rust's explicit nullable wrapper around an owned,
+    ///     heap-allocated growable UTF-8 string `String` (its sibling `&str` is a borrowed view that does not own its bytes);
+    ///     a sibling would be a bare nullable pointer or sentinel value).
+    /// Why:
+    ///     It records service for `NewRule`;
+    ///     `Option<String>` is used because the value may genuinely be absent,
+    ///     and the ``Option<String>`` type forces every reader to check before using it;
+    ///     the text must outlive the call that produced it,
+    ///     so it owns its bytes rather than borrowing them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// string | undefined
+    /// ```
     pub service: Option<String>,
+    /// What:
+    ///     `direction: Direction` holds direction as a `Direction` value from this crate's model (its raw siblings would be a `bool`,
+    ///     `String` or integer).
+    /// Why:
+    ///     It records direction for `NewRule`;
+    ///     `Direction` is used because it names the domain choice the rest of the engine matches on instead of passing a raw value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Direction
+    /// ```
     pub direction: Direction,
+    /// What:
+    ///     `action: Action` holds action as a `Action` value from this crate's model (its raw siblings would be a `bool`,
+    ///     `String` or integer).
+    /// Why:
+    ///     It records action for `NewRule`;
+    ///     `Action` is used because it names the domain choice the rest of the engine matches on instead of passing a raw value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Action
+    /// ```
     pub action: Action,
+    /// What:
+    ///     `profiles: Profiles` holds profiles as a `Profiles` value from this crate's model (its raw siblings would be a `bool`,
+    ///     `String` or integer).
+    /// Why:
+    ///     It records profiles for `NewRule`;
+    ///     `Profiles` is used because it names the domain choice the rest of the engine matches on instead of passing a raw value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Profiles
+    /// ```
     pub profiles: Profiles,
+    /// What:
+    ///     `enabled: bool` holds enabled as a boolean `bool` with only `true` and `false` (Rust has no other boolean type).
+    /// Why:
+    ///     It records enabled for `NewRule`;
+    ///     `bool` is used because the flag has exactly two states,
+    ///     so a boolean makes the choice explicit.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// boolean
+    /// ```
     pub enabled: bool,
     /// Protocol,
     /// ports,
@@ -47,7 +188,26 @@ pub struct NewRule {
     pub detail: RuleDetail,
 }
 
+/// What:
+///     `impl From<&Rule> for NewRule` provides the `From<&Rule>` behavior for `NewRule`.
+/// Why:
+///     It converts the source value into `NewRule` automatically through `?` or `.into()`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NewRule implements From { /* methods */ }
+/// ```
 impl From<&Rule> for NewRule {
+    /// What:
+    ///     `fn from(rule: &Rule) -> Self` computes `from` as part of this file.
+    /// Why:
+    ///     This file needs `from` to from as part of its job:
+    ///     The seam between the engine and the actual Windows Firewall.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function from(rule: Rule): Self;
+    /// ```
     fn from(rule: &Rule) -> Self {
         return Self {
             name: rule.name.clone(),
@@ -67,13 +227,56 @@ impl From<&Rule> for NewRule {
 /// The machine's default action for unmatched traffic,
 /// per profile.
 /// Read by `policy show` and by `doctor`,
-/// which uses it to warn that allow-rules are
-/// no-ops while the default is already Allow.
+/// which uses it to warn that allow-rules are no-ops while the default is already Allow.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ProfilePolicy {
+    /// What:
+    ///     `profile: Profiles` holds profile as a `Profiles` value from this crate's model (its raw siblings would be a `bool`,
+    ///     `String` or integer).
+    /// Why:
+    ///     It records profile for `ProfilePolicy`;
+    ///     `Profiles` is used because it names the domain choice the rest of the engine matches on instead of passing a raw value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Profiles
+    /// ```
     pub profile: Profiles,
+    /// What:
+    ///     `enabled: bool` holds enabled as a boolean `bool` with only `true` and `false` (Rust has no other boolean type).
+    /// Why:
+    ///     It records enabled for `ProfilePolicy`;
+    ///     `bool` is used because the flag has exactly two states,
+    ///     so a boolean makes the choice explicit.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// boolean
+    /// ```
     pub enabled: bool,
+    /// What:
+    ///     `default_inbound: Action` holds default inbound as a `Action` value from this crate's model (its raw siblings would be a `bool`,
+    ///     `String` or integer).
+    /// Why:
+    ///     It records default inbound for `ProfilePolicy`;
+    ///     `Action` is used because it names the domain choice the rest of the engine matches on instead of passing a raw value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Action
+    /// ```
     pub default_inbound: Action,
+    /// What:
+    ///     `default_outbound: Action` holds default outbound as a `Action` value from this crate's model (its raw siblings would be a `bool`,
+    ///     `String` or integer).
+    /// Why:
+    ///     It records default outbound for `ProfilePolicy`;
+    ///     `Action` is used because it names the domain choice the rest of the engine matches on instead of passing a raw value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Action
+    /// ```
     pub default_outbound: Action,
 }
 
@@ -81,8 +284,7 @@ pub struct ProfilePolicy {
 ///
 /// This exists because of a failure mode that looks exactly like success:
 /// when Group Policy disables local policy merge,
-/// `Rules.Add` returns S_OK and the
-/// rule appears in `wf.msc`,
+/// `Rules.Add` returns S_OK and the rule appears in `wf.msc`,
 /// but it is never applied to traffic.
 /// Checking this up front is the difference between "wfwc does not work" and a clear message.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -103,27 +305,30 @@ pub enum ModifyState {
 ///         so a backend can be held behind an `Arc` and used from several places.
 /// Why:
 ///            This is the dependency-inversion boundary.
-///         `reconcile.rs` is generic
-///         over it,
+///         `reconcile.rs` is generic over it,
 ///         so the same code drives the real firewall and the fake.
-/// TS map:
-///         an `interface`.
-///         The difference is that Rust checks implementations
-///         at compile time against the trait,
-///         and a type can implement a trait
-///         defined in another crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface FirewallBackend {
+///   listRules(): Rule[];
+///   addRule(rule: NewRule): void;
+///   // ...
+/// }
+/// // The difference is that Rust checks implementations at compile time against
+/// // the trait, and a type can implement a trait defined in another crate.
+/// ```
 pub trait FirewallBackend {
     /// Every rule in the local store,
     /// wfwc's and everyone else's.
     /// The caller filters;
     /// the backend does not,
-    /// because `rule list --all` needs the lot
+    /// because `wfwc rules --all` needs the lot
     /// and filtering twice would mean two enumerations of ~500 COM objects.
     fn list_rules(&self) -> Result<Vec<Rule>>;
 
     /// Create a rule.
-    /// Returns an error if the firewall rejects it — note that
-    /// the firewall validates on *every* property set,
+    /// Returns an error if the firewall rejects it — note that the firewall validates on *every* property set,
     /// not at the end,
     /// so a backend may fail partway through building the object.
     fn add_rule(
@@ -175,8 +380,7 @@ pub trait FirewallBackend {
     fn modify_state(&self) -> Result<ModifyState>;
 
     /// Set a profile's default action for one direction.
-    /// Only ever called by
-    /// `wfwc policy set-default`,
+    /// Only ever called by `wfwc default`,
     /// which takes a backup first.
     fn set_default_action(
         &self,

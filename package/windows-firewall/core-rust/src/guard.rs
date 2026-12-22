@@ -2,8 +2,7 @@
 //!
 //! A watch pointed at the wrong directory is thousands of rules.
 //! Windows documents no hard limit on rule count,
-//! but each rule expands into several WFP
-//! filters and field reports of degradation start in the low thousands — and
+//! but each rule expands into several WFP filters and field reports of degradation start in the low thousands — and
 //! more to the point,
 //! blocking `svchost.exe` or `lsass.exe` breaks the machine in
 //! ways that are awkward to undo *from* the broken machine.
@@ -11,16 +10,52 @@
 //! Every check here runs against a [`Plan`] before it is applied,
 //! never during.
 
+/// What:
+///     `use std::path::{ Component, Path, PathBuf, };` imports `Component`,
+///     `Path`,
+///     `PathBuf` from Rust's standard filesystem path module.
+/// Why:
+///     This file needs `Component`,
+///     `Path`,
+///     `PathBuf` for its job:
+///     Guard rails.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
 use std::path::{
     Component,
     Path,
     PathBuf,
 };
 
+/// What:
+///     `use crate::error::{ Result, WfwcError, };` imports `Result`,
+///     `WfwcError` from the sibling module `crate::error` inside this crate.
+/// Why:
+///     This file needs `Result`,
+///     `WfwcError` for its job:
+///     Guard rails.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Result, WfwcError } from './error';
+/// ```
 use crate::error::{
     Result,
     WfwcError,
 };
+/// What:
+///     `use crate::plan::Plan;` imports `Plan` from the sibling module `crate::plan::Plan` inside this crate.
+/// Why:
+///     This file needs `Plan` for its job:
+///     Guard rails.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Plan } from './plan';
+/// ```
 use crate::plan::Plan;
 
 /// Caps,
@@ -28,13 +63,21 @@ use crate::plan::Plan;
 ///
 /// Watching Program Files is a first-class use case,
 /// not an edge case,
-/// and on a
-/// normal desktop it is well over a thousand executables.
-/// A cap that refused it
-/// would just be trained around with `--force`,
+/// and on a normal desktop it is well over a thousand executables.
+/// A cap that refused it would just be trained around with `--force`,
 /// which is worse than a cap set
 /// where it will only fire on a genuine mistake.
 pub const MAX_RULES_PER_WATCH: usize = 2000;
+/// What:
+///     `pub const MAX_RULES_TOTAL: usize = 5000` caps the total number of wfwc rules on the machine;
+///     `usize` is the count type used by the callers that compare against it.
+/// Why:
+///     It guards the firewall against a mis-pointed watch that would otherwise create thousands of WFP filters.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_RULES_TOTAL = 5000;
+/// ```
 pub const MAX_RULES_TOTAL: usize = 5000;
 
 /// Above this many changes in one plan,
@@ -46,14 +89,12 @@ pub const CONFIRM_THRESHOLD: usize = 50;
 /// This is a *short* list on purpose.
 /// `C:\Program Files` is deliberately absent:
 /// it warns on scale but is not dangerous.
-/// What is dangerous is anything that
-/// would sweep up the OS's own service binaries.
+/// What is dangerous is anything that would sweep up the OS's own service binaries.
 /// Roots that may not be watched,
 /// each with the reason *it* is a bad idea.
 ///
 /// One shared message would be inaccurate for most of them:
-/// `C:\Users` does not
-/// hold operating-system binaries,
+/// `C:\Users` does not hold operating-system binaries,
 /// it holds people's profiles,
 /// and saying otherwise trains users to ignore the warning.
 const FORBIDDEN: &[(&str, &str)] = &[
@@ -95,16 +136,15 @@ pub enum RootVerdict {
     Ok,
     /// Allowed,
     /// but the user should see this first.
-    Warn(String),
+    Warn(/** warning text */ String),
     /// Refused unless `--force` was given.
-    Forbidden(String),
+    Forbidden(/** refusal reason */ String),
 }
 
 /// Judge a proposed watch root.
 ///
 /// Note this is purely lexical — it does not touch the filesystem,
-/// so it can be
-/// unit-tested on any host and cannot be defeated by a directory that appears
+/// so it can be unit-tested on any host and cannot be defeated by a directory that appears
 /// between the check and the walk.
 pub fn judge_root(path: &Path) -> RootVerdict {
     let normalised = normalise(path);
@@ -173,8 +213,7 @@ pub fn judge_root(path: &Path) -> RootVerdict {
 
 /// Case-folded form,
 /// for comparison only.
-/// Never shown to the user — a message
-/// echoing a path back in the wrong case looks like the tool mangled it.
+/// Never shown to the user — a message echoing a path back in the wrong case looks like the tool mangled it.
 fn fold(path: &Path) -> PathBuf {
     return PathBuf::from(path.to_string_lossy().to_lowercase());
 }
@@ -182,22 +221,15 @@ fn fold(path: &Path) -> PathBuf {
 /// Directories a junction must never drag a watch into.
 ///
 /// Deliberately **narrower** than [`FORBIDDEN`],
-/// which governs what may be
-/// watched directly.
+/// which governs what may be watched directly.
 /// `C:\Users` and `C:\ProgramData` appear there because
-/// watching either wholesale is a mistake — but a link *target* inside them is
-/// entirely ordinary.
-/// Version-managed toolchains store their installs under
-/// `C:\Users\<name>\AppData\Local`,
-/// so treating that as hostile would refuse to
-/// follow exactly the links that matter most.
+/// watching either wholesale is a mistake — but a link *target* inside them is entirely ordinary.
+/// Version-managed toolchains store their installs under `C:\Users\<name>\AppData\Local`,
+/// so treating that as hostile would refuse to follow exactly the links that matter most.
 ///
-/// What is genuinely dangerous is a link into the operating system's own
-/// binaries:
+/// What is genuinely dangerous is a link into the operating system's own binaries:
 /// the user asked to watch one directory,
-/// and a junction they may not
-/// have known about would silently pull `svchost.exe` and friends into their
-/// rule set.
+/// and a junction they may not have known about would silently pull `svchost.exe` and friends into their rule set.
 const SYSTEM_DIRS: &[&str] = &[r"C:\Windows"];
 
 /// The operating-system directory containing `path`,
@@ -219,18 +251,26 @@ pub fn system_root_containing(path: &Path) -> Option<&'static str> {
         .or_else(|| return is_volume_root(path).then_some("a drive root"));
 }
 
+/// What:
+///     `mod link_tests;` declares the sidecar test module for this file.
+/// Why:
+///     It keeps tests in their own file and out of the shipped binary,
+///     and the child module can reach private items in its parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `guard.test.ts` next to the source file; tests may import internal helpers.
+/// ```
 #[cfg(test)]
 #[path = "guard_link_tests.rs"]
 mod link_tests;
 
 /// Lowercase-drive-letter,
 /// trailing-separator-stripped form,
-/// with any `\\?\`
-/// prefix removed.
+/// with any `\\?\` prefix removed.
 ///
 /// The prefix strip matters:
-/// a path that reached us from `fs::canonicalize`
-/// carries `\\?\`,
+/// a path that reached us from `fs::canonicalize` carries `\\?\`,
 /// and without normalising it `\\?\C:\Windows` would not compare
 /// equal to `C:\Windows` and the forbidden-root check would silently pass.
 fn normalise(path: &Path) -> PathBuf {
@@ -256,6 +296,16 @@ fn normalise(path: &Path) -> PathBuf {
     return PathBuf::from(chars.into_iter().collect::<String>());
 }
 
+/// What:
+///     `fn is_volume_root(path: &Path) -> bool` computes `is volume root` as part of this file.
+/// Why:
+///     This file needs `is_volume_root` to is volume root as part of its job:
+///     Guard rails.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function is_volume_root(path: Path): boolean;
+/// ```
 fn is_volume_root(path: &Path) -> bool {
     let s = path.to_string_lossy();
     // `C:\`
@@ -312,6 +362,16 @@ pub fn needs_confirmation(plan: &Plan) -> bool {
     return plan.len() > CONFIRM_THRESHOLD;
 }
 
+/// What:
+///     `mod tests;` declares the sidecar test module for this file.
+/// Why:
+///     It keeps tests in their own file and out of the shipped binary,
+///     and the child module can reach private items in its parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `guard.test.ts` next to the source file; tests may import internal helpers.
+/// ```
 #[cfg(test)]
 #[path = "guard_tests.rs"]
 mod tests;

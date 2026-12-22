@@ -2,11 +2,9 @@
 //!
 //! The invariant under test throughout:
 //! after a reconcile,
-//! each executable has
-//! **exactly one** rule set,
+//! each executable has **exactly one** rule set,
 //! belonging to exactly one watch.
-//! Doubled rules are
-//! the failure mode that would make allow-inside-block silently impossible.
+//! Doubled rules are the failure mode that would make allow-inside-block silently impossible.
 
 use super::*;
 use crate::backend::NewRule;
@@ -41,8 +39,7 @@ fn watch(
     };
 }
 
-/// A rule as it would read back from the firewall after being created for
-/// `watch` over `program`.
+/// A rule as it would read back from the firewall after being created for `watch` over `program`.
 fn existing_rule(
     watch: &Watch,
     program: &str,
@@ -272,7 +269,7 @@ fn a_disabled_rule_counts_as_drift_and_is_reissued() {
 
 #[test]
 fn manual_rules_are_never_touched_by_a_sweep() {
-    // `wfwc rule add` rules belong to the user. A sweep that removed them because
+    // `wfwc allow` and `wfwc block` rules belong to the user. A sweep that removed them because
     // no watch claims their program would be actively destructive.
     let ws = vec![watch("w", r"C:\Games", Action::Block)];
     let manual = as_read_back(

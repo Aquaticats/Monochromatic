@@ -1,10 +1,8 @@
 //! Tests for `model.rs`.
 //!
 //! Sibling-file layout:
-//! `model.rs` ends with a
-//! `#[cfg(test)] #[path = "model_tests.rs"] mod tests;`,
-//! so this file is
-//! compiled only for `cargo test` and is exempt from the per-file line budget.
+//! `model.rs` ends with a `#[cfg(test)] #[path = "model_tests.rs"] mod tests;`,
+//! so this file is compiled only for `cargo test` and is exempt from the per-file line budget.
 
 use super::*;
 

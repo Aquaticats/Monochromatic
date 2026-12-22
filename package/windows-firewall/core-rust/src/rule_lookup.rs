@@ -2,10 +2,36 @@
 //! including ones wfwc did not create,
 //! by something a person can type.
 
+/// What:
+///     `use crate::identity::{ Classification, classify, };` imports `Classification`,
+///     `classify` from the sibling module `crate::identity` inside this crate.
+/// Why:
+///     This file needs `Classification`,
+///     `classify` for its job:
+///     Naming any rule,
+///     including ones wfwc did not create,
+///     by something a person can type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Classification, classify } from './identity';
+/// ```
 use crate::identity::{
     Classification,
     classify,
 };
+/// What:
+///     `use crate::model::Rule;` imports `Rule` from the sibling module `crate::model::Rule` inside this crate.
+/// Why:
+///     This file needs `Rule` for its job:
+///     Naming any rule,
+///     including ones wfwc did not create,
+///     by something a person can type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Rule } from './model';
+/// ```
 use crate::model::Rule;
 
 /// Length of the short code given to rules that carry no wfwc id.
@@ -74,6 +100,16 @@ pub fn find<'a>(
         .collect();
 }
 
+/// What:
+///     `mod tests;` declares the sidecar test module for this file.
+/// Why:
+///     It keeps tests in their own file and out of the shipped binary,
+///     and the child module can reach private items in its parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `rule_lookup.test.ts` next to the source file; tests may import internal helpers.
+/// ```
 #[cfg(test)]
 #[path = "rule_lookup_tests.rs"]
 mod tests;

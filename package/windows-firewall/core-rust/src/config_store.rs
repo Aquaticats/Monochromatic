@@ -3,29 +3,61 @@
 //!
 //! # The escalation
 //!
-//! The service runs as LocalSystem and creates whatever firewall rules the watch
-//! list describes.
+//! The service runs as LocalSystem and creates whatever firewall rules the watch list describes.
 //! If an unprivileged user can write that file,
-//! they can make a
-//! LocalSystem process create arbitrary firewall rules — including disabling
+//! they can make a LocalSystem process create arbitrary firewall rules — including disabling
 //! protection for a program of their choosing.
 //!
 //! `%ProgramData%` makes this easy to get wrong:
-//! its default ACL grants
-//! `CREATOR OWNER` rights over subdirectories to whoever creates them,
+//! its default ACL grants `CREATOR OWNER` rights over subdirectories to whoever creates them,
 //! and inherits write access for `Users` in some configurations.
-//! So wfwc does not
-//! rely on the inherited ACL — it writes an explicit,
+//! So wfwc does not rely on the inherited ACL — it writes an explicit,
 //! **protected** (inheritance disabled) DACL,
-//! and the service refuses to start if the directory does not
-//! carry it.
+//! and the service refuses to start if the directory does not carry it.
 
+/// What:
+///     `use std::path::{ Path, PathBuf, };` imports `Path`,
+///     `PathBuf` from Rust's standard filesystem path module.
+/// Why:
+///     This file needs `Path`,
+///     `PathBuf` for its job:
+///     Where the watch list lives,
+///     and why its permissions are a security control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
 
+/// What:
+///     `use crate::config::WatchConfig;` imports `WatchConfig` from the sibling module `crate::config::WatchConfig` inside this crate.
+/// Why:
+///     This file needs `WatchConfig` for its job:
+///     Where the watch list lives,
+///     and why its permissions are a security control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WatchConfig } from './config';
+/// ```
 use crate::config::WatchConfig;
+/// What:
+///     `use crate::error::{ Result, WfwcError, };` imports `Result`,
+///     `WfwcError` from the sibling module `crate::error` inside this crate.
+/// Why:
+///     This file needs `Result`,
+///     `WfwcError` for its job:
+///     Where the watch list lives,
+///     and why its permissions are a security control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Result, WfwcError } from './error';
+/// ```
 use crate::error::{
     Result,
     WfwcError,
@@ -43,14 +75,47 @@ pub fn data_dir() -> PathBuf {
         .join("wfwc");
 }
 
+/// What:
+///     `pub fn config_path() -> PathBuf` computes `config path` as part of this file.
+/// Why:
+///     This file needs `config_path` to config path as part of its job:
+///     Where the watch list lives,
+///     and why its permissions are a security control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function config_path(): string;
+/// ```
 pub fn config_path() -> PathBuf {
     return data_dir().join("watches.json");
 }
 
+/// What:
+///     `pub fn policy_backup_path() -> PathBuf` computes `policy backup path` as part of this file.
+/// Why:
+///     This file needs `policy_backup_path` to policy backup path as part of its job:
+///     Where the watch list lives,
+///     and why its permissions are a security control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function policy_backup_path(): string;
+/// ```
 pub fn policy_backup_path() -> PathBuf {
     return data_dir().join("policy-backup.json");
 }
 
+/// What:
+///     `pub fn log_dir() -> PathBuf` computes `log dir` as part of this file.
+/// Why:
+///     This file needs `log_dir` to log dir as part of its job:
+///     Where the watch list lives,
+///     and why its permissions are a security control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function log_dir(): string;
+/// ```
 pub fn log_dir() -> PathBuf {
     return data_dir().join("logs");
 }
@@ -58,11 +123,9 @@ pub fn log_dir() -> PathBuf {
 /// SDDL for the data directory.
 ///
 /// * `D:P` — a DACL with inheritance from the parent **blocked**.
-///   This is the
-///   important part:
+///   This is the important part:
 ///   without `P`,
-///   `%ProgramData%`'s inherited entries apply and
-///   may grant write access to `Users`.
+///   `%ProgramData%`'s inherited entries apply and may grant write access to `Users`.
 /// * `(A;OICI;FA;;;SY)` — Local System,
 ///   full,
 ///   inherited by files and folders.
@@ -71,7 +134,7 @@ pub fn log_dir() -> PathBuf {
 /// * `(A;OICI;FR;;;BU)` — Builtin Users,
 ///   **read only**.
 ///   Read is deliberate:
-///   the unelevated CLI reads the watch list directly for `watch list`,
+///   the unelevated CLI reads the watch list directly for `wfwc rules`,
 ///   so no privileged round trip is needed just to display it.
 const DATA_DIR_SDDL: &str = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FR;;;BU)";
 
@@ -79,8 +142,7 @@ const DATA_DIR_SDDL: &str = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FR;;;BU)
 ///
 /// Idempotent,
 /// and re-applies the DACL every time rather than only on creation —
-/// a directory whose permissions were loosened by hand is exactly the case worth
-/// repairing.
+/// a directory whose permissions were loosened by hand is exactly the case worth repairing.
 pub fn ensure_data_dir() -> Result<PathBuf> {
     let dir = data_dir();
     std::fs::create_dir_all(&dir)?;
@@ -89,20 +151,81 @@ pub fn ensure_data_dir() -> Result<PathBuf> {
     return Ok(dir);
 }
 
+/// What:
+///     `#[cfg(windows)] fn apply_dacl(dir: &Path) -> Result<()>` computes `apply dacl` as part of this file.
+/// Why:
+///     This file needs `apply_dacl` to apply dacl as part of its job:
+///     Where the watch list lives,
+///     and why its permissions are a security control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function apply_dacl(dir: Path): void;
+/// ```
 #[cfg(windows)]
 fn apply_dacl(dir: &Path) -> Result<()> {
+    /// What:
+    ///     `use windows::Win32::Security::Authorization::{ ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1, SE_FILE_OBJECT, SetNamedSecurityInfoW, };` imports `ConvertStringSecurityDescriptorToSecurityDescriptorW`,
+    ///     `SDDL_REVISION_1`,
+    ///     `SE_FILE_OBJECT`,
+    ///     `SetNamedSecurityInfoW` from Microsoft's official `windows` crate binding for `windows::Win32::Security::Authorization`,
+    ///     the same Win32 API the firewall itself uses.
+    /// Why:
+    ///     This file needs `ConvertStringSecurityDescriptorToSecurityDescriptorW`,
+    ///     `SDDL_REVISION_1`,
+    ///     `SE_FILE_OBJECT`,
+    ///     `SetNamedSecurityInfoW` for its job:
+    ///     Where the watch list lives,
+    ///     and why its permissions are a security control.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // No built-in Node module; native FFI bindings to the same Win32 functions.
+    /// ```
     use windows::Win32::Security::Authorization::{
         ConvertStringSecurityDescriptorToSecurityDescriptorW,
         SDDL_REVISION_1,
         SE_FILE_OBJECT,
         SetNamedSecurityInfoW,
     };
+    /// What:
+    ///     `use windows::Win32::Security::{ ACL, DACL_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, };` imports `ACL`,
+    ///     `DACL_SECURITY_INFORMATION`,
+    ///     `PROTECTED_DACL_SECURITY_INFORMATION`,
+    ///     `PSECURITY_DESCRIPTOR` from Microsoft's official `windows` crate binding for `windows::Win32::Security`,
+    ///     the same Win32 API the firewall itself uses.
+    /// Why:
+    ///     This file needs `ACL`,
+    ///     `DACL_SECURITY_INFORMATION`,
+    ///     `PROTECTED_DACL_SECURITY_INFORMATION`,
+    ///     `PSECURITY_DESCRIPTOR` for its job:
+    ///     Where the watch list lives,
+    ///     and why its permissions are a security control.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // No built-in Node module; native FFI bindings to the same Win32 functions.
+    /// ```
     use windows::Win32::Security::{
         ACL,
         DACL_SECURITY_INFORMATION,
         PROTECTED_DACL_SECURITY_INFORMATION,
         PSECURITY_DESCRIPTOR,
     };
+    /// What:
+    ///     `use windows::core::{ HSTRING, PCWSTR, };` imports `HSTRING`,
+    ///     `PCWSTR` from Microsoft's official `windows` crate binding for `windows::core`,
+    ///     the same Win32 API the firewall itself uses.
+    /// Why:
+    ///     This file needs `HSTRING`,
+    ///     `PCWSTR` for its job:
+    ///     Where the watch list lives,
+    ///     and why its permissions are a security control.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // No built-in Node module; native FFI bindings to the same Win32 functions.
+    /// ```
     use windows::core::{
         HSTRING,
         PCWSTR,
@@ -189,8 +312,7 @@ fn apply_dacl(dir: &Path) -> Result<()> {
 
 /// Load the watch list.
 /// A missing file is an empty config,
-/// not an error — that
-/// is simply a machine where no watch has been added yet.
+/// not an error — that is simply a machine where no watch has been added yet.
 pub fn load() -> Result<WatchConfig> {
     let path = config_path();
     match std::fs::read_to_string(&path) {
@@ -204,8 +326,7 @@ pub fn load() -> Result<WatchConfig> {
 ///
 /// Writes a temporary file beside the target and renames over it.
 /// A plain truncate-and-write leaves a window in which the file is empty or partial;
-/// if the service reloads during that window it would see zero watches and remove
-/// every rule it manages.
+/// if the service reloads during that window it would see zero watches and remove every rule it manages.
 pub fn save(cfg: &WatchConfig) -> Result<()> {
     ensure_data_dir()?;
     let path = config_path();
@@ -231,10 +352,44 @@ pub fn save(cfg: &WatchConfig) -> Result<()> {
 /// instead of silently changing permissions someone may have set on purpose.
 #[cfg(windows)]
 pub fn acl_is_protected(dir: &Path) -> Result<bool> {
+    /// What:
+    ///     `use windows::Win32::Security::Authorization::{ GetNamedSecurityInfoW, SE_FILE_OBJECT, };` imports `GetNamedSecurityInfoW`,
+    ///     `SE_FILE_OBJECT` from Microsoft's official `windows` crate binding for `windows::Win32::Security::Authorization`,
+    ///     the same Win32 API the firewall itself uses.
+    /// Why:
+    ///     This file needs `GetNamedSecurityInfoW`,
+    ///     `SE_FILE_OBJECT` for its job:
+    ///     Where the watch list lives,
+    ///     and why its permissions are a security control.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // No built-in Node module; native FFI bindings to the same Win32 functions.
+    /// ```
     use windows::Win32::Security::Authorization::{
         GetNamedSecurityInfoW,
         SE_FILE_OBJECT,
     };
+    /// What:
+    ///     `use windows::Win32::Security::{ ACL, DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, SE_DACL_PROTECTED, SECURITY_DESCRIPTOR_CONTROL, };` imports `ACL`,
+    ///     `DACL_SECURITY_INFORMATION`,
+    ///     `PSECURITY_DESCRIPTOR`,
+    ///     `SE_DACL_PROTECTED`,
+    ///     `SECURITY_DESCRIPTOR_CONTROL` from Microsoft's official `windows` crate binding for `windows::Win32::Security`,
+    ///     the same Win32 API the firewall itself uses.
+    /// Why:
+    ///     This file needs `ACL`,
+    ///     `DACL_SECURITY_INFORMATION`,
+    ///     `PSECURITY_DESCRIPTOR`,
+    ///     `SE_DACL_PROTECTED`,
+    ///     `SECURITY_DESCRIPTOR_CONTROL` for its job:
+    ///     Where the watch list lives,
+    ///     and why its permissions are a security control.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // No built-in Node module; native FFI bindings to the same Win32 functions.
+    /// ```
     use windows::Win32::Security::{
         ACL,
         DACL_SECURITY_INFORMATION,
@@ -242,6 +397,20 @@ pub fn acl_is_protected(dir: &Path) -> Result<bool> {
         SE_DACL_PROTECTED,
         SECURITY_DESCRIPTOR_CONTROL,
     };
+    /// What:
+    ///     `use windows::core::{ HSTRING, PCWSTR, };` imports `HSTRING`,
+    ///     `PCWSTR` from Microsoft's official `windows` crate binding for `windows::core`,
+    ///     the same Win32 API the firewall itself uses.
+    /// Why:
+    ///     This file needs `HSTRING`,
+    ///     `PCWSTR` for its job:
+    ///     Where the watch list lives,
+    ///     and why its permissions are a security control.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // No built-in Node module; native FFI bindings to the same Win32 functions.
+    /// ```
     use windows::core::{
         HSTRING,
         PCWSTR,
@@ -299,6 +468,16 @@ pub fn acl_is_protected(dir: &Path) -> Result<bool> {
     return Ok(ok && (control.0 & SE_DACL_PROTECTED.0) != 0);
 }
 
+/// What:
+///     `mod tests;` declares the sidecar test module for this file.
+/// Why:
+///     It keeps tests in their own file and out of the shipped binary,
+///     and the child module can reach private items in its parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `config_store.test.ts` next to the source file; tests may import internal helpers.
+/// ```
 #[cfg(test)]
 #[path = "config_store_tests.rs"]
 mod tests;

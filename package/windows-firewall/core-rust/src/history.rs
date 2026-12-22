@@ -1,9 +1,53 @@
 //! What changed in the firewall and what the wfwc service reported,
 //! without Event Viewer.
 
+/// What:
+///     `use crate::error::Result;` imports `Result` from the sibling module `crate::error::Result` inside this crate.
+/// Why:
+///     This file needs `Result` for its job:
+///     What changed in the firewall and what the wfwc service reported,
+///     without Event Viewer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Result } from './error';
+/// ```
 use crate::error::Result;
+/// What:
+///     `use crate::event_log::newest;` imports `newest` from the sibling module `crate::event_log::newest` inside this crate.
+/// Why:
+///     This file needs `newest` for its job:
+///     What changed in the firewall and what the wfwc service reported,
+///     without Event Viewer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { newest } from './event_log';
+/// ```
 use crate::event_log::newest;
+/// What:
+///     `use crate::event_xml::WindowsEvent;` imports `WindowsEvent` from the sibling module `crate::event_xml::WindowsEvent` inside this crate.
+/// Why:
+///     This file needs `WindowsEvent` for its job:
+///     What changed in the firewall and what the wfwc service reported,
+///     without Event Viewer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WindowsEvent } from './event_xml';
+/// ```
 use crate::event_xml::WindowsEvent;
+/// What:
+///     `use crate::system_text::readable_name;` imports `readable_name` from the sibling module `crate::system_text::readable_name` inside this crate.
+/// Why:
+///     This file needs `readable_name` for its job:
+///     What changed in the firewall and what the wfwc service reported,
+///     without Event Viewer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readable_name } from './system_text';
+/// ```
 use crate::system_text::readable_name;
 
 /// The log Windows keeps of rule and setting changes.

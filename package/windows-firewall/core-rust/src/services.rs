@@ -1,8 +1,46 @@
 //! Which Windows services run inside each process.
 //! Many rules name a service rather than a program.
 
+/// What:
+///     `use std::collections::HashMap;` imports `HashMap` from Rust's standard collection types,
+///     kept in the standard library rather than a package.
+/// Why:
+///     This file needs `HashMap` for its job:
+///     Which Windows services run inside each process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Map`, `Set`, `Array` and their iterators.
+/// ```
 use std::collections::HashMap;
 
+/// What:
+///     `use windows::Win32::System::Services::{ CloseServiceHandle, ENUM_SERVICE_STATUS_PROCESSW, EnumServicesStatusExW, OpenSCManagerW, SC_ENUM_PROCESS_INFO, SC_MANAGER_CONNECT, SC_MANAGER_ENUMERATE_SERVICE, SERVICE_ACTIVE, SERVICE_WIN32, };` imports `CloseServiceHandle`,
+///     `ENUM_SERVICE_STATUS_PROCESSW`,
+///     `EnumServicesStatusExW`,
+///     `OpenSCManagerW`,
+///     `SC_ENUM_PROCESS_INFO`,
+///     `SC_MANAGER_CONNECT`,
+///     `SC_MANAGER_ENUMERATE_SERVICE`,
+///     `SERVICE_ACTIVE`,
+///     `SERVICE_WIN32` from Microsoft's official `windows` crate binding for `windows::Win32::System::Services`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `CloseServiceHandle`,
+///     `ENUM_SERVICE_STATUS_PROCESSW`,
+///     `EnumServicesStatusExW`,
+///     `OpenSCManagerW`,
+///     `SC_ENUM_PROCESS_INFO`,
+///     `SC_MANAGER_CONNECT`,
+///     `SC_MANAGER_ENUMERATE_SERVICE`,
+///     `SERVICE_ACTIVE`,
+///     `SERVICE_WIN32` for its job:
+///     Which Windows services run inside each process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::System::Services::{
     CloseServiceHandle,
     ENUM_SERVICE_STATUS_PROCESSW,
@@ -14,6 +52,17 @@ use windows::Win32::System::Services::{
     SERVICE_ACTIVE,
     SERVICE_WIN32,
 };
+/// What:
+///     `use windows::core::PCWSTR;` imports `PCWSTR` from Microsoft's official `windows` crate binding for `windows::core::PCWSTR`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `PCWSTR` for its job:
+///     Which Windows services run inside each process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::core::PCWSTR;
 
 /// Names of the running services,

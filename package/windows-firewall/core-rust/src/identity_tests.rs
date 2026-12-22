@@ -2,8 +2,7 @@
 //!
 //! This is the most safety-critical pure logic in the crate.
 //! If `classify` returns `Managed` for a rule wfwc did not create,
-//! wfwc will delete a stranger's
-//! firewall rule.
+//! wfwc will delete a stranger's firewall rule.
 //! Most of these tests are about that direction of failure.
 
 use super::*;

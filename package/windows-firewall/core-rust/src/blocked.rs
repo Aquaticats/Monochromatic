@@ -4,8 +4,43 @@
 //! Windows records them only while the "Filtering Platform Connection" audit records failures;
 //! `audit.rs` reads and sets that.
 
+/// What:
+///     `use crate::error::Result;` imports `Result` from the sibling module `crate::error::Result` inside this crate.
+/// Why:
+///     This file needs `Result` for its job:
+///     Connections Windows refused,
+///     read from the security log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Result } from './error';
+/// ```
 use crate::error::Result;
+/// What:
+///     `use crate::event_xml::WindowsEvent;` imports `WindowsEvent` from the sibling module `crate::event_xml::WindowsEvent` inside this crate.
+/// Why:
+///     This file needs `WindowsEvent` for its job:
+///     Connections Windows refused,
+///     read from the security log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WindowsEvent } from './event_xml';
+/// ```
 use crate::event_xml::WindowsEvent;
+/// What:
+///     `use crate::model::{ Direction, PROTOCOL_UDP, };` imports `Direction`,
+///     `PROTOCOL_UDP` from the sibling module `crate::model` inside this crate.
+/// Why:
+///     This file needs `Direction`,
+///     `PROTOCOL_UDP` for its job:
+///     Connections Windows refused,
+///     read from the security log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Direction, PROTOCOL_UDP } from './model';
+/// ```
 use crate::model::{
     Direction,
     PROTOCOL_UDP,
@@ -111,6 +146,16 @@ pub fn recent(
     return Ok(summarize(&events, &crate::system_text::drive_path));
 }
 
+/// What:
+///     `mod tests;` declares the sidecar test module for this file.
+/// Why:
+///     It keeps tests in their own file and out of the shipped binary,
+///     and the child module can reach private items in its parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `blocked.test.ts` next to the source file; tests may import internal helpers.
+/// ```
 #[cfg(test)]
 #[path = "blocked_tests.rs"]
 mod tests;

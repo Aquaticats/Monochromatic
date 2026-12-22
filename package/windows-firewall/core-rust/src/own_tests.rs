@@ -3,10 +3,8 @@
 //! These are the load-bearing tests of the project.
 //! The invariant they defend:
 //! **exactly one watch owns each executable**.
-//! If two watches ever both emit
-//! rules for one program,
-//! Windows' fixed precedence (block beats allow) silently
-//! decides the outcome,
+//! If two watches ever both emit rules for one program,
+//! Windows' fixed precedence (block beats allow) silently decides the outcome,
 //! and allow-inside-block becomes impossible to express.
 
 use super::*;

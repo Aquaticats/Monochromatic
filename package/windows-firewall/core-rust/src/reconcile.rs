@@ -2,57 +2,171 @@
 //! expressed as a [`Plan`].
 //!
 //! This is the correctness backbone of the whole program.
-//! Live filesystem events
-//! are only a latency optimisation on top of it:
-//! neither `notify` nor Node's
-//! `fs.watch` reliably reports `ReadDirectoryChangesW` buffer overflow,
-//! so events alone can never be a sound basis for "a rule exists if and only if the
-//! executable exists".
-//! A periodic full reconcile is what makes that invariant
-//! true,
+//! Live filesystem events are only a latency optimisation on top of it:
+//! neither `notify` nor Node's `fs.watch` reliably reports `ReadDirectoryChangesW` buffer overflow,
+//! so events alone can never be a sound basis for "a rule exists if and only if the executable exists".
+//! A periodic full reconcile is what makes that invariant true,
 //! and it also covers service downtime,
 //! offline network paths,
 //! and watch roots that did not exist yet.
 //!
 //! Everything here is pure:
-//! it takes the current rule list and a walk result and
-//! returns a plan.
+//! it takes the current rule list and a walk result and returns a plan.
 //! Nothing is applied,
 //! nothing touches COM.
 
+/// What:
+///     `use std::collections::{ HashMap, HashSet, };` imports `HashMap`,
+///     `HashSet` from Rust's standard collection types,
+///     kept in the standard library rather than a package.
+/// Why:
+///     This file needs `HashMap`,
+///     `HashSet` for its job:
+///     Desired state versus actual state,
+///     expressed as a [`Plan`].
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Map`, `Set`, `Array` and their iterators.
+/// ```
 use std::collections::{
     HashMap,
     HashSet,
 };
+/// What:
+///     `use std::path::{ Path, PathBuf, };` imports `Path`,
+///     `PathBuf` from Rust's standard filesystem path module.
+/// Why:
+///     This file needs `Path`,
+///     `PathBuf` for its job:
+///     Desired state versus actual state,
+///     expressed as a [`Plan`].
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
 
+/// What:
+///     `use crate::compose::{ RuleSpec, build, };` imports `RuleSpec`,
+///     `build` from the sibling module `crate::compose` inside this crate.
+/// Why:
+///     This file needs `RuleSpec`,
+///     `build` for its job:
+///     Desired state versus actual state,
+///     expressed as a [`Plan`].
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RuleSpec, build } from './compose';
+/// ```
 use crate::compose::{
     RuleSpec,
     build,
 };
+/// What:
+///     `use crate::config::Watch;` imports `Watch` from the sibling module `crate::config::Watch` inside this crate.
+/// Why:
+///     This file needs `Watch` for its job:
+///     Desired state versus actual state,
+///     expressed as a [`Plan`].
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Watch } from './config';
+/// ```
 use crate::config::Watch;
+/// What:
+///     `use crate::error::Result;` imports `Result` from the sibling module `crate::error::Result` inside this crate.
+/// Why:
+///     This file needs `Result` for its job:
+///     Desired state versus actual state,
+///     expressed as a [`Plan`].
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Result } from './error';
+/// ```
 use crate::error::Result;
+/// What:
+///     `use crate::identity::{ Classification, classify, };` imports `Classification`,
+///     `classify` from the sibling module `crate::identity` inside this crate.
+/// Why:
+///     This file needs `Classification`,
+///     `classify` for its job:
+///     Desired state versus actual state,
+///     expressed as a [`Plan`].
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Classification, classify } from './identity';
+/// ```
 use crate::identity::{
     Classification,
     classify,
 };
+/// What:
+///     `use crate::model::{ Origin, Rule, };` imports `Origin`,
+///     `Rule` from the sibling module `crate::model` inside this crate.
+/// Why:
+///     This file needs `Origin`,
+///     `Rule` for its job:
+///     Desired state versus actual state,
+///     expressed as a [`Plan`].
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Origin, Rule } from './model';
+/// ```
 use crate::model::{
     Origin,
     Rule,
 };
+/// What:
+///     `use crate::own::Resolver;` imports `Resolver` from the sibling module `crate::own::Resolver` inside this crate.
+/// Why:
+///     This file needs `Resolver` for its job:
+///     Desired state versus actual state,
+///     expressed as a [`Plan`].
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Resolver } from './own';
+/// ```
 use crate::own::Resolver;
+/// What:
+///     `use crate::plan::Plan;` imports `Plan` from the sibling module `crate::plan::Plan` inside this crate.
+/// Why:
+///     This file needs `Plan` for its job:
+///     Desired state versus actual state,
+///     expressed as a [`Plan`].
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Plan } from './plan';
+/// ```
 use crate::plan::Plan;
+/// What:
+///     `use crate::scan::FoundExe;` imports `FoundExe` from the sibling module `crate::scan::FoundExe` inside this crate.
+/// Why:
+///     This file needs `FoundExe` for its job:
+///     Desired state versus actual state,
+///     expressed as a [`Plan`].
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FoundExe } from './scan';
+/// ```
 use crate::scan::FoundExe;
 
-/// Build the plan that moves the firewall from `current` to what `watches`
-/// describe over `found`.
+/// Build the plan that moves the firewall from `current` to what `watches` describe over `found`.
 ///
 /// `found` is the union of every watch's walk.
-/// Ownership is resolved per file by
-/// [`Resolver`],
+/// Ownership is resolved per file by [`Resolver`],
 /// so a file discovered while walking an outer watch but owned by a
 /// nested one is attributed to the nested watch — which is the entire point.
 pub fn reconcile(
@@ -94,7 +208,7 @@ pub fn reconcile(
     for rule in current {
         let Classification::Managed(ident) = classify(rule) else {
             // Foreign rules and orphans are never touched by a sweep. Orphans are
-            // `wfwc rule prune`'s business, explicitly and separately.
+            // `wfwc remove`'s business, explicitly and separately.
             continue;
         };
         // Manual rules are the user's, not the reconciler's.
@@ -190,8 +304,7 @@ fn drifted(
 ///
 /// Run when a watch is removed,
 /// and as part of a full sweep,
-/// so deleting a watch
-/// takes its rules with it even if the sweep finds no files at all — a watch root
+/// so deleting a watch takes its rules with it even if the sweep finds no files at all — a watch root
 /// that has been deleted from disk still has rules to clean up.
 pub fn orphaned_watch_rules(
     watches: &[Watch],
@@ -235,7 +348,31 @@ pub fn rules_for_watch(
 
 /// Why a given path is or is not covered — the data behind `wfwc explain`.
 pub struct Explanation<'a> {
+    /// What:
+    ///     `path: PathBuf` holds path as a filesystem path `PathBuf` (its siblings are `String` for untyped text and `PathBuf` for an owned path).
+    /// Why:
+    ///     It records path for `Explanation`;
+    ///     `PathBuf` is used because the type states that the text is a filesystem path and carries the platform path rules.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// string
+    /// ```
     pub path: PathBuf,
+    /// What:
+    ///     `owner: Option<&'a Watch>` holds owner as an optional value `Option<&'a Watch>` that is either present or absent (Rust's explicit nullable wrapper around a borrowed `&'a Watch` reference that only lends the value rather than owning it (its owning sibling is an owned `String`,
+    ///     `PathBuf` or `Vec<T>`);
+    ///     a sibling would be a bare nullable pointer or sentinel value).
+    /// Why:
+    ///     It records owner for `Explanation`;
+    ///     `Option<&'a Watch>` is used because the value may genuinely be absent,
+    ///     and the ``Option<&'a Watch>`` type forces every reader to check before using it;
+    ///     borrowing avoids taking ownership when this value must outlive or be shared with the owner.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// 'a Watch | undefined
+    /// ```
     pub owner: Option<&'a Watch>,
     /// Watches whose root contains the path but which did not claim it,
     /// with the reason.
@@ -243,6 +380,17 @@ pub struct Explanation<'a> {
     pub rejected: Vec<(&'a Watch, String)>,
 }
 
+/// What:
+///     `pub fn explain<'a>( watches: &'a [Watch], path: &Path, ) -> Result<Explanation<'a>>` computes `explain` as part of this file.
+/// Why:
+///     This file needs `explain` to explain as part of its job:
+///     Desired state versus actual state,
+///     expressed as a [`Plan`].
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function explain(): Explanation;
+/// ```
 pub fn explain<'a>(
     watches: &'a [Watch],
     path: &Path,
@@ -289,6 +437,16 @@ pub fn explain<'a>(
     });
 }
 
+/// What:
+///     `mod tests;` declares the sidecar test module for this file.
+/// Why:
+///     It keeps tests in their own file and out of the shipped binary,
+///     and the child module can reach private items in its parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `reconcile.test.ts` next to the source file; tests may import internal helpers.
+/// ```
 #[cfg(test)]
 #[path = "reconcile_tests.rs"]
 mod tests;

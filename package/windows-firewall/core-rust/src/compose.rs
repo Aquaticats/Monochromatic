@@ -3,16 +3,68 @@
 //! One place builds rules,
 //! so the identity scheme,
 //! the group tag,
-//! and the description metadata cannot drift between the manual path (`wfwc rule add`)
+//! and the description metadata cannot drift between the manual path (`wfwc allow` and `wfwc block`)
 //! and the watch path (the reconciler).
 
+/// What:
+///     `use crate::backend::NewRule;` imports `NewRule` from the sibling module `crate::backend::NewRule` inside this crate.
+/// Why:
+///     This file needs `NewRule` for its job:
+///     Turning an intent ("block this program outbound") into a [`NewRule`].
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NewRule } from './backend';
+/// ```
 use crate::backend::NewRule;
+/// What:
+///     `use crate::error::Result;` imports `Result` from the sibling module `crate::error::Result` inside this crate.
+/// Why:
+///     This file needs `Result` for its job:
+///     Turning an intent ("block this program outbound") into a [`NewRule`].
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Result } from './error';
+/// ```
 use crate::error::Result;
+/// What:
+///     `use crate::identity::{ Meta, make_name, new_id, };` imports `Meta`,
+///     `make_name`,
+///     `new_id` from the sibling module `crate::identity` inside this crate.
+/// Why:
+///     This file needs `Meta`,
+///     `make_name`,
+///     `new_id` for its job:
+///     Turning an intent ("block this program outbound") into a [`NewRule`].
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Meta, make_name, new_id } from './identity';
+/// ```
 use crate::identity::{
     Meta,
     make_name,
     new_id,
 };
+/// What:
+///     `use crate::model::{ Action, Direction, Origin, Profiles, RuleDetail, };` imports `Action`,
+///     `Direction`,
+///     `Origin`,
+///     `Profiles`,
+///     `RuleDetail` from the sibling module `crate::model` inside this crate.
+/// Why:
+///     This file needs `Action`,
+///     `Direction`,
+///     `Origin`,
+///     `Profiles`,
+///     `RuleDetail` for its job:
+///     Turning an intent ("block this program outbound") into a [`NewRule`].
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Direction, Origin, Profiles, RuleDetail } from './model';
+/// ```
 use crate::model::{
     Action,
     Direction,
@@ -20,6 +72,16 @@ use crate::model::{
     Profiles,
     RuleDetail,
 };
+/// What:
+///     `use crate::scan_path::program_stem;` imports `program_stem` from the sibling module `crate::scan_path::program_stem` inside this crate.
+/// Why:
+///     This file needs `program_stem` for its job:
+///     Turning an intent ("block this program outbound") into a [`NewRule`].
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { program_stem } from './scan_path';
+/// ```
 use crate::scan_path::program_stem;
 
 /// Everything needed to create one rule.
@@ -28,14 +90,56 @@ pub struct RuleSpec {
     /// Absolute,
     /// plain (non-verbatim) path to the executable.
     pub program: String,
+    /// What:
+    ///     `direction: Direction` holds direction as a `Direction` value from this crate's model (its raw siblings would be a `bool`,
+    ///     `String` or integer).
+    /// Why:
+    ///     It records direction for `RuleSpec`;
+    ///     `Direction` is used because it names the domain choice the rest of the engine matches on instead of passing a raw value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Direction
+    /// ```
     pub direction: Direction,
+    /// What:
+    ///     `action: Action` holds action as a `Action` value from this crate's model (its raw siblings would be a `bool`,
+    ///     `String` or integer).
+    /// Why:
+    ///     It records action for `RuleSpec`;
+    ///     `Action` is used because it names the domain choice the rest of the engine matches on instead of passing a raw value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Action
+    /// ```
     pub action: Action,
+    /// What:
+    ///     `profiles: Profiles` holds profiles as a `Profiles` value from this crate's model (its raw siblings would be a `bool`,
+    ///     `String` or integer).
+    /// Why:
+    ///     It records profiles for `RuleSpec`;
+    ///     `Profiles` is used because it names the domain choice the rest of the engine matches on instead of passing a raw value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Profiles
+    /// ```
     pub profiles: Profiles,
+    /// What:
+    ///     `origin: Origin` holds origin as a `Origin` value.
+    /// Why:
+    ///     It records origin for `RuleSpec`;
+    ///     `Origin` is used because it carries the `Origin` data this code needs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Origin
+    /// ```
     pub origin: Origin,
     /// Optional human label,
     /// appended to the generated name.
-    /// Purely cosmetic —
-    /// nothing parses it back out.
+    /// Purely cosmetic — nothing parses it back out.
     pub label: Option<String>,
 }
 
@@ -47,13 +151,10 @@ pub fn build(spec: &RuleSpec) -> Result<NewRule> {
 
 /// Build a rule reusing an existing id.
 ///
-/// This is what makes `wfwc rule update` work.
-/// The COM API has no in-place
-/// update addressable by anything stable,
-/// so an update is a remove followed by
-/// an add — and carrying the id across is what makes that a *modification*
-/// rather than a delete-and-create with a new identity that any script holding
-/// the old id would no longer find.
+/// This is what makes `wfwc edit` work.
+/// The COM API has no in-place update addressable by anything stable,
+/// so an update is a remove followed by an add — and carrying the id across is what makes that a *modification*
+/// rather than a delete-and-create with a new identity that any script holding the old id would no longer find.
 pub fn build_with_id(
     spec: &RuleSpec,
     id: &str,
@@ -109,12 +210,10 @@ pub fn build_manual(
 }
 
 /// A service-scoped rule,
-/// used only by `wfwc policy bootstrap`.
+/// used only by `wfwc lockdown`.
 ///
-/// These carry a `ServiceName` and no program of their own beyond the host
-/// process,
-/// which is how DHCP can be allowed without allowing every other
-/// service that happens to share an `svchost.exe`.
+/// These carry a `ServiceName` and no program of their own beyond the host process,
+/// which is how DHCP can be allowed without allowing every other service that happens to share an `svchost.exe`.
 pub fn build_service_rule(
     program: &str,
     service: &str,
@@ -137,6 +236,16 @@ pub fn build_service_rule(
     });
 }
 
+/// What:
+///     `mod tests;` declares the sidecar test module for this file.
+/// Why:
+///     It keeps tests in their own file and out of the shipped binary,
+///     and the child module can reach private items in its parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `compose.test.ts` next to the source file; tests may import internal helpers.
+/// ```
 #[cfg(test)]
 #[path = "compose_tests.rs"]
 mod tests;

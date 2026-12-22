@@ -1,5 +1,24 @@
 //! Reading and writing every property of one `INetFwRule`.
 
+/// What:
+///     `use windows::Win32::NetworkManagement::WindowsFirewall::{ INetFwRule, INetFwRule2, INetFwRule3, NET_FW_ACTION, NET_FW_RULE_DIRECTION, };` imports `INetFwRule`,
+///     `INetFwRule2`,
+///     `INetFwRule3`,
+///     `NET_FW_ACTION`,
+///     `NET_FW_RULE_DIRECTION` from Microsoft's official `windows` crate binding for `windows::Win32::NetworkManagement::WindowsFirewall`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `INetFwRule`,
+///     `INetFwRule2`,
+///     `INetFwRule3`,
+///     `NET_FW_ACTION`,
+///     `NET_FW_RULE_DIRECTION` for its job:
+///     Reading and writing every property of one `INetFwRule`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::NetworkManagement::WindowsFirewall::{
     INetFwRule,
     INetFwRule2,
@@ -7,34 +26,148 @@ use windows::Win32::NetworkManagement::WindowsFirewall::{
     NET_FW_ACTION,
     NET_FW_RULE_DIRECTION,
 };
+/// What:
+///     `use windows::Win32::System::Com::SAFEARRAY;` imports `SAFEARRAY` from Microsoft's official `windows` crate binding for `windows::Win32::System::Com::SAFEARRAY`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `SAFEARRAY` for its job:
+///     Reading and writing every property of one `INetFwRule`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::System::Com::SAFEARRAY;
+/// What:
+///     `use windows::Win32::System::Ole::{ SafeArrayGetElement, SafeArrayGetLBound, SafeArrayGetUBound, };` imports `SafeArrayGetElement`,
+///     `SafeArrayGetLBound`,
+///     `SafeArrayGetUBound` from Microsoft's official `windows` crate binding for `windows::Win32::System::Ole`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `SafeArrayGetElement`,
+///     `SafeArrayGetLBound`,
+///     `SafeArrayGetUBound` for its job:
+///     Reading and writing every property of one `INetFwRule`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::System::Ole::{
     SafeArrayGetElement,
     SafeArrayGetLBound,
     SafeArrayGetUBound,
 };
+/// What:
+///     `use windows::Win32::System::Variant::{ VARIANT, VT_ARRAY, VT_BSTR, VT_VARIANT, };` imports `VARIANT`,
+///     `VT_ARRAY`,
+///     `VT_BSTR`,
+///     `VT_VARIANT` from Microsoft's official `windows` crate binding for `windows::Win32::System::Variant`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `VARIANT`,
+///     `VT_ARRAY`,
+///     `VT_BSTR`,
+///     `VT_VARIANT` for its job:
+///     Reading and writing every property of one `INetFwRule`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::System::Variant::{
     VARIANT,
     VT_ARRAY,
     VT_BSTR,
     VT_VARIANT,
 };
+/// What:
+///     `use windows::core::{ BSTR, Interface, };` imports `BSTR`,
+///     `Interface` from Microsoft's official `windows` crate binding for `windows::core`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `BSTR`,
+///     `Interface` for its job:
+///     Reading and writing every property of one `INetFwRule`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::core::{
     BSTR,
     Interface,
 };
 
+/// What:
+///     `use crate::backend::NewRule;` imports `NewRule` from the sibling module `crate::backend::NewRule` inside this crate.
+/// Why:
+///     This file needs `NewRule` for its job:
+///     Reading and writing every property of one `INetFwRule`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NewRule } from './backend';
+/// ```
 use crate::backend::NewRule;
+/// What:
+///     `use crate::backend_com::{ com_err, opt_string, vbool, vbool_to_bool, };` imports `com_err`,
+///     `opt_string`,
+///     `vbool`,
+///     `vbool_to_bool` from the sibling module `crate::backend_com` inside this crate.
+/// Why:
+///     This file needs `com_err`,
+///     `opt_string`,
+///     `vbool`,
+///     `vbool_to_bool` for its job:
+///     Reading and writing every property of one `INetFwRule`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { com_err, opt_string, vbool, vbool_to_bool } from './backend_com';
+/// ```
 use crate::backend_com::{
     com_err,
     opt_string,
     vbool,
     vbool_to_bool,
 };
+/// What:
+///     `use crate::error::{ Result, WfwcError, };` imports `Result`,
+///     `WfwcError` from the sibling module `crate::error` inside this crate.
+/// Why:
+///     This file needs `Result`,
+///     `WfwcError` for its job:
+///     Reading and writing every property of one `INetFwRule`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Result, WfwcError } from './error';
+/// ```
 use crate::error::{
     Result,
     WfwcError,
 };
+/// What:
+///     `use crate::model::{ Action, Direction, PROTOCOL_ANY, Profiles, Rule, RuleDetail, };` imports `Action`,
+///     `Direction`,
+///     `PROTOCOL_ANY`,
+///     `Profiles`,
+///     `Rule`,
+///     `RuleDetail` from the sibling module `crate::model` inside this crate.
+/// Why:
+///     This file needs `Action`,
+///     `Direction`,
+///     `PROTOCOL_ANY`,
+///     `Profiles`,
+///     `Rule`,
+///     `RuleDetail` for its job:
+///     Reading and writing every property of one `INetFwRule`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Direction, PROTOCOL_ANY, Profiles, Rule, RuleDetail } from './model';
+/// ```
 use crate::model::{
     Action,
     Direction,

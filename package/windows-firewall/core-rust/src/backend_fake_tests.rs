@@ -3,11 +3,9 @@
 //! These are tests *of the fake*,
 //! which sounds circular but is not:
 //! the fake's whole value is that it reproduces the real API's hostile behaviours,
-//! so the reconciler is exercised against reality rather than against a friendlier
-//! invention.
+//! so the reconciler is exercised against reality rather than against a friendlier invention.
 //! If the fake ever stops permitting duplicate names,
-//! every test that
-//! depends on wfwc's identity scheme becomes meaningless without failing.
+//! every test that depends on wfwc's identity scheme becomes meaningless without failing.
 
 use super::*;
 use crate::model::{

@@ -1,5 +1,28 @@
 //! Whether Windows treats each connected network as public or private.
 
+/// What:
+///     `use windows::Win32::Networking::NetworkListManager::{ INetwork, INetworkListManager, NLM_ENUM_NETWORK_CONNECTED, NLM_NETWORK_CATEGORY_DOMAIN_AUTHENTICATED, NLM_NETWORK_CATEGORY_PRIVATE, NLM_NETWORK_CATEGORY_PUBLIC, NetworkListManager, };` imports `INetwork`,
+///     `INetworkListManager`,
+///     `NLM_ENUM_NETWORK_CONNECTED`,
+///     `NLM_NETWORK_CATEGORY_DOMAIN_AUTHENTICATED`,
+///     `NLM_NETWORK_CATEGORY_PRIVATE`,
+///     `NLM_NETWORK_CATEGORY_PUBLIC`,
+///     `NetworkListManager` from Microsoft's official `windows` crate binding for `windows::Win32::Networking::NetworkListManager`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `INetwork`,
+///     `INetworkListManager`,
+///     `NLM_ENUM_NETWORK_CONNECTED`,
+///     `NLM_NETWORK_CATEGORY_DOMAIN_AUTHENTICATED`,
+///     `NLM_NETWORK_CATEGORY_PRIVATE`,
+///     `NLM_NETWORK_CATEGORY_PUBLIC`,
+///     `NetworkListManager` for its job:
+///     Whether Windows treats each connected network as public or private.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::Networking::NetworkListManager::{
     INetwork,
     INetworkListManager,
@@ -9,16 +32,61 @@ use windows::Win32::Networking::NetworkListManager::{
     NLM_NETWORK_CATEGORY_PUBLIC,
     NetworkListManager,
 };
+/// What:
+///     `use windows::Win32::System::Com::{ CLSCTX_ALL, CoCreateInstance, };` imports `CLSCTX_ALL`,
+///     `CoCreateInstance` from Microsoft's official `windows` crate binding for `windows::Win32::System::Com`,
+///     the same Win32 API the firewall itself uses.
+/// Why:
+///     This file needs `CLSCTX_ALL`,
+///     `CoCreateInstance` for its job:
+///     Whether Windows treats each connected network as public or private.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built-in Node module; native FFI bindings to the same Win32 functions.
+/// ```
 use windows::Win32::System::Com::{
     CLSCTX_ALL,
     CoCreateInstance,
 };
 
+/// What:
+///     `use crate::backend_com::com_err;` imports `com_err` from the sibling module `crate::backend_com::com_err` inside this crate.
+/// Why:
+///     This file needs `com_err` for its job:
+///     Whether Windows treats each connected network as public or private.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { com_err } from './backend_com';
+/// ```
 use crate::backend_com::com_err;
+/// What:
+///     `use crate::error::{ Result, WfwcError, };` imports `Result`,
+///     `WfwcError` from the sibling module `crate::error` inside this crate.
+/// Why:
+///     This file needs `Result`,
+///     `WfwcError` for its job:
+///     Whether Windows treats each connected network as public or private.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Result, WfwcError } from './error';
+/// ```
 use crate::error::{
     Result,
     WfwcError,
 };
+/// What:
+///     `use crate::model::Profiles;` imports `Profiles` from the sibling module `crate::model::Profiles` inside this crate.
+/// Why:
+///     This file needs `Profiles` for its job:
+///     Whether Windows treats each connected network as public or private.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Profiles } from './model';
+/// ```
 use crate::model::Profiles;
 
 /// One connected network.
