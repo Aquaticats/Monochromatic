@@ -1,0 +1,10 @@
+{
+  "request": {
+    "operation": "cratePathOf",
+    "library": ""
+  },
+  "expected": {
+    "ok": true,
+    "value": "monochromatic_::"
+  }
+}

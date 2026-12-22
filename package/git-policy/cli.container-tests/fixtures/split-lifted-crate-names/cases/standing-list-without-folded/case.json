@@ -1,0 +1,18 @@
+{
+  "request": {
+    "operation": "standingLiftedPackagesOf",
+    "base": "lifted-list-only"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "packages": [
+        {
+          "library": "one-library",
+          "fileRuleAllowList": "<root>/package/one-library/core-rust/layout-allow-list/file-rule.txt",
+          "folderRuleAllowList": "<root>/package/one-library/core-rust/layout-allow-list/folder-rule.txt"
+        }
+      ]
+    }
+  }
+}

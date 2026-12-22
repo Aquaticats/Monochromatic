@@ -1,0 +1,33 @@
+{
+  "request": {
+    "operation": "standingLiftedPackagesOf",
+    "base": "standing-packages"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "packages": [
+        {
+          "library": "second-library",
+          "fileRuleAllowList": "<root>/package/second-library/core-rust/layout-allow-list/file-rule.txt",
+          "folderRuleAllowList": "<root>/package/second-library/core-rust/layout-allow-list/folder-rule.txt"
+        },
+        {
+          "library": "first-library",
+          "fileRuleAllowList": "<root>/package/first-library/core-rust/layout-allow-list/file-rule.txt",
+          "folderRuleAllowList": "<root>/package/first-library/core-rust/layout-allow-list/folder-rule.txt"
+        },
+        {
+          "library": "second-library",
+          "fileRuleAllowList": "<root>/package/second-library/core-rust/layout-allow-list/file-rule.txt",
+          "folderRuleAllowList": "<root>/package/second-library/core-rust/layout-allow-list/folder-rule.txt"
+        },
+        {
+          "library": "comment-manifest",
+          "fileRuleAllowList": "<root>/package/comment-manifest/core-rust/layout-allow-list/file-rule.txt",
+          "folderRuleAllowList": "<root>/package/comment-manifest/core-rust/layout-allow-list/folder-rule.txt"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "request": {
+    "operation": "liftedLibrariesIn",
+    "base": "lifted-invalid"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "lifted": [],
+      "folded": [],
+      "liftedLibrariesProblem": "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json is not valid JSON: <json-error>"
+    }
+  }
+}

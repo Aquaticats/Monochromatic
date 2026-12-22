@@ -1,0 +1,16 @@
+{
+  "request": {
+    "operation": "liftedLibrariesReadingOf",
+    "base": "lifted-missing-lifted"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "lifted": [],
+      "folded": [
+        "cli"
+      ],
+      "problem": "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json names no lifted library"
+    }
+  }
+}

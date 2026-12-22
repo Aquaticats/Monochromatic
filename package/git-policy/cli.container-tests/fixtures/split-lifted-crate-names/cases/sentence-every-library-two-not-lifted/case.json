@@ -1,0 +1,40 @@
+{
+  "request": {
+    "operation": "everyLibrarySentenceOf",
+    "readings": [
+      {
+        "library": "first-library",
+        "manifest": "package/first-library/core-rust/Cargo.toml",
+        "packageSources": 1,
+        "namedPlaces": 2,
+        "stillStanding": [],
+        "lifted": false,
+        "why": [
+          "first fault"
+        ]
+      },
+      {
+        "library": "second-library",
+        "manifest": "package/second-library/core-rust/Cargo.toml",
+        "packageSources": 1,
+        "namedPlaces": 0,
+        "stillStanding": [],
+        "lifted": false,
+        "why": []
+      },
+      {
+        "library": "third-library",
+        "manifest": "package/third-library/core-rust/Cargo.toml",
+        "packageSources": 1,
+        "namedPlaces": 1,
+        "stillStanding": [],
+        "lifted": true,
+        "why": []
+      }
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": "2 of 3 libraries do not read lifted: first-library (first fault); second-library (); files the placing gives each library: first-library: places 2, standing 0; second-library: places 0, standing 0; third-library: places 1, standing 0"
+  }
+}

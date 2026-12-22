@@ -1,0 +1,34 @@
+{
+  "request": {
+    "operation": "everyLibrarySentenceOf",
+    "readings": [
+      {
+        "library": "first-library",
+        "manifest": "package/first-library/core-rust/Cargo.toml",
+        "packageSources": 1,
+        "namedPlaces": 2,
+        "stillStanding": [],
+        "lifted": true,
+        "why": []
+      },
+      {
+        "library": "second-library",
+        "manifest": "package/second-library/core-rust/Cargo.toml",
+        "packageSources": 1,
+        "namedPlaces": 1,
+        "stillStanding": [
+          "b.rs"
+        ],
+        "lifted": false,
+        "why": [
+          "a fact does not hold",
+          "another fact does not hold"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": "1 of 2 libraries do not read lifted: second-library (a fact does not hold; another fact does not hold); files the placing gives each library: first-library: places 2, standing 0; second-library: places 1, standing 1"
+  }
+}

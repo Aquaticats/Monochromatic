@@ -1,0 +1,18 @@
+{
+  "request": {
+    "operation": "liftedLibrariesReadingOf",
+    "base": "lifted-duplicate-keys"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "lifted": [
+        "second",
+        "third"
+      ],
+      "folded": [
+        "b"
+      ]
+    }
+  }
+}

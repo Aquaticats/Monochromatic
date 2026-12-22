@@ -1,0 +1,16 @@
+{
+  "request": {
+    "operation": "liftedLibrariesOf",
+    "base": "lifted-good",
+    "remove": [
+      "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json"
+    ]
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "no list of lifted libraries stands at package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json"
+    }
+  }
+}
