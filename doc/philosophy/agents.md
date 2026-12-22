@@ -8,6 +8,25 @@ It supplements,
 not replaces,
 common sense.
 
+## What a fault can affect
+
+Assume everything is deeply flawed.
+Never require or rely on a perfect state.
+Work around the flaws or fix them.
+
+A failed recovery in a single worktree can make running Git there unsafe.
+It cannot invalidate the branch name in an independent checkout.
+The same distinction applies to builds,
+downloads,
+guest operations,
+agent runs and maintenance jobs.
+Identify the state or result a failure puts in doubt.
+Keep an operation that relies on that state from acting on a guess.
+Operations with independent inputs can still produce results.
+Report the failure where it can be acted on and preserve the results of work that succeeded.
+A shared prerequisite can affect many operations.
+Sharing a repository or process alone establishes no dependency.
+
 ## Writing style
 
 `AGENTS.md` is written caveman style:
