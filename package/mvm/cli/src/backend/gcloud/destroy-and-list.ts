@@ -14,7 +14,6 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
-import type { VmInfo, } from '../../list.ts';
 import { machineFolder, } from '../../vm-folder.ts';
 import {
   cloudLeftoverNames,
@@ -30,7 +29,6 @@ import { gcloudMachinesNamed, } from './find-machine.ts';
 import {
   destroyNotConfirmedMessage,
   listGcloudMachines,
-  listGcloudMachineTypes,
   waitUntilGcloudGone,
 } from './machine-presence.ts';
 import {
@@ -435,76 +433,7 @@ export async function gcloudDestroyAll(): Promise<void> {
   }
 }
 
-/**
- Lists mvm-owned Google Cloud machines with their state, size and region.
-
- @returns VM entries with the unprefixed name, the state Compute Engine reports
- lower-cased, the region the machine stands in, and the vCPUs and memory the
- offered machine type states when the listing offers it
-
- @example
- ```ts
- const vms = await gcloudList();
- ```
- */
-export async function gcloudList(): Promise<readonly VmInfo[]> {
-  /**
-   The project the commands run in.
-   */
-  const project = await resolveGcloudProject();
-  /**
-   Ordered zones searched for machines.
-   */
-  const zones = await resolveGcloudZones({ project, },);
-  /**
-   Machines the project lists in those zones.
-   */
-  const machines = await listGcloudMachines({
-    project,
-    zones,
-  },);
-  /**
-   Machine types offered in those zones, read best effort to show each machine's size.
-   */
-  const offered: Awaited<ReturnType<typeof listGcloudMachineTypes>> = await (async function readTypes(): Promise<Awaited<ReturnType<typeof listGcloudMachineTypes>>> {
-    try {
-      return await listGcloudMachineTypes({
-        project,
-        zones,
-      },);
-    }
-    catch (error: unknown) {
-      // A type listing this display read could not answer leaves the sizes unstated, not the listing failed.
-      if (!(Error.isError(error,)))
-        throw error;
-      return [];
-    }
-  })();
-  /**
-   Offered type records by zone and name, so a listed machine names its size.
-   */
-  const typeByNameAndZone = new Map(offered.map(function pair(type,) {
-    return [
-      `${type.zone}\u0000${type.name}`,
-      type,
-    ] as const;
-  },),);
-  return machines.map(function toVmInfo(machine,) {
-    /**
-     Offered type record of this machine's zone and type, when one was offered.
-     */
-    const type = typeByNameAndZone.get(`${machine.zone}\u0000${machine.machineType}`,);
-    return {
-      name: unprefixedName(machine,),
-      region: machine.region,
-      state: machine.status,
-      ...((type === undefined) ? {} : {
-        memoryGiB: type.memoryGiB,
-        vcpus: type.vcpus,
-      }),
-    };
-  },);
-}
+export { gcloudList, } from './list-gcloud-machines.ts';
 
 export { gcloudLeftovers, } from './leftovers.ts';
 

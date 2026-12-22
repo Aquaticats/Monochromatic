@@ -99,6 +99,7 @@ export type WorldRouter = {
 export type GcloudWorld = {
   readonly project?: string;
   readonly instances?: readonly WorldInstance[];
+  readonly rawInstances?: readonly unknown[];
   readonly disks?: readonly WorldDisk[];
   readonly machineTypes?: readonly WorldMachineType[];
   readonly zones?: readonly WorldZone[];

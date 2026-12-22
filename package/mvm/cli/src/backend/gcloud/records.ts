@@ -12,10 +12,7 @@
  @module
  */
 
-import {
-  MEBIBYTES_PER_GIBIBYTE,
-  VM_PREFIX,
-} from '../../config.ts';
+import { MEBIBYTES_PER_GIBIBYTE, } from '../../config.ts';
 import { maskGcloudText, } from './masking.ts';
 import {
   attachedDiskNamesOf,
@@ -329,55 +326,6 @@ export function diskOfRecord({
     type: ((typeof type) === 'string') ? type : '',
     zone: zoneName,
   };
-}
-
-/**
- Reads the machine records an `instances list` answer carries, keeping only names
- carrying mvm's prefix.
-
- @param answer - what the `gcloud compute instances list --format=json` run answered
-
- @param project - project id to mask in an error, or omitted
-
- @returns every mvm-owned machine, in the order gcloud listed them
-
- @throws Error when the answer is not a JSON array or a record in it lacks the
- fields mvm reads
-
- @example
- ```ts
- const machines = machinesFromListAnswer({ answer, project });
- ```
- */
-export function machinesFromListAnswer({
-  answer,
-  project,
-}: {
-  readonly answer: GcloudAnswer;
-  readonly project?: string;
-},): readonly GcloudMachine[] {
-  /**
-   Parsed JSON value of the listing.
-   */
-  const parsed = parseGcloudJson({
-    answer,
-    ...(project === undefined ? {} : { project, }),
-    what: 'instances list',
-  },);
-  if (!Array.isArray(parsed,)) {
-    throw new Error('the gcloud command for instances list answered JSON that is not a list',);
-  }
-  return parsed
-    .map(function oneMachine(value,) {
-      return machineOfRecord({
-        value,
-        what: 'instances list',
-      },);
-    },)
-    .filter(function owned(machine,) {
-      return machine.fullName
-        .startsWith(VM_PREFIX,);
-    },);
 }
 
 /**
