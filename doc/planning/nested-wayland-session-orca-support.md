@@ -295,9 +295,10 @@ a host check added during implementation refused the second session.
   see
   [`doc/troubleshooting/chromium-does-not-enable-accessibility-from-org-a11y-status-on-this-host.md`](../troubleshooting/chromium-does-not-enable-accessibility-from-org-a11y-status-on-this-host.md).
 - Orca 51.2 with automatic language switching on queries the voice list while speech is held,
-  which the recording module drops,
+  which the recording module dropped,
   so Chromium and Electron stalled after the title.
-  The session default Orca keyfile now sets `speech/auto-language-switching=false`;
+  The recording module now answers `LIST VOICES` during a hold,
+  so the default Orca keyfile no longer disables automatic language switching;
   see
   [`doc/troubleshooting/orca-voice-list-request-during-speech-hold.md`](../troubleshooting/orca-voice-list-request-during-speech-hold.md).
 - The host's Firefox AppArmor profile only allows profiles below `~/.mozilla` and `~/.config/mozilla`;

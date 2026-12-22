@@ -5,7 +5,7 @@
 //!  GLib reads and writes one INI-style file under
 //!  `$XDG_CONFIG_HOME/glib-2.0/settings/keyfile`,
 //!  so the session gives Orca an empty temporary home with its own keyfile there.
-//! The session writes defaults with sound and braille off and automatic language switching off,
+//! The session writes defaults with sound and braille off,
 //!  then appends a caller-supplied GLib keyfile whose keys override those defaults.
 
 /// Imports the owned path types for the keyfile and its directory.
@@ -25,15 +25,11 @@ use anyhow::{
 ///
 /// What:
 ///      `pub const DEFAULT_ORCA_SETTINGS: &str`.
-///  Three groups:
-///  `org/gnome/orca/default/sound` with `enabled=false`,
-///  `org/gnome/orca/default/braille` with `enabled=false`,
-///  and `org/gnome/orca/default/speech` with `auto-language-switching=false`.
+///  Two groups:
+///  `org/gnome/orca/default/sound` with `enabled=false`
+///  and `org/gnome/orca/default/braille` with `enabled=false`.
 /// Why:
-///       Orca must make no sound and attach no braille display in an automated session,
-///  and automatic language switching makes Orca ask for its voice list while the recording module
-///  is holding a spoken message,
-///      which stalls the next utterance.
+///       Orca must make no sound and attach no braille display in an automated session.
 ///  GLib accepts a later group with the same key as an override,
 ///  so a user settings file can still turn either on for a deliberate test.
 ///
@@ -41,7 +37,7 @@ use anyhow::{
 /// ```ts
 /// const DEFAULT_ORCA_SETTINGS = `[org/gnome/orca/default/sound]\nenabled=false\n...`;
 /// ```
-pub const DEFAULT_ORCA_SETTINGS: &str = "[org/gnome/orca/default/sound]\nenabled=false\n\n[org/gnome/orca/default/braille]\nenabled=false\n\n[org/gnome/orca/default/speech]\nauto-language-switching=false\n";
+pub const DEFAULT_ORCA_SETTINGS: &str = "[org/gnome/orca/default/sound]\nenabled=false\n\n[org/gnome/orca/default/braille]\nenabled=false\n";
 
 /// The file name under `glib-2.0/settings` GLib's keyfile backend reads.
 ///

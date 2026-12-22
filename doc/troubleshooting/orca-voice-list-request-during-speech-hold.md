@@ -1,21 +1,21 @@
-# Orca 51.2 stalls after a page title because the recording module drops LIST VOICES while holding speech
+# Orca stalled after a page title when the recording module dropped LIST VOICES during a hold
 
 ## Symptom
 
 In a `--screen-reader orca` session with Chromium or Electron,
-Orca speaks `Screen reader on.` and the page title,
-then stops speaking.
-The next focused control is never announced,
-and `speech` returns only the records already written.
-Orca's debug log ends speech work at:
+Orca spoke `Screen reader on.` and the page title,
+then stopped speaking.
+The next focused control was never announced,
+and `speech` returned only the records already written.
+Orca's debug log ended speech work at:
 
 ```text
 05:40:30.618348 - SPEECH DISPATCHER: Searching for language='en' dialect='GB' variant='None'.
 ```
 
-The accessibility tree still answers later reads,
-so the app is connected and the hang is inside Orca's speech path.
-The same page focused control is spoken when Orca's automatic language switching is off.
+The accessibility tree still answered later reads,
+so the app was connected and the hang was inside Orca's speech path.
+The same page focused control was spoken when Orca's automatic language switching was off.
 
 ## Root cause
 
@@ -32,13 +32,12 @@ try:
 
 Speech-dispatcher answers `LIST VOICES` by asking the output module.
 The recording module in `package/nested-wayland-session/cli/src/speech_recording_module.rs`
-answers `LIST VOICES` in its main loop,
-but while it holds a spoken message in `handle_speak` it reads the module pipe with
-`recv_timeout` and ignores every command except `STOP`,
+answered `LIST VOICES` in its main loop,
+but while it held a spoken message in `handle_speak` it read the module pipe with
+`recv_timeout` and ignored every command except `STOP`,
 `PAUSE` and `QUIT`:
 
 ```rust
-// package/nested-wayland-session/cli/src/speech_recording_module.rs:668-705
 match receiver.recv_timeout(remaining) {
     Ok(Ok(line)) => match command_word(&line) {
         "STOP" => { /* ... */ }
@@ -50,13 +49,17 @@ match receiver.recv_timeout(remaining) {
 }
 ```
 
-The `LIST VOICES` request arrives during the hold for the title,
-is discarded by `_other => {}`,
-and speech-dispatcher waits for the module's reply while Orca waits for its voice list.
-The focus event for the button stays behind that blocked call.
+The `LIST VOICES` request arrived during the hold for the title,
+was discarded by `_other => {}`,
+and speech-dispatcher waited for the module's reply while Orca waited for its voice list.
+The focus event for the button stayed behind that blocked call.
 With Orca's `speech/auto-language-switching` default `True`,
-Chromium's accessible content language (`en-GB` in the measured run) triggers this path;
+Chromium's accessible content language (`en-GB` in the measured run) triggered this path;
 Firefox reports no content language in the same test and does not trigger it.
+
+The module now answers `LIST VOICES` during a hold as well as between messages.
+`package/nested-wayland-session/cli/src/speech_recording_module/speaking_a_message_and_logging_events.rs`
+replies with `VOICE_LIST_REPLY` from `handle_speak` when the command starts with `LIST VOICES`.
 
 ## Verification
 
@@ -64,7 +67,7 @@ Versions measured on 2026-12-22:
 Orca 51.2,
 speech-dispatcher 0.12.1,
 Chromium 159.0.8154.112 (Arch package),
-Helium 0.23.4.1 (Chromium 159.0.8154.112),
+Helium 0.23.4.1 (Chromium 159),
 Electron 44.11.2.
 
 The harness starts the real session binary with a local `data:` page whose button has autofocus,
@@ -78,39 +81,40 @@ monochromatic-nested-wayland-session --headless --gpu software --screen-reader o
   --disable-gpu --proxy-server=http://127.0.0.1:9 'data:text/html,<title>Orca Browser Page</title><button autofocus>Speak Target</button>'
 ```
 
-Working catalog:
-with `[org/gnome/orca/default/speech] auto-language-switching=false`,
-Orca speaks `Orca Browser Page - Chromium` and `Speak Target button`,
-and both appear in `speech`.
-The Electron window spoke `Orca Browser Page` and `Speak Target button` in the same setting.
-
-Failing catalog:
-with the default `auto-language-switching=true`,
-the same page produced `Screen reader on.` and `Orca Browser Page - Helium` only,
+Before the module answered during a hold,
+the failing catalog used Orca's default `auto-language-switching=true`:
+the same page produced only `Screen reader on.` and `Orca Browser Page - Helium`,
 while the Orca debug log stopped at the `Searching for language='en' dialect='GB'` line
 and no further `SPEECH OUTPUT` line appeared during the 90-second run.
 
-## Verified workarounds
+After the module answered during a hold,
+the Chromium and Electron pages spoke the page title and `Speak Target button`
+with the default `auto-language-switching=true`.
+The unit test `a_voice_list_request_during_a_hold_is_answered` in
+`package/nested-wayland-session/cli/src/speech_recording_module_tests.rs`
+sends `LIST VOICES` during a 2000 ms hold and checks for `200 OK VOICE LIST SENT` before the hold ends.
 
-The session's default Orca keyfile now sets automatic language switching off
-(`package/nested-wayland-session/cli/src/orca_settings.rs`,
-`DEFAULT_ORCA_SETTINGS`);
-`--screen-reader-settings PATH` can still turn it on for a deliberate test.
+## Verified fix
+
+The recording module answers `LIST VOICES` both between messages and during a hold,
+so Orca's automatic language switching no longer waits for a reply that never comes.
+The default Orca keyfile now only disables sound and braille;
+`auto-language-switching` keeps its Orca default.
+`--screen-reader-settings PATH` can still override any key for a deliberate test.
 
 Tradeoff:
-Orca does not switch voices for content in another language in this automated session,
-which matches the single voice list from the recording module.
-A user who needs per-language voice switching needs the module to answer
-`LIST VOICES` during a hold or to queue the answer.
+the recording module reports one voice,
+`en-US`,
+so Orca's language switching selects the module's only voice.
 
 ## What does not work
 
-- Waiting longer does not recover:
+- Waiting longer does not recover the stall:
   the speech read returns only the first records,
   and Orca's next voice search remains blocked.
 - Adding `--force-renderer-accessibility` alone does not avoid the path;
-  the failure reproduced with that flag and without it.
-- A page with matching content language was not a fix:
+  the failure reproduces with that flag and without it.
+- A page with matching content language is not a fix:
   the call happens for any non-empty content language while the switch is on.
 
 ## Upstream filing decision
@@ -118,7 +122,7 @@ A user who needs per-language voice switching needs the module to answer
 Nothing to file upstream.
 Orca's voice-list query is intentional for automatic language switching,
 and speech-dispatcher's module protocol expects an answer during a hold.
-The missing answer is in this repository's recording module,
+The missing answer was in this repository's recording module,
 not in Orca or speech-dispatcher.
 The six filing constraints therefore fail at constraint 1 (not upstream's fault);
 no draft is kept.

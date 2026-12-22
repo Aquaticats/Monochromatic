@@ -2277,12 +2277,11 @@ each sandboxed Orca sees only its own processes,
 and the session never looks for or stops an Orca outside it.
 
 Orca's settings are a per-session GLib keyfile (`GSETTINGS_BACKEND=keyfile`) with
-`org/gnome/orca/default/sound` `enabled=false`,
-`org/gnome/orca/default/braille` `enabled=false`,
-and `org/gnome/orca/default/speech` `auto-language-switching=false`.
-Automatic language switching is off because Orca asks the speech server for its voice list
-while a message is being spoken,
-and the recording module cannot answer `LIST VOICES` during that hold
+`org/gnome/orca/default/sound` `enabled=false`
+and `org/gnome/orca/default/braille` `enabled=false`.
+The recording module answers `LIST VOICES` at any time,
+also while it holds a spoken message,
+so Orca's automatic language switching cannot stall speech
 (see [`doc/troubleshooting/orca-voice-list-request-during-speech-hold.md`](
 ../../../doc/troubleshooting/orca-voice-list-request-during-speech-hold.md)).
 `--screen-reader-settings PATH` copies the keys of another GLib keyfile into that session file,
