@@ -1,0 +1,4799 @@
+{
+  "rows": [
+    {
+      "name": "baseline-trace-sequential",
+      "seed": 0,
+      "label": "baseline-trace-sequential@2.56.1",
+      "length": 12,
+      "maxChanges": 16,
+      "window": [
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4584,
+              "mode": "file",
+              "size": 13305,
+              "binary": false,
+              "added": 5,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 4649,
+              "mode": "file",
+              "size": 12961,
+              "binary": false,
+              "added": 22,
+              "deleted": 4
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 2677,
+              "mode": "file",
+              "size": 8504,
+              "binary": false,
+              "added": 6,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 4628,
+              "mode": "file",
+              "size": 14236,
+              "binary": false,
+              "added": 50,
+              "deleted": 4
+            },
+            {
+              "kind": "modify",
+              "path": 288,
+              "mode": "file",
+              "size": 13650,
+              "binary": false,
+              "added": 1,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 289,
+              "mode": "file",
+              "size": 9162,
+              "binary": false,
+              "added": 57,
+              "deleted": 3
+            },
+            {
+              "kind": "modify",
+              "path": 2703,
+              "mode": "file",
+              "size": 8423,
+              "binary": false,
+              "added": 5,
+              "deleted": 6
+            },
+            {
+              "kind": "modify",
+              "path": 1316,
+              "mode": "file",
+              "size": 6330,
+              "binary": false,
+              "added": 34,
+              "deleted": 1
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4635,
+              "mode": "file",
+              "size": 9057,
+              "binary": false,
+              "added": 6,
+              "deleted": 1
+            },
+            {
+              "kind": "add",
+              "path": 4675,
+              "mode": "file",
+              "size": 5795,
+              "binary": false,
+              "added": 239,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "add",
+              "path": 4676,
+              "mode": "file",
+              "size": 3560,
+              "binary": false,
+              "added": 130,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 288,
+              "mode": "file",
+              "size": 12524,
+              "binary": false,
+              "added": 13,
+              "deleted": 45
+            },
+            {
+              "kind": "modify",
+              "path": 289,
+              "mode": "file",
+              "size": 8709,
+              "binary": false,
+              "added": 12,
+              "deleted": 29
+            },
+            {
+              "kind": "modify",
+              "path": 1316,
+              "mode": "file",
+              "size": 6549,
+              "binary": false,
+              "added": 12,
+              "deleted": 3
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 827,
+              "mode": "file",
+              "size": 36244,
+              "binary": false,
+              "added": 10,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 4615,
+              "mode": "file",
+              "size": 12663,
+              "binary": false,
+              "added": 13,
+              "deleted": 6
+            },
+            {
+              "kind": "modify",
+              "path": 286,
+              "mode": "file",
+              "size": 64753,
+              "binary": false,
+              "added": 27,
+              "deleted": 2
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4629,
+              "mode": "file",
+              "size": 7999,
+              "binary": false,
+              "added": 2,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 4637,
+              "mode": "file",
+              "size": 8275,
+              "binary": false,
+              "added": 71,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 4632,
+              "mode": "file",
+              "size": 7904,
+              "binary": false,
+              "added": 2,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 4634,
+              "mode": "file",
+              "size": 16448,
+              "binary": false,
+              "added": 34,
+              "deleted": 1
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 2675,
+              "mode": "file",
+              "size": 5871,
+              "binary": false,
+              "added": 5,
+              "deleted": 5
+            },
+            {
+              "kind": "modify",
+              "path": 2690,
+              "mode": "file",
+              "size": 5703,
+              "binary": false,
+              "added": 17,
+              "deleted": 17
+            },
+            {
+              "kind": "modify",
+              "path": 2696,
+              "mode": "file",
+              "size": 3958,
+              "binary": false,
+              "added": 5,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 2701,
+              "mode": "file",
+              "size": 9585,
+              "binary": false,
+              "added": 5,
+              "deleted": 0
+            },
+            {
+              "kind": "add",
+              "path": 4677,
+              "mode": "file",
+              "size": 2062,
+              "binary": false,
+              "added": 86,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 4637,
+              "mode": "file",
+              "size": 8303,
+              "binary": false,
+              "added": 1,
+              "deleted": 1
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "add",
+              "path": 4678,
+              "mode": "file",
+              "size": 8892,
+              "binary": false,
+              "added": 388,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 4636,
+              "mode": "file",
+              "size": 8789,
+              "binary": false,
+              "added": 2,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4678,
+              "mode": "file",
+              "size": 8967,
+              "binary": false,
+              "added": 5,
+              "deleted": 4
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 827,
+              "mode": "file",
+              "size": 36475,
+              "binary": false,
+              "added": 7,
+              "deleted": 1
+            },
+            {
+              "kind": "modify",
+              "path": 4615,
+              "mode": "file",
+              "size": 12811,
+              "binary": false,
+              "added": 6,
+              "deleted": 3
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4678,
+              "mode": "file",
+              "size": 5611,
+              "binary": false,
+              "added": 54,
+              "deleted": 222
+            },
+            {
+              "kind": "add",
+              "path": 4679,
+              "mode": "file",
+              "size": 7110,
+              "binary": false,
+              "added": 308,
+              "deleted": 0
+            },
+            {
+              "kind": "add",
+              "path": 4680,
+              "mode": "file",
+              "size": 4762,
+              "binary": false,
+              "added": 193,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "add",
+              "path": 4681,
+              "mode": "file",
+              "size": 9032,
+              "binary": false,
+              "added": 232,
+              "deleted": 0
+            }
+          ]
+        }
+      ],
+      "operations": [
+        {
+          "label": "t0",
+          "changes": [
+            {
+              "path": "trace/p4584",
+              "shape": {
+                "kind": "modify",
+                "path": 4584,
+                "mode": "file",
+                "size": 13305,
+                "binary": false,
+                "added": 5,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4649",
+              "shape": {
+                "kind": "modify",
+                "path": 4649,
+                "mode": "file",
+                "size": 12961,
+                "binary": false,
+                "added": 22,
+                "deleted": 4
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p4584",
+            "trace/p4649"
+          ]
+        },
+        {
+          "label": "t1",
+          "changes": [
+            {
+              "path": "trace/p2677",
+              "shape": {
+                "kind": "modify",
+                "path": 2677,
+                "mode": "file",
+                "size": 8504,
+                "binary": false,
+                "added": 6,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4628",
+              "shape": {
+                "kind": "modify",
+                "path": 4628,
+                "mode": "file",
+                "size": 14236,
+                "binary": false,
+                "added": 50,
+                "deleted": 4
+              }
+            },
+            {
+              "path": "trace/p288",
+              "shape": {
+                "kind": "modify",
+                "path": 288,
+                "mode": "file",
+                "size": 13650,
+                "binary": false,
+                "added": 1,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p289",
+              "shape": {
+                "kind": "modify",
+                "path": 289,
+                "mode": "file",
+                "size": 9162,
+                "binary": false,
+                "added": 57,
+                "deleted": 3
+              }
+            },
+            {
+              "path": "trace/p2703",
+              "shape": {
+                "kind": "modify",
+                "path": 2703,
+                "mode": "file",
+                "size": 8423,
+                "binary": false,
+                "added": 5,
+                "deleted": 6
+              }
+            },
+            {
+              "path": "trace/p1316",
+              "shape": {
+                "kind": "modify",
+                "path": 1316,
+                "mode": "file",
+                "size": 6330,
+                "binary": false,
+                "added": 34,
+                "deleted": 1
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p2677",
+            "trace/p4628",
+            "trace/p288",
+            "trace/p289",
+            "trace/p2703",
+            "trace/p1316"
+          ]
+        },
+        {
+          "label": "t2",
+          "changes": [
+            {
+              "path": "trace/p4635",
+              "shape": {
+                "kind": "modify",
+                "path": 4635,
+                "mode": "file",
+                "size": 9057,
+                "binary": false,
+                "added": 6,
+                "deleted": 1
+              }
+            },
+            {
+              "path": "trace/p4675",
+              "shape": {
+                "kind": "add",
+                "path": 4675,
+                "mode": "file",
+                "size": 5795,
+                "binary": false,
+                "added": 239,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p4675"
+          ],
+          "selected": [
+            "trace/p4635",
+            "trace/p4675"
+          ]
+        },
+        {
+          "label": "t3",
+          "changes": [
+            {
+              "path": "trace/p4676",
+              "shape": {
+                "kind": "add",
+                "path": 4676,
+                "mode": "file",
+                "size": 3560,
+                "binary": false,
+                "added": 130,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p288",
+              "shape": {
+                "kind": "modify",
+                "path": 288,
+                "mode": "file",
+                "size": 12524,
+                "binary": false,
+                "added": 13,
+                "deleted": 45
+              }
+            },
+            {
+              "path": "trace/p289",
+              "shape": {
+                "kind": "modify",
+                "path": 289,
+                "mode": "file",
+                "size": 8709,
+                "binary": false,
+                "added": 12,
+                "deleted": 29
+              }
+            },
+            {
+              "path": "trace/p1316",
+              "shape": {
+                "kind": "modify",
+                "path": 1316,
+                "mode": "file",
+                "size": 6549,
+                "binary": false,
+                "added": 12,
+                "deleted": 3
+              }
+            }
+          ],
+          "adds": [
+            "trace/p4676"
+          ],
+          "selected": [
+            "trace/p4676",
+            "trace/p288",
+            "trace/p289",
+            "trace/p1316"
+          ]
+        },
+        {
+          "label": "t4",
+          "changes": [
+            {
+              "path": "trace/p827",
+              "shape": {
+                "kind": "modify",
+                "path": 827,
+                "mode": "file",
+                "size": 36244,
+                "binary": false,
+                "added": 10,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4615",
+              "shape": {
+                "kind": "modify",
+                "path": 4615,
+                "mode": "file",
+                "size": 12663,
+                "binary": false,
+                "added": 13,
+                "deleted": 6
+              }
+            },
+            {
+              "path": "trace/p286",
+              "shape": {
+                "kind": "modify",
+                "path": 286,
+                "mode": "file",
+                "size": 64753,
+                "binary": false,
+                "added": 27,
+                "deleted": 2
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p827",
+            "trace/p4615",
+            "trace/p286"
+          ]
+        },
+        {
+          "label": "t5",
+          "changes": [
+            {
+              "path": "trace/p4629",
+              "shape": {
+                "kind": "modify",
+                "path": 4629,
+                "mode": "file",
+                "size": 7999,
+                "binary": false,
+                "added": 2,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4637",
+              "shape": {
+                "kind": "modify",
+                "path": 4637,
+                "mode": "file",
+                "size": 8275,
+                "binary": false,
+                "added": 71,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4632",
+              "shape": {
+                "kind": "modify",
+                "path": 4632,
+                "mode": "file",
+                "size": 7904,
+                "binary": false,
+                "added": 2,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4634",
+              "shape": {
+                "kind": "modify",
+                "path": 4634,
+                "mode": "file",
+                "size": 16448,
+                "binary": false,
+                "added": 34,
+                "deleted": 1
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p4629",
+            "trace/p4637",
+            "trace/p4632",
+            "trace/p4634"
+          ]
+        },
+        {
+          "label": "t6",
+          "changes": [
+            {
+              "path": "trace/p2675",
+              "shape": {
+                "kind": "modify",
+                "path": 2675,
+                "mode": "file",
+                "size": 5871,
+                "binary": false,
+                "added": 5,
+                "deleted": 5
+              }
+            },
+            {
+              "path": "trace/p2690",
+              "shape": {
+                "kind": "modify",
+                "path": 2690,
+                "mode": "file",
+                "size": 5703,
+                "binary": false,
+                "added": 17,
+                "deleted": 17
+              }
+            },
+            {
+              "path": "trace/p2696",
+              "shape": {
+                "kind": "modify",
+                "path": 2696,
+                "mode": "file",
+                "size": 3958,
+                "binary": false,
+                "added": 5,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p2701",
+              "shape": {
+                "kind": "modify",
+                "path": 2701,
+                "mode": "file",
+                "size": 9585,
+                "binary": false,
+                "added": 5,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4677",
+              "shape": {
+                "kind": "add",
+                "path": 4677,
+                "mode": "file",
+                "size": 2062,
+                "binary": false,
+                "added": 86,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4637",
+              "shape": {
+                "kind": "modify",
+                "path": 4637,
+                "mode": "file",
+                "size": 8303,
+                "binary": false,
+                "added": 1,
+                "deleted": 1
+              }
+            }
+          ],
+          "adds": [
+            "trace/p4677"
+          ],
+          "selected": [
+            "trace/p2675",
+            "trace/p2690",
+            "trace/p2696",
+            "trace/p2701",
+            "trace/p4677",
+            "trace/p4637"
+          ]
+        },
+        {
+          "label": "t7",
+          "changes": [
+            {
+              "path": "trace/p4678",
+              "shape": {
+                "kind": "add",
+                "path": 4678,
+                "mode": "file",
+                "size": 8892,
+                "binary": false,
+                "added": 388,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4636",
+              "shape": {
+                "kind": "modify",
+                "path": 4636,
+                "mode": "file",
+                "size": 8789,
+                "binary": false,
+                "added": 2,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p4678"
+          ],
+          "selected": [
+            "trace/p4678",
+            "trace/p4636"
+          ]
+        },
+        {
+          "label": "t8",
+          "changes": [
+            {
+              "path": "trace/p4678",
+              "shape": {
+                "kind": "modify",
+                "path": 4678,
+                "mode": "file",
+                "size": 8967,
+                "binary": false,
+                "added": 5,
+                "deleted": 4
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p4678"
+          ]
+        },
+        {
+          "label": "t9",
+          "changes": [
+            {
+              "path": "trace/p827",
+              "shape": {
+                "kind": "modify",
+                "path": 827,
+                "mode": "file",
+                "size": 36475,
+                "binary": false,
+                "added": 7,
+                "deleted": 1
+              }
+            },
+            {
+              "path": "trace/p4615",
+              "shape": {
+                "kind": "modify",
+                "path": 4615,
+                "mode": "file",
+                "size": 12811,
+                "binary": false,
+                "added": 6,
+                "deleted": 3
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p827",
+            "trace/p4615"
+          ]
+        },
+        {
+          "label": "t10",
+          "changes": [
+            {
+              "path": "trace/p4678",
+              "shape": {
+                "kind": "modify",
+                "path": 4678,
+                "mode": "file",
+                "size": 5611,
+                "binary": false,
+                "added": 54,
+                "deleted": 222
+              }
+            },
+            {
+              "path": "trace/p4679",
+              "shape": {
+                "kind": "add",
+                "path": 4679,
+                "mode": "file",
+                "size": 7110,
+                "binary": false,
+                "added": 308,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4680",
+              "shape": {
+                "kind": "add",
+                "path": 4680,
+                "mode": "file",
+                "size": 4762,
+                "binary": false,
+                "added": 193,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p4679",
+            "trace/p4680"
+          ],
+          "selected": [
+            "trace/p4678",
+            "trace/p4679",
+            "trace/p4680"
+          ]
+        },
+        {
+          "label": "t11",
+          "changes": [
+            {
+              "path": "trace/p4681",
+              "shape": {
+                "kind": "add",
+                "path": 4681,
+                "mode": "file",
+                "size": 9032,
+                "binary": false,
+                "added": 232,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p4681"
+          ],
+          "selected": [
+            "trace/p4681"
+          ]
+        }
+      ],
+      "seeds": [
+        {
+          "path": "trace/p4584",
+          "binary": false,
+          "size": 13305
+        },
+        {
+          "path": "trace/p4649",
+          "binary": false,
+          "size": 12961
+        },
+        {
+          "path": "trace/p2677",
+          "binary": false,
+          "size": 8504
+        },
+        {
+          "path": "trace/p4628",
+          "binary": false,
+          "size": 14236
+        },
+        {
+          "path": "trace/p288",
+          "binary": false,
+          "size": 13650
+        },
+        {
+          "path": "trace/p289",
+          "binary": false,
+          "size": 9162
+        },
+        {
+          "path": "trace/p2703",
+          "binary": false,
+          "size": 8423
+        },
+        {
+          "path": "trace/p1316",
+          "binary": false,
+          "size": 6330
+        },
+        {
+          "path": "trace/p4635",
+          "binary": false,
+          "size": 9057
+        },
+        {
+          "path": "trace/p827",
+          "binary": false,
+          "size": 36244
+        },
+        {
+          "path": "trace/p4615",
+          "binary": false,
+          "size": 12663
+        },
+        {
+          "path": "trace/p286",
+          "binary": false,
+          "size": 64753
+        },
+        {
+          "path": "trace/p4629",
+          "binary": false,
+          "size": 7999
+        },
+        {
+          "path": "trace/p4637",
+          "binary": false,
+          "size": 8275
+        },
+        {
+          "path": "trace/p4632",
+          "binary": false,
+          "size": 7904
+        },
+        {
+          "path": "trace/p4634",
+          "binary": false,
+          "size": 16448
+        },
+        {
+          "path": "trace/p2675",
+          "binary": false,
+          "size": 5871
+        },
+        {
+          "path": "trace/p2690",
+          "binary": false,
+          "size": 5703
+        },
+        {
+          "path": "trace/p2696",
+          "binary": false,
+          "size": 3958
+        },
+        {
+          "path": "trace/p2701",
+          "binary": false,
+          "size": 9585
+        },
+        {
+          "path": "trace/p4636",
+          "binary": false,
+          "size": 8789
+        }
+      ],
+      "windowForkSeed": 1756705516
+    },
+    {
+      "name": "concurrent-trace-replay",
+      "seed": 0,
+      "label": "concurrent-trace-replay@2.56.1",
+      "length": 16,
+      "maxChanges": 16,
+      "window": [
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1279,
+              "mode": "file",
+              "size": 13338,
+              "binary": false,
+              "added": 12,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1233,
+              "mode": "file",
+              "size": 22385,
+              "binary": false,
+              "added": 51,
+              "deleted": 49
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1276,
+              "mode": "file",
+              "size": 9814,
+              "binary": false,
+              "added": 15,
+              "deleted": 5
+            },
+            {
+              "kind": "modify",
+              "path": 1277,
+              "mode": "file",
+              "size": 4328,
+              "binary": false,
+              "added": 4,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 45,
+              "mode": "file",
+              "size": 15473,
+              "binary": false,
+              "added": 5,
+              "deleted": 2
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1279,
+              "mode": "file",
+              "size": 13497,
+              "binary": false,
+              "added": 5,
+              "deleted": 2
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1276,
+              "mode": "file",
+              "size": 9828,
+              "binary": false,
+              "added": 3,
+              "deleted": 1
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1260,
+              "mode": "file",
+              "size": 5385,
+              "binary": false,
+              "added": 4,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 176,
+              "mode": "file",
+              "size": 12593,
+              "binary": false,
+              "added": 9,
+              "deleted": 0
+            },
+            {
+              "kind": "add",
+              "path": 1287,
+              "mode": "file",
+              "size": 15477,
+              "binary": false,
+              "added": 436,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "add",
+              "path": 1288,
+              "mode": "file",
+              "size": 9644,
+              "binary": false,
+              "added": 281,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 1287,
+              "mode": "file",
+              "size": 15618,
+              "binary": false,
+              "added": 2,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 29,
+              "mode": "file",
+              "size": 37921,
+              "binary": false,
+              "added": 5,
+              "deleted": 0
+            },
+            {
+              "kind": "add",
+              "path": 1289,
+              "mode": "file",
+              "size": 21793,
+              "binary": false,
+              "added": 645,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 30,
+              "mode": "file",
+              "size": 39201,
+              "binary": false,
+              "added": 5,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1289,
+              "mode": "file",
+              "size": 21865,
+              "binary": false,
+              "added": 36,
+              "deleted": 24
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1289,
+              "mode": "file",
+              "size": 22485,
+              "binary": false,
+              "added": 15,
+              "deleted": 1
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1289,
+              "mode": "file",
+              "size": 30708,
+              "binary": false,
+              "added": 223,
+              "deleted": 31
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1289,
+              "mode": "file",
+              "size": 33567,
+              "binary": false,
+              "added": 85,
+              "deleted": 31
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1289,
+              "mode": "file",
+              "size": 33665,
+              "binary": false,
+              "added": 3,
+              "deleted": 1
+            }
+          ]
+        }
+      ],
+      "operations": [
+        {
+          "label": "t0",
+          "changes": [
+            {
+              "path": "trace/p1279",
+              "shape": {
+                "kind": "modify",
+                "path": 1279,
+                "mode": "file",
+                "size": 13338,
+                "binary": false,
+                "added": 12,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1279"
+          ]
+        },
+        {
+          "label": "t1",
+          "changes": [
+            {
+              "path": "trace/p1233",
+              "shape": {
+                "kind": "modify",
+                "path": 1233,
+                "mode": "file",
+                "size": 22385,
+                "binary": false,
+                "added": 51,
+                "deleted": 49
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1233"
+          ]
+        },
+        {
+          "label": "t2",
+          "changes": [
+            {
+              "path": "trace/p1276",
+              "shape": {
+                "kind": "modify",
+                "path": 1276,
+                "mode": "file",
+                "size": 9814,
+                "binary": false,
+                "added": 15,
+                "deleted": 5
+              }
+            },
+            {
+              "path": "trace/p1277",
+              "shape": {
+                "kind": "modify",
+                "path": 1277,
+                "mode": "file",
+                "size": 4328,
+                "binary": false,
+                "added": 4,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1276",
+            "trace/p1277"
+          ]
+        },
+        {
+          "label": "t3",
+          "changes": [
+            {
+              "path": "trace/p45",
+              "shape": {
+                "kind": "modify",
+                "path": 45,
+                "mode": "file",
+                "size": 15473,
+                "binary": false,
+                "added": 5,
+                "deleted": 2
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p45"
+          ]
+        },
+        {
+          "label": "t4",
+          "changes": [
+            {
+              "path": "trace/p1279",
+              "shape": {
+                "kind": "modify",
+                "path": 1279,
+                "mode": "file",
+                "size": 13497,
+                "binary": false,
+                "added": 5,
+                "deleted": 2
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1279"
+          ]
+        },
+        {
+          "label": "t5",
+          "changes": [
+            {
+              "path": "trace/p1276",
+              "shape": {
+                "kind": "modify",
+                "path": 1276,
+                "mode": "file",
+                "size": 9828,
+                "binary": false,
+                "added": 3,
+                "deleted": 1
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1276"
+          ]
+        },
+        {
+          "label": "t6",
+          "changes": [
+            {
+              "path": "trace/p1260",
+              "shape": {
+                "kind": "modify",
+                "path": 1260,
+                "mode": "file",
+                "size": 5385,
+                "binary": false,
+                "added": 4,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1260"
+          ]
+        },
+        {
+          "label": "t7",
+          "changes": [
+            {
+              "path": "trace/p176",
+              "shape": {
+                "kind": "modify",
+                "path": 176,
+                "mode": "file",
+                "size": 12593,
+                "binary": false,
+                "added": 9,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p1287",
+              "shape": {
+                "kind": "add",
+                "path": 1287,
+                "mode": "file",
+                "size": 15477,
+                "binary": false,
+                "added": 436,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p1287"
+          ],
+          "selected": [
+            "trace/p176",
+            "trace/p1287"
+          ]
+        },
+        {
+          "label": "t8",
+          "changes": [
+            {
+              "path": "trace/p1288",
+              "shape": {
+                "kind": "add",
+                "path": 1288,
+                "mode": "file",
+                "size": 9644,
+                "binary": false,
+                "added": 281,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p1287",
+              "shape": {
+                "kind": "modify",
+                "path": 1287,
+                "mode": "file",
+                "size": 15618,
+                "binary": false,
+                "added": 2,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p1288"
+          ],
+          "selected": [
+            "trace/p1288",
+            "trace/p1287"
+          ]
+        },
+        {
+          "label": "t9",
+          "changes": [
+            {
+              "path": "trace/p29",
+              "shape": {
+                "kind": "modify",
+                "path": 29,
+                "mode": "file",
+                "size": 37921,
+                "binary": false,
+                "added": 5,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p1289",
+              "shape": {
+                "kind": "add",
+                "path": 1289,
+                "mode": "file",
+                "size": 21793,
+                "binary": false,
+                "added": 645,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p1289"
+          ],
+          "selected": [
+            "trace/p29",
+            "trace/p1289"
+          ]
+        },
+        {
+          "label": "t10",
+          "changes": [
+            {
+              "path": "trace/p30",
+              "shape": {
+                "kind": "modify",
+                "path": 30,
+                "mode": "file",
+                "size": 39201,
+                "binary": false,
+                "added": 5,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p30"
+          ]
+        },
+        {
+          "label": "t11",
+          "changes": [
+            {
+              "path": "trace/p1289",
+              "shape": {
+                "kind": "modify",
+                "path": 1289,
+                "mode": "file",
+                "size": 21865,
+                "binary": false,
+                "added": 36,
+                "deleted": 24
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1289"
+          ]
+        },
+        {
+          "label": "t12",
+          "changes": [
+            {
+              "path": "trace/p1289",
+              "shape": {
+                "kind": "modify",
+                "path": 1289,
+                "mode": "file",
+                "size": 22485,
+                "binary": false,
+                "added": 15,
+                "deleted": 1
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1289"
+          ]
+        },
+        {
+          "label": "t13",
+          "changes": [
+            {
+              "path": "trace/p1289",
+              "shape": {
+                "kind": "modify",
+                "path": 1289,
+                "mode": "file",
+                "size": 30708,
+                "binary": false,
+                "added": 223,
+                "deleted": 31
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1289"
+          ]
+        },
+        {
+          "label": "t14",
+          "changes": [
+            {
+              "path": "trace/p1289",
+              "shape": {
+                "kind": "modify",
+                "path": 1289,
+                "mode": "file",
+                "size": 33567,
+                "binary": false,
+                "added": 85,
+                "deleted": 31
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1289"
+          ]
+        },
+        {
+          "label": "t15",
+          "changes": [
+            {
+              "path": "trace/p1289",
+              "shape": {
+                "kind": "modify",
+                "path": 1289,
+                "mode": "file",
+                "size": 33665,
+                "binary": false,
+                "added": 3,
+                "deleted": 1
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1289"
+          ]
+        }
+      ],
+      "seeds": [
+        {
+          "path": "trace/p1279",
+          "binary": false,
+          "size": 13338
+        },
+        {
+          "path": "trace/p1233",
+          "binary": false,
+          "size": 22385
+        },
+        {
+          "path": "trace/p1276",
+          "binary": false,
+          "size": 9814
+        },
+        {
+          "path": "trace/p1277",
+          "binary": false,
+          "size": 4328
+        },
+        {
+          "path": "trace/p45",
+          "binary": false,
+          "size": 15473
+        },
+        {
+          "path": "trace/p1260",
+          "binary": false,
+          "size": 5385
+        },
+        {
+          "path": "trace/p176",
+          "binary": false,
+          "size": 12593
+        },
+        {
+          "path": "trace/p29",
+          "binary": false,
+          "size": 37921
+        },
+        {
+          "path": "trace/p30",
+          "binary": false,
+          "size": 39201
+        }
+      ],
+      "windowForkSeed": 3603154370
+    },
+    {
+      "name": "baseline-trace-sequential",
+      "seed": 1,
+      "label": "baseline-trace-sequential@2.56.1",
+      "length": 12,
+      "maxChanges": 16,
+      "window": [
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 5147,
+              "mode": "file",
+              "size": 23261,
+              "binary": false,
+              "added": 7,
+              "deleted": 2
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 5138,
+              "mode": "file",
+              "size": 58476,
+              "binary": false,
+              "added": 1,
+              "deleted": 2
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 5139,
+              "mode": "file",
+              "size": 25822,
+              "binary": false,
+              "added": 34,
+              "deleted": 1
+            },
+            {
+              "kind": "modify",
+              "path": 5138,
+              "mode": "file",
+              "size": 60463,
+              "binary": false,
+              "added": 40,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 5138,
+              "mode": "file",
+              "size": 60889,
+              "binary": false,
+              "added": 6,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 5139,
+              "mode": "file",
+              "size": 26570,
+              "binary": false,
+              "added": 10,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 5138,
+              "mode": "file",
+              "size": 62059,
+              "binary": false,
+              "added": 25,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 5138,
+              "mode": "file",
+              "size": 63340,
+              "binary": false,
+              "added": 19,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 5138,
+              "mode": "file",
+              "size": 64019,
+              "binary": false,
+              "added": 12,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 5138,
+              "mode": "file",
+              "size": 64689,
+              "binary": false,
+              "added": 10,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 5138,
+              "mode": "file",
+              "size": 65165,
+              "binary": false,
+              "added": 9,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 5138,
+              "mode": "file",
+              "size": 65997,
+              "binary": false,
+              "added": 15,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 5138,
+              "mode": "file",
+              "size": 67014,
+              "binary": false,
+              "added": 17,
+              "deleted": 0
+            }
+          ]
+        }
+      ],
+      "operations": [
+        {
+          "label": "t0",
+          "changes": [
+            {
+              "path": "trace/p5147",
+              "shape": {
+                "kind": "modify",
+                "path": 5147,
+                "mode": "file",
+                "size": 23261,
+                "binary": false,
+                "added": 7,
+                "deleted": 2
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p5147"
+          ]
+        },
+        {
+          "label": "t1",
+          "changes": [
+            {
+              "path": "trace/p5138",
+              "shape": {
+                "kind": "modify",
+                "path": 5138,
+                "mode": "file",
+                "size": 58476,
+                "binary": false,
+                "added": 1,
+                "deleted": 2
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p5138"
+          ]
+        },
+        {
+          "label": "t2",
+          "changes": [
+            {
+              "path": "trace/p5139",
+              "shape": {
+                "kind": "modify",
+                "path": 5139,
+                "mode": "file",
+                "size": 25822,
+                "binary": false,
+                "added": 34,
+                "deleted": 1
+              }
+            },
+            {
+              "path": "trace/p5138",
+              "shape": {
+                "kind": "modify",
+                "path": 5138,
+                "mode": "file",
+                "size": 60463,
+                "binary": false,
+                "added": 40,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p5139",
+            "trace/p5138"
+          ]
+        },
+        {
+          "label": "t3",
+          "changes": [
+            {
+              "path": "trace/p5138",
+              "shape": {
+                "kind": "modify",
+                "path": 5138,
+                "mode": "file",
+                "size": 60889,
+                "binary": false,
+                "added": 6,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p5138"
+          ]
+        },
+        {
+          "label": "t4",
+          "changes": [
+            {
+              "path": "trace/p5139",
+              "shape": {
+                "kind": "modify",
+                "path": 5139,
+                "mode": "file",
+                "size": 26570,
+                "binary": false,
+                "added": 10,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p5139"
+          ]
+        },
+        {
+          "label": "t5",
+          "changes": [
+            {
+              "path": "trace/p5138",
+              "shape": {
+                "kind": "modify",
+                "path": 5138,
+                "mode": "file",
+                "size": 62059,
+                "binary": false,
+                "added": 25,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p5138"
+          ]
+        },
+        {
+          "label": "t6",
+          "changes": [
+            {
+              "path": "trace/p5138",
+              "shape": {
+                "kind": "modify",
+                "path": 5138,
+                "mode": "file",
+                "size": 63340,
+                "binary": false,
+                "added": 19,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p5138"
+          ]
+        },
+        {
+          "label": "t7",
+          "changes": [
+            {
+              "path": "trace/p5138",
+              "shape": {
+                "kind": "modify",
+                "path": 5138,
+                "mode": "file",
+                "size": 64019,
+                "binary": false,
+                "added": 12,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p5138"
+          ]
+        },
+        {
+          "label": "t8",
+          "changes": [
+            {
+              "path": "trace/p5138",
+              "shape": {
+                "kind": "modify",
+                "path": 5138,
+                "mode": "file",
+                "size": 64689,
+                "binary": false,
+                "added": 10,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p5138"
+          ]
+        },
+        {
+          "label": "t9",
+          "changes": [
+            {
+              "path": "trace/p5138",
+              "shape": {
+                "kind": "modify",
+                "path": 5138,
+                "mode": "file",
+                "size": 65165,
+                "binary": false,
+                "added": 9,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p5138"
+          ]
+        },
+        {
+          "label": "t10",
+          "changes": [
+            {
+              "path": "trace/p5138",
+              "shape": {
+                "kind": "modify",
+                "path": 5138,
+                "mode": "file",
+                "size": 65997,
+                "binary": false,
+                "added": 15,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p5138"
+          ]
+        },
+        {
+          "label": "t11",
+          "changes": [
+            {
+              "path": "trace/p5138",
+              "shape": {
+                "kind": "modify",
+                "path": 5138,
+                "mode": "file",
+                "size": 67014,
+                "binary": false,
+                "added": 17,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p5138"
+          ]
+        }
+      ],
+      "seeds": [
+        {
+          "path": "trace/p5147",
+          "binary": false,
+          "size": 23261
+        },
+        {
+          "path": "trace/p5138",
+          "binary": false,
+          "size": 58476
+        },
+        {
+          "path": "trace/p5139",
+          "binary": false,
+          "size": 25822
+        }
+      ],
+      "windowForkSeed": 541493807
+    },
+    {
+      "name": "concurrent-trace-replay",
+      "seed": 1,
+      "label": "concurrent-trace-replay@2.56.1",
+      "length": 16,
+      "maxChanges": 16,
+      "window": [
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1260,
+              "mode": "file",
+              "size": 5101,
+              "binary": false,
+              "added": 1,
+              "deleted": 1
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1281,
+              "mode": "file",
+              "size": 2233,
+              "binary": false,
+              "added": 1,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 1282,
+              "mode": "file",
+              "size": 11861,
+              "binary": false,
+              "added": 8,
+              "deleted": 1
+            },
+            {
+              "kind": "modify",
+              "path": 1271,
+              "mode": "file",
+              "size": 13294,
+              "binary": false,
+              "added": 38,
+              "deleted": 4
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1190,
+              "mode": "file",
+              "size": 8701,
+              "binary": false,
+              "added": 1,
+              "deleted": 1
+            },
+            {
+              "kind": "modify",
+              "path": 1191,
+              "mode": "file",
+              "size": 14868,
+              "binary": false,
+              "added": 5,
+              "deleted": 4
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1276,
+              "mode": "file",
+              "size": 6971,
+              "binary": false,
+              "added": 1,
+              "deleted": 1
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "add",
+              "path": 1283,
+              "mode": "file",
+              "size": 2836,
+              "binary": false,
+              "added": 112,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 1271,
+              "mode": "file",
+              "size": 10949,
+              "binary": false,
+              "added": 16,
+              "deleted": 97
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 489,
+              "mode": "file",
+              "size": 40413,
+              "binary": false,
+              "added": 8,
+              "deleted": 3
+            },
+            {
+              "kind": "modify",
+              "path": 331,
+              "mode": "file",
+              "size": 18658,
+              "binary": false,
+              "added": 5,
+              "deleted": 3
+            },
+            {
+              "kind": "modify",
+              "path": 1163,
+              "mode": "file",
+              "size": 66026,
+              "binary": false,
+              "added": 7,
+              "deleted": 5
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 33,
+              "mode": "file",
+              "size": 15793,
+              "binary": false,
+              "added": 14,
+              "deleted": 24
+            },
+            {
+              "kind": "add",
+              "path": 1284,
+              "mode": "file",
+              "size": 821,
+              "binary": false,
+              "added": 44,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 1276,
+              "mode": "file",
+              "size": 9612,
+              "binary": false,
+              "added": 137,
+              "deleted": 25
+            },
+            {
+              "kind": "modify",
+              "path": 1277,
+              "mode": "file",
+              "size": 4177,
+              "binary": false,
+              "added": 14,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 45,
+              "mode": "file",
+              "size": 15325,
+              "binary": false,
+              "added": 11,
+              "deleted": 4
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1279,
+              "mode": "file",
+              "size": 12810,
+              "binary": false,
+              "added": 19,
+              "deleted": 7
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1240,
+              "mode": "file",
+              "size": 6083,
+              "binary": false,
+              "added": 16,
+              "deleted": 9
+            },
+            {
+              "kind": "modify",
+              "path": 1243,
+              "mode": "file",
+              "size": 8558,
+              "binary": false,
+              "added": 2,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 1262,
+              "mode": "file",
+              "size": 11151,
+              "binary": false,
+              "added": 13,
+              "deleted": 3
+            },
+            {
+              "kind": "modify",
+              "path": 1263,
+              "mode": "file",
+              "size": 22063,
+              "binary": false,
+              "added": 23,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 1249,
+              "mode": "file",
+              "size": 9540,
+              "binary": false,
+              "added": 13,
+              "deleted": 2
+            },
+            {
+              "kind": "modify",
+              "path": 1254,
+              "mode": "file",
+              "size": 14425,
+              "binary": false,
+              "added": 7,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 1272,
+              "mode": "file",
+              "size": 10192,
+              "binary": false,
+              "added": 10,
+              "deleted": 1
+            },
+            {
+              "kind": "modify",
+              "path": 1273,
+              "mode": "file",
+              "size": 10998,
+              "binary": false,
+              "added": 67,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 1274,
+              "mode": "file",
+              "size": 8210,
+              "binary": false,
+              "added": 6,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 1257,
+              "mode": "file",
+              "size": 3094,
+              "binary": false,
+              "added": 8,
+              "deleted": 2
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1275,
+              "mode": "file",
+              "size": 12757,
+              "binary": false,
+              "added": 3,
+              "deleted": 6
+            },
+            {
+              "kind": "modify",
+              "path": 314,
+              "mode": "file",
+              "size": 1196,
+              "binary": false,
+              "added": 10,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1270,
+              "mode": "file",
+              "size": 5963,
+              "binary": false,
+              "added": 6,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1285,
+              "mode": "file",
+              "size": 691,
+              "binary": false,
+              "added": 5,
+              "deleted": 0
+            },
+            {
+              "kind": "add",
+              "path": 1286,
+              "mode": "file",
+              "size": 9408,
+              "binary": false,
+              "added": 316,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1286,
+              "mode": "file",
+              "size": 9498,
+              "binary": false,
+              "added": 4,
+              "deleted": 1
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1285,
+              "mode": "file",
+              "size": 504,
+              "binary": false,
+              "added": 0,
+              "deleted": 5
+            },
+            {
+              "kind": "delete",
+              "path": 1286,
+              "mode": "file",
+              "size": 9498,
+              "binary": false,
+              "added": 0,
+              "deleted": 319
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1279,
+              "mode": "file",
+              "size": 13338,
+              "binary": false,
+              "added": 12,
+              "deleted": 0
+            }
+          ]
+        }
+      ],
+      "operations": [
+        {
+          "label": "t0",
+          "changes": [
+            {
+              "path": "trace/p1260",
+              "shape": {
+                "kind": "modify",
+                "path": 1260,
+                "mode": "file",
+                "size": 5101,
+                "binary": false,
+                "added": 1,
+                "deleted": 1
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1260"
+          ]
+        },
+        {
+          "label": "t1",
+          "changes": [
+            {
+              "path": "trace/p1281",
+              "shape": {
+                "kind": "modify",
+                "path": 1281,
+                "mode": "file",
+                "size": 2233,
+                "binary": false,
+                "added": 1,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p1282",
+              "shape": {
+                "kind": "modify",
+                "path": 1282,
+                "mode": "file",
+                "size": 11861,
+                "binary": false,
+                "added": 8,
+                "deleted": 1
+              }
+            },
+            {
+              "path": "trace/p1271",
+              "shape": {
+                "kind": "modify",
+                "path": 1271,
+                "mode": "file",
+                "size": 13294,
+                "binary": false,
+                "added": 38,
+                "deleted": 4
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1281",
+            "trace/p1282",
+            "trace/p1271"
+          ]
+        },
+        {
+          "label": "t2",
+          "changes": [
+            {
+              "path": "trace/p1190",
+              "shape": {
+                "kind": "modify",
+                "path": 1190,
+                "mode": "file",
+                "size": 8701,
+                "binary": false,
+                "added": 1,
+                "deleted": 1
+              }
+            },
+            {
+              "path": "trace/p1191",
+              "shape": {
+                "kind": "modify",
+                "path": 1191,
+                "mode": "file",
+                "size": 14868,
+                "binary": false,
+                "added": 5,
+                "deleted": 4
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1190",
+            "trace/p1191"
+          ]
+        },
+        {
+          "label": "t3",
+          "changes": [
+            {
+              "path": "trace/p1276",
+              "shape": {
+                "kind": "modify",
+                "path": 1276,
+                "mode": "file",
+                "size": 6971,
+                "binary": false,
+                "added": 1,
+                "deleted": 1
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1276"
+          ]
+        },
+        {
+          "label": "t4",
+          "changes": [
+            {
+              "path": "trace/p1283",
+              "shape": {
+                "kind": "add",
+                "path": 1283,
+                "mode": "file",
+                "size": 2836,
+                "binary": false,
+                "added": 112,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p1271",
+              "shape": {
+                "kind": "modify",
+                "path": 1271,
+                "mode": "file",
+                "size": 10949,
+                "binary": false,
+                "added": 16,
+                "deleted": 97
+              }
+            }
+          ],
+          "adds": [
+            "trace/p1283"
+          ],
+          "selected": [
+            "trace/p1283",
+            "trace/p1271"
+          ]
+        },
+        {
+          "label": "t5",
+          "changes": [
+            {
+              "path": "trace/p489",
+              "shape": {
+                "kind": "modify",
+                "path": 489,
+                "mode": "file",
+                "size": 40413,
+                "binary": false,
+                "added": 8,
+                "deleted": 3
+              }
+            },
+            {
+              "path": "trace/p331",
+              "shape": {
+                "kind": "modify",
+                "path": 331,
+                "mode": "file",
+                "size": 18658,
+                "binary": false,
+                "added": 5,
+                "deleted": 3
+              }
+            },
+            {
+              "path": "trace/p1163",
+              "shape": {
+                "kind": "modify",
+                "path": 1163,
+                "mode": "file",
+                "size": 66026,
+                "binary": false,
+                "added": 7,
+                "deleted": 5
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p489",
+            "trace/p331",
+            "trace/p1163"
+          ]
+        },
+        {
+          "label": "t6",
+          "changes": [
+            {
+              "path": "trace/p33",
+              "shape": {
+                "kind": "modify",
+                "path": 33,
+                "mode": "file",
+                "size": 15793,
+                "binary": false,
+                "added": 14,
+                "deleted": 24
+              }
+            },
+            {
+              "path": "trace/p1284",
+              "shape": {
+                "kind": "add",
+                "path": 1284,
+                "mode": "file",
+                "size": 821,
+                "binary": false,
+                "added": 44,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p1276",
+              "shape": {
+                "kind": "modify",
+                "path": 1276,
+                "mode": "file",
+                "size": 9612,
+                "binary": false,
+                "added": 137,
+                "deleted": 25
+              }
+            },
+            {
+              "path": "trace/p1277",
+              "shape": {
+                "kind": "modify",
+                "path": 1277,
+                "mode": "file",
+                "size": 4177,
+                "binary": false,
+                "added": 14,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p1284"
+          ],
+          "selected": [
+            "trace/p33",
+            "trace/p1284",
+            "trace/p1276",
+            "trace/p1277"
+          ]
+        },
+        {
+          "label": "t7",
+          "changes": [
+            {
+              "path": "trace/p45",
+              "shape": {
+                "kind": "modify",
+                "path": 45,
+                "mode": "file",
+                "size": 15325,
+                "binary": false,
+                "added": 11,
+                "deleted": 4
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p45"
+          ]
+        },
+        {
+          "label": "t8",
+          "changes": [
+            {
+              "path": "trace/p1279",
+              "shape": {
+                "kind": "modify",
+                "path": 1279,
+                "mode": "file",
+                "size": 12810,
+                "binary": false,
+                "added": 19,
+                "deleted": 7
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1279"
+          ]
+        },
+        {
+          "label": "t9",
+          "changes": [
+            {
+              "path": "trace/p1240",
+              "shape": {
+                "kind": "modify",
+                "path": 1240,
+                "mode": "file",
+                "size": 6083,
+                "binary": false,
+                "added": 16,
+                "deleted": 9
+              }
+            },
+            {
+              "path": "trace/p1243",
+              "shape": {
+                "kind": "modify",
+                "path": 1243,
+                "mode": "file",
+                "size": 8558,
+                "binary": false,
+                "added": 2,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p1262",
+              "shape": {
+                "kind": "modify",
+                "path": 1262,
+                "mode": "file",
+                "size": 11151,
+                "binary": false,
+                "added": 13,
+                "deleted": 3
+              }
+            },
+            {
+              "path": "trace/p1263",
+              "shape": {
+                "kind": "modify",
+                "path": 1263,
+                "mode": "file",
+                "size": 22063,
+                "binary": false,
+                "added": 23,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p1249",
+              "shape": {
+                "kind": "modify",
+                "path": 1249,
+                "mode": "file",
+                "size": 9540,
+                "binary": false,
+                "added": 13,
+                "deleted": 2
+              }
+            },
+            {
+              "path": "trace/p1254",
+              "shape": {
+                "kind": "modify",
+                "path": 1254,
+                "mode": "file",
+                "size": 14425,
+                "binary": false,
+                "added": 7,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p1272",
+              "shape": {
+                "kind": "modify",
+                "path": 1272,
+                "mode": "file",
+                "size": 10192,
+                "binary": false,
+                "added": 10,
+                "deleted": 1
+              }
+            },
+            {
+              "path": "trace/p1273",
+              "shape": {
+                "kind": "modify",
+                "path": 1273,
+                "mode": "file",
+                "size": 10998,
+                "binary": false,
+                "added": 67,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p1274",
+              "shape": {
+                "kind": "modify",
+                "path": 1274,
+                "mode": "file",
+                "size": 8210,
+                "binary": false,
+                "added": 6,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p1257",
+              "shape": {
+                "kind": "modify",
+                "path": 1257,
+                "mode": "file",
+                "size": 3094,
+                "binary": false,
+                "added": 8,
+                "deleted": 2
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1240",
+            "trace/p1243",
+            "trace/p1262",
+            "trace/p1263",
+            "trace/p1249",
+            "trace/p1254",
+            "trace/p1272",
+            "trace/p1273",
+            "trace/p1274",
+            "trace/p1257"
+          ]
+        },
+        {
+          "label": "t10",
+          "changes": [
+            {
+              "path": "trace/p1275",
+              "shape": {
+                "kind": "modify",
+                "path": 1275,
+                "mode": "file",
+                "size": 12757,
+                "binary": false,
+                "added": 3,
+                "deleted": 6
+              }
+            },
+            {
+              "path": "trace/p314",
+              "shape": {
+                "kind": "modify",
+                "path": 314,
+                "mode": "file",
+                "size": 1196,
+                "binary": false,
+                "added": 10,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1275",
+            "trace/p314"
+          ]
+        },
+        {
+          "label": "t11",
+          "changes": [
+            {
+              "path": "trace/p1270",
+              "shape": {
+                "kind": "modify",
+                "path": 1270,
+                "mode": "file",
+                "size": 5963,
+                "binary": false,
+                "added": 6,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1270"
+          ]
+        },
+        {
+          "label": "t12",
+          "changes": [
+            {
+              "path": "trace/p1285",
+              "shape": {
+                "kind": "modify",
+                "path": 1285,
+                "mode": "file",
+                "size": 691,
+                "binary": false,
+                "added": 5,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p1286",
+              "shape": {
+                "kind": "add",
+                "path": 1286,
+                "mode": "file",
+                "size": 9408,
+                "binary": false,
+                "added": 316,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p1286"
+          ],
+          "selected": [
+            "trace/p1285",
+            "trace/p1286"
+          ]
+        },
+        {
+          "label": "t13",
+          "changes": [
+            {
+              "path": "trace/p1286",
+              "shape": {
+                "kind": "modify",
+                "path": 1286,
+                "mode": "file",
+                "size": 9498,
+                "binary": false,
+                "added": 4,
+                "deleted": 1
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1286"
+          ]
+        },
+        {
+          "label": "t14",
+          "changes": [
+            {
+              "path": "trace/p1285",
+              "shape": {
+                "kind": "modify",
+                "path": 1285,
+                "mode": "file",
+                "size": 504,
+                "binary": false,
+                "added": 0,
+                "deleted": 5
+              }
+            },
+            {
+              "path": "trace/p1286",
+              "shape": {
+                "kind": "delete",
+                "path": 1286,
+                "mode": "file",
+                "size": 9498,
+                "binary": false,
+                "added": 0,
+                "deleted": 319
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1285",
+            "trace/p1286"
+          ]
+        },
+        {
+          "label": "t15",
+          "changes": [
+            {
+              "path": "trace/p1279",
+              "shape": {
+                "kind": "modify",
+                "path": 1279,
+                "mode": "file",
+                "size": 13338,
+                "binary": false,
+                "added": 12,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1279"
+          ]
+        }
+      ],
+      "seeds": [
+        {
+          "path": "trace/p1260",
+          "binary": false,
+          "size": 5101
+        },
+        {
+          "path": "trace/p1281",
+          "binary": false,
+          "size": 2233
+        },
+        {
+          "path": "trace/p1282",
+          "binary": false,
+          "size": 11861
+        },
+        {
+          "path": "trace/p1271",
+          "binary": false,
+          "size": 13294
+        },
+        {
+          "path": "trace/p1190",
+          "binary": false,
+          "size": 8701
+        },
+        {
+          "path": "trace/p1191",
+          "binary": false,
+          "size": 14868
+        },
+        {
+          "path": "trace/p1276",
+          "binary": false,
+          "size": 6971
+        },
+        {
+          "path": "trace/p489",
+          "binary": false,
+          "size": 40413
+        },
+        {
+          "path": "trace/p331",
+          "binary": false,
+          "size": 18658
+        },
+        {
+          "path": "trace/p1163",
+          "binary": false,
+          "size": 66026
+        },
+        {
+          "path": "trace/p33",
+          "binary": false,
+          "size": 15793
+        },
+        {
+          "path": "trace/p1277",
+          "binary": false,
+          "size": 4177
+        },
+        {
+          "path": "trace/p45",
+          "binary": false,
+          "size": 15325
+        },
+        {
+          "path": "trace/p1279",
+          "binary": false,
+          "size": 12810
+        },
+        {
+          "path": "trace/p1240",
+          "binary": false,
+          "size": 6083
+        },
+        {
+          "path": "trace/p1243",
+          "binary": false,
+          "size": 8558
+        },
+        {
+          "path": "trace/p1262",
+          "binary": false,
+          "size": 11151
+        },
+        {
+          "path": "trace/p1263",
+          "binary": false,
+          "size": 22063
+        },
+        {
+          "path": "trace/p1249",
+          "binary": false,
+          "size": 9540
+        },
+        {
+          "path": "trace/p1254",
+          "binary": false,
+          "size": 14425
+        },
+        {
+          "path": "trace/p1272",
+          "binary": false,
+          "size": 10192
+        },
+        {
+          "path": "trace/p1273",
+          "binary": false,
+          "size": 10998
+        },
+        {
+          "path": "trace/p1274",
+          "binary": false,
+          "size": 8210
+        },
+        {
+          "path": "trace/p1257",
+          "binary": false,
+          "size": 3094
+        },
+        {
+          "path": "trace/p1275",
+          "binary": false,
+          "size": 12757
+        },
+        {
+          "path": "trace/p314",
+          "binary": false,
+          "size": 1196
+        },
+        {
+          "path": "trace/p1270",
+          "binary": false,
+          "size": 5963
+        },
+        {
+          "path": "trace/p1285",
+          "binary": false,
+          "size": 691
+        }
+      ],
+      "windowForkSeed": 1526459396
+    },
+    {
+      "name": "baseline-trace-sequential",
+      "seed": 4294967295,
+      "label": "baseline-trace-sequential@2.56.1",
+      "length": 12,
+      "maxChanges": 16,
+      "window": [
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4725,
+              "mode": "file",
+              "size": 8909,
+              "binary": false,
+              "added": 17,
+              "deleted": 18
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "add",
+              "path": 4737,
+              "mode": "file",
+              "size": 14896,
+              "binary": false,
+              "added": 423,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4713,
+              "mode": "file",
+              "size": 72259,
+              "binary": false,
+              "added": 3,
+              "deleted": 2
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4725,
+              "mode": "file",
+              "size": 9056,
+              "binary": false,
+              "added": 3,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "add",
+              "path": 4738,
+              "mode": "file",
+              "size": 28825,
+              "binary": false,
+              "added": 705,
+              "deleted": 0
+            },
+            {
+              "kind": "add",
+              "path": 4739,
+              "mode": "file",
+              "size": 44233,
+              "binary": false,
+              "added": 1083,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4713,
+              "mode": "file",
+              "size": 72630,
+              "binary": false,
+              "added": 6,
+              "deleted": 2
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4713,
+              "mode": "file",
+              "size": 72694,
+              "binary": false,
+              "added": 3,
+              "deleted": 1
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4725,
+              "mode": "file",
+              "size": 9201,
+              "binary": false,
+              "added": 6,
+              "deleted": 3
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "add",
+              "path": 4740,
+              "mode": "file",
+              "size": 57079,
+              "binary": false,
+              "added": 1530,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4725,
+              "mode": "file",
+              "size": 9449,
+              "binary": false,
+              "added": 4,
+              "deleted": 1
+            },
+            {
+              "kind": "modify",
+              "path": 4740,
+              "mode": "file",
+              "size": 57233,
+              "binary": false,
+              "added": 6,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4713,
+              "mode": "file",
+              "size": 73439,
+              "binary": false,
+              "added": 15,
+              "deleted": 1
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4713,
+              "mode": "file",
+              "size": 73788,
+              "binary": false,
+              "added": 8,
+              "deleted": 0
+            }
+          ]
+        }
+      ],
+      "operations": [
+        {
+          "label": "t0",
+          "changes": [
+            {
+              "path": "trace/p4725",
+              "shape": {
+                "kind": "modify",
+                "path": 4725,
+                "mode": "file",
+                "size": 8909,
+                "binary": false,
+                "added": 17,
+                "deleted": 18
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p4725"
+          ]
+        },
+        {
+          "label": "t1",
+          "changes": [
+            {
+              "path": "trace/p4737",
+              "shape": {
+                "kind": "add",
+                "path": 4737,
+                "mode": "file",
+                "size": 14896,
+                "binary": false,
+                "added": 423,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p4737"
+          ],
+          "selected": [
+            "trace/p4737"
+          ]
+        },
+        {
+          "label": "t2",
+          "changes": [
+            {
+              "path": "trace/p4713",
+              "shape": {
+                "kind": "modify",
+                "path": 4713,
+                "mode": "file",
+                "size": 72259,
+                "binary": false,
+                "added": 3,
+                "deleted": 2
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p4713"
+          ]
+        },
+        {
+          "label": "t3",
+          "changes": [
+            {
+              "path": "trace/p4725",
+              "shape": {
+                "kind": "modify",
+                "path": 4725,
+                "mode": "file",
+                "size": 9056,
+                "binary": false,
+                "added": 3,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p4725"
+          ]
+        },
+        {
+          "label": "t4",
+          "changes": [
+            {
+              "path": "trace/p4738",
+              "shape": {
+                "kind": "add",
+                "path": 4738,
+                "mode": "file",
+                "size": 28825,
+                "binary": false,
+                "added": 705,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4739",
+              "shape": {
+                "kind": "add",
+                "path": 4739,
+                "mode": "file",
+                "size": 44233,
+                "binary": false,
+                "added": 1083,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p4738",
+            "trace/p4739"
+          ],
+          "selected": [
+            "trace/p4738",
+            "trace/p4739"
+          ]
+        },
+        {
+          "label": "t5",
+          "changes": [
+            {
+              "path": "trace/p4713",
+              "shape": {
+                "kind": "modify",
+                "path": 4713,
+                "mode": "file",
+                "size": 72630,
+                "binary": false,
+                "added": 6,
+                "deleted": 2
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p4713"
+          ]
+        },
+        {
+          "label": "t6",
+          "changes": [
+            {
+              "path": "trace/p4713",
+              "shape": {
+                "kind": "modify",
+                "path": 4713,
+                "mode": "file",
+                "size": 72694,
+                "binary": false,
+                "added": 3,
+                "deleted": 1
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p4713"
+          ]
+        },
+        {
+          "label": "t7",
+          "changes": [
+            {
+              "path": "trace/p4725",
+              "shape": {
+                "kind": "modify",
+                "path": 4725,
+                "mode": "file",
+                "size": 9201,
+                "binary": false,
+                "added": 6,
+                "deleted": 3
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p4725"
+          ]
+        },
+        {
+          "label": "t8",
+          "changes": [
+            {
+              "path": "trace/p4740",
+              "shape": {
+                "kind": "add",
+                "path": 4740,
+                "mode": "file",
+                "size": 57079,
+                "binary": false,
+                "added": 1530,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p4740"
+          ],
+          "selected": [
+            "trace/p4740"
+          ]
+        },
+        {
+          "label": "t9",
+          "changes": [
+            {
+              "path": "trace/p4725",
+              "shape": {
+                "kind": "modify",
+                "path": 4725,
+                "mode": "file",
+                "size": 9449,
+                "binary": false,
+                "added": 4,
+                "deleted": 1
+              }
+            },
+            {
+              "path": "trace/p4740",
+              "shape": {
+                "kind": "modify",
+                "path": 4740,
+                "mode": "file",
+                "size": 57233,
+                "binary": false,
+                "added": 6,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p4725",
+            "trace/p4740"
+          ]
+        },
+        {
+          "label": "t10",
+          "changes": [
+            {
+              "path": "trace/p4713",
+              "shape": {
+                "kind": "modify",
+                "path": 4713,
+                "mode": "file",
+                "size": 73439,
+                "binary": false,
+                "added": 15,
+                "deleted": 1
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p4713"
+          ]
+        },
+        {
+          "label": "t11",
+          "changes": [
+            {
+              "path": "trace/p4713",
+              "shape": {
+                "kind": "modify",
+                "path": 4713,
+                "mode": "file",
+                "size": 73788,
+                "binary": false,
+                "added": 8,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p4713"
+          ]
+        }
+      ],
+      "seeds": [
+        {
+          "path": "trace/p4725",
+          "binary": false,
+          "size": 8909
+        },
+        {
+          "path": "trace/p4713",
+          "binary": false,
+          "size": 72259
+        }
+      ],
+      "windowForkSeed": 3226024568
+    },
+    {
+      "name": "concurrent-trace-replay",
+      "seed": 4294967295,
+      "label": "concurrent-trace-replay@2.56.1",
+      "length": 16,
+      "maxChanges": 16,
+      "window": [
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4067,
+              "mode": "file",
+              "size": 865,
+              "binary": false,
+              "added": 6,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 4068,
+              "mode": "file",
+              "size": 1226,
+              "binary": false,
+              "added": 1,
+              "deleted": 0
+            },
+            {
+              "kind": "add",
+              "path": 4069,
+              "mode": "file",
+              "size": 72,
+              "binary": false,
+              "added": 1,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4070,
+              "mode": "file",
+              "size": 1515,
+              "binary": false,
+              "added": 6,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 4071,
+              "mode": "file",
+              "size": 1257,
+              "binary": false,
+              "added": 1,
+              "deleted": 0
+            },
+            {
+              "kind": "add",
+              "path": 4072,
+              "mode": "file",
+              "size": 72,
+              "binary": false,
+              "added": 1,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4073,
+              "mode": "file",
+              "size": 788,
+              "binary": false,
+              "added": 6,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 4074,
+              "mode": "file",
+              "size": 1539,
+              "binary": false,
+              "added": 1,
+              "deleted": 0
+            },
+            {
+              "kind": "add",
+              "path": 4075,
+              "mode": "file",
+              "size": 72,
+              "binary": false,
+              "added": 1,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4076,
+              "mode": "file",
+              "size": 5157,
+              "binary": false,
+              "added": 6,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 4077,
+              "mode": "file",
+              "size": 1547,
+              "binary": false,
+              "added": 1,
+              "deleted": 0
+            },
+            {
+              "kind": "add",
+              "path": 4078,
+              "mode": "file",
+              "size": 72,
+              "binary": false,
+              "added": 1,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 454,
+              "mode": "file",
+              "size": 17588,
+              "binary": false,
+              "added": 37,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "delete",
+              "path": 4063,
+              "mode": "file",
+              "size": 494,
+              "binary": false,
+              "added": 0,
+              "deleted": 9
+            },
+            {
+              "kind": "modify",
+              "path": 1820,
+              "mode": "file",
+              "size": 1425,
+              "binary": false,
+              "added": 11,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 1811,
+              "mode": "file",
+              "size": 2254,
+              "binary": false,
+              "added": 1,
+              "deleted": 1
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "add",
+              "path": 4079,
+              "mode": "file",
+              "size": 5401,
+              "binary": false,
+              "added": 191,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "add",
+              "path": 4080,
+              "mode": "file",
+              "size": 7731,
+              "binary": false,
+              "added": 214,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "add",
+              "path": 4081,
+              "mode": "file",
+              "size": 7014,
+              "binary": false,
+              "added": 140,
+              "deleted": 0
+            },
+            {
+              "kind": "add",
+              "path": 4082,
+              "mode": "file",
+              "size": 12390,
+              "binary": false,
+              "added": 286,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 29,
+              "mode": "file",
+              "size": 39830,
+              "binary": false,
+              "added": 7,
+              "deleted": 0
+            },
+            {
+              "kind": "modify",
+              "path": 30,
+              "mode": "file",
+              "size": 41110,
+              "binary": false,
+              "added": 7,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1853,
+              "mode": "file",
+              "size": 11747,
+              "binary": false,
+              "added": 46,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 64,
+              "mode": "file",
+              "size": 15274,
+              "binary": false,
+              "added": 37,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 3727,
+              "mode": "file",
+              "size": 3139,
+              "binary": false,
+              "added": 8,
+              "deleted": 2
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1853,
+              "mode": "file",
+              "size": 12196,
+              "binary": false,
+              "added": 12,
+              "deleted": 2
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 4082,
+              "mode": "file",
+              "size": 13906,
+              "binary": false,
+              "added": 40,
+              "deleted": 0
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "kind": "modify",
+              "path": 1853,
+              "mode": "file",
+              "size": 12660,
+              "binary": false,
+              "added": 10,
+              "deleted": 0
+            }
+          ]
+        }
+      ],
+      "operations": [
+        {
+          "label": "t0",
+          "changes": [
+            {
+              "path": "trace/p4067",
+              "shape": {
+                "kind": "modify",
+                "path": 4067,
+                "mode": "file",
+                "size": 865,
+                "binary": false,
+                "added": 6,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4068",
+              "shape": {
+                "kind": "modify",
+                "path": 4068,
+                "mode": "file",
+                "size": 1226,
+                "binary": false,
+                "added": 1,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4069",
+              "shape": {
+                "kind": "add",
+                "path": 4069,
+                "mode": "file",
+                "size": 72,
+                "binary": false,
+                "added": 1,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p4069"
+          ],
+          "selected": [
+            "trace/p4067",
+            "trace/p4068",
+            "trace/p4069"
+          ]
+        },
+        {
+          "label": "t1",
+          "changes": [
+            {
+              "path": "trace/p4070",
+              "shape": {
+                "kind": "modify",
+                "path": 4070,
+                "mode": "file",
+                "size": 1515,
+                "binary": false,
+                "added": 6,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4071",
+              "shape": {
+                "kind": "modify",
+                "path": 4071,
+                "mode": "file",
+                "size": 1257,
+                "binary": false,
+                "added": 1,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4072",
+              "shape": {
+                "kind": "add",
+                "path": 4072,
+                "mode": "file",
+                "size": 72,
+                "binary": false,
+                "added": 1,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p4072"
+          ],
+          "selected": [
+            "trace/p4070",
+            "trace/p4071",
+            "trace/p4072"
+          ]
+        },
+        {
+          "label": "t2",
+          "changes": [
+            {
+              "path": "trace/p4073",
+              "shape": {
+                "kind": "modify",
+                "path": 4073,
+                "mode": "file",
+                "size": 788,
+                "binary": false,
+                "added": 6,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4074",
+              "shape": {
+                "kind": "modify",
+                "path": 4074,
+                "mode": "file",
+                "size": 1539,
+                "binary": false,
+                "added": 1,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4075",
+              "shape": {
+                "kind": "add",
+                "path": 4075,
+                "mode": "file",
+                "size": 72,
+                "binary": false,
+                "added": 1,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p4075"
+          ],
+          "selected": [
+            "trace/p4073",
+            "trace/p4074",
+            "trace/p4075"
+          ]
+        },
+        {
+          "label": "t3",
+          "changes": [
+            {
+              "path": "trace/p4076",
+              "shape": {
+                "kind": "modify",
+                "path": 4076,
+                "mode": "file",
+                "size": 5157,
+                "binary": false,
+                "added": 6,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4077",
+              "shape": {
+                "kind": "modify",
+                "path": 4077,
+                "mode": "file",
+                "size": 1547,
+                "binary": false,
+                "added": 1,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4078",
+              "shape": {
+                "kind": "add",
+                "path": 4078,
+                "mode": "file",
+                "size": 72,
+                "binary": false,
+                "added": 1,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p4078"
+          ],
+          "selected": [
+            "trace/p4076",
+            "trace/p4077",
+            "trace/p4078"
+          ]
+        },
+        {
+          "label": "t4",
+          "changes": [
+            {
+              "path": "trace/p454",
+              "shape": {
+                "kind": "modify",
+                "path": 454,
+                "mode": "file",
+                "size": 17588,
+                "binary": false,
+                "added": 37,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p454"
+          ]
+        },
+        {
+          "label": "t5",
+          "changes": [
+            {
+              "path": "trace/p4063",
+              "shape": {
+                "kind": "delete",
+                "path": 4063,
+                "mode": "file",
+                "size": 494,
+                "binary": false,
+                "added": 0,
+                "deleted": 9
+              }
+            },
+            {
+              "path": "trace/p1820",
+              "shape": {
+                "kind": "modify",
+                "path": 1820,
+                "mode": "file",
+                "size": 1425,
+                "binary": false,
+                "added": 11,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p1811",
+              "shape": {
+                "kind": "modify",
+                "path": 1811,
+                "mode": "file",
+                "size": 2254,
+                "binary": false,
+                "added": 1,
+                "deleted": 1
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p4063",
+            "trace/p1820",
+            "trace/p1811"
+          ]
+        },
+        {
+          "label": "t6",
+          "changes": [
+            {
+              "path": "trace/p4079",
+              "shape": {
+                "kind": "add",
+                "path": 4079,
+                "mode": "file",
+                "size": 5401,
+                "binary": false,
+                "added": 191,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p4079"
+          ],
+          "selected": [
+            "trace/p4079"
+          ]
+        },
+        {
+          "label": "t7",
+          "changes": [
+            {
+              "path": "trace/p4080",
+              "shape": {
+                "kind": "add",
+                "path": 4080,
+                "mode": "file",
+                "size": 7731,
+                "binary": false,
+                "added": 214,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p4080"
+          ],
+          "selected": [
+            "trace/p4080"
+          ]
+        },
+        {
+          "label": "t8",
+          "changes": [
+            {
+              "path": "trace/p4081",
+              "shape": {
+                "kind": "add",
+                "path": 4081,
+                "mode": "file",
+                "size": 7014,
+                "binary": false,
+                "added": 140,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p4082",
+              "shape": {
+                "kind": "add",
+                "path": 4082,
+                "mode": "file",
+                "size": 12390,
+                "binary": false,
+                "added": 286,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [
+            "trace/p4081",
+            "trace/p4082"
+          ],
+          "selected": [
+            "trace/p4081",
+            "trace/p4082"
+          ]
+        },
+        {
+          "label": "t9",
+          "changes": [
+            {
+              "path": "trace/p29",
+              "shape": {
+                "kind": "modify",
+                "path": 29,
+                "mode": "file",
+                "size": 39830,
+                "binary": false,
+                "added": 7,
+                "deleted": 0
+              }
+            },
+            {
+              "path": "trace/p30",
+              "shape": {
+                "kind": "modify",
+                "path": 30,
+                "mode": "file",
+                "size": 41110,
+                "binary": false,
+                "added": 7,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p29",
+            "trace/p30"
+          ]
+        },
+        {
+          "label": "t10",
+          "changes": [
+            {
+              "path": "trace/p1853",
+              "shape": {
+                "kind": "modify",
+                "path": 1853,
+                "mode": "file",
+                "size": 11747,
+                "binary": false,
+                "added": 46,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1853"
+          ]
+        },
+        {
+          "label": "t11",
+          "changes": [
+            {
+              "path": "trace/p64",
+              "shape": {
+                "kind": "modify",
+                "path": 64,
+                "mode": "file",
+                "size": 15274,
+                "binary": false,
+                "added": 37,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p64"
+          ]
+        },
+        {
+          "label": "t12",
+          "changes": [
+            {
+              "path": "trace/p3727",
+              "shape": {
+                "kind": "modify",
+                "path": 3727,
+                "mode": "file",
+                "size": 3139,
+                "binary": false,
+                "added": 8,
+                "deleted": 2
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p3727"
+          ]
+        },
+        {
+          "label": "t13",
+          "changes": [
+            {
+              "path": "trace/p1853",
+              "shape": {
+                "kind": "modify",
+                "path": 1853,
+                "mode": "file",
+                "size": 12196,
+                "binary": false,
+                "added": 12,
+                "deleted": 2
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1853"
+          ]
+        },
+        {
+          "label": "t14",
+          "changes": [
+            {
+              "path": "trace/p4082",
+              "shape": {
+                "kind": "modify",
+                "path": 4082,
+                "mode": "file",
+                "size": 13906,
+                "binary": false,
+                "added": 40,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p4082"
+          ]
+        },
+        {
+          "label": "t15",
+          "changes": [
+            {
+              "path": "trace/p1853",
+              "shape": {
+                "kind": "modify",
+                "path": 1853,
+                "mode": "file",
+                "size": 12660,
+                "binary": false,
+                "added": 10,
+                "deleted": 0
+              }
+            }
+          ],
+          "adds": [],
+          "selected": [
+            "trace/p1853"
+          ]
+        }
+      ],
+      "seeds": [
+        {
+          "path": "trace/p4067",
+          "binary": false,
+          "size": 865
+        },
+        {
+          "path": "trace/p4068",
+          "binary": false,
+          "size": 1226
+        },
+        {
+          "path": "trace/p4070",
+          "binary": false,
+          "size": 1515
+        },
+        {
+          "path": "trace/p4071",
+          "binary": false,
+          "size": 1257
+        },
+        {
+          "path": "trace/p4073",
+          "binary": false,
+          "size": 788
+        },
+        {
+          "path": "trace/p4074",
+          "binary": false,
+          "size": 1539
+        },
+        {
+          "path": "trace/p4076",
+          "binary": false,
+          "size": 5157
+        },
+        {
+          "path": "trace/p4077",
+          "binary": false,
+          "size": 1547
+        },
+        {
+          "path": "trace/p454",
+          "binary": false,
+          "size": 17588
+        },
+        {
+          "path": "trace/p4063",
+          "binary": false,
+          "size": 494
+        },
+        {
+          "path": "trace/p1820",
+          "binary": false,
+          "size": 1425
+        },
+        {
+          "path": "trace/p1811",
+          "binary": false,
+          "size": 2254
+        },
+        {
+          "path": "trace/p29",
+          "binary": false,
+          "size": 39830
+        },
+        {
+          "path": "trace/p30",
+          "binary": false,
+          "size": 41110
+        },
+        {
+          "path": "trace/p1853",
+          "binary": false,
+          "size": 11747
+        },
+        {
+          "path": "trace/p64",
+          "binary": false,
+          "size": 15274
+        },
+        {
+          "path": "trace/p3727",
+          "binary": false,
+          "size": 3139
+        }
+      ],
+      "windowForkSeed": 1594855496
+    }
+  ]
+}

@@ -1999,3 +1999,17 @@ pub mod workload_amend_and_switch;
 /// import { LOCK_GC_SCENARIOS } from './scenario-lock-gc-fixture.ts';
 /// ```
 pub mod workload_client_death;
+
+/// What:
+///  The standard commit workloads for explicit paths,
+///  index commits and trace replay.
+/// Why:
+///  The concurrent catalog runtime calls these repository option and workload entries
+///  for the baseline commit and concurrent path scenario groups.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BASELINE_COMMIT_SCENARIOS } from './scenario-baseline-commit-fixture.ts';
+/// import { CONCURRENT_PATH_SCENARIOS, MAX_JITTER_MS } from './scenario-concurrent-paths-fixture.ts';
+/// ```
+pub mod workload_standard_commits;
