@@ -1,0 +1,10 @@
+//! The file the changed row sends to the target folder.
+use crate::testing::test_support::fixture;
+
+/// The leaver value.
+pub struct Leaver;
+
+/// Uses the test support it links to.
+pub fn leaver() {
+    fixture();
+}

@@ -1,0 +1,2 @@
+//! The fixture's standing folder.
+pub mod standing_module;

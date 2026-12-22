@@ -1,0 +1,9 @@
+//! The first module of the fixture.
+use crate::standing_folder::standing_module::Standing;
+use crate::source_folder::second_module::Second;
+
+/// The first function, which hands back the second module's value.
+pub fn first() -> Option<Second> {
+    let _ = Standing;
+    None
+}

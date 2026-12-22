@@ -1,0 +1,12 @@
+{
+  "links": [
+    {
+      "path": "src/native/source_folder/uses/testing",
+      "target": "../../testing"
+    },
+    {
+      "path": "src/native/standing_folder/uses/source_folder",
+      "target": "../../source_folder"
+    }
+  ]
+}
