@@ -1,12 +1,36 @@
 //! Production machine operations: real host commands through the shared
-//! supervisor, real random tokens, and clear refusals for the helpers whose
-//! own Rust modules are concurrent.
+//! supervisor, real random tokens, and the current Rust adapters of the
+//! rented gate machine modules.
 
+use std::cell::RefCell;
 use std::path::Path;
 
+use crate::fuzz_options_paths::path_text;
+use crate::guest_execution_guest_cli_hooks::execution_backend_words_of;
 use crate::guest_options_backend::GuestBackend;
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 use crate::guest_options_guest_facts::GuestFacts;
+use crate::guest_script_chosen_run::GuestChosen;
+use crate::remote_machine_create::make_the_machine_when_none_is_listed;
+use crate::remote_machine_destroy::destroy_the_machines_of_the_round;
+use crate::remote_machine_peak_memory::write_to_this_call;
+use crate::remote_machine_program_runner::{
+    CliRemoteMachineProgramRunner,
+    RemoteMachineProgramRunner,
+};
+use crate::remote_machine_steps::{
+    fetch_the_commit_in_the_machine as fetch_commit_step,
+    prepare_the_machine_with_script,
+    run_in_the_machine as run_machine_script,
+};
+use crate::remote_prepare_gate_prepare_script::gate_preparation_script_of;
+use crate::remote_prepare_gate_scripts::{
+    checks_script_of,
+    gate_script_of,
+};
+use crate::remote_prepare_gate_snapshot::push_the_gate_snapshot as push_snapshot;
+use crate::remote_prepare_machine_pins::repository_rented_machine_pins;
+use crate::remote_prepare_prepare_script::prepare_script_of;
 use crate::remote_verdict_error::RemoteVerdictError;
 use crate::remote_verdict_machine_operations::{
     GateScriptRequest,
@@ -16,16 +40,23 @@ use crate::remote_verdict_machine_operations::{
     RemoteGateWatch,
     RunInMachineRequest,
 };
-use crate::remote_verdict_production_process::{
-    RandomTokens,
-    run_watched_host,
-};
+use crate::remote_verdict_production_process::RandomTokens;
+use crate::remote_verification_machine_interrupt_watch::install_machine_interrupt_watch;
 use crate::rented_commit_source::RentedFetchedCommit;
+use crate::remote_verification_machine_binding_helpers::{
+    create_failure_to_verdict,
+    machine_failure_to_verdict,
+    snapshot_failure_to_verdict,
+    whole_seconds_of,
+};
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
 
 /// The production machine operations of the rented gate command.
 pub struct SystemMachineOperations {
     tokens: RandomTokens,
+    runner: RefCell<CliRemoteMachineProgramRunner>,
+    report: RefCell<Box<dyn FnMut(&str)>>,
+    write: RefCell<Box<dyn FnMut(&str)>>,
 }
 
 impl Default for SystemMachineOperations {
@@ -37,67 +68,96 @@ impl Default for SystemMachineOperations {
 impl SystemMachineOperations {
     /// Build the production operations with a fresh token counter.
     pub fn new() -> Self {
+        return Self::with_runner_and_outputs(
+            CliRemoteMachineProgramRunner::new(),
+            Box::new(|line: &str| eprintln!("{line}")),
+            Box::new(|text: &str| write_to_this_call(text)),
+        );
+    }
+
+    /// Build the operations over one runner and its line and stream outputs.
+    pub fn with_runner_and_outputs(
+        runner: CliRemoteMachineProgramRunner,
+        report: Box<dyn FnMut(&str)>,
+        write: Box<dyn FnMut(&str)>,
+    ) -> Self {
         return Self {
             tokens: RandomTokens::default(),
+            runner: RefCell::new(runner),
+            report: RefCell::new(report),
+            write: RefCell::new(write),
         };
     }
 
     fn run_host(&self, request: &HostCommandRequest) -> HostCommandAnswer {
-        match run_watched_host(
+        let runner_cell = &self.runner;
+        let mut runner = runner_cell.borrow_mut();
+        let outcome = runner.run_command(
             request.command.as_str(),
             request.args.as_slice(),
             request.timeout_milliseconds,
-        ) {
-            Ok(output) => {
-                return HostCommandAnswer {
-                    status: output.status.code().unwrap_or(-1),
-                    stdout: String::from_utf8_lossy(output.stdout.as_slice()).into_owned(),
-                    stderr: String::from_utf8_lossy(output.stderr.as_slice()).into_owned(),
-                };
-            }
-            Err(_error) => {
-                return HostCommandAnswer {
-                    status: -1,
-                    stdout: String::new(),
-                    stderr: String::new(),
-                };
-            }
-        }
+        );
+        return HostCommandAnswer {
+            status: outcome.status,
+            stdout: outcome.stdout,
+            stderr: outcome.stderr,
+        };
     }
 }
 
 impl RemoteGateMachineOperations for SystemMachineOperations {
     fn gate_preparation_script(&self) -> Result<String, RemoteVerdictError> {
-        return Err(RemoteVerdictError::missing_integration(
-            "gate preparation pins and script",
-        ));
+        let pins = repository_rented_machine_pins()
+            .map_err(|error| return RemoteVerdictError::rented_machine(error.message()))?;
+        return Ok(gate_preparation_script_of(&pins));
     }
 
     fn gate_script(
         &self,
-        _request: &GateScriptRequest<'_>,
+        request: &GateScriptRequest<'_>,
     ) -> Result<String, RemoteVerdictError> {
-        return Err(RemoteVerdictError::missing_integration(
-            "the gate script builder",
+        let deadline: u64 = whole_seconds_of(request.checks_deadline_seconds)?;
+        return Ok(gate_script_of(
+            request.archive_path,
+            deadline,
+            request.fetched_commit,
         ));
     }
 
     fn checks_script(
         &self,
-        _request: &GateScriptRequest<'_>,
+        request: &GateScriptRequest<'_>,
     ) -> Result<String, RemoteVerdictError> {
-        return Err(RemoteVerdictError::missing_integration(
-            "the checks script builder",
+        let deadline: u64 = whole_seconds_of(request.checks_deadline_seconds)?;
+        return Ok(checks_script_of(
+            request.archive_path,
+            deadline,
+            request.fetched_commit,
         ));
     }
 
     fn run_in_the_machine(
         &self,
-        _request: &RunInMachineRequest<'_>,
+        request: &RunInMachineRequest<'_>,
     ) -> Result<i32, RemoteVerdictError> {
-        return Err(RemoteVerdictError::missing_integration(
-            "running a script inside the machine and following its log",
-        ));
+        let runner_cell = &self.runner;
+        let write_cell = &self.write;
+        let mut runner = runner_cell.borrow_mut();
+        let mut write = |text: &str| {
+            let mut sink = write_cell.borrow_mut();
+            sink(text);
+        };
+        let result = run_machine_script(
+            &mut *runner,
+            request.chosen,
+            request.script,
+            request.log,
+            request.timeout_milliseconds,
+            request.backend,
+            false,
+            &mut write,
+        );
+        return result.map_err(machine_failure_to_verdict);
     }
 
     fn host_command(&self, request: &HostCommandRequest) -> HostCommandAnswer {
@@ -114,56 +174,114 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
 
     fn make_the_machine_when_none_is_listed(
         &self,
-        _chosen: &GuestFacts,
-        _backend: &GuestBackend,
-        _create_words: &[String],
+        chosen: &GuestFacts,
+        backend: &GuestBackend,
+        create_words: &[String],
     ) -> Result<bool, RemoteVerdictError> {
-        return Err(RemoteVerdictError::missing_integration(
-            "making a rented machine when none of the round is listed",
-        ));
+        let runner_cell = &self.runner;
+        let report_cell = &self.report;
+        let mut runner = runner_cell.borrow_mut();
+        let mut report = |line: &str| {
+            let mut sink = report_cell.borrow_mut();
+            sink(line);
+        };
+        let result = make_the_machine_when_none_is_listed(
+            &mut *runner,
+            chosen,
+            backend,
+            Some(create_words),
+            &mut report,
+        );
+        return result.map_err(create_failure_to_verdict);
     }
 
     fn prepare_the_machine(
         &self,
-        _chosen: &GuestFacts,
-        _backend: &GuestBackend,
+        chosen: &GuestFacts,
+        backend: &GuestBackend,
     ) -> Result<(), RemoteVerdictError> {
-        return Err(RemoteVerdictError::missing_integration(
-            "the shared rented-machine preparation",
-        ));
+        let token: String = self.new_call_token();
+        let pins = repository_rented_machine_pins()
+            .map_err(|error| return RemoteVerdictError::rented_machine(error.message()))?;
+        let script: String = prepare_script_of(&pins);
+        let runner_cell = &self.runner;
+        let write_cell = &self.write;
+        let mut runner = runner_cell.borrow_mut();
+        let mut write = |text: &str| {
+            let mut sink = write_cell.borrow_mut();
+            sink(text);
+        };
+        let result = prepare_the_machine_with_script(
+            &mut *runner,
+            chosen,
+            backend,
+            token.as_str(),
+            script.as_str(),
+            &mut write,
+        );
+        return result.map_err(machine_failure_to_verdict);
     }
 
     fn fetch_the_commit_in_the_machine(
         &self,
-        _chosen: &GuestFacts,
-        _backend: &GuestBackend,
-        _fetched: &RentedFetchedCommit,
-        _call_token: &str,
+        chosen: &GuestFacts,
+        backend: &GuestBackend,
+        fetched: &RentedFetchedCommit,
+        call_token: &str,
     ) -> Result<bool, RemoteVerdictError> {
-        return Err(RemoteVerdictError::missing_integration(
-            "fetching a commit inside the machine",
-        ));
+        let runner_cell = &self.runner;
+        let write_cell = &self.write;
+        let mut runner = runner_cell.borrow_mut();
+        let mut write = |text: &str| {
+            let mut sink = write_cell.borrow_mut();
+            sink(text);
+        };
+        let result = fetch_commit_step(
+            &mut *runner,
+            chosen,
+            backend,
+            fetched,
+            Some(call_token),
+            &mut write,
+        );
+        return result.map_err(machine_failure_to_verdict);
     }
 
     fn push_the_gate_snapshot(
         &self,
-        _chosen: &GuestFacts,
-        _backend: &GuestBackend,
-        _root: &Path,
+        chosen: &GuestFacts,
+        backend: &GuestBackend,
+        root: &Path,
     ) -> Result<(), RemoteVerdictError> {
-        return Err(RemoteVerdictError::missing_integration(
-            "pushing the gate snapshot",
-        ));
+        let guest = GuestChosen {
+            name: chosen.name.clone(),
+            log_dir: chosen.log_dir.clone(),
+        };
+        let backend_words = execution_backend_words_of(backend);
+        let root_text: String = path_text(root);
+        return push_snapshot(&guest, root_text.as_str(), &backend_words)
+            .map_err(snapshot_failure_to_verdict);
     }
 
     fn destroy_the_machines_of_the_round(
         &self,
-        _chosen: &GuestFacts,
-        _backend: &GuestBackend,
+        chosen: &GuestFacts,
+        backend: &GuestBackend,
     ) -> Result<i32, RemoteVerdictError> {
-        return Err(RemoteVerdictError::missing_integration(
-            "destroying every machine of the round's prefix",
-        ));
+        let runner_cell = &self.runner;
+        let report_cell = &self.report;
+        let mut runner = runner_cell.borrow_mut();
+        let mut report = |line: &str| {
+            let mut sink = report_cell.borrow_mut();
+            sink(line);
+        };
+        let result = destroy_the_machines_of_the_round(
+            &mut *runner,
+            chosen,
+            backend,
+            &mut report,
+        );
+        return result.map_err(|error| return RemoteVerdictError::rented_machine(error.message()));
     }
 
     fn read_the_machines_kernel_release(
@@ -191,11 +309,10 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
 
     fn announce_the_machine_on_interrupt(
         &self,
-        _chosen: &GuestFacts,
-        _backend: &GuestBackend,
+        chosen: &GuestFacts,
+        backend: &GuestBackend,
     ) -> Result<Box<dyn RemoteGateWatch>, RemoteVerdictError> {
-        return Err(RemoteVerdictError::missing_integration(
-            "the interrupt notice naming the standing machine",
-        ));
+        let watch = install_machine_interrupt_watch(chosen, backend);
+        return Ok(Box::new(watch));
     }
 }
