@@ -24,6 +24,8 @@
 //!   expiry,
 //!   direction,
 //!   protocol and networks.
+//! - `answer_replacement.rs`:
+//!   putting a new answer in place of the stored answer for the same thing.
 //! - `precedence.rs`:
 //!   the program and deepest folder answers that apply to a file.
 //! - `windows_rules.rs`:
@@ -38,11 +40,23 @@
 //! export { WindowsPath } from './windows_path.ts';
 //! export { followsUpdate } from './update_following.ts';
 //! export { Action, Direction, Expiry, Limit, Networks, PortLimit, PortProtocol, Protocol, Rule, Target, removeEnded } from './rule.ts';
+//! export { putAnswer } from './answer_replacement.ts';
 //! export { answersForFile } from './precedence.ts';
 //! export { DesiredRules, PresentFile, RuleChanges, RuleConflict, WindowsRule, computeWindowsRules, planChanges, reconcile } from './windows_rules.ts';
 //! export { StoredRules, StoreError, readRulesFile, writeRulesFile, RULES_FILE_VERSION } from './store.ts';
 //! ```
 
+/// What:
+///     `mod answer_replacement` declares the file `src/answer_replacement.rs`,
+///     which puts a new answer in place of the stored answer for the same thing.
+/// Why:
+///     It is public so commands can replace an answer and undo can restore what it replaced.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as answer_replacement from './answer_replacement.ts';
+/// ```
+pub mod answer_replacement;
 /// What:
 ///     `mod precedence` declares the file `src/precedence.rs`,
 ///     which returns the answers that apply for one present file.
@@ -112,6 +126,17 @@ pub mod windows_path;
 /// ```
 pub mod windows_rules;
 
+/// What:
+///     `put_answer` puts a new answer into the stored rules,
+///     replacing the answer already there for the same thing.
+/// Why:
+///     Commands change an answer through this one function and undo restores what came back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { putAnswer } from './answer_replacement.ts';
+/// ```
+pub use answer_replacement::put_answer;
 /// What:
 ///     The precedence question exported for callers that only need which answers apply.
 /// Why:

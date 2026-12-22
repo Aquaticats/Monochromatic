@@ -113,6 +113,11 @@ so a failed save leaves the old rules whole.
   whether a signed update keeps a program rule.
 - `answers_for_file(rules, path, signer, now, current_boot_id)`:
   every active stored answer that applies for one file.
+- `put_answer(rules, answer)`:
+  puts a new answer in place of the stored answer for the same program and limit,
+  same folder or same port and protocol,
+  including a followed older program version,
+  and returns the rules it replaced.
 - `remove_ended(rules, now, current_boot_id)`:
   removes rules whose time passed or whose boot id is another boot.
 - `compute_windows_rules(rules, present, now, current_boot_id)`:
