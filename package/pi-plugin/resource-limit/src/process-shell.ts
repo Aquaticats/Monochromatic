@@ -8,6 +8,8 @@ import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import { constants, } from 'node:os';
 
+import { driverOwnsTheRun, } from '@monochromatic-dev/agent-harness-shared-agent-spawn/ts/driver-run.ts';
+
 import {
   FIRST_ARGUMENT,
   MONITOR,
@@ -126,6 +128,7 @@ async function runProcessShell(): Promise<number> {
   if ((option !== LOGIN_COMMAND) || (command === undefined)
     || (extra !== undefined))
     throw new ResourceSetupError('Pi process shell expects exactly -lc and a single command argument. Check the pi-processes execution.shellPath setting.',);
+  if (driverOwnsTheRun(process.env,)) return await direct(command,);
   /**
    After resolving this one parent, never retry after actual execution.
    */

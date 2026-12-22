@@ -59,6 +59,7 @@
     "land-a-finished-branch-onto-main-one-at-a-time": "dist/final/node/land-a-finished-branch-onto-main-one-at-a-time.mjs"
   },
   "dependencies": {
+    "@monochromatic-dev/agent-harness-shared-agent-spawn": "workspace:*",
     "@earendil-works/pi-coding-agent": "catalog:",
     "@monochromatic-dev/agent-harness-shared-shell-command-analyzer": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",

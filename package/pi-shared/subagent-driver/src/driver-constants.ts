@@ -9,11 +9,7 @@ import type {
   RunFailure,
 } from './driver-types.ts';
 
-/**
- Set in Pi's environment. A driver that finds it was started by a Pi the driver runs, and refuses, so an agent cannot start
- agents without end.
- */
-export const NESTED_RUN_VARIABLE = 'MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING';
+export { NESTED_RUN_VARIABLE, } from '@monochromatic-dev/agent-harness-shared-agent-spawn/ts/driver-run.ts';
 
 /**
  Milliseconds in a second.

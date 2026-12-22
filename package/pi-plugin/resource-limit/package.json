@@ -17,16 +17,21 @@
     },
     "./ts": "./src/index.ts"
   },
+  "bin": {
+    "pi": "./bin/pi.ts"
+  },
   "pi": {
     "extensions": [
       "./dist/final/node/index.mjs"
     ]
   },
   "files": [
+    "bin",
     "dist/final",
     "src"
   ],
   "dependencies": {
+    "@monochromatic-dev/agent-harness-shared-agent-spawn": "workspace:*",
     "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",

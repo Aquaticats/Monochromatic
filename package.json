@@ -37,6 +37,7 @@
     "@monochromatic-dev/monorepo-task-core-exec": "workspace:*",
     "@monochromatic-dev/llm-image-diff": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
+    "@monochromatic-dev/pi-plugin-resource-limit": "workspace:*",
     "@monochromatic-dev/pi-plugin-spawn": "workspace:*",
     "@oxlint/plugins": "catalog:",
     "@playwright/test": "catalog:",
