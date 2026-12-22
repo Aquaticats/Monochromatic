@@ -979,7 +979,9 @@ an outage,
 a timeout or an unreadable answer moves to the next priced offer,
 as does a shared-size refusal;
 a name-taken or malformed-config refusal stops the chain.
-Google Cloud offers receive the caller's `--quota-wait-seconds`.
+Google Cloud offers receive the caller's `--quota-wait-seconds`,
+and zero when the caller names none,
+so a full quota moves to the next priced offer there too.
 Every answer names the chosen offer's price,
 region and price-list read date,
 and a stale or unreadable price list is named as a fallback.
