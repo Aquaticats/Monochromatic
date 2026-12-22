@@ -172,39 +172,13 @@ pub fn planted_harness_digest(
                 return Err(PlantedEvidenceError::from_io(&error));
             }
         };
-        // What: `sha256_hex(bytes.as_slice())` returns the lowercase hexadecimal digest of the raw file bytes.
-        // Why:  Each JSON entry pairs the relative name with its own byte digest.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const fileDigest = createHash('sha256').update(bytes).digest('hex');
-        // ```
-        let file_digest: String = sha256_hex(bytes.as_slice());
-        // What: `file.clone()` copies the borrowed name into the owned JSON value.
-        // Why:  The JSON tree outlives the loop iteration's borrow of the file name.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // file
-        // ```
-        let owned_file: String = file.clone();
-        // What: `JsValue::strings(&[...])` builds the two-element JSON array `[file, fileDigest]`.
-        // Why:  JavaScript JSON.stringify serializes the pair with exact string escaping.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // entries.push([file, fileDigest]);
-        // ```
-        let entry: JsValue = JsValue::strings(&[owned_file, file_digest]);
-        // What: `entries.push(entry)` appends this pair as the next array element.
-        // Why:  The later compact JSON writer sees the pairs in list order.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // entries.push(entry);
-        // ```
-        entries.push(entry);
+        entries.push(source_identity(file, &bytes));
     }
+    return Ok(ordered_source_digest(entries));
+}
+
+/// The order of the encoded source pairs is part of the evidence.
+fn ordered_source_digest(entries: Vec<JsValue>) -> String {
     // What: `JsValue::array(entries)` wraps all pairs in the outer JSON array.
     // Why:  JSON.stringify receives one array of two-text arrays.
     //
@@ -230,14 +204,7 @@ pub fn planted_harness_digest(
     // const identity = createHash('sha256').update(serialized).digest('hex');
     // ```
     let identity: String = sha256_hex(serialized.as_bytes());
-    // What: `Ok(identity)` wraps the digest in the success variant of `Result`.
-    // Why:  The caller gets the identity or the error from above.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return identity;
-    // ```
-    return Ok(identity);
+    return identity;
 }
 
 /// Tell whether a loaded identity literal equals the digest of the supplied harness sources.
@@ -282,4 +249,62 @@ pub fn planted_harness_identity_matches(
     // return matches;
     // ```
     return Ok(matches);
+}
+
+/// The controller must name the code that was compiled, even if the checkout changes under it.
+/// The control table has its own key. The runner, judge and process adapter form the harness.
+macro_rules! embedded_source {
+    ($name:literal) => {
+        ($name, include_bytes!($name).as_slice())
+    };
+}
+
+/// Names and bytes are paired once to keep the ordering independent of directory traversal.
+const RUNNING_SOURCES: &[(&str, &[u8])] = &[
+    embedded_source!("planted_guards_run_controls.rs"),
+    embedded_source!("planted_guards_run_control.rs"),
+    embedded_source!("planted_guards_commands.rs"),
+    embedded_source!("planted_guards_host.rs"),
+    embedded_source!("planted_guards_result.rs"),
+    embedded_source!("planted_evidence_outcome.rs"),
+    embedded_source!("../../cli.container-tests/src/fuzz_controls_plant.rs"),
+    embedded_source!("../../cli.container-tests/src/base_image_command_process.rs"),
+];
+
+/// Combine a relative source name with the digest of precisely the supplied bytes.
+fn source_identity(name: &str, bytes: &[u8]) -> JsValue {
+    return JsValue::strings(&[name.to_owned(), sha256_hex(bytes)]);
+}
+
+/// Identify the compiled runner without trusting a stale literal or opening a mutable checkout.
+pub fn running_planted_harness_id() -> String {
+    let mut entries: Vec<JsValue> = Vec::with_capacity(RUNNING_SOURCES.len());
+    for (file, bytes) in RUNNING_SOURCES {
+        entries.push(source_identity(file, bytes));
+    }
+    return ordered_source_digest(entries);
+}
+
+/// The independent filesystem reader must reproduce the identity of the files compiled into this test.
+#[cfg(test)]
+mod tests {
+    use super::{PlantedHarnessSources, RUNNING_SOURCES, planted_harness_digest, running_planted_harness_id};
+    use std::path::Path;
+
+    #[test]
+    fn running_harness_names_the_sources_that_run_and_judge_the_controls() {
+        let mut files: Vec<String> = Vec::with_capacity(RUNNING_SOURCES.len());
+        for (name, _) in RUNNING_SOURCES {
+            files.push((*name).to_owned());
+        }
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let read = planted_harness_digest(&PlantedHarnessSources {
+            directory: &folder,
+            files: &files,
+        }).expect("the runner and judge sources used at build time");
+        assert_eq!(running_planted_harness_id(), read);
+        assert!(files.iter().any(|file| return file.ends_with("planted_evidence_outcome.rs")));
+        assert!(files.iter().any(|file| return file.ends_with("base_image_command_process.rs")));
+        assert!(files.iter().any(|file| return file.ends_with("planted_guards_run_control.rs")));
+    }
 }
