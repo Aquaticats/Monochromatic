@@ -175,6 +175,13 @@ async function runProgramDefault({
 }
 
 /**
+ Free space between the terminal text and the picture's edge, in output pixels.
+
+ About one character is wide enough to keep the first column off the edge.
+ */
+const PICTURE_PADDING_PIXELS = 12;
+
+/**
  Renders one SVG with asg inside the container image.
  
  @param assetDirectory - absolute folder holding the cast and mounted read-write
@@ -235,6 +242,8 @@ export async function renderAsgSvg({
     `${CONTAINER_WORK_FOLDER}/${outputRelativePath}`,
     '--theme',
     theme.argument,
+    '--padding',
+    String(PICTURE_PADDING_PIXELS,),
     ...((stillTimeSeconds === undefined)
       ? []
       : [
