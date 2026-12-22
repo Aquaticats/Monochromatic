@@ -3651,6 +3651,9 @@ importers:
       '@monochromatic-dev/const-core':
         specifier: workspace:*
         version: link:../../const/core
+      '@monochromatic-dev/container-limit-core':
+        specifier: workspace:*
+        version: link:../../container-limit/core
       '@monochromatic-dev/env-local-json-core':
         specifier: workspace:*
         version: link:../../env-local-json/core
