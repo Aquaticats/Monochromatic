@@ -244,7 +244,7 @@ await describe({
                 version: '1.0.0',
                 type: 'module',
                 exports: { './ts': './src/index.ts', },
-                dependencies: { '@scope/leaf': '1.0.0', },
+                devDependencies: { '@scope/leaf': 'workspace:*', },
               },),
               'utf8',
             );
@@ -255,6 +255,11 @@ await describe({
                 'export const shared = "shared-" + leaf;',
                 '',
               ].join('\n',),
+              'utf8',
+            );
+            await writeFile(
+              join(sharedDirectory, 'src', 'shared.unit.test.ts',),
+              'import "missing-test-only-package";\n',
               'utf8',
             );
             const leafDirectory = join(packageDirectory, 'node_modules', '@scope', 'leaf',);
