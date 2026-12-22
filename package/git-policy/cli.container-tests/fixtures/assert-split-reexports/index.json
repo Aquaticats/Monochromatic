@@ -1,0 +1,20 @@
+{
+  "sourceRevision": "9c793d149739949f0625f0e2066e4bed260034a3",
+  "captureRevision": "4a41056d5f0927d0543cc1a8cdb0cb0249f04242",
+  "sourceFiles": [
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-re-exports-in-a-text-and-of-an-inline-module.unit.test.ts",
+      "bytes": 54276,
+      "sha256": "d18429116a3abe6b9b3991ffdc07dd5489fdf3443785fbc33213b0ba3bc0137c"
+    }
+  ],
+  "fixtures": [
+    {
+      "path": "cases.json",
+      "bytes": 42649,
+      "sha256": "d79433dd80ad036969c9ac7fa149613db4c243c5ce24c1bbd5be41680bd02dd9"
+    }
+  ],
+  "caseCount": 32,
+  "normalizations": []
+}
