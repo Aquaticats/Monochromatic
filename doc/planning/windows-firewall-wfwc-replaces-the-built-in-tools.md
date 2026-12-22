@@ -71,5 +71,3 @@ Not yet checked:
   colour and table wrapping.
 - Refused incoming connections;
   only outgoing ones occurred in the virtual machine.
-- The repository linter's closure check,
-  which cannot compile a Windows-only crate on Linux and reports `core/processing-failure`.
