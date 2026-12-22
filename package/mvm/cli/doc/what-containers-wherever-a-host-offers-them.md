@@ -14,7 +14,8 @@ each container host has its route
 `beam-container`,
 `gcloud-run`),
 and Cloud Run prices are read from Google Cloud's own catalog.
-For `run-commit`, a container job uses Podman first while `LXO` admits it,
+For `run-commit`,
+a container job uses Podman first while `LXO` admits it,
 then Beam's container sandbox through the shared core;
 Google Cloud Run jobs are passed over with their no-standing-filesystem reason,
 and the refusal names every passed-over offer and suggests `--needs-vm`.

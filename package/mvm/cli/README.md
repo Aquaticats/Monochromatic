@@ -356,7 +356,8 @@ and defaults to `beam`.
 Beam counts the `mvm-` prefix when it checks a machine name.
 If Beam rejects a name and states its length limit,
 `mvm` reports how many characters remain for the name you supply.
-Use lowercase letters, digits and hyphens,
+Use lowercase letters,
+digits and hyphens,
 with no leading or trailing hyphen.
 
 A create asks for Beam's **spot** tier first,
@@ -1005,8 +1006,9 @@ and zero when the caller names none,
 so a full quota moves to the next priced offer there too.
 For `run-commit` the kind filter keeps a container job on container offers:
 this workstation's Podman while `LXO` admits it,
-then Beam's container sandbox, which streams the command's output live from
-Beam's default Ubuntu image and is removed on success, failure or signal;
+then Beam's container sandbox,
+which streams the command's output live from Beam's default Ubuntu image and is removed on success,
+failure or signal;
 Google Cloud Run jobs are passed over with their no-standing-filesystem reason;
 a virtual-machine job declares `--needs-vm` and runs only on virtual-machine
 offers,
@@ -1120,7 +1122,8 @@ and a clone that quietly reached the network would be the hole the switch closes
 Local names use the [same rules](../guest-name/README.md) as [vmsync](../../vmsync/cli/README.md).
 Start with an ASCII letter or digit.
 Subsequent characters may also be underscores or hyphens.
-For example, `dev_01` works locally and OVHcloud refuses the underscore.
+For example,
+`dev_01` works locally and OVHcloud refuses the underscore.
 A clone checks both its source and its destination against the selected provider's rules.
 
 On libvirt a folder under `~/.local/share/mvm/vms/` already takes the name.
@@ -2240,7 +2243,8 @@ Linux uses the file name of the guest path.
 `mvm --backend libvirt push dev-01 ./setup.sh /any/dir/setup.sh` puts the file at `/mnt/shared/setup.sh`.
 
 On Windows and ReactOS,
-`setup.ps1`, `Z:\setup.ps1` and `z:/setup.ps1` name the same shared file.
+`setup.ps1`,
+`Z:\setup.ps1` and `z:/setup.ps1` name the same shared file.
 The shared drive accepts files directly at its root.
 For an absolute path on another drive such as `C:\Temp\setup.ps1`,
 the [guest agent](#guest-agent) opens that exact file inside the running guest.
@@ -2501,9 +2505,11 @@ naming the folder.
 
 A branch is public the moment it is pushed,
 so run `mvm scan-a-branch` before the push.
-It checks added lines, new file names and commit messages for machine details.
+It checks added lines,
+new file names and commit messages for machine details.
 The checkout and private registry both provide the scan under `mvm`.
-For example, a registry user can run `mvm scan-a-branch --base origin/main --backend ovh`.
+For example,
+a registry user can run `mvm scan-a-branch --base origin/main --backend ovh`.
 The equivalent checkout command uses Pants.
 
 ```sh
@@ -3093,7 +3099,8 @@ ReactOS nightlies have no published checksum.
 and records its SHA-256 for subsequent checks of the same build.
 A mismatch stops the bake.
 Deleting the verification record loses that comparison.
-The guest agent, VirtIO ISO and serial drivers have separate checks.
+The guest agent,
+VirtIO ISO and serial drivers have separate checks.
 
 ### Replacing an image or template
 

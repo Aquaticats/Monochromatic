@@ -19,8 +19,8 @@ three refuse for capacity.
 Its `run-commit` applies the same kind filter:
 a container job tries this workstation's Podman under the `LXO` probe,
 then Beam's container sandbox from its default Ubuntu image;
-a virtual-machine job tries this workstation's libvirt, then Beam and Google
-Cloud virtual machines;
+a virtual-machine job tries this workstation's libvirt,
+then Beam and Google Cloud virtual machines;
 Google Cloud Run jobs are passed over with their no-standing-filesystem reason,
 and the final refusal names every tried or passed-over offer and suggests
 `--needs-vm` when the job needs a virtual machine.
