@@ -38,7 +38,8 @@ use git_policy_cli_container_tests::fresh_build_command::parse_build_fresh_words
 /// ```
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 
-/// Import file, path and process types for the BUILD reader and binary spawn.
+/// Import file,
+/// path and process types for the BUILD reader and binary spawn.
 ///
 /// What:
 ///     `fs` reads the package `BUILD`,
@@ -79,7 +80,9 @@ use std::time::Duration;
 /// Import fixture helpers.
 ///
 /// What:
-///     `read_fixture`, `strings`, `scratch_dir` and `assert_fixed_message`
+///     `read_fixture`,
+///     `strings`,
+///     `scratch_dir` and `assert_fixed_message`
 ///     read captured cases and create one disposable root;
 ///     their siblings serve the build-step replay.
 /// Why:

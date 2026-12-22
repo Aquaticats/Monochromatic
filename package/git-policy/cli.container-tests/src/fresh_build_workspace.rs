@@ -50,7 +50,8 @@ use serde_json::Value;
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CargoMember {
-    /// The package name, as `cargo clean --package` takes it.
+    /// The package name,
+    /// as `cargo clean --package` takes it.
     pub name: String,
     /// The manifest path Cargo reported.
     pub manifest_path: String,
@@ -82,7 +83,8 @@ pub struct CargoWorkspace {
     pub workspace_root: String,
     /// Where Cargo puts final artifacts.
     pub target_directory: String,
-    /// Where Cargo puts intermediate build state, when it names one.
+    /// Where Cargo puts intermediate build state,
+    /// when it names one.
     pub build_directory: Option<String>,
     /// Every member with both a text name and a text manifest path.
     pub members: Vec<CargoMember>,

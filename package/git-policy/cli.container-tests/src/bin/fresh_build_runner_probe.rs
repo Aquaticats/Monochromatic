@@ -13,7 +13,9 @@
 /// Import the typed request and result records and the build step.
 ///
 /// What:
-///     `NativeBuildRequest`, `NativeBuildResult`, `Profile` and `build_fresh`
+///     `NativeBuildRequest`,
+///     `NativeBuildResult`,
+///     `Profile` and `build_fresh`
 ///     are the step's public surface;
 ///     their siblings are the workspace readers the step uses.
 /// Why:
@@ -120,7 +122,8 @@ struct ProbeRequest {
     /// The executable name to build.
     #[serde(rename = "binName")]
     bin_name: String,
-    /// The profile word, `dev` or `release`.
+    /// The profile word,
+    /// `dev` or `release`.
     profile: String,
     /// The complete environment the children receive.
     environment: BTreeMap<String, String>,
@@ -187,7 +190,8 @@ fn failure_value(error: &FreshBuildError) -> Value {
 }
 
 /// What:
-///  `main` reads one request file, runs the step and writes one result file.
+///  `main` reads one request file,
+///  runs the step and writes one result file.
 /// Why:
 ///  the replay test runs the probe as a child so inherited streams stay its own.
 ///

@@ -47,7 +47,9 @@ use crate::fresh_build_error::FreshBuildError;
 /// Import the profile reader and the build step.
 ///
 /// What:
-///     `Profile`, `NativeBuildRequest`, `build_fresh` and `profile_of_words`
+///     `Profile`,
+///     `NativeBuildRequest`,
+///     `build_fresh` and `profile_of_words`
 ///     are the step's public operations;
 ///     their siblings are the workspace readers that the step calls.
 /// Why:
@@ -164,7 +166,8 @@ pub struct BuildFreshCommand {
     pub cargo_program: String,
     /// The executable to build.
     pub bin_name: String,
-    /// An explicit environment, or `None` to inherit this process's.
+    /// An explicit environment,
+    /// or `None` to inherit this process's.
     pub environment: Option<BTreeMap<String, String>>,
 }
 

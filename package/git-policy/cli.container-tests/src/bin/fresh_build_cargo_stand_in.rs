@@ -4,7 +4,9 @@
 //!  the replay tests must exercise the step's invocation order,
 //!  artifact removal and refusal branches without running Cargo,
 //!  and a native helper avoids shell or Node fixture programs.
-//!  The plan names each subcommand's output, status, signal and artifact bytes.
+//!  The plan names each subcommand's output,
+//!  status,
+//!  signal and artifact bytes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -35,7 +37,8 @@ use serde::{
 ///     `BTreeMap` looks up a call by subcommand name in stable order;
 ///     its sibling `HashMap` has no stable iteration order.
 /// Why:
-///     the helper answers metadata, clean and build from one typed table.
+///     the helper answers metadata,
+///     clean and build from one typed table.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,7 +80,8 @@ use std::process::ExitCode;
 /// Import the file system and standard streams.
 ///
 /// What:
-///     `fs` reads and writes the plan, invocation and artifact files,
+///     `fs` reads and writes the plan,
+///     invocation and artifact files,
 ///     `io::Write` writes the plan's standard output and error;
 ///     its sibling `println!` would always use the process streams.
 /// Why:
@@ -93,7 +97,8 @@ use std::io::Write;
 /// Import rustix's signal call for the signal-ended case.
 ///
 /// What:
-///     `getpid`, `kill_process` and `Signal` terminate only this helper process;
+///     `getpid`,
+///     `kill_process` and `Signal` terminate only this helper process;
 ///     their sibling signal calls name other processes.
 /// Why:
 ///     one captured branch ends the build command by SIGTERM.
@@ -135,13 +140,16 @@ struct StandInCall {
     /// Text written to standard error before the exit.
     #[serde(default)]
     stderr: String,
-    /// Exit status the helper returns, zero when absent.
+    /// Exit status the helper returns,
+    /// zero when absent.
     #[serde(default)]
     status: i32,
-    /// Signal name that ends the helper, when the plan names one.
+    /// Signal name that ends the helper,
+    /// when the plan names one.
     #[serde(default)]
     signal: Option<String>,
-    /// Artifact bytes a build call writes, when the plan names any.
+    /// Artifact bytes a build call writes,
+    /// when the plan names any.
     #[serde(default, rename = "writesArtifact")]
     writes_artifact: Option<String>,
 }
@@ -149,7 +157,8 @@ struct StandInCall {
 /// What:
 ///  `StandInPlan` holds every subcommand's planned answer.
 /// Why:
-///  one plan document drives the metadata, clean and build calls of a case.
+///  one plan document drives the metadata,
+///  clean and build calls of a case.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,7 +194,8 @@ struct RecordedInvocation {
 /// What:
 ///  `signal_of_name` reads a supported signal word as a rustix signal.
 /// Why:
-///  the plan spells the signal as Node does, such as `SIGTERM`.
+///  the plan spells the signal as Node does,
+///  such as `SIGTERM`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

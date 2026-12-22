@@ -1028,13 +1028,15 @@ pub mod guest_script_detached_await;
 /// Typed fresh-build refusals with their TypeScript class names and sentences.
 pub mod fresh_build_error;
 
-/// Cargo metadata answer reading, member lookup and target directory refusal.
+/// Cargo metadata answer reading,
+/// member lookup and target directory refusal.
 pub mod fresh_build_workspace;
 
 /// Captured and streamed command execution for the fresh-build step.
 pub mod fresh_build_process;
 
-/// The fresh-build profile parser, artifact guard and build step.
+/// The fresh-build profile parser,
+/// artifact guard and build step.
 pub mod fresh_build_steps;
 
 /// The fresh-build command-line parser and printed outcome.

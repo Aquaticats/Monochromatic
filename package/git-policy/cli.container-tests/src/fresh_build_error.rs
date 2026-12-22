@@ -31,10 +31,12 @@ use std::fmt;
 /// What:
 ///  `MissingProgramRefusal` holds the fields of a build that ended successfully
 ///  without a program at its path.
-///  Its siblings are the enum's smaller refusal fields, and boxing this record keeps every
+///  Its siblings are the enum's smaller refusal fields,
+///  and boxing this record keeps every
 ///  `Result` returned by the step small.
 /// Why:
-///  clippy refuses a large `Err` variant, and this branch carries six pieces of text.
+///  clippy refuses a large `Err` variant,
+///  and this branch carries six pieces of text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -55,7 +57,8 @@ pub struct MissingProgramRefusal {
     pub reading_answer: String,
     /// The target directory Cargo named.
     pub target_directory: String,
-    /// The build directory Cargo named, when it named one.
+    /// The build directory Cargo named,
+    /// when it named one.
     pub build_directory: Option<String>,
     /// The workspace member the clean removed.
     pub member: String,
@@ -125,11 +128,14 @@ pub enum FreshBuildError {
     CommandFailed {
         /// The command and its first argument.
         step: String,
-        /// The exit code, absent when a signal ended it.
+        /// The exit code,
+        /// absent when a signal ended it.
         status: Option<i32>,
-        /// The signal name, absent when it exited by itself.
+        /// The signal name,
+        /// absent when it exited by itself.
         signal: Option<String>,
-        /// The captured standard error, empty for a streamed command.
+        /// The captured standard error,
+        /// empty for a streamed command.
         stderr: String,
     },
     /// A command stopped by its deadline.
@@ -143,7 +149,8 @@ pub enum FreshBuildError {
     MissingProgram(Box<MissingProgramRefusal>),
     /// A local file system operation that could not complete.
     FileSystem {
-        /// The operation name, such as `realpath` or `rm`.
+        /// The operation name,
+        /// such as `realpath` or `rm`.
         operation: &'static str,
         /// The path the operation read.
         path: String,

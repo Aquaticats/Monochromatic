@@ -12,11 +12,13 @@
 /// Import the fresh-build profile and target guard operations.
 ///
 /// What:
-///     `Profile`, `profile_of_words` and `refuse_a_foreign_target_directory`
+///     `Profile`,
+///     `profile_of_words` and `refuse_a_foreign_target_directory`
 ///     are the step's pure option and guard functions;
 ///     their siblings are the workspace readers tested below.
 /// Why:
-///     the profile fixture pins words, bounds and constants.
+///     the profile fixture pins words,
+///     bounds and constants.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -35,7 +37,9 @@ use git_policy_cli_container_tests::fresh_build_steps::{
 /// Import the workspace readers and their record types.
 ///
 /// What:
-///     `CargoMember`, `CargoWorkspace`, `member_of` and `workspace_of`
+///     `CargoMember`,
+///     `CargoWorkspace`,
+///     `member_of` and `workspace_of`
 ///     read Cargo's metadata answer and find this crate's member;
 ///     their siblings are the step that calls them.
 /// Why:
@@ -55,7 +59,9 @@ use git_policy_cli_container_tests::fresh_build_workspace::{
 /// Import fixture helpers and JSON values.
 ///
 /// What:
-///     `read_fixture`, `strings`, `assert_fixed_message` and `error_record`
+///     `read_fixture`,
+///     `strings`,
+///     `assert_fixed_message` and `error_record`
 ///     read and compare captured cases;
 ///     their siblings are the disposable-root helpers used by the build step test.
 /// Why:

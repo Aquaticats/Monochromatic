@@ -1,5 +1,6 @@
 //! What:
-//!  Running the metadata, clean and build commands of the fresh-build step.
+//!  Running the metadata,
+//!  clean and build commands of the fresh-build step.
 //! Why:
 //!  the step must capture Cargo's metadata answer,
 //!  stream the clean and build output,
@@ -121,7 +122,8 @@ use std::io;
 /// ```
 use std::path::Path;
 
-/// Import `Command`, `ExitStatusExt` and `Stdio`.
+/// Import `Command`,
+/// `ExitStatusExt` and `Stdio`.
 ///
 /// What:
 ///     `Command` builds a program and its complete argument array without a shell,
@@ -167,13 +169,17 @@ use std::time::Duration;
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CommandOutcome {
-    /// The exit code, absent when a signal ended the command.
+    /// The exit code,
+    /// absent when a signal ended the command.
     pub status: Option<i32>,
-    /// The signal name, absent when the command exited by itself.
+    /// The signal name,
+    /// absent when the command exited by itself.
     pub signal: Option<String>,
-    /// Captured standard output, empty for a streamed command.
+    /// Captured standard output,
+    /// empty for a streamed command.
     pub stdout: String,
-    /// Captured standard error, empty for a streamed command.
+    /// Captured standard error,
+    /// empty for a streamed command.
     pub stderr: String,
 }
 

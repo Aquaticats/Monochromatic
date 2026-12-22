@@ -37,13 +37,15 @@ use git_policy_cli_container_tests::fresh_build_error::FreshBuildError;
 /// ```
 use serde_json::Value;
 
-/// Import file system, path and temporary directory helpers.
+/// Import file system,
+/// path and temporary directory helpers.
 ///
 /// What:
 ///     `fs` reads fixtures and writes disposable trees,
 ///     `Path`/`PathBuf` join paths,
 ///     and `TempDir` removes the case folder when it drops;
-///     its sibling `std::env::temp_dir` uses `/tmp`, which this repository forbids.
+///     its sibling `std::env::temp_dir` uses `/tmp`,
+///     which this repository forbids.
 /// Why:
 ///     every case gets its own disposable project under the package target folder.
 ///
@@ -61,7 +63,8 @@ use tempfile::TempDir;
 /// What:
 ///  `read_fixture` parses one committed file under `fixtures/fresh-build`.
 /// Why:
-///  nextest may run from another directory, so the path is crate-relative.
+///  nextest may run from another directory,
+///  so the path is crate-relative.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -378,7 +381,8 @@ pub fn write_plan(
 /// What:
 ///  `read_invocations` reads the native stand-in's recorded calls in call order.
 /// Why:
-///  the fixture pins the exact argument arrays, working directory and artifact state.
+///  the fixture pins the exact argument arrays,
+///  working directory and artifact state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

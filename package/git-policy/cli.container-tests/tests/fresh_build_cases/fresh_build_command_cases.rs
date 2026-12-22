@@ -13,7 +13,8 @@
 /// Import the command runner and its command record.
 ///
 /// What:
-///     `BuildFreshCommand` names the crate, Cargo program and binary,
+///     `BuildFreshCommand` names the crate,
+///     Cargo program and binary,
 ///     and `run_build_fresh_command` parses words and writes the outcome;
 ///     its siblings are the step and workspace functions it calls.
 /// Why:
@@ -64,8 +65,10 @@ use std::path::{
 /// Import fixture helpers.
 ///
 /// What:
-///     `read_fixture`, `scratch_dir`, `materialize_package_tree`, `write_plan`
-///     and `assert_message_matches` materialize one case;
+///     `read_fixture`,
+///     `scratch_dir`,
+///     `materialize_package_tree`,
+///     `write_plan` and `assert_message_matches` materialize one case;
 ///     their siblings compare the captured step cases.
 /// Why:
 ///     the success and failure plans come from the captured build document.

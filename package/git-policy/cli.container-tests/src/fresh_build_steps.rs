@@ -1,5 +1,6 @@
 //! What:
-//!  The fresh-build step's options, target directory guard and build orchestration.
+//!  The fresh-build step's options,
+//!  target directory guard and build orchestration.
 //! Why:
 //!  a bare Cargo build can uplift another checkout's program over the task's path,
 //!  so the step removes that path,
@@ -77,7 +78,8 @@ use crate::fresh_build_workspace::{
 /// ```
 use std::collections::BTreeMap;
 
-/// Import the file system calls for canonical path, removal and program check.
+/// Import the file system calls for canonical path,
+/// removal and program check.
 ///
 /// What:
 ///     `canonicalize` resolves the package directory as Node's `realpath` does,
@@ -197,7 +199,8 @@ impl Profile {
     }
 
     /// What:
-    ///  `as_str` returns the profile's own word, as the TypeScript union spells it.
+    ///  `as_str` returns the profile's own word,
+    ///  as the TypeScript union spells it.
     /// Why:
     ///  fixture records store `dev` or `release` for each case.
     ///
@@ -246,7 +249,8 @@ pub struct NativeBuildRequest {
     pub bin_name: String,
     /// The profile to build.
     pub profile: Profile,
-    /// An explicit environment, or `None` to inherit this process's.
+    /// An explicit environment,
+    /// or `None` to inherit this process's.
     pub environment: Option<BTreeMap<String, String>>,
 }
 
@@ -274,7 +278,8 @@ pub struct NativeBuildResult {
     pub artifact_path: String,
     /// Where Cargo puts final artifacts.
     pub target_directory: String,
-    /// Where Cargo keeps intermediate state, when it named one.
+    /// Where Cargo keeps intermediate state,
+    /// when it named one.
     pub build_directory: Option<String>,
     /// The workspace member the clean removed.
     pub member: String,

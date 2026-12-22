@@ -39,10 +39,12 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// ```
 use std::collections::BTreeMap;
 
-/// Import file, path and process types for materializing the case.
+/// Import file,
+/// path and process types for materializing the case.
 ///
 /// What:
-///     `fs` writes the plan, request and planted artifact,
+///     `fs` writes the plan,
+///     request and planted artifact,
 ///     `Path`/`PathBuf` name the disposable root and files,
 ///     `Command`/`Stdio` start the probe;
 ///     their siblings are the fixture JSON helpers.
@@ -80,9 +82,13 @@ use std::time::Duration;
 /// Import fixture helpers.
 ///
 /// What:
-///     `read_fixture`, `scratch_dir`, `materialize_package_tree`, `write_plan`,
-///     `read_invocations`, `normalize_value`, `normalize_text` and
-///     `assert_message_matches` replay one case;
+///     `read_fixture`,
+///     `scratch_dir`,
+///     `materialize_package_tree`,
+///     `write_plan`,
+///     `read_invocations`,
+///     `normalize_value`,
+///     `normalize_text` and `assert_message_matches` replay one case;
 ///     their siblings compare the pure fixtures.
 /// Why:
 ///     the case layout is shared by all captured build cases.
@@ -339,91 +345,106 @@ fn replay_case(name: &str) {
     );
 }
 
-/// Captured case: accepted-dev-build.
+/// Captured case:
+/// accepted-dev-build.
 #[test]
 fn accepted_dev_build() {
     replay_case("accepted-dev-build");
 }
 
-/// Captured case: accepted-removes-earlier-program.
+/// Captured case:
+/// accepted-removes-earlier-program.
 #[test]
 fn accepted_removes_earlier_program() {
     replay_case("accepted-removes-earlier-program");
 }
 
-/// Captured case: accepted-removes-earlier-program-in-release.
+/// Captured case:
+/// accepted-removes-earlier-program-in-release.
 #[test]
 fn accepted_removes_earlier_program_in_release() {
     replay_case("accepted-removes-earlier-program-in-release");
 }
 
-/// Captured case: accepted-dev-build-with-build-directory.
+/// Captured case:
+/// accepted-dev-build-with-build-directory.
 #[test]
 fn accepted_dev_build_with_build_directory() {
     replay_case("accepted-dev-build-with-build-directory");
 }
 
-/// Captured case: accepted-release-build.
+/// Captured case:
+/// accepted-release-build.
 #[test]
 fn accepted_release_build() {
     replay_case("accepted-release-build");
 }
 
-/// Captured case: rejected-foreign-target-directory.
+/// Captured case:
+/// rejected-foreign-target-directory.
 #[test]
 fn rejected_foreign_target_directory() {
     replay_case("rejected-foreign-target-directory");
 }
 
-/// Captured case: rejected-workspace-without-this-package.
+/// Captured case:
+/// rejected-workspace-without-this-package.
 #[test]
 fn rejected_workspace_without_this_package() {
     replay_case("rejected-workspace-without-this-package");
 }
 
-/// Captured case: rejected-metadata-command-failed.
+/// Captured case:
+/// rejected-metadata-command-failed.
 #[test]
 fn rejected_metadata_command_failed() {
     replay_case("rejected-metadata-command-failed");
 }
 
-/// Captured case: rejected-metadata-writes-not-json.
+/// Captured case:
+/// rejected-metadata-writes-not-json.
 #[test]
 fn rejected_metadata_writes_not_json() {
     replay_case("rejected-metadata-writes-not-json");
 }
 
-/// Captured case: rejected-clean-command-failed.
+/// Captured case:
+/// rejected-clean-command-failed.
 #[test]
 fn rejected_clean_command_failed() {
     replay_case("rejected-clean-command-failed");
 }
 
-/// Captured case: rejected-build-command-failed.
+/// Captured case:
+/// rejected-build-command-failed.
 #[test]
 fn rejected_build_command_failed() {
     replay_case("rejected-build-command-failed");
 }
 
-/// Captured case: rejected-build-killed-by-signal.
+/// Captured case:
+/// rejected-build-killed-by-signal.
 #[test]
 fn rejected_build_killed_by_signal() {
     replay_case("rejected-build-killed-by-signal");
 }
 
-/// Captured case: rejected-build-ended-with-no-program.
+/// Captured case:
+/// rejected-build-ended-with-no-program.
 #[test]
 fn rejected_build_ended_with_no_program() {
     replay_case("rejected-build-ended-with-no-program");
 }
 
-/// Captured case: rejected-build-ended-with-no-program-with-build-directory.
+/// Captured case:
+/// rejected-build-ended-with-no-program-with-build-directory.
 #[test]
 fn rejected_build_ended_with_no_program_with_build_directory() {
     replay_case("rejected-build-ended-with-no-program-with-build-directory");
 }
 
-/// Captured case: rejected-missing-package-directory.
+/// Captured case:
+/// rejected-missing-package-directory.
 #[test]
 fn rejected_missing_package_directory() {
     replay_case("rejected-missing-package-directory");

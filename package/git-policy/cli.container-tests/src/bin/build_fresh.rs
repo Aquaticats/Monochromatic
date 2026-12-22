@@ -72,7 +72,8 @@ use std::path::{
 /// ```
 use std::process::ExitCode;
 
-/// Import the command's shared runner, options and default binary name.
+/// Import the command's shared runner,
+/// options and default binary name.
 ///
 /// What:
 ///     `BuildFreshCommand` names the package,
