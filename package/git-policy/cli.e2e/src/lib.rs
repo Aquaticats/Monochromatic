@@ -2536,3 +2536,71 @@ pub mod check_guest_slot_move_driver;
 /// guestDriverOptions({ argv, defaultName, defaultLogDir });
 /// ```
 pub mod check_guest_slot_move_cli;
+
+/// What:
+///  The shutdown-unmount guest arm's two script texts,
+///  markers and shared names.
+/// Why:
+///  The driver's guest build and arm checks use the captured script module
+///  byte for byte.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildScript, armScript, EXPECTED_MARKERS } from './shutdown-unmount-guest-scripts.ts';
+/// ```
+pub mod check_guest_shutdown_unmount_scripts;
+
+/// What:
+///  The child environment binding of the shutdown-unmount guest driver,
+///  including the `CHECK_HOME` check folder rule.
+/// Why:
+///  The driver's production children are handed the check home's variables
+///  through the shared supervisor runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { environmentAGuestDriversChildIsGiven } from '../bin/the-home-a-check-gives-its-children-for-tests.ts';
+/// ```
+pub mod check_guest_shutdown_unmount_environment;
+
+/// What:
+///  The bridge from the shared guest program runner to the shared machine
+///  listing runner.
+/// Why:
+///  The create step asks the listing question through the one runner every
+///  other step uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await machineListing({ chosen, backend });
+/// ```
+pub mod check_guest_shutdown_unmount_listing_bridge;
+
+/// What:
+///  The shutdown-unmount guest driver's run step:
+///  pool script,
+///  snapshot push,
+///  detached build and arm scripts and the pulled arm-log checks.
+/// Why:
+///  The standalone run step and the whole-run work step share these commands
+///  and marker checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { run } from './shutdown-unmount-run.ts';
+/// ```
+pub mod check_guest_shutdown_unmount_run;
+
+/// What:
+///  The reusable shutdown-unmount guest driver and its command-line entry.
+/// Why:
+///  The binary and the captured-case tests run the same create,
+///  prepare,
+///  run,
+///  destroy and all step sequence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runDriver } from './driver.ts';
+/// ```
+pub mod check_guest_shutdown_unmount_driver;
