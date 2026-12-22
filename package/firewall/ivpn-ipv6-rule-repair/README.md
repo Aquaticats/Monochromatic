@@ -9,14 +9,23 @@ and it rewrites one rule only when that rule names a network interface this mach
 
 ## What it does
 
-The timer runs the installed `/etc/ivpn-ipv6-rule-repair/repair.mjs` as root once a minute; the same built program can be run by hand as `sudo node /etc/ivpn-ipv6-rule-repair/repair.mjs`.
-The recordings type `ivpn-ipv6-rule-repair` for that command, the name the package's manifest declares for the same built program.
+The timer runs the installed `/etc/ivpn-ipv6-rule-repair/repair.mjs` as root once a minute;
+the same built program can be run by hand as `sudo node /etc/ivpn-ipv6-rule-repair/repair.mjs`.
+The recordings type `ivpn-ipv6-rule-repair` for that command,
+the name the package's manifest declares for the same built program.
 With `--check` the same command only prints what the pass would change and changes no rule.
-The recordings run in a throwaway container with its own network namespace, untouched by the host's rules.
-Before the first prompt, a setup writes an invented `wg0` interface, the IPv6 default route through it and IVPN-shaped chains with the real `ip6tables` and `iptables`; no stand-in answers for them.
-The nat chain's rule names the missing interface `1`, the IPv6 filter chains lack the group's drop rule, and the IPv4 chains hold it.
+The recordings run in a throwaway container with its own network namespace,
+untouched by the host's rules.
+Before the first prompt,
+a setup writes an invented `wg0` interface,
+the IPv6 default route through it and IVPN-shaped chains with the real `ip6tables` and `iptables`;
+no stand-in answers for them.
+The nat chain's rule names the missing interface `1`,
+the IPv6 filter chains lack the group's drop rule,
+and the IPv4 chains hold it.
 
-Run one pass by hand; it names the right interface in the nat chain and adds the group's drop rule to both IPv6 filter chains:
+Run one pass by hand;
+it names the right interface in the nat chain and adds the group's drop rule to both IPv6 filter chains:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/firewall/ivpn-ipv6-rule-repair/asset/readme/repair-rule-and-blocks.cast">
 <picture>
@@ -31,11 +40,13 @@ Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
 **Known issue**:
-a pass that changes rules writes its `repaired:` sentence twice, once at debug before the commands run and once at info after them,
+a pass that changes rules writes its `repaired:` sentence twice,
+once at debug before the commands run and once at info after them,
 rather than the one journal line the text below describes
 ([issue 7232](https://github.com/Aquaticats/Monochromatic/issues/7232)).
 
-Ask first what the pass would change, and it changes nothing:
+Ask first what the pass would change,
+and it changes nothing:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/firewall/ivpn-ipv6-rule-repair/asset/readme/check-what-it-would-do.cast">
 <picture>
@@ -47,7 +58,8 @@ Ask first what the pass would change, and it changes nothing:
 </a>
 
 **Known issue**:
-the sentences after `would ` are in the past tense, so the line reads `would repaired: ... added ...` when the pass ran nothing
+the sentences after `would ` are in the past tense,
+so the line reads `would repaired: ... added ...` when the pass ran nothing
 ([issue 7231](https://github.com/Aquaticats/Monochromatic/issues/7231)).
 
 ## What it repairs, in plain words

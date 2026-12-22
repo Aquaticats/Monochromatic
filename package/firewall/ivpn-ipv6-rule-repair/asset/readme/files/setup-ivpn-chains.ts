@@ -18,7 +18,11 @@ import {
   once,
 } from 'node:events';
 
-/** Programs the repair itself runs, the invented names and IVPN's constants; the container's real kernel programs reject a rule the kernel does not take. */
+/**
+
+ Programs the repair itself runs, the invented names and IVPN's constants; the container's real kernel programs reject a rule the kernel does not take.
+
+ */
 const SETUP = {
   ip: '/usr/sbin/ip',
   ip6tablesRestore: '/usr/sbin/ip6tables-restore',
@@ -30,16 +34,32 @@ const SETUP = {
   lockWait: '5',
 } as const;
 
-/** The accept that ends every filter chain for packets outside the group. */
+/**
+
+ The accept that ends every filter chain for packets outside the group.
+
+ */
 const OUTSIDE_ACCEPT = `-m cgroup ! --cgroup ${SETUP.classid} -j ACCEPT`;
 
-/** The drop rule the IPv4 chains hold while the IPv6 chains lack it. */
+/**
+
+ The drop rule the IPv4 chains hold while the IPv6 chains lack it.
+
+ */
 const GROUP_DROP = `-m cgroup --cgroup ${SETUP.classid} -j DROP`;
 
-/** The events module's close arguments for a child process. */
+/**
+
+ The events module's close arguments for a child process.
+
+ */
 type CloseArguments = readonly unknown[];
 
-/** The three IPv6 tables, each with its chain declarations and rules top rule first, in the format `ip6tables-restore` reads. */
+/**
+
+ The three IPv6 tables, each with its chain declarations and rules top rule first, in the format `ip6tables-restore` reads.
+
+ */
 const IPV6_RESTORE = [
   '*filter',
   ':IVPN_ST_OUTPUT - [0:0]',
@@ -64,7 +84,11 @@ const IPV6_RESTORE = [
   '',
 ].join('\n',);
 
-/** The IPv4 filter table of the same build, whose two chains hold the group's drop rule. */
+/**
+
+ The IPv4 filter table of the same build, whose two chains hold the group's drop rule.
+
+ */
 const IPV4_RESTORE = [
   '*filter',
   ':IVPN_ST_OUTPUT - [0:0]',
@@ -96,7 +120,9 @@ async function run({
   program: string;
   words: readonly string[];
 }>): Promise<void> {
-  /** The child running the program. */
+  /**
+   The child running the program.
+   */
   const child = spawn(
     program,
     words,
@@ -108,12 +134,16 @@ async function run({
       ],
     },
   );
-  /** The close arguments the events module hands back. */
+  /**
+   The close arguments the events module hands back.
+   */
   const closed: CloseArguments = await once(
     child,
     'close',
   );
-  /** The exit status, or null when a signal ended the child. */
+  /**
+   The exit status, or null when a signal ended the child.
+   */
   const status = closed.at(0,);
   if (status !== 0) throw new Error(`${program} exited with ${String(status,)}`,);
 }
@@ -133,7 +163,9 @@ async function restore({
   program: string;
   text: string;
 }>): Promise<void> {
-  /** The child running the restore program. */
+  /**
+   The child running the restore program.
+   */
   const child = spawn(
     program,
     [
@@ -148,16 +180,22 @@ async function restore({
       ],
     },
   );
-  /** The restore input pipe. */
+  /**
+   The restore input pipe.
+   */
   const input = child.stdin;
   if (input === null) throw new Error(`${program} has no input pipe`,);
   input.end(text,);
-  /** The close arguments the events module hands back. */
+  /**
+   The close arguments the events module hands back.
+   */
   const closed: CloseArguments = await once(
     child,
     'close',
   );
-  /** The exit status, or null when a signal ended the child. */
+  /**
+   The exit status, or null when a signal ended the child.
+   */
   const status = closed.at(0,);
   if (status !== 0) throw new Error(`${program} exited with ${String(status,)}`,);
 }
