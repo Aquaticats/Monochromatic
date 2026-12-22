@@ -434,3 +434,61 @@ unmounted clone and independent worktree tests with the release.
 Those tests cover preservation of a still registered clone.
 They do not reconstruct the registration lost on the host before the update.
 No discarded host data or additional owner acceptance is recorded here.
+
+## Checking an origin record and released commit directories at 2026-12-22T06:46:04-05:00
+
+Codex and Pi addressed [issue 7192][retired-name].
+An independent cleanup could retire a record after another command listed it.
+The old diagnostic claimed that the file and snapshot would remain until a person acted.
+Both were already absent.
+The readers now separate a positively retired name from a failed read.
+The look,
+direct removal and deferred removal claim the opened file for that origin alone.
+A writer which cannot claim a record leaves it for its owner.
+A changed name must still identify the same file before a write or retirement.
+Doctor reports the latest validated contents without claiming the file.
+These checks coordinate the repository's writers.
+They do not exclude an arbitrary nonparticipating writer during a filesystem operation.
+
+In the control at `e99db51cb4c` a different clone published a record after the removal had staged its own bytes.
+The removal still reported a completed destruction.
+The fix at `8a0b4eba580` publishes only into an absent name and checks the winner before allowing destruction.
+The 466 selected host cases passed,
+including the competing writer and the doctor reading the new reason.
+Both Clippy configurations and the repository linter passed.
+The release review by Sonnet identified a distinct diagnostic after a completed snapshot destruction.
+Codex checked the absence path in `origin_cleanup_attempt.rs` and filed [issue 7196][retirement-error].
+A later retry cannot reconstruct the original destruction.
+
+Codex checked [the dispatch][dispatch134],
+[the published artifacts][publication134],
+signed commit `a289180b6ba`,
+the release tag,
+checksum and workflow attestation.
+The normal installer committed the new lock at `b120cd94dc7` and advanced the global lock for this tool alone.
+Both ordinary launchers reported `0.6.1-alpha.134`.
+Codex replaced the root handler atomically under the standing authorization and kept no manual backup.
+The installed wrapper,
+handler and program inside the encrypted guest had identical bytes.
+The late mount,
+already unmounted clone and independent command passed.
+All three transcripts named the installed binary for both recovery and the handler.
+
+The Git service now queues released trees for deletion when another deletion holds the last blocking place.
+[The named control and both consumers][comparisons] cover the waiting deletion and the ownership transfer.
+Codex mounted a copy of the installed executable read-only over the image's Git wrapper.
+The version and SHA256 digest inside the container matched the verified copy.
+On Git `2.56.1` both cases passed for each of 0,
+1 and 4294967295.
+In [the prune case][prune-fix] the rejected workers reported the expected diagnostic.
+In [the foreign lock case][foreign-fix] the foreign writer and all workers succeeded.
+The retained-directory check passed in each case.
+No owner acceptance of this implementation is recorded here.
+
+[retired-name]: https://github.com/Aquaticats/Monochromatic/issues/7192
+[retirement-error]: https://github.com/Aquaticats/Monochromatic/issues/7196
+[dispatch134]: https://github.com/Aquaticats/Monochromatic/actions/runs/51045517384
+[publication134]: https://github.com/Aquaticats/Monochromatic/actions/runs/51045887195
+[comparisons]: ../../../../doc/planning/git-wrapper-rust-port-current-work.md
+[prune-fix]: https://github.com/Aquaticats/Monochromatic/issues/7193
+[foreign-fix]: https://github.com/Aquaticats/Monochromatic/issues/7194
