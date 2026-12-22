@@ -2703,6 +2703,53 @@ pub mod gate_checks_wrapper;
 /// pass one test selection and gate commands.
 pub mod gate_live_base;
 
+/// What:
+///  The live implementation of the wrapper's layer record.
+/// Why:
+///  The standalone check_wrapper binary binds these layers for its operations.
+pub mod gate_live_wrapper;
+
+/// What:
+///  The paths,
+///  environment and programs one live gate run uses.
+/// Why:
+///  The binary derives them from its working directory while controls choose a disposable repository.
+pub mod gate_live_wrapper_configuration;
+
+/// What:
+///  The typed refusals of the assembled live gate entry point.
+/// Why:
+///  Each refusal carries the TypeScript error class name and exact sentence.
+pub mod gate_live_wrapper_error;
+
+/// What:
+///  Gate task options,
+///  limits and test filter parsed as the TypeScript entry point reads them.
+/// Why:
+///  The assembled pair starts only after the options are validated.
+mod gate_live_wrapper_arguments;
+
+/// What:
+///  The evidence directory and shared container bounds of one live gate run.
+/// Why:
+///  The run manifest,
+///  containers and cleanup all name the same evidence path.
+mod gate_live_wrapper_evidence;
+
+/// What:
+///  The gate test image context,
+///  build,
+///  inspection and replaced image cleanup.
+/// Why:
+///  The live run keeps the TypeScript image step order over the shared base layer.
+mod gate_live_wrapper_image;
+
+/// What:
+///  The full assembled live gate run from startup through passed evidence.
+/// Why:
+///  The wrapper pair operation drives one complete test-native-container flow.
+mod gate_live_wrapper_run_pair;
+
 /// Shared readers and scratch folders for the gate checks fixture tests.
 #[cfg(test)]
 pub(crate) mod gate_checks_fixture_support;

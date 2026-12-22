@@ -53,6 +53,12 @@ pub enum CheckWrapperCommand {
         /// in milliseconds.
         #[arg(long, default_value_t = GATE_STOP_GRACE_MILLISECONDS)]
         stop_grace_milliseconds: u64,
+        /// Gate task options after `--`:
+        /// `--memory`,
+        /// `--cpus`,
+        /// `--pids-limit` and `--test-filter`.
+        #[arg(last = true, allow_hyphen_values = true, num_args = 0..)]
+        gate_arguments: Vec<String>,
     },
     /// Start the package's TypeScript checks beside a gate.
     StartChecks {

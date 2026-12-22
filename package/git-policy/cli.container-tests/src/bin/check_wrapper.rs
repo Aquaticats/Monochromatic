@@ -1,49 +1,28 @@
 //! What:
 //!  The executable entry of the gate checks parse and dispatch adapter.
 //! Why:
-//!  It parses the command line with clap and hands the selected operation to
-//!  `dispatch_check_wrapper`;
-//!  the standalone binary binds `UnboundLayers`,
-//!  so every operation refuses instead of accepting without running,
-//!  while the integration session binds actual run layers through the library API.
+//!  It parses the command line with clap,
+//!  builds the live layer record for the current package directory and environment,
+//!  and hands the selected operation to `dispatch_check_wrapper`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // process.exitCode = await dispatch(command, actualLayers, process.env, console.log, console.error);
+//! // process.exitCode = await dispatch(command, liveLayers, process.env, console.log, console.error);
 //! ```
 
 /// Import the clap parser trait for `CheckWrapperCli::parse`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // parseArgv(process.argv.slice(2));
-/// ```
 use clap::Parser;
 /// Import the ordered environment map passed to dispatch.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // process.env
-/// ```
 use std::collections::BTreeMap;
 /// Import the process exit status type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // process.exitCode
-/// ```
 use std::process::ExitCode;
 
+/// Import the live layer record from the library.
+use git_policy_cli_container_tests::gate_live_wrapper::LiveWrapper;
 /// Import the parser,
-/// dispatcher and unbound layer from the library.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { dispatchCheckWrapper, parseCheckWrapper, unboundLayers } from './wrapper.ts';
-/// ```
+/// dispatcher and command line types from the library.
 use git_policy_cli_container_tests::gate_checks_wrapper::{
     CheckWrapperCli,
-    UnboundLayers,
     dispatch_check_wrapper,
 };
 
@@ -54,11 +33,6 @@ use git_policy_cli_container_tests::gate_checks_wrapper::{
 ///  a positive status to its byte when it fits and one otherwise.
 /// Why:
 ///  a failed control can carry a status wider than a byte or minus one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.exitCode = status;
-/// ```
 fn exit_code_of(status: i32) -> ExitCode {
     if status == 0 {
         return ExitCode::SUCCESS;
@@ -69,14 +43,14 @@ fn exit_code_of(status: i32) -> ExitCode {
     };
 }
 
-/// Parse the wrapper command line and dispatch it with the unbound layer.
+/// Parse the wrapper command line and dispatch it with the live layers.
 ///
 /// What:
-///  prints the failure sentence to standard error and answers status one
+///  prints the failure class name and sentence to standard error and answers status one
 ///  for any dispatch error,
 ///  and otherwise answers the operation's status.
 /// Why:
-///  no operation may succeed without the actual run layers bound.
+///  the configured entry point drives the real implementations and reports their refusals.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -86,7 +60,13 @@ fn exit_code_of(status: i32) -> ExitCode {
 async fn main() -> ExitCode {
     let cli: CheckWrapperCli = CheckWrapperCli::parse();
     let environment: BTreeMap<String, String> = std::env::vars().collect();
-    let layers = UnboundLayers;
+    let layers: LiveWrapper = match LiveWrapper::from_process(environment.clone()) {
+        Ok(live) => live,
+        Err(error) => {
+            eprintln!("{}: {}", error.name(), error.message());
+            return ExitCode::from(1);
+        }
+    };
     let mut print_out = |line: &str| {
         println!("{line}");
     };
@@ -106,7 +86,7 @@ async fn main() -> ExitCode {
             return exit_code_of(status);
         }
         Err(error) => {
-            eprintln!("{}", error.message());
+            eprintln!("{}: {}", error.name(), error.message());
             return ExitCode::from(1);
         }
     }
