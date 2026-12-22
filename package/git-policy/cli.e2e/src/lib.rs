@@ -1195,3 +1195,61 @@ pub mod scenario_worker_plans_workers;
 /// import { repositoryOptions, disjointPlans, runDisjointWorkers } from './scenario-helper-fixture.ts';
 /// ```
 pub mod scenario_worker_plans;
+
+/// What:
+///  Constants shared by the scenario preparation steps.
+/// Why:
+///  Setup commits disable the same hook event list and trace replay uses one change cap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ALL_HOOK_EVENTS, TRACE_MAX_CHANGES } from './scenario-setup-fixture.ts';
+/// ```
+pub mod scenario_preparation_constants;
+
+/// What:
+///  Runs staging commands one after another on one queue.
+/// Why:
+///  Two staging commands never overlap the shared index lock,
+///  and a failed command still releases the next turn.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runInStagingOrder } from './staging-one-at-a-time-fixture.ts';
+/// ```
+pub mod scenario_preparation_staging_queue;
+
+/// What:
+///  Seeds trace replay paths with real Git before the replay window.
+/// Why:
+///  Scenario setup writes synthesized seed files,
+///  stages them,
+///  commits with hooks disabled and pushes the seed commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { seedTracePaths } from './scenario-setup-fixture.ts';
+/// ```
+pub mod scenario_preparation_trace_seeding;
+
+/// What:
+///  Commits a token-free setup change with real Git for amend baselines.
+/// Why:
+///  Amend scenarios need a published base commit and its commit ID.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { commitAmendBase } from './scenario-setup-fixture.ts';
+/// ```
+pub mod scenario_preparation_amend_base;
+
+/// What:
+///  Stages new bytes for a path and leaves a different tail in the worktree.
+/// Why:
+///  Index commit baselines need a staged blob distinct from worktree bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { stagePartially } from './scenario-setup-fixture.ts';
+/// ```
+pub mod scenario_preparation_partial_staging;

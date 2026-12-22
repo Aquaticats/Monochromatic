@@ -1,0 +1,47 @@
+{
+  "cases": [
+    {
+      "name": "first-throws",
+      "order": [
+        "first",
+        "second"
+      ],
+      "caught": {
+        "name": "Error",
+        "message": "planted staging failure"
+      },
+      "failedRejected": true,
+      "secondResolved": true
+    },
+    {
+      "name": "held-first-queues-later-commands",
+      "beforeRelease": [
+        "a-start"
+      ],
+      "finalOrder": [
+        "a-start",
+        "a-end",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "name": "middle-throws-releases-third",
+      "order": [
+        "one",
+        "two",
+        "three"
+      ],
+      "statuses": [
+        "fulfilled",
+        "rejected",
+        "fulfilled"
+      ],
+      "errors": [
+        null,
+        "second staging failure",
+        null
+      ]
+    }
+  ]
+}
