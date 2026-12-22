@@ -428,7 +428,7 @@ pub async fn run_concurrent_suite_with_git_version<R: ConcurrentCatalogSuiteRunn
     write_line(
         output,
         format!(
-            "replay: pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native --seed {seed_word}"
+            "replay: pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native -- --seed {seed_word}"
         )
         .as_str(),
     )?;

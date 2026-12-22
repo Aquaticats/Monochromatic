@@ -12111,7 +12111,7 @@ never below one.
 # Run from the repository top level.
 pants --no-pantsd run //package/git-policy/cli:native.test.container -- --memory 4g --cpus 4
 pants --no-pantsd run //package/git-policy/cli:native.mutation.scoped -- --memory 1g --cpus 1 --file src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/first_step_of_a_command.rs
-pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native --memory 1g --cpus 1
+pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native -- --memory 1g --cpus 1
 pants --no-pantsd run //package/git-policy/cli:test.git-image -- --memory 4g
 ```
 
