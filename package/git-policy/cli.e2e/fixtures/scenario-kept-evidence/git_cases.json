@@ -1,0 +1,540 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "19c8ea515295aff8a610a5db84657ed54e8e2b7f",
+    "files": {
+      "scenario-kept-reference-fixture.ts": "46b78f5adbd50e757b75de4217700770d33d14e3",
+      "scenario-kept-reference-judge-fixture.ts": "46b78f5adbd50e757b75de4217700770d33d14e3",
+      "scenario-phase-kill-fixture.ts": "46b78f5adbd50e757b75de4217700770d33d14e3",
+      "scenario-phase-kill-fixture.unit.test.ts": "46b78f5adbd50e757b75de4217700770d33d14e3"
+    },
+    "node": "v26.15.1",
+    "git": "git version 2.56.1"
+  },
+  "normalization": {
+    "commitIds": "Actual commit object IDs replaced by commit:<recipe name> tokens; tree and blob IDs not used.",
+    "paths": "Disposable case roots replaced by <root>.",
+    "syntaxErrors": "V8 JSON.parse SyntaxError messages normalized to \"invalid JSON\"; structural error messages preserved exactly.",
+    "reachableSets": "Sorted after replacing commit IDs with tokens."
+  },
+  "recipe": {
+    "defaultBranch": "main",
+    "operations": [
+      {
+        "kind": "config",
+        "key": "user.name",
+        "value": "e2e"
+      },
+      {
+        "kind": "config",
+        "key": "user.email",
+        "value": "e2e@example.invalid"
+      },
+      {
+        "kind": "write",
+        "path": "base.txt",
+        "text": "base\n"
+      },
+      {
+        "kind": "add",
+        "path": "base.txt"
+      },
+      {
+        "kind": "commit",
+        "name": "seed",
+        "message": "e2e seed"
+      },
+      {
+        "kind": "branch",
+        "name": "feature",
+        "at": "commit:seed"
+      },
+      {
+        "kind": "checkoutBranch",
+        "branch": "feature"
+      },
+      {
+        "kind": "write",
+        "path": "victim.txt",
+        "text": "victim\n"
+      },
+      {
+        "kind": "add",
+        "path": "victim.txt"
+      },
+      {
+        "kind": "commit",
+        "name": "victim",
+        "message": "e2e victim [E2E-TOKEN-victim]"
+      },
+      {
+        "kind": "checkoutBranch",
+        "branch": "main"
+      },
+      {
+        "kind": "checkoutDetached",
+        "at": "commit:seed"
+      },
+      {
+        "kind": "write",
+        "path": "tagged.txt",
+        "text": "tagged\n"
+      },
+      {
+        "kind": "add",
+        "path": "tagged.txt"
+      },
+      {
+        "kind": "commit",
+        "name": "tagged",
+        "message": "e2e tagged [E2E-TOKEN-tagged]"
+      },
+      {
+        "kind": "tag",
+        "name": "v1",
+        "at": "commit:tagged"
+      },
+      {
+        "kind": "checkoutDetached",
+        "at": "commit:seed"
+      },
+      {
+        "kind": "write",
+        "path": "remote.txt",
+        "text": "remote\n"
+      },
+      {
+        "kind": "add",
+        "path": "remote.txt"
+      },
+      {
+        "kind": "commit",
+        "name": "remote_only",
+        "message": "e2e remote [E2E-TOKEN-remote]"
+      },
+      {
+        "kind": "updateRef",
+        "name": "refs/remotes/origin/remote",
+        "at": "commit:remote_only"
+      },
+      {
+        "kind": "checkoutDetached",
+        "at": "commit:seed"
+      },
+      {
+        "kind": "write",
+        "path": "kept.txt",
+        "text": "kept\n"
+      },
+      {
+        "kind": "add",
+        "path": "kept.txt"
+      },
+      {
+        "kind": "commit",
+        "name": "kept_only",
+        "message": "e2e kept [E2E-TOKEN-kept]"
+      },
+      {
+        "kind": "updateRef",
+        "name": "refs/cli-git/kept/7",
+        "at": "commit:kept_only"
+      },
+      {
+        "kind": "checkoutDetached",
+        "at": "commit:seed"
+      },
+      {
+        "kind": "write",
+        "path": "other.txt",
+        "text": "other\n"
+      },
+      {
+        "kind": "add",
+        "path": "other.txt"
+      },
+      {
+        "kind": "commit",
+        "name": "other_kept",
+        "message": "e2e other kept [E2E-TOKEN-bystander]"
+      },
+      {
+        "kind": "updateRef",
+        "name": "refs/cli-git/kept/8",
+        "at": "commit:other_kept"
+      },
+      {
+        "kind": "checkoutDetached",
+        "at": "commit:seed"
+      },
+      {
+        "kind": "updateRef",
+        "name": "refs/worktree/cli-git-service/7",
+        "at": "commit:seed"
+      },
+      {
+        "kind": "updateRef",
+        "name": "refs/worktree/cli-git-service/8",
+        "at": "commit:victim"
+      },
+      {
+        "kind": "checkoutBranch",
+        "branch": "main"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "scratch-refs",
+      "operation": "sideRefs",
+      "input": {
+        "namespace": "refs/worktree/cli-git-service/"
+      },
+      "expected": {
+        "ok": [
+          [
+            "refs/worktree/cli-git-service/7",
+            "commit:seed"
+          ],
+          [
+            "refs/worktree/cli-git-service/8",
+            "commit:victim"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "kept-refs",
+      "operation": "sideRefs",
+      "input": {
+        "namespace": "refs/cli-git/kept/"
+      },
+      "expected": {
+        "ok": [
+          [
+            "refs/cli-git/kept/7",
+            "commit:kept_only"
+          ],
+          [
+            "refs/cli-git/kept/8",
+            "commit:other_kept"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "empty-namespace",
+      "operation": "sideRefs",
+      "input": {
+        "namespace": "refs/none/"
+      },
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "not-a-repository",
+      "operation": "sideRefs",
+      "input": {
+        "namespace": "refs/worktree/cli-git-service/"
+      },
+      "expected": {
+        "error": "git for-each-ref --format=%(refname) %(objectname) refs/worktree/cli-git-service/ exited 128\nfatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n"
+      }
+    },
+    {
+      "name": "missing-git-start",
+      "operation": "sideRefs",
+      "input": {
+        "namespace": "refs/worktree/cli-git-service/"
+      },
+      "expected": {
+        "error": "could not start <root>/missing-git"
+      }
+    },
+    {
+      "name": "readable-commit",
+      "operation": "readKeptReference",
+      "input": {
+        "name": "refs/cli-git/kept/7",
+        "object": "commit:kept_only"
+      },
+      "expected": {
+        "ok": {
+          "name": "refs/cli-git/kept/7",
+          "object": "commit:kept_only",
+          "subject": "e2e kept [E2E-TOKEN-kept]"
+        }
+      }
+    },
+    {
+      "name": "dangling-object",
+      "operation": "readKeptReference",
+      "input": {
+        "name": "refs/cli-git/kept/7",
+        "object": "1111111111111111111111111111111111111111"
+      },
+      "expected": {
+        "ok": {
+          "name": "refs/cli-git/kept/7",
+          "object": "1111111111111111111111111111111111111111",
+          "unreadable": "fatal: bad object 1111111111111111111111111111111111111111"
+        }
+      }
+    },
+    {
+      "name": "missing-git-read",
+      "operation": "readKeptReference",
+      "input": {
+        "name": "refs/cli-git/kept/7",
+        "object": "1111111111111111111111111111111111111111"
+      },
+      "expected": {
+        "error": "could not start <root>/missing-git"
+      }
+    },
+    {
+      "name": "absent-log",
+      "operation": "readPrunedKeptReferences",
+      "input": {},
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "present-log",
+      "operation": "readPrunedKeptReferences",
+      "input": {},
+      "expected": {
+        "ok": [
+          {
+            "reference": "refs/cli-git/kept/7",
+            "commit": "1111",
+            "why": "reached-a-branch"
+          }
+        ]
+      }
+    },
+    {
+      "name": "malformed-log",
+      "operation": "readPrunedKeptReferences",
+      "input": {},
+      "expected": {
+        "error": "the pruned kept reference line lacks reference, commit or why: {\"reference\":\"refs/cli-git/kept/7\"}"
+      }
+    },
+    {
+      "name": "invalid-json-log",
+      "operation": "readPrunedKeptReferences",
+      "input": {},
+      "expected": {
+        "error": "invalid JSON"
+      }
+    },
+    {
+      "name": "recipe-branches-remotes-tags",
+      "operation": "branchReachableCommits",
+      "input": {},
+      "expected": {
+        "ok": [
+          "commit:remote_only",
+          "commit:seed",
+          "commit:tagged",
+          "commit:victim"
+        ]
+      }
+    },
+    {
+      "name": "recovered-after-objects",
+      "operation": "recoveredKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "serviceLog": "prefix: the commit commit:kept_only of a batch that did not land is kept at refs/cli-git/kept/7 at_ms=1\n"
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "commit:kept_only",
+            "subject": "e2e kept [E2E-TOKEN-kept]"
+          }
+        ]
+      }
+    },
+    {
+      "name": "recovered-after-intent",
+      "operation": "recoveredKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "serviceLog": "prefix is not on its branch, so its commit commit:other_kept is kept at refs/cli-git/kept/8 at_ms=1\n"
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "refs/cli-git/kept/8",
+            "object": "commit:other_kept",
+            "subject": "e2e other kept [E2E-TOKEN-bystander]"
+          }
+        ]
+      }
+    },
+    {
+      "name": "recovered-after-move",
+      "operation": "recoveredKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": false,
+        "serviceLog": "prefix: the commit commit:kept_only of a batch that did not land is kept at refs/cli-git/kept/7 at_ms=1\n"
+      },
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "recovered-multiple",
+      "operation": "recoveredKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "serviceLog": "a: the commit commit:kept_only of a batch that did not land is kept at refs/cli-git/kept/7 at_ms=1\nb is not on its branch, and its commit commit:other_kept is already kept at refs/cli-git/kept/8 at_ms=2\n"
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "commit:kept_only",
+            "subject": "e2e kept [E2E-TOKEN-kept]"
+          },
+          {
+            "name": "refs/cli-git/kept/8",
+            "object": "commit:other_kept",
+            "subject": "e2e other kept [E2E-TOKEN-bystander]"
+          }
+        ]
+      }
+    },
+    {
+      "name": "recovered-dangling",
+      "operation": "recoveredKeptReferences",
+      "input": {
+        "beforeTheBranchMoved": true,
+        "serviceLog": "a: the commit 1111111111111111111111111111111111111111 of a batch that did not land is kept at refs/cli-git/kept/7 at_ms=1\n"
+      },
+      "expected": {
+        "ok": [
+          {
+            "name": "refs/cli-git/kept/7",
+            "object": "1111111111111111111111111111111111111111",
+            "unreadable": "fatal: bad object 1111111111111111111111111111111111111111"
+          }
+        ]
+      }
+    },
+    {
+      "name": "settled-kept-untouched",
+      "operation": "settledKeptReferences",
+      "input": {},
+      "expected": {
+        "ok": {
+          "kept": [
+            {
+              "name": "refs/cli-git/kept/7",
+              "object": "commit:kept_only",
+              "subject": "e2e kept [E2E-TOKEN-kept]"
+            },
+            {
+              "name": "refs/cli-git/kept/8",
+              "object": "commit:other_kept",
+              "subject": "e2e other kept [E2E-TOKEN-bystander]"
+            }
+          ],
+          "pruned": [],
+          "reachable": [
+            "commit:remote_only",
+            "commit:seed",
+            "commit:tagged",
+            "commit:victim"
+          ]
+        }
+      }
+    },
+    {
+      "name": "settled-kept-pruned-log",
+      "operation": "settledKeptReferences",
+      "input": {},
+      "expected": {
+        "ok": {
+          "kept": [],
+          "pruned": [
+            {
+              "reference": "refs/cli-git/kept/7",
+              "commit": "1111",
+              "why": "reached-a-branch"
+            },
+            {
+              "reference": "refs/cli-git/kept/8",
+              "commit": "2222",
+              "why": "too-old"
+            }
+          ],
+          "reachable": [
+            "commit:remote_only",
+            "commit:seed",
+            "commit:tagged",
+            "commit:victim"
+          ]
+        }
+      }
+    },
+    {
+      "name": "settled-kept-removed-during-wait",
+      "operation": "settledKeptReferences",
+      "input": {},
+      "expected": {
+        "ok": {
+          "kept": [],
+          "pruned": [
+            {
+              "reference": "refs/cli-git/kept/9",
+              "commit": "commit:victim",
+              "why": "reached-a-branch"
+            }
+          ],
+          "reachable": [
+            "commit:remote_only",
+            "commit:seed",
+            "commit:tagged",
+            "commit:victim"
+          ]
+        }
+      }
+    },
+    {
+      "name": "settled-kept-timeout",
+      "operation": "settledKeptReferences",
+      "input": {},
+      "expected": {
+        "ok": {
+          "kept": [
+            {
+              "name": "refs/cli-git/kept/9",
+              "object": "commit:victim",
+              "subject": "e2e victim [E2E-TOKEN-victim]"
+            }
+          ],
+          "pruned": [
+            {
+              "reference": "refs/cli-git/kept/9",
+              "commit": "commit:victim",
+              "why": "reached-a-branch"
+            }
+          ],
+          "reachable": [
+            "commit:remote_only",
+            "commit:seed",
+            "commit:tagged",
+            "commit:victim"
+          ]
+        }
+      }
+    }
+  ]
+}

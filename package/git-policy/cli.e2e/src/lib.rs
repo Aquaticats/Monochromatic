@@ -50,7 +50,9 @@ pub mod seeded_schedule;
 /// What:
 ///  Declares the scenario service configuration records and constants.
 /// Why:
-///  The lifecycle and its helpers share one mode word list, fault variable, timing and supplied inputs.
+///  The lifecycle and its helpers share one mode word list,
+///  fault variable,
+///  timing and supplied inputs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,7 +61,9 @@ pub mod seeded_schedule;
 pub mod concurrent_service_model;
 
 /// What:
-///  Computes the deterministic runtime, socket, journal and instance paths.
+///  Computes the deterministic runtime,
+///  socket,
+///  journal and instance paths.
 /// Why:
 ///  The scenario service and its controls must name one worktree and one directory the way TypeScript does.
 ///
@@ -81,9 +85,12 @@ pub mod concurrent_service_paths;
 pub mod concurrent_service_connection;
 
 /// What:
-///  Builds the service arguments, environment and shared-supervisor launch.
+///  Builds the service arguments,
+///  environment and shared-supervisor launch.
 /// Why:
-///  The lifecycle delegates the supplied wrapper, Git path, fault switch and stderr capture to one module.
+///  The lifecycle delegates the supplied wrapper,
+///  Git path,
+///  fault switch and stderr capture to one module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -92,7 +99,9 @@ pub mod concurrent_service_connection;
 pub mod concurrent_service_launch;
 
 /// What:
-///  Holds the process records, log captures, exit notices and lockable lifecycle state.
+///  Holds the process records,
+///  log captures,
+///  exit notices and lockable lifecycle state.
 /// Why:
 ///  The service lifecycle shares these typed records between sync reads and background exit waits.
 ///
@@ -105,7 +114,12 @@ pub mod concurrent_service_state;
 /// What:
 ///  Implements the scenario commit service lifecycle over the real launched helper.
 /// Why:
-///  Scenarios need bind, stall, resume, kill, restart, ensureRunning and disposal with shared logs.
+///  Scenarios need bind,
+///  stall,
+///  resume,
+///  kill,
+///  restart,
+///  ensureRunning and disposal with shared logs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,7 +128,10 @@ pub mod concurrent_service_state;
 pub mod concurrent_service;
 
 /// What:
-///  Adds the stall, resume, kill, stop and wait-for-exit methods to the scenario service.
+///  Adds the stall,
+///  resume,
+///  kill,
+///  stop and wait-for-exit methods to the scenario service.
 /// Why:
 ///  Signals travel through pinned pidfds and waits carry the configured stop deadline.
 ///
@@ -654,7 +671,8 @@ pub mod concurrent_repository_setup;
 /// What:
 ///  Creation of a ready scenario repository with injectable service and helpers.
 /// Why:
-///  One call assembles paths, environments and options for a scenario workload.
+///  One call assembles paths,
+///  environments and options for a scenario workload.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -980,6 +998,17 @@ pub mod concurrent_catalog_git_version;
 pub mod concurrent_catalog_scenario_outcome;
 
 /// What:
+///  The amend landing expectation read path over the observation read boundary.
+/// Why:
+///  It turns real repository reads and the existing pure verdict into one named expectation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './scenario-expectation-fixture.ts'
+/// ```
+pub mod scenario_expectations;
+
+/// What:
 ///  Scenario catalog entry types,
 ///  context and run constants.
 /// Why:
@@ -1132,6 +1161,30 @@ pub mod concurrent_git_read_push_rejection;
 pub mod concurrent_git_read_push_notice;
 
 /// What:
+///  Adjacent-edit content for one shared file in the subsumption scenario.
+/// Why:
+///  The second agent edits next to a first agent's prepared edit,
+///  so its captured bytes hold both edits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { adjacentEditContent } from './subsumption-adjacent-edits-fixture.ts';
+/// ```
+pub mod scenario_neighbor_edits_adjacent_edits;
+
+/// What:
+///  Expectations of the adjacent-edit subsumption scenario.
+/// Why:
+///  Both edits must land,
+///  each attempt must capture its intended content and the tip must hold the second agent's bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { adjacentExpectations } from './subsumption-adjacent-edits-expectations-fixture.ts';
+/// ```
+pub mod scenario_neighbor_edits_adjacent_expectations;
+
+/// What:
 ///  Test-only materialization of the captured Git read repository recipe.
 /// Why:
 ///  Real Git read cases run against one deterministic disposable repository with symbolic commit names.
@@ -1154,3 +1207,364 @@ pub(crate) mod concurrent_git_read_test_repository;
 /// ```
 #[cfg(test)]
 pub(crate) mod concurrent_git_read_test_repository_recipe;
+
+/// Use the concurrent process tracker for repository setup and attach the scenario's workers and service.
+/// The service, process, repository and worker modules define the interfaces used here.
+pub mod concurrent_live_repository;
+
+/// What:
+///  Repository option defaults and deterministic seed file synthesis.
+/// Why:
+///  Scenario repository builders share the TypeScript helper's defaults and seed bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { seedTexts, repositoryOptions } from './scenario-helper-fixture.ts';
+/// ```
+pub mod scenario_worker_plans_repository_options;
+
+/// What:
+///  Disjoint worker plans,
+///  file rewrites and sequential or concurrent commit workers.
+/// Why:
+///  Concurrent scenario workloads start,
+///  finish and run explicit-path workers through these typed helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { disjointPlans, rewritePaths, startWorkers, finishAll } from './scenario-helper-fixture.ts';
+/// ```
+pub mod scenario_worker_plans_workers;
+
+/// What:
+///  Public entry point for the scenario helper port.
+/// Why:
+///  Scenario definitions import seed files,
+///  repository options,
+///  plans and worker helpers from one module matching the TypeScript helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { repositoryOptions, disjointPlans, runDisjointWorkers } from './scenario-helper-fixture.ts';
+/// ```
+pub mod scenario_worker_plans;
+
+/// What:
+///  Constants shared by the scenario preparation steps.
+/// Why:
+///  Setup commits disable the same hook event list and trace replay uses one change cap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ALL_HOOK_EVENTS, TRACE_MAX_CHANGES } from './scenario-setup-fixture.ts';
+/// ```
+pub mod scenario_preparation_constants;
+
+/// What:
+///  Runs staging commands one after another on one queue.
+/// Why:
+///  Two staging commands never overlap the shared index lock,
+///  and a failed command still releases the next turn.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runInStagingOrder } from './staging-one-at-a-time-fixture.ts';
+/// ```
+pub mod scenario_preparation_staging_queue;
+
+/// What:
+///  Seeds trace replay paths with real Git before the replay window.
+/// Why:
+///  Scenario setup writes synthesized seed files,
+///  stages them,
+///  commits with hooks disabled and pushes the seed commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { seedTracePaths } from './scenario-setup-fixture.ts';
+/// ```
+pub mod scenario_preparation_trace_seeding;
+
+/// What:
+///  Commits a token-free setup change with real Git for amend baselines.
+/// Why:
+///  Amend scenarios need a published base commit and its commit ID.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { commitAmendBase } from './scenario-setup-fixture.ts';
+/// ```
+pub mod scenario_preparation_amend_base;
+
+/// What:
+///  Stages new bytes for a path and leaves a different tail in the worktree.
+/// Why:
+///  Index commit baselines need a staged blob distinct from worktree bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { stagePartially } from './scenario-setup-fixture.ts';
+/// ```
+pub mod scenario_preparation_partial_staging;
+
+/// What:
+///  The reference namespaces,
+///  pruning words and timing values of the kept-evidence fixture.
+/// Why:
+///  The kept-reference readers and judgement share one set of constants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './scenario-kept-reference-fixture.ts'
+/// ```
+pub mod scenario_kept_evidence_constants;
+
+/// What:
+///  The typed records of the kept-evidence fixture and judge.
+/// Why:
+///  Parsers,
+///  reads and judgement exchange explicit reference and pruning shapes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // types from './scenario-kept-reference-fixture.ts' and './scenario-kept-reference-judge-fixture.ts'
+/// ```
+pub mod scenario_kept_evidence_types;
+
+/// What:
+///  Kept reference name recognition and attempt-token extraction.
+/// Why:
+///  Judgement accepts only numbered kept names and one allowed agent token.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './scenario-kept-reference-judge-fixture.ts'
+/// ```
+pub mod scenario_kept_evidence_names_and_tokens;
+
+/// What:
+///  Reader for the pruned kept reference JSON lines log.
+/// Why:
+///  Pruning records are matched and rejected with the TypeScript messages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // parsePrunedKeptReferences from './scenario-kept-reference-fixture.ts'
+/// ```
+pub mod scenario_kept_evidence_pruned_log;
+
+/// What:
+///  Readers for the service's kept-reference recovery lines.
+/// Why:
+///  The recovered identity comes from service stderr rather than final state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // parseKeptRecoveryLog from './scenario-kept-reference-fixture.ts'
+/// ```
+pub mod scenario_kept_evidence_recovery_log;
+
+/// What:
+///  The kept-reference judgement for service phase-kill scenarios.
+/// Why:
+///  Recovered commits must be kept,
+///  readable,
+///  carry one agent token and be pruned only with reachability support.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './scenario-kept-reference-judge-fixture.ts'
+/// ```
+pub mod scenario_kept_evidence_judge;
+
+/// What:
+///  Real-Git reads of kept references,
+///  pruning records,
+///  reachability and recovered subjects.
+/// Why:
+///  Scenarios read the live scenario repository through the shared runner seam.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // reads from './scenario-kept-reference-fixture.ts'
+/// ```
+pub mod scenario_kept_evidence_reads;
+
+/// What:
+///  The bounded wait for kept references to settle after a branch reaches one.
+/// Why:
+///  Final kept state is read after the pruning pass has had time to act.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // settledKeptReferences from './scenario-kept-reference-fixture.ts'
+/// ```
+pub mod scenario_kept_evidence_settle;
+
+/// What:
+///  Test-only recipe execution for the kept-evidence Git fixture.
+/// Why:
+///  The committed recipe data rebuilds the disposable history and refs shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // fixture recipe builder for fixtures/scenario-kept-evidence/git_cases.json
+/// ```
+#[cfg(test)]
+pub(crate) mod scenario_kept_evidence_git_recipe;
+
+/// What:
+///  Test-only materialization of the kept-evidence Git fixture recipe.
+/// Why:
+///  Git read cases run against one disposable repository with symbolic commit names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // fixture recipe builder for fixtures/scenario-kept-evidence/git_cases.json
+/// ```
+#[cfg(test)]
+pub(crate) mod scenario_kept_evidence_git_fixture;
+
+/// What:
+///  Test-only command and normalization methods for the kept-evidence fixture.
+/// Why:
+///  Tests resolve commit tokens and normalize commit IDs and fixture paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // fixture handle methods for fixtures/scenario-kept-evidence/git_cases.json
+/// ```
+#[cfg(test)]
+pub(crate) mod scenario_kept_evidence_git_normalize;
+
+/// What:
+///  Captured pure-case controls for the kept-evidence modules.
+/// Why:
+///  The TypeScript oracle pins names,
+///  tokens,
+///  parsers and judgement outputs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // pure cases from fixtures/scenario-kept-evidence/pure_cases.json
+/// ```
+#[cfg(test)]
+mod scenario_kept_evidence_pure_tests;
+
+/// What:
+///  Captured real-Git controls for the kept-evidence reads and settle wait.
+/// Why:
+///  The TypeScript oracle pins reference reads,
+///  parsing and state transitions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // git cases from fixtures/scenario-kept-evidence/git_cases.json
+/// ```
+#[cfg(test)]
+mod scenario_kept_evidence_git_tests;
+
+/// What:
+///  Rust source declaration guards for the kept-evidence constants.
+/// Why:
+///  The wrapper's Rust names and keep-line markers must match the fixture constants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // source readers from './scenario-phase-kill-fixture.unit.test.ts'
+/// ```
+#[cfg(test)]
+mod scenario_kept_evidence_source_guard_tests;
+
+/// What:
+///  Independent hunk preparations for two agents editing one shared file.
+/// Why:
+///  The shared-file scenarios need the base lines,
+///  each agent's hunk and the combined text both hunks produce.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './shared-file-hunk-fixture.ts'
+/// ```
+pub mod scenario_file_hunks;
+
+/// What:
+///  Expectations of the shared-file hunk scenario pair.
+/// Why:
+///  Far-apart hunks must both land while overlapping hunks leave the first landing and report a conflict.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './shared-file-hunk-expectations-fixture.ts'
+/// ```
+pub mod scenario_file_hunks_expectations;
+
+/// What:
+///  Test-only fixture readers and recording barrier stand-in for the shared-file hunk tests.
+/// Why:
+///  Both hunk and expectation tests read the captured TypeScript corpus through the same typed records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // test-only fixture helpers for fixtures/scenario-file-hunks
+/// ```
+#[cfg(test)]
+pub(crate) mod scenario_file_hunks_test_support;
+
+/// What:
+///  Settlement waits for after-commit work and claim recovery observation.
+/// Why:
+///  Scenarios wait for service work and read what a killed service held on a run's work records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { settleServiceWork } from './service-settle-fixture.ts';
+/// import { claimsAtKill } from './scenario-claim-recovery-fixture.ts';
+/// ```
+pub mod scenario_claim_settlement;
+
+/// What:
+///  Preparation-phase barrier that creates marker directories,
+///  starts held commits and releases them.
+/// Why:
+///  Shared-file and adjacent-edit scenarios prepare two agents against one base before either lands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startPreparedAttempt, releasePreparedAttempt } from './prepared-commit-barrier-fixture.ts';
+/// ```
+pub mod scenario_arrival_barrier_prepared_commit;
+
+/// What:
+///  Expectations that agents reached the preparation marker and captured their intended bytes.
+/// Why:
+///  Scenario workloads judge preparation independence and compared captures with these records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { preparedAttemptsExpectation, capturedTextExpectation } from './prepared-commit-barrier-fixture.ts';
+/// ```
+pub mod scenario_arrival_barrier_expectations;
+
+/// What:
+///  Kill of a committing agent at the instant its commit landed.
+/// Why:
+///  The sigkill-after-landing scenario freezes the service on a branch move and kills the still-alive agent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { killWhenLanded } from './landing-kill-fixture.ts';
+/// ```
+pub mod scenario_arrival_barrier_landing_kill;
+
+/// What:
+///  Test-only typed readers for the scenario arrival barrier reference fixtures.
+/// Why:
+///  Prepared barrier and landing kill tests compare typed records against the captured TypeScript corpus.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(await readFile('fixtures/scenario-arrival-barrier/prepared_commit_barrier_cases.json', 'utf8'))
+/// ```
+#[cfg(test)]
+pub(crate) mod scenario_arrival_barrier_reference_fixtures;

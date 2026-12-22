@@ -1,0 +1,609 @@
+{
+  "constants": {
+    "allHookEvents": [
+      "pre-commit",
+      "prepare-commit-msg",
+      "commit-msg",
+      "post-commit"
+    ],
+    "traceMaxChanges": 16,
+    "hookDisableArguments": [
+      "-c",
+      "hook.e2e-pre-commit.enabled=false",
+      "-c",
+      "hook.e2e-prepare-commit-msg.enabled=false",
+      "-c",
+      "hook.e2e-commit-msg.enabled=false",
+      "-c",
+      "hook.e2e-post-commit.enabled=false"
+    ]
+  },
+  "seedTracePaths": {
+    "cases": [
+      {
+        "expected": {
+          "files": [
+            {
+              "path": "seed.txt",
+              "text": "e2e seed\n"
+            }
+          ],
+          "headAfter": "ef78c4499caa84225c33fc0959a267ad34de734b",
+          "headBefore": "ef78c4499caa84225c33fc0959a267ad34de734b",
+          "invocations": [],
+          "ledger": {
+            "attempts": [],
+            "auxiliaries": [],
+            "staged": [],
+            "worktree": []
+          },
+          "ok": true,
+          "remoteHead": "ef78c4499caa84225c33fc0959a267ad34de734b",
+          "trackedFiles": [
+            "seed.txt"
+          ]
+        },
+        "initialFiles": [
+          {
+            "path": "seed.txt",
+            "text": "e2e seed\n"
+          }
+        ],
+        "name": "empty-seeds",
+        "randomSeed": 42,
+        "repositoryKind": "git",
+        "seeds": []
+      },
+      {
+        "expected": {
+          "commitMessage": "e2e trace seed\n\n",
+          "files": [
+            {
+              "path": "trace/p0.txt",
+              "text": "bravo prepare delta index 628 ref alpha\nbravo 349 oscar\nindex bravo prepare echo 183 bravo 967\n",
+              "worktreeText": "bravo prepare delta index 628 ref alpha\nbravo 349 oscar\nindex bravo prepare echo 183 bravo 967\n"
+            },
+            {
+              "path": "trace/p1.txt",
+              "text": "162 lock index alpha lock oscar merge\nindex delta ref merge 985 oscar alpha\n",
+              "worktreeText": "162 lock index alpha lock oscar merge\nindex delta ref merge 985 oscar alpha\n"
+            }
+          ],
+          "headAfter": "69ce2ed81a8b659d92d478b4fcd4cfdc015a3c5b",
+          "headBefore": "ef78c4499caa84225c33fc0959a267ad34de734b",
+          "invocations": [
+            {
+              "args": [
+                "add",
+                "--",
+                "trace/p0.txt",
+                "trace/p1.txt"
+              ],
+              "cwd": "<root>/repo",
+              "env": {
+                "E2E_CAPTURE_LOG": "<root>/capture.log",
+                "E2E_LOG_DIR": "<root>/logs",
+                "E2E_MARKER_DIR": "<root>/markers",
+                "GIT_AUTHOR_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_COMMITTER_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "HOME": "<root>/home",
+                "LANG": "C",
+                "LC_ALL": "C",
+                "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+                "XDG_CONFIG_HOME": "<root>/home/.config"
+              }
+            },
+            {
+              "args": [
+                "-c",
+                "hook.e2e-pre-commit.enabled=false",
+                "-c",
+                "hook.e2e-prepare-commit-msg.enabled=false",
+                "-c",
+                "hook.e2e-commit-msg.enabled=false",
+                "-c",
+                "hook.e2e-post-commit.enabled=false",
+                "commit",
+                "--quiet",
+                "--no-verify",
+                "--message",
+                "e2e trace seed"
+              ],
+              "cwd": "<root>/repo",
+              "env": {
+                "E2E_CAPTURE_LOG": "<root>/capture.log",
+                "E2E_LOG_DIR": "<root>/logs",
+                "E2E_MARKER_DIR": "<root>/markers",
+                "GIT_AUTHOR_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_COMMITTER_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "HOME": "<root>/home",
+                "LANG": "C",
+                "LC_ALL": "C",
+                "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+                "XDG_CONFIG_HOME": "<root>/home/.config"
+              }
+            },
+            {
+              "args": [
+                "push",
+                "--quiet"
+              ],
+              "cwd": "<root>/repo",
+              "env": {
+                "E2E_CAPTURE_LOG": "<root>/capture.log",
+                "E2E_LOG_DIR": "<root>/logs",
+                "E2E_MARKER_DIR": "<root>/markers",
+                "GIT_AUTHOR_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_COMMITTER_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "HOME": "<root>/home",
+                "LANG": "C",
+                "LC_ALL": "C",
+                "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+                "XDG_CONFIG_HOME": "<root>/home/.config"
+              }
+            }
+          ],
+          "ledger": {
+            "attempts": [],
+            "auxiliaries": [],
+            "staged": [],
+            "worktree": [
+              {
+                "content": {
+                  "digest": "685b9bd870ff8844beccba4131d7b9f75f9260e7977beca2b8bd69585c57712c",
+                  "state": "present"
+                },
+                "path": "trace/p0.txt"
+              },
+              {
+                "content": {
+                  "digest": "ba10e5467c4c94364029bd94ddd33679378e7b5bddfd73a2261382bcfd545627",
+                  "state": "present"
+                },
+                "path": "trace/p1.txt"
+              }
+            ]
+          },
+          "ok": true,
+          "parentHead": "ef78c4499caa84225c33fc0959a267ad34de734b",
+          "remoteHead": "69ce2ed81a8b659d92d478b4fcd4cfdc015a3c5b",
+          "trackedFiles": [
+            "seed.txt",
+            "trace/p0.txt",
+            "trace/p1.txt"
+          ]
+        },
+        "initialFiles": [
+          {
+            "path": "seed.txt",
+            "text": "e2e seed\n"
+          }
+        ],
+        "name": "two-seed-texts",
+        "randomSeed": 42,
+        "repositoryKind": "git",
+        "seeds": [
+          {
+            "binary": false,
+            "path": "trace/p0.txt",
+            "size": 120
+          },
+          {
+            "binary": true,
+            "path": "trace/p1.txt",
+            "size": 64
+          }
+        ]
+      },
+      {
+        "expected": {
+          "error": {
+            "message": "<root>/tools/git add -- trace/p0.txt exited 128\nfatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n",
+            "name": "FixtureCommandError"
+          },
+          "files": [
+            {
+              "path": "trace/p0.txt",
+              "text": "bravo prepare delta index 628 ref alpha\nbravo 349 oscar\nindex bravo prepare echo 183 bravo 967\n"
+            }
+          ],
+          "invocations": [
+            {
+              "args": [
+                "add",
+                "--",
+                "trace/p0.txt"
+              ],
+              "cwd": "<root>/repo",
+              "env": {
+                "E2E_CAPTURE_LOG": "<root>/capture.log",
+                "E2E_LOG_DIR": "<root>/logs",
+                "E2E_MARKER_DIR": "<root>/markers",
+                "GIT_AUTHOR_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_COMMITTER_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "HOME": "<root>/home",
+                "LANG": "C",
+                "LC_ALL": "C",
+                "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+                "XDG_CONFIG_HOME": "<root>/home/.config"
+              }
+            }
+          ],
+          "ledger": {
+            "attempts": [],
+            "auxiliaries": [],
+            "staged": [],
+            "worktree": [
+              {
+                "content": {
+                  "digest": "685b9bd870ff8844beccba4131d7b9f75f9260e7977beca2b8bd69585c57712c",
+                  "state": "present"
+                },
+                "path": "trace/p0.txt"
+              }
+            ]
+          },
+          "ok": false
+        },
+        "initialFiles": [],
+        "name": "not-a-git-repository",
+        "randomSeed": 42,
+        "repositoryKind": "not-a-git-repository",
+        "seeds": [
+          {
+            "binary": false,
+            "path": "trace/p0.txt",
+            "size": 120
+          }
+        ]
+      }
+    ]
+  },
+  "commitAmendBase": {
+    "cases": [
+      {
+        "expected": {
+          "commitMessage": "e2e amend base\n\n",
+          "files": [
+            {
+              "path": "amend.txt",
+              "text": "commit ref 610 commit 872\nprepare merge merge index tree 902\nref oscar alpha 374 992 tree 364\necho echo 150 echo\nindex ref commit\nindex alpha merge\nprepare echo delta echo\n60 commit prepare delta prepare lock\n",
+              "worktreeText": "commit ref 610 commit 872\nprepare merge merge index tree 902\nref oscar alpha 374 992 tree 364\necho echo 150 echo\nindex ref commit\nindex alpha merge\nprepare echo delta echo\n60 commit prepare delta prepare lock\n"
+            }
+          ],
+          "headAfter": "c0201154f1492d2171a7d28a735d26af5dbf1505",
+          "headBefore": "813657c3721540bfd3ed302bdea2c6151e374408",
+          "invocations": [
+            {
+              "args": [
+                "-c",
+                "hook.e2e-pre-commit.enabled=false",
+                "-c",
+                "hook.e2e-prepare-commit-msg.enabled=false",
+                "-c",
+                "hook.e2e-commit-msg.enabled=false",
+                "-c",
+                "hook.e2e-post-commit.enabled=false",
+                "commit",
+                "--quiet",
+                "--no-verify",
+                "--message",
+                "e2e amend base",
+                "--",
+                "amend.txt"
+              ],
+              "cwd": "<root>/repo",
+              "env": {
+                "E2E_CAPTURE_LOG": "<root>/capture.log",
+                "E2E_LOG_DIR": "<root>/logs",
+                "E2E_MARKER_DIR": "<root>/markers",
+                "GIT_AUTHOR_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_COMMITTER_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "HOME": "<root>/home",
+                "LANG": "C",
+                "LC_ALL": "C",
+                "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+                "XDG_CONFIG_HOME": "<root>/home/.config"
+              }
+            },
+            {
+              "args": [
+                "push",
+                "--quiet"
+              ],
+              "cwd": "<root>/repo",
+              "env": {
+                "E2E_CAPTURE_LOG": "<root>/capture.log",
+                "E2E_LOG_DIR": "<root>/logs",
+                "E2E_MARKER_DIR": "<root>/markers",
+                "GIT_AUTHOR_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_COMMITTER_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "HOME": "<root>/home",
+                "LANG": "C",
+                "LC_ALL": "C",
+                "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+                "XDG_CONFIG_HOME": "<root>/home/.config"
+              }
+            },
+            {
+              "args": [
+                "rev-parse",
+                "HEAD"
+              ],
+              "cwd": "<root>/repo",
+              "env": {
+                "E2E_CAPTURE_LOG": "<root>/capture.log",
+                "E2E_LOG_DIR": "<root>/logs",
+                "E2E_MARKER_DIR": "<root>/markers",
+                "GIT_AUTHOR_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_COMMITTER_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "HOME": "<root>/home",
+                "LANG": "C",
+                "LC_ALL": "C",
+                "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+                "XDG_CONFIG_HOME": "<root>/home/.config"
+              }
+            }
+          ],
+          "ledger": {
+            "attempts": [],
+            "auxiliaries": [],
+            "staged": [],
+            "worktree": [
+              {
+                "content": {
+                  "digest": "de7f373e74d373134d476b0a4c9188d7997cd1943e756960858e90a730b7b714",
+                  "state": "present"
+                },
+                "path": "amend.txt"
+              }
+            ]
+          },
+          "ok": true,
+          "parentHead": "813657c3721540bfd3ed302bdea2c6151e374408",
+          "remoteHead": "c0201154f1492d2171a7d28a735d26af5dbf1505",
+          "returned": "c0201154f1492d2171a7d28a735d26af5dbf1505",
+          "trackedFiles": [
+            "amend.txt"
+          ]
+        },
+        "initialFiles": [
+          {
+            "path": "amend.txt",
+            "text": "e2e seed amend\n"
+          }
+        ],
+        "name": "tracked-path",
+        "path": "amend.txt",
+        "randomSeed": 42,
+        "repositoryKind": "git"
+      },
+      {
+        "expected": {
+          "error": {
+            "message": "<root>/tools/git -c hook.e2e-pre-commit.enabled=false -c hook.e2e-prepare-commit-msg.enabled=false -c hook.e2e-commit-msg.enabled=false -c hook.e2e-post-commit.enabled=false commit --quiet --no-verify --message e2e amend base -- amend.txt exited 1\nerror: pathspec 'amend.txt' did not match any file(s) known to git\n",
+            "name": "FixtureCommandError"
+          },
+          "files": [
+            {
+              "path": "amend.txt",
+              "text": "commit ref 610 commit 872\nprepare merge merge index tree 902\nref oscar alpha 374 992 tree 364\necho echo 150 echo\nindex ref commit\nindex alpha merge\nprepare echo delta echo\n60 commit prepare delta prepare lock\n"
+            }
+          ],
+          "headAfter": "ef78c4499caa84225c33fc0959a267ad34de734b",
+          "headBefore": "ef78c4499caa84225c33fc0959a267ad34de734b",
+          "invocations": [
+            {
+              "args": [
+                "-c",
+                "hook.e2e-pre-commit.enabled=false",
+                "-c",
+                "hook.e2e-prepare-commit-msg.enabled=false",
+                "-c",
+                "hook.e2e-commit-msg.enabled=false",
+                "-c",
+                "hook.e2e-post-commit.enabled=false",
+                "commit",
+                "--quiet",
+                "--no-verify",
+                "--message",
+                "e2e amend base",
+                "--",
+                "amend.txt"
+              ],
+              "cwd": "<root>/repo",
+              "env": {
+                "E2E_CAPTURE_LOG": "<root>/capture.log",
+                "E2E_LOG_DIR": "<root>/logs",
+                "E2E_MARKER_DIR": "<root>/markers",
+                "GIT_AUTHOR_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_COMMITTER_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "HOME": "<root>/home",
+                "LANG": "C",
+                "LC_ALL": "C",
+                "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+                "XDG_CONFIG_HOME": "<root>/home/.config"
+              }
+            }
+          ],
+          "ledger": {
+            "attempts": [],
+            "auxiliaries": [],
+            "staged": [],
+            "worktree": [
+              {
+                "content": {
+                  "digest": "de7f373e74d373134d476b0a4c9188d7997cd1943e756960858e90a730b7b714",
+                  "state": "present"
+                },
+                "path": "amend.txt"
+              }
+            ]
+          },
+          "ok": false,
+          "trackedFiles": [
+            "seed.txt"
+          ]
+        },
+        "initialFiles": [
+          {
+            "path": "seed.txt",
+            "text": "e2e seed\n"
+          }
+        ],
+        "name": "missing-tracked-path",
+        "path": "amend.txt",
+        "randomSeed": 42,
+        "repositoryKind": "git"
+      }
+    ]
+  },
+  "stagePartially": {
+    "cases": [
+      {
+        "expected": {
+          "committedText": "e2e seed partial\n",
+          "invocations": [
+            {
+              "args": [
+                "add",
+                "--",
+                "partial.txt"
+              ],
+              "cwd": "<root>/repo",
+              "env": {
+                "E2E_CAPTURE_LOG": "<root>/capture.log",
+                "E2E_LOG_DIR": "<root>/logs",
+                "E2E_MARKER_DIR": "<root>/markers",
+                "GIT_AUTHOR_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_COMMITTER_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "HOME": "<root>/home",
+                "LANG": "C",
+                "LC_ALL": "C",
+                "PATH": "<root>/tools:/usr/bin:/bin",
+                "XDG_CONFIG_HOME": "<root>/home/.config",
+                "XDG_RUNTIME_DIR": "<root>/run"
+              }
+            }
+          ],
+          "ledger": {
+            "attempts": [],
+            "auxiliaries": [
+              {
+                "label": "add partial.txt",
+                "mustSucceed": true,
+                "outcome": {
+                  "durationMs": 0,
+                  "exitCode": 0,
+                  "stderr": "",
+                  "stdout": ""
+                },
+                "wrapper": true
+              }
+            ],
+            "staged": [
+              "partial.txt"
+            ],
+            "worktree": [
+              {
+                "content": {
+                  "digest": "d638974bc6dbf289af64acd1980127c3e50d7e6f0c11d4a4d3ef22b29b02e4cf",
+                  "state": "present"
+                },
+                "path": "partial.txt"
+              }
+            ]
+          },
+          "ok": true,
+          "stagedText": "commit lock delta tree\ntree oscar index merge 552\nbravo 33 commit index 155 bravo\necho index echo lock delta\nbravo 561 ref oscar\ntree 539 bravo bravo oscar\nindex alpha\nalpha 234\ntree delta alpha 914 66 bravo\nref delta 386 836 lock\nlock delta tree prepare\noscar index\n972 index index alpha\ncommit commit index index 530 bravo\nindex merge\n",
+          "trackedFiles": [
+            "partial.txt"
+          ],
+          "worktreeText": "commit lock delta tree\ntree oscar index merge 552\nbravo 33 commit index 155 bravo\necho index echo lock delta\nbravo 561 ref oscar\n852 index 375029\necho 679 echo commit oscar prepare 919011\ntree 539 bravo bravo oscar\nindex alpha\nalpha 234\ntree delta alpha 914 66 bravo\nref delta 386 836 lock\nlock delta tree prepare\noscar index\n972 index index alpha\ncommit commit index index 530 bravo\nindex merge\n"
+        },
+        "initialFiles": [
+          {
+            "path": "partial.txt",
+            "text": "e2e seed partial\n"
+          }
+        ],
+        "name": "tracked-path",
+        "path": "partial.txt",
+        "randomSeed": 42,
+        "repositoryKind": "git"
+      },
+      {
+        "expected": {
+          "invocations": [
+            {
+              "args": [
+                "add",
+                "--",
+                "partial.txt"
+              ],
+              "cwd": "<root>/repo",
+              "env": {
+                "E2E_CAPTURE_LOG": "<root>/capture.log",
+                "E2E_LOG_DIR": "<root>/logs",
+                "E2E_MARKER_DIR": "<root>/markers",
+                "GIT_AUTHOR_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_COMMITTER_DATE": "2020-01-01T00:00:00+00:00",
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "HOME": "<root>/home",
+                "LANG": "C",
+                "LC_ALL": "C",
+                "PATH": "<root>/tools:/usr/bin:/bin",
+                "XDG_CONFIG_HOME": "<root>/home/.config",
+                "XDG_RUNTIME_DIR": "<root>/run"
+              }
+            }
+          ],
+          "ledger": {
+            "attempts": [],
+            "auxiliaries": [
+              {
+                "label": "add partial.txt",
+                "mustSucceed": true,
+                "outcome": {
+                  "durationMs": 0,
+                  "exitCode": 128,
+                  "stderr": "fatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n",
+                  "stdout": ""
+                },
+                "wrapper": true
+              }
+            ],
+            "staged": [
+              "partial.txt"
+            ],
+            "worktree": [
+              {
+                "content": {
+                  "digest": "d638974bc6dbf289af64acd1980127c3e50d7e6f0c11d4a4d3ef22b29b02e4cf",
+                  "state": "present"
+                },
+                "path": "partial.txt"
+              }
+            ]
+          },
+          "ok": true,
+          "worktreeText": "commit lock delta tree\ntree oscar index merge 552\nbravo 33 commit index 155 bravo\necho index echo lock delta\nbravo 561 ref oscar\n852 index 375029\necho 679 echo commit oscar prepare 919011\ntree 539 bravo bravo oscar\nindex alpha\nalpha 234\ntree delta alpha 914 66 bravo\nref delta 386 836 lock\nlock delta tree prepare\noscar index\n972 index index alpha\ncommit commit index index 530 bravo\nindex merge\n"
+        },
+        "initialFiles": [],
+        "name": "wrapper-add-fails",
+        "path": "partial.txt",
+        "randomSeed": 42,
+        "repositoryKind": "not-a-git-repository"
+      }
+    ]
+  }
+}

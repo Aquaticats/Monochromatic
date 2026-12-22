@@ -1,0 +1,1462 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "3e909bc1768f735e07e4d451267076a5b4a006cc",
+    "files": [
+      "package/git-policy/cli/e2e/prepared-commit-barrier-fixture.ts",
+      "package/git-policy/cli/e2e/landing-kill-fixture.ts",
+      "package/git-policy/cli/e2e/worker-fixture.ts",
+      "package/git-policy/cli/e2e/process-fixture.ts",
+      "package/git-policy/cli/e2e/barrier-fixture.ts",
+      "package/git-policy/cli/e2e/work-record-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-shared-file-fixture.unit.test.ts",
+      "package/git-policy/cli/e2e/scenario-subsumption-fixture.unit.test.ts",
+      "package/git-policy/cli/e2e/scenario-sigkill-fixture-the-kill-points.ts"
+    ]
+  },
+  "normalization": {
+    "normalizedFields": [
+      "directory",
+      "finishedAttempt.startedAt",
+      "finishedAttempt.outcome.durationMs",
+      "standinCalls.*.cwd",
+      "standinCalls.*.env",
+      "realGitCalls.*.cwd",
+      "realGitCalls.*.env",
+      "rejection.message"
+    ],
+    "note": "Every occurrence of the case root is replaced by <root>. Environment maps sort by name. Attempt timing fields are zeroed. The refused head read message keeps the normalized command path and streams."
+  },
+  "constants": {
+    "phaseSignalVariable": "CLI_GIT_TEST_ONLY_PHASE_SIGNAL",
+    "preparedPhase": "service-prepared",
+    "preparedOccurrence": 1,
+    "laterPreparedOccurrences": 4,
+    "preparedMarker": "service-prepared-1.reached",
+    "preparedRelease": "service-prepared-1.release",
+    "barrierTimeoutMilliseconds": 60000
+  },
+  "preparedAttemptsExpectation": [
+    {
+      "name": "no arrivals hold",
+      "input": [],
+      "output": {
+        "name": "agents-prepared-before-either-landed",
+        "holds": true,
+        "detail": ""
+      }
+    },
+    {
+      "name": "both agents reach the marker",
+      "input": [
+        {
+          "label": "first",
+          "arrival": "marker"
+        },
+        {
+          "label": "second",
+          "arrival": "marker"
+        }
+      ],
+      "output": {
+        "name": "agents-prepared-before-either-landed",
+        "holds": true,
+        "detail": ""
+      }
+    },
+    {
+      "name": "a settled agent fails the expectation",
+      "input": [
+        {
+          "label": "first",
+          "arrival": "marker"
+        },
+        {
+          "label": "second",
+          "arrival": "settled"
+        }
+      ],
+      "output": {
+        "name": "agents-prepared-before-either-landed",
+        "holds": false,
+        "detail": "second ended as settled before the preparation marker"
+      }
+    },
+    {
+      "name": "a timed out agent fails the expectation",
+      "input": [
+        {
+          "label": "first",
+          "arrival": "timeout"
+        },
+        {
+          "label": "second",
+          "arrival": "marker"
+        }
+      ],
+      "output": {
+        "name": "agents-prepared-before-either-landed",
+        "holds": false,
+        "detail": "first ended as timeout before the preparation marker"
+      }
+    },
+    {
+      "name": "multiple misses join in agent order",
+      "input": [
+        {
+          "label": "first",
+          "arrival": "settled"
+        },
+        {
+          "label": "second",
+          "arrival": "timeout"
+        },
+        {
+          "label": "third",
+          "arrival": "marker"
+        }
+      ],
+      "output": {
+        "name": "agents-prepared-before-either-landed",
+        "holds": false,
+        "detail": "first ended as settled before the preparation marker; second ended as timeout before the preparation marker"
+      }
+    },
+    {
+      "name": "labels with spaces and punctuation appear verbatim",
+      "input": [
+        {
+          "label": "agent one/alpha",
+          "arrival": "timeout"
+        }
+      ],
+      "output": {
+        "name": "agents-prepared-before-either-landed",
+        "holds": false,
+        "detail": "agent one/alpha ended as timeout before the preparation marker"
+      }
+    }
+  ],
+  "capturedTextExpectation": [
+    {
+      "name": "accepts both captured texts as intended",
+      "input": {
+        "name": "prepared-content-matches-intended",
+        "path": "shared.txt",
+        "attempts": [
+          {
+            "label": "first",
+            "token": "E2E-TOKEN-first",
+            "mode": "explicit",
+            "selectedPaths": [
+              "shared.txt"
+            ],
+            "captured": [
+              {
+                "path": "shared.txt",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": [
+                    102,
+                    105,
+                    114,
+                    115,
+                    116,
+                    10
+                  ]
+                }
+              }
+            ],
+            "startedAt": 0,
+            "headBefore": "seed-commit",
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          },
+          {
+            "label": "second",
+            "token": "E2E-TOKEN-second",
+            "mode": "explicit",
+            "selectedPaths": [
+              "shared.txt"
+            ],
+            "captured": [
+              {
+                "path": "shared.txt",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": [
+                    115,
+                    101,
+                    99,
+                    111,
+                    110,
+                    100,
+                    10
+                  ]
+                }
+              }
+            ],
+            "startedAt": 0,
+            "headBefore": "seed-commit",
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "intendedByLabel": {
+          "first": "first\n",
+          "second": "second\n"
+        }
+      },
+      "output": {
+        "name": "prepared-content-matches-intended",
+        "holds": true,
+        "detail": ""
+      }
+    },
+    {
+      "name": "rejects a second capture that differs from intended",
+      "input": {
+        "name": "prepared-content-matches-intended",
+        "path": "shared.txt",
+        "attempts": [
+          {
+            "label": "first",
+            "token": "E2E-TOKEN-first",
+            "mode": "explicit",
+            "selectedPaths": [
+              "shared.txt"
+            ],
+            "captured": [
+              {
+                "path": "shared.txt",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": [
+                    102,
+                    105,
+                    114,
+                    115,
+                    116,
+                    10
+                  ]
+                }
+              }
+            ],
+            "startedAt": 0,
+            "headBefore": "seed-commit",
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          },
+          {
+            "label": "second",
+            "token": "E2E-TOKEN-second",
+            "mode": "explicit",
+            "selectedPaths": [
+              "shared.txt"
+            ],
+            "captured": [
+              {
+                "path": "shared.txt",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": [
+                    98,
+                    111,
+                    116,
+                    104,
+                    10
+                  ]
+                }
+              }
+            ],
+            "startedAt": 0,
+            "headBefore": "seed-commit",
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "intendedByLabel": {
+          "first": "first\n",
+          "second": "second\n"
+        }
+      },
+      "output": {
+        "name": "prepared-content-matches-intended",
+        "holds": false,
+        "detail": "second captured bytes other than the intended content"
+      }
+    },
+    {
+      "name": "rejects an attempt whose captured entry has no bytes",
+      "input": {
+        "name": "captured-bytes-required",
+        "path": "shared.txt",
+        "attempts": [
+          {
+            "label": "first",
+            "token": "E2E-TOKEN-first",
+            "mode": "explicit",
+            "selectedPaths": [
+              "shared.txt"
+            ],
+            "captured": [
+              {
+                "path": "shared.txt"
+              }
+            ],
+            "startedAt": 0,
+            "headBefore": "seed-commit",
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "intendedByLabel": {
+          "first": "x"
+        }
+      },
+      "output": {
+        "name": "captured-bytes-required",
+        "holds": false,
+        "detail": "first captured bytes other than the intended content"
+      }
+    },
+    {
+      "name": "rejects an attempt without a captured entry for the path",
+      "input": {
+        "name": "missing-captured-path",
+        "path": "shared.txt",
+        "attempts": [
+          {
+            "label": "first",
+            "token": "E2E-TOKEN-first",
+            "mode": "explicit",
+            "selectedPaths": [
+              "shared.txt"
+            ],
+            "captured": [
+              {
+                "path": "other.txt",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": [
+                    120
+                  ]
+                }
+              }
+            ],
+            "startedAt": 0,
+            "headBefore": "seed-commit",
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "intendedByLabel": {
+          "first": "x"
+        }
+      },
+      "output": {
+        "name": "missing-captured-path",
+        "holds": false,
+        "detail": "first captured bytes other than the intended content"
+      }
+    },
+    {
+      "name": "rejects a label missing from intendedByLabel",
+      "input": {
+        "name": "unknown-agent-label",
+        "path": "shared.txt",
+        "attempts": [
+          {
+            "label": "third",
+            "token": "E2E-TOKEN-third",
+            "mode": "explicit",
+            "selectedPaths": [
+              "shared.txt"
+            ],
+            "captured": [
+              {
+                "path": "shared.txt",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": [
+                    120
+                  ]
+                }
+              }
+            ],
+            "startedAt": 0,
+            "headBefore": "seed-commit",
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "intendedByLabel": {
+          "first": "x"
+        }
+      },
+      "output": {
+        "name": "unknown-agent-label",
+        "holds": false,
+        "detail": "third captured bytes other than the intended content"
+      }
+    },
+    {
+      "name": "joins every mismatched attempt detail in order",
+      "input": {
+        "name": "both-mismatched",
+        "path": "shared.txt",
+        "attempts": [
+          {
+            "label": "first",
+            "token": "E2E-TOKEN-first",
+            "mode": "explicit",
+            "selectedPaths": [
+              "shared.txt"
+            ],
+            "captured": [
+              {
+                "path": "shared.txt",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": [
+                    119,
+                    114,
+                    111,
+                    110,
+                    103,
+                    32,
+                    102,
+                    105,
+                    114,
+                    115,
+                    116
+                  ]
+                }
+              }
+            ],
+            "startedAt": 0,
+            "headBefore": "seed-commit",
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          },
+          {
+            "label": "second",
+            "token": "E2E-TOKEN-second",
+            "mode": "explicit",
+            "selectedPaths": [
+              "shared.txt"
+            ],
+            "captured": [
+              {
+                "path": "shared.txt",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": [
+                    119,
+                    114,
+                    111,
+                    110,
+                    103,
+                    32,
+                    115,
+                    101,
+                    99,
+                    111,
+                    110,
+                    100
+                  ]
+                }
+              }
+            ],
+            "startedAt": 0,
+            "headBefore": "seed-commit",
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "intendedByLabel": {
+          "first": "first",
+          "second": "second"
+        }
+      },
+      "output": {
+        "name": "both-mismatched",
+        "holds": false,
+        "detail": "first captured bytes other than the intended content; second captured bytes other than the intended content"
+      }
+    },
+    {
+      "name": "matches replacement characters decoded from invalid utf8 bytes",
+      "input": {
+        "name": "invalid-utf8-decodes-with-replacement",
+        "path": "shared.txt",
+        "attempts": [
+          {
+            "label": "first",
+            "token": "E2E-TOKEN-first",
+            "mode": "explicit",
+            "selectedPaths": [
+              "shared.txt"
+            ],
+            "captured": [
+              {
+                "path": "shared.txt",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": [
+                    239,
+                    191,
+                    189,
+                    65
+                  ]
+                }
+              }
+            ],
+            "startedAt": 0,
+            "headBefore": "seed-commit",
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "intendedByLabel": {
+          "first": "�A"
+        }
+      },
+      "output": {
+        "name": "invalid-utf8-decodes-with-replacement",
+        "holds": true,
+        "detail": ""
+      }
+    },
+    {
+      "name": "uses the first captured entry for a repeated path",
+      "input": {
+        "name": "first-captured-entry-wins",
+        "path": "shared.txt",
+        "attempts": [
+          {
+            "label": "first",
+            "token": "E2E-TOKEN-first",
+            "mode": "explicit",
+            "selectedPaths": [
+              "shared.txt"
+            ],
+            "captured": [
+              {
+                "path": "shared.txt",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": [
+                    102,
+                    105,
+                    114,
+                    115,
+                    116
+                  ]
+                }
+              },
+              {
+                "path": "shared.txt",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": [
+                    115,
+                    101,
+                    99,
+                    111,
+                    110,
+                    100
+                  ]
+                }
+              }
+            ],
+            "startedAt": 0,
+            "headBefore": "seed-commit",
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "intendedByLabel": {
+          "first": "first"
+        }
+      },
+      "output": {
+        "name": "first-captured-entry-wins",
+        "holds": true,
+        "detail": ""
+      }
+    },
+    {
+      "name": "accepts an empty attempt list",
+      "input": {
+        "name": "no-attempts",
+        "path": "shared.txt",
+        "attempts": [],
+        "intendedByLabel": {}
+      },
+      "output": {
+        "name": "no-attempts",
+        "holds": true,
+        "detail": ""
+      }
+    },
+    {
+      "name": "keeps the caller supplied expectation name",
+      "input": {
+        "name": "custom-name",
+        "path": "nested/file.bin",
+        "attempts": [
+          {
+            "label": "odd label",
+            "token": "E2E-TOKEN-odd label",
+            "mode": "explicit",
+            "selectedPaths": [
+              "nested/file.bin"
+            ],
+            "captured": [
+              {
+                "path": "nested/file.bin",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": []
+                }
+              }
+            ],
+            "startedAt": 0,
+            "headBefore": "seed-commit",
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "intendedByLabel": {
+          "odd label": ""
+        }
+      },
+      "output": {
+        "name": "custom-name",
+        "holds": true,
+        "detail": ""
+      }
+    },
+    {
+      "name": "distinguishes an empty captured text from another intended text",
+      "input": {
+        "name": "empty-capture-mismatch",
+        "path": "shared.txt",
+        "attempts": [
+          {
+            "label": "first",
+            "token": "E2E-TOKEN-first",
+            "mode": "explicit",
+            "selectedPaths": [
+              "shared.txt"
+            ],
+            "captured": [
+              {
+                "path": "shared.txt",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": []
+                }
+              }
+            ],
+            "startedAt": 0,
+            "headBefore": "seed-commit",
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "intendedByLabel": {
+          "first": "\n"
+        }
+      },
+      "output": {
+        "name": "empty-capture-mismatch",
+        "holds": false,
+        "detail": "first captured bytes other than the intended content"
+      }
+    }
+  ],
+  "startPreparedAttempt": [
+    {
+      "name": "marker arrival and release of the first occurrence",
+      "input": {
+        "label": "first",
+        "paths": [
+          "shared.txt"
+        ],
+        "files": [
+          {
+            "path": "shared.txt",
+            "content": "base\n"
+          }
+        ],
+        "mode": "marker",
+        "head": "seed-commit",
+        "release": true,
+        "realGitFails": false
+      },
+      "output": {
+        "directory": "<root>/markers/first-prepared",
+        "arrival": "marker",
+        "filesBeforeRelease": {
+          "service-prepared-1.reached": "",
+          "service-prepared-2.release": "",
+          "service-prepared-3.release": "",
+          "service-prepared-4.release": ""
+        },
+        "filesAfterRelease": {
+          "service-prepared-1.reached": "",
+          "service-prepared-1.release": "",
+          "service-prepared-2.release": "",
+          "service-prepared-3.release": "",
+          "service-prepared-4.release": ""
+        },
+        "finishedAttempt": {
+          "label": "first",
+          "token": "E2E-TOKEN-first",
+          "mode": "explicit",
+          "selectedPaths": [
+            "shared.txt"
+          ],
+          "captured": [
+            {
+              "path": "shared.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  98,
+                  97,
+                  115,
+                  101,
+                  10
+                ]
+              }
+            }
+          ],
+          "headBefore": "seed-commit",
+          "expectedBranch": "case-branch",
+          "requiresRemote": true,
+          "startedAt": 0,
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false
+        },
+        "ledgerAttempts": 1,
+        "rejection": null,
+        "standinCalls": [
+          {
+            "args": [
+              "commit",
+              "--quiet",
+              "--message",
+              "e2e first [E2E-TOKEN-first]",
+              "--",
+              "shared.txt"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "CLI_GIT_TEST_ONLY_PHASE_SIGNAL": "service-prepared:pause:<root>/markers/first-prepared",
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "E2E_TOKEN": "E2E-TOKEN-first",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "<root>/wrapbin:/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "realGitCalls": [
+          {
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "nested label marker arrival and release",
+      "input": {
+        "label": "nested/label",
+        "paths": [
+          "nested/file.txt"
+        ],
+        "files": [
+          {
+            "path": "nested/file.txt",
+            "content": "nested base\n"
+          }
+        ],
+        "mode": "marker",
+        "head": "seed-nested",
+        "release": true,
+        "realGitFails": false
+      },
+      "output": {
+        "directory": "<root>/markers/nested/label-prepared",
+        "arrival": "marker",
+        "filesBeforeRelease": {
+          "service-prepared-1.reached": "",
+          "service-prepared-2.release": "",
+          "service-prepared-3.release": "",
+          "service-prepared-4.release": ""
+        },
+        "filesAfterRelease": {
+          "service-prepared-1.reached": "",
+          "service-prepared-1.release": "",
+          "service-prepared-2.release": "",
+          "service-prepared-3.release": "",
+          "service-prepared-4.release": ""
+        },
+        "finishedAttempt": {
+          "label": "nested/label",
+          "token": "E2E-TOKEN-nested/label",
+          "mode": "explicit",
+          "selectedPaths": [
+            "nested/file.txt"
+          ],
+          "captured": [
+            {
+              "path": "nested/file.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  110,
+                  101,
+                  115,
+                  116,
+                  101,
+                  100,
+                  32,
+                  98,
+                  97,
+                  115,
+                  101,
+                  10
+                ]
+              }
+            }
+          ],
+          "headBefore": "seed-nested",
+          "expectedBranch": "case-branch",
+          "requiresRemote": true,
+          "startedAt": 0,
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false
+        },
+        "ledgerAttempts": 1,
+        "rejection": null,
+        "standinCalls": [
+          {
+            "args": [
+              "commit",
+              "--quiet",
+              "--message",
+              "e2e nested/label [E2E-TOKEN-nested/label]",
+              "--",
+              "nested/file.txt"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "CLI_GIT_TEST_ONLY_PHASE_SIGNAL": "service-prepared:pause:<root>/markers/nested/label-prepared",
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "E2E_TOKEN": "E2E-TOKEN-nested/label",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "<root>/wrapbin:/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "realGitCalls": [
+          {
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "settled stand-in ends the wait without a marker",
+      "input": {
+        "label": "settled",
+        "paths": [
+          "shared.txt"
+        ],
+        "files": [
+          {
+            "path": "shared.txt",
+            "content": "base\n"
+          }
+        ],
+        "mode": "settled",
+        "head": "seed-settled",
+        "release": false,
+        "realGitFails": false
+      },
+      "output": {
+        "directory": "<root>/markers/settled-prepared",
+        "arrival": "settled",
+        "filesBeforeRelease": {
+          "service-prepared-2.release": "",
+          "service-prepared-3.release": "",
+          "service-prepared-4.release": ""
+        },
+        "filesAfterRelease": null,
+        "finishedAttempt": {
+          "label": "settled",
+          "token": "E2E-TOKEN-settled",
+          "mode": "explicit",
+          "selectedPaths": [
+            "shared.txt"
+          ],
+          "captured": [
+            {
+              "path": "shared.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  98,
+                  97,
+                  115,
+                  101,
+                  10
+                ]
+              }
+            }
+          ],
+          "headBefore": "seed-settled",
+          "expectedBranch": "case-branch",
+          "requiresRemote": true,
+          "startedAt": 0,
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false
+        },
+        "ledgerAttempts": 1,
+        "rejection": null,
+        "standinCalls": [
+          {
+            "args": [
+              "commit",
+              "--quiet",
+              "--message",
+              "e2e settled [E2E-TOKEN-settled]",
+              "--",
+              "shared.txt"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "CLI_GIT_TEST_ONLY_PHASE_SIGNAL": "service-prepared:pause:<root>/markers/settled-prepared",
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "E2E_TOKEN": "E2E-TOKEN-settled",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "<root>/wrapbin:/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "realGitCalls": [
+          {
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "failed stand-in settles with its exit code and stderr",
+      "input": {
+        "label": "failed",
+        "paths": [
+          "shared.txt"
+        ],
+        "files": [
+          {
+            "path": "shared.txt",
+            "content": "base\n"
+          }
+        ],
+        "mode": "failed",
+        "head": "seed-failed",
+        "release": false,
+        "realGitFails": false
+      },
+      "output": {
+        "directory": "<root>/markers/failed-prepared",
+        "arrival": "settled",
+        "filesBeforeRelease": {
+          "service-prepared-2.release": "",
+          "service-prepared-3.release": "",
+          "service-prepared-4.release": ""
+        },
+        "filesAfterRelease": null,
+        "finishedAttempt": {
+          "label": "failed",
+          "token": "E2E-TOKEN-failed",
+          "mode": "explicit",
+          "selectedPaths": [
+            "shared.txt"
+          ],
+          "captured": [
+            {
+              "path": "shared.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  98,
+                  97,
+                  115,
+                  101,
+                  10
+                ]
+              }
+            }
+          ],
+          "headBefore": "seed-failed",
+          "expectedBranch": "case-branch",
+          "requiresRemote": true,
+          "startedAt": 0,
+          "outcome": {
+            "exitCode": 7,
+            "stdout": "",
+            "stderr": "boom\n",
+            "durationMs": 0
+          },
+          "killed": false
+        },
+        "ledgerAttempts": 1,
+        "rejection": null,
+        "standinCalls": [
+          {
+            "args": [
+              "commit",
+              "--quiet",
+              "--message",
+              "e2e failed [E2E-TOKEN-failed]",
+              "--",
+              "shared.txt"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "CLI_GIT_TEST_ONLY_PHASE_SIGNAL": "service-prepared:pause:<root>/markers/failed-prepared",
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "E2E_TOKEN": "E2E-TOKEN-failed",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "<root>/wrapbin:/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "realGitCalls": [
+          {
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "missing captured path is recorded without bytes",
+      "input": {
+        "label": "missing",
+        "paths": [
+          "absent.txt"
+        ],
+        "files": [],
+        "mode": "settled",
+        "head": "seed-missing",
+        "release": false,
+        "realGitFails": false
+      },
+      "output": {
+        "directory": "<root>/markers/missing-prepared",
+        "arrival": "settled",
+        "filesBeforeRelease": {
+          "service-prepared-2.release": "",
+          "service-prepared-3.release": "",
+          "service-prepared-4.release": ""
+        },
+        "filesAfterRelease": null,
+        "finishedAttempt": {
+          "label": "missing",
+          "token": "E2E-TOKEN-missing",
+          "mode": "explicit",
+          "selectedPaths": [
+            "absent.txt"
+          ],
+          "captured": [
+            {
+              "path": "absent.txt"
+            }
+          ],
+          "headBefore": "seed-missing",
+          "expectedBranch": "case-branch",
+          "requiresRemote": true,
+          "startedAt": 0,
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false
+        },
+        "ledgerAttempts": 1,
+        "rejection": null,
+        "standinCalls": [
+          {
+            "args": [
+              "commit",
+              "--quiet",
+              "--message",
+              "e2e missing [E2E-TOKEN-missing]",
+              "--",
+              "absent.txt"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "CLI_GIT_TEST_ONLY_PHASE_SIGNAL": "service-prepared:pause:<root>/markers/missing-prepared",
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "E2E_TOKEN": "E2E-TOKEN-missing",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "<root>/wrapbin:/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "realGitCalls": [
+          {
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "refused real Git head read rejects after preparing the marker directory",
+      "input": {
+        "label": "refused",
+        "paths": [
+          "shared.txt"
+        ],
+        "files": [
+          {
+            "path": "shared.txt",
+            "content": "base\n"
+          }
+        ],
+        "mode": "settled",
+        "head": "seed-refused",
+        "release": false,
+        "realGitFails": true
+      },
+      "output": {
+        "directory": "<root>/markers/refused-prepared",
+        "arrival": null,
+        "filesBeforeRelease": {
+          "service-prepared-2.release": "",
+          "service-prepared-3.release": "",
+          "service-prepared-4.release": ""
+        },
+        "filesAfterRelease": null,
+        "finishedAttempt": null,
+        "ledgerAttempts": 0,
+        "rejection": {
+          "name": "FixtureCommandError",
+          "code": null,
+          "message": "<root>/standin/realgit rev-parse HEAD exited 1\nhead failed\npartial"
+        },
+        "standinCalls": [],
+        "realGitCalls": [
+          {
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "releasePreparedAttempt": [
+    {
+      "name": "writes the first release file beside the later releases",
+      "input": {
+        "setup": {
+          "kind": "directory",
+          "files": {
+            "service-prepared-2.release": "",
+            "service-prepared-3.release": "",
+            "service-prepared-4.release": ""
+          }
+        }
+      },
+      "output": {
+        "rejected": false,
+        "rejection": null,
+        "files": {
+          "service-prepared-1.release": "",
+          "service-prepared-2.release": "",
+          "service-prepared-3.release": "",
+          "service-prepared-4.release": ""
+        }
+      }
+    },
+    {
+      "name": "overwrites an existing release file with empty content",
+      "input": {
+        "setup": {
+          "kind": "directory",
+          "files": {
+            "service-prepared-1.release": "stale"
+          }
+        }
+      },
+      "output": {
+        "rejected": false,
+        "rejection": null,
+        "files": {
+          "service-prepared-1.release": ""
+        }
+      }
+    },
+    {
+      "name": "rejects a missing directory",
+      "input": {
+        "setup": {
+          "kind": "missing"
+        }
+      },
+      "output": {
+        "rejected": true,
+        "rejection": {
+          "name": "Error",
+          "code": "ENOENT",
+          "message": "ENOENT: no such file or directory, open '<root>/agent-prepared/service-prepared-1.release'"
+        },
+        "files": null
+      }
+    },
+    {
+      "name": "rejects a file in place of the directory",
+      "input": {
+        "setup": {
+          "kind": "file"
+        }
+      },
+      "output": {
+        "rejected": true,
+        "rejection": {
+          "name": "Error",
+          "code": "ENOTDIR",
+          "message": "ENOTDIR: not a directory, open '<root>/agent-prepared/service-prepared-1.release'"
+        },
+        "files": null
+      }
+    }
+  ]
+}

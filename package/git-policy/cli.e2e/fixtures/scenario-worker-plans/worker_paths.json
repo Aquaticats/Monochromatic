@@ -1,0 +1,61 @@
+{
+  "cases": [
+    {
+      "name": "zero",
+      "prefix": "w",
+      "count": 0,
+      "expected": []
+    },
+    {
+      "name": "one",
+      "prefix": "w",
+      "count": 1,
+      "expected": [
+        "w-0.txt"
+      ]
+    },
+    {
+      "name": "three",
+      "prefix": "w",
+      "count": 3,
+      "expected": [
+        "w-0.txt",
+        "w-1.txt",
+        "w-2.txt"
+      ]
+    },
+    {
+      "name": "empty-prefix",
+      "prefix": "",
+      "count": 2,
+      "expected": [
+        "-0.txt",
+        "-1.txt"
+      ]
+    },
+    {
+      "name": "negative",
+      "prefix": "w",
+      "count": -1,
+      "expected": []
+    },
+    {
+      "name": "fractional",
+      "prefix": "w",
+      "count": 2.5,
+      "expected": [
+        "w-0.txt",
+        "w-1.txt"
+      ]
+    },
+    {
+      "name": "unicode-prefix",
+      "prefix": "ü",
+      "count": 2,
+      "expected": [
+        "ü-0.txt",
+        "ü-1.txt"
+      ]
+    }
+  ]
+}

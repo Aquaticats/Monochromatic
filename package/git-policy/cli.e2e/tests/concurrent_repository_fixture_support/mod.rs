@@ -16,7 +16,7 @@
 /// What:
 ///     The harness runs exact commands with a bound and builds shared process outcomes.
 /// Why:
-///     Tests must not depend on another module's still-unwritten process fixture.
+///     Tests use the live suite's process handling under a fixture deadline.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

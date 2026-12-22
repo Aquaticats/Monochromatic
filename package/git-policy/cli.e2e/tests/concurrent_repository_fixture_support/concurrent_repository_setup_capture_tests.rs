@@ -22,6 +22,8 @@
 /// import { DisposableCommandHarness } from './disposable-command-harness.ts';
 /// ```
 use super::concurrent_repository_command_harness::DisposableCommandHarness;
+/// Exercise the worker view on the same repository whose facts the captured cases verify.
+use git_policy_cli_e2e::concurrent_worker_repository::ConcurrentWorkerRepository;
 
 /// Import fixture readers and normalization helpers.
 /// What:
@@ -379,6 +381,15 @@ async fn repository_setup_matches_every_captured_accepted_case() {
         )
         .await
         .expect("repository creation succeeds for a captured accepted case");
+        // Workers must see the same branch, editors and distinct environments as the captured checkout.
+        let worker: &dyn ConcurrentWorkerRepository = &repository;
+        assert_eq!(worker.worktree(), repository.worktree);
+        assert_eq!(worker.branch(), repository.branch);
+        assert_eq!(worker.real_git(), repository.real_git);
+        assert_eq!(worker.real_environment(), &repository.real_env);
+        assert_eq!(worker.wrapper_environment(), &repository.wrapper_env);
+        assert_eq!(worker.editor_program(), repository.editor_program);
+        assert_eq!(worker.scripted_editor_program(), repository.scripted_editor_program);
         let bind_calls: Vec<PathBuf> = binder
             .calls
             .lock()
