@@ -183,6 +183,87 @@
       }
     },
     {
+      "name": "accepted-removes-earlier-program-in-release",
+      "operation": "build-fresh",
+      "input": {
+        "packageTree": "package-tree",
+        "existingArtifact": "FROM_THE_STATE_AN_EARLIER_BUILD_MADE\n",
+        "missingCrate": false,
+        "binName": "probe",
+        "profile": "release",
+        "standIn": {
+          "calls": {
+            "metadata": {
+              "stdout": "{\n  \"workspace_root\": \"<root>/crate\",\n  \"target_directory\": \"<root>/crate/target\",\n  \"packages\": [\n    {\n      \"name\": \"probe\",\n      \"manifest_path\": \"<root>/crate/Cargo.toml\"\n    }\n  ]\n}",
+              "stderr": "",
+              "status": 0
+            },
+            "clean": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0
+            },
+            "build": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0,
+              "writesArtifact": "FROM_THESE_SOURCES\n"
+            }
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "artifactPath": "<root>/crate/target/release/probe",
+          "targetDirectory": "<root>/crate/target",
+          "member": "probe"
+        },
+        "artifactAfter": {
+          "present": true,
+          "content": "FROM_THESE_SOURCES\n"
+        },
+        "invocations": [
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--no-deps",
+              "--format-version",
+              "1"
+            ],
+            "artifactPresentBefore": true
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "clean",
+              "--release",
+              "--offline",
+              "--package",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "build",
+              "--locked",
+              "--offline",
+              "--release",
+              "--bin",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          }
+        ],
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
       "name": "accepted-dev-build-with-build-directory",
       "operation": "build-fresh",
       "input": {
