@@ -70,6 +70,7 @@ No timing,
 temporary path,
 host name,
 user name or machine identifier is retained.
-SSH signing key generation was refused by the host profile,
+SSH signing key generation was refused by the host profile
+(see `doc/troubleshooting/apparmor-ssh-keygen-refuses-a-key-in-a-runs-scratch-folder.md`),
 so `signatureValid` is captured for unsigned commits only;
 its true branch is covered by a deterministic fixture control in Rust.
