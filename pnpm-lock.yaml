@@ -488,7 +488,7 @@ overrides:
 
 packageExtensionsChecksum: sha256-IA7aKhHa1NJMWnfQ6pOZgE3seDfECx4uQ34NwTbJJP4=
 
-pnpmfileChecksum: sha256-ESTVenczRPB0Ox3FG8HwTBAvwTalqnyoKI8NCPy7wZQ=
+pnpmfileChecksum: sha256-/GqyZc0YB/vYhLH3hTAlnl9s0z0FASBn6qOk2DHzb4A=
 
 importers:
 
@@ -5524,6 +5524,9 @@ importers:
       node-pty:
         specifier: 'catalog:'
         version: 1.1.0
+    dependenciesMeta:
+      node-pty:
+        optional: true
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -10284,6 +10287,8 @@ packages:
 
   node-pty@1.1.0:
     resolution: {integrity: sha512-20JqtutY6JPXTUnL0ij1uad7Qe1baT46lyolh2sSENDd4sTzKZ4nmAFkeAARDKwmlLjPx6XKRlwRUxwjOy+lUg==, tarball: https://registry.npmjs.org/node-pty/-/node-pty-1.1.0.tgz}
+    cpu: [x64]
+    os: [linux]
 
   node-releases@2.0.70:
     resolution: {integrity: sha512-y/7KPRPlbPTIQqq+nXYiP3FPcnKP/9jGrMDENgjy72T2S6XhtnSjry0wbQhi7h/CR5BuR5Q4gN7zURnq9BEWIA==, tarball: https://registry.npmjs.org/node-releases/-/node-releases-2.0.70.tgz}

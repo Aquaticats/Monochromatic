@@ -44,5 +44,10 @@
     "directory": "package/terminal-recording/recorder"
   },
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/terminal-recording/recorder",
-  "sideEffects": false
+  "sideEffects": false,
+  "dependenciesMeta": {
+    "node-pty": {
+      "optional": true
+    }
+  }
 }

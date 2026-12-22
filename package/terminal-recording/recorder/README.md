@@ -42,6 +42,16 @@ It carries the exact approved versions:
 The GPL asciinema binary exists only in this local image and is never
 committed to the repository.
 
+### Install behaviour on macOS and Windows
+
+`node-pty` is a `dependencies` entry marked optional in `dependenciesMeta`,
+and the repository's `.pnpmfile.mjs` `readPackage` hook restricts its
+manifest to `os: [linux]` and `cpu: [x64]`,
+matching the `node-pty` vet conditions.
+macOS and Windows `pnpm install` runs skip the optional dependency,
+so they never consume the unapproved prebuilt binaries.
+The recorder itself also refuses any platform other than Linux x64.
+
 ## Write a scenario
 
 A scenario is a committed `.ts` file whose default export holds `name`,

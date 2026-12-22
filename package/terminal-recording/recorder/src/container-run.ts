@@ -126,9 +126,14 @@ function isNodePtyModule(value: unknown,): value is NodePtyModule {
  */
 async function loadNodePty(): Promise<NodePtyModule> {
   /**
+   Module name kept in a variable so TypeScript does not require the optional
+   package on non-Linux installs.
+   */
+  const nodePtyModuleName = 'node-pty';
+  /**
    Loaded module namespace before narrowing.
    */
-  const loaded: unknown = await import('node-pty',);
+  const loaded: unknown = await import(nodePtyModuleName,);
   if (!isNodePtyModule(loaded,)) {
     throw new RecordingEnvironmentError(
       'the node-pty package has no spawn function; expected node-pty 1.1.0',
