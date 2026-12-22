@@ -1336,3 +1336,20 @@ pub mod source_snapshot_nextest;
 
 /// Dependency stand-ins and layered Cargo build lines.
 pub mod source_snapshot_layered;
+
+/// Typed fresh-build refusals with their TypeScript class names and sentences.
+pub mod fresh_build_error;
+
+/// Cargo metadata answer reading,
+/// member lookup and target directory refusal.
+pub mod fresh_build_workspace;
+
+/// Captured and streamed command execution for the fresh-build step.
+pub mod fresh_build_process;
+
+/// The fresh-build profile parser,
+/// artifact guard and build step.
+pub mod fresh_build_steps;
+
+/// The fresh-build command-line parser and printed outcome.
+pub mod fresh_build_command;
