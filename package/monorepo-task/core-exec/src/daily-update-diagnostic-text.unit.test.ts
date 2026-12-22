@@ -13,6 +13,7 @@ import {
   builtFileReadBy,
   errorOf,
   firstErrorOf,
+  NO_BUILT_FILE,
   NO_ERROR_IN_OUTPUT,
   type CheckResult,
   type FirstError,
@@ -89,6 +90,38 @@ await describe({
   name: '',
   concurrency: 1,
   children: [
+    it({
+      name: 'a package without a declaration reports no parse error and still finds direct imports of built files',
+      fn: async ctx => {
+        const standardError = ctx.sinon.spy(process.stderr, 'write',);
+        const declarationPath = 'package/without/manifest/package.json';
+        const reason = builtFileReadBy({
+          declaration: '',
+          declarationPath,
+          sources: [
+            {
+              path: 'src/use.ts',
+              text: "import { run } from '../dist/run.mjs';",
+            },
+          ],
+        },);
+        expect(reason,).toContain('../dist/run.mjs',);
+        expect(builtFileReadBy({
+          declaration: '',
+          declarationPath,
+          sources: [],
+        },),).toBe(NO_BUILT_FILE,);
+        expect(forkOriginalsOf({
+          declaration: '',
+          declarationPath,
+        },),).toEqual([],);
+        const warnings = standardError.getCalls()
+          .map(function textOf(call,) {
+            return String(call.args[0],);
+          },);
+        expect(warnings.join('',),).not.toContain(declarationPath,);
+      },
+    },),
     it({
       name: 'names the package declaration file when its text does not parse',
       fn: async ctx => {
