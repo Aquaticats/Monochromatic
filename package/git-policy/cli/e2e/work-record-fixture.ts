@@ -162,9 +162,7 @@ export async function pushRecordNames({
  Waits for the landing or a live service claim.
  A committed client's exit tells us nothing about whether the service has claimed a pending job.
 
- @param repository - scenario repository
-
- @param observation - client lifetime for landing or service state for a claim
+ @param observation - repository and either client lifetime for landing or service state for a claim
 
  @returns `record` when one appeared,
  `settled` when the client finished before a landing or the service finished before a claim was observed,
@@ -188,9 +186,8 @@ export async function waitForPushRecord(observation: Readonly<{
   const deadline = Date.now() + RECORD_TIMEOUT_MS;
   for await (const _tick of ticks(POLL_MILLISECONDS,)) {
     /**
-     Whether a record is there, read after the wrapper's state was read:
-     the wrapper can exit between a look at the records and a look at the process,
-     and a record the service claimed in that gap exists by the time the process is seen to have ended.
+     Check terminal evidence before looking for the requested record.
+     This order keeps a claim visible if the client exits between the two observations.
      */
     const settled = 'running' in observation ? observation.running.isSettled() : (await pushRecordNames({
       repository,

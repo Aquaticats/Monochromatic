@@ -23,6 +23,7 @@ import {
   claimsAtKill,
   claimsRunExpectation,
 } from './scenario-claim-recovery-fixture.ts';
+import { waitForPushRecord, } from './work-record-fixture.ts';
 
 //region Recorded input
 
@@ -77,8 +78,12 @@ await describe({
         await using root = await mkdtempDisposable(join(scratchRoot(), 'push-count-',),);
         const repository = { gitDir: root.path, branch: BRANCH, };
         expect((await settledPushRecords(repository,)).size,).toBe(0,);
+        const running = { isSettled: () => true, };
+        expect(await waitForPushRecord({ repository, running, },),).toBe('settled',);
         await record({ ...repository, state: 'done', name: PUSH, tries: 0, },);
+        expect(await waitForPushRecord({ repository, running, },),).toBe('record',);
         expect([...(await settledPushRecords(repository,)),],).toEqual([[COMMIT, 1,],],);
+        expect(await waitForPushRecord({ repository, until: 'claimed', },),).toBe('settled',);
         const foreign = { ...repository, branch: 'another/branch', };
         expect((await settledPushRecords(foreign,)).size,).toBe(0,);
         await record({ ...repository, state: 'failed', name: PUSH, tries: 1, },);
@@ -93,6 +98,7 @@ await describe({
         const commit = COMMIT;
         const holder = createHash('sha256',).update('test service',).digest('hex',);
         await record({ ...repository, state: 'claimed', name: `${PUSH}~${holder}`, tries: 0, },);
+        expect(await waitForPushRecord({ repository, until: 'claimed', },),).toBe('record',);
         const held = await claimsAtKill({ repository, commit, },);
         expect(held.expectation.holds,).toBe(true,);
         const other = await claimsAtKill({ repository: { ...repository, branch: 'other', }, commit, },);
