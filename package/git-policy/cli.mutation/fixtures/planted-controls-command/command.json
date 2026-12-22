@@ -1,0 +1,2679 @@
+{
+  "about": "Behavior of the controls-only planted controls command over a disposable workspace with inert Podman stand-ins.",
+  "captureRevision": "5d29d4a16549bd0693b23acac73bc1b35e2dfd17",
+  "captureNode": "v26.15.1",
+  "sources": [
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-only.ts",
+      "sha256": "2e60f5b71040bc85e480e40003cdaa2b6433a385b9f94d7552ec4b1bd113a338",
+      "bytes": 3635
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-container-scratch.ts",
+      "sha256": "6984ad864cb31baa2f113b9bfca3d10195c8593eb7b914cdec6ab5ebd3f4ac67",
+      "bytes": 1256
+    },
+    {
+      "path": "package/git-policy/cli/bin/container-limits.ts",
+      "sha256": "ff672b459af64be8ed454c5b8c9b9a7f742e88f865d14c5d0bec7de0ce3e083e",
+      "bytes": 473
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-proof.ts",
+      "sha256": "c0a4d4203e5de844d6aab4f8a695e034646570bf2aa5547dbb48af619534b49f",
+      "bytes": 12307
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-image-tag.ts",
+      "sha256": "50a2d227a6c4e71cd02582c824789885d2b6049fad523ae71000537cc5b7c645",
+      "bytes": 2232
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-parallel.ts",
+      "sha256": "fe668e3eb7f6baff1e83f9be88b78acb35a0e15897539771f53da624dcc76212",
+      "bytes": 15576
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-ensure.ts",
+      "sha256": "3320e7277cf3245262caad370e749ef75c24472a4842ec3b1dbca26190d7e266",
+      "bytes": 8652
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls.ts",
+      "sha256": "9fa5b90b64493b371e4dea0a140b5bd54a0b35e5d055ca9be5693875ff060b9a",
+      "bytes": 9452
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-verification-process.ts",
+      "sha256": "9a7a3914142a66bc04c0a7b88499192c3afbd8c91a1f697cbf32a2703760d23d",
+      "bytes": 17526
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-record.ts",
+      "sha256": "8859eaea6c993c64954af7fa08bbc7e4ae9c8fcf42b01298293e78de56dd0798",
+      "bytes": 7710
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-proof.ts",
+      "sha256": "2344a83cfe14a2c502b6d3a53206b4294df0fb62f15364cb251131ae342b2067",
+      "bytes": 9223
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-harness.ts",
+      "sha256": "050a4d77fefb0d52c8eee052b5f1c2050fd91a1934874d27abd0db3200549bd1",
+      "bytes": 3171
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-outcome.ts",
+      "sha256": "717041d58bf3feea5619f211754872ee4ad31881d21f3596d2a9882fac22da1d",
+      "bytes": 4035
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-key-parts.ts",
+      "sha256": "6027f3630b125b29cfd6822f616b3031a28017e5e0bb21d31d8f784f60ab167f",
+      "bytes": 1458
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-unit.ts",
+      "sha256": "36fb528c50c11c8a24bd263f19e98fd27ec8884ca6ef06def2be4b58f9af1391",
+      "bytes": 2492
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-units.ts",
+      "sha256": "ffea1a9f0533fb9011834c224bc99246eee9df847e56bcfbfb4fa6934ce37033",
+      "bytes": 3540
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-entry.ts",
+      "sha256": "7c3abbd08bdc957cce18bfa5419d6cde9750e43ea6cbc7f295b2ae512bcde9ac",
+      "bytes": 8207
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-commit.ts",
+      "sha256": "aea8d2fbe55931d4f91b24acac0de761c7c8061d9f85cf6d6ebdb0e99a36ea74",
+      "bytes": 11097
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-landing.ts",
+      "sha256": "737411e12fe7b395889ef3e842f91ddbe3fd2c07017617f999a7df82066441ce",
+      "bytes": 8957
+    }
+  ],
+  "constants": {
+    "contextPrefix": "monochromatic-git-policy-cli-planted-",
+    "campaignPrefix": "native-mutation-",
+    "evidenceDirectoryPrefix": "native-mutation-planted-",
+    "recordName": "planted-controls-passed.json",
+    "resultsName": "planted-controls.json",
+    "controlsSha256": "6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3",
+    "controlsCount": 45,
+    "defaultLimits": [
+      "--init",
+      "--network=none",
+      "--memory=2g",
+      "--cpus=2",
+      "--pids-limit=512"
+    ],
+    "capturedHarnessId": "cc64c038ef2d180c7c006a2332acdf1570300aa53ff5609743763bd790aeb7d7"
+  },
+  "normalizedFields": [
+    "The disposable case root path becomes <root> in stdout, stderr, file texts and recorded calls.",
+    "A disposable context path ending in /monochromatic-git-policy-cli-planted-<suffix> becomes <context>.",
+    "The random suffix after native-mutation-planted- becomes <random>.",
+    "The captured TypeScript harness identity becomes <harness>; inputs use <harness> and are filled with the capturing implementation identity before the run.",
+    "An uncaught Node error keeps its first error line and omits stack frames and code frames.",
+    "Node filesystem error detail after its code becomes <runtime-error>."
+  ],
+  "cases": [
+    {
+      "name": "all-controls-noticed-with-image-inspect-and-new-record",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [],
+        "environment": {},
+        "workingDirectory": "<root>",
+        "directories": [],
+        "files": {},
+        "unreadable": [],
+        "standIn": {
+          "imageInspect": {
+            "status": 0,
+            "stdout": "  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  \n",
+            "stderr": ""
+          },
+          "controls": "noticed-all"
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "Planted controls: run, because no campaign evidence proves they already passed on this image.\nPlanted control \"self-exclusion by identity and content\": noticed by resolution::wrapper_never_selects_itself_or_a_copy_of_itself\nPlanted control \"forward-target marker check\": noticed by what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::stop_tests::forward_target_naming_this_executable_stops\nPlanted control \"dry-run commit classification\": noticed by commit::a_dry_run_commits_nothing\nPlanted control \"unknown top-level key rejection\": noticed by your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::turning_settings_text_into_typed_settings::tests::unknown_and_retired_top_level_keys_are_named\nPlanted control \"legacy configuration migration diagnostic\": noticed by your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::tests::legacy_configuration_alone_requires_migration\nPlanted control \"git version minimum\": noticed by running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::tests::an_older_release_draws_a_warning_that_names_both_releases\nPlanted control \"PID file proof skips the holder scan\": noticed by waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::tests::gathering_skips_the_scan_only_for_a_proven_live_owner\nPlanted control \"open descriptor precedence over the PID file\": noticed by waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::tests::classification_prefers_a_descriptor_then_the_pid_file\nPlanted control \"the hooks-off start switches the event hooks on\": noticed by waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::tests::the_options_follow_the_global_options_of_the_caller\nPlanted control \"the shadow config leaves a hook event on\": noticed by a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_config::tests::the_shadow_config_switches_every_hook_event_off_after_the_include\nPlanted control \"the native commit names a hooks directory that can exist\": noticed by the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_preparation::tests::native_commit_arguments_name_the_shadow_and_turn_traditional_hooks_off\nPlanted control \"a hook switched off by name is reported\": noticed by your_settings_for_this_wrapper::hooks_a_repository_configures::hooks_set_in_git_settings::tests::a_hook_switched_off_by_name_is_not_reported\nPlanted control \"strict reverse check line match guard\": noticed by a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_reverse_apply::tests::an_incomplete_preimage_line_matches_past_whitespace_when_not_anchored\nPlanted control \"patch hunk count for removals\": noticed by a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_patch::tests::a_removal_after_an_addition_still_counts_the_old_side\nPlanted control \"subsumption text verdict per path\": noticed by a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_subsumption::tests::the_scenario_settles_each_path_by_its_rule\nPlanted control \"the all flag is removed from the commit region\": noticed by the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_args::tests::without_all_flag_removes_only_the_all_letter\nPlanted control \"index commits without staging skip the staging step\": noticed by the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index::tests::an_index_commit_without_staging_stages_none_of_the_paths_it_names\nPlanted control \"a branch base is written to the shadow branch\": noticed by a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_ref_write::tests::files_shadow_snapshots_refs_and_points_head_at_the_branch\nPlanted control \"a linked worktree keeps its info directory private\": noticed by a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_links::tests::only_the_named_shared_entries_link\nPlanted control \"the sequencer is copied into the shadow\": noticed by a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_copy::tests::sequencer_is_copied_recursively\nPlanted control \"the repository extensions are copied into the shadow config\": noticed by a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_config::tests::config_copies_extensions_before_the_include\nPlanted control \"amend wins over the conclusion markers\": noticed by a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::tests::conclusion_markers_decide_the_kind\nPlanted control \"a failed interactive selection is reported\": noticed by the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index::tests::interactive_selection_reports_a_failed_git_add\nPlanted control \"a missing shared info directory is tolerated\": noticed by a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_links::tests::linked_worktree_without_a_shared_info_directory_still_links\nPlanted control \"automatic maintenance detach retry\": noticed by the_background_commit_helper::landing_commits::maintenance_run::tests::rejected_detach_retries_without_the_flag\nPlanted control \"gc.auto positive threshold\": noticed by the_background_commit_helper::landing_commits::maintenance_decision::tests::non_positive_gc_auto_disables\nPlanted control \"gc.autodetach fallback\": noticed by the_background_commit_helper::landing_commits::maintenance_decision::tests::gc_autodetach_false_runs_in_the_foreground\nPlanted control \"manual-push confirmation refuses a remote ref changed after negotiation\": noticed by pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::what_a_dry_run_push_would_send::tests::confirmation_refuses_a_remote_ref_that_changed_after_the_report\nPlanted control \"post-commit gate blocks the backup on a blocking event\": noticed by the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::a_blocked_landed_commit_ends_with_an_explicit_commit_landed_event\nPlanted control \"manual-push scope reads the final tree when no base is published\": noticed by pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::commits_a_push_newly_publishes::tests::an_unknown_base_scans_the_final_tree\nPlanted control \"worktree copy recovery leaves a live owner's journal\": noticed by extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_recovery::tests::pending_check_leaves_a_live_journal_and_recovers_a_dead_one\nPlanted control \"worktree copy preflight refuses differing destination entries\": noticed by extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_install::tests::preflight_refuses_differing_entries_without_overwriting\nPlanted control \"worktree copy rollback content proof\": noticed by extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_rollback::tests::edited_file_is_retained_by_path\nPlanted control \"worktree copy journal private-mode refusal\": noticed by extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal::tests::unsafe_journal_mode_fails_closed_and_is_kept\nPlanted control \"worktree copy install log unfinished-append truncation\": noticed by extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_install_log::tests::unfinished_trailing_append_is_truncated\nPlanted control \"worktree copy settlement exit status\": noticed by running_the_real_git_program::what_one_ignored_file_copy_is_handed_and_answers::worktree_copy::tests::exit_status_follows_the_settlement_table\nPlanted control \"worktree copy installation batches\": noticed by extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_install::tests::records_grow_by_batch_not_by_entry\nPlanted control \"post-commit stage ignores the forbidden-strings rules variable\": noticed by the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::the_rules_variable_reaches_the_post_commit_scanner\nPlanted control \"post-commit stage ignores the configured forbidden-strings options\": noticed by the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::the_configured_rules_file_reaches_the_post_commit_scanner\nPlanted control \"post-commit stage runs the Markdown policy with no rule selected\": noticed by the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::a_landed_markdown_file_is_checked_in_process\nPlanted control \"post-commit stage ignores the configured Markdown options\": noticed by the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::the_markdown_options_reach_the_post_commit_policy\nPlanted control \"manual-push probe Git children drop the invocation environment\": noticed by push_environment::a_manual_push_probes_and_pushes_with_the_invocation_environment\nPlanted control \"an event path keeps the exact bytes of a name that is not UTF-8\": noticed by running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::tests::a_name_that_is_not_utf8_keeps_its_bytes\nPlanted control \"the candidate request keeps the bytes of a name that is not UTF-8\": noticed by asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::tests::the_candidate_request_keeps_the_bytes_of_a_name_that_is_not_utf8\nPlanted control \"a correction of a name that is not UTF-8 is staged under its exact bytes\": noticed by event_path_commit::a_commit_correction_of_a_name_that_is_not_utf8_reports_the_exact_bytes\nPlanted controls passed; recorded in <root>/target/verification/native-mutation-planted-<random>/planted-controls-passed.json.\n",
+        "stderr": "",
+        "tree": [
+          "target/",
+          "target/verification/",
+          "target/verification/native-mutation-planted-<random>/",
+          "target/verification/native-mutation-planted-<random>/planted-0.log",
+          "target/verification/native-mutation-planted-<random>/planted-1.log",
+          "target/verification/native-mutation-planted-<random>/planted-10.log",
+          "target/verification/native-mutation-planted-<random>/planted-11.log",
+          "target/verification/native-mutation-planted-<random>/planted-12.log",
+          "target/verification/native-mutation-planted-<random>/planted-13.log",
+          "target/verification/native-mutation-planted-<random>/planted-14.log",
+          "target/verification/native-mutation-planted-<random>/planted-15.log",
+          "target/verification/native-mutation-planted-<random>/planted-16.log",
+          "target/verification/native-mutation-planted-<random>/planted-17.log",
+          "target/verification/native-mutation-planted-<random>/planted-18.log",
+          "target/verification/native-mutation-planted-<random>/planted-19.log",
+          "target/verification/native-mutation-planted-<random>/planted-2.log",
+          "target/verification/native-mutation-planted-<random>/planted-20.log",
+          "target/verification/native-mutation-planted-<random>/planted-21.log",
+          "target/verification/native-mutation-planted-<random>/planted-22.log",
+          "target/verification/native-mutation-planted-<random>/planted-23.log",
+          "target/verification/native-mutation-planted-<random>/planted-24.log",
+          "target/verification/native-mutation-planted-<random>/planted-25.log",
+          "target/verification/native-mutation-planted-<random>/planted-26.log",
+          "target/verification/native-mutation-planted-<random>/planted-27.log",
+          "target/verification/native-mutation-planted-<random>/planted-28.log",
+          "target/verification/native-mutation-planted-<random>/planted-29.log",
+          "target/verification/native-mutation-planted-<random>/planted-3.log",
+          "target/verification/native-mutation-planted-<random>/planted-30.log",
+          "target/verification/native-mutation-planted-<random>/planted-31.log",
+          "target/verification/native-mutation-planted-<random>/planted-32.log",
+          "target/verification/native-mutation-planted-<random>/planted-33.log",
+          "target/verification/native-mutation-planted-<random>/planted-34.log",
+          "target/verification/native-mutation-planted-<random>/planted-35.log",
+          "target/verification/native-mutation-planted-<random>/planted-36.log",
+          "target/verification/native-mutation-planted-<random>/planted-37.log",
+          "target/verification/native-mutation-planted-<random>/planted-38.log",
+          "target/verification/native-mutation-planted-<random>/planted-39.log",
+          "target/verification/native-mutation-planted-<random>/planted-4.log",
+          "target/verification/native-mutation-planted-<random>/planted-40.log",
+          "target/verification/native-mutation-planted-<random>/planted-41.log",
+          "target/verification/native-mutation-planted-<random>/planted-42.log",
+          "target/verification/native-mutation-planted-<random>/planted-43.log",
+          "target/verification/native-mutation-planted-<random>/planted-44.log",
+          "target/verification/native-mutation-planted-<random>/planted-5.log",
+          "target/verification/native-mutation-planted-<random>/planted-6.log",
+          "target/verification/native-mutation-planted-<random>/planted-7.log",
+          "target/verification/native-mutation-planted-<random>/planted-8.log",
+          "target/verification/native-mutation-planted-<random>/planted-9.log",
+          "target/verification/native-mutation-planted-<random>/planted-controls-passed.json",
+          "target/verification/native-mutation-planted-<random>/planted-controls.json"
+        ],
+        "files": {
+          "target/verification/native-mutation-planted-<random>/planted-0.log": "FAIL [ 0.001s] (1/1) planted resolution::wrapper_never_selects_itself_or_a_copy_of_itself\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-1.log": "FAIL [ 0.001s] (1/1) planted what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::stop_tests::forward_target_naming_this_executable_stops\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-10.log": "FAIL [ 0.001s] (1/1) planted the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_preparation::tests::native_commit_arguments_name_the_shadow_and_turn_traditional_hooks_off\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-11.log": "FAIL [ 0.001s] (1/1) planted your_settings_for_this_wrapper::hooks_a_repository_configures::hooks_set_in_git_settings::tests::a_hook_switched_off_by_name_is_not_reported\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-12.log": "FAIL [ 0.001s] (1/1) planted a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_reverse_apply::tests::an_incomplete_preimage_line_matches_past_whitespace_when_not_anchored\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-13.log": "FAIL [ 0.001s] (1/1) planted a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_patch::tests::a_removal_after_an_addition_still_counts_the_old_side\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-14.log": "FAIL [ 0.001s] (1/1) planted a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_subsumption::tests::the_scenario_settles_each_path_by_its_rule\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-15.log": "FAIL [ 0.001s] (1/1) planted the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_args::tests::without_all_flag_removes_only_the_all_letter\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-16.log": "FAIL [ 0.001s] (1/1) planted the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index::tests::an_index_commit_without_staging_stages_none_of_the_paths_it_names\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-17.log": "FAIL [ 0.001s] (1/1) planted a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_ref_write::tests::files_shadow_snapshots_refs_and_points_head_at_the_branch\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-18.log": "FAIL [ 0.001s] (1/1) planted a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_links::tests::only_the_named_shared_entries_link\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-19.log": "FAIL [ 0.001s] (1/1) planted a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_copy::tests::sequencer_is_copied_recursively\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-2.log": "FAIL [ 0.001s] (1/1) planted commit::a_dry_run_commits_nothing\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-20.log": "FAIL [ 0.001s] (1/1) planted a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_config::tests::config_copies_extensions_before_the_include\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-21.log": "FAIL [ 0.001s] (1/1) planted a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::tests::conclusion_markers_decide_the_kind\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-22.log": "FAIL [ 0.001s] (1/1) planted the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index::tests::interactive_selection_reports_a_failed_git_add\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-23.log": "FAIL [ 0.001s] (1/1) planted a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_links::tests::linked_worktree_without_a_shared_info_directory_still_links\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-24.log": "FAIL [ 0.001s] (1/1) planted the_background_commit_helper::landing_commits::maintenance_run::tests::rejected_detach_retries_without_the_flag\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-25.log": "FAIL [ 0.001s] (1/1) planted the_background_commit_helper::landing_commits::maintenance_decision::tests::non_positive_gc_auto_disables\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-26.log": "FAIL [ 0.001s] (1/1) planted the_background_commit_helper::landing_commits::maintenance_decision::tests::gc_autodetach_false_runs_in_the_foreground\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-27.log": "FAIL [ 0.001s] (1/1) planted pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::what_a_dry_run_push_would_send::tests::confirmation_refuses_a_remote_ref_that_changed_after_the_report\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-28.log": "FAIL [ 0.001s] (1/1) planted the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::a_blocked_landed_commit_ends_with_an_explicit_commit_landed_event\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-29.log": "FAIL [ 0.001s] (1/1) planted pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::commits_a_push_newly_publishes::tests::an_unknown_base_scans_the_final_tree\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-3.log": "FAIL [ 0.001s] (1/1) planted your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::turning_settings_text_into_typed_settings::tests::unknown_and_retired_top_level_keys_are_named\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-30.log": "FAIL [ 0.001s] (1/1) planted extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_recovery::tests::pending_check_leaves_a_live_journal_and_recovers_a_dead_one\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-31.log": "FAIL [ 0.001s] (1/1) planted extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_install::tests::preflight_refuses_differing_entries_without_overwriting\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-32.log": "FAIL [ 0.001s] (1/1) planted extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_rollback::tests::edited_file_is_retained_by_path\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-33.log": "FAIL [ 0.001s] (1/1) planted extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal::tests::unsafe_journal_mode_fails_closed_and_is_kept\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-34.log": "FAIL [ 0.001s] (1/1) planted extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_install_log::tests::unfinished_trailing_append_is_truncated\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-35.log": "FAIL [ 0.001s] (1/1) planted running_the_real_git_program::what_one_ignored_file_copy_is_handed_and_answers::worktree_copy::tests::exit_status_follows_the_settlement_table\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-36.log": "FAIL [ 0.001s] (1/1) planted extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_install::tests::records_grow_by_batch_not_by_entry\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-37.log": "FAIL [ 0.001s] (1/1) planted the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::the_rules_variable_reaches_the_post_commit_scanner\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-38.log": "FAIL [ 0.001s] (1/1) planted the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::the_configured_rules_file_reaches_the_post_commit_scanner\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-39.log": "FAIL [ 0.001s] (1/1) planted the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::a_landed_markdown_file_is_checked_in_process\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-4.log": "FAIL [ 0.001s] (1/1) planted your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::tests::legacy_configuration_alone_requires_migration\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-40.log": "FAIL [ 0.001s] (1/1) planted the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::the_markdown_options_reach_the_post_commit_policy\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-41.log": "FAIL [ 0.001s] (1/1) planted push_environment::a_manual_push_probes_and_pushes_with_the_invocation_environment\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-42.log": "FAIL [ 0.001s] (1/1) planted running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::tests::a_name_that_is_not_utf8_keeps_its_bytes\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-43.log": "FAIL [ 0.001s] (1/1) planted asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::tests::the_candidate_request_keeps_the_bytes_of_a_name_that_is_not_utf8\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-44.log": "FAIL [ 0.001s] (1/1) planted event_path_commit::a_commit_correction_of_a_name_that_is_not_utf8_reports_the_exact_bytes\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-5.log": "FAIL [ 0.001s] (1/1) planted running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::tests::an_older_release_draws_a_warning_that_names_both_releases\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-6.log": "FAIL [ 0.001s] (1/1) planted waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::tests::gathering_skips_the_scan_only_for_a_proven_live_owner\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-7.log": "FAIL [ 0.001s] (1/1) planted waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::tests::classification_prefers_a_descriptor_then_the_pid_file\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-8.log": "FAIL [ 0.001s] (1/1) planted waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::tests::the_options_follow_the_global_options_of_the_caller\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-9.log": "FAIL [ 0.001s] (1/1) planted a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_config::tests::the_shadow_config_switches_every_hook_event_off_after_the_include\n\n",
+          "target/verification/native-mutation-planted-<random>/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"controls\": [\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3\",\n  \"harnessId\": \"<harness>\"\n}\n",
+          "target/verification/native-mutation-planted-<random>/planted-controls.json": "[\n  {\n    \"name\": \"self-exclusion by identity and content\",\n    \"file\": \"src/running_the_real_git_program/deciding_whether_one_path_entry_is_the_real_git/deciding_if_a_path_is_real_git.rs\",\n    \"from\": \"    if same_file(candidate, own_executable)\\n        || is_wrapper_launcher(candidate, Some(own_executable))\\n        || identical_content(candidate, own_executable)\\n    {\",\n    \"to\": \"    if is_wrapper_launcher(candidate, Some(own_executable)) {\",\n    \"failing\": \"resolution::wrapper_never_selects_itself_or_a_copy_of_itself\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"forward-target marker check\",\n    \"file\": \"src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_one_git_command_does.rs\",\n    \"from\": \"&& same_file(Path::new(&target), inputs.own_executable.as_path())\",\n    \"to\": \"&& false\",\n    \"failing\": \"what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::stop_tests::forward_target_naming_this_executable_stops\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"dry-run commit classification\",\n    \"file\": \"src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_wrapped_command_does_the_preparation.rs\",\n    \"from\": \"if region.dry_run {\",\n    \"to\": \"if false {\",\n    \"failing\": \"commit::a_dry_run_commits_nothing\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"unknown top-level key rejection\",\n    \"file\": \"src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/turning_settings_text_into_typed_settings.rs\",\n    \"from\": \"return Err(unknown_top_level_key(key.as_str()));\",\n    \"to\": \"continue;\",\n    \"failing\": \"your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::turning_settings_text_into_typed_settings::tests::unknown_and_retired_top_level_keys_are_named\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"legacy configuration migration diagnostic\",\n    \"file\": \"src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/finding_and_reading_the_settings_file.rs\",\n    \"from\": \"return Err(migration_required(first.as_path(), current.as_path()));\",\n    \"to\": \"let _ = first;\",\n    \"failing\": \"your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::tests::legacy_configuration_alone_requires_migration\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"git version minimum\",\n    \"file\": \"src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs\",\n    \"from\": \"if release >= MINIMUM_GIT_VERSION {\",\n    \"to\": \"if true {\",\n    \"failing\": \"running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::tests::an_older_release_draws_a_warning_that_names_both_releases\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"PID file proof skips the holder scan\",\n    \"file\": \"src/waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs\",\n    \"from\": \"    if let PidFile::Owner(pid, process) = &pid_file\\n        && process.names_git()\\n    {\",\n    \"to\": \"    if let PidFile::Owner(pid, _process) = &pid_file\\n    {\",\n    \"failing\": \"waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::tests::gathering_skips_the_scan_only_for_a_proven_live_owner\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"open descriptor precedence over the PID file\",\n    \"file\": \"src/waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs\",\n    \"from\": \"if let Some(scan) = &evidence.holders\",\n    \"to\": \"if let Some(scan) = &None::<HolderEvidence>\",\n    \"failing\": \"waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::tests::classification_prefers_a_descriptor_then_the_pid_file\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"the hooks-off start switches the event hooks on\",\n    \"file\": \"src/waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/hooks_off.rs\",\n    \"from\": \"        result.push(OsString::from(format!(\\\"hook.{event}.enabled=false\\\")));\",\n    \"to\": \"        result.push(OsString::from(format!(\\\"hook.{event}.enabled=true\\\")));\",\n    \"failing\": \"waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::tests::the_options_follow_the_global_options_of_the_caller\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"the shadow config leaves a hook event on\",\n    \"file\": \"src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_config.rs\",\n    \"from\": \"        config.extend_from_slice(format!(\\\"[hook \\\\\\\"{event}\\\\\\\"]\\\\n\\\\tenabled = false\\\\n\\\").as_bytes());\",\n    \"to\": \"        config.extend_from_slice(format!(\\\"[hook \\\\\\\"{event}\\\\\\\"]\\\\n\\\\tenabled = true\\\\n\\\").as_bytes());\",\n    \"failing\": \"a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_config::tests::the_shadow_config_switches_every_hook_event_off_after_the_include\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"the native commit names a hooks directory that can exist\",\n    \"file\": \"src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_preparation.rs\",\n    \"from\": \"    arguments.push(OsString::from(format!(\\n        \\\"core.hooksPath={NO_HOOKS_DIRECTORY}\\\"\\n    )));\",\n    \"to\": \"    arguments.push(OsString::from(\\\"core.hooksPath=.git/hooks\\\"));\",\n    \"failing\": \"the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_preparation::tests::native_commit_arguments_name_the_shadow_and_turn_traditional_hooks_off\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"a hook switched off by name is reported\",\n    \"file\": \"src/your_settings_for_this_wrapper/hooks_a_repository_configures/hooks_set_in_git_settings.rs\",\n    \"from\": \"        if matches!(\\n            snapshot.bool_value(format!(\\\"hook.{}.enabled\\\", hook.name).as_str()),\\n            Lookup::Found(false)\\n        ) {\",\n    \"to\": \"        if matches!(\\n            snapshot.bool_value(format!(\\\"hook.{}.enabled\\\", hook.name).as_str()),\\n            Lookup::Found(true)\\n        ) {\",\n    \"failing\": \"your_settings_for_this_wrapper::hooks_a_repository_configures::hooks_set_in_git_settings::tests::a_hook_switched_off_by_name_is_not_reported\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"strict reverse check line match guard\",\n    \"file\": \"src/a_hidden_copy_of_git_data_for_preparing_commits/replaying_changes_onto_new_commits/replay_reverse_apply.rs\",\n    \"from\": \"if !incomplete_last || match_end {\",\n    \"to\": \"if true {\",\n    \"failing\": \"a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_reverse_apply::tests::an_incomplete_preimage_line_matches_past_whitespace_when_not_anchored\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"patch hunk count for removals\",\n    \"file\": \"src/a_hidden_copy_of_git_data_for_preparing_commits/replaying_changes_onto_new_commits/replay_patch.rs\",\n    \"from\": \"if marker != b'+' {\",\n    \"to\": \"if true {\",\n    \"failing\": \"a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_patch::tests::a_removal_after_an_addition_still_counts_the_old_side\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"subsumption text verdict per path\",\n    \"file\": \"src/a_hidden_copy_of_git_data_for_preparing_commits/replaying_changes_onto_new_commits/replay_subsumption.rs\",\n    \"from\": \"text.contains(&entry.path)\",\n    \"to\": \"false\",\n    \"failing\": \"a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_subsumption::tests::the_scenario_settles_each_path_by_its_rule\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"the all flag is removed from the commit region\",\n    \"file\": \"src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_args.rs\",\n    \"from\": \"if bytes == b\\\"--all\\\" {\",\n    \"to\": \"if false {\",\n    \"failing\": \"the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_args::tests::without_all_flag_removes_only_the_all_letter\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"index commits without staging skip the staging step\",\n    \"file\": \"src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_index_staging.rs\",\n    \"from\": \"if !selection.stage_into_index {\",\n    \"to\": \"if false {\",\n    \"failing\": \"the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index::tests::an_index_commit_without_staging_stages_none_of_the_paths_it_names\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"a branch base is written to the shadow branch\",\n    \"file\": \"src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_ref_write.rs\",\n    \"from\": \"            if let Base::Commit(oid) = base {\\n                let target: Vec<u8> = end_of_symbolic_chain(refs, reference.bytes())?;\",\n    \"to\": \"            if let Base::Commit(oid) = &Base::Unborn {\\n                let target: Vec<u8> = end_of_symbolic_chain(refs, reference.bytes())?;\",\n    \"failing\": \"a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_ref_write::tests::files_shadow_snapshots_refs_and_points_head_at_the_branch\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"a linked worktree keeps its info directory private\",\n    \"file\": \"src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_links.rs\",\n    \"from\": \"if !mixed_info {\",\n    \"to\": \"if false {\",\n    \"failing\": \"a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_links::tests::only_the_named_shared_entries_link\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"the sequencer is copied into the shadow\",\n    \"file\": \"src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/conclusion_copy.rs\",\n    \"from\": \"    if sequencer_present {\",\n    \"to\": \"    if false {\",\n    \"failing\": \"a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_copy::tests::sequencer_is_copied_recursively\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"the repository extensions are copied into the shadow config\",\n    \"file\": \"src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_config.rs\",\n    \"from\": \"if !format.extensions.is_empty() {\",\n    \"to\": \"if false {\",\n    \"failing\": \"a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_config::tests::config_copies_extensions_before_the_include\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"amend wins over the conclusion markers\",\n    \"file\": \"src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/capture_invocation_head_and_conclusion.rs\",\n    \"from\": \"if amend {\",\n    \"to\": \"if false {\",\n    \"failing\": \"a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::tests::conclusion_markers_decide_the_kind\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"a failed interactive selection is reported\",\n    \"file\": \"src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_index_selection.rs\",\n    \"from\": \"    if !status.success() {\",\n    \"to\": \"    if false {\",\n    \"failing\": \"the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index::tests::interactive_selection_reports_a_failed_git_add\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"a missing shared info directory is tolerated\",\n    \"file\": \"src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_links.rs\",\n    \"from\": \"        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}\",\n    \"to\": \"        Err(error) if false => {}\",\n    \"failing\": \"a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_links::tests::linked_worktree_without_a_shared_info_directory_still_links\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"automatic maintenance detach retry\",\n    \"file\": \"src/the_background_commit_helper/landing_commits/maintenance_run.rs\",\n    \"from\": \"if result_code != USAGE_EXIT_CODE {\",\n    \"to\": \"if true {\",\n    \"failing\": \"the_background_commit_helper::landing_commits::maintenance_run::tests::rejected_detach_retries_without_the_flag\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"gc.auto positive threshold\",\n    \"file\": \"src/the_background_commit_helper/landing_commits/maintenance_decision.rs\",\n    \"from\": \"Some(value) => javascript_number(value.as_str()) > 0.0,\",\n    \"to\": \"Some(value) => javascript_number(value.as_str()) != 0.0,\",\n    \"failing\": \"the_background_commit_helper::landing_commits::maintenance_decision::tests::non_positive_gc_auto_disables\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"gc.autodetach fallback\",\n    \"file\": \"src/the_background_commit_helper/landing_commits/maintenance_decision.rs\",\n    \"from\": \"        } else {\\n            config.get(\\\"gc.autodetach\\\")\\n        };\",\n    \"to\": \"        } else {\\n            None\\n        };\",\n    \"failing\": \"the_background_commit_helper::landing_commits::maintenance_decision::tests::gc_autodetach_false_runs_in_the_foreground\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"file\": \"src/pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send/manual_push_probe_confirmation.rs\",\n    \"from\": \"RemoteBefore::Known(reported) => authoritative.as_ref() != Some(reported),\",\n    \"to\": \"RemoteBefore::Known(_reported) => false,\",\n    \"failing\": \"pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::what_a_dry_run_push_would_send::tests::confirmation_refuses_a_remote_ref_that_changed_after_the_report\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"post-commit gate blocks the backup on a blocking event\",\n    \"file\": \"src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs\",\n    \"from\": \"let blocked = pass_exit_code(events.as_slice(), end) != 0;\",\n    \"to\": \"let blocked = false;\",\n    \"failing\": \"the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::a_blocked_landed_commit_ends_with_an_explicit_commit_landed_event\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"manual-push scope reads the final tree when no base is published\",\n    \"file\": \"src/pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send/commits_a_push_newly_publishes.rs\",\n    \"from\": \"    if published.is_empty() {\",\n    \"to\": \"    if published.is_empty() && false {\",\n    \"failing\": \"pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::commits_a_push_newly_publishes::tests::an_unknown_base_scans_the_final_tree\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"worktree copy recovery leaves a live owner's journal\",\n    \"file\": \"src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_copy_recovery.rs\",\n    \"from\": \"if journal_owner_is_dead(&journal)? {\",\n    \"to\": \"if journal_owner_is_dead(&journal)? || true {\",\n    \"failing\": \"extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_recovery::tests::pending_check_leaves_a_live_journal_and_recovers_a_dead_one\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"worktree copy preflight refuses differing destination entries\",\n    \"file\": \"src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_install.rs\",\n    \"from\": \"if !entry_matches(stage_root, destination_root, entry)? {\",\n    \"to\": \"if false {\",\n    \"failing\": \"extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_install::tests::preflight_refuses_differing_entries_without_overwriting\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"worktree copy rollback content proof\",\n    \"file\": \"src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_rollback.rs\",\n    \"from\": \"            !entry_matches(stage_root, destination_root, entry)?\",\n    \"to\": \"            false\",\n    \"failing\": \"extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_rollback::tests::edited_file_is_retained_by_path\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"worktree copy journal private-mode refusal\",\n    \"file\": \"src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_private_path.rs\",\n    \"from\": \"|| (metadata.mode() & NON_PRIVATE_MODE_BITS) != 0\",\n    \"to\": \"|| false\",\n    \"failing\": \"extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal::tests::unsafe_journal_mode_fails_closed_and_is_kept\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"worktree copy install log unfinished-append truncation\",\n    \"file\": \"src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_install_log.rs\",\n    \"from\": \"if complete_length < total_length {\",\n    \"to\": \"if false {\",\n    \"failing\": \"extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_install_log::tests::unfinished_trailing_append_is_truncated\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"worktree copy settlement exit status\",\n    \"file\": \"src/running_the_real_git_program/what_one_ignored_file_copy_is_handed_and_answers/worktree_copy.rs\",\n    \"from\": \"(true, true) => return 2,\",\n    \"to\": \"(true, true) => return 0,\",\n    \"failing\": \"running_the_real_git_program::what_one_ignored_file_copy_is_handed_and_answers::worktree_copy::tests::exit_status_follows_the_settlement_table\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"worktree copy installation batches\",\n    \"file\": \"src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_install.rs\",\n    \"from\": \"entries.chunks(INSTALL_BATCH_ENTRIES)\",\n    \"to\": \"entries.chunks(entries.len().max(1))\",\n    \"failing\": \"extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_install::tests::records_grow_by_batch_not_by_entry\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"file\": \"src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs\",\n    \"from\": \"    checks.scanner_settings.rules_variable = environment_value(request.environment, RULES_VARIABLE);\",\n    \"to\": \"    checks.scanner_settings.rules_variable = None;\",\n    \"failing\": \"the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::the_rules_variable_reaches_the_post_commit_scanner\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"post-commit stage ignores the configured forbidden-strings options\",\n    \"file\": \"src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs\",\n    \"from\": \"    checks.scanner_settings.options = request.config.forbidden_strings.clone();\",\n    \"to\": \"    checks.scanner_settings.options = PolicyConfig::defaults().forbidden_strings;\",\n    \"failing\": \"the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::the_configured_rules_file_reaches_the_post_commit_scanner\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"file\": \"src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs\",\n    \"from\": \"    checks.markdown.options = request.config.markdown_autofix.clone();\",\n    \"to\": \"    checks.markdown.options = request.config.markdown_autofix.clone();\\n    checks.markdown.options.rules.clear();\",\n    \"failing\": \"the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::a_landed_markdown_file_is_checked_in_process\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"post-commit stage ignores the configured Markdown options\",\n    \"file\": \"src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs\",\n    \"from\": \"    checks.markdown.options = request.config.markdown_autofix.clone();\",\n    \"to\": \"    checks.markdown.options = PolicyConfig::defaults().markdown_autofix;\",\n    \"failing\": \"the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::the_markdown_options_reach_the_post_commit_policy\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"manual-push probe Git children drop the invocation environment\",\n    \"file\": \"src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/wrapped_command_notices_snapshots_and_manual_push_the_snapshot_and_the_manual_push.rs\",\n    \"from\": \"environment: environment_with_overlay(environment, context.overlay.as_slice()),\",\n    \"to\": \"environment: environment_with_overlay(&environment[..0], context.overlay.as_slice()),\",\n    \"failing\": \"push_environment::a_manual_push_probes_and_pushes_with_the_invocation_environment\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"file\": \"src/running_every_check_in_order/the_repository_facts_the_transforms_and_the_events_of_a_check/repository_path_in_an_event.rs\",\n    \"from\": \"exact: Some(bytes.to_vec()),\",\n    \"to\": \"exact: None,\",\n    \"failing\": \"running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::tests::a_name_that_is_not_utf8_keeps_its_bytes\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"file\": \"src/asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/commit_transaction.rs\",\n    \"from\": \"paths: paths.to_vec(),\",\n    \"to\": \"paths: paths.iter().map(|path| String::from_utf8_lossy(path.as_slice()).into_owned().into_bytes()).collect(),\",\n    \"failing\": \"asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::tests::the_candidate_request_keeps_the_bytes_of_a_name_that_is_not_utf8\",\n    \"status\": 100,\n    \"noticed\": true\n  },\n  {\n    \"name\": \"a correction of a name that is not UTF-8 is staged under its exact bytes\",\n    \"file\": \"src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/private_index_stage.rs\",\n    \"from\": \"        input.extend_from_slice(correction.path.as_slice());\",\n    \"to\": \"        input.extend_from_slice(String::from_utf8_lossy(correction.path.as_slice()).as_bytes());\",\n    \"failing\": \"event_path_commit::a_commit_correction_of_a_name_that_is_not_utf8_reports_the_exact_bytes\",\n    \"status\": 100,\n    \"noticed\": true\n  }\n]\n"
+        },
+        "calls": [
+          [
+            "image",
+            "inspect",
+            "localhost/git-policy-native-test:development",
+            "--format",
+            "{{.Id}}"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-0:/work/package/git-policy/cli/src/running_the_real_git_program/deciding_whether_one_path_entry_is_the_real_git/deciding_if_a_path_is_real_git.rs",
+            "<context>/image-0.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-0.rs",
+            "standin-0:/work/package/git-policy/cli/src/running_the_real_git_program/deciding_whether_one_path_entry_is_the_real_git/deciding_if_a_path_is_real_git.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-0"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-0"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-1:/work/package/git-policy/cli/src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_one_git_command_does.rs",
+            "<context>/image-1.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-1.rs",
+            "standin-1:/work/package/git-policy/cli/src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_one_git_command_does.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-1"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-1"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-2:/work/package/git-policy/cli/src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_wrapped_command_does_the_preparation.rs",
+            "<context>/image-2.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-2.rs",
+            "standin-2:/work/package/git-policy/cli/src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_wrapped_command_does_the_preparation.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-2"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-2"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-3:/work/package/git-policy/cli/src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/turning_settings_text_into_typed_settings.rs",
+            "<context>/image-3.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-3.rs",
+            "standin-3:/work/package/git-policy/cli/src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/turning_settings_text_into_typed_settings.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-3"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-3"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-4:/work/package/git-policy/cli/src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/finding_and_reading_the_settings_file.rs",
+            "<context>/image-4.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-4.rs",
+            "standin-4:/work/package/git-policy/cli/src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/finding_and_reading_the_settings_file.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-4"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-4"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-5:/work/package/git-policy/cli/src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs",
+            "<context>/image-5.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-5.rs",
+            "standin-5:/work/package/git-policy/cli/src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-5"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-5"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-6:/work/package/git-policy/cli/src/waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs",
+            "<context>/image-6.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-6.rs",
+            "standin-6:/work/package/git-policy/cli/src/waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-6"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-6"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-7:/work/package/git-policy/cli/src/waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs",
+            "<context>/image-7.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-7.rs",
+            "standin-7:/work/package/git-policy/cli/src/waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-7"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-7"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-8:/work/package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/hooks_off.rs",
+            "<context>/image-8.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-8.rs",
+            "standin-8:/work/package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/hooks_off.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-8"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-8"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-9:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_config.rs",
+            "<context>/image-9.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-9.rs",
+            "standin-9:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_config.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-9"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-9"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-10:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_preparation.rs",
+            "<context>/image-10.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-10.rs",
+            "standin-10:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_preparation.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-10"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-10"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-11:/work/package/git-policy/cli/src/your_settings_for_this_wrapper/hooks_a_repository_configures/hooks_set_in_git_settings.rs",
+            "<context>/image-11.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-11.rs",
+            "standin-11:/work/package/git-policy/cli/src/your_settings_for_this_wrapper/hooks_a_repository_configures/hooks_set_in_git_settings.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-11"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-11"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-12:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/replaying_changes_onto_new_commits/replay_reverse_apply.rs",
+            "<context>/image-12.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-12.rs",
+            "standin-12:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/replaying_changes_onto_new_commits/replay_reverse_apply.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-12"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-12"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-13:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/replaying_changes_onto_new_commits/replay_patch.rs",
+            "<context>/image-13.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-13.rs",
+            "standin-13:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/replaying_changes_onto_new_commits/replay_patch.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-13"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-13"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-14:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/replaying_changes_onto_new_commits/replay_subsumption.rs",
+            "<context>/image-14.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-14.rs",
+            "standin-14:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/replaying_changes_onto_new_commits/replay_subsumption.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-14"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-14"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-15:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_args.rs",
+            "<context>/image-15.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-15.rs",
+            "standin-15:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_args.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-15"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-15"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-16:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_index_staging.rs",
+            "<context>/image-16.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-16.rs",
+            "standin-16:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_index_staging.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-16"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-16"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-17:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_ref_write.rs",
+            "<context>/image-17.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-17.rs",
+            "standin-17:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_ref_write.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-17"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-17"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-18:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_links.rs",
+            "<context>/image-18.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-18.rs",
+            "standin-18:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_links.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-18"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-18"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-19:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/conclusion_copy.rs",
+            "<context>/image-19.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-19.rs",
+            "standin-19:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/conclusion_copy.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-19"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-19"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-20:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_config.rs",
+            "<context>/image-20.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-20.rs",
+            "standin-20:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_config.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-20"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-20"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-21:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/capture_invocation_head_and_conclusion.rs",
+            "<context>/image-21.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-21.rs",
+            "standin-21:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/capture_invocation_head_and_conclusion.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-21"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-21"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-22:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_index_selection.rs",
+            "<context>/image-22.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-22.rs",
+            "standin-22:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_index_selection.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-22"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-22"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-23:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_links.rs",
+            "<context>/image-23.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-23.rs",
+            "standin-23:/work/package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_links.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-23"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-23"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-24:/work/package/git-policy/cli/src/the_background_commit_helper/landing_commits/maintenance_run.rs",
+            "<context>/image-24.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-24.rs",
+            "standin-24:/work/package/git-policy/cli/src/the_background_commit_helper/landing_commits/maintenance_run.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-24"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-24"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-25:/work/package/git-policy/cli/src/the_background_commit_helper/landing_commits/maintenance_decision.rs",
+            "<context>/image-25.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-25.rs",
+            "standin-25:/work/package/git-policy/cli/src/the_background_commit_helper/landing_commits/maintenance_decision.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-25"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-25"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-26:/work/package/git-policy/cli/src/the_background_commit_helper/landing_commits/maintenance_decision.rs",
+            "<context>/image-26.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-26.rs",
+            "standin-26:/work/package/git-policy/cli/src/the_background_commit_helper/landing_commits/maintenance_decision.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-26"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-26"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-27:/work/package/git-policy/cli/src/pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send/manual_push_probe_confirmation.rs",
+            "<context>/image-27.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-27.rs",
+            "standin-27:/work/package/git-policy/cli/src/pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send/manual_push_probe_confirmation.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-27"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-27"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-28:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs",
+            "<context>/image-28.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-28.rs",
+            "standin-28:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-28"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-28"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-29:/work/package/git-policy/cli/src/pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send/commits_a_push_newly_publishes.rs",
+            "<context>/image-29.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-29.rs",
+            "standin-29:/work/package/git-policy/cli/src/pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send/commits_a_push_newly_publishes.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-29"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-29"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-30:/work/package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_copy_recovery.rs",
+            "<context>/image-30.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-30.rs",
+            "standin-30:/work/package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_copy_recovery.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-30"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-30"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-31:/work/package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_install.rs",
+            "<context>/image-31.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-31.rs",
+            "standin-31:/work/package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_install.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-31"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-31"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-32:/work/package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_rollback.rs",
+            "<context>/image-32.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-32.rs",
+            "standin-32:/work/package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_rollback.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-32"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-32"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-33:/work/package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_private_path.rs",
+            "<context>/image-33.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-33.rs",
+            "standin-33:/work/package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_private_path.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-33"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-33"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-34:/work/package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_install_log.rs",
+            "<context>/image-34.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-34.rs",
+            "standin-34:/work/package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_install_log.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-34"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-34"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-35:/work/package/git-policy/cli/src/running_the_real_git_program/what_one_ignored_file_copy_is_handed_and_answers/worktree_copy.rs",
+            "<context>/image-35.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-35.rs",
+            "standin-35:/work/package/git-policy/cli/src/running_the_real_git_program/what_one_ignored_file_copy_is_handed_and_answers/worktree_copy.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-35"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-35"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-36:/work/package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_install.rs",
+            "<context>/image-36.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-36.rs",
+            "standin-36:/work/package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_install.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-36"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-36"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-37:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs",
+            "<context>/image-37.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-37.rs",
+            "standin-37:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-37"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-37"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-38:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs",
+            "<context>/image-38.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-38.rs",
+            "standin-38:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-38"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-38"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-39:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs",
+            "<context>/image-39.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-39.rs",
+            "standin-39:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-39"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-39"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-40:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs",
+            "<context>/image-40.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-40.rs",
+            "standin-40:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-40"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-40"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-41:/work/package/git-policy/cli/src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/wrapped_command_notices_snapshots_and_manual_push_the_snapshot_and_the_manual_push.rs",
+            "<context>/image-41.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-41.rs",
+            "standin-41:/work/package/git-policy/cli/src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/wrapped_command_notices_snapshots_and_manual_push_the_snapshot_and_the_manual_push.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-41"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-41"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-42:/work/package/git-policy/cli/src/running_every_check_in_order/the_repository_facts_the_transforms_and_the_events_of_a_check/repository_path_in_an_event.rs",
+            "<context>/image-42.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-42.rs",
+            "standin-42:/work/package/git-policy/cli/src/running_every_check_in_order/the_repository_facts_the_transforms_and_the_events_of_a_check/repository_path_in_an_event.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-42"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-42"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-43:/work/package/git-policy/cli/src/asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/commit_transaction.rs",
+            "<context>/image-43.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-43.rs",
+            "standin-43:/work/package/git-policy/cli/src/asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/commit_transaction.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-43"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-43"
+          ],
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          [
+            "cp",
+            "standin-44:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/private_index_stage.rs",
+            "<context>/image-44.rs"
+          ],
+          [
+            "cp",
+            "<context>/planted-44.rs",
+            "standin-44:/work/package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/private_index_stage.rs"
+          ],
+          [
+            "start",
+            "--attach",
+            "standin-44"
+          ],
+          [
+            "rm",
+            "--force",
+            "standin-44"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "given-image-and-matching-proof-in-campaign-skips-without-podman",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [
+          "--image",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "environment": {},
+        "workingDirectory": "<root>",
+        "directories": [
+          "target/verification/native-mutation-earlier"
+        ],
+        "files": {
+          "target/verification/native-mutation-earlier/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"controls\": [\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3\",\n  \"harnessId\": \"<harness>\"\n}\n"
+        },
+        "unreadable": [],
+        "standIn": {
+          "controls": "none"
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "Planted controls skipped, because <root>/target/verification/native-mutation-earlier/planted-controls-passed.json proves they already passed on this image.\n",
+        "stderr": "",
+        "tree": [
+          "target/",
+          "target/verification/",
+          "target/verification/native-mutation-earlier/",
+          "target/verification/native-mutation-earlier/planted-controls-passed.json",
+          "target/verification/native-mutation-planted-<random>/"
+        ],
+        "files": {
+          "target/verification/native-mutation-earlier/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"controls\": [\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3\",\n  \"harnessId\": \"<harness>\"\n}\n"
+        },
+        "calls": []
+      }
+    },
+    {
+      "name": "given-image-and-matching-proof-in-pass-one-skips",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [
+          "--image",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "environment": {},
+        "workingDirectory": "<root>",
+        "directories": [
+          "target/verification/native-mutation-two/pass-1"
+        ],
+        "files": {
+          "target/verification/native-mutation-two/pass-1/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"controls\": [\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3\",\n  \"harnessId\": \"<harness>\"\n}\n"
+        },
+        "unreadable": [],
+        "standIn": {
+          "controls": "none"
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "Planted controls skipped, because <root>/target/verification/native-mutation-two/pass-1/planted-controls-passed.json proves they already passed on this image.\n",
+        "stderr": "",
+        "tree": [
+          "target/",
+          "target/verification/",
+          "target/verification/native-mutation-planted-<random>/",
+          "target/verification/native-mutation-two/",
+          "target/verification/native-mutation-two/pass-1/",
+          "target/verification/native-mutation-two/pass-1/planted-controls-passed.json"
+        ],
+        "files": {
+          "target/verification/native-mutation-two/pass-1/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"controls\": [\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3\",\n  \"harnessId\": \"<harness>\"\n}\n"
+        },
+        "calls": []
+      }
+    },
+    {
+      "name": "given-image-and-larger-command-limits-reuse-proof-with-equal-bytes",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [
+          "--image",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "--memory",
+          "2048m",
+          "--cpus",
+          "4",
+          "--pids-limit",
+          "1024"
+        ],
+        "environment": {},
+        "workingDirectory": "<root>",
+        "directories": [
+          "target/verification/native-mutation-earlier"
+        ],
+        "files": {
+          "target/verification/native-mutation-earlier/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"controls\": [\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3\",\n  \"harnessId\": \"<harness>\"\n}\n"
+        },
+        "unreadable": [],
+        "standIn": {
+          "controls": "none"
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "Planted controls skipped, because <root>/target/verification/native-mutation-earlier/planted-controls-passed.json proves they already passed on this image.\n",
+        "stderr": "",
+        "tree": [
+          "target/",
+          "target/verification/",
+          "target/verification/native-mutation-earlier/",
+          "target/verification/native-mutation-earlier/planted-controls-passed.json",
+          "target/verification/native-mutation-planted-<random>/"
+        ],
+        "files": {
+          "target/verification/native-mutation-earlier/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"controls\": [\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3\",\n  \"harnessId\": \"<harness>\"\n}\n"
+        },
+        "calls": []
+      }
+    },
+    {
+      "name": "given-image-stale-harness-proof-runs-controls-and-fails-create",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [
+          "--image",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "environment": {},
+        "workingDirectory": "<root>",
+        "directories": [
+          "target/verification/native-mutation-earlier"
+        ],
+        "files": {
+          "target/verification/native-mutation-earlier/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"controls\": [\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3\",\n  \"harnessId\": \"stale-harness\"\n}\n"
+        },
+        "unreadable": [],
+        "standIn": {
+          "controls": "create-failure",
+          "createFailure": {
+            "status": 1,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "Planted-controls record <root>/target/verification/native-mutation-earlier/planted-controls-passed.json passed on this image, but another version of the code that runs and judges the controls made it (or it records none), so the controls run.\nPlanted controls: run, because no campaign evidence proves they already passed on this image.\n",
+        "stderr": "Planted controls FAILED over image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: podman create failed (status 1, signal none). \n",
+        "tree": [
+          "target/",
+          "target/verification/",
+          "target/verification/native-mutation-earlier/",
+          "target/verification/native-mutation-earlier/planted-controls-passed.json",
+          "target/verification/native-mutation-planted-<random>/"
+        ],
+        "files": {
+          "target/verification/native-mutation-earlier/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"controls\": [\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3\",\n  \"harnessId\": \"stale-harness\"\n}\n"
+        },
+        "calls": [
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "given-image-proof-at-larger-limits-runs-controls-and-fails-create",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [
+          "--image",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "environment": {},
+        "workingDirectory": "<root>",
+        "directories": [
+          "target/verification/native-mutation-earlier"
+        ],
+        "files": {
+          "target/verification/native-mutation-earlier/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=2\",\n    \"--pids-limit=1024\"\n  ],\n  \"controls\": [\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3\",\n  \"harnessId\": \"<harness>\"\n}\n"
+        },
+        "unreadable": [],
+        "standIn": {
+          "controls": "create-failure",
+          "createFailure": {
+            "status": 1,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "Planted-controls record <root>/target/verification/native-mutation-earlier/planted-controls-passed.json passed on this image at --memory 4g --pids-limit 1024, but this campaign runs at --memory 2g --pids-limit 512; with less than the controls had, a failure may be the limit and not the removed guard, so the controls run.\nPlanted controls: run, because no campaign evidence proves they already passed on this image.\n",
+        "stderr": "Planted controls FAILED over image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: podman create failed (status 1, signal none). \n",
+        "tree": [
+          "target/",
+          "target/verification/",
+          "target/verification/native-mutation-earlier/",
+          "target/verification/native-mutation-earlier/planted-controls-passed.json",
+          "target/verification/native-mutation-planted-<random>/"
+        ],
+        "files": {
+          "target/verification/native-mutation-earlier/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=2\",\n    \"--pids-limit=1024\"\n  ],\n  \"controls\": [\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3\",\n  \"harnessId\": \"<harness>\"\n}\n"
+        },
+        "calls": [
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "given-image-proof-for-another-image-runs-controls-and-fails-create",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [
+          "--image",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "environment": {},
+        "workingDirectory": "<root>",
+        "directories": [
+          "target/verification/native-mutation-earlier"
+        ],
+        "files": {
+          "target/verification/native-mutation-earlier/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"controls\": [\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3\",\n  \"harnessId\": \"<harness>\"\n}\n"
+        },
+        "unreadable": [],
+        "standIn": {
+          "controls": "create-failure"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "Planted controls: run, because no campaign evidence proves they already passed on this image.\n",
+        "stderr": "Planted controls FAILED over image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: podman create failed (status 1, signal none). container create refused\n\n",
+        "tree": [
+          "target/",
+          "target/verification/",
+          "target/verification/native-mutation-earlier/",
+          "target/verification/native-mutation-earlier/planted-controls-passed.json",
+          "target/verification/native-mutation-planted-<random>/"
+        ],
+        "files": {
+          "target/verification/native-mutation-earlier/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"controls\": [\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3\",\n  \"harnessId\": \"<harness>\"\n}\n"
+        },
+        "calls": [
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "given-image-proof-for-another-controls-set-runs-controls-and-fails-create",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [
+          "--image",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "environment": {},
+        "workingDirectory": "<root>",
+        "directories": [
+          "target/verification/native-mutation-earlier"
+        ],
+        "files": {
+          "target/verification/native-mutation-earlier/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"controls\": [\n    \"other control\",\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\n  \"harnessId\": \"<harness>\"\n}\n"
+        },
+        "unreadable": [],
+        "standIn": {
+          "controls": "create-failure",
+          "createFailure": {
+            "status": 1,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "Planted-controls record <root>/target/verification/native-mutation-earlier/planted-controls-passed.json passed on this image, but for another set of controls than the ones this campaign has, so the controls run.\nPlanted controls: run, because no campaign evidence proves they already passed on this image.\n",
+        "stderr": "Planted controls FAILED over image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: podman create failed (status 1, signal none). \n",
+        "tree": [
+          "target/",
+          "target/verification/",
+          "target/verification/native-mutation-earlier/",
+          "target/verification/native-mutation-earlier/planted-controls-passed.json",
+          "target/verification/native-mutation-planted-<random>/"
+        ],
+        "files": {
+          "target/verification/native-mutation-earlier/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"controls\": [\n    \"other control\",\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\n  \"harnessId\": \"<harness>\"\n}\n"
+        },
+        "calls": [
+          [
+            "create",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "given-image-stale-first-directory-then-matching-proof-skips",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [
+          "--image",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "environment": {},
+        "workingDirectory": "<root>",
+        "directories": [
+          "target/verification/native-mutation-a",
+          "target/verification/native-mutation-b"
+        ],
+        "files": {
+          "target/verification/native-mutation-a/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"controls\": [\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3\",\n  \"harnessId\": \"stale-harness\"\n}\n",
+          "target/verification/native-mutation-b/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"controls\": [\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3\",\n  \"harnessId\": \"<harness>\"\n}\n"
+        },
+        "unreadable": [],
+        "standIn": {
+          "controls": "none"
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "Planted-controls record <root>/target/verification/native-mutation-a/planted-controls-passed.json passed on this image, but another version of the code that runs and judges the controls made it (or it records none), so the controls run.\nPlanted controls skipped, because <root>/target/verification/native-mutation-b/planted-controls-passed.json proves they already passed on this image.\n",
+        "stderr": "",
+        "tree": [
+          "target/",
+          "target/verification/",
+          "target/verification/native-mutation-a/",
+          "target/verification/native-mutation-a/planted-controls-passed.json",
+          "target/verification/native-mutation-b/",
+          "target/verification/native-mutation-b/planted-controls-passed.json",
+          "target/verification/native-mutation-planted-<random>/"
+        ],
+        "files": {
+          "target/verification/native-mutation-a/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"controls\": [\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3\",\n  \"harnessId\": \"stale-harness\"\n}\n",
+          "target/verification/native-mutation-b/planted-controls-passed.json": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"controls\": [\n    \"self-exclusion by identity and content\",\n    \"forward-target marker check\",\n    \"dry-run commit classification\",\n    \"unknown top-level key rejection\",\n    \"legacy configuration migration diagnostic\",\n    \"git version minimum\",\n    \"PID file proof skips the holder scan\",\n    \"open descriptor precedence over the PID file\",\n    \"the hooks-off start switches the event hooks on\",\n    \"the shadow config leaves a hook event on\",\n    \"the native commit names a hooks directory that can exist\",\n    \"a hook switched off by name is reported\",\n    \"strict reverse check line match guard\",\n    \"patch hunk count for removals\",\n    \"subsumption text verdict per path\",\n    \"the all flag is removed from the commit region\",\n    \"index commits without staging skip the staging step\",\n    \"a branch base is written to the shadow branch\",\n    \"a linked worktree keeps its info directory private\",\n    \"the sequencer is copied into the shadow\",\n    \"the repository extensions are copied into the shadow config\",\n    \"amend wins over the conclusion markers\",\n    \"a failed interactive selection is reported\",\n    \"a missing shared info directory is tolerated\",\n    \"automatic maintenance detach retry\",\n    \"gc.auto positive threshold\",\n    \"gc.autodetach fallback\",\n    \"manual-push confirmation refuses a remote ref changed after negotiation\",\n    \"post-commit gate blocks the backup on a blocking event\",\n    \"manual-push scope reads the final tree when no base is published\",\n    \"worktree copy recovery leaves a live owner's journal\",\n    \"worktree copy preflight refuses differing destination entries\",\n    \"worktree copy rollback content proof\",\n    \"worktree copy journal private-mode refusal\",\n    \"worktree copy install log unfinished-append truncation\",\n    \"worktree copy settlement exit status\",\n    \"worktree copy installation batches\",\n    \"post-commit stage ignores the forbidden-strings rules variable\",\n    \"post-commit stage ignores the configured forbidden-strings options\",\n    \"post-commit stage runs the Markdown policy with no rule selected\",\n    \"post-commit stage ignores the configured Markdown options\",\n    \"manual-push probe Git children drop the invocation environment\",\n    \"an event path keeps the exact bytes of a name that is not UTF-8\",\n    \"the candidate request keeps the bytes of a name that is not UTF-8\",\n    \"a correction of a name that is not UTF-8 is staged under its exact bytes\"\n  ],\n  \"controlsSha256\": \"6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3\",\n  \"harnessId\": \"<harness>\"\n}\n"
+        },
+        "calls": []
+      }
+    },
+    {
+      "name": "given-image-invalid-limit-option-rejected-before-anything",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [
+          "--memory",
+          "12x",
+          "--image",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "environment": {},
+        "workingDirectory": "<root>",
+        "directories": [],
+        "files": {},
+        "unreadable": [],
+        "standIn": {
+          "controls": "none"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "CargoMutantsToolingError: --memory must be a whole number of bytes with an optional unit b, k, m or g (for example 512m or 2g), got 12x.\n",
+        "tree": [],
+        "files": {},
+        "calls": []
+      }
+    },
+    {
+      "name": "given-image-missing-limit-value-rejected",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [
+          "--image",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "--pids-limit"
+        ],
+        "environment": {},
+        "workingDirectory": "<root>",
+        "directories": [],
+        "files": {},
+        "unreadable": [],
+        "standIn": {
+          "controls": "none"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "CargoMutantsToolingError: --pids-limit must be a whole number of processes from 1 (for example 128), got no value.\n",
+        "tree": [],
+        "files": {},
+        "calls": []
+      }
+    },
+    {
+      "name": "rejected-attached-memory-option-is-not-a-limit",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [
+          "--memory=2g",
+          "--image",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "environment": {},
+        "workingDirectory": "<root>",
+        "directories": [],
+        "files": {},
+        "unreadable": [],
+        "standIn": {
+          "controls": "none"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "CargoMutantsToolingError: The controls-only task takes --memory, --cpus, --pids-limit and one --image <full image ID>, got [\"--memory=2g\",\"--image\",\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"].\n",
+        "tree": [],
+        "files": {},
+        "calls": []
+      }
+    },
+    {
+      "name": "rejected-short-image-id",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [
+          "--image",
+          "abc"
+        ],
+        "environment": {},
+        "workingDirectory": "<root>",
+        "directories": [],
+        "files": {},
+        "unreadable": [],
+        "standIn": {
+          "controls": "none"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "CargoMutantsToolingError: The controls-only task takes --memory, --cpus, --pids-limit and one --image <full image ID>, got [\"--image\",\"abc\"].\n",
+        "tree": [],
+        "files": {},
+        "calls": []
+      }
+    },
+    {
+      "name": "rejected-extra-argument",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [
+          "--timeout",
+          "9"
+        ],
+        "environment": {},
+        "workingDirectory": "<root>",
+        "directories": [],
+        "files": {},
+        "unreadable": [],
+        "standIn": {
+          "controls": "none"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "CargoMutantsToolingError: The controls-only task takes --memory, --cpus, --pids-limit and one --image <full image ID>, got [\"--timeout\",\"9\"].\n",
+        "tree": [],
+        "files": {},
+        "calls": []
+      }
+    },
+    {
+      "name": "rejected-missing-image-value",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [
+          "--image"
+        ],
+        "environment": {},
+        "workingDirectory": "<root>",
+        "directories": [],
+        "files": {},
+        "unreadable": [],
+        "standIn": {
+          "controls": "none"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "CargoMutantsToolingError: The controls-only task takes --memory, --cpus, --pids-limit and one --image <full image ID>, got [\"--image\"].\n",
+        "tree": [],
+        "files": {},
+        "calls": []
+      }
+    },
+    {
+      "name": "rejected-image-inspect-command-fails",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [],
+        "environment": {},
+        "workingDirectory": "<root>",
+        "directories": [],
+        "files": {},
+        "unreadable": [],
+        "standIn": {
+          "imageInspect": {
+            "status": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          "controls": "none"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "NativeVerificationError: podman image failed (status 1, signal none). \n",
+        "tree": [],
+        "files": {},
+        "calls": [
+          [
+            "image",
+            "inspect",
+            "localhost/git-policy-native-test:development",
+            "--format",
+            "{{.Id}}"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "rejected-image-inspect-uses-tag-from-environment",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [],
+        "environment": {
+          "GIT_POLICY_NATIVE_IMAGE_TAG": "feature-test"
+        },
+        "workingDirectory": "<root>",
+        "directories": [],
+        "files": {},
+        "unreadable": [],
+        "standIn": {
+          "imageInspect": {
+            "status": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          "controls": "none"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "NativeVerificationError: podman image failed (status 1, signal none). \n",
+        "tree": [],
+        "files": {},
+        "calls": [
+          [
+            "image",
+            "inspect",
+            "localhost/git-policy-native-test:feature-test",
+            "--format",
+            "{{.Id}}"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "given-image-evidence-root-is-a-file",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [
+          "--image",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "environment": {},
+        "workingDirectory": "<root>",
+        "directories": [],
+        "files": {
+          "target": "a regular file\n"
+        },
+        "unreadable": [],
+        "standIn": {
+          "controls": "none"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "Error: ENOTDIR: <runtime-error>\n",
+        "tree": [
+          "target"
+        ],
+        "files": {
+          "target": "a regular file\n"
+        },
+        "calls": []
+      }
+    },
+    {
+      "name": "given-image-unwritable-evidence-root",
+      "operation": "check-planted-controls",
+      "input": {
+        "argv": [
+          "--image",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "environment": {},
+        "workingDirectory": "<root>",
+        "directories": [
+          "target/verification"
+        ],
+        "files": {},
+        "unreadable": [
+          "target/verification"
+        ],
+        "standIn": {
+          "controls": "none"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "Error: EACCES: <runtime-error>\n",
+        "tree": [
+          "target/",
+          "target/verification/"
+        ],
+        "files": {},
+        "calls": []
+      }
+    }
+  ]
+}
