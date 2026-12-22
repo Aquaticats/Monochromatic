@@ -1,5 +1,6 @@
 //! What:
-//!  Round five comment, placement and path-declared child captured cases.
+//!  Round five comment,
+//!  placement and path-declared child captured cases.
 //! Why:
 //!  Every captured case keeps a Rust test of its own over the durable oracle.
 //!
