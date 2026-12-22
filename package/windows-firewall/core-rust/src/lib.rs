@@ -28,7 +28,8 @@
 //! wfwc therefore synthesises identity:
 //! it tags every rule it creates with [`GROUP`] and embeds a random 12-hex-character id in the display name.
 //! That is only sound because wfwc restricts itself to rules it created — it reads everything,
-//! but it never modifies a rule it did not write.
+//! and its folder rules and service never modify a rule they did not write.
+//! A person may change any rule by naming it in a command.
 
 // Deny a few classes of mistake that are easy to make in a crate with a COM
 // backend. `unsafe_op_in_unsafe_fn` in particular: without it, the whole body of
