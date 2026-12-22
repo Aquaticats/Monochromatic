@@ -16,11 +16,12 @@
     "Absent optional fields are omitted rather than written as null.",
     "No Markdown file is hashed; no timings or host paths are recorded."
   ],
-  "caseCount": 23,
+  "caseCount": 24,
   "caseNames": [
     "leftovers-old-index-in-shelf-parent",
     "leftovers-sidecar-chain-circle",
     "leftovers-sidecar-chain-too-long",
+    "leftovers-sidecar-chain-too-long-to-a-placed-subject",
     "leftovers-sidecar-chain-without-subject",
     "leftovers-sidecar-follows-old-index-in-target-folder",
     "leftovers-sidecar-follows-old-index-left-behind-folder",
