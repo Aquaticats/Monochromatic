@@ -1,0 +1,54 @@
+{
+  "source": {
+    "commit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+    "node": "v26.15.1",
+    "files": [
+      "package/git-policy/cli/e2e/shutdown-unmount-guest.ts",
+      "package/git-policy/cli/e2e/shutdown-unmount-guest-scripts.ts"
+    ]
+  },
+  "cases": {
+    "constants": {
+      "CRATE_DIR": "/opt/shutdown-unmount-pass",
+      "CARGO_TARGET_DIR": "/opt/shutdown-unmount-target",
+      "BUILD_LOG": "shutdown-unmount-build.log",
+      "ARM_LOG": "shutdown-unmount-arm.log",
+      "SKIP_WORD": "SKIPPED",
+      "GUEST_VARIABLE": "CLI_GIT_ZFS_SHUTDOWN_UNMOUNT_GUEST",
+      "POOL": "zfsshutdownunmount",
+      "OPENZFS_PREFIX": "/opt/openzfs-2.4.4",
+      "CHECKOUT": "/var/lib/shutdown-unmount/checkout",
+      "POOL_IMAGE_FOLDER": "/var/lib/shutdown-unmount",
+      "EXPECTED_MARKERS": [
+        "SHUTDOWN-UNMOUNT layout=two-mounts",
+        "SHUTDOWN-UNMOUNT readiness=published",
+        "SHUTDOWN-UNMOUNT idle=unmounted",
+        "SHUTDOWN-UNMOUNT busy=held",
+        "SHUTDOWN-UNMOUNT holder=named",
+        "SHUTDOWN-UNMOUNT readiness=withdrawn",
+        "SHUTDOWN-UNMOUNT intent=unchanged",
+        "SHUTDOWN-UNMOUNT second-pass=proves-nothing",
+        "SHUTDOWN-UNMOUNT done"
+      ]
+    },
+    "environmentLines": {
+      "zh-r1": [
+        "export CLI_GIT_ZFS_SHUTDOWN_UNMOUNT_GUEST=zh-r1",
+        "export CLI_GIT_ZFS_SWEEP_POOL=zfsshutdownunmount",
+        "export CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin",
+        "export CLI_GIT_ZFS_SWEEP_CHECKOUT=/var/lib/shutdown-unmount/checkout"
+      ],
+      "zfs-r7-shutdown-unmount": [
+        "export CLI_GIT_ZFS_SHUTDOWN_UNMOUNT_GUEST=zfs-r7-shutdown-unmount",
+        "export CLI_GIT_ZFS_SWEEP_POOL=zfsshutdownunmount",
+        "export CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin",
+        "export CLI_GIT_ZFS_SWEEP_CHECKOUT=/var/lib/shutdown-unmount/checkout"
+      ]
+    },
+    "buildScript": "set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nrm --recursive --force /opt/shutdown-unmount-pass\nmkdir --parents /opt/shutdown-unmount-pass\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/shutdown-unmount-pass\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi\ncd /opt/shutdown-unmount-pass/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_TARGET_DIR=/opt/shutdown-unmount-target\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\ncargo build --release --test native_binary --locked --features test-only-switches --jobs 1",
+    "armScripts": {
+      "zh-r1": "set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_SHUTDOWN_UNMOUNT_GUEST=zh-r1\nexport CLI_GIT_ZFS_SWEEP_POOL=zfsshutdownunmount\nexport CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_SWEEP_CHECKOUT=/var/lib/shutdown-unmount/checkout\ncd /opt/shutdown-unmount-pass/package/git-policy/cli\nexport CARGO_TARGET_DIR=/opt/shutdown-unmount-target\nif cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level fail --filterset \"test(the_shutdown_unmount_guest_arm)\" > /root/shutdown-unmount-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/shutdown-unmount-arm.log /mnt/shared/shutdown-unmount-arm.log || true\ntail --lines=120 /root/shutdown-unmount-arm.log\ntest \"$status\" = 0\nif grep --quiet '^SKIPPED' /root/shutdown-unmount-arm.log; then echo 'the arm returned without running'; exit 1; fi",
+      "zfs-r7-shutdown-unmount": "set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_SHUTDOWN_UNMOUNT_GUEST=zfs-r7-shutdown-unmount\nexport CLI_GIT_ZFS_SWEEP_POOL=zfsshutdownunmount\nexport CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_SWEEP_CHECKOUT=/var/lib/shutdown-unmount/checkout\ncd /opt/shutdown-unmount-pass/package/git-policy/cli\nexport CARGO_TARGET_DIR=/opt/shutdown-unmount-target\nif cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level fail --filterset \"test(the_shutdown_unmount_guest_arm)\" > /root/shutdown-unmount-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/shutdown-unmount-arm.log /mnt/shared/shutdown-unmount-arm.log || true\ntail --lines=120 /root/shutdown-unmount-arm.log\ntest \"$status\" = 0\nif grep --quiet '^SKIPPED' /root/shutdown-unmount-arm.log; then echo 'the arm returned without running'; exit 1; fi"
+    }
+  }
+}
