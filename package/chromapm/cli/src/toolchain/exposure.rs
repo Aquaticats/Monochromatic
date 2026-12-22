@@ -142,10 +142,10 @@ pub struct ExposureReport {
 }
 
 /// What:
-/// The farm a rebuild left and the error that stopped it,
+/// The farm a rebuild left and the failures it met,
 /// if any.
 /// Why:
-/// The links a rebuild removed before a later removal failed still left the folder a person's `PATH` reads,
+/// The links a rebuild made and removed before a later failure still left the folder a person's `PATH` reads,
 /// so the run that failed must name them,
 /// and an error alone would lose them (`MadeLinks` and `CommandReport` record their partial work the same way).
 ///
@@ -159,8 +159,8 @@ pub struct ExposureOutcome {
     /// the names missing,
     /// and the removals this run made and named.
     pub report: ExposureReport,
-    /// The error that ended the rebuild,
-    /// after the removals it named.
+    /// One failure for each part of the rebuild that failed,
+    /// after the removals or links it named before that failure.
     pub error: Option<ToolchainError>,
 }
 
@@ -250,11 +250,15 @@ pub fn rebuild_exposure(
 /// so freshly installed programs are found;
 /// a name with no program stays missing and is reported,
 /// never linked to nothing,
-/// and the first failure ends the pass so the report says which bin could not be linked.
+/// and one failed link does not stop the independent links after it,
+/// because each name in the farm is its own entry and one destination a person owns blocks only itself.
+/// Every failure is reported with the bin,
+/// tool,
+/// destination and target it was for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function linkTheFarm(ctx: Context, tools: LockedTool[], report: ExposureReport): void  // throws
+/// function linkTheFarm(ctx: Context, tools: LockedTool[], report: ExposureReport): void  // throws one error holding every failed link
 /// ```
 fn link_the_farm(
     ctx: &Context,
@@ -267,6 +271,17 @@ fn link_the_farm(
             shown_in_a_sentence(&ctx.scope.exposure_dir)
         )));
     }
+    // What:
+    // every independent failure this pass met, one message part per failed operation.
+    // Why:
+    // The pass goes on to the other links after one fails,
+    // and the caller gets every failure together once no independent link is left to try.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const failures: string[] = [];
+    // ```
+    let mut failures: Vec<String> = Vec::new();
     for tool in tools {
         if ctx.scope.system_tools.contains_key(&tool.declaration.id) {
             continue;
@@ -275,35 +290,149 @@ fn link_the_farm(
         // the toolchain `rustup` says this row's channel is, asked once for the whole row.
         // Why:
         // Every program of a `rustup-toolchain` row is read from that one directory,
-        // so one question per row is enough, and it is `None` for every other route.
-        // What:
-        // the toolchain `rustup` says this row's channel is, and the whole pass ended when that question was ended.
-        // Why:
-        // A `rustup-toolchain` row's programs are read from that one directory,
-        // so linking without the answer would search other places and report programs as missing that were never looked for;
-        // the failure is the pass's own, and the caller prints it.
+        // so one question per row is enough, and it is `None` for every other route;
+        // a question this command ended fails only this row, while later rows still link.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const channelBin = theToolchainsBinDir(ctx, tool);  // throws the deadline failure
+        // let channelBin: string | undefined;
+        // try { channelBin = theToolchainsBinDir(ctx, tool); } catch (error) { failures.push(...error.lines); continue; }
         // ```
-        let channel_bin: Option<PathBuf> = ctx.the_toolchains_bin_dir(tool)?;
+        let channel_bin: Option<PathBuf> = match ctx.the_toolchains_bin_dir(tool) {
+            Ok(answer) => answer,
+            Err(error) => {
+                failures.extend(error.lines);
+                continue;
+            }
+        };
         for name in &tool.declaration.bins {
             let primary = super::system_packages::primary(tool, name);
+            // What:
+            // the destination in the farm this declared name owns.
+            // Why:
+            // Every failure sentence below names it, and a directory or file there stays a person's.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const linkPath = join(ctx.scope.exposureDir, name);
+            // ```
+            let link_path: PathBuf = ctx.scope.exposure_dir.join(name);
             match ctx.find_bin_of_in(tool, primary, &extra_dirs(ctx), channel_bin.as_deref()) {
                 Some(found) => {
-                    let target: PathBuf = exposed_target(ctx.scope, tool, name, &found)?;
-                    atomic_symlink(&ctx.scope.exposure_dir.join(name), &target)?;
+                    // What:
+                    // the link target for this name, or the failure this bin's link could not be made.
+                    // Why:
+                    // A launcher this tree could not make fails only this declared link;
+                    // the other names and rows still get their own links.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // let target: string;
+                    // try { target = exposedTarget(ctx.scope, tool, name, found); } catch (error) {
+                    //   const intended = isRepositoryPublished(tool) ? join(ctx.scope.launcherDir, name) : found;
+                    //   failures.push(theExposureLinkFailure(`tool \`${tool.declaration.id}\``, name, linkPath, intended, error));
+                    //   continue;
+                    // }
+                    // ```
+                    let target: PathBuf = match exposed_target(ctx.scope, tool, name, &found) {
+                        Ok(target) => target,
+                        Err(error) => {
+                            // What: the path this link was meant to name when the launcher could not be made.
+                            // Why: the failure names the exact target the failed operation was to produce.
+                            //
+                            // In TS you'd write (pseudocode):
+                            // ```ts
+                            // const intended = isRepositoryPublished(tool) ? join(ctx.scope.launcherDir, name) : found;
+                            // ```
+                            let intended: PathBuf = if is_repository_published(tool) {
+                                ctx.scope.launcher_dir.join(name)
+                            } else {
+                                found.clone()
+                            };
+                            failures.push(the_exposure_link_failure(
+                                &format!("tool `{}`", tool.declaration.id),
+                                name,
+                                &link_path,
+                                &intended,
+                                &error,
+                            ));
+                            continue;
+                        }
+                    };
+                    if let Err(error) = atomic_symlink(&link_path, &target) {
+                        failures.push(the_exposure_link_failure(
+                            &format!("tool `{}`", tool.declaration.id),
+                            name,
+                            &link_path,
+                            &target,
+                            &error,
+                        ));
+                        continue;
+                    }
                     report.linked.push(name.clone());
                 }
                 None => report.missing.push(name.clone()),
             }
         }
     }
-    if let Some(name) = expose_running_shadow(ctx, &running_program()?)? {
-        report.linked.push(name);
+    // What:
+    // the running `chromapm`'s own link, or the failure that kept it from being made.
+    // Why:
+    // Every declared link has been tried already, and this last name is independent of them;
+    // its failure is added to the same list a person reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try {
+    //   const running = runningProgram();
+    //   const name = exposeRunningShadow(ctx, running);
+    //   if (name !== undefined) report.linked.push(name);
+    // } catch (error) { failures.push(...error.lines); }
+    // ```
+    match running_program() {
+        Ok(running) => match expose_running_shadow(ctx, &running) {
+            Ok(Some(name)) => report.linked.push(name),
+            Ok(None) => {}
+            Err(error) => failures.extend(error.lines),
+        },
+        Err(error) => failures.extend(error.lines),
     }
-    return Ok(());
+    if failures.is_empty() {
+        return Ok(());
+    }
+    return Err(ToolchainError::failure_lines(failures));
+}
+
+/// What:
+/// The failure sentence for one exposure link the rebuild could not make:
+/// the link's name,
+/// the tool or running program it belonged to,
+/// the destination in the farm,
+/// the target it was to point at,
+/// and the failure the link write answered.
+/// Why:
+/// A rebuild goes on with the independent links after one fails,
+/// and a person has to know which link stayed missing and what it was to reach.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theExposureLinkFailure(owner: string, name: string, linkPath: string, target: string, error: Error): string {
+///   return `the exposure link \`${name}\` for ${owner} was not made at ${linkPath} pointing at ${target}: ${error.message}`;
+/// }
+/// ```
+fn the_exposure_link_failure(
+    owner: &str,
+    name: &str,
+    link_path: &Path,
+    target: &Path,
+    error: &ToolchainError,
+) -> String {
+    return format!(
+        "the exposure link `{name}` for {owner} was not made at {} pointing at {}: {}",
+        shown_in_a_sentence(link_path),
+        shown_in_a_sentence(target),
+        error.text()
+    );
 }
 
 /// What:
@@ -345,7 +474,25 @@ pub fn expose_running_shadow(
     if declares_bin(ctx.tools, &name) {
         return Ok(None);
     }
-    atomic_symlink(&ctx.scope.exposure_dir.join(&name), &installed)?;
+    // What:
+    // the farm path this program's own name owns.
+    // Why:
+    // The failure sentence below names the destination and the installed target it could not reach.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const linkPath = join(ctx.scope.exposureDir, name);
+    // ```
+    let link_path: PathBuf = ctx.scope.exposure_dir.join(&name);
+    if let Err(error) = atomic_symlink(&link_path, &installed) {
+        return Err(ToolchainError::failure(the_exposure_link_failure(
+            "the running chromapm",
+            &name,
+            &link_path,
+            &installed,
+            &error,
+        )));
+    }
     return Ok(Some(name));
 }
 

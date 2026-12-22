@@ -1,0 +1,56 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "isATestFile": [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false
+      ],
+      "productionTextOf": [
+        "pub fn a() {}\n",
+        "pub fn a() {}",
+        "",
+        "pub fn a() {}\nfn e() {}\n",
+        "pub fn a() {}\nfn e() {}\n"
+      ]
+    }
+  },
+  "name": "source-file-predicates",
+  "request": {
+    "operation": "source-file-predicates",
+    "paths": [
+      "src/native/lock/index_lock_tests.rs",
+      "src/native/lock/index_lock.rs",
+      "src/native/lock/tests.rs",
+      "src/native/tests/helper.rs",
+      "src/native/lock/helper_test.rs",
+      "src/lib.rs"
+    ],
+    "productions": [
+      {
+        "path": "src/native/lock/x.rs",
+        "text": "pub fn a() {}\n#[cfg(test)]\nmod b;\n"
+      },
+      {
+        "path": "src/native/lock/x.rs",
+        "text": "pub fn a() {}\n#[cfg(test)]\n#[allow(dead_code)]\nmod b { fn c() { let _ = \"{\"; } }\npub fn d() {}\n"
+      },
+      {
+        "path": "src/native/lock/x_tests.rs",
+        "text": "pub fn a() {}\n#[cfg(test)]\nmod b;\n"
+      },
+      {
+        "path": "src/native/lock/x.rs",
+        "text": "pub fn a() {}\n#[cfg(test)]\nmod b {\n  fn c() {}\n}\nfn e() {}\n"
+      },
+      {
+        "path": "src/native/lock/x.rs",
+        "text": "pub fn a() {}\n#[cfg(test)]\nstruct X { a: i32 }\nfn e() {}\n"
+      }
+    ]
+  }
+}

@@ -111,7 +111,9 @@ export function listTasks(repository: string,): Promise<readonly ListedTask[]> {
 
  @param request - arguments and standard input
 
- @param directory - working directory, the repository, where `gh` finds the repository it works on
+ @param directory - working directory where `gh` resolves the repository if necessary
+
+ @param destination - GitHub repository determined before an independent checkout failure
 
  @returns what `gh` answered
 
@@ -125,9 +127,11 @@ export function listTasks(repository: string,): Promise<readonly ListedTask[]> {
 export async function runGh({
   request,
   directory,
+  destination = '',
 }: {
   readonly request: GhRequest;
   readonly directory: string;
+  readonly destination?: string;
 },): Promise<GhResult> {
   /**
    The `gh` process.
@@ -140,6 +144,7 @@ export async function runGh({
       env: {
         ...process.env,
         ...GH_ENVIRONMENT,
+        ...(destination === '' ? {} : { GH_REPO: destination, }),
       },
       stdio: [
         'pipe',

@@ -1,0 +1,15 @@
+{
+  "name": "standing-file",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.standingAt",
+    "path": "src/file.rs"
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "kind": "other"
+    }
+  }
+}

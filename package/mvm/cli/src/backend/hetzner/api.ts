@@ -35,7 +35,7 @@ const API_BASE = 'https://api.hetzner.cloud/v1';
 /**
  Items requested per page on list endpoints.
  */
-const PER_PAGE = 50;
+export const PER_PAGE = 50;
 
 /**
  Delay between action-status polls.

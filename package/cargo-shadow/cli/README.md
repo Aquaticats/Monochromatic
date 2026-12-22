@@ -231,7 +231,7 @@ build-like verbs such as `build`,
 `test`,
 `clippy`,
 `doc`,
-`metadata`,
+`metadata` with dependency resolution,
 `nextest`,
 `rustc`,
 `rustdoc` and `dylint` re-execute inside a user and mount namespace under
@@ -707,7 +707,7 @@ with aliases:
   `bloat`.
 - `metadata --no-deps` resolves nothing (measured:
   lock kept),
-  so it passes through.
+  so it passes through even if the private build home is unavailable.
 
 Answered as the pnpm commands they stand for:
 `update` and `generate-lockfile` (next section).

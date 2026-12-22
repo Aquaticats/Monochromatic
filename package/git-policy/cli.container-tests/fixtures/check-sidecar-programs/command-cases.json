@@ -1,0 +1,491 @@
+{
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": [
+    "package/git-policy/cli/bin/native-sidecar-locks.ts",
+    "package/git-policy/cli/bin/native-sidecar-lock-check.ts",
+    "package/git-policy/cli/bin/native-sidecar-lock-check-the-lock-reading.ts",
+    "package/git-policy/cli/bin/native-sidecar-compiles.ts",
+    "package/git-policy/cli/bin/native-sidecar-compile-check.ts"
+  ],
+  "nodeVersion": "v26.15.1",
+  "normalizedFields": [
+    "The disposable fixture root path is replaced by <fixture> in stdout, stderr, invocation cwd and invocation arguments.",
+    "For an uncaught entrypoint refusal, stderr keeps only the error first line (<name>: <message>); the Node code frame, stack frames and version banner are omitted.",
+    "Invocation records are keyed by the directory name cargo ran in, so concurrent sidecar calls have no order."
+  ],
+  "standin": "A temporary Node program named cargo replayed each recorded outcome and recorded cwd and argv. It is not committed.",
+  "cases": [
+    {
+      "id": "locks-no-sidecars-exits-zero",
+      "program": "locks",
+      "tree": "no-sidecars",
+      "cargo": "standin",
+      "plan": {},
+      "expected": {
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "",
+        "invocations": {}
+      }
+    },
+    {
+      "id": "locks-one-sidecar-stale-lock-reports-stale-packages",
+      "program": "locks",
+      "tree": "one-sidecar",
+      "cargo": "standin",
+      "plan": {
+        "cli": {
+          "status": 0,
+          "stdout": "cli v0.1.0\nbuilder v0.1.0\nshared v0.2.0\n",
+          "stderr": ""
+        },
+        "cli.fuzz": {
+          "status": 0,
+          "stdout": "{\"packages\":[{\"name\":\"cli-fuzz\",\"version\":\"0.1.0\"},{\"name\":\"cli\",\"version\":\"0.1.0\"},{\"name\":\"shared\",\"version\":\"0.1.0\"}]}",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "cli.fuzz: its Cargo.lock no longer agrees with cli/Cargo.lock\n  builder: cli locks 0.1.0, which it does not lock\n  shared: cli locks 0.2.0, where it locks 0.1.0\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lock.members` to record these versions, then commit its Cargo.lock.\n",
+        "invocations": {
+          "cli": {
+            "cwd": "<fixture>/package/git-policy/cli",
+            "args": [
+              "tree",
+              "--edges",
+              "normal,build",
+              "--target",
+              "all",
+              "--prefix",
+              "none",
+              "--format",
+              "{p}",
+              "--color",
+              "never",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<fixture>/package/git-policy/cli/Cargo.toml"
+            ]
+          },
+          "cli.fuzz": {
+            "cwd": "<fixture>/package/git-policy/cli.fuzz",
+            "args": [
+              "metadata",
+              "--format-version",
+              "1",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<fixture>/package/git-policy/cli.fuzz/Cargo.toml"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "locks-sidecar-cargo-refusal-reports-refusal-line",
+      "program": "locks",
+      "tree": "one-sidecar",
+      "cargo": "standin",
+      "plan": {
+        "cli": {
+          "status": 0,
+          "stdout": "cli v0.1.0\n",
+          "stderr": ""
+        },
+        "cli.fuzz": {
+          "status": 101,
+          "stdout": "ignored\n",
+          "stderr": "warning: waiting\nBlocking waiting for file lock on package cache\nerror: the lock file needs to be updated but --locked was passed\nhelp: more\n"
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "cli.fuzz: its Cargo.lock no longer agrees with cli/Cargo.lock\n  cargo refused the lock: error: the lock file needs to be updated but --locked was passed\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lock.members` to record these versions, then commit its Cargo.lock.\n",
+        "invocations": {
+          "cli": {
+            "cwd": "<fixture>/package/git-policy/cli",
+            "args": [
+              "tree",
+              "--edges",
+              "normal,build",
+              "--target",
+              "all",
+              "--prefix",
+              "none",
+              "--format",
+              "{p}",
+              "--color",
+              "never",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<fixture>/package/git-policy/cli/Cargo.toml"
+            ]
+          },
+          "cli.fuzz": {
+            "cwd": "<fixture>/package/git-policy/cli.fuzz",
+            "args": [
+              "metadata",
+              "--format-version",
+              "1",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<fixture>/package/git-policy/cli.fuzz/Cargo.toml"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "locks-subject-refusal-stops-before-sidecars",
+      "program": "locks",
+      "tree": "one-sidecar",
+      "cargo": "standin",
+      "plan": {
+        "cli": {
+          "status": 101,
+          "stdout": "",
+          "stderr": "warning: waiting\nerror: failed to load manifest for workspace member\n"
+        }
+      },
+      "uncaught": true,
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "NativeVerificationError: cargo refused this package's own lock, so no sidecar can be compared with it: error: failed to load manifest for workspace member\n",
+        "invocations": {
+          "cli": {
+            "cwd": "<fixture>/package/git-policy/cli",
+            "args": [
+              "tree",
+              "--edges",
+              "normal,build",
+              "--target",
+              "all",
+              "--prefix",
+              "none",
+              "--format",
+              "{p}",
+              "--color",
+              "never",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<fixture>/package/git-policy/cli/Cargo.toml"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "locks-missing-cargo-reports-start-failure",
+      "program": "locks",
+      "tree": "one-sidecar",
+      "cargo": "missing",
+      "plan": {},
+      "uncaught": true,
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "NativeVerificationError: cargo tree could not start or its output could not be read.\n",
+        "invocations": {}
+      }
+    },
+    {
+      "id": "locks-two-sidecars-report-in-sidecar-name-order",
+      "program": "locks",
+      "tree": "two-sidecars",
+      "cargo": "standin",
+      "plan": {
+        "cli": {
+          "status": 0,
+          "stdout": "cli v0.1.0\nshared v0.2.0\n",
+          "stderr": ""
+        },
+        "cli.bench": {
+          "status": 0,
+          "stdout": "{\"packages\":[{\"name\":\"cli\",\"version\":\"0.1.0\"},{\"name\":\"shared\",\"version\":\"0.1.0\"}]}",
+          "stderr": ""
+        },
+        "cli.fuzz": {
+          "status": 0,
+          "stdout": "{\"packages\":[{\"name\":\"cli\",\"version\":\"0.1.0\"},{\"name\":\"shared\",\"version\":\"0.3.0\"}]}",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "cli.bench: its Cargo.lock no longer agrees with cli/Cargo.lock\n  shared: cli locks 0.2.0, where it locks 0.1.0\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.bench:lock.members` to record these versions, then commit its Cargo.lock.\ncli.fuzz: its Cargo.lock no longer agrees with cli/Cargo.lock\n  shared: cli locks 0.2.0, where it locks 0.3.0\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lock.members` to record these versions, then commit its Cargo.lock.\n",
+        "invocations": {
+          "cli": {
+            "cwd": "<fixture>/package/git-policy/cli",
+            "args": [
+              "tree",
+              "--edges",
+              "normal,build",
+              "--target",
+              "all",
+              "--prefix",
+              "none",
+              "--format",
+              "{p}",
+              "--color",
+              "never",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<fixture>/package/git-policy/cli/Cargo.toml"
+            ]
+          },
+          "cli.bench": {
+            "cwd": "<fixture>/package/git-policy/cli.bench",
+            "args": [
+              "metadata",
+              "--format-version",
+              "1",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<fixture>/package/git-policy/cli.bench/Cargo.toml"
+            ]
+          },
+          "cli.fuzz": {
+            "cwd": "<fixture>/package/git-policy/cli.fuzz",
+            "args": [
+              "metadata",
+              "--format-version",
+              "1",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<fixture>/package/git-policy/cli.fuzz/Cargo.toml"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "builds-no-sidecars-exits-zero",
+      "program": "builds",
+      "tree": "no-sidecars",
+      "cargo": "standin",
+      "plan": {},
+      "expected": {
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "",
+        "invocations": {}
+      }
+    },
+    {
+      "id": "builds-compiling-sidecar-ignores-success-output",
+      "program": "builds",
+      "tree": "one-sidecar",
+      "cargo": "standin",
+      "plan": {
+        "cli.fuzz": {
+          "status": 0,
+          "stdout": "ignored stdout\n",
+          "stderr": "    Checking cli-fuzz v0.1.0\n"
+        }
+      },
+      "expected": {
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "",
+        "invocations": {
+          "cli.fuzz": {
+            "cwd": "<fixture>/package/git-policy/cli.fuzz",
+            "args": [
+              "check",
+              "--all-targets",
+              "--locked",
+              "--offline"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "builds-broken-sidecar-reports-first-error-line",
+      "program": "builds",
+      "tree": "one-broken-sidecar",
+      "cargo": "standin",
+      "plan": {
+        "cli.fuzz": {
+          "status": 101,
+          "stdout": "",
+          "stderr": "    Checking git-policy-cli-fuzz v0.0.0 (/repo/package/git-policy/cli.fuzz)\nerror[E0063]: missing field `commit_correction` in initializer of `FindingEvent`\nerror: could not compile `git-policy-cli-fuzz` (lib) due to 1 previous error\n"
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "cli.fuzz: no longer compiles against the types this package publishes\n  error[E0063]: missing field `commit_correction` in initializer of `FindingEvent`\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lint.types` to see the whole compile.\n",
+        "invocations": {
+          "cli.fuzz": {
+            "cwd": "<fixture>/package/git-policy/cli.fuzz",
+            "args": [
+              "check",
+              "--all-targets",
+              "--locked",
+              "--offline"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "builds-sidecar-without-error-line-uses-last-line",
+      "program": "builds",
+      "tree": "one-broken-sidecar",
+      "cargo": "standin",
+      "plan": {
+        "cli.fuzz": {
+          "status": 101,
+          "stdout": "",
+          "stderr": "\nBlocking waiting for file lock on build directory\n"
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "cli.fuzz: no longer compiles against the types this package publishes\n  Blocking waiting for file lock on build directory\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lint.types` to see the whole compile.\n",
+        "invocations": {
+          "cli.fuzz": {
+            "cwd": "<fixture>/package/git-policy/cli.fuzz",
+            "args": [
+              "check",
+              "--all-targets",
+              "--locked",
+              "--offline"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "builds-silent-status-refusal-reports-status",
+      "program": "builds",
+      "tree": "one-broken-sidecar",
+      "cargo": "standin",
+      "plan": {
+        "cli.fuzz": {
+          "status": 101,
+          "stdout": "",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "cli.fuzz: no longer compiles against the types this package publishes\n  cargo ended without printing an error line: status 101, signal none\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lint.types` to see the whole compile.\n",
+        "invocations": {
+          "cli.fuzz": {
+            "cwd": "<fixture>/package/git-policy/cli.fuzz",
+            "args": [
+              "check",
+              "--all-targets",
+              "--locked",
+              "--offline"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "builds-silent-signal-refusal-reports-signal",
+      "program": "builds",
+      "tree": "one-broken-sidecar",
+      "cargo": "standin",
+      "plan": {
+        "cli.fuzz": {
+          "status": null,
+          "signal": "SIGTERM",
+          "stdout": "",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "cli.fuzz: no longer compiles against the types this package publishes\n  cargo ended without printing an error line: status none, signal SIGTERM\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lint.types` to see the whole compile.\n",
+        "invocations": {
+          "cli.fuzz": {
+            "cwd": "<fixture>/package/git-policy/cli.fuzz",
+            "args": [
+              "check",
+              "--all-targets",
+              "--locked",
+              "--offline"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "builds-missing-cargo-reports-start-failure",
+      "program": "builds",
+      "tree": "one-sidecar",
+      "cargo": "missing",
+      "plan": {},
+      "uncaught": true,
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "NativeVerificationError: cargo check could not start or its output could not be read.\n",
+        "invocations": {}
+      }
+    },
+    {
+      "id": "builds-two-sidecars-report-in-sidecar-name-order",
+      "program": "builds",
+      "tree": "two-sidecars",
+      "cargo": "standin",
+      "plan": {
+        "cli.bench": {
+          "status": 101,
+          "stdout": "",
+          "stderr": "\nBlocking waiting for file lock on build directory\n"
+        },
+        "cli.fuzz": {
+          "status": 101,
+          "stdout": "",
+          "stderr": "error[E0063]: missing field `commit_correction` in initializer of `FindingEvent`\n"
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "cli.bench: no longer compiles against the types this package publishes\n  Blocking waiting for file lock on build directory\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.bench:lint.types` to see the whole compile.\ncli.fuzz: no longer compiles against the types this package publishes\n  error[E0063]: missing field `commit_correction` in initializer of `FindingEvent`\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lint.types` to see the whole compile.\n",
+        "invocations": {
+          "cli.bench": {
+            "cwd": "<fixture>/package/git-policy/cli.bench",
+            "args": [
+              "check",
+              "--all-targets",
+              "--locked",
+              "--offline"
+            ]
+          },
+          "cli.fuzz": {
+            "cwd": "<fixture>/package/git-policy/cli.fuzz",
+            "args": [
+              "check",
+              "--all-targets",
+              "--locked",
+              "--offline"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

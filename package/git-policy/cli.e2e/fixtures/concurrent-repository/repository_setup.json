@@ -1,0 +1,1046 @@
+{
+  "cases": [
+    {
+      "name": "main-minimal",
+      "accepted": true,
+      "repositoryFieldOrder": [
+        "root",
+        "worktree",
+        "commonDir",
+        "gitDir",
+        "remote",
+        "branch",
+        "realGit",
+        "markerDir",
+        "logDir",
+        "editorProgram",
+        "scriptedEditorProgram",
+        "service",
+        "wrapperEnv",
+        "realEnv",
+        "options"
+      ],
+      "repository": {
+        "root": "<root>",
+        "worktree": "<root>/repo",
+        "commonDir": "<root>/repo/.git",
+        "gitDir": "<root>/repo/.git",
+        "remote": "<root>/remote.git",
+        "branch": "main",
+        "realGit": "/usr/bin/git",
+        "markerDir": "<root>/markers",
+        "logDir": "<root>/logs",
+        "editorProgram": "<root>/tools/holding-editor.cjs",
+        "scriptedEditorProgram": "<root>/tools/scripted-editor.cjs",
+        "serviceRuntime": "<root>/service-runtime",
+        "wrapperEnv": {
+          "E2E_LOG_DIR": "<root>/logs",
+          "E2E_MARKER_DIR": "<root>/markers",
+          "GIT_CONFIG_NOSYSTEM": "1",
+          "HOME": "<root>/home",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PATH": "/opt/native/bin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
+          "XDG_CONFIG_HOME": "<root>/home/.config",
+          "XDG_RUNTIME_DIR": "<root>/service-runtime"
+        },
+        "realEnv": {
+          "E2E_LOG_DIR": "<root>/logs",
+          "E2E_MARKER_DIR": "<root>/markers",
+          "GIT_CONFIG_NOSYSTEM": "1",
+          "HOME": "<root>/home",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+          "XDG_CONFIG_HOME": "<root>/home/.config"
+        },
+        "options": {
+          "fieldOrder": [
+            "worktree",
+            "hooks",
+            "hookEvents",
+            "signing",
+            "seedFiles"
+          ],
+          "worktree": "main",
+          "hooks": "none",
+          "hookEvents": [],
+          "hookMode": null,
+          "signing": false,
+          "editorTrailer": null,
+          "afterCommitRecords": null,
+          "seedFiles": [
+            {
+              "path": "seed.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  115,
+                  101,
+                  101,
+                  100,
+                  32,
+                  111,
+                  110,
+                  101,
+                  10
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "bindCalls": [
+        {
+          "gitDir": "<root>/repo/.git"
+        }
+      ],
+      "localConfig": [
+        "branch.main.merge=refs/heads/main",
+        "branch.main.remote=origin",
+        "core.autocrlf=false",
+        "core.bare=false",
+        "core.filemode=true",
+        "core.logallrefupdates=true",
+        "core.repositoryformatversion=0",
+        "remote.origin.fetch=+refs/heads/*:refs/remotes/origin/*",
+        "remote.origin.url=<root>/remote.git",
+        "user.email=e2e@example.invalid",
+        "user.name=e2e"
+      ],
+      "allowedSigners": null,
+      "signingKeyFiles": {
+        "signing-key": null,
+        "signing-key.pub": null
+      },
+      "tools": [
+        {
+          "name": "e2e-hook.cjs",
+          "kind": "file",
+          "mode": "755"
+        },
+        {
+          "name": "holding-editor.cjs",
+          "kind": "file",
+          "mode": "755"
+        },
+        {
+          "name": "scripted-editor.cjs",
+          "kind": "file",
+          "mode": "755"
+        }
+      ],
+      "tree": [
+        "{\"path\":\"home\",\"kind\":\"directory\"}",
+        "{\"path\":\"logs\",\"kind\":\"directory\"}",
+        "{\"path\":\"markers\",\"kind\":\"directory\"}",
+        "{\"path\":\"remote.git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"repo\",\"kind\":\"directory\"}",
+        "{\"path\":\"repo/.git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"repo/seed.txt\",\"kind\":\"file\"}",
+        "{\"path\":\"service-runtime\",\"kind\":\"directory\"}",
+        "{\"path\":\"tools\",\"kind\":\"excluded\"}"
+      ],
+      "worktreeFiles": [
+        "{\"path\":\".git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"seed.txt\",\"kind\":\"file\"}"
+      ],
+      "mainFiles": [],
+      "seedWorktreeFiles": [
+        {
+          "path": "seed.txt",
+          "bytes": {
+            "type": "Buffer",
+            "data": [
+              115,
+              101,
+              101,
+              100,
+              32,
+              111,
+              110,
+              101,
+              10
+            ]
+          }
+        }
+      ],
+      "status": "## main...origin/main\n",
+      "branchRefs": [
+        "refs/heads/main",
+        "refs/remotes/origin/main"
+      ],
+      "remoteRefs": [
+        "refs/heads/main"
+      ],
+      "upstream": "origin/main",
+      "headMessage": "e2e seed",
+      "commitCount": "1",
+      "gitDirReported": ".git",
+      "commonDirReported": ".git",
+      "topLevelReported": "<root>/repo",
+      "worktreeCount": [
+        "worktree <root>/repo"
+      ]
+    },
+    {
+      "name": "main-config-hooks-signing",
+      "accepted": true,
+      "repositoryFieldOrder": [
+        "root",
+        "worktree",
+        "commonDir",
+        "gitDir",
+        "remote",
+        "branch",
+        "realGit",
+        "markerDir",
+        "logDir",
+        "editorProgram",
+        "scriptedEditorProgram",
+        "service",
+        "wrapperEnv",
+        "realEnv",
+        "options"
+      ],
+      "repository": {
+        "root": "<root>",
+        "worktree": "<root>/repo",
+        "commonDir": "<root>/repo/.git",
+        "gitDir": "<root>/repo/.git",
+        "remote": "<root>/remote.git",
+        "branch": "main",
+        "realGit": "/usr/bin/git",
+        "markerDir": "<root>/markers",
+        "logDir": "<root>/logs",
+        "editorProgram": "<root>/tools/holding-editor.cjs",
+        "scriptedEditorProgram": "<root>/tools/scripted-editor.cjs",
+        "serviceRuntime": "<root>/service-runtime",
+        "wrapperEnv": {
+          "E2E_HOOK_MODE": "lint-staged",
+          "E2E_LOG_DIR": "<root>/logs",
+          "E2E_MARKER_DIR": "<root>/markers",
+          "GIT_CONFIG_NOSYSTEM": "1",
+          "HOME": "<root>/home",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PATH": "/opt/native/bin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
+          "XDG_CONFIG_HOME": "<root>/home/.config",
+          "XDG_RUNTIME_DIR": "<root>/service-runtime"
+        },
+        "realEnv": {
+          "E2E_HOOK_MODE": "lint-staged",
+          "E2E_LOG_DIR": "<root>/logs",
+          "E2E_MARKER_DIR": "<root>/markers",
+          "GIT_CONFIG_NOSYSTEM": "1",
+          "HOME": "<root>/home",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+          "XDG_CONFIG_HOME": "<root>/home/.config"
+        },
+        "options": {
+          "fieldOrder": [
+            "worktree",
+            "hooks",
+            "hookEvents",
+            "hookMode",
+            "signing",
+            "editorTrailer",
+            "afterCommitRecords",
+            "seedFiles"
+          ],
+          "worktree": "main",
+          "hooks": "config",
+          "hookEvents": [
+            "pre-commit",
+            "prepare-commit-msg",
+            "commit-msg",
+            "post-commit"
+          ],
+          "hookMode": "lint-staged",
+          "signing": true,
+          "editorTrailer": true,
+          "afterCommitRecords": true,
+          "seedFiles": [
+            {
+              "path": "nested/a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  97,
+                  108,
+                  112,
+                  104,
+                  97,
+                  10,
+                  98,
+                  101,
+                  116,
+                  97,
+                  10
+                ]
+              }
+            },
+            {
+              "path": "root.bin",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  0,
+                  1,
+                  255,
+                  10
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "bindCalls": [
+        {
+          "gitDir": "<root>/repo/.git"
+        }
+      ],
+      "localConfig": [
+        "branch.main.merge=refs/heads/main",
+        "branch.main.remote=origin",
+        "commit.gpgsign=true",
+        "core.autocrlf=false",
+        "core.bare=false",
+        "core.filemode=true",
+        "core.logallrefupdates=true",
+        "core.repositoryformatversion=0",
+        "gpg.format=ssh",
+        "gpg.ssh.allowedsignersfile=<root>/allowed-signers",
+        "hook.e2e-commit-msg.command=<root>/tools/e2e-hook.cjs commit-msg",
+        "hook.e2e-commit-msg.event=commit-msg",
+        "hook.e2e-post-commit.command=<root>/tools/e2e-hook.cjs post-commit",
+        "hook.e2e-post-commit.event=post-commit",
+        "hook.e2e-pre-commit.command=<root>/tools/e2e-hook.cjs pre-commit",
+        "hook.e2e-pre-commit.event=pre-commit",
+        "hook.e2e-prepare-commit-msg.command=<root>/tools/e2e-hook.cjs prepare-commit-msg",
+        "hook.e2e-prepare-commit-msg.event=prepare-commit-msg",
+        "remote.origin.fetch=+refs/heads/*:refs/remotes/origin/*",
+        "remote.origin.url=<root>/remote.git",
+        "user.email=e2e@example.invalid",
+        "user.name=e2e",
+        "user.signingkey=<root>/signing-key.pub"
+      ],
+      "allowedSigners": "e2e@example.invalid ssh-ed25519 <base64> e2e@example.invalid\n",
+      "signingKeyFiles": {
+        "signing-key": {
+          "kind": "file",
+          "sizeNonZero": true
+        },
+        "signing-key.pub": {
+          "kind": "file",
+          "sizeNonZero": true
+        }
+      },
+      "tools": [
+        {
+          "name": "e2e-hook.cjs",
+          "kind": "file",
+          "mode": "755"
+        },
+        {
+          "name": "holding-editor.cjs",
+          "kind": "file",
+          "mode": "755"
+        },
+        {
+          "name": "scripted-editor.cjs",
+          "kind": "file",
+          "mode": "755"
+        }
+      ],
+      "tree": [
+        "{\"path\":\"allowed-signers\",\"kind\":\"excluded\"}",
+        "{\"path\":\"home\",\"kind\":\"directory\"}",
+        "{\"path\":\"logs\",\"kind\":\"directory\"}",
+        "{\"path\":\"markers\",\"kind\":\"directory\"}",
+        "{\"path\":\"remote.git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"repo\",\"kind\":\"directory\"}",
+        "{\"path\":\"repo/.git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"repo/nested\",\"kind\":\"directory\"}",
+        "{\"path\":\"repo/nested/a.txt\",\"kind\":\"file\"}",
+        "{\"path\":\"repo/root.bin\",\"kind\":\"file\"}",
+        "{\"path\":\"service-runtime\",\"kind\":\"directory\"}",
+        "{\"path\":\"signing-key\",\"kind\":\"excluded\"}",
+        "{\"path\":\"signing-key.pub\",\"kind\":\"excluded\"}",
+        "{\"path\":\"tools\",\"kind\":\"excluded\"}"
+      ],
+      "worktreeFiles": [
+        "{\"path\":\".git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"nested/a.txt\",\"kind\":\"file\"}",
+        "{\"path\":\"root.bin\",\"kind\":\"file\"}"
+      ],
+      "mainFiles": [],
+      "seedWorktreeFiles": [
+        {
+          "path": "nested/a.txt",
+          "bytes": {
+            "type": "Buffer",
+            "data": [
+              97,
+              108,
+              112,
+              104,
+              97,
+              10,
+              98,
+              101,
+              116,
+              97,
+              10
+            ]
+          }
+        },
+        {
+          "path": "root.bin",
+          "bytes": {
+            "type": "Buffer",
+            "data": [
+              0,
+              1,
+              255,
+              10
+            ]
+          }
+        }
+      ],
+      "status": "## main...origin/main\n",
+      "branchRefs": [
+        "refs/heads/main",
+        "refs/remotes/origin/main"
+      ],
+      "remoteRefs": [
+        "refs/heads/main"
+      ],
+      "upstream": "origin/main",
+      "headMessage": "e2e seed",
+      "commitCount": "1",
+      "gitDirReported": ".git",
+      "commonDirReported": ".git",
+      "topLevelReported": "<root>/repo",
+      "worktreeCount": [
+        "worktree <root>/repo"
+      ]
+    },
+    {
+      "name": "main-config-empty-events",
+      "accepted": true,
+      "repositoryFieldOrder": [
+        "root",
+        "worktree",
+        "commonDir",
+        "gitDir",
+        "remote",
+        "branch",
+        "realGit",
+        "markerDir",
+        "logDir",
+        "editorProgram",
+        "scriptedEditorProgram",
+        "service",
+        "wrapperEnv",
+        "realEnv",
+        "options"
+      ],
+      "repository": {
+        "root": "<root>",
+        "worktree": "<root>/repo",
+        "commonDir": "<root>/repo/.git",
+        "gitDir": "<root>/repo/.git",
+        "remote": "<root>/remote.git",
+        "branch": "main",
+        "realGit": "/usr/bin/git",
+        "markerDir": "<root>/markers",
+        "logDir": "<root>/logs",
+        "editorProgram": "<root>/tools/holding-editor.cjs",
+        "scriptedEditorProgram": "<root>/tools/scripted-editor.cjs",
+        "serviceRuntime": "<root>/service-runtime",
+        "wrapperEnv": {
+          "E2E_LOG_DIR": "<root>/logs",
+          "E2E_MARKER_DIR": "<root>/markers",
+          "GIT_CONFIG_NOSYSTEM": "1",
+          "HOME": "<root>/home",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PATH": "/opt/native/bin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
+          "XDG_CONFIG_HOME": "<root>/home/.config",
+          "XDG_RUNTIME_DIR": "<root>/service-runtime"
+        },
+        "realEnv": {
+          "E2E_LOG_DIR": "<root>/logs",
+          "E2E_MARKER_DIR": "<root>/markers",
+          "GIT_CONFIG_NOSYSTEM": "1",
+          "HOME": "<root>/home",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+          "XDG_CONFIG_HOME": "<root>/home/.config"
+        },
+        "options": {
+          "fieldOrder": [
+            "worktree",
+            "hooks",
+            "hookEvents",
+            "signing",
+            "seedFiles"
+          ],
+          "worktree": "main",
+          "hooks": "config",
+          "hookEvents": [],
+          "hookMode": null,
+          "signing": false,
+          "editorTrailer": null,
+          "afterCommitRecords": null,
+          "seedFiles": [
+            {
+              "path": "only.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  120
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "bindCalls": [
+        {
+          "gitDir": "<root>/repo/.git"
+        }
+      ],
+      "localConfig": [
+        "branch.main.merge=refs/heads/main",
+        "branch.main.remote=origin",
+        "core.autocrlf=false",
+        "core.bare=false",
+        "core.filemode=true",
+        "core.logallrefupdates=true",
+        "core.repositoryformatversion=0",
+        "remote.origin.fetch=+refs/heads/*:refs/remotes/origin/*",
+        "remote.origin.url=<root>/remote.git",
+        "user.email=e2e@example.invalid",
+        "user.name=e2e"
+      ],
+      "allowedSigners": null,
+      "signingKeyFiles": {
+        "signing-key": null,
+        "signing-key.pub": null
+      },
+      "tools": [
+        {
+          "name": "e2e-hook.cjs",
+          "kind": "file",
+          "mode": "755"
+        },
+        {
+          "name": "holding-editor.cjs",
+          "kind": "file",
+          "mode": "755"
+        },
+        {
+          "name": "scripted-editor.cjs",
+          "kind": "file",
+          "mode": "755"
+        }
+      ],
+      "tree": [
+        "{\"path\":\"home\",\"kind\":\"directory\"}",
+        "{\"path\":\"logs\",\"kind\":\"directory\"}",
+        "{\"path\":\"markers\",\"kind\":\"directory\"}",
+        "{\"path\":\"remote.git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"repo\",\"kind\":\"directory\"}",
+        "{\"path\":\"repo/.git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"repo/only.txt\",\"kind\":\"file\"}",
+        "{\"path\":\"service-runtime\",\"kind\":\"directory\"}",
+        "{\"path\":\"tools\",\"kind\":\"excluded\"}"
+      ],
+      "worktreeFiles": [
+        "{\"path\":\".git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"only.txt\",\"kind\":\"file\"}"
+      ],
+      "mainFiles": [],
+      "seedWorktreeFiles": [
+        {
+          "path": "only.txt",
+          "bytes": {
+            "type": "Buffer",
+            "data": [
+              120
+            ]
+          }
+        }
+      ],
+      "status": "## main...origin/main\n",
+      "branchRefs": [
+        "refs/heads/main",
+        "refs/remotes/origin/main"
+      ],
+      "remoteRefs": [
+        "refs/heads/main"
+      ],
+      "upstream": "origin/main",
+      "headMessage": "e2e seed",
+      "commitCount": "1",
+      "gitDirReported": ".git",
+      "commonDirReported": ".git",
+      "topLevelReported": "<root>/repo",
+      "worktreeCount": [
+        "worktree <root>/repo"
+      ]
+    },
+    {
+      "name": "linked-config-hook",
+      "accepted": true,
+      "repositoryFieldOrder": [
+        "root",
+        "worktree",
+        "commonDir",
+        "gitDir",
+        "remote",
+        "branch",
+        "realGit",
+        "markerDir",
+        "logDir",
+        "editorProgram",
+        "scriptedEditorProgram",
+        "service",
+        "wrapperEnv",
+        "realEnv",
+        "options"
+      ],
+      "repository": {
+        "root": "<root>",
+        "worktree": "<root>/linked",
+        "commonDir": "<root>/repo/.git",
+        "gitDir": "<root>/repo/.git/worktrees/linked",
+        "remote": "<root>/remote.git",
+        "branch": "work",
+        "realGit": "/usr/bin/git",
+        "markerDir": "<root>/markers",
+        "logDir": "<root>/logs",
+        "editorProgram": "<root>/tools/holding-editor.cjs",
+        "scriptedEditorProgram": "<root>/tools/scripted-editor.cjs",
+        "serviceRuntime": "<root>/service-runtime",
+        "wrapperEnv": {
+          "E2E_LOG_DIR": "<root>/logs",
+          "E2E_MARKER_DIR": "<root>/markers",
+          "GIT_CONFIG_NOSYSTEM": "1",
+          "HOME": "<root>/home",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PATH": "/opt/native/bin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
+          "XDG_CONFIG_HOME": "<root>/home/.config",
+          "XDG_RUNTIME_DIR": "<root>/service-runtime"
+        },
+        "realEnv": {
+          "E2E_LOG_DIR": "<root>/logs",
+          "E2E_MARKER_DIR": "<root>/markers",
+          "GIT_CONFIG_NOSYSTEM": "1",
+          "HOME": "<root>/home",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+          "XDG_CONFIG_HOME": "<root>/home/.config"
+        },
+        "options": {
+          "fieldOrder": [
+            "worktree",
+            "hooks",
+            "hookEvents",
+            "signing",
+            "seedFiles"
+          ],
+          "worktree": "linked",
+          "hooks": "config",
+          "hookEvents": [
+            "pre-commit",
+            "commit-msg"
+          ],
+          "hookMode": null,
+          "signing": false,
+          "editorTrailer": null,
+          "afterCommitRecords": null,
+          "seedFiles": [
+            {
+              "path": "README.md",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  35,
+                  32,
+                  115,
+                  101,
+                  101,
+                  100,
+                  10
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "bindCalls": [
+        {
+          "gitDir": "<root>/repo/.git/worktrees/linked"
+        }
+      ],
+      "localConfig": [
+        "branch.main.merge=refs/heads/main",
+        "branch.main.remote=origin",
+        "branch.work.merge=refs/heads/work",
+        "branch.work.remote=origin",
+        "core.autocrlf=false",
+        "core.bare=false",
+        "core.filemode=true",
+        "core.logallrefupdates=true",
+        "core.repositoryformatversion=0",
+        "hook.e2e-commit-msg.command=<root>/tools/e2e-hook.cjs commit-msg",
+        "hook.e2e-commit-msg.event=commit-msg",
+        "hook.e2e-pre-commit.command=<root>/tools/e2e-hook.cjs pre-commit",
+        "hook.e2e-pre-commit.event=pre-commit",
+        "remote.origin.fetch=+refs/heads/*:refs/remotes/origin/*",
+        "remote.origin.url=<root>/remote.git",
+        "user.email=e2e@example.invalid",
+        "user.name=e2e"
+      ],
+      "allowedSigners": null,
+      "signingKeyFiles": {
+        "signing-key": null,
+        "signing-key.pub": null
+      },
+      "tools": [
+        {
+          "name": "e2e-hook.cjs",
+          "kind": "file",
+          "mode": "755"
+        },
+        {
+          "name": "holding-editor.cjs",
+          "kind": "file",
+          "mode": "755"
+        },
+        {
+          "name": "scripted-editor.cjs",
+          "kind": "file",
+          "mode": "755"
+        }
+      ],
+      "tree": [
+        "{\"path\":\"home\",\"kind\":\"directory\"}",
+        "{\"path\":\"linked\",\"kind\":\"directory\"}",
+        "{\"path\":\"linked/.git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"linked/README.md\",\"kind\":\"file\"}",
+        "{\"path\":\"logs\",\"kind\":\"directory\"}",
+        "{\"path\":\"markers\",\"kind\":\"directory\"}",
+        "{\"path\":\"remote.git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"repo\",\"kind\":\"directory\"}",
+        "{\"path\":\"repo/.git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"repo/README.md\",\"kind\":\"file\"}",
+        "{\"path\":\"service-runtime\",\"kind\":\"directory\"}",
+        "{\"path\":\"tools\",\"kind\":\"excluded\"}"
+      ],
+      "worktreeFiles": [
+        "{\"path\":\".git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"README.md\",\"kind\":\"file\"}"
+      ],
+      "mainFiles": [
+        "{\"path\":\".git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"README.md\",\"kind\":\"file\"}"
+      ],
+      "seedWorktreeFiles": [
+        {
+          "path": "README.md",
+          "bytes": {
+            "type": "Buffer",
+            "data": [
+              35,
+              32,
+              115,
+              101,
+              101,
+              100,
+              10
+            ]
+          }
+        },
+        {
+          "path": "README.md",
+          "bytes": {
+            "type": "Buffer",
+            "data": [
+              35,
+              32,
+              115,
+              101,
+              101,
+              100,
+              10
+            ]
+          }
+        }
+      ],
+      "status": "## work...origin/work\n",
+      "branchRefs": [
+        "refs/heads/main",
+        "refs/heads/work",
+        "refs/remotes/origin/main",
+        "refs/remotes/origin/work"
+      ],
+      "remoteRefs": [
+        "refs/heads/main",
+        "refs/heads/work"
+      ],
+      "upstream": "origin/work",
+      "headMessage": "e2e seed",
+      "commitCount": "1",
+      "gitDirReported": "<root>/repo/.git/worktrees/linked",
+      "commonDirReported": "<root>/repo/.git",
+      "topLevelReported": "<root>/linked",
+      "worktreeCount": [
+        "worktree <root>/repo",
+        "worktree <root>/linked"
+      ]
+    },
+    {
+      "name": "linked-signing",
+      "accepted": true,
+      "repositoryFieldOrder": [
+        "root",
+        "worktree",
+        "commonDir",
+        "gitDir",
+        "remote",
+        "branch",
+        "realGit",
+        "markerDir",
+        "logDir",
+        "editorProgram",
+        "scriptedEditorProgram",
+        "service",
+        "wrapperEnv",
+        "realEnv",
+        "options"
+      ],
+      "repository": {
+        "root": "<root>",
+        "worktree": "<root>/linked",
+        "commonDir": "<root>/repo/.git",
+        "gitDir": "<root>/repo/.git/worktrees/linked",
+        "remote": "<root>/remote.git",
+        "branch": "work",
+        "realGit": "/usr/bin/git",
+        "markerDir": "<root>/markers",
+        "logDir": "<root>/logs",
+        "editorProgram": "<root>/tools/holding-editor.cjs",
+        "scriptedEditorProgram": "<root>/tools/scripted-editor.cjs",
+        "serviceRuntime": "<root>/service-runtime",
+        "wrapperEnv": {
+          "E2E_HOOK_MODE": "lint-staged",
+          "E2E_LOG_DIR": "<root>/logs",
+          "E2E_MARKER_DIR": "<root>/markers",
+          "GIT_CONFIG_NOSYSTEM": "1",
+          "HOME": "<root>/home",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PATH": "/opt/native/bin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
+          "XDG_CONFIG_HOME": "<root>/home/.config",
+          "XDG_RUNTIME_DIR": "<root>/service-runtime"
+        },
+        "realEnv": {
+          "E2E_HOOK_MODE": "lint-staged",
+          "E2E_LOG_DIR": "<root>/logs",
+          "E2E_MARKER_DIR": "<root>/markers",
+          "GIT_CONFIG_NOSYSTEM": "1",
+          "HOME": "<root>/home",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+          "XDG_CONFIG_HOME": "<root>/home/.config"
+        },
+        "options": {
+          "fieldOrder": [
+            "worktree",
+            "hooks",
+            "hookEvents",
+            "hookMode",
+            "signing",
+            "editorTrailer",
+            "afterCommitRecords",
+            "seedFiles"
+          ],
+          "worktree": "linked",
+          "hooks": "none",
+          "hookEvents": [],
+          "hookMode": "lint-staged",
+          "signing": true,
+          "editorTrailer": false,
+          "afterCommitRecords": false,
+          "seedFiles": [
+            {
+              "path": "dir/file.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  108,
+                  105,
+                  110,
+                  107,
+                  101,
+                  100,
+                  10
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "bindCalls": [
+        {
+          "gitDir": "<root>/repo/.git/worktrees/linked"
+        }
+      ],
+      "localConfig": [
+        "branch.main.merge=refs/heads/main",
+        "branch.main.remote=origin",
+        "branch.work.merge=refs/heads/work",
+        "branch.work.remote=origin",
+        "commit.gpgsign=true",
+        "core.autocrlf=false",
+        "core.bare=false",
+        "core.filemode=true",
+        "core.logallrefupdates=true",
+        "core.repositoryformatversion=0",
+        "gpg.format=ssh",
+        "gpg.ssh.allowedsignersfile=<root>/allowed-signers",
+        "remote.origin.fetch=+refs/heads/*:refs/remotes/origin/*",
+        "remote.origin.url=<root>/remote.git",
+        "user.email=e2e@example.invalid",
+        "user.name=e2e",
+        "user.signingkey=<root>/signing-key.pub"
+      ],
+      "allowedSigners": "e2e@example.invalid ssh-ed25519 <base64> e2e@example.invalid\n",
+      "signingKeyFiles": {
+        "signing-key": {
+          "kind": "file",
+          "sizeNonZero": true
+        },
+        "signing-key.pub": {
+          "kind": "file",
+          "sizeNonZero": true
+        }
+      },
+      "tools": [
+        {
+          "name": "e2e-hook.cjs",
+          "kind": "file",
+          "mode": "755"
+        },
+        {
+          "name": "holding-editor.cjs",
+          "kind": "file",
+          "mode": "755"
+        },
+        {
+          "name": "scripted-editor.cjs",
+          "kind": "file",
+          "mode": "755"
+        }
+      ],
+      "tree": [
+        "{\"path\":\"allowed-signers\",\"kind\":\"excluded\"}",
+        "{\"path\":\"home\",\"kind\":\"directory\"}",
+        "{\"path\":\"linked\",\"kind\":\"directory\"}",
+        "{\"path\":\"linked/.git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"linked/dir\",\"kind\":\"directory\"}",
+        "{\"path\":\"linked/dir/file.txt\",\"kind\":\"file\"}",
+        "{\"path\":\"logs\",\"kind\":\"directory\"}",
+        "{\"path\":\"markers\",\"kind\":\"directory\"}",
+        "{\"path\":\"remote.git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"repo\",\"kind\":\"directory\"}",
+        "{\"path\":\"repo/.git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"repo/dir\",\"kind\":\"directory\"}",
+        "{\"path\":\"repo/dir/file.txt\",\"kind\":\"file\"}",
+        "{\"path\":\"service-runtime\",\"kind\":\"directory\"}",
+        "{\"path\":\"signing-key\",\"kind\":\"excluded\"}",
+        "{\"path\":\"signing-key.pub\",\"kind\":\"excluded\"}",
+        "{\"path\":\"tools\",\"kind\":\"excluded\"}"
+      ],
+      "worktreeFiles": [
+        "{\"path\":\".git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"dir/file.txt\",\"kind\":\"file\"}"
+      ],
+      "mainFiles": [
+        "{\"path\":\".git\",\"kind\":\"excluded\"}",
+        "{\"path\":\"dir/file.txt\",\"kind\":\"file\"}"
+      ],
+      "seedWorktreeFiles": [
+        {
+          "path": "dir/file.txt",
+          "bytes": {
+            "type": "Buffer",
+            "data": [
+              108,
+              105,
+              110,
+              107,
+              101,
+              100,
+              10
+            ]
+          }
+        },
+        {
+          "path": "dir/file.txt",
+          "bytes": {
+            "type": "Buffer",
+            "data": [
+              108,
+              105,
+              110,
+              107,
+              101,
+              100,
+              10
+            ]
+          }
+        }
+      ],
+      "status": "## work...origin/work\n",
+      "branchRefs": [
+        "refs/heads/main",
+        "refs/heads/work",
+        "refs/remotes/origin/main",
+        "refs/remotes/origin/work"
+      ],
+      "remoteRefs": [
+        "refs/heads/main",
+        "refs/heads/work"
+      ],
+      "upstream": "origin/work",
+      "headMessage": "e2e seed",
+      "commitCount": "1",
+      "gitDirReported": "<root>/repo/.git/worktrees/linked",
+      "commonDirReported": "<root>/repo/.git",
+      "topLevelReported": "<root>/linked",
+      "worktreeCount": [
+        "worktree <root>/repo",
+        "worktree <root>/linked"
+      ]
+    },
+    {
+      "name": "rejected-empty-seed",
+      "accepted": false,
+      "error": {
+        "name": "FixtureCommandError",
+        "message": "/usr/bin/git commit --quiet --message e2e seed exited 1\nOn branch main\n\nInitial commit\n\nnothing to commit (create/copy files and use \"git add\" to track)\n"
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+//! The fixture's crate root.
+/// The fixture's first entry of one folder.
+pub mod first_target;
+/// The fixture's second entry of one folder.
+pub mod second_target;

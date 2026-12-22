@@ -1,0 +1,28 @@
+{
+  "name": "answer-self",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.answerOf",
+    "owed": {
+      "line": 1,
+      "text": "missing-link src/a -> src/a",
+      "from": "src/a",
+      "to": "src/a",
+      "summary": false
+    },
+    "decidingUse": {
+      "kind": "absent"
+    }
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "kind": "refused",
+      "line": 1,
+      "text": "missing-link src/a -> src/a",
+      "decidedBy": 1,
+      "reason": "src/a is the folder itself, so a link would point at the folder it sits in"
+    }
+  }
+}

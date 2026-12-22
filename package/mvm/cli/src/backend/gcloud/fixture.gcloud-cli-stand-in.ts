@@ -129,6 +129,7 @@ type StandInRouter = {
 type StandInWorld = {
   readonly project?: string;
   readonly instances?: readonly StandInInstance[];
+  readonly rawInstances?: readonly unknown[];
   readonly disks?: readonly StandInDisk[];
   readonly machineTypes?: readonly StandInMachineType[];
   readonly zones?: readonly StandInZone[];
@@ -397,36 +398,39 @@ function listInstances({
     fail(world.listFails,);
     return;
   }
-  answerJson((world.instances ?? [])
-    .filter(function inZones(instance,) {
-      return (zones.length === 0) || zones.includes(instance.zone,);
-    },)
-    .map(function oneInstance(instance,) {
-      return {
-        disks: (instance.disks ?? [])
-          .map(function oneAttachedDisk(diskName: string,) {
-            return {
-              autoDelete: false,
-              deviceName: diskName,
-              source: `${API_BASE}/${project}/zones/${instance.zone}/disks/${diskName}`,
-            };
-          },),
-        id: '1234567890123456789',
-        labels: instance.labels ?? { mvm: 'true', },
-        machineType: `${API_BASE}/${project}/zones/${instance.zone}/machineTypes/${instance.machineType ?? 'n4-highcpu-4'}`,
-        name: instance.name,
-        networkInterfaces: [
-          {
-            accessConfigs: [
-              { natIP: '203.0.113.7', },
-            ],
-          },
-        ],
-        selfLink: `${API_BASE}/${project}/zones/${instance.zone}/instances/${instance.name}`,
-        status: instance.status ?? 'RUNNING',
-        zone: `${API_BASE}/${project}/zones/${instance.zone}`,
-      };
-    },),);
+  answerJson([
+    ...(world.instances ?? [])
+      .filter(function inZones(instance,) {
+        return (zones.length === 0) || zones.includes(instance.zone,);
+      },)
+      .map(function oneInstance(instance,) {
+        return {
+          disks: (instance.disks ?? [])
+            .map(function oneAttachedDisk(diskName: string,) {
+              return {
+                autoDelete: false,
+                deviceName: diskName,
+                source: `${API_BASE}/${project}/zones/${instance.zone}/disks/${diskName}`,
+              };
+            },),
+          id: '1234567890123456789',
+          labels: instance.labels ?? { mvm: 'true', },
+          machineType: `${API_BASE}/${project}/zones/${instance.zone}/machineTypes/${instance.machineType ?? 'n4-highcpu-4'}`,
+          name: instance.name,
+          networkInterfaces: [
+            {
+              accessConfigs: [
+                { natIP: '203.0.113.7', },
+              ],
+            },
+          ],
+          selfLink: `${API_BASE}/${project}/zones/${instance.zone}/instances/${instance.name}`,
+          status: instance.status ?? 'RUNNING',
+          zone: `${API_BASE}/${project}/zones/${instance.zone}`,
+        };
+      },),
+    ...(world.rawInstances ?? []),
+  ],);
 }
 
 /**

@@ -1,0 +1,36 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      "native/a_group",
+      "native/entry_names/middle",
+      "native/helper_folder",
+      "native/nested_parent",
+      "native/nested_parent/empty_child",
+      "native/nested_parent/nested_child",
+      "native/other_folder",
+      "native/parent_folder",
+      "native/parent_folder/child_folder",
+      "native/plain_folder",
+      "native/reader_folder",
+      "native/reader_folder/uses",
+      "native/second_reader",
+      "native/second_reader/uses",
+      "native/source_folder",
+      "native/source_folder/uses",
+      "native/split_folder",
+      "native/split_folder/uses",
+      "native/target_folder",
+      "native/target_one",
+      "native/target_two",
+      "native/testing",
+      "native/unused_folder"
+    ]
+  },
+  "name": "folders-under-lists-source-folders",
+  "request": {
+    "base": "links",
+    "operation": "foldersUnder",
+    "sourceRoot": "native"
+  }
+}

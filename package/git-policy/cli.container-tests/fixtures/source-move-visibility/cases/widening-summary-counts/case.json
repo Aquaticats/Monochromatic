@@ -1,0 +1,64 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "fields": 2,
+      "lines": 5,
+      "outsideTests": 1
+    }
+  },
+  "name": "widening-summary-counts",
+  "request": {
+    "base": "empty",
+    "operation": "wideningSummaryOf",
+    "widened": [
+      {
+        "file": "src/native/a.rs",
+        "folder": "f",
+        "item": "one",
+        "line": 1,
+        "usedBy": "src/native/b.rs"
+      },
+      {
+        "file": "src/native/one_tests.rs",
+        "folder": "f",
+        "item": "two",
+        "line": 2,
+        "usedBy": "src/native/b.rs"
+      },
+      {
+        "file": "src/native/one_test.rs",
+        "folder": "f",
+        "item": "three",
+        "line": 3,
+        "usedBy": "src/native/b.rs"
+      },
+      {
+        "file": "src/tests/helper.rs",
+        "folder": "f",
+        "item": "four",
+        "line": 4,
+        "usedBy": "src/native/b.rs"
+      },
+      {
+        "file": "src/native/a_tests.rs",
+        "folder": "f",
+        "item": "five",
+        "line": 5,
+        "usedBy": "src/native/b.rs"
+      }
+    ],
+    "widenedFields": [
+      {
+        "file": "src/native/a.rs",
+        "line": 10,
+        "type": "A"
+      },
+      {
+        "file": "src/native/a_tests.rs",
+        "line": 11,
+        "type": "B"
+      }
+    ]
+  }
+}

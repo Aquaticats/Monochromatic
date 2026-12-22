@@ -152,6 +152,8 @@ until the owner names it and it joins `MANIFEST_EDITING_VERBS`.
   and the user's global ignore file is not read,
   so two people see the same tree.
   Symbolic links are not followed.
+  An ignore file is read only when it is a regular file;
+  a named pipe or another special file there becomes a note and never waits for a writer.
 - Every `package.json` is read and checked by `monochromatic-catalog-specifier`.
   The rule is in that crate's README:
   `dependencies`,

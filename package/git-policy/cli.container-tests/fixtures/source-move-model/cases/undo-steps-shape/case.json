@@ -1,0 +1,49 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "from": "src/a.rs",
+        "kind": "rename",
+        "to": "src/b.rs"
+      },
+      {
+        "before": "old\n",
+        "kind": "write",
+        "path": "src/a.rs"
+      },
+      {
+        "kind": "write-created",
+        "path": "src/new.rs"
+      },
+      {
+        "from": "src/uses/a",
+        "kind": "link",
+        "target": "../a",
+        "to": "src/uses/b"
+      },
+      {
+        "kind": "folder-made",
+        "path": "src/new_folder"
+      },
+      {
+        "kind": "folder-removed",
+        "path": "src/old_folder"
+      },
+      {
+        "kind": "link-made",
+        "path": "src/uses/c"
+      },
+      {
+        "kind": "link-removed",
+        "path": "src/uses/d",
+        "target": "../d"
+      }
+    ]
+  },
+  "name": "undo-steps-shape",
+  "request": {
+    "operation": "shape",
+    "value": "undo-steps"
+  }
+}

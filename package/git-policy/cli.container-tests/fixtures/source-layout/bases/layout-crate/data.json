@@ -1,0 +1,26 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "a_program_module": [
+        "the_program",
+        "the_folder",
+        "a_program_module"
+      ],
+      "a_library_module": [
+        "a_library",
+        "the_library_folder",
+        "a_library_module"
+      ]
+    },
+    "folder_placement": {
+      "native/a_source_folder": [
+        {
+          "target": "the_program/the_target",
+          "files": 1
+        }
+      ]
+    },
+    "new_target_folders": {},
+    "rows_whose_file_is_gone": []
+  }
+}

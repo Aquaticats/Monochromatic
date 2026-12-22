@@ -1,0 +1,18 @@
+{
+  "request": {
+    "operation": "ruleOf",
+    "childRequest": {
+      "rules": {
+        "rust/file-order-in-folder": "error"
+      },
+      "code": "rust/file-order-in-folder"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "allow": "",
+      "severity": ""
+    }
+  }
+}

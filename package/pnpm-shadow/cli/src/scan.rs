@@ -42,8 +42,23 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports the lock that lets several walker threads add to one report.
-use std::sync::Mutex;
+/// Imports the lock that lets several walker threads add to one report
+/// and the shared count that shares the ignore cache with the walk's filter.
+use std::sync::{
+    Arc,
+    Mutex,
+};
+
+/// Declares the submodule that reads ignore files without blocking on a special file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WorkspaceIgnore } from './scan/ignore-rules';
+/// ```
+mod ignore_rules;
+
+/// Imports the workspace ignore cache the walk's filter uses.
+use self::ignore_rules::WorkspaceIgnore;
 
 /// Imports the fixed values.
 use crate::constants::{
@@ -155,7 +170,7 @@ fn is_skipped_directory(entry: &DirEntry) -> bool {
 /// ```ts
 /// function relativePathText(root: string, path: string): string { return relative(root, path); }
 /// ```
-fn relative_path_text(
+pub(crate) fn relative_path_text(
     root: &Path,
     path: &Path,
 ) -> String {
@@ -234,12 +249,6 @@ fn check_walk_result(
         }
     }
     return report;
-}
-
-/// Whether the walk may enter this entry:
-/// the opposite of `is_skipped_directory`.
-fn is_not_skipped_directory(entry: &DirEntry) -> bool {
-    return !is_skipped_directory(entry);
 }
 
 /// Orders two findings by the path of the manifest they belong to.
@@ -329,13 +338,34 @@ pub fn scan_workspace(root: &Path) -> ScanReport {
     });
 
     // The builder starts at `root`. `hidden(false)` also visits dot-directories (a tracked `.config/package.json`
-    // is still a manifest). `require_git(false)` honors `.gitignore` even when the workspace is not a git checkout.
-    // `git_global(false)` ignores the user's own global ignore file, so two people see the same tree.
+    // is still a manifest). The built-in ignore readers are turned off because they open an ignore file with a
+    // blocking open; `WorkspaceIgnore` reads the same files through a nonblocking open and matches them with the
+    // ignore crate's own parser and matcher (issue 7178). `git_global(false)` is kept off as before, so two people
+    // see the same tree.
+    let workspace_ignore: Arc<WorkspaceIgnore> = Arc::new(WorkspaceIgnore::new(root));
+    workspace_ignore.warm_root();
     let mut builder: WalkBuilder = WalkBuilder::new(root);
     builder.hidden(false);
     builder.require_git(false);
     builder.git_global(false);
-    builder.filter_entry(is_not_skipped_directory);
+    builder.ignore(false);
+    builder.git_ignore(false);
+    builder.git_exclude(false);
+    builder.parents(false);
+    let filter_ignore: Arc<WorkspaceIgnore> = Arc::clone(&workspace_ignore);
+    builder.filter_entry(move |entry: &DirEntry| -> bool {
+        if entry.depth() == 0 {
+            return true;
+        }
+        if is_skipped_directory(entry) {
+            return false;
+        }
+        let is_directory: bool = match entry.file_type() {
+            Some(file_type) => file_type.is_dir(),
+            None => false,
+        };
+        return !filter_ignore.is_ignored(entry.path(), is_directory);
+    });
 
     // The walker asks the collector for one visitor per walker thread. Each visitor borrows `root` and `shared`,
     // which outlive the call, so no `Arc` is needed.
@@ -349,6 +379,7 @@ pub fn scan_workspace(root: &Path) -> ScanReport {
         Ok(inner) => inner,
         Err(poisoned) => poisoned.into_inner(),
     };
+    report.notes.extend(workspace_ignore.notes());
     // Threads finish in any order, so the report is sorted to be the same on every run. The sort is stable, so the
     // findings of one file keep the rule's own order.
     report.findings.sort_by(compare_by_path);
@@ -379,7 +410,8 @@ pub(crate) fn store_dir_value(workspace_text: &str) -> Option<String> {
             continue;
         };
         let raw: &str = rest.trim();
-        if raw.is_empty() {
+        // A leading hash starts a YAML comment unless the scalar opens with a quote.
+        if raw.is_empty() || raw.starts_with('#') {
             return None;
         }
         let scalar: &str = if raw.starts_with('\"') || raw.starts_with('\'') {

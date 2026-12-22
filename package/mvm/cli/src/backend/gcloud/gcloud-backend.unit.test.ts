@@ -65,6 +65,7 @@ import {
   gcloudSizes,
   gcloudSshReadyPollMs,
   gcloudZonesOverride,
+  IncompleteListingError,
   isGcloudRecord,
   isIapNotReadyFailure,
   isNameTakenRefusal,
@@ -1049,6 +1050,48 @@ await describe({
         },),).toThrow('not a list',);
       },
     },),
+    it({
+      name: 'skips foreign records before their other fields and keeps owned machines beside broken rows',
+      fn: async () => {
+        /**
+         An answer holding a foreign record without a zone, a good owned
+         machine, an unidentifiable record and an owned record without a zone.
+         */
+        const answer: GcloudAnswer = {
+          status: 0,
+          stderr: '',
+          stdout: JSON.stringify([
+            { name: 'foreign-without-zone', status: 'RUNNING', },
+            { name: 'mvm-dev', status: 'RUNNING', zone: 'us-central1-a', },
+            { status: 'RUNNING', },
+            { name: 'mvm-broken', },
+          ],),
+          timedOut: false,
+        };
+        /**
+         Owned machines read from the listing.
+         */
+        const machines = gcloudMachinesFromListAnswer({ answer, },);
+        expect(machines.map(function nameOf(machine,) {
+          return machine.fullName;
+        },),).toEqual(['mvm-dev',],);
+      },
+    },),
+    it({
+      name: 'keeps the existing failure when no owned machine could be read',
+      fn: async () => {
+        /**
+         An answer holding only a broken owned record.
+         */
+        const answer: GcloudAnswer = {
+          status: 0,
+          stderr: '',
+          stdout: JSON.stringify([{ name: 'mvm-broken', },],),
+          timedOut: false,
+        };
+        expect(() => gcloudMachinesFromListAnswer({ answer, },),).toThrow('no zone',);
+      },
+    },),
   ],
 },);
 
@@ -1410,6 +1453,260 @@ await describe({
         expect(calls.at(0,),).toContain('--project=stand-in-explicit',);
         expect(result.stdout,).not.toContain('stand-in-explicit',);
         expect(result.stdout,).not.toContain('st...',);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: 'gcloud incomplete machine listings through the stand-in',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'gcloudList carries verified rows on an incomplete listing and its summary names no machine or provider detail',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding one good owned machine, one broken owned
+         record and one unidentifiable record.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            instances: [{
+              machineType: 'n4-highcpu-4',
+              name: 'mvm-dev',
+              status: 'RUNNING',
+              zone: 'northamerica-northeast1-a',
+            },],
+            machineTypes: standardMachineTypes(),
+            project: 'blue-example-project',
+            rawInstances: [
+              { name: 'mvm-broken', },
+              { status: 'RUNNING', },
+            ],
+            zones: standardZones(),
+          },
+        },);
+        using _command = withEnv({
+          name: GCLOUD_COMMAND_ENV,
+          value: JSON.stringify([
+            process.execPath,
+            join(import.meta.dirname, 'fixture.gcloud-cli-stand-in.ts',),
+          ],),
+        },);
+        using _dir = withEnv({ name: 'MVM_FAKE_GCLOUD_DIR', value: state, },);
+        using _unsetZones = withEnv({ name: GCLOUD_ZONES_ENV, },);
+        using _unsetProject = withEnv({ name: GCLOUD_PROJECT_ENV, },);
+        /**
+         Refusal thrown by the incomplete listing.
+         */
+        let caught: unknown;
+        try {
+          await gcloudList();
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(IncompleteListingError,);
+        /**
+         The incomplete listing error carrying the verified rows.
+         */
+        const incomplete = caught as IncompleteListingError;
+        expect(incomplete.machines.map(function nameOf(vm,) {
+          return vm.name;
+        },),).toEqual(['dev',],);
+        expect(incomplete.machines.at(0,)?.vcpus,).toBe(4,);
+        expect(incomplete.summary,).toContain('VM listing incomplete',);
+        expect(incomplete.summary,).not.toContain('mvm-dev',);
+        expect(incomplete.summary,).not.toContain('mvm-broken',);
+        expect(incomplete.summary,).not.toContain('blue-example-project',);
+        expect(incomplete.summary,).not.toContain('203.0.113.7',);
+        expect(incomplete.summary,).not.toContain('no zone',);
+        expect(incomplete.message,).toBe(incomplete.summary,);
+      },
+    },),
+    it({
+      name: 'gcloudList keeps the existing failure when no owned machine could be read',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding only a broken owned record.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            instances: [],
+            rawInstances: [{ name: 'mvm-broken', },],
+            zones: standardZones(),
+          },
+        },);
+        using _command = withEnv({
+          name: GCLOUD_COMMAND_ENV,
+          value: JSON.stringify([
+            process.execPath,
+            join(import.meta.dirname, 'fixture.gcloud-cli-stand-in.ts',),
+          ],),
+        },);
+        using _dir = withEnv({ name: 'MVM_FAKE_GCLOUD_DIR', value: state, },);
+        using _unsetZones = withEnv({ name: GCLOUD_ZONES_ENV, },);
+        using _unsetProject = withEnv({ name: GCLOUD_PROJECT_ENV, },);
+        /**
+         Refusal thrown by the unreadable listing.
+         */
+        let caught: unknown;
+        try {
+          await gcloudList();
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(caught,).not.toBeInstanceOf(IncompleteListingError,);
+        expect(String(caught,),).toContain('no zone',);
+      },
+    },),
+    it({
+      name: 'lists a good machine beside a foreign record that carries no zone',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding one good machine and a foreign record without
+         a zone.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            instances: [{
+              machineType: 'n4-highcpu-4',
+              name: 'mvm-dev',
+              status: 'RUNNING',
+              zone: 'northamerica-northeast1-a',
+            },],
+            machineTypes: standardMachineTypes(),
+            rawInstances: [{ name: 'foreign-vm', },],
+            zones: standardZones(),
+          },
+        },);
+        /**
+         What this listing printed.
+         */
+        const result = await runGcloudCli({
+          args: ['list',],
+          env: gcloudEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('dev',);
+        expect(result.stdout,).not.toContain('foreign-vm',);
+      },
+    },),
+    it({
+      name: 'refuses destroy on an incomplete listing and deletes nothing',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding the requested machine in two zones and a
+         broken owned record beside it.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            disks: [
+              { name: 'mvm-dev', zone: 'northamerica-northeast1-a', },
+              { name: 'mvm-dev', zone: 'us-central1-a', },
+            ],
+            instances: [
+              {
+                machineType: 'n4-highcpu-4',
+                name: 'mvm-dev',
+                status: 'RUNNING',
+                zone: 'northamerica-northeast1-a',
+              },
+              {
+                machineType: 'n4-highcpu-4',
+                name: 'mvm-dev',
+                status: 'RUNNING',
+                zone: 'us-central1-a',
+              },
+            ],
+            rawInstances: [{ name: 'mvm-other', },],
+            zones: standardZones(),
+          },
+        },);
+        /**
+         What this destroy printed.
+         */
+        const result = await runGcloudCli({
+          args: ['destroy', 'dev',],
+          env: gcloudEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        /**
+         World after the refused destroy, whose two machines and disks still stand.
+         */
+        const world = await readGcloudWorld({ state, },);
+        expect(world.instances,).toHaveLength(2,);
+        expect(world.disks,).toHaveLength(2,);
+        /**
+         Calls the stand-in recorded, with no delete.
+         */
+        const calls = await gcloudCalls({ state, },);
+        expect(calls.some(function isDelete(call,) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'delete');
+        },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'destroys one name in every zone while ignoring a foreign record without its other fields',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding the requested machine in two zones and a
+         foreign record without a zone.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            disks: [
+              { name: 'mvm-dev', zone: 'northamerica-northeast1-a', },
+              { name: 'mvm-dev', zone: 'us-central1-a', },
+            ],
+            instances: [
+              {
+                machineType: 'n4-highcpu-4',
+                name: 'mvm-dev',
+                status: 'RUNNING',
+                zone: 'northamerica-northeast1-a',
+              },
+              {
+                machineType: 'n4-highcpu-4',
+                name: 'mvm-dev',
+                status: 'RUNNING',
+                zone: 'us-central1-a',
+              },
+            ],
+            rawInstances: [{ name: 'foreign-vm', },],
+            zones: standardZones(),
+          },
+        },);
+        /**
+         What this destroy printed.
+         */
+        const result = await runGcloudCli({
+          args: ['destroy', 'dev',],
+          env: gcloudEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('ended 2 Google Cloud instances named mvm-dev',);
+        /**
+         Calls the stand-in recorded, with a delete in each zone.
+         */
+        const calls = await gcloudCalls({ state, },);
+        expect(calls.filter(function isDelete(call,) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'delete');
+        },),).toHaveLength(2,);
       },
     },),
   ],

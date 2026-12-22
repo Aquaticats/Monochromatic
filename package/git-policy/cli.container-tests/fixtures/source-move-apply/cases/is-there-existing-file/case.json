@@ -1,0 +1,17 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": true
+  },
+  "input": {
+    "path": "src/a.rs",
+    "tree": {
+      "files": {
+        "src/a.rs": "x\n"
+      }
+    }
+  },
+  "name": "is-there-existing-file",
+  "operation": "isThere"
+}

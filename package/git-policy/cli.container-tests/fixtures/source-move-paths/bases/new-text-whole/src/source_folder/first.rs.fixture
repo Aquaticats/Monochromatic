@@ -1,0 +1,4 @@
+//! The first module, named at src/source_folder/first.rs.
+pub const TABLE: &str = include_str!("table.json");
+pub struct First;
+pub fn read() { let _ = super::second::Second; }

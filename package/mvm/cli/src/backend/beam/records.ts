@@ -9,7 +9,11 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import { VM_PREFIX, } from '../../config.ts';
+import { IncompleteListingError, } from '../../incomplete-listing.ts';
+import type { VmInfo, } from '../../list.ts';
 import type { BeamTier, } from './config.ts';
 import {
   maskBeamText,
@@ -58,6 +62,11 @@ export type BeamMachine = {
  Sentinel returned when a record names no tier mvm knows.
  */
 const NO_TIER: unique symbol = Symbol('returned for no known CPU tier');
+
+/**
+ Sentinel kept for no unreadable listing row failing yet.
+ */
+const NO_FAILURE: unique symbol = Symbol('returned before an unreadable listing row fails');
 
 //endregion Shapes
 
@@ -241,15 +250,52 @@ export function machineOfRecord({
 }
 
 /**
+ Turns one readable Beam machine into the display row mvm lists and carries on
+ an incomplete listing.
+
+ @param machine - machine read from Beam's listing
+
+ @returns the unprefixed display row, keeping size only when the record carries
+ it
+
+ @example
+ ```ts
+ beamVmInfoOf({ fullName: 'mvm-dev', memoryGiB: 4, status: 'running', vcpus: 2 });
+ ```
+ */
+export function beamVmInfoOf(machine: BeamMachine,): VmInfo {
+  return {
+    name: machine.fullName
+      .startsWith(VM_PREFIX,)
+      ? machine.fullName
+        .slice(VM_PREFIX.length,)
+      : machine.fullName,
+    state: machine.status,
+    ...((machine.memoryGiB > 0) ? { memoryGiB: machine.memoryGiB, } : {}),
+    ...((machine.vcpus > 0) ? { vcpus: machine.vcpus, } : {}),
+  };
+}
+
+/**
  Reads the machine records a `beam vm list` answer carries, keeping only names
  carrying mvm's prefix.
 
+ A known foreign name is dropped before its secondary fields are read, so one
+ foreign row cannot hide mvm's machines. A row whose name is unreadable, or an
+ owned row mvm cannot read, leaves the listing incomplete: the readable owned
+ rows are carried on an {@link IncompleteListingError} for display, while a
+ listing with no readable owned row keeps the existing failure.
+
  @param answer - what the `beam vm list --json` run answered
 
- @returns every mvm-owned machine, in the order Beam listed them
+ @returns every readable mvm-owned machine, in the order Beam listed them
 
- @throws Error when the answer is not a JSON array or a record in it lacks the
- fields mvm reads
+ @throws Error when the answer is not a JSON array or no readable owned row
+ exists beside unreadable rows
+
+ @throws IncompleteListingError when some rows cannot be read and readable owned
+ rows remain, carrying only those readable rows and a summary free of names,
+ identifiers and provider text
 
  @example
  ```ts
@@ -271,17 +317,70 @@ export function machinesFromListAnswer({
   if (!Array.isArray(parsed,)) {
     throw new Error('the beam command for vm list answered JSON that is not a list',);
   }
-  return parsed
-    .map(function oneMachine(value,) {
-      return machineOfRecord({
+  /**
+   Readable owned machines collected so far.
+   */
+  const verified: BeamMachine[] = [];
+  /**
+   Listing walk state: unreadable row count and the first existing failure kept
+   for a listing with no readable owned row.
+   */
+  const state: {
+    unreadable: number;
+    firstFailure: Error | typeof NO_FAILURE;
+  } = {
+    firstFailure: NO_FAILURE,
+    unreadable: 0,
+  };
+  for (const value of parsed) {
+    if (!isRecord(value,)) {
+      state.unreadable += 1;
+      if (state.firstFailure === NO_FAILURE) {
+        state.firstFailure = new Error('the beam command for vm list answered a record that is not an object',);
+      }
+      continue;
+    }
+    /**
+     Name as Beam printed it, when it is text.
+     */
+    const { name, } = value;
+    if ((typeof name) !== 'string') {
+      state.unreadable += 1;
+      if (state.firstFailure === NO_FAILURE)
+        state.firstFailure = new Error('the beam command for vm list answered a record with no name',);
+      continue;
+    }
+    if (!name.startsWith(VM_PREFIX,))
+      continue;
+    try {
+      /**
+       Machine record read from the owned row.
+       */
+      const machine = machineOfRecord({
         value,
         what: 'vm list',
       },);
-    },)
-    .filter(function owned(machine,) {
-      return machine.fullName
-        .startsWith(VM_PREFIX,);
-    },);
+      verified.push(machine,);
+    }
+    catch (error: unknown) {
+      state.unreadable += 1;
+      if (state.firstFailure === NO_FAILURE)
+        state.firstFailure = new Error(caughtValueText(error,),);
+    }
+  }
+  if (state.unreadable === 0)
+    return verified;
+  if (verified.length === 0) {
+    if (state.firstFailure !== NO_FAILURE)
+      throw state.firstFailure;
+    throw new Error('the beam command for vm list answered no readable record',);
+  }
+  throw new IncompleteListingError({
+    machines: verified.map(function toDisplayRow(machine,) {
+      return beamVmInfoOf(machine,);
+    },),
+    unavailable: (state.unreadable === 1) ? 'one Beam machine row' : 'some Beam machine rows',
+  },);
 }
 
 /**

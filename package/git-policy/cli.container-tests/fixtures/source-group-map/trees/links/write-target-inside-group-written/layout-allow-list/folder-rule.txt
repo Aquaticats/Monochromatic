@@ -1,0 +1,5 @@
+# a fixture list, whose header stays
+names-group src/native/household
+group-file src/native/household mod.rs
+missing-link src/native/visitor -> src/native/household/one
+unused-link src/native/visitor/uses/household

@@ -1,0 +1,216 @@
+{
+  "suite": "campaign evidence lock lifecycle",
+  "source": "package/mutation-test/cli-cargo-mutants/src/campaign-lock.ts",
+  "capturedAtRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "id": "constants",
+      "operation": "campaignLockConstants",
+      "setup": {},
+      "input": {},
+      "expected": {
+        "value": {
+          "campaignClaimPrefix": "campaign.owner",
+          "slotConflictExitCode": 200
+        },
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "acquire-and-release",
+      "operation": "acquireCampaignLock",
+      "setup": {
+        "dirs": [
+          "evidence"
+        ]
+      },
+      "input": {
+        "evidence": "<root>/evidence"
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/evidence/campaign.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/evidence"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "acquire-missing-directory",
+      "operation": "acquireCampaignLock",
+      "setup": {},
+      "input": {
+        "evidence": "<root>/missing"
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root>/missing is not a directory, so there is nothing to claim."
+        },
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "acquire-busy-live-claim",
+      "operation": "acquireCampaignLock",
+      "setup": {
+        "dirs": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/campaign.owner.1": "cargo-mutants owner-claim v1\npid=<self-pid>\nbirth=<self-birth>\nnamespace=<self-namespace>\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>/evidence"
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Another run of this campaign is alive (process <self-pid>, claim file <root>/evidence/campaign.owner.1); wait for it or stop it, then run this again."
+        },
+        "files": {
+          "<root>/evidence/campaign.owner.1": "cargo-mutants owner-claim v1\npid=<self-pid>\nbirth=<self-birth>\nnamespace=<self-namespace>\n"
+        },
+        "dirs": [
+          "<root>/evidence"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "lifecycle-second-refused-then-next-generation",
+      "operation": "campaignLockLifecycle",
+      "setup": {
+        "dirs": [
+          "evidence"
+        ]
+      },
+      "input": {
+        "evidence": "<root>/evidence"
+      },
+      "expected": {
+        "value": {
+          "secondReason": "Another run of this campaign is alive (process <self-pid>, claim file <root>/evidence/campaign.owner.1); wait for it or stop it, then run this again."
+        },
+        "files": {
+          "<root>/evidence/campaign.owner.2": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/evidence"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "legacy-busy-refused",
+      "operation": "campaignLockLegacyBusy",
+      "setup": {
+        "dirs": [
+          "evidence"
+        ]
+      },
+      "input": {
+        "evidence": "<root>/evidence"
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A run of this campaign started by the earlier release of this package is alive (it holds the kernel lock on <root>/evidence); wait for it or stop it, then run this again."
+        },
+        "files": {
+          "<root>/evidence/campaign.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/evidence"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "legacy-busy-gives-claim-back",
+      "operation": "campaignLockLegacyBusyOwner",
+      "setup": {
+        "dirs": [
+          "evidence"
+        ]
+      },
+      "input": {
+        "evidence": "<root>/evidence"
+      },
+      "expected": {
+        "value": {
+          "message": "A run of this campaign started by the earlier release of this package is alive (it holds the kernel lock on <root>/evidence); wait for it or stop it, then run this again.",
+          "owner": null
+        },
+        "files": {
+          "<root>/evidence/campaign.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/evidence"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "legacy-start-refused-while-held",
+      "operation": "campaignLockBlocksLegacy",
+      "setup": {
+        "dirs": [
+          "evidence"
+        ]
+      },
+      "input": {
+        "evidence": "<root>/evidence"
+      },
+      "expected": {
+        "value": {
+          "whileHeld": 200,
+          "afterRelease": 0
+        },
+        "files": {
+          "<root>/evidence/campaign.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/evidence"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "concurrent-eight",
+      "operation": "campaignLockConcurrent",
+      "setup": {
+        "dirs": [
+          "evidence"
+        ]
+      },
+      "input": {
+        "evidence": "<root>/evidence",
+        "count": 8
+      },
+      "expected": {
+        "value": {
+          "held": 1,
+          "busy": 7,
+          "allBusySayAnotherRun": true,
+          "againHeld": true
+        },
+        "files": {
+          "<root>/evidence/campaign.owner.2": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/evidence"
+        ],
+        "fifos": []
+      }
+    }
+  ]
+}

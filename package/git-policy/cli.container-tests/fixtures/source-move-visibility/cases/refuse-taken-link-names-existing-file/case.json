@@ -1,0 +1,20 @@
+{
+  "expected": {
+    "error": {
+      "message": "'src/native/reader_folder/reader.rs' already holds a link or a file, and the move would write the link of 'src/native/reader_folder/uses/source_folder' there: the move refuses before its first write rather than replace what stands",
+      "name": "SourceFolderMoveRefusalError"
+    },
+    "ok": false
+  },
+  "name": "refuse-taken-link-names-existing-file",
+  "request": {
+    "base": "links",
+    "moved": [
+      {
+        "from": "src/native/reader_folder/uses/source_folder",
+        "to": "src/native/reader_folder/reader.rs"
+      }
+    ],
+    "operation": "refuseTakenLinkNames"
+  }
+}

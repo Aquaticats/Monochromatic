@@ -1,0 +1,281 @@
+{
+  "about": "runGateCommand, runGateCommandOrThrow and stepNameOf behavior including deadline, signal, start failure and output overflow.",
+  "captureCommit": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-run.ts",
+    "package/git-policy/cli/bin/native-gate-error.ts"
+  ],
+  "normalizedFields": [
+    "The disposable case root is recorded as <root>.",
+    "Text after the colon in a refusal message is recorded as <runtime-error>.",
+    "The executable program word gate-child-test-program names the disposable stand-in Node program at capture time; Rust tests use the native test helper with the same scenario word.",
+    "In the signal-ended command case the Node Command failed problem text is recorded as <signal-command-failed> because it names Node script text.",
+    "In the output past the capture limit case the repeated a bytes are recorded as an object with repeatedChar, length and allSame instead of the 16777216-character string.",
+    "Timing values are not recorded."
+  ],
+  "stepNameCases": [
+    {
+      "name": "stepNameOf git -C",
+      "input": {
+        "program": "git",
+        "args": [
+          "-C",
+          "/w",
+          "checkout",
+          "--quiet",
+          "--detach",
+          "abc"
+        ]
+      },
+      "expected": "git -C"
+    },
+    {
+      "name": "stepNameOf git (no args)",
+      "input": {
+        "program": "git",
+        "args": []
+      },
+      "expected": "git"
+    },
+    {
+      "name": "stepNameOf podman run",
+      "input": {
+        "program": "podman",
+        "args": [
+          "run",
+          "--cidfile",
+          "/x"
+        ]
+      },
+      "expected": "podman run"
+    }
+  ],
+  "commandCases": [
+    {
+      "name": "reports stdout and normal exit",
+      "input": {
+        "scenario": "print-stdout",
+        "program": "gate-child-test-program",
+        "deadlineMilliseconds": 15000
+      },
+      "expected": {
+        "ok": true,
+        "outcome": {
+          "status": 0,
+          "stdout": "answered",
+          "stderr": "",
+          "timedOut": false
+        }
+      }
+    },
+    {
+      "name": "reports nonzero status and stderr",
+      "input": {
+        "scenario": "print-stderr-exit-2",
+        "program": "gate-child-test-program",
+        "deadlineMilliseconds": 15000
+      },
+      "expected": {
+        "ok": true,
+        "outcome": {
+          "status": 2,
+          "stdout": "",
+          "stderr": "refused\n",
+          "timedOut": false
+        }
+      }
+    },
+    {
+      "name": "reports both streams and nonzero status",
+      "input": {
+        "scenario": "both-streams-exit-2",
+        "program": "gate-child-test-program",
+        "deadlineMilliseconds": 15000
+      },
+      "expected": {
+        "ok": true,
+        "outcome": {
+          "status": 2,
+          "stdout": "out\n",
+          "stderr": "err\n",
+          "timedOut": false
+        }
+      }
+    },
+    {
+      "name": "stops a command past its deadline",
+      "input": {
+        "scenario": "hang",
+        "program": "gate-child-test-program",
+        "deadlineMilliseconds": 5000
+      },
+      "expected": {
+        "ok": true,
+        "outcome": {
+          "status": -1,
+          "stdout": "",
+          "stderr": "",
+          "timedOut": true
+        }
+      }
+    },
+    {
+      "name": "reports missing program as a start problem",
+      "input": {
+        "scenario": "missing-program",
+        "program": "/nonexistent/gate-command-that-is-not-there",
+        "deadlineMilliseconds": 15000
+      },
+      "expected": {
+        "ok": true,
+        "outcome": {
+          "status": -1,
+          "stdout": "",
+          "stderr": "",
+          "timedOut": false,
+          "problem": "spawn /nonexistent/gate-command-that-is-not-there ENOENT"
+        }
+      }
+    },
+    {
+      "name": "reports a signal-ended command",
+      "input": {
+        "scenario": "signal-term",
+        "program": "gate-child-test-program",
+        "deadlineMilliseconds": 15000
+      },
+      "expected": {
+        "ok": true,
+        "outcome": {
+          "status": -1,
+          "stdout": "",
+          "stderr": "",
+          "timedOut": false,
+          "problem": "<signal-command-failed>"
+        }
+      }
+    },
+    {
+      "name": "reports working directory output",
+      "input": {
+        "scenario": "print-cwd",
+        "program": "gate-child-test-program",
+        "deadlineMilliseconds": 15000,
+        "workingDirectory": "<root>/work"
+      },
+      "expected": {
+        "ok": true,
+        "outcome": {
+          "status": 0,
+          "stdout": "<root>/work",
+          "stderr": "",
+          "timedOut": false
+        }
+      }
+    },
+    {
+      "name": "reports environment output",
+      "input": {
+        "scenario": "print-env-marker",
+        "program": "gate-child-test-program",
+        "deadlineMilliseconds": 15000,
+        "environmentMarker": "marker-value"
+      },
+      "expected": {
+        "ok": true,
+        "outcome": {
+          "status": 0,
+          "stdout": "marker-value",
+          "stderr": "",
+          "timedOut": false
+        }
+      }
+    },
+    {
+      "name": "reports output past the capture limit",
+      "input": {
+        "scenario": "overflow-17mib",
+        "program": "gate-child-test-program",
+        "deadlineMilliseconds": 15000
+      },
+      "expected": {
+        "ok": true,
+        "outcome": {
+          "status": -1,
+          "stdout": {
+            "repeatedChar": "a",
+            "length": 16777216,
+            "allSame": true
+          },
+          "stderr": "",
+          "timedOut": false,
+          "problem": "stdout maxBuffer length exceeded"
+        }
+      }
+    }
+  ],
+  "throwCases": [
+    {
+      "name": "answers a succeeded command with output",
+      "input": {
+        "scenario": "print-stdout",
+        "program": "gate-child-test-program",
+        "deadlineMilliseconds": 5000
+      },
+      "expected": {
+        "ok": true,
+        "outcome": {
+          "status": 0,
+          "stdout": "answered",
+          "stderr": "",
+          "timedOut": false
+        }
+      }
+    },
+    {
+      "name": "refuses a failed command with status and last lines",
+      "input": {
+        "scenario": "print-lines-15-exit-3",
+        "program": "gate-child-test-program",
+        "deadlineMilliseconds": 5000
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "gate-child-test-program -e failed with status 3 and said: line 6 | line 7 | line 8 | line 9 | line 10 | line 11 | line 12 | line 13 | line 14 | line 15"
+        }
+      }
+    },
+    {
+      "name": "refuses a command its deadline stopped",
+      "input": {
+        "scenario": "hang",
+        "program": "gate-child-test-program",
+        "deadlineMilliseconds": 300
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "gate-child-test-program -e was still running after 300 ms, the bound it is given, so it was stopped and told nothing."
+        }
+      }
+    },
+    {
+      "name": "refuses a command that could not start",
+      "input": {
+        "scenario": "missing-program",
+        "program": "/nonexistent/gate-command-that-is-not-there",
+        "deadlineMilliseconds": 5000
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "/nonexistent/gate-command-that-is-not-there could not be run: spawn /nonexistent/gate-command-that-is-not-there ENOENT"
+        }
+      }
+    }
+  ]
+}

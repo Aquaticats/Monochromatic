@@ -1,0 +1,428 @@
+{
+  "source": {
+    "module": "package/git-policy/cli/e2e/process-fixture.ts",
+    "commit": "5f58fa190e2fb2d4ac805d07f60001d7ca83aab9",
+    "node": "v26.15.1"
+  },
+  "normalization": [
+    "durationMs is replaced by \"<duration>\" because wall time varies between runs.",
+    "The scratch root path is replaced by \"<root>\" and the child program path by \"<program>\"."
+  ],
+  "cases": [
+    {
+      "name": "start-failure-missing-command-keeps-process-alive",
+      "kind": "start-failure",
+      "input": {
+        "command": "/nonexistent/monochromatic-no-such-command",
+        "args": [],
+        "cwd": "<root>",
+        "env": {},
+        "input": null
+      },
+      "expected": {
+        "error": {
+          "name": "FixtureCommandError",
+          "message": "could not start /nonexistent/monochromatic-no-such-command"
+        },
+        "uncaughtExceptions": 0
+      }
+    },
+    {
+      "name": "run-process-captures-streams-and-exit",
+      "kind": "run-process",
+      "input": {
+        "command": "<program>",
+        "args": [
+          "emit"
+        ],
+        "cwd": "<root>",
+        "env": {},
+        "input": null
+      },
+      "expected": {
+        "outcome": {
+          "exitCode": 7,
+          "stdout": "out-line\n",
+          "stderr": "err-line\n",
+          "durationMs": "<duration>"
+        }
+      }
+    },
+    {
+      "name": "run-process-returns-nonzero-exit",
+      "kind": "run-process",
+      "input": {
+        "command": "<program>",
+        "args": [
+          "fail"
+        ],
+        "cwd": "<root>",
+        "env": {},
+        "input": null
+      },
+      "expected": {
+        "outcome": {
+          "exitCode": 3,
+          "stdout": "partial",
+          "stderr": "bad\n",
+          "durationMs": "<duration>"
+        }
+      }
+    },
+    {
+      "name": "run-process-binary-output-decoded-as-text",
+      "kind": "run-process",
+      "input": {
+        "command": "<program>",
+        "args": [
+          "binary"
+        ],
+        "cwd": "<root>",
+        "env": {},
+        "input": null
+      },
+      "expected": {
+        "outcome": {
+          "exitCode": 0,
+          "stdout": "\u0000A��€\n💩",
+          "stderr": "bad�\n",
+          "durationMs": "<duration>"
+        }
+      }
+    },
+    {
+      "name": "run-process-complete-environment",
+      "kind": "run-process",
+      "input": {
+        "command": "<program>",
+        "args": [
+          "env-probe"
+        ],
+        "cwd": "<root>",
+        "env": {
+          "FIXED": "value"
+        },
+        "input": null
+      },
+      "expected": {
+        "outcome": {
+          "exitCode": 0,
+          "stdout": "fixed=value;path=none\n",
+          "stderr": "",
+          "durationMs": "<duration>"
+        }
+      }
+    },
+    {
+      "name": "run-process-working-directory",
+      "kind": "run-process",
+      "input": {
+        "command": "<program>",
+        "args": [
+          "cwd-probe"
+        ],
+        "cwd": "<root>",
+        "env": {},
+        "input": null
+      },
+      "expected": {
+        "outcome": {
+          "exitCode": 0,
+          "stdout": "<root>\n",
+          "stderr": "",
+          "durationMs": "<duration>"
+        }
+      }
+    },
+    {
+      "name": "run-process-input-is-written-to-stdin",
+      "kind": "run-process",
+      "input": {
+        "command": "<program>",
+        "args": [
+          "stdin-echo"
+        ],
+        "cwd": "<root>",
+        "env": {},
+        "input": "hello\nworld\n"
+      },
+      "expected": {
+        "outcome": {
+          "exitCode": 0,
+          "stdout": "GOT:hello\nworld\n",
+          "stderr": "ERR:12",
+          "durationMs": "<duration>"
+        }
+      }
+    },
+    {
+      "name": "run-process-absent-input-closes-stdin",
+      "kind": "run-process",
+      "input": {
+        "command": "<program>",
+        "args": [
+          "stdin-echo"
+        ],
+        "cwd": "<root>",
+        "env": {},
+        "input": null
+      },
+      "expected": {
+        "outcome": {
+          "exitCode": 0,
+          "stdout": "GOT:",
+          "stderr": "ERR:0",
+          "durationMs": "<duration>"
+        }
+      }
+    },
+    {
+      "name": "run-process-signal-ended-child",
+      "kind": "run-process",
+      "input": {
+        "command": "<program>",
+        "args": [
+          "self-term"
+        ],
+        "cwd": "<root>",
+        "env": {},
+        "input": null
+      },
+      "expected": {
+        "outcome": {
+          "exitCode": -1,
+          "signal": "SIGTERM",
+          "stdout": "",
+          "stderr": "",
+          "durationMs": "<duration>"
+        }
+      }
+    },
+    {
+      "name": "run-bytes-keeps-exact-output-bytes",
+      "kind": "run-bytes-success",
+      "input": {
+        "command": "<program>",
+        "args": [
+          "binary"
+        ],
+        "cwd": "<root>",
+        "env": {},
+        "input": null
+      },
+      "expected": {
+        "stdoutBytes": [
+          0,
+          65,
+          128,
+          255,
+          226,
+          130,
+          172,
+          10,
+          240,
+          159,
+          146,
+          169
+        ]
+      }
+    },
+    {
+      "name": "run-bytes-nonzero-exit-error",
+      "kind": "run-bytes-error",
+      "input": {
+        "command": "<program>",
+        "args": [
+          "fail",
+          "two words"
+        ],
+        "cwd": "<root>",
+        "env": {},
+        "input": null
+      },
+      "expected": {
+        "error": {
+          "name": "FixtureCommandError",
+          "message": "<program> fail two words exited 3\nbad\n"
+        }
+      }
+    },
+    {
+      "name": "run-bytes-signal-ended-error-names-null-exit",
+      "kind": "run-bytes-error",
+      "input": {
+        "command": "<program>",
+        "args": [
+          "self-term"
+        ],
+        "cwd": "<root>",
+        "env": {},
+        "input": null
+      },
+      "expected": {
+        "error": {
+          "name": "FixtureCommandError",
+          "message": "<program> self-term exited null\n"
+        }
+      }
+    },
+    {
+      "name": "run-checked-returns-stdout",
+      "kind": "run-checked-success",
+      "input": {
+        "command": "<program>",
+        "args": [
+          "ok"
+        ],
+        "cwd": "<root>",
+        "env": {},
+        "input": null
+      },
+      "expected": {
+        "stdout": "ok-line\n"
+      }
+    },
+    {
+      "name": "run-checked-nonzero-exit-error-joins-stderr-then-stdout",
+      "kind": "run-checked-error",
+      "input": {
+        "command": "<program>",
+        "args": [
+          "fail",
+          "two words"
+        ],
+        "cwd": "<root>",
+        "env": {},
+        "input": null
+      },
+      "expected": {
+        "error": {
+          "name": "FixtureCommandError",
+          "message": "<program> fail two words exited 3\nbad\npartial"
+        }
+      }
+    },
+    {
+      "name": "run-checked-signal-ended-error-names-minus-one",
+      "kind": "run-checked-error",
+      "input": {
+        "command": "<program>",
+        "args": [
+          "self-term"
+        ],
+        "cwd": "<root>",
+        "env": {},
+        "input": null
+      },
+      "expected": {
+        "error": {
+          "name": "FixtureCommandError",
+          "message": "<program> self-term exited -1\n"
+        }
+      }
+    },
+    {
+      "name": "run-checked-missing-command-error",
+      "kind": "run-checked-error",
+      "input": {
+        "command": "/nonexistent/monochromatic-no-such-command",
+        "args": [],
+        "cwd": "<root>",
+        "env": {},
+        "input": null
+      },
+      "expected": {
+        "error": {
+          "name": "FixtureCommandError",
+          "message": "could not start /nonexistent/monochromatic-no-such-command"
+        }
+      }
+    },
+    {
+      "name": "kill-group-of-settled-process-does-not-throw",
+      "kind": "kill-settled-group",
+      "input": {
+        "command": "<program>",
+        "args": [
+          "ok"
+        ],
+        "cwd": "<root>",
+        "env": {},
+        "input": null
+      },
+      "expected": {
+        "before": {
+          "exitCode": 7,
+          "stdout": "out-line\n",
+          "stderr": "err-line\n",
+          "durationMs": "<duration>"
+        },
+        "settled": {
+          "exitCode": 0,
+          "stdout": "ok-line\n",
+          "stderr": "",
+          "durationMs": "<duration>"
+        },
+        "killError": null,
+        "isSettled": true
+      }
+    },
+    {
+      "name": "held-descendant-pipe-keeps-outcome-open-until-group-killed",
+      "kind": "held-descendant-pipe",
+      "input": {
+        "command": "<program>",
+        "args": [
+          "spawn-holder",
+          "<root>/held-descendant.pid",
+          "<root>/held-leader-exited"
+        ],
+        "cwd": "<root>",
+        "env": {},
+        "input": null
+      },
+      "expected": {
+        "settledAfterLeaderExit": false,
+        "afterKill": {
+          "exitCode": 0,
+          "stdout": "leader-line\n",
+          "stderr": "",
+          "durationMs": "<duration>"
+        },
+        "settledAfterKill": true,
+        "activeGroupsAfterKill": 0
+      }
+    },
+    {
+      "name": "kill-active-groups-stops-every-unsettled-group",
+      "kind": "kill-active-groups",
+      "input": {
+        "command": "<program>",
+        "args": [
+          "sleep"
+        ],
+        "cwd": "<root>",
+        "env": {},
+        "input": null
+      },
+      "expected": {
+        "killedCount": 2,
+        "first": {
+          "exitCode": -1,
+          "signal": "SIGKILL",
+          "stdout": "",
+          "stderr": "",
+          "durationMs": "<duration>"
+        },
+        "second": {
+          "exitCode": -1,
+          "signal": "SIGKILL",
+          "stdout": "",
+          "stderr": "",
+          "durationMs": "<duration>"
+        },
+        "remaining": 0
+      }
+    }
+  ]
+}

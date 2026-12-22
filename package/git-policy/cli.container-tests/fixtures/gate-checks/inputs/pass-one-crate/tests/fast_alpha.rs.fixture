@@ -1,0 +1,6 @@
+use pass_one_fixture::alpha::alpha_value;
+
+#[test]
+fn fast_alpha_test() {
+    let _ = alpha_value();
+}

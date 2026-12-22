@@ -1,0 +1,19 @@
+// A fixture configuration of this test's own.
+[
+  {
+    "name": "layout-disposable-test-folders",
+    "files": [
+      "package/disposable-test-folders/core-rust/**/*.rs"
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+        "allow": "package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt"
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+        "allow": "package/dependent-version-bump-check/core-rust/layout-allow-list/file-rule.txt"
+      }
+    }
+  }
+]

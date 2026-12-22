@@ -1,0 +1,23 @@
+{
+  "expected": {
+    "ok": true,
+    "value": []
+  },
+  "name": "links-already-aimed-different-target",
+  "request": {
+    "base": "links",
+    "folderPaths": {
+      "target_one": "native/target_one"
+    },
+    "levelTake": false,
+    "links": [
+      {
+        "from": "src/native/reader_folder/uses/source_folder",
+        "to": "src/native/reader_folder/uses/target_one"
+      }
+    ],
+    "operation": "linksAlreadyAimed",
+    "sourceFolder": "native/source_folder",
+    "sourceRoot": "native"
+  }
+}

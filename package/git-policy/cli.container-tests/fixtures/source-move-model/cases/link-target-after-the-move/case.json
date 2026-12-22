@@ -1,0 +1,59 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      "../../../../invocation",
+      "../../../../invocation",
+      "../../../../testing",
+      "../../native/testing"
+    ]
+  },
+  "name": "link-target-after-the-move",
+  "request": {
+    "cases": [
+      {
+        "crateRoot": "/repo/package/git-policy/cli",
+        "folderPaths": {
+          "the_lock": "a_group/the_lock"
+        },
+        "levelTake": true,
+        "newLink": "/repo/package/git-policy/cli/src/native/a_group/the_lock/uses/invocation",
+        "oldTarget": "/repo/package/git-policy/cli/src/native/invocation",
+        "sourceFolder": "native/invocation",
+        "sourceRoot": "native"
+      },
+      {
+        "crateRoot": "/repo/package/git-policy/cli",
+        "folderPaths": {
+          "the_lock": "a_group/the_lock"
+        },
+        "levelTake": true,
+        "newLink": "/repo/package/git-policy/cli/src/native/a_group/the_lock/uses/invocation",
+        "oldTarget": "/repo/package/git-policy/cli/src/native/invocation/deep",
+        "sourceFolder": "native/invocation",
+        "sourceRoot": "native"
+      },
+      {
+        "crateRoot": "/repo/package/git-policy/cli",
+        "folderPaths": {
+          "the_lock": "a_group/the_lock"
+        },
+        "levelTake": true,
+        "newLink": "/repo/package/git-policy/cli/src/native/a_group/the_lock/uses/testing",
+        "oldTarget": "/repo/package/git-policy/cli/src/native/testing",
+        "sourceFolder": "native/invocation",
+        "sourceRoot": "native"
+      },
+      {
+        "crateRoot": "/repo/package/git-policy/cli",
+        "folderPaths": {},
+        "levelTake": false,
+        "newLink": "/repo/package/git-policy/cli/src/the_lock/uses/testing",
+        "oldTarget": "/repo/package/git-policy/cli/src/native/testing",
+        "sourceFolder": "native/invocation",
+        "sourceRoot": "native"
+      }
+    ],
+    "operation": "link-target-after-the-move"
+  }
+}

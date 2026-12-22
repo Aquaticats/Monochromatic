@@ -1,0 +1,5 @@
+// use crate::alpha::alpha_value;
+
+pub fn island_value() -> &'static str {
+    "crate::alpha::alpha_value"
+}

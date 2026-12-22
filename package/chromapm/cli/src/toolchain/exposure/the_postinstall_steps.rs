@@ -87,9 +87,21 @@ pub struct MadeLink {
     pub target: PathBuf,
 }
 
-/// The links a pass made and the error that stopped it,
+/// What:
+/// The links a pass made,
+/// one warning per declared link whose source program was not found,
+/// and the failures that stopped individual links,
 /// if any:
-/// the links made before the error still exist and must be recorded.
+/// the links made before and after a failure still exist and must be recorded.
+/// Why:
+/// A fault in one link's toolchain question,
+/// target or write can make that link unsafe or wrong,
+/// and says nothing about a later independent link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type MadeLinks = { made: MadeLink[]; warnings: string[]; error?: ToolchainError };
+/// ```
 #[derive(Debug, Default)]
 pub struct MadeLinks {
     /// The links made,
@@ -97,16 +109,29 @@ pub struct MadeLinks {
     pub made: Vec<MadeLink>,
     /// One warning per declared link whose source program was not found.
     pub warnings: Vec<String>,
-    /// The error that ended the pass.
+    /// Every link failure in plan order with the first failure's exit status.
     pub error: Option<ToolchainError>,
+}
+
+/// Preserve the first exit status and name every link the caller needs to fix.
+fn keep_link_failure(
+    outcome: &mut MadeLinks,
+    error: ToolchainError,
+) {
+    match &mut outcome.error {
+        Some(first) => first.lines.extend(error.lines),
+        None => outcome.error = Some(error),
+    }
 }
 
 /// What:
 /// Makes each postinstall link of `tools`:
 /// `<link dir>/<link name>` pointing at the tool's `sourceBin`,
-/// and reports every link made even when a later one failed.
+/// reports every link made even when another failed,
+/// and keeps the failed inputs while later independent entries still run.
 /// Why:
-/// The cleanup of links the lock no longer declares needs the full path and target of each link made.
+/// The cleanup of links the lock no longer declares needs the full path and target of each link made,
+/// and one blocked link must not cost the links of the tools after it.
 pub fn make_postinstall_links(
     ctx: &Context,
     tools: &[&LockedTool],
@@ -125,13 +150,20 @@ pub fn make_postinstall_links(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let answer: string | undefined; try { answer = theToolchainsBinDir(ctx, tool); } catch (error) { outcome.error = error; return outcome; }
+        // let answer: string | undefined; try { answer = theToolchainsBinDir(ctx, tool); } catch (error) { keepLinkFailure(outcome, error); continue; }
         // ```
         let answer: Option<PathBuf> = match ctx.the_toolchains_bin_dir(tool) {
             Ok(answer) => answer,
             Err(error) => {
-                outcome.error = Some(error);
-                return outcome;
+                // What: keeps this tool's question failure in the report and moves on.
+                // Why: another tool's link does not depend on this row's toolchain question.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // keepLinkFailure(outcome, error); continue;
+                // ```
+                keep_link_failure(&mut outcome, error);
+                continue;
             }
         };
         let found_bin: Option<PathBuf> =
@@ -146,14 +178,28 @@ pub fn make_postinstall_links(
         let target: PathBuf = match exposed_target(ctx.scope, tool, &link.source_bin, &found) {
             Ok(target) => target,
             Err(error) => {
-                outcome.error = Some(error);
-                return outcome;
+                // What: keeps this tool's target failure in the report and moves on.
+                // Why: another tool's link does not depend on this row's launcher or target.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // keepLinkFailure(outcome, error); continue;
+                // ```
+                keep_link_failure(&mut outcome, error);
+                continue;
             }
         };
         let path: PathBuf = link_directory(ctx.scope, &link.link_dir).join(&link.link_name);
         if let Err(error) = atomic_symlink(&path, &target) {
-            outcome.error = Some(error);
-            return outcome;
+            // What: keeps this link's write failure in the report and moves on.
+            // Why: a directory or refusal at one path says nothing about the next tool's link.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // keepLinkFailure(outcome, error); continue;
+            // ```
+            keep_link_failure(&mut outcome, error);
+            continue;
         }
         outcome.made.push(MadeLink {
             name: link.link_name.clone(),
@@ -166,7 +212,8 @@ pub fn make_postinstall_links(
 
 /// What:
 /// Makes each postinstall link of `tools`:
-/// `<link dir>/<link name>` pointing at the tool's `sourceBin`.
+/// `<link dir>/<link name>` pointing at the tool's `sourceBin`,
+/// and reports all failures after every independent link was attempted.
 /// Why:
 /// A project can publish an alternate name in a directory on its search path.
 ///

@@ -1,0 +1,154 @@
+{
+  "suite": "closed-path and directory sync",
+  "source": "package/mutation-test/cli-cargo-mutants/src/sync-written-path.ts",
+  "capturedAtRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "id": "constants",
+      "operation": "syncConstants",
+      "setup": {},
+      "input": {},
+      "expected": {
+        "value": {
+          "SYNC_DEADLINE_MILLISECONDS": 60000
+        },
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "real-sync-file-with-space",
+      "operation": "syncWrittenPath",
+      "setup": {
+        "files": {
+          "claim file": "x\n"
+        }
+      },
+      "input": {
+        "path": "<root>/claim file"
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/claim file": "x\n"
+        },
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "real-sync-directory",
+      "operation": "syncWrittenPath",
+      "setup": {
+        "dirs": [
+          "claims"
+        ]
+      },
+      "input": {
+        "path": "<root>/claims"
+      },
+      "expected": {
+        "value": null,
+        "files": {},
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "runner-success",
+      "operation": "syncWrittenPathWithRunner",
+      "setup": {
+        "files": {
+          "evidence": "x"
+        }
+      },
+      "input": {
+        "path": "<root>/evidence",
+        "runner": {
+          "kind": "success"
+        }
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/evidence": "x"
+        },
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "runner-nonzero",
+      "operation": "syncWrittenPathWithRunner",
+      "setup": {
+        "dirs": [
+          "claims"
+        ]
+      },
+      "input": {
+        "path": "<root>/claims",
+        "runner": {
+          "kind": "nonzero",
+          "status": 2,
+          "stderr": "sync detail\n"
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Cannot sync <root>/claims with GNU coreutils sync --data: command failed with status 2. sync detail\n"
+        },
+        "files": {},
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "runner-throw-error",
+      "operation": "syncWrittenPathWithRunner",
+      "setup": {},
+      "input": {
+        "path": "/e",
+        "runner": {
+          "kind": "throwError",
+          "message": "spawn sync ENOENT"
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Cannot sync /e with GNU coreutils sync --data: Error: spawn sync ENOENT"
+        },
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "runner-throw-tooling-timeout",
+      "operation": "syncWrittenPathWithRunner",
+      "setup": {},
+      "input": {
+        "path": "/e",
+        "runner": {
+          "kind": "throwTooling",
+          "message": "sync was still running after 400 ms; stopped waiting and requested SIGKILL."
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Cannot sync /e with GNU coreutils sync --data: CargoMutantsToolingError: sync was still running after 400 ms; stopped waiting and requested SIGKILL."
+        },
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    }
+  ]
+}

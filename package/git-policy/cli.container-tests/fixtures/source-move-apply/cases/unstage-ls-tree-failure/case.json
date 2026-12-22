@@ -1,0 +1,40 @@
+{
+  "expected": {
+    "calls": [
+      {
+        "args": [
+          "ls-tree",
+          "--name-only",
+          "-r",
+          "abc123",
+          "--",
+          "package/git-policy/cli/src/a.rs"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "ok": true,
+    "value": {
+      "kind": "answer",
+      "text": "git ls-tree --name-only -r abc123 -- package/git-policy/cli/src/a.rs exited 128: bad"
+    }
+  },
+  "input": {
+    "gitAnswers": [
+      {
+        "prefix": [
+          "ls-tree"
+        ],
+        "status": 128,
+        "stderr": "bad",
+        "stdout": ""
+      }
+    ],
+    "startCommit": "abc123",
+    "written": [
+      "src/a.rs"
+    ]
+  },
+  "name": "unstage-ls-tree-failure",
+  "operation": "unstagePaths"
+}

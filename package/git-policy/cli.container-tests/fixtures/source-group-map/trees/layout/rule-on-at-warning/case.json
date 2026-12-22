@@ -1,0 +1,28 @@
+{
+  "name": "rule-on-at-warning",
+  "topic": "layout",
+  "request": {
+    "operation": "layout.layoutBlocksReadingOf",
+    "covered": [
+      "disposable-test-folders"
+    ]
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "covered": [
+        {
+          "block": "layout-disposable-test-folders",
+          "job": "disposable-test-folders"
+        }
+      ],
+      "faults": [
+        {
+          "block": "layout-disposable-test-folders",
+          "message": "The block \"layout-disposable-test-folders\" turns rust/file-order-in-folder on at \"warn\" for disposable-test-folders, and a layout block of a lifted package turns it on at \"error\", so the rule is not enforced for that package's files."
+        }
+      ]
+    }
+  }
+}

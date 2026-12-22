@@ -1,0 +1,472 @@
+{
+  "cases": [
+    {
+      "name": "write-read-nested",
+      "input": {
+        "steps": [
+          {
+            "kind": "write",
+            "path": "dir/sub/a.txt",
+            "bytes": [
+              97,
+              10
+            ]
+          },
+          {
+            "kind": "read",
+            "path": "dir/sub/a.txt"
+          },
+          {
+            "kind": "read",
+            "path": "missing.txt"
+          }
+        ]
+      },
+      "results": [
+        {
+          "ok": true,
+          "value": null
+        },
+        {
+          "ok": true,
+          "value": {
+            "path": "dir/sub/a.txt",
+            "bytes": {
+              "type": "Buffer",
+              "data": [
+                97,
+                10
+              ]
+            }
+          }
+        },
+        {
+          "ok": true,
+          "value": {
+            "path": "missing.txt"
+          }
+        }
+      ],
+      "ledger": {
+        "worktree": [
+          {
+            "path": "dir/sub/a.txt",
+            "content": {
+              "state": "present",
+              "digest": "87428fc522803d31065e7bce3cf03fe475096631e5e07bbd7a0fde60c4cf25c7"
+            }
+          }
+        ],
+        "staged": [],
+        "attempts": [],
+        "auxiliaries": []
+      }
+    },
+    {
+      "name": "remove-existing",
+      "input": {
+        "steps": [
+          {
+            "kind": "write",
+            "path": "a.txt",
+            "bytes": [
+              97,
+              10
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "a.txt"
+          },
+          {
+            "kind": "read",
+            "path": "a.txt"
+          }
+        ]
+      },
+      "results": [
+        {
+          "ok": true,
+          "value": null
+        },
+        {
+          "ok": true,
+          "value": null
+        },
+        {
+          "ok": true,
+          "value": {
+            "path": "a.txt"
+          }
+        }
+      ],
+      "ledger": {
+        "worktree": [
+          {
+            "path": "a.txt",
+            "content": {
+              "state": "absent"
+            }
+          }
+        ],
+        "staged": [],
+        "attempts": [],
+        "auxiliaries": []
+      }
+    },
+    {
+      "name": "remove-missing",
+      "input": {
+        "steps": [
+          {
+            "kind": "write",
+            "path": "ghost.txt"
+          },
+          {
+            "kind": "read",
+            "path": "ghost.txt"
+          }
+        ]
+      },
+      "results": [
+        {
+          "ok": true,
+          "value": null
+        },
+        {
+          "ok": true,
+          "value": {
+            "path": "ghost.txt"
+          }
+        }
+      ],
+      "ledger": {
+        "worktree": [
+          {
+            "path": "ghost.txt",
+            "content": {
+              "state": "absent"
+            }
+          }
+        ],
+        "staged": [],
+        "attempts": [],
+        "auxiliaries": []
+      }
+    },
+    {
+      "name": "overwrite",
+      "input": {
+        "steps": [
+          {
+            "kind": "write",
+            "path": "a.txt",
+            "bytes": [
+              102,
+              105,
+              114,
+              115,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "a.txt",
+            "bytes": [
+              115,
+              101,
+              99,
+              111,
+              110,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "read",
+            "path": "a.txt"
+          }
+        ]
+      },
+      "results": [
+        {
+          "ok": true,
+          "value": null
+        },
+        {
+          "ok": true,
+          "value": null
+        },
+        {
+          "ok": true,
+          "value": {
+            "path": "a.txt",
+            "bytes": {
+              "type": "Buffer",
+              "data": [
+                115,
+                101,
+                99,
+                111,
+                110,
+                100,
+                10
+              ]
+            }
+          }
+        }
+      ],
+      "ledger": {
+        "worktree": [
+          {
+            "path": "a.txt",
+            "content": {
+              "state": "present",
+              "digest": "480c2336b410f1ad5f8bf1b28944490255804b65350c527787e74ebdd511e3a4"
+            }
+          }
+        ],
+        "staged": [],
+        "attempts": [],
+        "auxiliaries": []
+      }
+    },
+    {
+      "name": "empty-and-binary",
+      "input": {
+        "steps": [
+          {
+            "kind": "write",
+            "path": "empty.bin",
+            "bytes": []
+          },
+          {
+            "kind": "read",
+            "path": "empty.bin"
+          },
+          {
+            "kind": "write",
+            "path": "binary.bin",
+            "bytes": [
+              0,
+              255,
+              10,
+              13,
+              128
+            ]
+          },
+          {
+            "kind": "read",
+            "path": "binary.bin"
+          }
+        ]
+      },
+      "results": [
+        {
+          "ok": true,
+          "value": null
+        },
+        {
+          "ok": true,
+          "value": {
+            "path": "empty.bin",
+            "bytes": {
+              "type": "Buffer",
+              "data": []
+            }
+          }
+        },
+        {
+          "ok": true,
+          "value": null
+        },
+        {
+          "ok": true,
+          "value": {
+            "path": "binary.bin",
+            "bytes": {
+              "type": "Buffer",
+              "data": [
+                0,
+                255,
+                10,
+                13,
+                128
+              ]
+            }
+          }
+        }
+      ],
+      "ledger": {
+        "worktree": [
+          {
+            "path": "binary.bin",
+            "content": {
+              "state": "present",
+              "digest": "896a425d1fade64e368ccca61003182138e59b7050bca9a7ec8f4ca99646f9fb"
+            }
+          },
+          {
+            "path": "empty.bin",
+            "content": {
+              "state": "present",
+              "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          }
+        ],
+        "staged": [],
+        "attempts": [],
+        "auxiliaries": []
+      }
+    },
+    {
+      "name": "read-directory-rejected",
+      "input": {
+        "steps": [
+          {
+            "kind": "write",
+            "path": "dir/file.txt",
+            "bytes": [
+              120,
+              10
+            ]
+          },
+          {
+            "kind": "read",
+            "path": "dir"
+          }
+        ]
+      },
+      "results": [
+        {
+          "ok": true,
+          "value": null
+        },
+        {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "code": "EISDIR",
+            "errno": 21,
+            "message": "EISDIR: illegal operation on a directory, read"
+          }
+        }
+      ],
+      "ledger": {
+        "worktree": [
+          {
+            "path": "dir/file.txt",
+            "content": {
+              "state": "present",
+              "digest": "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac"
+            }
+          }
+        ],
+        "staged": [],
+        "attempts": [],
+        "auxiliaries": []
+      }
+    },
+    {
+      "name": "write-under-file-rejected",
+      "input": {
+        "steps": [
+          {
+            "kind": "write",
+            "path": "file",
+            "bytes": [
+              102,
+              10
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "file/child.txt",
+            "bytes": [
+              99,
+              10
+            ]
+          }
+        ]
+      },
+      "results": [
+        {
+          "ok": true,
+          "value": null
+        },
+        {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "code": "EEXIST",
+            "errno": 17,
+            "message": "EEXIST: file already exists, mkdir '<root>/repo/file'"
+          }
+        }
+      ],
+      "ledger": {
+        "worktree": [
+          {
+            "path": "file",
+            "content": {
+              "state": "present",
+              "digest": "092fcfbbcfca3b5be7ae1b5e58538e92c35ab273ae13664fed0d67484c8e78a6"
+            }
+          }
+        ],
+        "staged": [],
+        "attempts": [],
+        "auxiliaries": []
+      }
+    },
+    {
+      "name": "remove-directory-rejected",
+      "input": {
+        "steps": [
+          {
+            "kind": "write",
+            "path": "dir/file.txt",
+            "bytes": [
+              120,
+              10
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "dir"
+          }
+        ]
+      },
+      "results": [
+        {
+          "ok": true,
+          "value": null
+        },
+        {
+          "ok": false,
+          "error": {
+            "name": "SystemError",
+            "code": "ERR_FS_EISDIR",
+            "errno": 21,
+            "message": "Path is a directory: rm returned EISDIR (is a directory) <root>/repo/dir"
+          }
+        }
+      ],
+      "ledger": {
+        "worktree": [
+          {
+            "path": "dir/file.txt",
+            "content": {
+              "state": "present",
+              "digest": "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac"
+            }
+          }
+        ],
+        "staged": [],
+        "attempts": [],
+        "auxiliaries": []
+      }
+    }
+  ]
+}

@@ -43,7 +43,10 @@ export { sizesTool, } from './tools-sizes.ts';
  loads here share a single registry object: whatever a test installs here is what the
  bundled handlers call, and nothing can reach a real backend through a second copy.
  */
-export { BACKENDS, } from '@monochromatic-dev/mvm-cli/ts';
+export {
+  BACKENDS,
+  IncompleteListingError,
+} from '@monochromatic-dev/mvm-cli/ts';
 
 //endregion Backend registry
 

@@ -1,0 +1,946 @@
+{
+  "cases": [
+    {
+      "name": "bottom-first-dependencies",
+      "operation": "foldersBottomFirst",
+      "input": {
+        "folders": [
+          "native/uses_both",
+          "native/bottom",
+          "native/uses_bottom"
+        ],
+        "uses": [
+          [
+            "native/uses_both",
+            [
+              "native/uses_bottom",
+              "native/bottom"
+            ]
+          ],
+          [
+            "native/uses_bottom",
+            [
+              "native/bottom"
+            ]
+          ],
+          [
+            "native/bottom",
+            []
+          ]
+        ]
+      },
+      "expected": [
+        "native/bottom",
+        "native/uses_bottom",
+        "native/uses_both"
+      ]
+    },
+    {
+      "name": "bottom-first-cycle-and-missing",
+      "operation": "foldersBottomFirst",
+      "input": {
+        "folders": [
+          "b",
+          "a",
+          "c"
+        ],
+        "uses": [
+          [
+            "a",
+            [
+              "b",
+              "missing"
+            ]
+          ],
+          [
+            "b",
+            [
+              "a"
+            ]
+          ],
+          [
+            "c",
+            []
+          ]
+        ]
+      },
+      "expected": [
+        "b",
+        "missing",
+        "a",
+        "c"
+      ]
+    },
+    {
+      "name": "folder-uses-tree",
+      "operation": "folderUses",
+      "input": {
+        "tree": "uses",
+        "sourceRoot": "native",
+        "folders": [
+          "native/a",
+          "native/a/child",
+          "native/b",
+          "native/x/b"
+        ]
+      },
+      "expected": [
+        [
+          "native/a",
+          [
+            "native/b"
+          ]
+        ],
+        [
+          "native/a/child",
+          [
+            "native/a",
+            "native/b"
+          ]
+        ],
+        [
+          "native/b",
+          []
+        ],
+        [
+          "native/x/b",
+          []
+        ]
+      ]
+    },
+    {
+      "name": "folders-placed-target-exclusion",
+      "operation": "foldersPlaced",
+      "input": {
+        "folders": [
+          "native/a_folder_of_the_data"
+        ],
+        "sourceFolders": [
+          "native/a_folder_of_the_source_root"
+        ],
+        "targetFolders": [
+          "native/a_folder_of_the_data",
+          "native/a_target_folder"
+        ]
+      },
+      "expected": [
+        "native/a_folder_of_the_data",
+        "native/a_folder_of_the_source_root"
+      ]
+    },
+    {
+      "name": "folders-placed-dedup-sorted",
+      "operation": "foldersPlaced",
+      "input": {
+        "folders": [
+          "native/z",
+          "native/a"
+        ],
+        "sourceFolders": [
+          "native/m",
+          "native/a"
+        ],
+        "targetFolders": []
+      },
+      "expected": [
+        "native/a",
+        "native/m",
+        "native/z"
+      ]
+    },
+    {
+      "name": "folders-named-union",
+      "operation": "foldersNamed",
+      "input": {
+        "queued": [
+          "native/b",
+          "native/a"
+        ],
+        "targets": [
+          "native/c",
+          "native/a"
+        ],
+        "rows": [
+          "native/d",
+          "native/b"
+        ]
+      },
+      "expected": [
+        "native/a",
+        "native/b",
+        "native/c",
+        "native/d"
+      ]
+    },
+    {
+      "name": "unnamed-folders-sorted",
+      "operation": "unnamedFolders",
+      "input": {
+        "standing": [
+          "native/b",
+          "native/a",
+          "native/c"
+        ],
+        "named": [
+          "native/a",
+          "native/z"
+        ]
+      },
+      "expected": [
+        "native/b",
+        "native/c"
+      ]
+    },
+    {
+      "name": "resolved-source-folders",
+      "operation": "resolvedSourceFolders",
+      "input": {
+        "keys": [
+          "native/lock",
+          "native/testing",
+          "native/missing",
+          "native/deep/named"
+        ],
+        "standing": [
+          "native/lock",
+          "extra/named",
+          "native/named",
+          "native/deep/named"
+        ]
+      },
+      "expected": {
+        "folders": [
+          "native/deep/named",
+          "native/lock"
+        ],
+        "missing": [
+          "native/testing",
+          "native/missing"
+        ]
+      }
+    },
+    {
+      "name": "segments-of-paths",
+      "operation": "segmentsOf",
+      "input": {
+        "paths": [
+          "native",
+          "native/lock",
+          "a/b/c",
+          ""
+        ]
+      },
+      "expected": {
+        "values": [
+          1,
+          2,
+          3,
+          1
+        ]
+      }
+    },
+    {
+      "name": "folders-standing-two-levels",
+      "operation": "foldersStanding",
+      "input": {
+        "tree": "standing",
+        "sourceRoot": "native"
+      },
+      "expected": [
+        "native/no_rust_folder/child",
+        "native/second_top",
+        "native/top_folder",
+        "native/top_folder/child_folder"
+      ]
+    },
+    {
+      "name": "folders-holding-placed-rust",
+      "operation": "foldersHoldingPlacedRust",
+      "input": {
+        "tree": "standing",
+        "sourceRoot": "native",
+        "placements": [
+          "a",
+          "x"
+        ]
+      },
+      "expected": [
+        "native/second_top",
+        "native/top_folder"
+      ]
+    },
+    {
+      "name": "folders-that-hold-rust",
+      "operation": "foldersThatHoldRust",
+      "input": {
+        "tree": "file_sweep",
+        "sourceRoot": "native"
+      },
+      "expected": [
+        "native/one",
+        "native/two/deep"
+      ]
+    },
+    {
+      "name": "already-empty-answer",
+      "operation": "alreadyAtItsTarget",
+      "input": {
+        "tree": "target",
+        "crateRootPlaceholder": true,
+        "answer": {
+          "placements": [],
+          "refused": [],
+          "splitIndexes": [],
+          "removedIndexes": []
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "already-refused",
+      "operation": "alreadyAtItsTarget",
+      "input": {
+        "tree": "target",
+        "crateRootPlaceholder": true,
+        "answer": {
+          "placements": [],
+          "refused": [
+            {
+              "source": "native/a.rs",
+              "message": "no"
+            }
+          ],
+          "splitIndexes": [],
+          "removedIndexes": []
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "already-split",
+      "operation": "alreadyAtItsTarget",
+      "input": {
+        "tree": "target",
+        "crateRootPlaceholder": true,
+        "answer": {
+          "placements": [],
+          "refused": [],
+          "splitIndexes": [
+            {
+              "source": "native/mod.rs"
+            }
+          ],
+          "removedIndexes": []
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "already-removed",
+      "operation": "alreadyAtItsTarget",
+      "input": {
+        "tree": "target",
+        "crateRootPlaceholder": true,
+        "answer": {
+          "placements": [],
+          "refused": [],
+          "splitIndexes": [],
+          "removedIndexes": [
+            "native/mod.rs"
+          ]
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "already-placement-refused",
+      "operation": "alreadyAtItsTarget",
+      "input": {
+        "tree": "target",
+        "crateRootPlaceholder": true,
+        "answer": {
+          "placements": [
+            {
+              "source": "native/a.rs",
+              "target": "native/t/a.rs"
+            }
+          ],
+          "refused": [
+            {
+              "source": "native/b.rs",
+              "message": "no"
+            }
+          ],
+          "splitIndexes": [],
+          "removedIndexes": []
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "already-same-path",
+      "operation": "alreadyAtItsTarget",
+      "input": {
+        "tree": "target",
+        "crateRootPlaceholder": true,
+        "answer": {
+          "placements": [
+            {
+              "source": "native/a.rs",
+              "target": "native/a.rs"
+            }
+          ],
+          "refused": [],
+          "splitIndexes": [],
+          "removedIndexes": []
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "already-source-gone-target-stands",
+      "operation": "alreadyAtItsTarget",
+      "input": {
+        "tree": "target",
+        "crateRootPlaceholder": true,
+        "answer": {
+          "placements": [
+            {
+              "source": "native/source_gone.rs",
+              "target": "native/target_exists.rs"
+            }
+          ],
+          "refused": [],
+          "splitIndexes": [],
+          "removedIndexes": []
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "already-source-stands",
+      "operation": "alreadyAtItsTarget",
+      "input": {
+        "tree": "target",
+        "crateRootPlaceholder": true,
+        "answer": {
+          "placements": [
+            {
+              "source": "native/source_still_here.rs",
+              "target": "native/target_exists.rs"
+            }
+          ],
+          "refused": [],
+          "splitIndexes": [],
+          "removedIndexes": []
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "already-both-gone",
+      "operation": "alreadyAtItsTarget",
+      "input": {
+        "tree": "target",
+        "crateRootPlaceholder": true,
+        "answer": {
+          "placements": [
+            {
+              "source": "native/gone.rs",
+              "target": "native/missing.rs"
+            }
+          ],
+          "refused": [],
+          "splitIndexes": [],
+          "removedIndexes": []
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "named-folders-with-group",
+      "operation": "namedFolders",
+      "input": {
+        "data": {
+          "placements": {
+            "one": {
+              "crate": "cli",
+              "folder": "grouped",
+              "file": "one"
+            },
+            "root_file": {
+              "crate": "cli",
+              "folder": "",
+              "file": "root_file"
+            },
+            "lifted": {
+              "crate": "a_lifted",
+              "folder": "library_folder",
+              "file": "lifted"
+            }
+          },
+          "folderPlacement": {
+            "native/src": [
+              {
+                "target": "cli/first_target",
+                "files": 1
+              }
+            ],
+            "native/bad": [
+              {
+                "target": "noslash",
+                "files": 0
+              }
+            ],
+            "native/missing": [
+              {
+                "target": "cli/no_target_row",
+                "files": 0
+              }
+            ],
+            "native/missing_shelf": [
+              {
+                "target": "cli/no_shelf_row",
+                "files": 0
+              }
+            ]
+          }
+        },
+        "group": {
+          "shelves": {
+            "entry_one": {
+              "kind": "entry",
+              "purpose": "An entry shelf.",
+              "children": [
+                "entry_one"
+              ]
+            },
+            "a_group": {
+              "kind": "group",
+              "purpose": "A group shelf.",
+              "children": [
+                "grouped"
+              ]
+            }
+          },
+          "libraries": {
+            "a_lifted": {
+              "spelled_as": "the_lifted",
+              "stands": "lifted",
+              "holds_target_folders": true
+            },
+            "a_folded": {
+              "spelled_as": "the_folded",
+              "stands": "folded",
+              "holds_target_folders": false
+            }
+          },
+          "target_folders": {
+            "cli/entry_one": {
+              "crate": "cli",
+              "folder": "entry_one",
+              "stands_under": "entry_one",
+              "why": "entry"
+            },
+            "cli/grouped": {
+              "crate": "cli",
+              "folder": "grouped",
+              "stands_under": "a_group",
+              "why": "grouped"
+            },
+            "a_lifted/library_folder": {
+              "crate": "a_lifted",
+              "folder": "library_folder",
+              "stands_under": "the_lifted",
+              "why": "lifted"
+            },
+            "cli/no_shelf_row": {
+              "crate": "cli",
+              "folder": "no_shelf_row",
+              "stands_under": "missing_shelf",
+              "why": "shelf missing"
+            }
+          }
+        },
+        "sourceRoot": "native",
+        "decided": {
+          "native/decided_file.rs": {
+            "crate": "cli",
+            "folder": "decided_folder",
+            "file": "decided_file",
+            "why": "decided"
+          },
+          "native/root_decided.rs": {
+            "crate": "cli",
+            "folder": "",
+            "file": "root_decided",
+            "why": "root"
+          }
+        }
+      },
+      "expected": [
+        "native/a_group",
+        "native/a_group/grouped",
+        "native/decided_folder",
+        "native/first_target",
+        "native/no_shelf_row",
+        "native/no_target_row",
+        "native/the_lifted",
+        "native/the_lifted/library_folder"
+      ]
+    },
+    {
+      "name": "named-folders-without-group",
+      "operation": "namedFolders",
+      "input": {
+        "data": {
+          "placements": {
+            "one": {
+              "crate": "cli",
+              "folder": "grouped",
+              "file": "one"
+            },
+            "root_file": {
+              "crate": "cli",
+              "folder": "",
+              "file": "root_file"
+            },
+            "lifted": {
+              "crate": "a_lifted",
+              "folder": "library_folder",
+              "file": "lifted"
+            }
+          },
+          "folderPlacement": {
+            "native/src": [
+              {
+                "target": "cli/first_target",
+                "files": 1
+              }
+            ],
+            "native/bad": [
+              {
+                "target": "noslash",
+                "files": 0
+              }
+            ],
+            "native/missing": [
+              {
+                "target": "cli/no_target_row",
+                "files": 0
+              }
+            ],
+            "native/missing_shelf": [
+              {
+                "target": "cli/no_shelf_row",
+                "files": 0
+              }
+            ]
+          }
+        },
+        "sourceRoot": "native"
+      },
+      "expected": [
+        "native/first_target",
+        "native/grouped",
+        "native/library_folder",
+        "native/no_shelf_row",
+        "native/no_target_row"
+      ]
+    },
+    {
+      "name": "row-folders",
+      "operation": "rowFoldersOf",
+      "input": {
+        "data": {
+          "placements": {
+            "one": {
+              "crate": "cli",
+              "folder": "first_target",
+              "file": "one"
+            },
+            "two": {
+              "crate": "cli",
+              "folder": "second_target",
+              "file": "two"
+            },
+            "root": {
+              "crate": "cli",
+              "folder": "",
+              "file": "root"
+            }
+          },
+          "folderPlacement": {}
+        },
+        "sourceRoot": "native"
+      },
+      "expected": [
+        "native/",
+        "native/first_target",
+        "native/second_target"
+      ]
+    },
+    {
+      "name": "target-folders",
+      "operation": "targetFoldersOf",
+      "input": {
+        "data": {
+          "placements": {},
+          "folderPlacement": {
+            "a": [
+              {
+                "target": "cli/first_target",
+                "files": 1
+              },
+              {
+                "target": "noslash",
+                "files": 0
+              }
+            ],
+            "b": [
+              {
+                "target": "lib/library_folder",
+                "files": 2
+              }
+            ]
+          }
+        },
+        "sourceRoot": "native"
+      },
+      "expected": [
+        "native/first_target",
+        "native/library_folder"
+      ]
+    },
+    {
+      "name": "refusal-move",
+      "operation": "refusalOf",
+      "input": {
+        "errorKind": "refusal-move"
+      },
+      "expected": {
+        "kind": "refused",
+        "message": "move refused"
+      }
+    },
+    {
+      "name": "refusal-placement-data",
+      "operation": "refusalOf",
+      "input": {
+        "errorKind": "refusal-placement-data"
+      },
+      "expected": {
+        "kind": "refused",
+        "message": "data refused"
+      }
+    },
+    {
+      "name": "refusal-other",
+      "operation": "refusalOf",
+      "input": {
+        "errorKind": "refusal-other"
+      },
+      "expected": {
+        "kind": "not-a-refusal"
+      }
+    },
+    {
+      "name": "options-defaults",
+      "operation": "optionsOf",
+      "input": {
+        "argv": [],
+        "crateRoot": "/default-crate",
+        "repositoryRoot": "/default-repo"
+      },
+      "expected": {
+        "ok": true,
+        "values": {
+          "crate-root": "/default-crate",
+          "repository-root": "/default-repo",
+          "data": "/default-repo/doc/planning/cli-git-source-layout-groups.json",
+          "decided": "/default-crate/layout-placement/decided",
+          "target-tree-files": "/default-repo/doc/planning/cli-git-source-layout-target-tree-files.md",
+          "beside-the-crate": [],
+          "dry-run": false,
+          "message-prefix": "refactor"
+        }
+      }
+    },
+    {
+      "name": "options-all",
+      "operation": "optionsOf",
+      "input": {
+        "argv": [
+          "--crate-root",
+          "/c",
+          "--repository-root",
+          "/r",
+          "--data",
+          "/d",
+          "--decided",
+          "/dec",
+          "--target-tree-files",
+          "/t",
+          "--lifts",
+          "/l",
+          "--group",
+          "/g",
+          "--beside-the-crate",
+          "/b1",
+          "--beside-the-crate",
+          "/b2",
+          "--dry-run",
+          "--check-command",
+          "cargo check",
+          "--message-prefix",
+          "refactor"
+        ],
+        "crateRoot": "/default-crate",
+        "repositoryRoot": "/default-repo"
+      },
+      "expected": {
+        "ok": true,
+        "values": {
+          "crate-root": "/c",
+          "repository-root": "/r",
+          "data": "/d",
+          "decided": "/dec",
+          "target-tree-files": "/t",
+          "beside-the-crate": [
+            "/b1",
+            "/b2"
+          ],
+          "dry-run": true,
+          "message-prefix": "refactor",
+          "lifts": "/l",
+          "group": "/g",
+          "check-command": "cargo check"
+        }
+      }
+    },
+    {
+      "name": "options-equals",
+      "operation": "optionsOf",
+      "input": {
+        "argv": [
+          "--crate-root=/c",
+          "--dry-run"
+        ],
+        "crateRoot": "/default-crate",
+        "repositoryRoot": "/default-repo"
+      },
+      "expected": {
+        "ok": true,
+        "values": {
+          "crate-root": "/c",
+          "repository-root": "/default-repo",
+          "data": "/default-repo/doc/planning/cli-git-source-layout-groups.json",
+          "decided": "/default-crate/layout-placement/decided",
+          "target-tree-files": "/default-repo/doc/planning/cli-git-source-layout-target-tree-files.md",
+          "beside-the-crate": [],
+          "dry-run": true,
+          "message-prefix": "refactor"
+        }
+      }
+    },
+    {
+      "name": "options-missing-value",
+      "operation": "optionsOf",
+      "input": {
+        "argv": [
+          "--crate-root"
+        ],
+        "crateRoot": "/default-crate",
+        "repositoryRoot": "/default-repo"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Option '--crate-root <value>' argument missing"
+        }
+      }
+    },
+    {
+      "name": "options-unknown",
+      "operation": "optionsOf",
+      "input": {
+        "argv": [
+          "--unknown"
+        ],
+        "crateRoot": "/default-crate",
+        "repositoryRoot": "/default-repo"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Unknown option '--unknown'"
+        }
+      }
+    },
+    {
+      "name": "options-positional",
+      "operation": "optionsOf",
+      "input": {
+        "argv": [
+          "word"
+        ],
+        "crateRoot": "/default-crate",
+        "repositoryRoot": "/default-repo"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Unexpected argument 'word'. This command does not take positional arguments"
+        }
+      }
+    },
+    {
+      "name": "options-bool-value",
+      "operation": "optionsOf",
+      "input": {
+        "argv": [
+          "--dry-run=true"
+        ],
+        "crateRoot": "/default-crate",
+        "repositoryRoot": "/default-repo"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Option '--dry-run' does not take an argument"
+        }
+      }
+    },
+    {
+      "name": "options-repeated-single",
+      "operation": "optionsOf",
+      "input": {
+        "argv": [
+          "--crate-root",
+          "a",
+          "--crate-root",
+          "b"
+        ],
+        "crateRoot": "/default-crate",
+        "repositoryRoot": "/default-repo"
+      },
+      "expected": {
+        "ok": true,
+        "values": {
+          "crate-root": "b",
+          "repository-root": "/default-repo",
+          "data": "/default-repo/doc/planning/cli-git-source-layout-groups.json",
+          "decided": "/default-crate/layout-placement/decided",
+          "target-tree-files": "/default-repo/doc/planning/cli-git-source-layout-target-tree-files.md",
+          "beside-the-crate": [],
+          "dry-run": false,
+          "message-prefix": "refactor"
+        }
+      }
+    }
+  ]
+}

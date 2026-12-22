@@ -1,0 +1,5 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "module": "package/mutation-test/cli-cargo-mutants/src/gate-slot.ts",
+  "usage": "Usage: gate-slot.ts [--slot-count <count>] [--lock-dir <dir>] [--poll-interval-ms <ms>] [--notice-interval-ms <ms>] [--] <command> [arguments...]\n\nTakes one of the host-wide slots at once when one is free, otherwise waits until a holder releases one (or dies),\nruns the command in it at the lowest nice priority with inherited stdio, and exits with the command status.\nWhile every slot is held it writes a notice naming the holders, and repeats it at the notice interval.\nThe poll interval only bounds how long the wait goes without looking again; a release wakes it at once.\nThe slot count defaults to $GATE_SLOT_COUNT, then 6; the lock directory to\n$GATE_SLOT_DIRECTORY, then <home>/temp/agent/gate-slots."
+}

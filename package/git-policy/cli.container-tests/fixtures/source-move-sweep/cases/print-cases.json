@@ -1,0 +1,948 @@
+{
+  "cases": [
+    {
+      "name": "nothing-empty",
+      "operation": "printSourceFileReport",
+      "input": {
+        "moved": [],
+        "nothingToMove": [],
+        "dryRun": true
+      },
+      "expected": {
+        "stdout": "native-move-source-file: nothing moved: the source root holds no folder of Rust files\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "nothing-single",
+      "operation": "printSourceFileReport",
+      "input": {
+        "moved": [],
+        "nothingToMove": [
+          "native/lock"
+        ],
+        "dryRun": false
+      },
+      "expected": {
+        "stdout": "native-move-source-file: nothing moved: every file of the folder 'native/lock' stands in the folder its row names\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "nothing-many",
+      "operation": "printSourceFileReport",
+      "input": {
+        "moved": [],
+        "nothingToMove": [
+          "native/a",
+          "native/b"
+        ],
+        "dryRun": true
+      },
+      "expected": {
+        "stdout": "native-move-source-file: nothing moved: every file of 2 folders stands in the folder its row names\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "dry-run-one",
+      "operation": "printSourceFileReport",
+      "input": {
+        "moved": [
+          {
+            "folder": "native/first_folder",
+            "report": {
+              "dryRun": true,
+              "nothingToMove": false,
+              "sourceFolder": "native/first_folder",
+              "targetFolders": [
+                "native/first_target"
+              ],
+              "placements": [
+                {
+                  "source": "native/first_folder/first_module.rs",
+                  "module": "first_module",
+                  "target": "native/first_target/first_module.rs",
+                  "targetModule": "first_module",
+                  "targetFolder": "first_target",
+                  "modulePath": "first_target",
+                  "crate": "cli",
+                  "rule": "the row for first_module"
+                },
+                {
+                  "source": "native/first_folder/second.rs",
+                  "module": "second",
+                  "target": "native/second_target/second.rs",
+                  "targetModule": "second",
+                  "targetFolder": "second_target",
+                  "modulePath": "second_target",
+                  "crate": "cli",
+                  "rule": "the row for second"
+                }
+              ],
+              "refused": [
+                {
+                  "source": "native/first_folder/lonely.rs",
+                  "message": "nothing places lonely.rs"
+                }
+              ],
+              "moved": [],
+              "rewritten": [],
+              "index": [],
+              "reportedTargetFolders": [
+                "native/first_target"
+              ],
+              "splitIndexes": [],
+              "removed": [],
+              "formatted": [],
+              "widened": [
+                {
+                  "file": "src/native/first_folder/first_module.rs",
+                  "line": 7,
+                  "item": "first_thing",
+                  "usedBy": "src/native/second_target/second.rs",
+                  "folder": "second_target"
+                }
+              ],
+              "widenedFields": [],
+              "widening": {
+                "lines": 3,
+                "outsideTests": 1,
+                "fields": 2
+              },
+              "startCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          }
+        ],
+        "nothingToMove": [
+          "native/kept_folder"
+        ],
+        "dryRun": true
+      },
+      "expected": {
+        "stdout": "would move 2 files out of src/native/first_folder\n  native/first_target/first_module.rs <- native/first_folder/first_module.rs (the row for first_module)\n  native/second_target/second.rs <- native/first_folder/second.rs (the row for second)\n  REFUSED nothing places lonely.rs\n  widened src/native/first_folder/first_module.rs:7 first_thing to pub(crate): used by src/native/second_target/second.rs in second_target\n  widened 3 lines, 1 of them outside tests\n  widened fields: 2 (an upper bound: a field's users are reached through the value of its type, not by a path)\n  target folders: native/first_target\nalready at its target: src/native/kept_folder\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "real-full",
+      "operation": "printSourceFileReport",
+      "input": {
+        "moved": [
+          {
+            "folder": "native/first_folder",
+            "report": {
+              "dryRun": false,
+              "nothingToMove": false,
+              "sourceFolder": "native/first_folder",
+              "targetFolders": [
+                "native/first_target"
+              ],
+              "placements": [
+                {
+                  "source": "native/first_folder/first_module.rs",
+                  "module": "first_module",
+                  "target": "native/first_target/first_module.rs",
+                  "targetModule": "first_module",
+                  "targetFolder": "first_target",
+                  "modulePath": "first_target",
+                  "crate": "cli",
+                  "rule": "the row for first_module"
+                },
+                {
+                  "source": "native/first_folder/second.rs",
+                  "module": "second",
+                  "target": "native/second_target/second.rs",
+                  "targetModule": "second",
+                  "targetFolder": "second_target",
+                  "modulePath": "second_target",
+                  "crate": "cli",
+                  "rule": "the row for second"
+                }
+              ],
+              "refused": [
+                {
+                  "source": "native/first_folder/lonely.rs",
+                  "message": "nothing places lonely.rs"
+                }
+              ],
+              "moved": [
+                {
+                  "from": "src/native/first_folder/first_module.rs",
+                  "to": "src/native/first_target/first_module.rs"
+                },
+                {
+                  "from": "src/native/first_folder/second.rs",
+                  "to": "src/native/second_target/second.rs"
+                }
+              ],
+              "rewritten": [
+                {
+                  "path": "src/native/lib.rs",
+                  "lines": [
+                    3,
+                    4
+                  ]
+                },
+                {
+                  "path": "src/native/other.rs",
+                  "lines": [
+                    10
+                  ]
+                }
+              ],
+              "index": [
+                {
+                  "path": "src/native/first_target/mod.rs",
+                  "blockOrder": [
+                    "first_module.rs"
+                  ],
+                  "writtenOrder": [
+                    "first_module.rs"
+                  ],
+                  "wroteList": true,
+                  "jobSentence": "The first target.",
+                  "usesRow": [
+                    "second_target"
+                  ]
+                },
+                {
+                  "path": "src/native/second_target/mod.rs",
+                  "blockOrder": [
+                    "second.rs"
+                  ],
+                  "writtenOrder": [
+                    "second.rs"
+                  ],
+                  "wroteList": false
+                }
+              ],
+              "reportedTargetFolders": [
+                "native/first_target"
+              ],
+              "splitIndexes": [],
+              "removed": [],
+              "formatted": [
+                "src/native/first_target/first_module.rs",
+                "src/native/second_target/second.rs"
+              ],
+              "widened": [
+                {
+                  "file": "src/native/first_folder/first_module.rs",
+                  "line": 7,
+                  "item": "first_thing",
+                  "usedBy": "src/native/second_target/second.rs",
+                  "folder": "second_target"
+                }
+              ],
+              "widenedFields": [],
+              "widening": {
+                "lines": 3,
+                "outsideTests": 1,
+                "fields": 2
+              },
+              "startCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "check": {
+                "command": "cargo check",
+                "exitCode": 0
+              },
+              "commit": {
+                "message": "refactor(cli): move first folder\n\nbody line",
+                "paths": [
+                  "src/native/lib.rs",
+                  "src/native/first_target/first_module.rs"
+                ],
+                "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        ],
+        "nothingToMove": [
+          "native/kept_folder"
+        ],
+        "dryRun": false
+      },
+      "expected": {
+        "stdout": "moved 2 files out of src/native/first_folder\n  native/first_target/first_module.rs <- native/first_folder/first_module.rs (the row for first_module)\n  native/second_target/second.rs <- native/first_folder/second.rs (the row for second)\n  REFUSED nothing places lonely.rs\nrenamed src/native/first_folder/first_module.rs -> src/native/first_target/first_module.rs\nrenamed src/native/first_folder/second.rs -> src/native/second_target/second.rs\nrewrote src/native/lib.rs: line 3, 4\nrewrote src/native/other.rs: line 10\nformatted 2 Rust files: src/native/first_target/first_module.rs, src/native/second_target/second.rs\nindex src/native/first_target/mod.rs: written order first_module.rs; job sentence: The first target.; uses row: second_target\nindex src/native/second_target/mod.rs: written order second.rs; job sentence: none; uses row: none\ncheck 'cargo check' exited 0\ncommitted bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on top of aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: 2 paths, message 'refactor(cli): move first folder'\nalready at its target: src/native/kept_folder\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "real-minimal",
+      "operation": "printSourceFileReport",
+      "input": {
+        "moved": [
+          {
+            "folder": "native/first_folder",
+            "report": {
+              "dryRun": false,
+              "nothingToMove": false,
+              "sourceFolder": "native/first_folder",
+              "targetFolders": [
+                "native/first_target"
+              ],
+              "placements": [
+                {
+                  "source": "native/first_folder/first_module.rs",
+                  "module": "first_module",
+                  "target": "native/first_target/first_module.rs",
+                  "targetModule": "first_module",
+                  "targetFolder": "first_target",
+                  "modulePath": "first_target",
+                  "crate": "cli",
+                  "rule": "the row for first_module"
+                }
+              ],
+              "refused": [],
+              "moved": [
+                {
+                  "from": "src/a.rs",
+                  "to": "src/b.rs"
+                }
+              ],
+              "rewritten": [],
+              "index": [],
+              "reportedTargetFolders": [],
+              "splitIndexes": [],
+              "removed": [],
+              "formatted": [],
+              "widened": [],
+              "widenedFields": [],
+              "widening": {
+                "lines": 0,
+                "outsideTests": 0,
+                "fields": 0
+              }
+            }
+          }
+        ],
+        "nothingToMove": [],
+        "dryRun": false
+      },
+      "expected": {
+        "stdout": "moved 1 files out of src/native/first_folder\n  native/first_target/first_module.rs <- native/first_folder/first_module.rs (the row for first_module)\nrenamed src/a.rs -> src/b.rs\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "real-allow-and-item",
+      "operation": "printSourceFileReport",
+      "input": {
+        "moved": [
+          {
+            "folder": "native/first_folder",
+            "report": {
+              "dryRun": false,
+              "nothingToMove": false,
+              "sourceFolder": "native/first_folder",
+              "targetFolders": [
+                "native/first_target"
+              ],
+              "placements": [
+                {
+                  "source": "native/first_folder/first_module.rs",
+                  "module": "first_module",
+                  "target": "native/first_target/first_module.rs",
+                  "targetModule": "first_module",
+                  "targetFolder": "first_target",
+                  "modulePath": "first_target",
+                  "crate": "cli",
+                  "rule": "the row for first_module"
+                },
+                {
+                  "source": "native/first_folder/second.rs",
+                  "module": "second",
+                  "target": "native/second_target/second.rs",
+                  "targetModule": "second",
+                  "targetFolder": "second_target",
+                  "modulePath": "second_target",
+                  "crate": "cli",
+                  "rule": "the row for second"
+                }
+              ],
+              "refused": [
+                {
+                  "source": "native/first_folder/lonely.rs",
+                  "message": "nothing places lonely.rs"
+                }
+              ],
+              "moved": [
+                {
+                  "from": "src/native/first_folder/first_module.rs",
+                  "to": "src/native/first_target/first_module.rs"
+                },
+                {
+                  "from": "src/native/first_folder/second.rs",
+                  "to": "src/native/second_target/second.rs"
+                }
+              ],
+              "rewritten": [
+                {
+                  "path": "src/native/lib.rs",
+                  "lines": [
+                    3,
+                    4
+                  ]
+                },
+                {
+                  "path": "src/native/other.rs",
+                  "lines": [
+                    10
+                  ]
+                }
+              ],
+              "index": [
+                {
+                  "path": "src/native/first_target/mod.rs",
+                  "blockOrder": [
+                    "first_module.rs"
+                  ],
+                  "writtenOrder": [
+                    "first_module.rs"
+                  ],
+                  "wroteList": true,
+                  "jobSentence": "The first target.",
+                  "usesRow": [
+                    "second_target"
+                  ]
+                },
+                {
+                  "path": "src/native/second_target/mod.rs",
+                  "blockOrder": [
+                    "second.rs"
+                  ],
+                  "writtenOrder": [
+                    "second.rs"
+                  ],
+                  "wroteList": false
+                }
+              ],
+              "reportedTargetFolders": [
+                "native/first_target"
+              ],
+              "splitIndexes": [],
+              "removed": [],
+              "formatted": [
+                "src/native/first_target/first_module.rs",
+                "src/native/second_target/second.rs"
+              ],
+              "widened": [
+                {
+                  "file": "src/native/first_folder/first_module.rs",
+                  "line": 7,
+                  "item": "first_thing",
+                  "usedBy": "src/native/second_target/second.rs",
+                  "folder": "second_target"
+                }
+              ],
+              "widenedFields": [],
+              "widening": {
+                "lines": 3,
+                "outsideTests": 1,
+                "fields": 2
+              },
+              "startCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "check": {
+                "command": "cargo check",
+                "exitCode": 0
+              },
+              "commit": {
+                "message": "refactor(cli): move first folder\n\nbody line",
+                "paths": [
+                  "src/native/lib.rs",
+                  "src/native/first_target/first_module.rs"
+                ],
+                "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              },
+              "allowList": {
+                "path": "layout-allow-list/folder-rule.txt",
+                "beforeLines": 3,
+                "afterLines": 4,
+                "beforeByFirstWord": {},
+                "afterByFirstWord": {},
+                "renamed": [
+                  {
+                    "from": "uses native/first_folder",
+                    "to": [
+                      "uses native/first_target"
+                    ]
+                  }
+                ],
+                "deleted": [
+                  "deleted line"
+                ],
+                "added": [
+                  {
+                    "line": "uses native/first_target",
+                    "usedBy": [
+                      "src/a.rs",
+                      "src/b.rs"
+                    ],
+                    "stoodBefore": [
+                      "src/c.rs"
+                    ]
+                  }
+                ]
+              },
+              "itemList": {
+                "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+                "lines": 12,
+                "renamed": 2
+              }
+            }
+          }
+        ],
+        "nothingToMove": [],
+        "dryRun": false
+      },
+      "expected": {
+        "stdout": "moved 2 files out of src/native/first_folder\n  native/first_target/first_module.rs <- native/first_folder/first_module.rs (the row for first_module)\n  native/second_target/second.rs <- native/first_folder/second.rs (the row for second)\n  REFUSED nothing places lonely.rs\nrenamed src/native/first_folder/first_module.rs -> src/native/first_target/first_module.rs\nrenamed src/native/first_folder/second.rs -> src/native/second_target/second.rs\nrewrote src/native/lib.rs: line 3, 4\nrewrote src/native/other.rs: line 10\nformatted 2 Rust files: src/native/first_target/first_module.rs, src/native/second_target/second.rs\nindex src/native/first_target/mod.rs: written order first_module.rs; job sentence: The first target.; uses row: second_target\nindex src/native/second_target/mod.rs: written order second.rs; job sentence: none; uses row: none\nallow list layout-allow-list/folder-rule.txt: 3 -> 4 lines\npublished-name list src/native/source_guard/items_nameable_from_outside_release.txt: 12 lines, 2 keys renamed\ncheck 'cargo check' exited 0\ncommitted bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb on top of aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: 2 paths, message 'refactor(cli): move first folder'\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "sweep-empty",
+      "operation": "printSweepAndStops",
+      "input": {
+        "attempted": [],
+        "missing": [],
+        "left": [],
+        "stops": [],
+        "refusedFolders": [],
+        "already": [],
+        "unnamed": [],
+        "dryRun": false
+      },
+      "expected": {
+        "stdout": "native-move-every-source-folder: moved every folder the data places, in the order the plan's \"Move order\" gives\nfolders: 0 moved, 0 refused, 0 already at their target, 0 not in this crate, 0 left, 0 unnamed\nplacements: 0 placed, 0 refused\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "sweep-dry",
+      "operation": "printSweepAndStops",
+      "input": {
+        "attempted": [
+          {
+            "folder": "native/first_folder",
+            "report": {
+              "dryRun": true,
+              "nothingToMove": false,
+              "sourceFolder": "native/first_folder",
+              "targetFolders": [
+                "native/first_target"
+              ],
+              "placements": [
+                {
+                  "source": "native/first_folder/first_module.rs",
+                  "module": "first_module",
+                  "target": "native/first_target/first_module.rs",
+                  "targetModule": "first_module",
+                  "targetFolder": "first_target",
+                  "modulePath": "first_target",
+                  "crate": "cli",
+                  "rule": "the row for first_module"
+                },
+                {
+                  "source": "native/first_folder/second.rs",
+                  "module": "second",
+                  "target": "native/second_target/second.rs",
+                  "targetModule": "second",
+                  "targetFolder": "second_target",
+                  "modulePath": "second_target",
+                  "crate": "cli",
+                  "rule": "the row for second"
+                }
+              ],
+              "refused": [
+                {
+                  "source": "native/first_folder/lonely.rs",
+                  "message": "nothing places lonely.rs"
+                }
+              ],
+              "moved": [
+                {
+                  "from": "src/native/first_folder/first_module.rs",
+                  "to": "src/native/first_target/first_module.rs"
+                },
+                {
+                  "from": "src/native/first_folder/second.rs",
+                  "to": "src/native/second_target/second.rs"
+                }
+              ],
+              "rewritten": [
+                {
+                  "path": "src/native/lib.rs",
+                  "lines": [
+                    3,
+                    4
+                  ]
+                },
+                {
+                  "path": "src/native/other.rs",
+                  "lines": [
+                    10
+                  ]
+                }
+              ],
+              "index": [
+                {
+                  "path": "src/native/first_target/mod.rs",
+                  "blockOrder": [
+                    "first_module.rs"
+                  ],
+                  "writtenOrder": [
+                    "first_module.rs"
+                  ],
+                  "wroteList": true,
+                  "jobSentence": "The first target.",
+                  "usesRow": [
+                    "second_target"
+                  ]
+                },
+                {
+                  "path": "src/native/second_target/mod.rs",
+                  "blockOrder": [
+                    "second.rs"
+                  ],
+                  "writtenOrder": [
+                    "second.rs"
+                  ],
+                  "wroteList": false
+                }
+              ],
+              "reportedTargetFolders": [
+                "native/first_target"
+              ],
+              "splitIndexes": [],
+              "removed": [],
+              "formatted": [
+                "src/native/first_target/first_module.rs",
+                "src/native/second_target/second.rs"
+              ],
+              "widened": [
+                {
+                  "file": "src/native/first_folder/first_module.rs",
+                  "line": 7,
+                  "item": "first_thing",
+                  "usedBy": "src/native/second_target/second.rs",
+                  "folder": "second_target"
+                }
+              ],
+              "widenedFields": [],
+              "widening": {
+                "lines": 3,
+                "outsideTests": 1,
+                "fields": 2
+              },
+              "startCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "check": {
+                "command": "cargo check",
+                "exitCode": 0
+              },
+              "commit": {
+                "message": "refactor(cli): move first folder\n\nbody line",
+                "paths": [
+                  "src/native/lib.rs",
+                  "src/native/first_target/first_module.rs"
+                ],
+                "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        ],
+        "missing": [
+          "native/missing"
+        ],
+        "left": [
+          "native/second_folder"
+        ],
+        "stops": [],
+        "refusedFolders": [
+          {
+            "folder": "native/refused",
+            "message": "refused sentence"
+          }
+        ],
+        "already": [
+          {
+            "folder": "native/kept_folder",
+            "files": 1
+          }
+        ],
+        "unnamed": [
+          "native/unnamed_folder"
+        ],
+        "dryRun": true
+      },
+      "expected": {
+        "stdout": "native-move-every-source-folder: dry run of every folder the data places, in the order the plan's \"Move order\" gives\nwould move native/first_folder: 2 placed, 1 refused\n  native/first_target/first_module.rs <- native/first_folder/first_module.rs (the row for first_module)\n  native/second_target/second.rs <- native/first_folder/second.rs (the row for second)\n  REFUSED nothing places lonely.rs\n  widened src/native/first_folder/first_module.rs:7 first_thing to pub(crate): used by src/native/second_target/second.rs in second_target\n  widened 3 lines, 1 of them outside tests\n  widened fields: 2 (an upper bound: a field's users are reached through the value of its type, not by a path)\n  committed bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb: 2 paths\nalready at its target: native/kept_folder (1 files)\nUNNAMED native/unnamed_folder: the order does not name this folder, and no move visits it\nREFUSED native/refused: refused sentence\nnot in this crate: 'native/missing'\nfolders: 1 read, 1 refused, 1 already at their target, 1 not in this crate, 1 left (native/second_folder), 1 unnamed\nplacements: 2 placed, 1 refused\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "sweep-real-stopped",
+      "operation": "printSweepAndStops",
+      "input": {
+        "attempted": [
+          {
+            "folder": "native/first_folder",
+            "report": {
+              "dryRun": false,
+              "nothingToMove": false,
+              "sourceFolder": "native/first_folder",
+              "targetFolders": [
+                "native/first_target"
+              ],
+              "placements": [
+                {
+                  "source": "native/first_folder/first_module.rs",
+                  "module": "first_module",
+                  "target": "native/first_target/first_module.rs",
+                  "targetModule": "first_module",
+                  "targetFolder": "first_target",
+                  "modulePath": "first_target",
+                  "crate": "cli",
+                  "rule": "the row for first_module"
+                },
+                {
+                  "source": "native/first_folder/second.rs",
+                  "module": "second",
+                  "target": "native/second_target/second.rs",
+                  "targetModule": "second",
+                  "targetFolder": "second_target",
+                  "modulePath": "second_target",
+                  "crate": "cli",
+                  "rule": "the row for second"
+                }
+              ],
+              "refused": [
+                {
+                  "source": "native/first_folder/lonely.rs",
+                  "message": "nothing places lonely.rs"
+                }
+              ],
+              "moved": [
+                {
+                  "from": "src/native/first_folder/first_module.rs",
+                  "to": "src/native/first_target/first_module.rs"
+                },
+                {
+                  "from": "src/native/first_folder/second.rs",
+                  "to": "src/native/second_target/second.rs"
+                }
+              ],
+              "rewritten": [
+                {
+                  "path": "src/native/lib.rs",
+                  "lines": [
+                    3,
+                    4
+                  ]
+                },
+                {
+                  "path": "src/native/other.rs",
+                  "lines": [
+                    10
+                  ]
+                }
+              ],
+              "index": [
+                {
+                  "path": "src/native/first_target/mod.rs",
+                  "blockOrder": [
+                    "first_module.rs"
+                  ],
+                  "writtenOrder": [
+                    "first_module.rs"
+                  ],
+                  "wroteList": true,
+                  "jobSentence": "The first target.",
+                  "usesRow": [
+                    "second_target"
+                  ]
+                },
+                {
+                  "path": "src/native/second_target/mod.rs",
+                  "blockOrder": [
+                    "second.rs"
+                  ],
+                  "writtenOrder": [
+                    "second.rs"
+                  ],
+                  "wroteList": false
+                }
+              ],
+              "reportedTargetFolders": [
+                "native/first_target"
+              ],
+              "splitIndexes": [],
+              "removed": [],
+              "formatted": [
+                "src/native/first_target/first_module.rs",
+                "src/native/second_target/second.rs"
+              ],
+              "widened": [
+                {
+                  "file": "src/native/first_folder/first_module.rs",
+                  "line": 7,
+                  "item": "first_thing",
+                  "usedBy": "src/native/second_target/second.rs",
+                  "folder": "second_target"
+                }
+              ],
+              "widenedFields": [],
+              "widening": {
+                "lines": 3,
+                "outsideTests": 1,
+                "fields": 2
+              },
+              "startCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "check": {
+                "command": "cargo check",
+                "exitCode": 0
+              },
+              "commit": {
+                "message": "refactor(cli): move first folder\n\nbody line",
+                "paths": [
+                  "src/native/lib.rs",
+                  "src/native/first_target/first_module.rs"
+                ],
+                "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        ],
+        "missing": [],
+        "left": [
+          "native/second_folder"
+        ],
+        "stops": [
+          {
+            "folder": "native/second_folder",
+            "message": "second refused sentence"
+          }
+        ],
+        "refusedFolders": [],
+        "already": [],
+        "unnamed": [],
+        "dryRun": false
+      },
+      "expected": {
+        "stdout": "native-move-every-source-folder: moved every folder the data places, in the order the plan's \"Move order\" gives\nmoved native/first_folder: 2 placed, 1 refused\n  native/first_target/first_module.rs <- native/first_folder/first_module.rs (the row for first_module)\n  native/second_target/second.rs <- native/first_folder/second.rs (the row for second)\n  REFUSED nothing places lonely.rs\n  widened src/native/first_folder/first_module.rs:7 first_thing to pub(crate): used by src/native/second_target/second.rs in second_target\n  widened 3 lines, 1 of them outside tests\n  widened fields: 2 (an upper bound: a field's users are reached through the value of its type, not by a path)\n  committed bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb: 2 paths\nstopped at 'native/second_folder': second refused sentence\nfolders: 1 moved, 0 refused, 0 already at their target, 0 not in this crate, 1 left (native/second_folder), 0 unnamed\nplacements: 2 placed, 1 refused\n",
+        "stderr": "native-move-every-source-folder: stopped at 'native/second_folder': second refused sentence\n"
+      }
+    },
+    {
+      "name": "sweep-minimal-real",
+      "operation": "printSweepAndStops",
+      "input": {
+        "attempted": [
+          {
+            "folder": "native/first_folder",
+            "report": {
+              "dryRun": false,
+              "nothingToMove": false,
+              "sourceFolder": "native/first_folder",
+              "targetFolders": [
+                "native/first_target"
+              ],
+              "placements": [
+                {
+                  "source": "native/first_folder/first_module.rs",
+                  "module": "first_module",
+                  "target": "native/first_target/first_module.rs",
+                  "targetModule": "first_module",
+                  "targetFolder": "first_target",
+                  "modulePath": "first_target",
+                  "crate": "cli",
+                  "rule": "the row for first_module"
+                }
+              ],
+              "refused": [],
+              "moved": [
+                {
+                  "from": "src/a.rs",
+                  "to": "src/b.rs"
+                }
+              ],
+              "rewritten": [],
+              "index": [],
+              "reportedTargetFolders": [],
+              "splitIndexes": [],
+              "removed": [],
+              "formatted": [],
+              "widened": [],
+              "widenedFields": [],
+              "widening": {
+                "lines": 0,
+                "outsideTests": 0,
+                "fields": 0
+              }
+            }
+          }
+        ],
+        "missing": [],
+        "left": [],
+        "stops": [],
+        "dryRun": false
+      },
+      "expected": {
+        "stdout": "native-move-every-source-folder: moved every folder the data places, in the order the plan's \"Move order\" gives\nmoved native/first_folder: 1 placed, 0 refused\n  native/first_target/first_module.rs <- native/first_folder/first_module.rs (the row for first_module)\n  widened 0 lines, 0 of them outside tests\n  widened fields: 0 (an upper bound: a field's users are reached through the value of its type, not by a path)\nfolders: 1 moved, 0 refused, 0 already at their target, 0 not in this crate, 0 left, 0 unnamed\nplacements: 1 placed, 0 refused\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "failed-false",
+      "operation": "theRunFailed",
+      "input": {
+        "stops": [],
+        "refusedFolders": [],
+        "unnamed": []
+      },
+      "expected": false
+    },
+    {
+      "name": "failed-stop",
+      "operation": "theRunFailed",
+      "input": {
+        "stops": [
+          {
+            "folder": "a",
+            "message": "m"
+          }
+        ],
+        "refusedFolders": [],
+        "unnamed": []
+      },
+      "expected": true
+    },
+    {
+      "name": "failed-refused",
+      "operation": "theRunFailed",
+      "input": {
+        "stops": [],
+        "refusedFolders": [
+          {
+            "folder": "a",
+            "message": "m"
+          }
+        ],
+        "unnamed": []
+      },
+      "expected": true
+    },
+    {
+      "name": "failed-unnamed",
+      "operation": "theRunFailed",
+      "input": {
+        "stops": [],
+        "refusedFolders": [],
+        "unnamed": [
+          "a"
+        ]
+      },
+      "expected": true
+    }
+  ]
+}

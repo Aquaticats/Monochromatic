@@ -1,0 +1,14 @@
+{
+  "command": "watch-restart",
+  "entry": "dist/final/node/cli.mjs",
+  "build": [
+    {
+      "program": "pants",
+      "arguments": [
+        "--no-pantsd",
+        "export-codegen",
+        "//package/watch-restart/cli:build"
+      ]
+    }
+  ]
+}

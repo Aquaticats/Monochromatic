@@ -1,0 +1,380 @@
+{
+  "cases": [
+    {
+      "id": "empty-status-zero",
+      "rootExists": true,
+      "outcome": {
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "failed": [],
+          "passed": 0,
+          "output": "\n"
+        }
+      },
+      "invocations": [
+        {
+          "call": 0,
+          "cwd": "<root>/package/git-policy/cli.fuzz",
+          "args": [
+            "nextest",
+            "run",
+            "--lib",
+            "--offline",
+            "--locked"
+          ],
+          "cargoTargetDir": "<root>/target",
+          "inputsPresent": {
+            "Cargo.toml": false,
+            "Cargo.lock": false,
+            "src": false,
+            "fuzz_targets": false,
+            "seed": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "passing-lines",
+      "rootExists": true,
+      "outcome": {
+        "stdout": "PASS [ 0.001s] ( 1/2) controls::tests::one\nPASS [ 0.002s] ( 2/2) controls::tests::two\n",
+        "stderr": "",
+        "status": 0
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "failed": [],
+          "passed": 2,
+          "output": "PASS [ 0.001s] ( 1/2) controls::tests::one\nPASS [ 0.002s] ( 2/2) controls::tests::two\n\n"
+        }
+      },
+      "invocations": [
+        {
+          "call": 0,
+          "cwd": "<root>/package/git-policy/cli.fuzz",
+          "args": [
+            "nextest",
+            "run",
+            "--lib",
+            "--offline",
+            "--locked"
+          ],
+          "cargoTargetDir": "<root>/target",
+          "inputsPresent": {
+            "Cargo.toml": false,
+            "Cargo.lock": false,
+            "src": false,
+            "fuzz_targets": false,
+            "seed": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "failing-leak-and-recap",
+      "rootExists": true,
+      "outcome": {
+        "stdout": "     PASS [   0.001s] (   1/40) controls::tests::first\n   FAIL [   0.010s] (   2/40) controls::tests::broken\nFAIL + LEAK [  0.020s] (   3/40) controls::tests::leaky\n     PASS [   0.003s] (   4/40) controls::tests::second\n    FAIL     [ 0.5s] ( 5/40) controls::tests::broken\n",
+        "stderr": "warning: something\n",
+        "status": 1
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 1,
+          "failed": [
+            "controls::tests::broken",
+            "controls::tests::leaky"
+          ],
+          "passed": 2,
+          "output": "     PASS [   0.001s] (   1/40) controls::tests::first\n   FAIL [   0.010s] (   2/40) controls::tests::broken\nFAIL + LEAK [  0.020s] (   3/40) controls::tests::leaky\n     PASS [   0.003s] (   4/40) controls::tests::second\n    FAIL     [ 0.5s] ( 5/40) controls::tests::broken\n\nwarning: something\n"
+        }
+      },
+      "invocations": [
+        {
+          "call": 0,
+          "cwd": "<root>/package/git-policy/cli.fuzz",
+          "args": [
+            "nextest",
+            "run",
+            "--lib",
+            "--offline",
+            "--locked"
+          ],
+          "cargoTargetDir": "<root>/target",
+          "inputsPresent": {
+            "Cargo.toml": false,
+            "Cargo.lock": false,
+            "src": false,
+            "fuzz_targets": false,
+            "seed": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "signal-with-failure",
+      "rootExists": true,
+      "outcome": {
+        "stdout": "FAIL [ 0.1s] ( 1/1) controls::tests::killed\n",
+        "stderr": "",
+        "signal": "SIGTERM"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "failed": [
+            "controls::tests::killed"
+          ],
+          "passed": 0,
+          "output": "FAIL [ 0.1s] ( 1/1) controls::tests::killed\n\n"
+        }
+      },
+      "invocations": [
+        {
+          "call": 0,
+          "cwd": "<root>/package/git-policy/cli.fuzz",
+          "args": [
+            "nextest",
+            "run",
+            "--lib",
+            "--offline",
+            "--locked"
+          ],
+          "cargoTargetDir": "<root>/target",
+          "inputsPresent": {
+            "Cargo.toml": false,
+            "Cargo.lock": false,
+            "src": false,
+            "fuzz_targets": false,
+            "seed": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "signal-with-passing",
+      "rootExists": true,
+      "outcome": {
+        "stdout": "PASS [ 0.1s] ( 1/1) controls::tests::surviving\n",
+        "stderr": "",
+        "signal": "SIGTERM"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "failed": [],
+          "passed": 1,
+          "output": "PASS [ 0.1s] ( 1/1) controls::tests::surviving\n\n"
+        }
+      },
+      "invocations": [
+        {
+          "call": 0,
+          "cwd": "<root>/package/git-policy/cli.fuzz",
+          "args": [
+            "nextest",
+            "run",
+            "--lib",
+            "--offline",
+            "--locked"
+          ],
+          "cargoTargetDir": "<root>/target",
+          "inputsPresent": {
+            "Cargo.toml": false,
+            "Cargo.lock": false,
+            "src": false,
+            "fuzz_targets": false,
+            "seed": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "whitespace-and-near-misses",
+      "rootExists": true,
+      "outcome": {
+        "stdout": "\tPASS [ 0.1s] ( 1/7) controls::tests::tabbed\n﻿PASS [ 0.2s] ( 2/7) controls::tests::bom\nPASS [ 0.3s] ( 3/7) controls::tests::next-line\nPASS without bracket\nNOT PASS [ 0.4s] ( 4/7) controls::tests::not-a-result\nFAIL [ 0.5s] ( 5/7) controls::tests::no bracket\n   PASS [ 0.6s] ( 6/7) controls::tests::trimmed   \n",
+        "stderr": "",
+        "status": 2
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 2,
+          "failed": [
+            "bracket"
+          ],
+          "passed": 3,
+          "output": "\tPASS [ 0.1s] ( 1/7) controls::tests::tabbed\n﻿PASS [ 0.2s] ( 2/7) controls::tests::bom\nPASS [ 0.3s] ( 3/7) controls::tests::next-line\nPASS without bracket\nNOT PASS [ 0.4s] ( 4/7) controls::tests::not-a-result\nFAIL [ 0.5s] ( 5/7) controls::tests::no bracket\n   PASS [ 0.6s] ( 6/7) controls::tests::trimmed   \n\n"
+        }
+      },
+      "invocations": [
+        {
+          "call": 0,
+          "cwd": "<root>/package/git-policy/cli.fuzz",
+          "args": [
+            "nextest",
+            "run",
+            "--lib",
+            "--offline",
+            "--locked"
+          ],
+          "cargoTargetDir": "<root>/target",
+          "inputsPresent": {
+            "Cargo.toml": false,
+            "Cargo.lock": false,
+            "src": false,
+            "fuzz_targets": false,
+            "seed": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "test-name-with-spaces",
+      "rootExists": true,
+      "outcome": {
+        "stdout": "FAIL [ 0.1s] ( 1/1) binary with spaces test name with spaces\n",
+        "stderr": "",
+        "status": 1
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 1,
+          "failed": [
+            "spaces"
+          ],
+          "passed": 0,
+          "output": "FAIL [ 0.1s] ( 1/1) binary with spaces test name with spaces\n\n"
+        }
+      },
+      "invocations": [
+        {
+          "call": 0,
+          "cwd": "<root>/package/git-policy/cli.fuzz",
+          "args": [
+            "nextest",
+            "run",
+            "--lib",
+            "--offline",
+            "--locked"
+          ],
+          "cargoTargetDir": "<root>/target",
+          "inputsPresent": {
+            "Cargo.toml": false,
+            "Cargo.lock": false,
+            "src": false,
+            "fuzz_targets": false,
+            "seed": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "passing-on-stderr",
+      "rootExists": true,
+      "outcome": {
+        "stdout": "",
+        "stderr": "PASS [ 0.1s] ( 1/1) controls::tests::onstderr\n",
+        "status": 0
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "failed": [],
+          "passed": 1,
+          "output": "\nPASS [ 0.1s] ( 1/1) controls::tests::onstderr\n"
+        }
+      },
+      "invocations": [
+        {
+          "call": 0,
+          "cwd": "<root>/package/git-policy/cli.fuzz",
+          "args": [
+            "nextest",
+            "run",
+            "--lib",
+            "--offline",
+            "--locked"
+          ],
+          "cargoTargetDir": "<root>/target",
+          "inputsPresent": {
+            "Cargo.toml": false,
+            "Cargo.lock": false,
+            "src": false,
+            "fuzz_targets": false,
+            "seed": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "carriage-returns",
+      "rootExists": true,
+      "outcome": {
+        "stdout": "PASS [ 0.1s] ( 1/2) controls::tests::crlf\r\nFAIL [ 0.2s] ( 2/2) controls::tests::failed\r\n",
+        "stderr": "",
+        "status": 1
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 1,
+          "failed": [
+            "controls::tests::failed"
+          ],
+          "passed": 1,
+          "output": "PASS [ 0.1s] ( 1/2) controls::tests::crlf\r\nFAIL [ 0.2s] ( 2/2) controls::tests::failed\r\n\n"
+        }
+      },
+      "invocations": [
+        {
+          "call": 0,
+          "cwd": "<root>/package/git-policy/cli.fuzz",
+          "args": [
+            "nextest",
+            "run",
+            "--lib",
+            "--offline",
+            "--locked"
+          ],
+          "cargoTargetDir": "<root>/target",
+          "inputsPresent": {
+            "Cargo.toml": false,
+            "Cargo.lock": false,
+            "src": false,
+            "fuzz_targets": false,
+            "seed": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "start-failure-missing-cwd",
+      "rootExists": false,
+      "outcome": {
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo nextest could not start or its output could not be read."
+        }
+      }
+    }
+  ]
+}

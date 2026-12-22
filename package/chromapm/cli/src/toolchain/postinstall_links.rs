@@ -314,6 +314,7 @@ fn inspect(
 
 /// What:
 /// Retires every recorded link the lock no longer declares,
+/// keeps every recorded link whose path the lock still declares,
 /// then writes the record of the links that remain.
 /// Why:
 /// A recorded link that is still the symlink the record names is removed;
@@ -324,6 +325,8 @@ fn inspect(
 /// A recorded path outside this scope's own checkout is neither inspected nor removed,
 /// and leaves the record:
 /// the record was copied from the checkout that made it.
+/// A recorded path the lock still declares keeps its recorded target when a different link fails,
+/// because the lock still asks for that path and this run may not have made it again.
 /// The read,
 /// the merge and the write are one section under the record's own lock,
 /// so two runs that each add a link cannot lose one addition.
@@ -413,13 +416,16 @@ fn reconcile(
 }
 
 /// What:
-/// Makes the postinstall links of `tools`,
+/// Makes every independent postinstall link of `tools`,
 /// retires the recorded links the lock no longer declares,
-/// and records what was made.
+/// records what was made,
+/// and reports each failed link after reconciling the record.
 /// Why:
 /// This is the one place `install` handles postinstall links,
 /// so a link made by an earlier run and dropped from the lock since is removed by the next run.
 /// A partial run (`tools` is a subset) keeps the recorded links of the others.
+/// One failed link does not skip the record merge,
+/// so links made after it are recorded and recorded targets still declared stay protected.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -430,8 +436,22 @@ pub fn sync_postinstall_links(
     tools: &[&LockedTool],
 ) -> Result<LinkNotices, ToolchainError> {
     let outcome = make_postinstall_links(ctx, tools);
+    // What: reconciles the record under its own lock even when one link failed.
+    // Why: the links made before and after the failure still exist,
+    //  a recorded target the lock still declares must stay,
+    //  and the stale links no longer declared must still be retired independently.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reconciled = reconcile(ctx, outcome.made);
+    // if (outcome.error !== undefined) throw outcome.error;
+    // ```
     let reconciled: Result<LinkNotices, ToolchainError> = reconcile(ctx, &outcome.made);
-    if let Some(error) = outcome.error {
+    // The record can fail independently of a link. Neither problem should hide the other.
+    if let Some(mut error) = outcome.error {
+        if let Err(record_error) = reconciled {
+            error.lines.extend(record_error.lines);
+        }
         return Err(error);
     }
     let mut notices: LinkNotices = reconciled?;

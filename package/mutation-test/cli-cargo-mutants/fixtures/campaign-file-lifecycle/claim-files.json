@@ -1,0 +1,455 @@
+{
+  "suite": "claim series files and publication",
+  "source": "package/mutation-test/cli-cargo-mutants/src/claim-files.ts",
+  "capturedAtRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "id": "publish-new-released",
+      "operation": "publishNew",
+      "setup": {
+        "dirs": [
+          "claims"
+        ]
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "target": "<root>/claims/item.owner.1",
+        "record": {
+          "kind": "released"
+        }
+      },
+      "expected": {
+        "value": true,
+        "files": {
+          "<root>/claims/item.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": [],
+        "modes": {
+          "<root>/claims": 493,
+          "<root>/claims/item.owner.1": 384
+        }
+      }
+    },
+    {
+      "id": "publish-new-already-exists",
+      "operation": "publishNew",
+      "setup": {
+        "dirs": [
+          "claims"
+        ],
+        "files": {
+          "claims/item.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        }
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "target": "<root>/claims/item.owner.1",
+        "record": {
+          "kind": "owned",
+          "pid": 5,
+          "birth": "linux:1@b"
+        }
+      },
+      "expected": {
+        "value": false,
+        "files": {
+          "<root>/claims/item.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "publish-new-missing-directory",
+      "operation": "publishNew",
+      "setup": {},
+      "input": {
+        "directory": "<root>/missing",
+        "target": "<root>/missing/item.owner.1",
+        "record": {
+          "kind": "released"
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOENT",
+          "message": "<system error message>"
+        },
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "write-private-released",
+      "operation": "writePrivate",
+      "setup": {
+        "dirs": [
+          "claims"
+        ]
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "record": {
+          "kind": "released"
+        }
+      },
+      "expected": {
+        "value": "<root>/claims/.owner-claim.tmp.<self-pid>.<random>",
+        "files": {
+          "<root>/claims/.owner-claim.tmp.<self-pid>.<random>": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": [],
+        "modes": {
+          "<root>/claims": 493,
+          "<root>/claims/.owner-claim.tmp.<self-pid>.<random>": 384
+        }
+      }
+    },
+    {
+      "id": "write-private-owned",
+      "operation": "writePrivate",
+      "setup": {
+        "dirs": [
+          "claims"
+        ]
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "record": {
+          "kind": "owned",
+          "pid": 13,
+          "birth": "linux:43@b",
+          "namespace": "pid:[1]"
+        }
+      },
+      "expected": {
+        "value": "<root>/claims/.owner-claim.tmp.<self-pid>.<random>",
+        "files": {
+          "<root>/claims/.owner-claim.tmp.<self-pid>.<random>": "cargo-mutants owner-claim v1\npid=13\nbirth=linux:43@b\nnamespace=pid:[1]\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": [],
+        "modes": {
+          "<root>/claims": 493,
+          "<root>/claims/.owner-claim.tmp.<self-pid>.<random>": 384
+        }
+      }
+    },
+    {
+      "id": "rewrite-as-released",
+      "operation": "rewriteAsReleased",
+      "setup": {
+        "dirs": [
+          "claims"
+        ],
+        "files": {
+          "claims/item.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        }
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "path": "<root>/claims/item.owner.1"
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/claims/item.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "read-record-released",
+      "operation": "readClaimRecord",
+      "setup": {
+        "files": {
+          "item.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        }
+      },
+      "input": {
+        "path": "<root>/item.owner.1"
+      },
+      "expected": {
+        "value": {
+          "kind": "released"
+        },
+        "files": {
+          "<root>/item.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "read-record-owned-namespace",
+      "operation": "readClaimRecord",
+      "setup": {
+        "files": {
+          "item.owner.1": "cargo-mutants owner-claim v1\npid=13\nbirth=linux:43@b\nnamespace=pid:[1]\n"
+        }
+      },
+      "input": {
+        "path": "<root>/item.owner.1"
+      },
+      "expected": {
+        "value": {
+          "kind": "owned",
+          "pid": 13,
+          "birth": "linux:43@b",
+          "namespace": "pid:[1]"
+        },
+        "files": {
+          "<root>/item.owner.1": "cargo-mutants owner-claim v1\npid=13\nbirth=linux:43@b\nnamespace=pid:[1]\n"
+        },
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "read-record-gone",
+      "operation": "readClaimRecord",
+      "setup": {},
+      "input": {
+        "path": "<root>/missing.owner.1"
+      },
+      "expected": {
+        "value": "<gone>",
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "read-record-garbage",
+      "operation": "readClaimRecord",
+      "setup": {
+        "files": {
+          "item.owner.1": "somebody else's text"
+        }
+      },
+      "input": {
+        "path": "<root>/item.owner.1"
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root>/item.owner.1 is not a claim file this command wrote, so it cannot tell whether another command is working here; nothing was changed. Look at the file: if no command of this package is running on this item, remove it and run the command again."
+        },
+        "files": {
+          "<root>/item.owner.1": "somebody else's text"
+        },
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "read-record-directory",
+      "operation": "readClaimRecord",
+      "setup": {
+        "dirs": [
+          "item.owner.1"
+        ]
+      },
+      "input": {
+        "path": "<root>/item.owner.1"
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root>/item.owner.1 is not a claim file this command wrote, so it cannot tell whether another command is working here; nothing was changed. Look at the file: if no command of this package is running on this item, remove it and run the command again."
+        },
+        "files": {},
+        "dirs": [
+          "<root>/item.owner.1"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "read-record-fifo",
+      "operation": "readClaimRecord",
+      "setup": {
+        "fifos": [
+          "item.owner.1"
+        ]
+      },
+      "input": {
+        "path": "<root>/item.owner.1"
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root>/item.owner.1 is not a claim file this command wrote, so it cannot tell whether another command is working here; nothing was changed. Look at the file: if no command of this package is running on this item, remove it and run the command again."
+        },
+        "files": {},
+        "dirs": [],
+        "fifos": [
+          "<root>/item.owner.1"
+        ]
+      }
+    },
+    {
+      "id": "remove-generations",
+      "operation": "removeGenerations",
+      "setup": {
+        "dirs": [
+          "claims"
+        ],
+        "files": {
+          "claims/item.owner.1": "one",
+          "claims/item.owner.2": "two",
+          "claims/item.owner.3": "three",
+          "claims/other.owner.1": "other"
+        }
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner",
+        "older": [
+          1,
+          2,
+          99
+        ]
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/claims/item.owner.3": "three",
+          "<root>/claims/other.owner.1": "other"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "publish-new-file-sync-failure",
+      "operation": "publishNewWithSyncFailure",
+      "setup": {
+        "dirs": [
+          "claims"
+        ]
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "target": "<root>/claims/item.owner.1",
+        "record": {
+          "kind": "released"
+        },
+        "failKind": "file"
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Cannot sync <root>/claims/.owner-claim.tmp.<self-pid>.<random> with GNU coreutils sync --data: command failed with status 1. fixture rejected file sync\n"
+        },
+        "files": {},
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "publish-new-directory-sync-failure",
+      "operation": "publishNewWithSyncFailure",
+      "setup": {
+        "dirs": [
+          "claims"
+        ]
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "target": "<root>/claims/item.owner.1",
+        "record": {
+          "kind": "released"
+        },
+        "failKind": "directory"
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Cannot sync <root>/claims with GNU coreutils sync --data: command failed with status 1. fixture rejected directory sync\n"
+        },
+        "files": {
+          "<root>/claims/item.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "publish-new-missing-sync",
+      "operation": "publishNewWithSyncFailure",
+      "setup": {
+        "dirs": [
+          "claims"
+        ]
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "target": "<root>/claims/item.owner.1",
+        "record": {
+          "kind": "released"
+        },
+        "failKind": "missing"
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Cannot sync <root>/claims/.owner-claim.tmp.<self-pid>.<random> with GNU coreutils sync --data: Error: spawn sync ENOENT"
+        },
+        "files": {},
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "write-private-stalled-sync",
+      "operation": "writePrivateStall",
+      "setup": {
+        "dirs": [
+          "claims"
+        ]
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "record": {
+          "kind": "released"
+        },
+        "testDeadlineMilliseconds": 400
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Cannot sync <root>/claims/.owner-claim.tmp.<self-pid>.<random> with GNU coreutils sync --data: CargoMutantsToolingError: sync was still running after 400 ms; stopped waiting and requested SIGKILL."
+        },
+        "files": {},
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    }
+  ]
+}

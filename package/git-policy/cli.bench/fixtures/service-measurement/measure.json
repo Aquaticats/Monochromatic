@@ -1,0 +1,391 @@
+{
+  "source": [
+    "package/git-policy/cli/bin/native-perf-measure.ts",
+    "package/git-policy/cli/bin/native-perf-git.ts",
+    "package/git-policy/cli/bin/native-perf-shape.ts"
+  ],
+  "capturedAtRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "id": "measure-forwarded-alternates-and-pairs",
+      "operation": "measure",
+      "input": {
+        "name": "rev-parse",
+        "kind": "forwarded",
+        "samples": 2,
+        "durations": [
+          10,
+          20,
+          30,
+          40,
+          50,
+          60,
+          70,
+          80
+        ],
+        "scenario": "success"
+      },
+      "expected": {
+        "value": {
+          "measurement": {
+            "failures": [],
+            "entry": {
+              "scenario": "rev-parse",
+              "kind": "forwarded",
+              "direct": {
+                "median": 25,
+                "p95": 40,
+                "medianAbsoluteDeviation": 15
+              },
+              "wrapped": {
+                "median": 25,
+                "p95": 30,
+                "medianAbsoluteDeviation": 5
+              },
+              "addedMedianMilliseconds": 0,
+              "addedP95Milliseconds": -10,
+              "pairedDelta": {
+                "median": 0,
+                "p95": 10,
+                "maximum": 10
+              },
+              "pairedRounds": [
+                {
+                  "round": 0,
+                  "direct": 10,
+                  "wrapped": 20
+                },
+                {
+                  "round": 1,
+                  "direct": 40,
+                  "wrapped": 30
+                }
+              ],
+              "rawDirect": [
+                10,
+                40
+              ],
+              "rawWrapped": [
+                20,
+                30
+              ],
+              "rawPairedDeltas": [
+                10,
+                -10
+              ]
+            }
+          },
+          "events": [
+            "git|rev-parse|HEAD|runtime=unset",
+            "git|rev-parse|HEAD|runtime=unset"
+          ]
+        }
+      }
+    },
+    {
+      "id": "measure-wrapped-fails-one-round",
+      "operation": "measure",
+      "input": {
+        "name": "status",
+        "kind": "forwarded",
+        "samples": 2,
+        "durations": [
+          11,
+          12,
+          13,
+          14
+        ],
+        "scenario": "wrapped-fail-second"
+      },
+      "expected": {
+        "value": {
+          "measurement": {
+            "failures": [
+              {
+                "scenario": "status",
+                "wrapped": true,
+                "sample": 1,
+                "status": 7,
+                "stderr": "wrapped no\n"
+              }
+            ],
+            "entry": {
+              "scenario": "status",
+              "kind": "forwarded",
+              "direct": {
+                "median": 12.5,
+                "p95": 14,
+                "medianAbsoluteDeviation": 1.5
+              },
+              "wrapped": {
+                "median": 12,
+                "p95": 12,
+                "medianAbsoluteDeviation": 0
+              },
+              "addedMedianMilliseconds": -0.5,
+              "addedP95Milliseconds": -2,
+              "pairedDelta": {
+                "median": 1,
+                "p95": 1,
+                "maximum": 1
+              },
+              "pairedRounds": [
+                {
+                  "round": 0,
+                  "direct": 11,
+                  "wrapped": 12
+                }
+              ],
+              "rawDirect": [
+                11,
+                14
+              ],
+              "rawWrapped": [
+                12
+              ],
+              "rawPairedDeltas": [
+                1
+              ]
+            }
+          },
+          "events": [
+            "git|status|--porcelain|runtime=unset",
+            "git|status|--porcelain|runtime=unset"
+          ]
+        }
+      }
+    },
+    {
+      "id": "measure-direct-fails-no-entry",
+      "operation": "measure",
+      "input": {
+        "name": "missing",
+        "kind": "forwarded",
+        "samples": 1,
+        "durations": [
+          11,
+          12
+        ],
+        "scenario": "direct-fail"
+      },
+      "expected": {
+        "value": {
+          "measurement": {
+            "failures": [
+              {
+                "scenario": "missing",
+                "wrapped": false,
+                "sample": 0,
+                "status": 1,
+                "stderr": ""
+              }
+            ]
+          },
+          "events": [
+            "git|rev-parse|--verify|--quiet|refs/heads/missing|runtime=unset"
+          ]
+        }
+      }
+    },
+    {
+      "id": "measure-traced-samples-name-files",
+      "operation": "measure",
+      "input": {
+        "name": "diff-stat",
+        "kind": "forwarded",
+        "samples": 1,
+        "durations": [
+          21,
+          22
+        ],
+        "scenario": "traced"
+      },
+      "expected": {
+        "value": {
+          "measurement": {
+            "failures": [],
+            "entry": {
+              "scenario": "diff-stat",
+              "kind": "forwarded",
+              "direct": {
+                "median": 21,
+                "p95": 21,
+                "medianAbsoluteDeviation": 0
+              },
+              "wrapped": {
+                "median": 22,
+                "p95": 22,
+                "medianAbsoluteDeviation": 0
+              },
+              "addedMedianMilliseconds": 1,
+              "addedP95Milliseconds": 1,
+              "pairedDelta": {
+                "median": 1,
+                "p95": 1,
+                "maximum": 1
+              },
+              "pairedRounds": [
+                {
+                  "round": 0,
+                  "direct": 21,
+                  "wrapped": 22
+                }
+              ],
+              "rawDirect": [
+                21
+              ],
+              "rawWrapped": [
+                22
+              ],
+              "rawPairedDeltas": [
+                1
+              ]
+            }
+          },
+          "events": [],
+          "traceNames": [
+            "diff-stat-0-direct.strace",
+            "diff-stat-0-wrapped.strace"
+          ],
+          "wrappedTraceContent": [
+            "--follow-forks",
+            "--absolute-timestamps=unix,precision:us",
+            "--syscall-times",
+            "--decode-fds=path",
+            "--string-limit=160",
+            "--output",
+            "<root>/traces/diff-stat-0-wrapped.strace",
+            "--",
+            "<root>/bin/git",
+            "diff",
+            "--stat"
+          ]
+        }
+      }
+    },
+    {
+      "id": "measure-prepare-and-runtime",
+      "operation": "measure",
+      "input": {
+        "name": "prepared",
+        "kind": "commit",
+        "samples": 1,
+        "durations": [
+          31,
+          32
+        ],
+        "scenario": "prepare-runtime"
+      },
+      "expected": {
+        "value": {
+          "measurement": {
+            "failures": [],
+            "entry": {
+              "scenario": "prepared",
+              "kind": "commit",
+              "direct": {
+                "median": 31,
+                "p95": 31,
+                "medianAbsoluteDeviation": 0
+              },
+              "wrapped": {
+                "median": 32,
+                "p95": 32,
+                "medianAbsoluteDeviation": 0
+              },
+              "addedMedianMilliseconds": 1,
+              "addedP95Milliseconds": 1,
+              "pairedDelta": {
+                "median": 1,
+                "p95": 1,
+                "maximum": 1
+              },
+              "pairedRounds": [
+                {
+                  "round": 0,
+                  "direct": 31,
+                  "wrapped": 32
+                }
+              ],
+              "rawDirect": [
+                31
+              ],
+              "rawWrapped": [
+                32
+              ],
+              "rawPairedDeltas": [
+                1
+              ]
+            }
+          },
+          "events": [
+            "prepare|direct-repo|0",
+            "prepare|wrapped-repo|0",
+            "git|status|--porcelain|runtime=set"
+          ]
+        }
+      }
+    },
+    {
+      "id": "measure-cold-evicts-both-sides",
+      "operation": "measure",
+      "input": {
+        "name": "cold",
+        "kind": "forwarded",
+        "samples": 1,
+        "durations": [
+          41,
+          42
+        ],
+        "scenario": "cold"
+      },
+      "expected": {
+        "value": {
+          "measurement": {
+            "failures": [],
+            "entry": {
+              "scenario": "cold",
+              "kind": "forwarded",
+              "direct": {
+                "median": 41,
+                "p95": 41,
+                "medianAbsoluteDeviation": 0
+              },
+              "wrapped": {
+                "median": 42,
+                "p95": 42,
+                "medianAbsoluteDeviation": 0
+              },
+              "addedMedianMilliseconds": 1,
+              "addedP95Milliseconds": 1,
+              "pairedDelta": {
+                "median": 1,
+                "p95": 1,
+                "maximum": 1
+              },
+              "pairedRounds": [
+                {
+                  "round": 0,
+                  "direct": 41,
+                  "wrapped": 42
+                }
+              ],
+              "rawDirect": [
+                41
+              ],
+              "rawWrapped": [
+                42
+              ],
+              "rawPairedDeltas": [
+                1
+              ]
+            }
+          },
+          "events": [
+            "git|rev-parse|HEAD|runtime=unset"
+          ]
+        }
+      }
+    }
+  ]
+}

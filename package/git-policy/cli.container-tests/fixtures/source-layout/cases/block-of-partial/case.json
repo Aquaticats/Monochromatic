@@ -1,0 +1,31 @@
+{
+  "request": {
+    "operation": "blockOf",
+    "childRequest": {
+      "value": {
+        "name": 7,
+        "files": [
+          "a.rs",
+          3,
+          "b.rs"
+        ],
+        "rules": {
+          "x": 1
+        }
+      }
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "files": [
+        "a.rs",
+        "b.rs"
+      ],
+      "name": "",
+      "rules": {
+        "x": 1
+      }
+    }
+  }
+}

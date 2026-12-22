@@ -1,0 +1,2655 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "module": "src/shell-body.ts",
+  "cases": [
+    {
+      "id": "buildShellBody:base shape",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '900' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:five attempts",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 5,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3 4 5; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '900' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:limiter options",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [
+          "--slot-count",
+          "4"
+        ],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' '--slot-count' '4' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '900' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:zero attempts rejected",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 0,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The attempt count must be a positive whole number, got 0."
+        }
+      }
+    },
+    {
+      "id": "buildShellBody:unsafe attempts rejected",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 9007199254740992,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The attempt count must be a positive whole number, got 9007199254740992."
+        }
+      }
+    },
+    {
+      "id": "buildShellBody:NUL in task argument",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "a\u0000b"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A shell body argument cannot contain a NUL character, got \"a\\u0000b\"."
+        }
+      }
+    },
+    {
+      "id": "buildShellBody:NUL in gate slot path",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "a\u0000b",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A shell body argument cannot contain a NUL character, got \"a\\u0000b\"."
+        }
+      }
+    },
+    {
+      "id": "buildShellBody:NUL in gate slot argument",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [
+          "a\u0000b"
+        ],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A shell body argument cannot contain a NUL character, got \"a\\u0000b\"."
+        }
+      }
+    },
+    {
+      "id": "buildShellBody:NUL in task",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "a\u0000b",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A shell body argument cannot contain a NUL character, got \"a\\u0000b\"."
+        }
+      }
+    },
+    {
+      "id": "buildShellBody:NUL in log base",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "a\u0000b",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A shell body argument cannot contain a NUL character, got \"a\\u0000b\"."
+        }
+      }
+    },
+    {
+      "id": "buildShellBody:NUL in retry marker",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "a\u0000b",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A shell body argument cannot contain a NUL character, got \"a\\u0000b\"."
+        }
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial file \"plain.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/plain.rs",
+          "--memory",
+          "plain.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/plain.rs' '--memory' 'plain.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial file \"with space.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/with space.rs",
+          "--memory",
+          "with space.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/with space.rs' '--memory' 'with space.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial file \"single'quote.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/single'quote.rs",
+          "--memory",
+          "single'quote.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/single'\\''quote.rs' '--memory' 'single'\\''quote.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial file \"double\\\"quote.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/double\"quote.rs",
+          "--memory",
+          "double\"quote.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/double\"quote.rs' '--memory' 'double\"quote.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial file \"dollar$HOME.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/dollar$HOME.rs",
+          "--memory",
+          "dollar$HOME.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/dollar$HOME.rs' '--memory' 'dollar$HOME.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial file \"semi;colon.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/semi;colon.rs",
+          "--memory",
+          "semi;colon.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/semi;colon.rs' '--memory' 'semi;colon.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial file \"amp&&pipe||bar|.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/amp&&pipe||bar|.rs",
+          "--memory",
+          "amp&&pipe||bar|.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/amp&&pipe||bar|.rs' '--memory' 'amp&&pipe||bar|.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial file \"`backtick`.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/`backtick`.rs",
+          "--memory",
+          "`backtick`.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/`backtick`.rs' '--memory' '`backtick`.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial file \"$(substitution).rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/$(substitution).rs",
+          "--memory",
+          "$(substitution).rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/$(substitution).rs' '--memory' '$(substitution).rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial file \"glob*?[x].rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/glob*?[x].rs",
+          "--memory",
+          "glob*?[x].rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/glob*?[x].rs' '--memory' 'glob*?[x].rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial file \"back\\\\slash.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/back\\slash.rs",
+          "--memory",
+          "back\\slash.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/back\\slash.rs' '--memory' 'back\\slash.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial file \"-leading-hyphen.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/-leading-hyphen.rs",
+          "--memory",
+          "-leading-hyphen.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/-leading-hyphen.rs' '--memory' '-leading-hyphen.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial file \"new\\nline.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/new\nline.rs",
+          "--memory",
+          "new\nline.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/new\nline.rs' '--memory' 'new\nline.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial file \"carriage\\rreturn.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/carriage\rreturn.rs",
+          "--memory",
+          "carriage\rreturn.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/carriage\rreturn.rs' '--memory' 'carriage\rreturn.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial file \"'; touch pwned; echo '\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/'; touch pwned; echo '",
+          "--memory",
+          "'; touch pwned; echo '"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/'\\''; touch pwned; echo '\\''' '--memory' ''\\''; touch pwned; echo '\\''' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial file \"tab\\tseparated.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/tab\tseparated.rs",
+          "--memory",
+          "tab\tseparated.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/tab\tseparated.rs' '--memory' 'tab\tseparated.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial file \"dir/nested/file.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/dir/nested/file.rs",
+          "--memory",
+          "dir/nested/file.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/dir/nested/file.rs' '--memory' 'dir/nested/file.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial file \"unicode-é中.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/unicode-é中.rs",
+          "--memory",
+          "unicode-é中.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/unicode-é中.rs' '--memory' 'unicode-é中.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial examine \"plain.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "plain.rs",
+          "--examine",
+          "plain.rs",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '1' '--build-timeout' '2' '--examine' 'plain.rs' '--examine' 'plain.rs' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial examine \"with space.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "with space.rs",
+          "--examine",
+          "with space.rs",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '1' '--build-timeout' '2' '--examine' 'with space.rs' '--examine' 'with space.rs' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial examine \"single'quote.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "single'quote.rs",
+          "--examine",
+          "single'quote.rs",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '1' '--build-timeout' '2' '--examine' 'single'\\''quote.rs' '--examine' 'single'\\''quote.rs' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial examine \"double\\\"quote.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "double\"quote.rs",
+          "--examine",
+          "double\"quote.rs",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '1' '--build-timeout' '2' '--examine' 'double\"quote.rs' '--examine' 'double\"quote.rs' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial examine \"dollar$HOME.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "dollar$HOME.rs",
+          "--examine",
+          "dollar$HOME.rs",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '1' '--build-timeout' '2' '--examine' 'dollar$HOME.rs' '--examine' 'dollar$HOME.rs' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial examine \"semi;colon.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "semi;colon.rs",
+          "--examine",
+          "semi;colon.rs",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '1' '--build-timeout' '2' '--examine' 'semi;colon.rs' '--examine' 'semi;colon.rs' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial examine \"amp&&pipe||bar|.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "amp&&pipe||bar|.rs",
+          "--examine",
+          "amp&&pipe||bar|.rs",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '1' '--build-timeout' '2' '--examine' 'amp&&pipe||bar|.rs' '--examine' 'amp&&pipe||bar|.rs' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial examine \"`backtick`.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "`backtick`.rs",
+          "--examine",
+          "`backtick`.rs",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '1' '--build-timeout' '2' '--examine' '`backtick`.rs' '--examine' '`backtick`.rs' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial examine \"$(substitution).rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "$(substitution).rs",
+          "--examine",
+          "$(substitution).rs",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '1' '--build-timeout' '2' '--examine' '$(substitution).rs' '--examine' '$(substitution).rs' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial examine \"glob*?[x].rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "glob*?[x].rs",
+          "--examine",
+          "glob*?[x].rs",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '1' '--build-timeout' '2' '--examine' 'glob*?[x].rs' '--examine' 'glob*?[x].rs' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial examine \"back\\\\slash.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "back\\slash.rs",
+          "--examine",
+          "back\\slash.rs",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '1' '--build-timeout' '2' '--examine' 'back\\slash.rs' '--examine' 'back\\slash.rs' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial examine \"-leading-hyphen.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "-leading-hyphen.rs",
+          "--examine",
+          "-leading-hyphen.rs",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '1' '--build-timeout' '2' '--examine' '-leading-hyphen.rs' '--examine' '-leading-hyphen.rs' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial examine \"new\\nline.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "new\nline.rs",
+          "--examine",
+          "new\nline.rs",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '1' '--build-timeout' '2' '--examine' 'new\nline.rs' '--examine' 'new\nline.rs' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial examine \"carriage\\rreturn.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "carriage\rreturn.rs",
+          "--examine",
+          "carriage\rreturn.rs",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '1' '--build-timeout' '2' '--examine' 'carriage\rreturn.rs' '--examine' 'carriage\rreturn.rs' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial examine \"'; touch pwned; echo '\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "'; touch pwned; echo '",
+          "--examine",
+          "'; touch pwned; echo '",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '1' '--build-timeout' '2' '--examine' ''\\''; touch pwned; echo '\\''' '--examine' ''\\''; touch pwned; echo '\\''' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial examine \"tab\\tseparated.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "tab\tseparated.rs",
+          "--examine",
+          "tab\tseparated.rs",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '1' '--build-timeout' '2' '--examine' 'tab\tseparated.rs' '--examine' 'tab\tseparated.rs' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial examine \"dir/nested/file.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "dir/nested/file.rs",
+          "--examine",
+          "dir/nested/file.rs",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '1' '--build-timeout' '2' '--examine' 'dir/nested/file.rs' '--examine' 'dir/nested/file.rs' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "buildShellBody:adversarial examine \"unicode-é中.rs\"",
+      "function": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "unicode-é中.rs",
+          "--examine",
+          "unicode-é中.rs",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '1' '--build-timeout' '2' '--examine' 'unicode-é中.rs' '--examine' 'unicode-é中.rs' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "runShellBody:runs once and stops without marker",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "x"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:reruns while marker then stops",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 2,
+        "taskArguments": [
+          "--file",
+          "x"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 3,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:gives up after last attempt",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 99,
+        "taskArguments": [
+          "--file",
+          "x"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 3,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:honors different attempt count",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 99,
+        "taskArguments": [
+          "--file",
+          "x"
+        ],
+        "attempts": 2
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 2,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"plain.rs\" as one literal argument",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "src/native/plain.rs",
+          "--memory",
+          "plain.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "src/native/plain.rs",
+            "--memory",
+            "plain.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"with space.rs\" as one literal argument",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "src/native/with space.rs",
+          "--memory",
+          "with space.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "src/native/with space.rs",
+            "--memory",
+            "with space.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"single'quote.rs\" as one literal argument",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "src/native/single'quote.rs",
+          "--memory",
+          "single'quote.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "src/native/single'quote.rs",
+            "--memory",
+            "single'quote.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"double\\\"quote.rs\" as one literal argument",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "src/native/double\"quote.rs",
+          "--memory",
+          "double\"quote.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "src/native/double\"quote.rs",
+            "--memory",
+            "double\"quote.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"dollar$HOME.rs\" as one literal argument",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "src/native/dollar$HOME.rs",
+          "--memory",
+          "dollar$HOME.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "src/native/dollar$HOME.rs",
+            "--memory",
+            "dollar$HOME.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"semi;colon.rs\" as one literal argument",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "src/native/semi;colon.rs",
+          "--memory",
+          "semi;colon.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "src/native/semi;colon.rs",
+            "--memory",
+            "semi;colon.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"amp&&pipe||bar|.rs\" as one literal argument",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "src/native/amp&&pipe||bar|.rs",
+          "--memory",
+          "amp&&pipe||bar|.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "src/native/amp&&pipe||bar|.rs",
+            "--memory",
+            "amp&&pipe||bar|.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"`backtick`.rs\" as one literal argument",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "src/native/`backtick`.rs",
+          "--memory",
+          "`backtick`.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "src/native/`backtick`.rs",
+            "--memory",
+            "`backtick`.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"$(substitution).rs\" as one literal argument",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "src/native/$(substitution).rs",
+          "--memory",
+          "$(substitution).rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "src/native/$(substitution).rs",
+            "--memory",
+            "$(substitution).rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"glob*?[x].rs\" as one literal argument",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "src/native/glob*?[x].rs",
+          "--memory",
+          "glob*?[x].rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "src/native/glob*?[x].rs",
+            "--memory",
+            "glob*?[x].rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"back\\\\slash.rs\" as one literal argument",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "src/native/back\\slash.rs",
+          "--memory",
+          "back\\slash.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "src/native/back\\slash.rs",
+            "--memory",
+            "back\\slash.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"-leading-hyphen.rs\" as one literal argument",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "src/native/-leading-hyphen.rs",
+          "--memory",
+          "-leading-hyphen.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "src/native/-leading-hyphen.rs",
+            "--memory",
+            "-leading-hyphen.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"new\\nline.rs\" as one literal argument",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "src/native/new\nline.rs",
+          "--memory",
+          "new\nline.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "src/native/new\nline.rs",
+            "--memory",
+            "new\nline.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"carriage\\rreturn.rs\" as one literal argument",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "src/native/carriage\rreturn.rs",
+          "--memory",
+          "carriage\rreturn.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "src/native/carriage\rreturn.rs",
+            "--memory",
+            "carriage\rreturn.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"'; touch pwned; echo '\" as one literal argument",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "src/native/'; touch pwned; echo '",
+          "--memory",
+          "'; touch pwned; echo '"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "src/native/'; touch pwned; echo '",
+            "--memory",
+            "'; touch pwned; echo '"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"tab\\tseparated.rs\" as one literal argument",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "src/native/tab\tseparated.rs",
+          "--memory",
+          "tab\tseparated.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "src/native/tab\tseparated.rs",
+            "--memory",
+            "tab\tseparated.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"dir/nested/file.rs\" as one literal argument",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "src/native/dir/nested/file.rs",
+          "--memory",
+          "dir/nested/file.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "src/native/dir/nested/file.rs",
+            "--memory",
+            "dir/nested/file.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"unicode-é中.rs\" as one literal argument",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--file",
+          "src/native/unicode-é中.rs",
+          "--memory",
+          "unicode-é中.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--file",
+            "src/native/unicode-é中.rs",
+            "--memory",
+            "unicode-é中.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"plain.rs\" as one literal examine pattern",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "plain.rs",
+          "--examine",
+          "plain.rs",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--timeout",
+            "1",
+            "--build-timeout",
+            "2",
+            "--examine",
+            "plain.rs",
+            "--examine",
+            "plain.rs",
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"with space.rs\" as one literal examine pattern",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "with space.rs",
+          "--examine",
+          "with space.rs",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--timeout",
+            "1",
+            "--build-timeout",
+            "2",
+            "--examine",
+            "with space.rs",
+            "--examine",
+            "with space.rs",
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"single'quote.rs\" as one literal examine pattern",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "single'quote.rs",
+          "--examine",
+          "single'quote.rs",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--timeout",
+            "1",
+            "--build-timeout",
+            "2",
+            "--examine",
+            "single'quote.rs",
+            "--examine",
+            "single'quote.rs",
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"double\\\"quote.rs\" as one literal examine pattern",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "double\"quote.rs",
+          "--examine",
+          "double\"quote.rs",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--timeout",
+            "1",
+            "--build-timeout",
+            "2",
+            "--examine",
+            "double\"quote.rs",
+            "--examine",
+            "double\"quote.rs",
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"dollar$HOME.rs\" as one literal examine pattern",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "dollar$HOME.rs",
+          "--examine",
+          "dollar$HOME.rs",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--timeout",
+            "1",
+            "--build-timeout",
+            "2",
+            "--examine",
+            "dollar$HOME.rs",
+            "--examine",
+            "dollar$HOME.rs",
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"semi;colon.rs\" as one literal examine pattern",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "semi;colon.rs",
+          "--examine",
+          "semi;colon.rs",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--timeout",
+            "1",
+            "--build-timeout",
+            "2",
+            "--examine",
+            "semi;colon.rs",
+            "--examine",
+            "semi;colon.rs",
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"amp&&pipe||bar|.rs\" as one literal examine pattern",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "amp&&pipe||bar|.rs",
+          "--examine",
+          "amp&&pipe||bar|.rs",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--timeout",
+            "1",
+            "--build-timeout",
+            "2",
+            "--examine",
+            "amp&&pipe||bar|.rs",
+            "--examine",
+            "amp&&pipe||bar|.rs",
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"`backtick`.rs\" as one literal examine pattern",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "`backtick`.rs",
+          "--examine",
+          "`backtick`.rs",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--timeout",
+            "1",
+            "--build-timeout",
+            "2",
+            "--examine",
+            "`backtick`.rs",
+            "--examine",
+            "`backtick`.rs",
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"$(substitution).rs\" as one literal examine pattern",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "$(substitution).rs",
+          "--examine",
+          "$(substitution).rs",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--timeout",
+            "1",
+            "--build-timeout",
+            "2",
+            "--examine",
+            "$(substitution).rs",
+            "--examine",
+            "$(substitution).rs",
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"glob*?[x].rs\" as one literal examine pattern",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "glob*?[x].rs",
+          "--examine",
+          "glob*?[x].rs",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--timeout",
+            "1",
+            "--build-timeout",
+            "2",
+            "--examine",
+            "glob*?[x].rs",
+            "--examine",
+            "glob*?[x].rs",
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"back\\\\slash.rs\" as one literal examine pattern",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "back\\slash.rs",
+          "--examine",
+          "back\\slash.rs",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--timeout",
+            "1",
+            "--build-timeout",
+            "2",
+            "--examine",
+            "back\\slash.rs",
+            "--examine",
+            "back\\slash.rs",
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"-leading-hyphen.rs\" as one literal examine pattern",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "-leading-hyphen.rs",
+          "--examine",
+          "-leading-hyphen.rs",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--timeout",
+            "1",
+            "--build-timeout",
+            "2",
+            "--examine",
+            "-leading-hyphen.rs",
+            "--examine",
+            "-leading-hyphen.rs",
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"new\\nline.rs\" as one literal examine pattern",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "new\nline.rs",
+          "--examine",
+          "new\nline.rs",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--timeout",
+            "1",
+            "--build-timeout",
+            "2",
+            "--examine",
+            "new\nline.rs",
+            "--examine",
+            "new\nline.rs",
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"carriage\\rreturn.rs\" as one literal examine pattern",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "carriage\rreturn.rs",
+          "--examine",
+          "carriage\rreturn.rs",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--timeout",
+            "1",
+            "--build-timeout",
+            "2",
+            "--examine",
+            "carriage\rreturn.rs",
+            "--examine",
+            "carriage\rreturn.rs",
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"'; touch pwned; echo '\" as one literal examine pattern",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "'; touch pwned; echo '",
+          "--examine",
+          "'; touch pwned; echo '",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--timeout",
+            "1",
+            "--build-timeout",
+            "2",
+            "--examine",
+            "'; touch pwned; echo '",
+            "--examine",
+            "'; touch pwned; echo '",
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"tab\\tseparated.rs\" as one literal examine pattern",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "tab\tseparated.rs",
+          "--examine",
+          "tab\tseparated.rs",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--timeout",
+            "1",
+            "--build-timeout",
+            "2",
+            "--examine",
+            "tab\tseparated.rs",
+            "--examine",
+            "tab\tseparated.rs",
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"dir/nested/file.rs\" as one literal examine pattern",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "dir/nested/file.rs",
+          "--examine",
+          "dir/nested/file.rs",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--timeout",
+            "1",
+            "--build-timeout",
+            "2",
+            "--examine",
+            "dir/nested/file.rs",
+            "--examine",
+            "dir/nested/file.rs",
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "runShellBody:delivers \"unicode-é中.rs\" as one literal examine pattern",
+      "function": "runShellBody",
+      "input": {
+        "failUntil": 0,
+        "taskArguments": [
+          "--timeout",
+          "1",
+          "--build-timeout",
+          "2",
+          "--examine",
+          "unicode-é中.rs",
+          "--examine",
+          "unicode-é中.rs",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "attempts": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "count": 1,
+          "first": [
+            "/x/gate-slot.ts",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/p/cli:native.mutation.scoped",
+            "--",
+            "--timeout",
+            "1",
+            "--build-timeout",
+            "2",
+            "--examine",
+            "unicode-é中.rs",
+            "--examine",
+            "unicode-é中.rs",
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    }
+  ]
+}

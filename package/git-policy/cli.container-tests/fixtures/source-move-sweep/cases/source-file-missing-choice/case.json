@@ -1,0 +1,14 @@
+{
+  "name": "source-file-missing-choice",
+  "command": "source-file",
+  "base": "main",
+  "args": [],
+  "env": {},
+  "cwdMode": "root",
+  "script": {},
+  "expected": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "native-move-source-file: --file <path under src/> or --every-file is owed\n"
+  }
+}

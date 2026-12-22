@@ -1,0 +1,184 @@
+{
+  "suite": "object and missing-file guards",
+  "source": "package/mutation-test/cli-cargo-mutants/src/fs-guards.ts",
+  "capturedAtRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "id": "record-empty-object",
+      "operation": "fsGuardsIsRecord",
+      "setup": {},
+      "input": {
+        "value": {}
+      },
+      "expected": {
+        "value": true,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "record-object-field",
+      "operation": "fsGuardsIsRecord",
+      "setup": {},
+      "input": {
+        "value": {
+          "a": 1
+        }
+      },
+      "expected": {
+        "value": true,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "record-array",
+      "operation": "fsGuardsIsRecord",
+      "setup": {},
+      "input": {
+        "value": []
+      },
+      "expected": {
+        "value": false,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "record-null",
+      "operation": "fsGuardsIsRecord",
+      "setup": {},
+      "input": {
+        "value": null
+      },
+      "expected": {
+        "value": false,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "record-string",
+      "operation": "fsGuardsIsRecord",
+      "setup": {},
+      "input": {
+        "value": "x"
+      },
+      "expected": {
+        "value": false,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "record-number",
+      "operation": "fsGuardsIsRecord",
+      "setup": {},
+      "input": {
+        "value": 1
+      },
+      "expected": {
+        "value": false,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "record-boolean",
+      "operation": "fsGuardsIsRecord",
+      "setup": {},
+      "input": {
+        "value": true
+      },
+      "expected": {
+        "value": false,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "missing-enoent-error",
+      "operation": "fsGuardsIsMissing",
+      "setup": {},
+      "input": {
+        "kind": "error",
+        "code": "ENOENT",
+        "message": "x"
+      },
+      "expected": {
+        "value": true,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "missing-other-code-error",
+      "operation": "fsGuardsIsMissing",
+      "setup": {},
+      "input": {
+        "kind": "error",
+        "code": "EACCES",
+        "message": "x"
+      },
+      "expected": {
+        "value": false,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "missing-error-without-code",
+      "operation": "fsGuardsIsMissing",
+      "setup": {},
+      "input": {
+        "kind": "error",
+        "message": "x"
+      },
+      "expected": {
+        "value": false,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "missing-plain-string",
+      "operation": "fsGuardsIsMissing",
+      "setup": {},
+      "input": {
+        "kind": "nonError",
+        "value": "ENOENT"
+      },
+      "expected": {
+        "value": false,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "missing-null",
+      "operation": "fsGuardsIsMissing",
+      "setup": {},
+      "input": {
+        "kind": "nonError",
+        "value": null
+      },
+      "expected": {
+        "value": false,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    }
+  ]
+}

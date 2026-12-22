@@ -1,0 +1,60 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "fields": [
+        {
+          "file": "src/native/split_folder/beta.rs",
+          "line": 2,
+          "type": "Narrow"
+        },
+        {
+          "file": "src/native/split_folder/beta.rs",
+          "line": 3,
+          "type": "Narrow"
+        }
+      ],
+      "text": "pub(crate) struct Narrow {\n    pub(crate) super_field: u8,\n    pub(crate) scoped_field: u8,\n    pub(crate) crate_field: u8,\n}\npub(crate) fn changed_beside() {}\n",
+      "widened": [
+        {
+          "file": "src/native/split_folder/beta.rs",
+          "folder": "target_one",
+          "item": "Narrow",
+          "line": 1,
+          "usedBy": "src/native/split_folder/alpha.rs"
+        },
+        {
+          "file": "src/native/split_folder/beta.rs",
+          "folder": "target_one",
+          "item": "changed_beside",
+          "line": 6,
+          "usedBy": "src/native/split_folder/alpha.rs"
+        }
+      ]
+    }
+  },
+  "name": "widened-text-fields-type-widened",
+  "request": {
+    "base": "empty",
+    "folderOf": {
+      "src/native/split_folder/alpha.rs": "target_one"
+    },
+    "oldSourceText": {
+      "src/native/split_folder/alpha.rs": "pub fn a() { let _ = Narrow { super_field: 1 }; changed_beside(); }\n",
+      "src/native/split_folder/beta.rs": "pub(super) struct Narrow {\n    pub(super) super_field: u8,\n    pub(in crate::x) scoped_field: u8,\n    pub(crate) crate_field: u8,\n}\npub(super) fn changed_beside() {}\n"
+    },
+    "operation": "widenedTextOf",
+    "placement": {
+      "crate": "cli",
+      "module": "beta",
+      "modulePath": "target_two",
+      "rule": "fixture row",
+      "source": "native/split_folder/beta.rs",
+      "target": "native/target_two/beta.rs",
+      "targetFolder": "target_two",
+      "targetModule": "beta"
+    },
+    "source": "src/native/split_folder/beta.rs",
+    "text": "pub(super) struct Narrow {\n    pub(super) super_field: u8,\n    pub(in crate::x) scoped_field: u8,\n    pub(crate) crate_field: u8,\n}\npub(super) fn changed_beside() {}\n"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "name": "write-use-no-loop-link-written",
+  "topic": "links",
+  "request": {
+    "operation": "link.writeUsesLinks",
+    "dryRun": false,
+    "allowList": null
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "report": {
+        "allowList": "layout-allow-list/folder-rule.txt",
+        "dryRun": false,
+        "entriesRead": 1,
+        "answered": [
+          {
+            "kind": "write",
+            "line": 2,
+            "text": "missing-link src/native/gamma -> src/native/delta",
+            "entryPath": "src/native/gamma/uses/delta",
+            "linkTarget": "../../delta"
+          }
+        ],
+        "summaryLinks": 0,
+        "groupFolders": 0,
+        "exitCode": 0
+      },
+      "lines": [
+        "native-write-uses-links: write run of layout-allow-list/folder-rule.txt",
+        "line 2: wrote src/native/gamma/uses/delta -> ../../delta, and deleted the line",
+        "totals: entries read: 1, this tool's: 1, writes: 1, refusals: 0, faults: 0"
+      ],
+      "after": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# a fixture list\n"
+        },
+        "src/native/delta/delta.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/gamma/gamma.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/gamma/uses/delta": {
+          "kind": "link",
+          "text": "../../delta"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "folderOf": {
+          "src/native/source_folder/alpha.rs": "the_lock",
+          "src/native/source_folder/beta.rs": "the_lock"
+        },
+        "folderPaths": {
+          "the_lock": "native/the_lock"
+        },
+        "modulePaths": {
+          "the_lock": "the_lock"
+        },
+        "newPathOf": {
+          "src/native/source_folder/alpha.rs": "src/native/a_group/the_lock/alpha.rs",
+          "src/native/source_folder/beta.rs": "src/native/the_lock/beta.rs"
+        }
+      }
+    ]
+  },
+  "name": "folder-maps-of",
+  "request": {
+    "cases": [
+      {
+        "placementMoved": [
+          {
+            "from": "src/native/source_folder/alpha.rs",
+            "to": "src/native/a_group/the_lock/alpha.rs"
+          },
+          {
+            "from": "src/native/source_folder/beta.rs",
+            "to": "src/native/the_lock/beta.rs"
+          }
+        ],
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "a_group::the_lock",
+            "rule": "the planning data's row for this module",
+            "source": "native/source_folder/alpha.rs",
+            "target": "native/a_group/the_lock/alpha.rs",
+            "targetFolder": "the_lock",
+            "targetModule": "alpha"
+          },
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "the_lock",
+            "rule": "the planning data's row for this module",
+            "source": "native/source_folder/beta.rs",
+            "target": "native/the_lock/beta.rs",
+            "targetFolder": "the_lock",
+            "targetModule": "beta"
+          }
+        ]
+      }
+    ],
+    "operation": "folder-maps-of"
+  }
+}

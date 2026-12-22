@@ -1,0 +1,2 @@
+export const ONE = 'src/source_folder/a.rs';
+export const RUN = join(root, 'src', 'source_folder', 'a.rs');

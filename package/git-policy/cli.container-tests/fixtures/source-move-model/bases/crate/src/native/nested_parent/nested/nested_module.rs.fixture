@@ -1,0 +1,2 @@
+//! Nested module.
+pub fn nested() {}

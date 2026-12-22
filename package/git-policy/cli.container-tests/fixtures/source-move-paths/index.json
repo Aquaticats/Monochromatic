@@ -1,0 +1,379 @@
+{
+  "boundary": "source move path rewrites and path lexing",
+  "cases": [
+    "braced-uses",
+    "carried-folders",
+    "changed-lines",
+    "crate-chains",
+    "declared-pairs",
+    "every-entry-under",
+    "files-to-rewrite",
+    "includes",
+    "level-moves",
+    "new-text-level",
+    "new-text-refusal",
+    "new-text-removed",
+    "new-text-whole",
+    "path-attribute-rewrites",
+    "path-rewrites",
+    "path-spelling-helpers",
+    "replace-whole-path",
+    "rewrite-text",
+    "source-file-predicates",
+    "source-texts-of",
+    "spellings-of-folder",
+    "spellings-that-disagree",
+    "super-rewrites",
+    "use-names-kept"
+  ],
+  "fixtures": [
+    {
+      "bytes": 9,
+      "path": "bases/files-base/beside/ignored.js.fixture",
+      "sha256": "105328f0c8e8d31c03acb54fab7a2ca8a163c808b243e1a76bb822a484e5ad35"
+    },
+    {
+      "bytes": 38,
+      "path": "bases/files-base/beside/other.ts.fixture",
+      "sha256": "34c1cf2c0d6f0e06b10012d3204af7b2d11bbf79b477663a338abed74bc98637"
+    },
+    {
+      "bytes": 13,
+      "path": "bases/files-base/bin/config.toml.fixture",
+      "sha256": "a543df7e2a39f47d0e96a0a379874ac00f376178a51373dc3bd16be356583c13"
+    },
+    {
+      "bytes": 25,
+      "path": "bases/files-base/bin/ignored.md.fixture",
+      "sha256": "67f32fc67fdc80ba7b1ebcab093ffdd0a28765101c7fa07fdcfcd75fc8a7a90a"
+    },
+    {
+      "bytes": 17,
+      "path": "bases/files-base/bin/native-source-file-move.unit.test.ts.fixture",
+      "sha256": "1b2eb5eb3111863802b8547af580add03e3e77e8d295eb0842988e47f2e2aa66"
+    },
+    {
+      "bytes": 17,
+      "path": "bases/files-base/bin/native-source-folder-move-first.ts.fixture",
+      "sha256": "658810c0a90484e7e4358ae16e36a9b986ac1cf726db0628c710930cc702e502"
+    },
+    {
+      "bytes": 17,
+      "path": "bases/files-base/bin/native-source-folder-move.unit.test.ts.fixture",
+      "sha256": "65b01dcc8dd2e6056127a11c616b49b1f07a334b3be49f399f3f805aa052ceb9"
+    },
+    {
+      "bytes": 38,
+      "path": "bases/files-base/bin/other.ts.fixture",
+      "sha256": "cb0e3715ad3db09c725c5b56080807a65aa47780382757537514301ab16eab9f"
+    },
+    {
+      "bytes": 8,
+      "path": "bases/files-base/BUILD.fixture",
+      "sha256": "e2824b547eab952da1f090d78a01e5354c309b1e0141c2a4c98ec49265492cef"
+    },
+    {
+      "bytes": 27,
+      "path": "bases/files-base/Cargo.toml.fixture",
+      "sha256": "2565c4efa751f1b2c642d1b92c4b7b6d42590f7b116008c11d625d49074b5e4f"
+    },
+    {
+      "bytes": 33,
+      "path": "bases/files-base/clippy.toml.fixture",
+      "sha256": "47c5d0ebd4ef053d390b138e206534f839d3f16bed886cd0f18418ca540b3d8a"
+    },
+    {
+      "bytes": 25,
+      "path": "bases/files-base/DESIGN.md.fixture",
+      "sha256": "67f32fc67fdc80ba7b1ebcab093ffdd0a28765101c7fa07fdcfcd75fc8a7a90a"
+    },
+    {
+      "bytes": 9,
+      "path": "bases/files-base/e2e/notes.txt.fixture",
+      "sha256": "105328f0c8e8d31c03acb54fab7a2ca8a163c808b243e1a76bb822a484e5ad35"
+    },
+    {
+      "bytes": 38,
+      "path": "bases/files-base/e2e/other.ts.fixture",
+      "sha256": "d8710a55eb334f56c4c5e204b6655b7e766440fb048ee10ac66edda71e4e4eb4"
+    },
+    {
+      "bytes": 25,
+      "path": "bases/files-base/e2e/page.md.fixture",
+      "sha256": "67f32fc67fdc80ba7b1ebcab093ffdd0a28765101c7fa07fdcfcd75fc8a7a90a"
+    },
+    {
+      "bytes": 32,
+      "path": "bases/files-base/layout-allow-list/file-rule.txt.fixture",
+      "sha256": "fcc53c3375803c28c668edb62e94292b03ba751517a6932e3c734a1ac46983c2"
+    },
+    {
+      "bytes": 13,
+      "path": "bases/files-base/native-test-base.Containerfile.fixture",
+      "sha256": "bb57c7da220a8753d7bdabac0d3afdb6efa742e4c736c5bc93ab40dfd5e23b9b"
+    },
+    {
+      "bytes": 25,
+      "path": "bases/files-base/README.md.fixture",
+      "sha256": "67f32fc67fdc80ba7b1ebcab093ffdd0a28765101c7fa07fdcfcd75fc8a7a90a"
+    },
+    {
+      "bytes": 25,
+      "path": "bases/files-base/SPEC.md.fixture",
+      "sha256": "67f32fc67fdc80ba7b1ebcab093ffdd0a28765101c7fa07fdcfcd75fc8a7a90a"
+    },
+    {
+      "bytes": 16,
+      "path": "bases/files-base/src/lib.rs.fixture",
+      "sha256": "cf38556459d8b8ede4f96d49148e2b8746eb9dda54394e45a3b12396f22a141e"
+    },
+    {
+      "bytes": 6,
+      "path": "bases/files-base/src/native/items_nameable_from_outside_release.txt.fixture",
+      "sha256": "ff69273707141f6521d728c153bf76a4b2995b46d83dcab8cda0b15918e53751"
+    },
+    {
+      "bytes": 20,
+      "path": "bases/files-base/src/native/lock/first_tests.rs.fixture",
+      "sha256": "b2fcd0b1c85174a2650cf9ef2d411395ce59b990c96357682bc4721bffd05b4e"
+    },
+    {
+      "bytes": 18,
+      "path": "bases/files-base/src/native/lock/first.rs.fixture",
+      "sha256": "f5182b0a60924c42a4a83a9f0996f6dd5e01ff4d8887ee951615e4cc3d3e9d95"
+    },
+    {
+      "bytes": 36,
+      "path": "bases/files-base/src/native/lock/mod.rs.fixture",
+      "sha256": "7b810a39cf958cd966e4dc8b5d2dd4a27c8cfed17c7c879d5bf7e80d2e9f4c0f"
+    },
+    {
+      "bytes": 37,
+      "path": "bases/files-base/src/native/lock/table.json.fixture",
+      "sha256": "f983e399ca94062c0d00fc35dd461b710e4d2efbb7e68bad2f7ccf7ab8df3fc8"
+    },
+    {
+      "bytes": 19,
+      "path": "bases/files-base/src/native/lock/word_merge_corpus/data.json.fixture",
+      "sha256": "4724a35437645caca9d95a06c99388727414e5a27f6c70181057a529ae032556"
+    },
+    {
+      "bytes": 25,
+      "path": "bases/files-base/src/native/notes.txt.fixture",
+      "sha256": "67f32fc67fdc80ba7b1ebcab093ffdd0a28765101c7fa07fdcfcd75fc8a7a90a"
+    },
+    {
+      "bytes": 25,
+      "path": "bases/files-base/src/native/page.md.fixture",
+      "sha256": "67f32fc67fdc80ba7b1ebcab093ffdd0a28765101c7fa07fdcfcd75fc8a7a90a"
+    },
+    {
+      "bytes": 52,
+      "path": "bases/new-text-level/bin/tool.ts.fixture",
+      "sha256": "697033e3d898221d5f9e34fc08490797ac2899a59935ee9224944091ba38c287"
+    },
+    {
+      "bytes": 45,
+      "path": "bases/new-text-level/Cargo.toml.fixture",
+      "sha256": "97af2cdd4b15f427e0c7a82bb39763dd1af776e42a280162d7d76c8874715854"
+    },
+    {
+      "bytes": 52,
+      "path": "bases/new-text-level/src/native/app/other.rs.fixture",
+      "sha256": "02edb2eeb4821664c319180b6310ac800ed74057957da297ccda884d646b74a4"
+    },
+    {
+      "bytes": 20,
+      "path": "bases/new-text-level/src/native/source_folder/a.rs.fixture",
+      "sha256": "edcc175f0e6ce01671aa2e86cba68c19a3ae5cb9493ee80779a55d88d1fbb8f8"
+    },
+    {
+      "bytes": 11,
+      "path": "bases/new-text-level/src/native/source_folder/mod.rs.fixture",
+      "sha256": "9cdbe6e5302ab6e1300be3b65177c9c55f4f50012b6d1225c19b8c41f3bebfdd"
+    },
+    {
+      "bytes": 108,
+      "path": "bases/new-text-refusal/bin/tool.ts.fixture",
+      "sha256": "f1e3d59fd446bb8f26dc784c61541f499a41beba8dc5cc753a71c475458d955d"
+    },
+    {
+      "bytes": 45,
+      "path": "bases/new-text-refusal/Cargo.toml.fixture",
+      "sha256": "97af2cdd4b15f427e0c7a82bb39763dd1af776e42a280162d7d76c8874715854"
+    },
+    {
+      "bytes": 9,
+      "path": "bases/new-text-refusal/src/lib.rs.fixture",
+      "sha256": "308c1d0c79dcdec26172fe66f5d7841bc5f79694fa3b1bb394b16355bfe31f4d"
+    },
+    {
+      "bytes": 14,
+      "path": "bases/new-text-refusal/src/source_folder/a.rs.fixture",
+      "sha256": "8250d05de680ffdc472b50eec1ed139993213c5e1f82e703b8bc6103723149be"
+    },
+    {
+      "bytes": 11,
+      "path": "bases/new-text-refusal/src/source_folder/mod.rs.fixture",
+      "sha256": "9cdbe6e5302ab6e1300be3b65177c9c55f4f50012b6d1225c19b8c41f3bebfdd"
+    },
+    {
+      "bytes": 49,
+      "path": "bases/new-text-whole/bin/tool.ts.fixture",
+      "sha256": "f5467a3b488e27d58a1993ddd0b3ca7d106064add1d232496074600c2ad3d947"
+    },
+    {
+      "bytes": 45,
+      "path": "bases/new-text-whole/Cargo.toml.fixture",
+      "sha256": "97af2cdd4b15f427e0c7a82bb39763dd1af776e42a280162d7d76c8874715854"
+    },
+    {
+      "bytes": 27,
+      "path": "bases/new-text-whole/README.md.fixture",
+      "sha256": "c763157133bfe1e050fbd8ee17e1da3d6aecb3d68df20b1af6864d2aeb1d116e"
+    },
+    {
+      "bytes": 18,
+      "path": "bases/new-text-whole/src/app/other.rs.fixture",
+      "sha256": "0893b040660db7f28d10e491e27e9a3cd00dfe9a72566d26b0b46a1e9c375d4b"
+    },
+    {
+      "bytes": 279,
+      "path": "bases/new-text-whole/src/app/reader.rs.fixture",
+      "sha256": "6638c20bd7937b6b4e16bdbb140d9c6c9290d4a5ef9a9bd844c78a278ea05c93"
+    },
+    {
+      "bytes": 28,
+      "path": "bases/new-text-whole/src/lib.rs.fixture",
+      "sha256": "338fbb9284b6a7664a67c3691cb380bafc4b0203a728abb4c6f1e1ec27671ce8"
+    },
+    {
+      "bytes": 21,
+      "path": "bases/new-text-whole/src/source_folder/declared_file.rs.fixture",
+      "sha256": "7fbea2f26fcd33d180f9a772f2c2910b2e48630137f018a52783e2f5c3324c0d"
+    },
+    {
+      "bytes": 178,
+      "path": "bases/new-text-whole/src/source_folder/first.rs.fixture",
+      "sha256": "b7da852a340e67b69e51ea35fd9e30f6a59e6723b3c0b703c9ed2b74ec241d41"
+    },
+    {
+      "bytes": 146,
+      "path": "bases/new-text-whole/src/source_folder/mod.rs.fixture",
+      "sha256": "6944cc9eb8a503a58dc4eccf8c2a424840ef8989e15ffcade4766980db6c43d2"
+    },
+    {
+      "bytes": 42,
+      "path": "bases/new-text-whole/src/source_folder/second.rs.fixture",
+      "sha256": "a660e22c85d7a598dc33f6d9d0274b8b437049fffd08c0d703e27bb98098e0bd"
+    },
+    {
+      "bytes": 39,
+      "path": "bases/new-text-whole/src/source_folder/table.json.fixture",
+      "sha256": "4c16e40af845561e3db350a9903d60e7f9a7835faf5aa8e56be1d00b4bb7527b"
+    },
+    {
+      "bytes": 23,
+      "path": "bases/path-attributes/src/native/elsewhere/duplicate_a.rs.fixture",
+      "sha256": "23faab09568e384f87139578a310992f58a36dfb51f615134344c6e024d5ed1f"
+    },
+    {
+      "bytes": 23,
+      "path": "bases/path-attributes/src/native/elsewhere/duplicate_b.rs.fixture",
+      "sha256": "6a2370fe1efb4657abaaba1360849af45d9efb388d4864b5827406e0cc53fba5"
+    },
+    {
+      "bytes": 20,
+      "path": "bases/path-attributes/src/native/elsewhere/only_one.rs.fixture",
+      "sha256": "730428eb5db2a5fb9febda8f1e2e914c31256198e91318a46a786e62474fc37e"
+    },
+    {
+      "bytes": 19,
+      "path": "bases/path-attributes/src/native/lock/actual_name.rs.fixture",
+      "sha256": "1a4c14e1b5b5338796e273c7119167b8331cdf3e393b0215b29491af2f97e38d"
+    },
+    {
+      "bytes": 237,
+      "path": "bases/path-attributes/src/native/lock/mod.rs.fixture",
+      "sha256": "daab63a099765c013b309f012c1b902a57ff3093948d05598a6b83daca43e6a1"
+    },
+    {
+      "bytes": 18,
+      "path": "bases/path-attributes/src/native/lock/other.rs.fixture",
+      "sha256": "0893b040660db7f28d10e491e27e9a3cd00dfe9a72566d26b0b46a1e9c375d4b"
+    },
+    {
+      "bytes": 18,
+      "path": "bases/path-attributes/src/native/lock/plain.rs.fixture",
+      "sha256": "d7cb2aa6be1a95ed19bc39b05828b2742c9a1caefaa1704ab9e38dcb406e9759"
+    },
+    {
+      "bytes": 20,
+      "path": "bases/path-attributes/src/native/lock/speller.rs.fixture",
+      "sha256": "e51efc62cc754f5af271183acc27b71090b1f4167be6ecceccf81acc0770d8b2"
+    },
+    {
+      "bytes": 46,
+      "path": "bases/path-attributes/src/native/split/mod.rs.fixture",
+      "sha256": "763c5675347c32e779e2a6fe4b4915316c99a2bffb5f27b5a4596505ee7ac67a"
+    },
+    {
+      "bytes": 18,
+      "path": "bases/path-attributes/src/native/split/split_file.rs.fixture",
+      "sha256": "26768c9516ed9b56963fb740b0c1c670b7418ce81d73a5309b49af38b47907e4"
+    }
+  ],
+  "sourceCommit": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    {
+      "bytes": 27026,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-types.ts",
+      "sha256": "c052e3c2d123364950ea664df478019b770897e7b5e7dfc42d9e53153b8320f1"
+    },
+    {
+      "bytes": 12524,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-includes-and-path-attributes.ts",
+      "sha256": "ded1ad91c24230c9ec0c65badf7bf9e04fa03de230cc7f5e77f1944ec86a6127"
+    },
+    {
+      "bytes": 4720,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-path-attributes-a-file-declares.ts",
+      "sha256": "b5ea5cf7cff02b98e99b0bf4a38ed3f6f4eb84d96b58ea5d07deb56bf2f0ba87"
+    },
+    {
+      "bytes": 7284,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-path-attributes-of-a-file.ts",
+      "sha256": "4b6d684218523142934ab0fa60ed437d4002ce7b79322f22a93845a12dc2bfbd"
+    },
+    {
+      "bytes": 11483,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-path-rewrites-of-a-move.ts",
+      "sha256": "317924ce67add4dc99f0b54827b54568c25c4b620a158113334bc4ee57426dff"
+    },
+    {
+      "bytes": 14204,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-spellings-a-file-writes.ts",
+      "sha256": "b9507fff071c3946ec7cd6dcb03279c27cade4a1acc510fe0e1fe9f0a7719bc0"
+    },
+    {
+      "bytes": 15074,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-a-file-that-writes-a-folder-twice.ts",
+      "sha256": "64a2e51779c7a8e4faa6adb40bf092d20a93e4eb78e6c34746d80a2b91365959"
+    },
+    {
+      "bytes": 14292,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-files-a-move-rewrites.ts",
+      "sha256": "2c120cc54c024851a873a2d744271b80a6788cf906b1984f1363c676ee60767a"
+    },
+    {
+      "bytes": 13840,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-rewriting-a-files-text.ts",
+      "sha256": "99671e4cf5b8f7f4b644a8549c42d24c54e74f45189d0c1a8a5536414658e427"
+    },
+    {
+      "bytes": 12173,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-new-text-of-every-file.ts",
+      "sha256": "780cf7f61c0dd0ba383cf8423aa73248c82e4ce81766b6c6a39266724a3b11bc"
+    }
+  ]
+}

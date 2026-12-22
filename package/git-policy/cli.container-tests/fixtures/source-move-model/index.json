@@ -1,0 +1,435 @@
+{
+  "cases": [
+    "allow-line-answer-shape",
+    "allow-line-context-shape",
+    "allow-line-options-shape",
+    "constants",
+    "files-a-folder-keeps",
+    "files-leaving-with-named",
+    "files-of-target-folder",
+    "files-standing-beside",
+    "folder-maps-of",
+    "line-of-in-range",
+    "line-of-out-of-range",
+    "link-target-after-the-move",
+    "move-report-shape",
+    "nested-folder-rewrites-of",
+    "path-of-each-move",
+    "read-files-leaving-missing-file",
+    "read-files-leaving-named",
+    "read-files-leaving-split-refusal",
+    "read-files-leaving-whole",
+    "read-group-default",
+    "read-layout-default",
+    "read-layout-explicit",
+    "read-placement-refuses-item",
+    "read-placement-whole",
+    "read-placement-with-whole",
+    "read-target-blocks",
+    "refuse-rows-ok",
+    "refuse-rows-refuses",
+    "reported-indexes",
+    "sidecars-that-follow",
+    "staying-placement",
+    "target-folder-block-helpers",
+    "test-only-names-of",
+    "the-paths-of-a-move-leaving",
+    "the-paths-of-a-move-level-take",
+    "the-paths-of-a-move-nested",
+    "the-paths-of-a-move-whole",
+    "undo-steps-shape",
+    "word-of-in-range",
+    "word-of-out-of-range",
+    "write-plan-shape"
+  ],
+  "fixtures": [
+    {
+      "bytes": 150,
+      "path": "bases/crate/Cargo.toml.fixture",
+      "sha256": "97b9f2b4a6a97674cf9dda2b2d498f88a635dc34f1843accd3926d7264a1b939"
+    },
+    {
+      "bytes": 638,
+      "path": "bases/crate/data.json",
+      "sha256": "98ce00ddb8487339d43a37d9417b6ad83328d11d9902a15379b4ea6032bde2e5"
+    },
+    {
+      "bytes": 35,
+      "path": "bases/crate/decided/README.txt",
+      "sha256": "588814559221d1ddb8059bbbcdc4c85fa46b85397d59f7b9c4553b951d79c2cf"
+    },
+    {
+      "bytes": 705,
+      "path": "bases/crate/doc/target-tree.md",
+      "sha256": "e58726288bce9ea0d603fbf8d563c62084a863726bc44fcab0cd090d04169ed7"
+    },
+    {
+      "bytes": 1641,
+      "path": "bases/crate/layout-placement/group.json",
+      "sha256": "b87f56fb98945284e617ce9b04f590d390977e0d3e96caaf4e40873189359735"
+    },
+    {
+      "bytes": 79,
+      "path": "bases/crate/layout-placement/lifts.json",
+      "sha256": "005d1bdc6c4928ef3baddd4a49884c0a49595f89d4178713a2912b8ecc6d71b6"
+    },
+    {
+      "bytes": 1641,
+      "path": "bases/crate/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "b87f56fb98945284e617ce9b04f590d390977e0d3e96caaf4e40873189359735"
+    },
+    {
+      "bytes": 79,
+      "path": "bases/crate/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "005d1bdc6c4928ef3baddd4a49884c0a49595f89d4178713a2912b8ecc6d71b6"
+    },
+    {
+      "bytes": 20,
+      "path": "bases/crate/src/native/lib.rs.fixture",
+      "sha256": "7e27f1fcded98884ca95fd01459e9dfb2d6cb613fc7f52036bd89e8d32c4b5c0"
+    },
+    {
+      "bytes": 13,
+      "path": "bases/crate/src/native/main.rs.fixture",
+      "sha256": "536e506bb90914c243a12b397b9a998f85ae2cbd9ba02dfd03a9e155ca5ca0f4"
+    },
+    {
+      "bytes": 38,
+      "path": "bases/crate/src/native/nested_parent/nested/nested_module.rs.fixture",
+      "sha256": "1ba734cdcf9c6c99f97f4074d18243b8baba245aef0084efa4a172d03d888f06"
+    },
+    {
+      "bytes": 74,
+      "path": "bases/crate/src/native/source_folder/alpha.rs.fixture",
+      "sha256": "662bde10a112d5ed4cc324cc39af5f86b3352242eb9277ef40234d4868553760"
+    },
+    {
+      "bytes": 17,
+      "path": "bases/crate/src/native/source_folder/alpha_tests.rs.fixture",
+      "sha256": "b663c47b4da04bd6f9259c9ec54b00e29a6e42e62192db6974a7902e31da9166"
+    },
+    {
+      "bytes": 27,
+      "path": "bases/crate/src/native/source_folder/beta.rs.fixture",
+      "sha256": "a0c792132cbbe3d995980edc6d00ee9900f875e260d656ab10167f1b75c2c5a2"
+    },
+    {
+      "bytes": 39,
+      "path": "bases/crate/src/native/source_folder/child_folder/note.txt",
+      "sha256": "b04ed14be2d6c9ae3ea75917f5b1ea9814c4614e3c9fae0db8ec116700011409"
+    },
+    {
+      "bytes": 54,
+      "path": "bases/crate/src/native/source_folder/mod.rs.fixture",
+      "sha256": "df88db95f0b42b0fd90b580cc27e67366a485b5ceb8bfe0a519c767563ba6497"
+    },
+    {
+      "bytes": 124,
+      "path": "bases/crate/src/native/split_folder/mod.rs.fixture",
+      "sha256": "67f72444d4378efecd0d52c80657a12090170a0206daebb63934fd59acbf8df1"
+    },
+    {
+      "bytes": 29,
+      "path": "bases/crate/src/native/split_folder/split_alpha.rs.fixture",
+      "sha256": "c19f0ef2daaaa84bb12a3e1edc144b461ea4356870d848504e69825298004c06"
+    },
+    {
+      "bytes": 27,
+      "path": "bases/crate/src/native/split_folder/split_beta.rs.fixture",
+      "sha256": "a0c792132cbbe3d995980edc6d00ee9900f875e260d656ab10167f1b75c2c5a2"
+    },
+    {
+      "bytes": 551,
+      "path": "cases/allow-line-answer-shape/case.json",
+      "sha256": "94a1546feb0e26a4fbcc69e61b2dd0023fc1f500a49d5eb9106face399a00a9f"
+    },
+    {
+      "bytes": 1798,
+      "path": "cases/allow-line-context-shape/case.json",
+      "sha256": "8db214b98fc16e184bfe8d0e6ae4e27f4bca9e4b8ff6b4b3796d0c0d5dce70d3"
+    },
+    {
+      "bytes": 1430,
+      "path": "cases/allow-line-options-shape/case.json",
+      "sha256": "8ef8cb90c3e87f1e600b32c58c809290d6e84b3e580203d33a83fdfd44fedfdc"
+    },
+    {
+      "bytes": 883,
+      "path": "cases/constants/case.json",
+      "sha256": "2cd939a1ce2ed948d802b9ca61e680de12be3efa7c129ed8e3df35a881b118a3"
+    },
+    {
+      "bytes": 4554,
+      "path": "cases/files-a-folder-keeps/case.json",
+      "sha256": "f83f3ff96c9d2ba255091289b781b2c9cd67cebeeadddabe53a011eac056c3d6"
+    },
+    {
+      "bytes": 3512,
+      "path": "cases/files-leaving-with-named/case.json",
+      "sha256": "f6c0f9c89663607688dbd598a6db8fb7c57bec27531d965d65433c0bd17c7cc8"
+    },
+    {
+      "bytes": 4196,
+      "path": "cases/files-of-target-folder/case.json",
+      "sha256": "c16fa5cedfc2db5a85957f59935f5580e1a376879870e1a38bee56eec79b44a5"
+    },
+    {
+      "bytes": 664,
+      "path": "cases/files-standing-beside/case.json",
+      "sha256": "1ac12694863ade4d4ece0626e75830a4a06682e2431611110f6a513005a77ef7"
+    },
+    {
+      "bytes": 1772,
+      "path": "cases/folder-maps-of/case.json",
+      "sha256": "97e5426e80292b976ff7133139e57481b41438bfb1c699becb49d0ceb0b9573e"
+    },
+    {
+      "bytes": 196,
+      "path": "cases/line-of-in-range/case.json",
+      "sha256": "91fc696d162725d85eabcc0523dde9003e27a0ad9e1f7c0b8354b95847dcc49e"
+    },
+    {
+      "bytes": 308,
+      "path": "cases/line-of-out-of-range/case.json",
+      "sha256": "220eb04b5ea3b808c94940839fb78b4948df20eb8fc42dee8b63051b7cfdd1a6"
+    },
+    {
+      "bytes": 1919,
+      "path": "cases/link-target-after-the-move/case.json",
+      "sha256": "317b4dd4d6995fd59c1b0e9bb4cf3b97ace618a7d153c6842f63086e40494fb8"
+    },
+    {
+      "bytes": 4094,
+      "path": "cases/move-report-shape/case.json",
+      "sha256": "78bc932004eb757dfbf71f3ed7fc5026cc7246ddde35a2eb94b27fd661f45a85"
+    },
+    {
+      "bytes": 2312,
+      "path": "cases/nested-folder-rewrites-of/case.json",
+      "sha256": "8b4bf9b9a0a363bfa60fcb8d9c77303848e71582702814dc64778df33b5526e8"
+    },
+    {
+      "bytes": 4259,
+      "path": "cases/path-of-each-move/case.json",
+      "sha256": "af47d35f02c9a79f7c2b738a427f853cfb1657b55cc48626888c602bfcde9ff1"
+    },
+    {
+      "bytes": 629,
+      "path": "cases/read-files-leaving-missing-file/case.json",
+      "sha256": "991ef3a34181f8c11c60ad7281208ab3852849f7bac6c5c694a89bba164e9086"
+    },
+    {
+      "bytes": 3512,
+      "path": "cases/read-files-leaving-named/case.json",
+      "sha256": "6fd99d6cbd17495a2dbc31768cdf0373b60a8117b27c808fda1bdd98c6d76194"
+    },
+    {
+      "bytes": 609,
+      "path": "cases/read-files-leaving-split-refusal/case.json",
+      "sha256": "555c6d7e166bccc75a36661097ba07487140be530d776a007fc360c4d9e7ea8c"
+    },
+    {
+      "bytes": 4399,
+      "path": "cases/read-files-leaving-whole/case.json",
+      "sha256": "f65591c55fa407eab494d5bbbc5269c5585b7a0c5d006a4735be6dcf20fef9e3"
+    },
+    {
+      "bytes": 2058,
+      "path": "cases/read-group-default/case.json",
+      "sha256": "c45249428c7183ef505563c86aa608094d73aea74ecd221ba527437eda7dd220"
+    },
+    {
+      "bytes": 395,
+      "path": "cases/read-layout-default/case.json",
+      "sha256": "778574ee56e4c407cb0e613db3860f40455196e5ebfc2b0570e6cdca70f797f9"
+    },
+    {
+      "bytes": 444,
+      "path": "cases/read-layout-explicit/case.json",
+      "sha256": "cfc016d31455434e297ce4f44e1388a2a858d6b6dcd4bbbfe08b7082fff189bc"
+    },
+    {
+      "bytes": 712,
+      "path": "cases/read-placement-refuses-item/case.json",
+      "sha256": "9a3681f951491132733965c75f2f14d8655220f21233513855a9e99a7df183ea"
+    },
+    {
+      "bytes": 787,
+      "path": "cases/read-placement-refuses-item/files/data.json",
+      "sha256": "d3e87d5e2cf2cb82f9c25aa4c9068b11b041893ceccac8e035e5f9ecc439552c"
+    },
+    {
+      "bytes": 2144,
+      "path": "cases/read-placement-whole/case.json",
+      "sha256": "693ceb56b10f83248f68ef36bd4706b930a7d28f002a74ba7d53becc912d9794"
+    },
+    {
+      "bytes": 2154,
+      "path": "cases/read-placement-with-whole/case.json",
+      "sha256": "38043e8e44f5511926c61dddb6257415c4d4f7f7e5f565ed01bfa98687426b7f"
+    },
+    {
+      "bytes": 927,
+      "path": "cases/read-target-blocks/case.json",
+      "sha256": "f3038186d5af8c4970880036ad3af55975e9541156614074495436f1f3016334"
+    },
+    {
+      "bytes": 241,
+      "path": "cases/refuse-rows-ok/case.json",
+      "sha256": "859f83881355c35896ecd19089590e7a6b26adba484e6b6bca389d3258457944"
+    },
+    {
+      "bytes": 729,
+      "path": "cases/refuse-rows-ok/files/data.json",
+      "sha256": "2aee745d5456b0727f8241e79d8d8be3f13b279c68589e5ecd684eccc39bbfa8"
+    },
+    {
+      "bytes": 594,
+      "path": "cases/refuse-rows-refuses/case.json",
+      "sha256": "157fea5bca30dd0ae965ca35433f9874d03ad7e290db293dcd0406bc59519df5"
+    },
+    {
+      "bytes": 787,
+      "path": "cases/refuse-rows-refuses/files/data.json",
+      "sha256": "d3e87d5e2cf2cb82f9c25aa4c9068b11b041893ceccac8e035e5f9ecc439552c"
+    },
+    {
+      "bytes": 1894,
+      "path": "cases/reported-indexes/case.json",
+      "sha256": "ae3514a8fd7d7d81b559d73d07d306e1aac306268cd9da02a97d703fe04c6b74"
+    },
+    {
+      "bytes": 2350,
+      "path": "cases/sidecars-that-follow/case.json",
+      "sha256": "88b58dc269dce7dad5d427615efe3ed48fd0542fb85d9e1fcc7c9cb0eb6ec81d"
+    },
+    {
+      "bytes": 2439,
+      "path": "cases/staying-placement/case.json",
+      "sha256": "24961158ed655307b59b6efbc47e85d28778074db7d4d60af5ad26c56ca89cd9"
+    },
+    {
+      "bytes": 1788,
+      "path": "cases/target-folder-block-helpers/case.json",
+      "sha256": "2d8789f3acfa6edeaf7a5b5b720fd2120da9a792071fe720465aa152efbcfe0a"
+    },
+    {
+      "bytes": 1292,
+      "path": "cases/test-only-names-of/case.json",
+      "sha256": "90f0e2653b5b3855d166b81cd4c8fc8d27ac7bfd6647a6de4d63629ffe8441ec"
+    },
+    {
+      "bytes": 9779,
+      "path": "cases/the-paths-of-a-move-leaving/case.json",
+      "sha256": "018afc848c8ad99ab1489a57ad25d46a9fd0536919b982bbaa137c39fa658856"
+    },
+    {
+      "bytes": 10312,
+      "path": "cases/the-paths-of-a-move-level-take/case.json",
+      "sha256": "6cf31d9eb48a22afdf373e34543ba11097f85761070329736ee5195c642c5afe"
+    },
+    {
+      "bytes": 5773,
+      "path": "cases/the-paths-of-a-move-nested/case.json",
+      "sha256": "14070568a4c2577936c7172f44b0935ce8bd5f3e84dd5a1d396a9d7f0bc2dcc7"
+    },
+    {
+      "bytes": 10458,
+      "path": "cases/the-paths-of-a-move-whole/case.json",
+      "sha256": "e31c66275c07d4e6363e1e888c0c633f6ba98337277021c4295f8aab83683454"
+    },
+    {
+      "bytes": 901,
+      "path": "cases/undo-steps-shape/case.json",
+      "sha256": "e6a2aa7d41e1132ea0e04d1e3933ec2dd6a853b05a0d362aafc4dd79c8cd2a3e"
+    },
+    {
+      "bytes": 223,
+      "path": "cases/word-of-in-range/case.json",
+      "sha256": "24ef45b84dc3dcbe26113374d19e62077ae74a8597f79e3064e38308aee3667a"
+    },
+    {
+      "bytes": 307,
+      "path": "cases/word-of-out-of-range/case.json",
+      "sha256": "2af424c7c42bea9e0d8ba25299c67de85f9f7e113db4b0b75a85c6607483d20e"
+    },
+    {
+      "bytes": 4133,
+      "path": "cases/write-plan-shape/case.json",
+      "sha256": "7dbc445143d3f5caf1ff7b1acdce741881a35f6335996942dd1a725a06758394"
+    }
+  ],
+  "sourceCommit": "8beea230590c9e5d389db7ae72e403ca8d77de26",
+  "sources": [
+    {
+      "bytes": 27026,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-types.ts",
+      "sha256": "c052e3c2d123364950ea664df478019b770897e7b5e7dfc42d9e53153b8320f1"
+    },
+    {
+      "bytes": 7478,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-path-of-each-move.ts",
+      "sha256": "3b7e3a41a02422777b1fd2b6e129ed8a3b14390a5fe7a08f5e588189f48232e1"
+    },
+    {
+      "bytes": 7055,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-folder-paths-of-a-move.ts",
+      "sha256": "f4d39325e856a8a1fe9c6bd850247d71ef01bd692be42f3d2c53934c77e16d40"
+    },
+    {
+      "bytes": 13561,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-paths-a-move-writes.ts",
+      "sha256": "cb82dc5131e910cf0accf76dec6d1ba7de2fb7b6b4c4621d3cdb5a5c6d653d0d"
+    },
+    {
+      "bytes": 11568,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-files-a-target-folder-holds.ts",
+      "sha256": "fbcb4a97c2b4152c18298a76a257f5afda638daa4bc938818303836b7071b540"
+    },
+    {
+      "bytes": 8106,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-files-a-folder-keeps.ts",
+      "sha256": "1aee190ba3c9bc0bb449913edcbac9ccff382216cf71798aee195e955f178e19"
+    },
+    {
+      "bytes": 11419,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-files-a-folder-leaves.ts",
+      "sha256": "43c1ea91393751bcaa12d95e41aac6d15d61aa97a18363d34ab5aa4055bf7bc1"
+    },
+    {
+      "bytes": 12624,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-reading-the-placement.ts",
+      "sha256": "be82a22506ddffefa379cd36de099444a7d2f3071f010cac7b4a07a9e505121d"
+    },
+    {
+      "bytes": 9215,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-reading-the-target-blocks.ts",
+      "sha256": "3ba2795686cb323b9b98df71c682b9f686601bc37a9ad4e3ddf5d0ecefdb002a"
+    },
+    {
+      "bytes": 314118,
+      "path": "package/git-policy/cli/bin/native-source-folder-move.unit.test.ts",
+      "sha256": "c1e9a0aecf850c5bdd64ce12a85cc91fb50c79d9de98e2695878839f3cd934fd"
+    },
+    {
+      "bytes": 11483,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-path-rewrites-of-a-move.ts",
+      "sha256": "317924ce67add4dc99f0b54827b54568c25c4b620a158113334bc4ee57426dff"
+    },
+    {
+      "bytes": 6111,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-reexports-of-the-old-indexes.ts",
+      "sha256": "1caeafd79144914aa2deb58449e3543d1338fda134d7671210fd7b64a1400798"
+    },
+    {
+      "bytes": 13618,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-folders-a-line-names.ts",
+      "sha256": "cd6e7e8445ffa0691f85734d9ecb7b637f4eb1c42282ed7462f306a513507d9a"
+    },
+    {
+      "bytes": 4720,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-path-attributes-a-file-declares.ts",
+      "sha256": "b5ea5cf7cff02b98e99b0bf4a38ed3f6f4eb84d96b58ea5d07deb56bf2f0ba87"
+    }
+  ]
+}

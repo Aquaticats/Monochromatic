@@ -18,6 +18,7 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
@@ -45,11 +46,19 @@ import {
   type OvhDestroyTarget,
 } from './destroy-target.ts';
 import {
-  listInstancesForResolution,
+  incompleteInstanceListingError,
+} from './instance-rows.ts';
+import {
   listMvmInstances,
+  mvmInstances,
   mvmNamedIn,
+  readCompleteInstanceListing,
+  readVerifiedInstanceListing,
 } from './instances.ts';
-import type { OvhInstance, } from './types.ts';
+import type {
+  OvhFlavor,
+  OvhInstance,
+} from './types.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -116,7 +125,7 @@ export async function ovhDestroy({
    did not answer ends this destroy before any delete is sent, with the sentence
    that says no machine was touched and the command can be run again.
    */
-  const listed = await listInstancesForResolution();
+  const listed = await readCompleteInstanceListing();
   /**
    The reading taken, the machines it ends and the name this host's folder carries.
    */
@@ -367,6 +376,39 @@ export async function ovhDestroyAll(): Promise<void> {
 }
 
 /**
+ Whether a raw flavor row names the flavor an instance carries.
+
+ @param candidate - row in a region's flavor list
+
+ @param id - flavor identifier the instance names
+
+ @returns whether the row is an object carrying that identifier
+
+ @example
+ ```ts
+ hasFlavorId({ candidate: { id: 'd2-2' }, id: 'd2-2' }); // true
+ ```
+ */
+function hasFlavorId({
+  candidate,
+  id,
+}: {
+  readonly candidate: unknown;
+  readonly id: string;
+},): boolean {
+  if ((typeof candidate) !== 'object') {
+    return false;
+  }
+  if (candidate === null) {
+    return false;
+  }
+  if (!('id' in candidate)) {
+    return false;
+  }
+  return candidate.id === id;
+}
+
+/**
  Lists the instances mvm owns with their state and the size they run.
  
  The size is read from the flavor each instance names, in that instance's own
@@ -377,9 +419,16 @@ export async function ovhDestroyAll(): Promise<void> {
  two rows of one name is the one listing where a person has to tell the rows apart;
  `mvm list` prints it on exactly those rows.
 
+ A row this backend cannot read, or a region whose flavor list read fails, leaves
+ every verified machine row in {@link IncompleteListingError} with the sizes its
+ regions could still supply, and never discards the other rows or regions.
+
  @returns VM entries with the unprefixed name, the identifier OVHcloud gave it, the
  region each stands in, the lower-cased OVHcloud status, and the flavor's virtual
  CPUs and memory where the region still lists it
+
+ @throws {@link IncompleteListingError} when an unreadable row or a failed region
+ flavor read leaves the listing incomplete
  
  @example
  ```ts
@@ -388,9 +437,20 @@ export async function ovhDestroyAll(): Promise<void> {
  */
 export async function ovhList(): Promise<readonly VmInfo[]> {
   /**
-   Instances mvm owns, of those the project holds.
+   Logger scoped to this listing so a failed region read is attributable.
    */
-  const owned = await listMvmInstances();
+  const rl = tagged({
+    tag: ovhList.name,
+    l,
+  },);
+  /**
+   Verified raw rows and how many rows could not be read.
+   */
+  const listing = await readVerifiedInstanceListing();
+  /**
+   Instances mvm owns, of the verified rows the project holds.
+   */
+  const owned = mvmInstances({ instances: listing.readable, },);
   /**
    Regions the listed instances run in, each read once.
    */
@@ -398,23 +458,67 @@ export async function ovhList(): Promise<readonly VmInfo[]> {
     return instance.region;
   },),),];
   /**
-   Each region's flavors, by region name, so an instance's flavor id resolves.
+   Each region's flavor answer, kept apart so one refusal leaves the other regions
+   and every machine row standing.
    */
-  const flavorsByRegion = new Map(
-    await Promise.all(regions.map(async function readRegion(region,) {
-      return [
+  const flavorReads = await Promise.all(regions.map(async function readRegion(region,) {
+    try {
+      /**
+       Flavor list as the provider answered this region.
+       */
+      const flavors = await listFlavors({ region, },);
+      if (!Array.isArray(flavors,)) {
+        rl.warn(`the flavor list for region ${region} was not a list; that region's sizes are unavailable`,);
+        return {
+          region,
+          status: 'failed' as const,
+        };
+      }
+      return {
+        flavors,
         region,
-        await listFlavors({ region, },),
-      ] as const;
-    },),),
-  );
-  return owned.map(function toVmInfo(instance,) {
+        status: 'ok' as const,
+      };
+    }
+    catch (error: unknown) {
+      rl.warn(`could not read the flavor list for region ${region}; that region's sizes are unavailable: ${caughtValueText(error,)}`,);
+      return {
+        region,
+        status: 'failed' as const,
+      };
+    }
+  },),);
+  /**
+   Readable flavor lists by region name, so an instance's flavor id resolves.
+   */
+  const flavorsByRegion = new Map<string, readonly OvhFlavor[]>();
+  /**
+   Regions whose flavor list could not be read.
+   */
+  let failedFlavorRegionCount = 0;
+  for (const read of flavorReads) {
+    if (read.status === 'failed') {
+      failedFlavorRegionCount += 1;
+      continue;
+    }
+    flavorsByRegion.set(
+      read.region,
+      read.flavors,
+    );
+  }
+  /**
+   Display rows built from every verified machine, sized where its region answered.
+   */
+  const vms = owned.map(function toVmInfo(instance,) {
     /**
-     Flavor the instance names, when its region still lists it.
+     Flavor the instance names, when its region answered with it.
      */
     const flavor = flavorsByRegion.get(instance.region,)
       ?.find(function sameId(candidate,) {
-        return candidate.id === instance.flavorId;
+        return hasFlavorId({
+          candidate,
+          id: instance.flavorId,
+        },);
       },);
     return {
       identifier: instance.id,
@@ -427,6 +531,14 @@ export async function ovhList(): Promise<readonly VmInfo[]> {
       ...((flavor === undefined) ? {} : { vcpus: flavor.vcpus, }),
     };
   },);
+  if ((listing.unreadableCount > 0) || (failedFlavorRegionCount > 0)) {
+    throw incompleteInstanceListingError({
+      failedFlavorRegionCount,
+      machines: vms,
+      unreadableRowCount: listing.unreadableCount,
+    },);
+  }
+  return vms;
 }
 
 //endregion Destroy and list

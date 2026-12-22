@@ -1,0 +1,956 @@
+/**
+ Tests for the weekly recording replay: manifest validation, discovery,
+ matches, changed output, failed replays and build failures.
+ */
+
+import {
+  mkdir,
+  mkdtempDisposable,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  join,
+} from 'node:path';
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
+  scratchRoot,
+} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+import {
+  loadReplayManifest,
+  parseReplayManifest,
+  replayRecordings,
+  type RecordingEnvironment,
+  type RecordingReplayResult,
+  type ReplayManifest,
+} from '../dist/final/node/index.mjs';
+
+/**
+ Safe scan options for fixture casts.
+ */
+const FIXTURE_SCAN_OPTIONS = {
+  forbiddenValues: [],
+  allowedHomePaths: ['/home/recorder',],
+};
+
+/**
+ Captures the failure text of one async action.
+
+ @param action - action that may throw
+
+ @returns error text, or empty text when the action succeeded
+ */
+async function failureOf(action: () => Promise<unknown>,): Promise<string> {
+  try {
+    await action();
+    return '';
+  }
+  catch (error) {
+    return caughtValueText(error,);
+  }
+}
+
+/**
+ Sets `GITHUB_TOKEN` for an async test scope and restores it after.
+
+ @param value - temporary token value
+
+ @returns async disposable restoring the previous value
+ */
+function githubTokenScope(value: string,): AsyncDisposable {
+  /**
+   Previous token value before this scope.
+   */
+  const previous = process.env.GITHUB_TOKEN;
+  process.env.GITHUB_TOKEN = value;
+  return {
+    async [Symbol.asyncDispose](): Promise<void> {
+      if (previous === undefined)
+        delete process.env.GITHUB_TOKEN;
+      else
+        process.env.GITHUB_TOKEN = previous;
+    },
+  };
+}
+
+/**
+ Builds a minimal asciicast-v3 text.
+
+ @param output - whole recorded output text
+
+ @returns cast text
+ */
+function castText(output: string,): string {
+  /**
+   Cast header with invented recording identity.
+   */
+  const header = {
+    version: 3,
+    term: {
+      cols: 100,
+      rows: 30,
+      type: 'xterm-256color',
+    },
+    timestamp: 100,
+    title: 'Demo',
+    env: {
+      USER: 'recorder',
+      SHELL: '/bin/bash',
+      TERM: 'xterm-256color',
+      RECORDING_IMAGE: 'fake-image',
+    },
+  };
+  return [
+    JSON.stringify(header,),
+    JSON.stringify([
+      0.01,
+      'o',
+      output,
+    ],),
+    JSON.stringify([
+      0.02,
+      'x',
+      '0',
+    ],),
+  ].join('\n',);
+}
+
+/**
+ Builds a valid package manifest for fixtures.
+
+ @param buildProgram - program to run for the build step
+
+ @param buildArguments - arguments of the build step
+
+ @returns manifest object
+ */
+function manifestFor({
+  buildProgram = process.execPath,
+  buildArguments = [
+    '-e',
+    'process.exit(0)',
+  ],
+}: {
+  readonly buildProgram?: string;
+  readonly buildArguments?: readonly string[];
+} = {},): ReplayManifest {
+  return {
+    command: 'demo',
+    entry: 'dist/cli.mjs',
+    build: [
+      {
+        program: buildProgram,
+        arguments: buildArguments,
+      },
+    ],
+  };
+}
+
+/**
+ Writes a fixture package with scenarios and committed casts.
+
+ @param root - fixture repository root
+
+ @param packagePath - repository-relative package folder
+
+ @param scenarios - scenario file names and their committed cast text
+
+ @param manifest - recordings manifest, or absent to test a missing manifest
+
+ @returns manifest path and cast paths
+ */
+async function writeFixturePackage({
+  root,
+  packagePath,
+  scenarios,
+  manifest,
+}: {
+  readonly root: string;
+  readonly packagePath: string;
+  readonly scenarios: readonly (readonly [string, string])[];
+  readonly manifest?: ReplayManifest;
+},): Promise<{
+  readonly packageDirectory: string;
+  readonly castPaths: readonly string[];
+}> {
+  /**
+   Absolute fixture package folder.
+   */
+  const packageDirectory = join(
+    root,
+    ...packagePath.split('/',),
+  );
+  /**
+   Fixture readme asset folder.
+   */
+  const readmeDirectory = join(
+    packageDirectory,
+    'asset',
+    'readme',
+  );
+  await mkdir(
+    readmeDirectory,
+    { recursive: true, },
+  );
+  await mkdir(
+    join(
+      packageDirectory,
+      'dist',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      packageDirectory,
+      'dist',
+      'cli.mjs',
+    ),
+    '// fake built CLI\n',
+    'utf8',
+  );
+  /**
+   Committed cast paths written for these scenarios.
+   */
+  const castPaths = scenarios.map(function castPathOf([name,],): string {
+    return join(
+      readmeDirectory,
+      `${name}.cast`,
+    );
+  },);
+  await Promise.all(scenarios.map(async function writeScenario([name, committed,],): Promise<void> {
+    await writeFile(
+      join(
+        readmeDirectory,
+        `${name}.scenario.ts`,
+      ),
+      `export default {\n  name: '${name}',\n  title: '${name}',\n  steps: [{ kind: 'waitForExit' }],\n};\n`,
+      'utf8',
+    );
+    await writeFile(
+      join(
+        readmeDirectory,
+        `${name}.cast`,
+      ),
+      committed,
+      'utf8',
+    );
+  },),);
+  if (manifest !== undefined) {
+    await writeFile(
+      join(
+        readmeDirectory,
+        'recordings.json',
+      ),
+      `${JSON.stringify(manifest, null, 2,)}\n`,
+      'utf8',
+    );
+  }
+  return {
+    packageDirectory,
+    castPaths,
+  };
+}
+
+/**
+ Creates a fake recording environment writing chosen cast text per cast file.
+
+ @param replays - cast file name to cast text or thrown error
+
+ @returns recording environment stand-in
+ */
+function fakeEnvironment(
+  replays: ReadonlyMap<string, string | Error>,
+): RecordingEnvironment {
+  return {
+    name: 'fake-replay-environment',
+    async recordScenario(request,): Promise<{
+      readonly castPath: string;
+      readonly imageReference: string;
+    }> {
+      /**
+       Replay text or error chosen for this cast file.
+       */
+      const replay = replays.get(request.castFileName,);
+      if (Error.isError(replay,))
+        throw replay;
+      if (replay === undefined) {
+        throw new Error(
+          `fixture has no replay for ${request.castFileName}`,
+        );
+      }
+      /**
+       Staged output folder the fake environment writes into.
+       */
+      const outputDirectory = join(
+        request.stagingDirectory,
+        'output',
+      );
+      await mkdir(
+        outputDirectory,
+        { recursive: true, },
+      );
+      /**
+       Staged cast path returned to the replay flow.
+       */
+      const castPath = join(
+        outputDirectory,
+        request.castFileName,
+      );
+      await writeFile(
+        castPath,
+        replay,
+        'utf8',
+      );
+      return {
+        castPath,
+        imageReference: 'fake-image',
+      };
+    },
+  };
+}
+
+/**
+ Finds one result by cast file name.
+
+ @param results - replay results
+
+ @param castFileName - base name of the cast file
+
+ @returns matching result
+
+ @throws Error when no result names that file
+ */
+function resultFor(
+  results: readonly RecordingReplayResult[],
+  castFileName: string,
+): RecordingReplayResult {
+  for (const result of results) {
+    if (result.castPath.endsWith(`/${castFileName}`,))
+      return result;
+  }
+  throw new Error(`no result for ${castFileName}`,);
+}
+
+await describe({
+  name: '',
+  concurrency: 1,
+  children: [
+    describe({
+      name: parseReplayManifest.name,
+      children: [
+        it({
+          name: 'accepts a valid manifest and normalizes its entry path',
+          fn: async () => {
+            /**
+             Parsed manifest from a plain object.
+             */
+            const manifest = parseReplayManifest({
+              value: {
+                command: 'demo',
+                entry: './dist/final/node/cli.mjs',
+                build: [
+                  {
+                    program: 'pants',
+                    arguments: [
+                      '--no-pantsd',
+                      'export-codegen',
+                      '//package/demo/cli:build',
+                    ],
+                  },
+                ],
+              },
+              sourceName: 'recordings.json',
+            },);
+            expect(manifest,).toEqual({
+              command: 'demo',
+              entry: 'dist/final/node/cli.mjs',
+              build: [
+                {
+                  program: 'pants',
+                  arguments: [
+                    '--no-pantsd',
+                    'export-codegen',
+                    '//package/demo/cli:build',
+                  ],
+                },
+              ],
+            },);
+          },
+        },),
+        it({
+          name: 'refuses malformed manifests and names the invalid field',
+          fn: async () => {
+            /**
+             Malformed manifest values with their expected message fragment.
+             */
+            const cases: readonly (readonly [unknown, string])[] = [
+              [
+                [],
+                'must hold a JSON object',
+              ],
+              [
+                {
+                  command: '../bad',
+                  entry: 'dist/cli.mjs',
+                  build: [],
+                },
+                'command',
+              ],
+              [
+                {
+                  command: 'demo',
+                  entry: '../outside.mjs',
+                  build: [],
+                },
+                'entry',
+              ],
+              [
+                {
+                  command: 'demo',
+                  entry: 'dist/cli.mjs',
+                  build: [],
+                },
+                'at least one build step',
+              ],
+              [
+                {
+                  command: 'demo',
+                  entry: 'dist/cli.mjs',
+                  build: [
+                    {
+                      program: '',
+                      arguments: [],
+                    },
+                  ],
+                },
+                'program',
+              ],
+              [
+                {
+                  command: 'demo',
+                  entry: 'dist/cli.mjs',
+                  build: [
+                    {
+                      program: 'pants',
+                      arguments: [
+                        7,
+                      ],
+                    },
+                  ],
+                },
+                'strings only',
+              ],
+            ];
+            /**
+             Failure messages collected from each malformed manifest.
+             */
+            const failures: string[] = [];
+            for (const [value, expected,] of cases) {
+              try {
+                parseReplayManifest({
+                  value,
+                  sourceName: 'recordings.json',
+                },);
+              }
+              catch (error) {
+                failures.push(caughtValueText(error,),);
+              }
+              expect(failures.at(-1,),).toContain(expected,);
+            }
+            expect(failures,).toHaveLength(cases.length,);
+          },
+        },),
+        it({
+          name: 'loads a committed manifest and reports a missing or malformed file',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-manifest-',
+              ),
+            );
+            /**
+             Readme folder of the fixture package.
+             */
+            const readmeDirectory = join(
+              directory.path,
+              'asset',
+              'readme',
+            );
+            await mkdir(
+              readmeDirectory,
+              { recursive: true, },
+            );
+            /**
+             Missing manifest failure message.
+             */
+            const missingFailure = await failureOf(async function loadMissing() {
+              await loadReplayManifest(directory.path,);
+            },);
+            expect(missingFailure,).toContain('cannot read recordings manifest',);
+            await writeFile(
+              join(
+                readmeDirectory,
+                'recordings.json',
+              ),
+              '{ not json',
+              'utf8',
+            );
+            /**
+             Malformed manifest failure message.
+             */
+            const malformedFailure = await failureOf(async function loadMalformed() {
+              await loadReplayManifest(directory.path,);
+            },);
+            expect(malformedFailure,).toContain('is not JSON',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: replayRecordings.name,
+      children: [
+        it({
+          name: 'reports a match for unchanged replay and leaves the committed cast untouched',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-match-',
+              ),
+            );
+            /**
+             Cast text shared by the committed file and the replay.
+             */
+            const text = castText('hello from the replay\n',);
+            /**
+             Fixture package with one unchanged scenario.
+             */
+            const fixture = await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [
+                [
+                  'demo',
+                  text,
+                ],
+              ],
+              manifest: manifestFor(),
+            },);
+            /**
+             Replay report for the unchanged scenario.
+             */
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              packagePaths: [
+                'package/demo/cli',
+              ],
+              recorderBundlePath: join(
+                directory.path,
+                'recorder.mjs',
+              ),
+              stagingRoot: join(
+                directory.path,
+                'staging',
+              ),
+              environment: fakeEnvironment(new Map([
+                [
+                  'demo.cast',
+                  text,
+                ],
+              ],),),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(report.results,).toEqual([
+              {
+                kind: 'match',
+                packagePath: 'package/demo/cli',
+                scenarioPath: 'package/demo/cli/asset/readme/demo.scenario.ts',
+                castPath: 'package/demo/cli/asset/readme/demo.cast',
+              },
+            ],);
+            const [castPath,] = fixture.castPaths;
+            if (castPath === undefined)
+              throw new Error('fixture wrote no cast path',);
+            expect(await readFile(
+              castPath,
+              'utf8',
+            ),).toBe(text,);
+          },
+        },),
+        it({
+          name: 'gives build steps an environment without GITHUB_TOKEN',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-build-environment-',
+              ),
+            );
+            /**
+             File where the build step records whether it saw the token.
+             */
+            const tokenReportPath = join(
+              directory.path,
+              'token-presence.txt',
+            );
+            await using environmentScope = githubTokenScope('planted-github-token',);
+            expect(environmentScope,).toBeDefined();
+            /**
+             Cast text shared by the committed file and the replay.
+             */
+            const text = castText('build environment\n',);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/env/cli',
+              scenarios: [
+                [
+                  'demo',
+                  text,
+                ],
+              ],
+              manifest: manifestFor({
+                buildArguments: [
+                  '-e',
+                  "const fs = require('node:fs'); fs.writeFileSync(process.argv.at(-1), process.env.GITHUB_TOKEN === undefined ? 'unset' : 'set');",
+                  tokenReportPath,
+                ],
+              },),
+            },);
+            /**
+             Replay report after the build step ran.
+             */
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              recorderBundlePath: join(
+                directory.path,
+                'recorder.mjs',
+              ),
+              stagingRoot: join(
+                directory.path,
+                'staging',
+              ),
+              environment: fakeEnvironment(new Map([
+                [
+                  'demo.cast',
+                  text,
+                ],
+              ],),),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(report.results[0]?.kind,).toBe('match',);
+            expect(await readFile(
+              tokenReportPath,
+              'utf8',
+            ),).toBe('unset',);
+          },
+        },),
+        it({
+          name: 'reports the first differing session line for changed output',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-changed-',
+              ),
+            );
+            /**
+             Committed cast text before the change.
+             */
+            const committed = castText('old first line\nsame second line\n',);
+            /**
+             Replayed cast text with a changed first line.
+             */
+            const replayed = castText('new first line\nsame second line\n',);
+            /**
+             Fixture package with one changed scenario.
+             */
+            const fixture = await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [
+                [
+                  'demo',
+                  committed,
+                ],
+              ],
+              manifest: manifestFor(),
+            },);
+            /**
+             Replay report for the changed scenario.
+             */
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              recorderBundlePath: join(
+                directory.path,
+                'recorder.mjs',
+              ),
+              stagingRoot: join(
+                directory.path,
+                'staging',
+              ),
+              environment: fakeEnvironment(new Map([
+                [
+                  'demo.cast',
+                  replayed,
+                ],
+              ],),),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(report.results,).toEqual([
+              {
+                kind: 'changed',
+                packagePath: 'package/demo/cli',
+                scenarioPath: 'package/demo/cli/asset/readme/demo.scenario.ts',
+                castPath: 'package/demo/cli/asset/readme/demo.cast',
+                difference: {
+                  region: 'session',
+                  line: 1,
+                  left: 'old first line',
+                  right: 'new first line',
+                },
+              },
+            ],);
+            const [castPath,] = fixture.castPaths;
+            if (castPath === undefined)
+              throw new Error('fixture wrote no cast path',);
+            expect(await readFile(
+              castPath,
+              'utf8',
+            ),).toBe(committed,);
+          },
+        },),
+        it({
+          name: 'reports a failed replay as unreplayable and still checks later scenarios',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-failed-replay-',
+              ),
+            );
+            /**
+             Fine cast text for the second scenario.
+             */
+            const matching = castText('still checked\n',);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [
+                [
+                  'a-fails',
+                  castText('first\n',),
+                ],
+                [
+                  'b-matches',
+                  matching,
+                ],
+              ],
+              manifest: manifestFor(),
+            },);
+            /**
+             Replay report with one failed and one matching scenario.
+             */
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              recorderBundlePath: join(
+                directory.path,
+                'recorder.mjs',
+              ),
+              stagingRoot: join(
+                directory.path,
+                'staging',
+              ),
+              environment: fakeEnvironment(new Map<string, string | Error>([
+                [
+                  'a-fails.cast',
+                  new Error('prompt never appeared'),
+                ],
+                [
+                  'b-matches.cast',
+                  matching,
+                ],
+              ],),),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            /**
+             Failed first scenario result.
+             */
+            const failed = resultFor(
+              report.results,
+              'a-fails.cast',
+            );
+            expect(failed.kind,).toBe('unreplayable',);
+            if (failed.kind !== 'unreplayable')
+              throw new Error('expected an unreplayable result',);
+            expect(failed.reason,).toContain('prompt never appeared',);
+            expect(resultFor(
+              report.results,
+              'b-matches.cast',
+            ).kind,).toBe('match',);
+          },
+        },),
+        it({
+          name: 'reports missing manifests, build failures and missing build programs without stopping other packages',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-build-failures-',
+              ),
+            );
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/missing-manifest/cli',
+              scenarios: [
+                [
+                  'scenario',
+                  castText('no manifest\n',),
+                ],
+              ],
+            },);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/failing-build/cli',
+              scenarios: [
+                [
+                  'scenario',
+                  castText('build fails\n',),
+                ],
+              ],
+              manifest: manifestFor({
+                buildArguments: [
+                  '-e',
+                  "console.error('build exploded'); process.exit(3)",
+                ],
+              },),
+            },);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/missing-program/cli',
+              scenarios: [
+                [
+                  'scenario',
+                  castText('no program\n',),
+                ],
+              ],
+              manifest: manifestFor({
+                buildProgram: 'definitely-not-a-real-build-program-xyz',
+              },),
+            },);
+            /**
+             Matching cast text in a good package checked after the failures.
+             */
+            const matching = castText('good package\n',);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/good/cli',
+              scenarios: [
+                [
+                  'scenario',
+                  matching,
+                ],
+              ],
+              manifest: manifestFor(),
+            },);
+            /**
+             Replay report over all fixture packages.
+             */
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              recorderBundlePath: join(
+                directory.path,
+                'recorder.mjs',
+              ),
+              stagingRoot: join(
+                directory.path,
+                'staging',
+              ),
+              environment: fakeEnvironment(new Map([
+                [
+                  'scenario.cast',
+                  matching,
+                ],
+              ],),),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            /**
+             Result for a package with a missing manifest.
+             */
+            const noManifest = report.results
+              .find(function underMissing(result,): boolean {
+                return result.packagePath === 'package/missing-manifest/cli';
+              },);
+            expect(noManifest?.kind,).toBe('unreplayable',);
+            if ((noManifest === undefined) || (noManifest.kind !== 'unreplayable'))
+              throw new Error('expected missing manifest result',);
+            expect(noManifest.reason,).toContain('recordings manifest',);
+            /**
+             Result for a package whose build exits nonzero.
+             */
+            const failingBuild = report.results
+              .find(function underFailing(result,): boolean {
+                return result.packagePath === 'package/failing-build/cli';
+              },);
+            expect(failingBuild?.kind,).toBe('unreplayable',);
+            if ((failingBuild === undefined) || (failingBuild.kind !== 'unreplayable'))
+              throw new Error('expected build failure result',);
+            expect(failingBuild.reason,).toContain('build exploded',);
+            expect(failingBuild.reason,).toContain('exited 3',);
+            /**
+             Result for a package whose build program cannot start.
+             */
+            const missingProgram = report.results
+              .find(function underMissingProgram(result,): boolean {
+                return result.packagePath === 'package/missing-program/cli';
+              },);
+            expect(missingProgram?.kind,).toBe('unreplayable',);
+            if ((missingProgram === undefined)
+              || (missingProgram.kind !== 'unreplayable'))
+              throw new Error('expected missing program result',);
+            expect(missingProgram.reason,).toContain('cannot start build command',);
+            /**
+             Result for the good package checked after the failures.
+             */
+            const goodResult = report.results
+              .find(function underGood(result,): boolean {
+                return result.packagePath === 'package/good/cli';
+              },);
+            expect(goodResult?.kind,).toBe('match',);
+          },
+        },),
+        it({
+          name: 'refuses an empty repository selection with no scenario files',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-empty-',
+              ),
+            );
+            /**
+             Failure message for an empty repository.
+             */
+            const failure = await failureOf(async function replayEmpty() {
+              await replayRecordings({
+                repositoryRoot: directory.path,
+                recorderBundlePath: join(
+                  directory.path,
+                  'recorder.mjs',
+                ),
+              },);
+            },);
+            expect(failure,).toContain('no package/**/asset/readme/*.scenario.ts files were found',);
+          },
+        },),
+      ],
+    },),
+  ],
+},);

@@ -1,0 +1,13 @@
+{
+  "request": {
+    "operation": "allowListOf",
+    "childRequest": {
+      "job": "a",
+      "file": "folder-rule.txt"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": "package/a/core-rust/layout-allow-list/folder-rule.txt"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "directories": [
+    "decided",
+    "src/native/first_folder/uses",
+    "src/native/second_folder/uses"
+  ]
+}

@@ -1,0 +1,2 @@
+//! The second module.
+pub struct Second;

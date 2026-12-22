@@ -1,0 +1,26 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "added": [
+        {
+          "line": "uses src/native/target_folder -> src/native/target_one",
+          "stoodBefore": [
+            "native/source_folder/alpha.rs"
+          ],
+          "usedBy": [
+            "native/target_folder/alpha.rs"
+          ]
+        }
+      ],
+      "lines": [
+        "uses src/native/target_folder -> src/native/target_one"
+      ]
+    }
+  },
+  "name": "allow-line-answer-shape",
+  "request": {
+    "operation": "shape",
+    "value": "allow-line-answer"
+  }
+}

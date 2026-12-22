@@ -36,10 +36,12 @@ use crate::world::{
     make_world,
     path_of,
     run_shadow,
+    run_shadow_limited,
     run_shadow_with_a_path_of_bytes,
     run_shadow_with_home,
     run_shadow_with_no_path,
     run_through_a_forged_guard,
+    write_a_named_pipe,
     write_workspace,
 };
 /// Imports the exit code every start that was found and not started ends with,
@@ -79,6 +81,70 @@ use std::os::unix::process::ExitStatusExt;
 use std::path::PathBuf;
 /// Imports the child-process builder.
 use std::process::Command;
+
+/// What:
+/// `const GITIGNORE_FILE: &str = ".gitignore";` names the ignore file whose read state the advisory scan must survive.
+/// Why:
+/// The same name stands in the workspace fixture and in the failure's own message.
+const GITIGNORE_FILE: &str = ".gitignore";
+
+/// What:
+/// `fn an_unreadable_gitignore_is_a_note_and_independent_commands_still_run_pnpm` is the control of issue 7178 at the
+/// boundary a caller meets:
+/// a workspace whose `.gitignore` is a named pipe,
+/// a manifest with a literal version,
+/// and a stand-in for the real pnpm behind the shadow's link.
+/// Why:
+/// The advisory walker opened `.gitignore` for reading without refusing a named pipe,
+/// so the open waited for a writer and neither `pnpm pkg get name` nor `pnpm install` reached pnpm
+/// (`README.md` promises a file that cannot be read becomes a note and never stops pnpm).
+/// The run is bounded,
+/// and every case must both show the advisory scan still found the literal version and let the stand-in run with its
+/// arguments and status.
+#[test]
+fn an_unreadable_gitignore_is_a_note_and_independent_commands_still_run_pnpm() {
+    let world = make_world();
+    write_workspace(&world, LITERAL);
+    write_a_named_pipe(&world.workspace.join(GITIGNORE_FILE));
+    let path = path_of(&[&world.shadow_directory, &world.fake_directory]);
+    let cases: [(&[&str], &str); 2] = [
+        (&["pkg", "get", "name"], "pkg get name"),
+        (
+            &["install", "--frozen-lockfile"],
+            "install --frozen-lockfile",
+        ),
+    ];
+
+    for (arguments, rendered) in cases {
+        let output = run_shadow_limited(&world, &path, arguments, DISTINCT_EXIT_CODE);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+
+        assert_ne!(
+            output.status.code(),
+            Some(124),
+            "{rendered} was still waiting on {GITIGNORE_FILE}: {stderr}"
+        );
+        assert_eq!(
+            output.status.code(),
+            Some(DISTINCT_EXIT_CODE),
+            "{rendered} did not end with pnpm's status: {stderr}"
+        );
+        assert_eq!(
+            stdout.trim_end(),
+            format!("{FAKE_MARKER} {rendered}"),
+            "{rendered}: the stand-in pnpm did not receive the caller's arguments"
+        );
+        assert!(
+            stderr.contains("left-pad"),
+            "{rendered}: the advisory scan no longer reports the literal version: {stderr}"
+        );
+        assert!(
+            stderr.contains(GITIGNORE_FILE),
+            "{rendered}: the unreadable ignore file is not named as a note: {stderr}"
+        );
+    }
+}
 
 #[test]
 fn a_violation_warns_on_stderr_and_pnpm_runs_with_its_own_output_and_status() {

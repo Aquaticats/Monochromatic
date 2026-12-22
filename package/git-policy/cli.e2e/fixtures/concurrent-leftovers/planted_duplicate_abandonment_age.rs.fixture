@@ -1,0 +1,2 @@
+pub const SCRATCH_TREE_ABANDONED_AFTER: Duration = Duration::from_secs(2 * 60 * 60);
+pub const SCRATCH_TREE_ABANDONED_AFTER: Duration = Duration::from_secs(3 * 60 * 60);

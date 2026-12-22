@@ -1,0 +1,99 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "links": [],
+      "made": [
+        {
+          "path": "src/native/target_one/uses/helper_folder",
+          "to": "native/helper_folder"
+        },
+        {
+          "path": "src/native/reader_folder/uses/target_one",
+          "to": "native/target_one"
+        }
+      ],
+      "removed": [
+        "src/native/split_folder/uses/unused_folder"
+      ]
+    }
+  },
+  "name": "link-moves-leaving-files",
+  "request": {
+    "base": "links",
+    "folderPaths": {
+      "split_folder": "native/split_folder",
+      "target_one": "native/target_one"
+    },
+    "leaving": {
+      "everyPlacement": [
+        {
+          "crate": "cli",
+          "module": "alpha",
+          "modulePath": "target_one",
+          "rule": "fixture row",
+          "source": "native/split_folder/alpha.rs",
+          "target": "native/target_one/alpha.rs",
+          "targetFolder": "target_one",
+          "targetModule": "alpha"
+        },
+        {
+          "crate": "cli",
+          "module": "beta",
+          "modulePath": "split_folder",
+          "rule": "fixture row",
+          "source": "native/split_folder/beta.rs",
+          "target": "native/split_folder/beta.rs",
+          "targetFolder": "split_folder",
+          "targetModule": "beta"
+        }
+      ],
+      "folder": "native/split_folder",
+      "folderName": "split_folder",
+      "modules": [
+        "alpha"
+      ],
+      "sources": [
+        "native/split_folder/alpha.rs"
+      ],
+      "theFolderGoes": false
+    },
+    "levelTake": false,
+    "modulePaths": {
+      "split_folder": "native::split_folder",
+      "target_one": "native::target_one"
+    },
+    "newSourceText": {
+      "src/native/reader_folder/reader.rs": "use crate::target_one::Alpha;\n",
+      "src/native/second_reader/reader.rs": "use crate::unrelated::thing;\n",
+      "src/native/split_folder/alpha.rs": "use crate::helper_folder::helper;\nuse crate::testing::helper;\n",
+      "src/native/split_folder/beta.rs": "use crate::helper_folder::helper;\n"
+    },
+    "oldFolder": "split_folder",
+    "operation": "linkMoves",
+    "placements": [
+      {
+        "crate": "cli",
+        "module": "alpha",
+        "modulePath": "target_one",
+        "rule": "fixture row",
+        "source": "native/split_folder/alpha.rs",
+        "target": "native/target_one/alpha.rs",
+        "targetFolder": "target_one",
+        "targetModule": "alpha"
+      },
+      {
+        "crate": "cli",
+        "module": "beta",
+        "modulePath": "split_folder",
+        "rule": "fixture row",
+        "source": "native/split_folder/beta.rs",
+        "target": "native/split_folder/beta.rs",
+        "targetFolder": "split_folder",
+        "targetModule": "beta"
+      }
+    ],
+    "sourceFolder": "native/split_folder",
+    "sourceRoot": "native"
+  }
+}

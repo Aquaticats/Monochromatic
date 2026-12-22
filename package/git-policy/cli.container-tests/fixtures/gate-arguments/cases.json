@@ -1,0 +1,5721 @@
+{
+  "schemaVersion": 1,
+  "about": "Recorded TypeScript behavior of native-gate-arguments, native-gate-caps, native-gate-error, native-gate-test-filter, native-gate-unit-name and native-gate-clippy-toolchain.",
+  "captureCommit": "bc9b00326893d684f2b5fdc695f28229780d1825",
+  "sourceFiles": [
+    "package/git-policy/cli/bin/native-gate-arguments.ts",
+    "package/git-policy/cli/bin/native-gate-caps.ts",
+    "package/git-policy/cli/bin/native-gate-error.ts",
+    "package/git-policy/cli/bin/native-gate-test-filter.ts",
+    "package/git-policy/cli/bin/native-gate-unit-name.ts",
+    "package/git-policy/cli/bin/native-gate-clippy-toolchain.ts",
+    "package/git-policy/cli/bin/native-test-containerfile.ts",
+    "package/mutation-test/cli-cargo-mutants/src/container-limits.ts",
+    "package/test-harness/core-matrix/src/locked-rust-toolchain.ts",
+    "package/test-harness/core-matrix/src/reading-the-lock-file.ts"
+  ],
+  "sourceTestFiles": [
+    "package/git-policy/cli/bin/native-gate-arguments.unit.test.ts",
+    "package/git-policy/cli/bin/native-gate-caps.unit.test.ts",
+    "package/git-policy/cli/bin/native-gate-test-filter.unit.test.ts",
+    "package/git-policy/cli/bin/native-gate-unit-name.unit.test.ts",
+    "package/git-policy/cli/bin/native-gate-clippy-toolchain.unit.test.ts"
+  ],
+  "normalizedFields": [
+    "clippy-toolchain filesystem paths under the disposable fixture root are written as <root>.",
+    "clippy-toolchain no-lock refusals name the start directory as <start>.",
+    "clippy-toolchain invalid JSON replaces the parser sentence with <JSON.parse error>.",
+    "localStamp cases recorded through child Node processes name their TZ time zone."
+  ],
+  "cases": [
+    {
+      "id": "error/nativeGateError/message-name-string",
+      "group": "error",
+      "operation": "nativeGateError",
+      "sourceTest": null,
+      "input": {
+        "message": "the gate's caps cannot be used"
+      },
+      "expected": {
+        "name": "NativeGateError",
+        "message": "the gate's caps cannot be used",
+        "string": "NativeGateError: the gate's caps cannot be used",
+        "isError": true
+      }
+    },
+    {
+      "id": "error/nativeGateError/empty-message",
+      "group": "error",
+      "operation": "nativeGateError",
+      "sourceTest": null,
+      "input": {
+        "message": ""
+      },
+      "expected": {
+        "name": "NativeGateError",
+        "message": "",
+        "string": "NativeGateError",
+        "isError": true
+      }
+    },
+    {
+      "id": "unit-name/constants/exported",
+      "group": "unit-name",
+      "operation": "constants",
+      "sourceTest": null,
+      "input": {},
+      "expected": {
+        "gateUnitNamePrefix": "gpc-gate"
+      }
+    },
+    {
+      "id": "unit-name/gateLabelProblems/valid-short",
+      "group": "unit-name",
+      "operation": "gateLabelProblems",
+      "sourceTest": "accepts a short kebab-case label, which is what names a unit, a log and an image tag",
+      "input": {
+        "label": "wrapper-next-alpha-on-47eb745abb"
+      },
+      "expected": []
+    },
+    {
+      "id": "unit-name/gateLabelProblems/valid-minimal",
+      "group": "unit-name",
+      "operation": "gateLabelProblems",
+      "sourceTest": null,
+      "input": {
+        "label": "a"
+      },
+      "expected": []
+    },
+    {
+      "id": "unit-name/gateLabelProblems/valid-digits-hyphens",
+      "group": "unit-name",
+      "operation": "gateLabelProblems",
+      "sourceTest": null,
+      "input": {
+        "label": "0-9-a-z-"
+      },
+      "expected": []
+    },
+    {
+      "id": "unit-name/gateLabelProblems/empty",
+      "group": "unit-name",
+      "operation": "gateLabelProblems",
+      "sourceTest": "refuses an empty label, saying where the label is used",
+      "input": {
+        "label": ""
+      },
+      "expected": [
+        "the label is empty, and it names the gate's systemd unit, its log file and the image tag of its tests; pass a short kebab-case slug such as parallel-rounds-rebuilt-note."
+      ]
+    },
+    {
+      "id": "unit-name/gateLabelProblems/uppercase",
+      "group": "unit-name",
+      "operation": "gateLabelProblems",
+      "sourceTest": "refuses a label with an uppercase letter, a space or an underscore, and shows a usable shape",
+      "input": {
+        "label": "Wrapper"
+      },
+      "expected": [
+        "the label \"Wrapper\" must use only lowercase letters, digits and hyphens, because it names the systemd unit, the log file and the image tag; for example parallel-rounds-rebuilt-note."
+      ]
+    },
+    {
+      "id": "unit-name/gateLabelProblems/space",
+      "group": "unit-name",
+      "operation": "gateLabelProblems",
+      "sourceTest": "refuses a label with an uppercase letter, a space or an underscore, and shows a usable shape",
+      "input": {
+        "label": "a label"
+      },
+      "expected": [
+        "the label \"a label\" must use only lowercase letters, digits and hyphens, because it names the systemd unit, the log file and the image tag; for example parallel-rounds-rebuilt-note."
+      ]
+    },
+    {
+      "id": "unit-name/gateLabelProblems/underscore",
+      "group": "unit-name",
+      "operation": "gateLabelProblems",
+      "sourceTest": "refuses a label with an uppercase letter, a space or an underscore, and shows a usable shape",
+      "input": {
+        "label": "a_label"
+      },
+      "expected": [
+        "the label \"a_label\" must use only lowercase letters, digits and hyphens, because it names the systemd unit, the log file and the image tag; for example parallel-rounds-rebuilt-note."
+      ]
+    },
+    {
+      "id": "unit-name/gateLabelProblems/dot",
+      "group": "unit-name",
+      "operation": "gateLabelProblems",
+      "sourceTest": null,
+      "input": {
+        "label": "a.b"
+      },
+      "expected": [
+        "the label \"a.b\" must use only lowercase letters, digits and hyphens, because it names the systemd unit, the log file and the image tag; for example parallel-rounds-rebuilt-note."
+      ]
+    },
+    {
+      "id": "unit-name/gateLabelProblems/slash",
+      "group": "unit-name",
+      "operation": "gateLabelProblems",
+      "sourceTest": null,
+      "input": {
+        "label": "a/b"
+      },
+      "expected": [
+        "the label \"a/b\" must use only lowercase letters, digits and hyphens, because it names the systemd unit, the log file and the image tag; for example parallel-rounds-rebuilt-note."
+      ]
+    },
+    {
+      "id": "unit-name/gateLabelProblems/unicode",
+      "group": "unit-name",
+      "operation": "gateLabelProblems",
+      "sourceTest": null,
+      "input": {
+        "label": "a-é"
+      },
+      "expected": [
+        "the label \"a-é\" must use only lowercase letters, digits and hyphens, because it names the systemd unit, the log file and the image tag; for example parallel-rounds-rebuilt-note."
+      ]
+    },
+    {
+      "id": "unit-name/gateLabelProblems/leading-hyphen",
+      "group": "unit-name",
+      "operation": "gateLabelProblems",
+      "sourceTest": null,
+      "input": {
+        "label": "-abc"
+      },
+      "expected": []
+    },
+    {
+      "id": "unit-name/gateLabelProblems/newline",
+      "group": "unit-name",
+      "operation": "gateLabelProblems",
+      "sourceTest": null,
+      "input": {
+        "label": "abc\n"
+      },
+      "expected": [
+        "the label \"abc\n\" must use only lowercase letters, digits and hyphens, because it names the systemd unit, the log file and the image tag; for example parallel-rounds-rebuilt-note."
+      ]
+    },
+    {
+      "id": "unit-name/gateLabelProblems/middle-uppercase",
+      "group": "unit-name",
+      "operation": "gateLabelProblems",
+      "sourceTest": null,
+      "input": {
+        "label": "abcDef"
+      },
+      "expected": [
+        "the label \"abcDef\" must use only lowercase letters, digits and hyphens, because it names the systemd unit, the log file and the image tag; for example parallel-rounds-rebuilt-note."
+      ]
+    },
+    {
+      "id": "unit-name/localStamp/UTC-1794351723000",
+      "group": "unit-name",
+      "operation": "localStamp",
+      "sourceTest": "stamps a moment to the second with its offset, never a bare date",
+      "input": {
+        "timeZone": "UTC",
+        "epochMilliseconds": 1794351723000
+      },
+      "expected": {
+        "stamp": "20261110T230203+0000",
+        "localParts": {
+          "year": 2026,
+          "month": 11,
+          "day": 10,
+          "hour": 23,
+          "minute": 2,
+          "second": 3,
+          "offsetMinutes": 0
+        }
+      }
+    },
+    {
+      "id": "unit-name/localStamp/UTC-1767323045000",
+      "group": "unit-name",
+      "operation": "localStamp",
+      "sourceTest": "stamps a moment to the second with its offset, never a bare date",
+      "input": {
+        "timeZone": "UTC",
+        "epochMilliseconds": 1767323045000
+      },
+      "expected": {
+        "stamp": "20260102T030405+0000",
+        "localParts": {
+          "year": 2026,
+          "month": 1,
+          "day": 2,
+          "hour": 3,
+          "minute": 4,
+          "second": 5,
+          "offsetMinutes": 0
+        }
+      }
+    },
+    {
+      "id": "unit-name/localStamp/UTC-1782907200000",
+      "group": "unit-name",
+      "operation": "localStamp",
+      "sourceTest": "stamps a moment to the second with its offset, never a bare date",
+      "input": {
+        "timeZone": "UTC",
+        "epochMilliseconds": 1782907200000
+      },
+      "expected": {
+        "stamp": "20260701T120000+0000",
+        "localParts": {
+          "year": 2026,
+          "month": 7,
+          "day": 1,
+          "hour": 12,
+          "minute": 0,
+          "second": 0,
+          "offsetMinutes": 0
+        }
+      }
+    },
+    {
+      "id": "unit-name/localStamp/America/New_York-1794351723000",
+      "group": "unit-name",
+      "operation": "localStamp",
+      "sourceTest": "stamps a moment to the second with its offset, never a bare date",
+      "input": {
+        "timeZone": "America/New_York",
+        "epochMilliseconds": 1794351723000
+      },
+      "expected": {
+        "stamp": "20261110T180203-0500",
+        "localParts": {
+          "year": 2026,
+          "month": 11,
+          "day": 10,
+          "hour": 18,
+          "minute": 2,
+          "second": 3,
+          "offsetMinutes": 300
+        }
+      }
+    },
+    {
+      "id": "unit-name/localStamp/America/New_York-1767323045000",
+      "group": "unit-name",
+      "operation": "localStamp",
+      "sourceTest": "stamps a moment to the second with its offset, never a bare date",
+      "input": {
+        "timeZone": "America/New_York",
+        "epochMilliseconds": 1767323045000
+      },
+      "expected": {
+        "stamp": "20260101T220405-0500",
+        "localParts": {
+          "year": 2026,
+          "month": 1,
+          "day": 1,
+          "hour": 22,
+          "minute": 4,
+          "second": 5,
+          "offsetMinutes": 300
+        }
+      }
+    },
+    {
+      "id": "unit-name/localStamp/America/New_York-1782907200000",
+      "group": "unit-name",
+      "operation": "localStamp",
+      "sourceTest": "stamps a moment to the second with its offset, never a bare date",
+      "input": {
+        "timeZone": "America/New_York",
+        "epochMilliseconds": 1782907200000
+      },
+      "expected": {
+        "stamp": "20260701T080000-0400",
+        "localParts": {
+          "year": 2026,
+          "month": 7,
+          "day": 1,
+          "hour": 8,
+          "minute": 0,
+          "second": 0,
+          "offsetMinutes": 240
+        }
+      }
+    },
+    {
+      "id": "unit-name/localStamp/Asia/Kolkata-1794351723000",
+      "group": "unit-name",
+      "operation": "localStamp",
+      "sourceTest": "stamps a moment to the second with its offset, never a bare date",
+      "input": {
+        "timeZone": "Asia/Kolkata",
+        "epochMilliseconds": 1794351723000
+      },
+      "expected": {
+        "stamp": "20261111T043203+0530",
+        "localParts": {
+          "year": 2026,
+          "month": 11,
+          "day": 11,
+          "hour": 4,
+          "minute": 32,
+          "second": 3,
+          "offsetMinutes": -330
+        }
+      }
+    },
+    {
+      "id": "unit-name/localStamp/Asia/Kolkata-1767323045000",
+      "group": "unit-name",
+      "operation": "localStamp",
+      "sourceTest": "stamps a moment to the second with its offset, never a bare date",
+      "input": {
+        "timeZone": "Asia/Kolkata",
+        "epochMilliseconds": 1767323045000
+      },
+      "expected": {
+        "stamp": "20260102T083405+0530",
+        "localParts": {
+          "year": 2026,
+          "month": 1,
+          "day": 2,
+          "hour": 8,
+          "minute": 34,
+          "second": 5,
+          "offsetMinutes": -330
+        }
+      }
+    },
+    {
+      "id": "unit-name/localStamp/Asia/Kolkata-1782907200000",
+      "group": "unit-name",
+      "operation": "localStamp",
+      "sourceTest": "stamps a moment to the second with its offset, never a bare date",
+      "input": {
+        "timeZone": "Asia/Kolkata",
+        "epochMilliseconds": 1782907200000
+      },
+      "expected": {
+        "stamp": "20260701T173000+0530",
+        "localParts": {
+          "year": 2026,
+          "month": 7,
+          "day": 1,
+          "hour": 17,
+          "minute": 30,
+          "second": 0,
+          "offsetMinutes": -330
+        }
+      }
+    },
+    {
+      "id": "unit-name/localStamp/pads-first-minute",
+      "group": "unit-name",
+      "operation": "localStamp",
+      "sourceTest": "pads every part of a stamp, so one hour of a day sorts beside another",
+      "input": {
+        "localParts": {
+          "year": 2026,
+          "month": 1,
+          "day": 2,
+          "hour": 3,
+          "minute": 4,
+          "second": 5,
+          "offsetMinutes": 300
+        }
+      },
+      "expected": {
+        "stamp": "20260102T030405-0500",
+        "localParts": {
+          "year": 2026,
+          "month": 1,
+          "day": 2,
+          "hour": 3,
+          "minute": 4,
+          "second": 5,
+          "offsetMinutes": 300
+        }
+      }
+    },
+    {
+      "id": "unit-name/localStamp/test-moment",
+      "group": "unit-name",
+      "operation": "localStamp",
+      "sourceTest": "stamps a moment to the second with its offset, never a bare date",
+      "input": {
+        "localParts": {
+          "year": 2026,
+          "month": 11,
+          "day": 10,
+          "hour": 18,
+          "minute": 2,
+          "second": 3,
+          "offsetMinutes": 300
+        }
+      },
+      "expected": {
+        "stamp": "20261110T180203-0500",
+        "localParts": {
+          "year": 2026,
+          "month": 11,
+          "day": 10,
+          "hour": 18,
+          "minute": 2,
+          "second": 3,
+          "offsetMinutes": 300
+        }
+      }
+    },
+    {
+      "id": "unit-name/gateUnitName/plain",
+      "group": "unit-name",
+      "operation": "gateUnitName",
+      "sourceTest": "names a unit from the prefix, the label and the stamp",
+      "input": {
+        "label": "wrapper-next-alpha",
+        "stamp": "20261110T180203-0500"
+      },
+      "expected": "gpc-gate-wrapper-next-alpha-20261110T180203-0500"
+    },
+    {
+      "id": "unit-name/gateUnitName/empty-both",
+      "group": "unit-name",
+      "operation": "gateUnitName",
+      "sourceTest": "names a unit from the prefix, the label and the stamp",
+      "input": {
+        "label": "",
+        "stamp": ""
+      },
+      "expected": "gpc-gate--"
+    },
+    {
+      "id": "unit-name/gateUnitName/hyphens",
+      "group": "unit-name",
+      "operation": "gateUnitName",
+      "sourceTest": "names a unit from the prefix, the label and the stamp",
+      "input": {
+        "label": "a-b-c",
+        "stamp": "20260102T030405+0000"
+      },
+      "expected": "gpc-gate-a-b-c-20260102T030405+0000"
+    },
+    {
+      "id": "unit-name/gateLabelStem/gate-prefix",
+      "group": "unit-name",
+      "operation": "gateLabelStem",
+      "sourceTest": "drops the gate prefix of a worktree name, because the label already says what the unit is",
+      "input": {
+        "worktree": "gate-wrapper-next-alpha"
+      },
+      "expected": "wrapper-next-alpha"
+    },
+    {
+      "id": "unit-name/gateLabelStem/no-prefix",
+      "group": "unit-name",
+      "operation": "gateLabelStem",
+      "sourceTest": "drops the gate prefix of a worktree name, because the label already says what the unit is",
+      "input": {
+        "worktree": "wrapper-next-alpha"
+      },
+      "expected": "wrapper-next-alpha"
+    },
+    {
+      "id": "unit-name/gateLabelStem/absolute-trailing-slash",
+      "group": "unit-name",
+      "operation": "gateLabelStem",
+      "sourceTest": "drops the gate prefix of a worktree name, because the label already says what the unit is",
+      "input": {
+        "worktree": "/repo/.claude/worktrees/gate-wrapper-next-alpha/"
+      },
+      "expected": "wrapper-next-alpha"
+    },
+    {
+      "id": "unit-name/gateLabelStem/absolute-no-prefix",
+      "group": "unit-name",
+      "operation": "gateLabelStem",
+      "sourceTest": "drops the gate prefix of a worktree name, because the label already says what the unit is",
+      "input": {
+        "worktree": "/repo/.claude/worktrees/wrapper-next-alpha"
+      },
+      "expected": "wrapper-next-alpha"
+    },
+    {
+      "id": "unit-name/gateLabelStem/only-prefix",
+      "group": "unit-name",
+      "operation": "gateLabelStem",
+      "sourceTest": "drops the gate prefix of a worktree name, because the label already says what the unit is",
+      "input": {
+        "worktree": "gate-"
+      },
+      "expected": ""
+    },
+    {
+      "id": "unit-name/gateLabelStem/double-prefix",
+      "group": "unit-name",
+      "operation": "gateLabelStem",
+      "sourceTest": "drops the gate prefix of a worktree name, because the label already says what the unit is",
+      "input": {
+        "worktree": "gate-gate-x"
+      },
+      "expected": "gate-x"
+    },
+    {
+      "id": "unit-name/gateLabelStem/relative-path",
+      "group": "unit-name",
+      "operation": "gateLabelStem",
+      "sourceTest": "drops the gate prefix of a worktree name, because the label already says what the unit is",
+      "input": {
+        "worktree": "some/gate-x"
+      },
+      "expected": "x"
+    },
+    {
+      "id": "unit-name/gateLabelStem/empty",
+      "group": "unit-name",
+      "operation": "gateLabelStem",
+      "sourceTest": "drops the gate prefix of a worktree name, because the label already says what the unit is",
+      "input": {
+        "worktree": ""
+      },
+      "expected": ""
+    },
+    {
+      "id": "unit-name/gateLabelStem/slash-only",
+      "group": "unit-name",
+      "operation": "gateLabelStem",
+      "sourceTest": "drops the gate prefix of a worktree name, because the label already says what the unit is",
+      "input": {
+        "worktree": "/"
+      },
+      "expected": "/"
+    },
+    {
+      "id": "unit-name/gateLabelStem/slashes-only",
+      "group": "unit-name",
+      "operation": "gateLabelStem",
+      "sourceTest": "drops the gate prefix of a worktree name, because the label already says what the unit is",
+      "input": {
+        "worktree": "///"
+      },
+      "expected": "///"
+    },
+    {
+      "id": "unit-name/gateLabelOnMainTip/gate-prefix",
+      "group": "unit-name",
+      "operation": "gateLabelOnMainTip",
+      "sourceTest": "labels a gate at main's tip with the worktree it ran in and the commit it tested",
+      "input": {
+        "worktree": "gate-wrapper-next-alpha",
+        "sha": "47eb745abb"
+      },
+      "expected": "wrapper-next-alpha-on-47eb745abb"
+    },
+    {
+      "id": "unit-name/gateLabelOnMainTip/absolute",
+      "group": "unit-name",
+      "operation": "gateLabelOnMainTip",
+      "sourceTest": "labels a gate at main's tip with the worktree it ran in and the commit it tested",
+      "input": {
+        "worktree": "/repo/.claude/worktrees/gate-wrapper-next-alpha/",
+        "sha": "47eb745abb"
+      },
+      "expected": "wrapper-next-alpha-on-47eb745abb"
+    },
+    {
+      "id": "unit-name/gateLabelOnMainTip/no-prefix",
+      "group": "unit-name",
+      "operation": "gateLabelOnMainTip",
+      "sourceTest": "labels a gate at main's tip with the worktree it ran in and the commit it tested",
+      "input": {
+        "worktree": "wrapper-next-alpha",
+        "sha": "abc123"
+      },
+      "expected": "wrapper-next-alpha-on-abc123"
+    },
+    {
+      "id": "unit-name/gateLabelOnMainTip/empty-sha",
+      "group": "unit-name",
+      "operation": "gateLabelOnMainTip",
+      "sourceTest": "labels a gate at main's tip with the worktree it ran in and the commit it tested",
+      "input": {
+        "worktree": "gate-x",
+        "sha": ""
+      },
+      "expected": "x-on-"
+    },
+    {
+      "id": "caps/constants/exported",
+      "group": "caps",
+      "operation": "constants",
+      "sourceTest": null,
+      "input": {},
+      "expected": {
+        "defaultGateCaps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        },
+        "maximumUnitIoWeight": 10
+      }
+    },
+    {
+      "id": "caps/textCapProblem/valid-memory",
+      "group": "caps",
+      "operation": "textCapProblem",
+      "sourceTest": null,
+      "input": {
+        "value": "20G",
+        "name": "--unit-memory-max"
+      },
+      "expected": []
+    },
+    {
+      "id": "caps/textCapProblem/valid-quota",
+      "group": "caps",
+      "operation": "textCapProblem",
+      "sourceTest": null,
+      "input": {
+        "value": "1000%",
+        "name": "--unit-cpu-quota"
+      },
+      "expected": []
+    },
+    {
+      "id": "caps/textCapProblem/valid-infinity",
+      "group": "caps",
+      "operation": "textCapProblem",
+      "sourceTest": null,
+      "input": {
+        "value": "infinity",
+        "name": "--unit-memory-max"
+      },
+      "expected": []
+    },
+    {
+      "id": "caps/textCapProblem/valid-decimal",
+      "group": "caps",
+      "operation": "textCapProblem",
+      "sourceTest": null,
+      "input": {
+        "value": "12.5%",
+        "name": "--unit-cpu-quota"
+      },
+      "expected": []
+    },
+    {
+      "id": "caps/textCapProblem/empty",
+      "group": "caps",
+      "operation": "textCapProblem",
+      "sourceTest": null,
+      "input": {
+        "value": "",
+        "name": "--unit-cpu-quota"
+      },
+      "expected": [
+        "--unit-cpu-quota is empty, and systemd reads a cap from a value such as 20G or 1000%."
+      ]
+    },
+    {
+      "id": "caps/textCapProblem/space",
+      "group": "caps",
+      "operation": "textCapProblem",
+      "sourceTest": null,
+      "input": {
+        "value": "20 G",
+        "name": "--unit-memory-max"
+      },
+      "expected": [
+        "--unit-memory-max \"20 G\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%."
+      ]
+    },
+    {
+      "id": "caps/textCapProblem/letters-and-space",
+      "group": "caps",
+      "operation": "textCapProblem",
+      "sourceTest": null,
+      "input": {
+        "value": "10 threads",
+        "name": "--unit-cpu-quota"
+      },
+      "expected": [
+        "--unit-cpu-quota \"10 threads\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%."
+      ]
+    },
+    {
+      "id": "caps/textCapProblem/underscore",
+      "group": "caps",
+      "operation": "textCapProblem",
+      "sourceTest": null,
+      "input": {
+        "value": "20_G",
+        "name": "--unit-memory-max"
+      },
+      "expected": [
+        "--unit-memory-max \"20_G\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%."
+      ]
+    },
+    {
+      "id": "caps/textCapProblem/comma",
+      "group": "caps",
+      "operation": "textCapProblem",
+      "sourceTest": null,
+      "input": {
+        "value": "20,G",
+        "name": "--unit-memory-max"
+      },
+      "expected": [
+        "--unit-memory-max \"20,G\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%."
+      ]
+    },
+    {
+      "id": "caps/textCapProblem/unicode",
+      "group": "caps",
+      "operation": "textCapProblem",
+      "sourceTest": null,
+      "input": {
+        "value": "20é",
+        "name": "--unit-memory-max"
+      },
+      "expected": [
+        "--unit-memory-max \"20é\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%."
+      ]
+    },
+    {
+      "id": "caps/textCapProblem/newline",
+      "group": "caps",
+      "operation": "textCapProblem",
+      "sourceTest": null,
+      "input": {
+        "value": "20G\n",
+        "name": "--unit-memory-max"
+      },
+      "expected": [
+        "--unit-memory-max \"20G\n\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%."
+      ]
+    },
+    {
+      "id": "caps/wholeCapProblem/512",
+      "group": "caps",
+      "operation": "wholeCapProblem",
+      "sourceTest": null,
+      "input": {
+        "value": 512,
+        "name": "--container-pids-limit"
+      },
+      "expected": []
+    },
+    {
+      "id": "caps/wholeCapProblem/1",
+      "group": "caps",
+      "operation": "wholeCapProblem",
+      "sourceTest": null,
+      "input": {
+        "value": 1,
+        "name": "--container-pids-limit"
+      },
+      "expected": []
+    },
+    {
+      "id": "caps/wholeCapProblem/0",
+      "group": "caps",
+      "operation": "wholeCapProblem",
+      "sourceTest": null,
+      "input": {
+        "value": 0,
+        "name": "--container-pids-limit"
+      },
+      "expected": [
+        "--container-pids-limit 0 is not a whole number from one."
+      ]
+    },
+    {
+      "id": "caps/wholeCapProblem/-1",
+      "group": "caps",
+      "operation": "wholeCapProblem",
+      "sourceTest": null,
+      "input": {
+        "value": -1,
+        "name": "--container-pids-limit"
+      },
+      "expected": [
+        "--container-pids-limit -1 is not a whole number from one."
+      ]
+    },
+    {
+      "id": "caps/wholeCapProblem/1.5",
+      "group": "caps",
+      "operation": "wholeCapProblem",
+      "sourceTest": null,
+      "input": {
+        "value": 1.5,
+        "name": "--container-pids-limit"
+      },
+      "expected": [
+        "--container-pids-limit 1.5 is not a whole number from one."
+      ]
+    },
+    {
+      "id": "caps/wholeCapProblem/4000",
+      "group": "caps",
+      "operation": "wholeCapProblem",
+      "sourceTest": null,
+      "input": {
+        "value": 4000,
+        "name": "--container-pids-limit"
+      },
+      "expected": []
+    },
+    {
+      "id": "caps/wholeCapProblem/1000000",
+      "group": "caps",
+      "operation": "wholeCapProblem",
+      "sourceTest": null,
+      "input": {
+        "value": 1000000,
+        "name": "--container-pids-limit"
+      },
+      "expected": []
+    },
+    {
+      "id": "caps/gateCapsProblems/defaults",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": []
+    },
+    {
+      "id": "caps/gateCapsProblems/no-container-memory",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": []
+    },
+    {
+      "id": "caps/gateCapsProblems/empty-cpu-quota",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": [
+        "--unit-cpu-quota is empty, and systemd reads a cap from a value such as 20G or 1000%."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/bad-memory-max-space",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20 G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": [
+        "--unit-memory-max \"20 G\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/bad-cpu-quota",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "10 threads",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": [
+        "--unit-cpu-quota \"10 threads\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/bad-memory-max-empty",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": [
+        "--unit-memory-max is empty, and systemd reads a cap from a value such as 20G or 1000%."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/tasks-zero",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 0,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": [
+        "--unit-tasks-max 0 is not a whole number from one."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/tasks-negative",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": -1,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": [
+        "--unit-tasks-max -1 is not a whole number from one."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/tasks-fraction",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 1.5,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": [
+        "--unit-tasks-max 1.5 is not a whole number from one."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/pids-fraction",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 1.5
+        }
+      },
+      "expected": [
+        "--container-pids-limit 1.5 is not a whole number from one."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/pids-zero",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 0
+        }
+      },
+      "expected": [
+        "--container-pids-limit 0 is not a whole number from one."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/io-above-ten",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 11,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": [
+        "--unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/io-fraction-above-ten",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 11.5,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": [
+        "--unit-io-weight 11.5 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/io-ten",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": []
+    },
+    {
+      "id": "caps/gateCapsProblems/io-zero",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 0,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": [
+        "--unit-io-weight 0 is not a whole number from one."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/io-negative",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": -1,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": [
+        "--unit-io-weight -1 is not a whole number from one."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/io-fraction",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 1.5,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": [
+        "--unit-io-weight 1.5 is not a whole number from one."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/container-memory-valid",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512,
+          "containerMemory": "3g"
+        }
+      },
+      "expected": []
+    },
+    {
+      "id": "caps/gateCapsProblems/container-memory-valid-m",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512,
+          "containerMemory": "2048m"
+        }
+      },
+      "expected": []
+    },
+    {
+      "id": "caps/gateCapsProblems/container-memory-invalid-words",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512,
+          "containerMemory": "eight gigs"
+        }
+      },
+      "expected": [
+        "--container-memory \"eight gigs\" is not a memory size: a whole number of bytes with an optional unit b, k, m or g, as in 3g or 2048m."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/container-memory-invalid-empty",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512,
+          "containerMemory": ""
+        }
+      },
+      "expected": [
+        "--container-memory \"\" is not a memory size: a whole number of bytes with an optional unit b, k, m or g, as in 3g or 2048m."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/container-memory-invalid-zero",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512,
+          "containerMemory": "0"
+        }
+      },
+      "expected": [
+        "--container-memory \"0\" is not a memory size: a whole number of bytes with an optional unit b, k, m or g, as in 3g or 2048m."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/container-memory-invalid-leading-zero",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512,
+          "containerMemory": "03g"
+        }
+      },
+      "expected": [
+        "--container-memory \"03g\" is not a memory size: a whole number of bytes with an optional unit b, k, m or g, as in 3g or 2048m."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/every-invalid",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": "name every unusable cap in one refusal, so a person fixes them in one round",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "",
+          "unitMemoryMax": "20 G",
+          "unitTasksMax": 0,
+          "unitIoWeight": 11,
+          "containerPidsLimit": 0
+        }
+      },
+      "expected": [
+        "--unit-cpu-quota is empty, and systemd reads a cap from a value such as 20G or 1000%.",
+        "--unit-memory-max \"20 G\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%.",
+        "--unit-tasks-max 0 is not a whole number from one.",
+        "--container-pids-limit 0 is not a whole number from one.",
+        "--unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+      ]
+    },
+    {
+      "id": "caps/gateCapsProblems/every-invalid-with-memory",
+      "group": "caps",
+      "operation": "gateCapsProblems",
+      "sourceTest": null,
+      "input": {
+        "caps": {
+          "unitCpuQuota": "",
+          "unitMemoryMax": "20 G",
+          "unitTasksMax": 0,
+          "unitIoWeight": 11,
+          "containerPidsLimit": 0,
+          "containerMemory": "eight gigs"
+        }
+      },
+      "expected": [
+        "--unit-cpu-quota is empty, and systemd reads a cap from a value such as 20G or 1000%.",
+        "--unit-memory-max \"20 G\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%.",
+        "--unit-tasks-max 0 is not a whole number from one.",
+        "--container-pids-limit 0 is not a whole number from one.",
+        "--unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI).",
+        "--container-memory \"eight gigs\" is not a memory size: a whole number of bytes with an optional unit b, k, m or g, as in 3g or 2048m."
+      ]
+    },
+    {
+      "id": "caps/checkedGateCaps/defaults",
+      "group": "caps",
+      "operation": "checkedGateCaps",
+      "sourceTest": "are usable as they ship, because a gate started without options never refuses its own defaults",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      }
+    },
+    {
+      "id": "caps/checkedGateCaps/tasks-zero",
+      "group": "caps",
+      "operation": "checkedGateCaps",
+      "sourceTest": "are usable as they ship, because a gate started without options never refuses its own defaults",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 0,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "the gate's caps cannot be used: --unit-tasks-max 0 is not a whole number from one."
+      }
+    },
+    {
+      "id": "caps/checkedGateCaps/io-eleven",
+      "group": "caps",
+      "operation": "checkedGateCaps",
+      "sourceTest": "are usable as they ship, because a gate started without options never refuses its own defaults",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 11,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "the gate's caps cannot be used: --unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+      }
+    },
+    {
+      "id": "caps/checkedGateCaps/container-memory-valid",
+      "group": "caps",
+      "operation": "checkedGateCaps",
+      "sourceTest": "are usable as they ship, because a gate started without options never refuses its own defaults",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512,
+          "containerMemory": "3g"
+        }
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512,
+          "containerMemory": "3g"
+        }
+      }
+    },
+    {
+      "id": "caps/checkedGateCaps/container-memory-invalid",
+      "group": "caps",
+      "operation": "checkedGateCaps",
+      "sourceTest": "are usable as they ship, because a gate started without options never refuses its own defaults",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512,
+          "containerMemory": "eight gigs"
+        }
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "the gate's caps cannot be used: --container-memory \"eight gigs\" is not a memory size: a whole number of bytes with an optional unit b, k, m or g, as in 3g or 2048m."
+      }
+    },
+    {
+      "id": "caps/checkedGateCaps/every-invalid",
+      "group": "caps",
+      "operation": "checkedGateCaps",
+      "sourceTest": "are usable as they ship, because a gate started without options never refuses its own defaults",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "",
+          "unitMemoryMax": "20 G",
+          "unitTasksMax": 0,
+          "unitIoWeight": 11,
+          "containerPidsLimit": 0
+        }
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "the gate's caps cannot be used: --unit-cpu-quota is empty, and systemd reads a cap from a value such as 20G or 1000%.\n--unit-memory-max \"20 G\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%.\n--unit-tasks-max 0 is not a whole number from one.\n--container-pids-limit 0 is not a whole number from one.\n--unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+      }
+    },
+    {
+      "id": "arguments/constants/exported",
+      "group": "arguments",
+      "operation": "constants",
+      "sourceTest": null,
+      "input": {},
+      "expected": {
+        "cpuQuotaOption": "--unit-cpu-quota",
+        "memoryMaxOption": "--unit-memory-max",
+        "tasksMaxOption": "--unit-tasks-max",
+        "ioWeightOption": "--unit-io-weight",
+        "containerPidsLimitOption": "--container-pids-limit",
+        "containerMemoryOption": "--container-memory",
+        "gateCapsOptionNames": [
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      }
+    },
+    {
+      "id": "arguments/repeatedFlags/none",
+      "group": "arguments",
+      "operation": "repeatedFlags",
+      "sourceTest": "refuses a flag given twice, because which value names the gate would be unknown",
+      "input": {
+        "argv": [
+          "--repository",
+          "/a"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "arguments/repeatedFlags/separate-repeat",
+      "group": "arguments",
+      "operation": "repeatedFlags",
+      "sourceTest": "refuses a flag given twice, because which value names the gate would be unknown",
+      "input": {
+        "argv": [
+          "--repository",
+          "/a",
+          "--repository",
+          "/b"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": [
+        "--repository"
+      ]
+    },
+    {
+      "id": "arguments/repeatedFlags/attached-repeat",
+      "group": "arguments",
+      "operation": "repeatedFlags",
+      "sourceTest": "refuses a flag given twice, because which value names the gate would be unknown",
+      "input": {
+        "argv": [
+          "--repository=/a",
+          "--repository=/b"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": [
+        "--repository"
+      ]
+    },
+    {
+      "id": "arguments/repeatedFlags/mixed-repeat",
+      "group": "arguments",
+      "operation": "repeatedFlags",
+      "sourceTest": "refuses a flag given twice, because which value names the gate would be unknown",
+      "input": {
+        "argv": [
+          "--repository=/a",
+          "--repository",
+          "/b"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": [
+        "--repository"
+      ]
+    },
+    {
+      "id": "arguments/repeatedFlags/repeat-after-separator",
+      "group": "arguments",
+      "operation": "repeatedFlags",
+      "sourceTest": "refuses a flag given twice, because which value names the gate would be unknown",
+      "input": {
+        "argv": [
+          "--",
+          "--repository",
+          "/a",
+          "--repository",
+          "/b"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "arguments/repeatedFlags/one-before-one-after-separator",
+      "group": "arguments",
+      "operation": "repeatedFlags",
+      "sourceTest": "refuses a flag given twice, because which value names the gate would be unknown",
+      "input": {
+        "argv": [
+          "--repository",
+          "/a",
+          "--",
+          "--repository",
+          "/b"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "arguments/repeatedFlags/unknown-repeat-ignored",
+      "group": "arguments",
+      "operation": "repeatedFlags",
+      "sourceTest": "refuses a flag given twice, because which value names the gate would be unknown",
+      "input": {
+        "argv": [
+          "--unknown",
+          "1",
+          "--unknown",
+          "2"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "arguments/repeatedFlags/known-order",
+      "group": "arguments",
+      "operation": "repeatedFlags",
+      "sourceTest": "refuses a flag given twice, because which value names the gate would be unknown",
+      "input": {
+        "argv": [
+          "--poll-milliseconds",
+          "1",
+          "--repository",
+          "/a",
+          "--poll-milliseconds",
+          "2",
+          "--repository",
+          "/b"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": [
+        "--repository",
+        "--poll-milliseconds"
+      ]
+    },
+    {
+      "id": "arguments/repeatedFlags/triple-repeat",
+      "group": "arguments",
+      "operation": "repeatedFlags",
+      "sourceTest": "refuses a flag given twice, because which value names the gate would be unknown",
+      "input": {
+        "argv": [
+          "--repository",
+          "1",
+          "--repository=2",
+          "--repository",
+          "3"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": [
+        "--repository"
+      ]
+    },
+    {
+      "id": "arguments/repeatedFlags/equals-inside-value",
+      "group": "arguments",
+      "operation": "repeatedFlags",
+      "sourceTest": "refuses a flag given twice, because which value names the gate would be unknown",
+      "input": {
+        "argv": [
+          "--repository=/a=b",
+          "--repository=/c=d"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": [
+        "--repository"
+      ]
+    },
+    {
+      "id": "arguments/repeatedFlags/no-known-options",
+      "group": "arguments",
+      "operation": "repeatedFlags",
+      "sourceTest": "refuses a flag given twice, because which value names the gate would be unknown",
+      "input": {
+        "argv": [
+          "--repository",
+          "/a",
+          "--repository",
+          "/b"
+        ],
+        "knownOptions": []
+      },
+      "expected": []
+    },
+    {
+      "id": "arguments/repeatedFlags/single-dash-not-known",
+      "group": "arguments",
+      "operation": "repeatedFlags",
+      "sourceTest": "refuses a flag given twice, because which value names the gate would be unknown",
+      "input": {
+        "argv": [
+          "-repository",
+          "1",
+          "-repository",
+          "2"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "arguments/repeatedFlags/empty-known",
+      "group": "arguments",
+      "operation": "repeatedFlags",
+      "sourceTest": "refuses a flag given twice, because which value names the gate would be unknown",
+      "input": {
+        "argv": [
+          "--repository",
+          "/a",
+          "--repository",
+          "/b"
+        ],
+        "knownOptions": [
+          ""
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "arguments/gateOptions/empty",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {},
+          "positionals": []
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/options-then-positionals",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--repository",
+          "/repo",
+          "gate-wrapper-next-alpha",
+          "wrapper-next-alpha"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {
+            "--repository": "/repo"
+          },
+          "positionals": [
+            "gate-wrapper-next-alpha",
+            "wrapper-next-alpha"
+          ]
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/attached-equals",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--repository=/repo"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {
+            "--repository": "/repo"
+          },
+          "positionals": []
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/attached-equals-value-holds-equals",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--repository=/a=b"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {
+            "--repository": "/a=b"
+          },
+          "positionals": []
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/attached-empty-value",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--repository="
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {
+            "--repository": ""
+          },
+          "positionals": []
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/separator-positionals",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--",
+          "--not-an-option"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {},
+          "positionals": [
+            "--not-an-option"
+          ]
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/separator-after-option",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--repository",
+          "/repo",
+          "--",
+          "--repository",
+          "/after"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {
+            "--repository": "/repo"
+          },
+          "positionals": [
+            "--repository",
+            "/after"
+          ]
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/positionals-only",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "one",
+          "two"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {},
+          "positionals": [
+            "one",
+            "two"
+          ]
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/option-between-positionals",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "one",
+          "--repository",
+          "/repo",
+          "two"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {
+            "--repository": "/repo"
+          },
+          "positionals": [
+            "one",
+            "two"
+          ]
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/unknown-long-with-value",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--worktre",
+          "gate-a"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "Unknown option '--worktre'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"--worktre\" This command takes --repository, --poll-milliseconds, --deadline-seconds, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, --container-pids-limit, --container-memory, and everything after -- is a positional argument."
+      }
+    },
+    {
+      "id": "arguments/gateOptions/unknown-long-alone",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--worktre"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "Unknown option '--worktre'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"--worktre\" This command takes --repository, --poll-milliseconds, --deadline-seconds, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, --container-pids-limit, --container-memory, and everything after -- is a positional argument."
+      }
+    },
+    {
+      "id": "arguments/gateOptions/unknown-long-attached",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--worktre=gate-a"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "Unknown option '--worktre'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"--worktre\" This command takes --repository, --poll-milliseconds, --deadline-seconds, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, --container-pids-limit, --container-memory, and everything after -- is a positional argument."
+      }
+    },
+    {
+      "id": "arguments/gateOptions/unknown-short",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "-x",
+          "value"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "Unknown option '-x'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"-x\" This command takes --repository, --poll-milliseconds, --deadline-seconds, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, --container-pids-limit, --container-memory, and everything after -- is a positional argument."
+      }
+    },
+    {
+      "id": "arguments/gateOptions/unknown-short-attached",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "-xvalue"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "Unknown option '-x'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"-x\" This command takes --repository, --poll-milliseconds, --deadline-seconds, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, --container-pids-limit, --container-memory, and everything after -- is a positional argument."
+      }
+    },
+    {
+      "id": "arguments/gateOptions/lone-dash",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "-"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {},
+          "positionals": [
+            "-"
+          ]
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/triple-dash",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "---"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "Unknown option '---'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"---\" This command takes --repository, --poll-milliseconds, --deadline-seconds, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, --container-pids-limit, --container-memory, and everything after -- is a positional argument."
+      }
+    },
+    {
+      "id": "arguments/gateOptions/empty-long-option",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--=x"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "Unknown option '--=x'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"--=x\" This command takes --repository, --poll-milliseconds, --deadline-seconds, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, --container-pids-limit, --container-memory, and everything after -- is a positional argument."
+      }
+    },
+    {
+      "id": "arguments/gateOptions/repeat-option",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": "refuses a flag given twice, because which value names the gate would be unknown",
+      "input": {
+        "argv": [
+          "--repository",
+          "/a",
+          "--repository",
+          "/b"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "--repository is given twice, so which of the two values names the gate is unknown."
+      }
+    },
+    {
+      "id": "arguments/gateOptions/repeat-attached",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--repository=/a",
+          "--repository=/b"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "--repository is given twice, so which of the two values names the gate is unknown."
+      }
+    },
+    {
+      "id": "arguments/gateOptions/missing-value",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--repository"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "Option '--repository <value>' argument missing This command takes --repository, --poll-milliseconds, --deadline-seconds, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, --container-pids-limit, --container-memory, and everything after -- is a positional argument."
+      }
+    },
+    {
+      "id": "arguments/gateOptions/missing-value-before-option",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--repository",
+          "--poll-milliseconds",
+          "5"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "Option '--repository' argument is ambiguous.\nDid you forget to specify the option argument for '--repository'?\nTo specify an option argument starting with a dash use '--repository=-XYZ'. This command takes --repository, --poll-milliseconds, --deadline-seconds, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, --container-pids-limit, --container-memory, and everything after -- is a positional argument."
+      }
+    },
+    {
+      "id": "arguments/gateOptions/missing-value-before-unknown-option",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--repository",
+          "--nope"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "Option '--repository' argument is ambiguous.\nDid you forget to specify the option argument for '--repository'?\nTo specify an option argument starting with a dash use '--repository=-XYZ'. This command takes --repository, --poll-milliseconds, --deadline-seconds, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, --container-pids-limit, --container-memory, and everything after -- is a positional argument."
+      }
+    },
+    {
+      "id": "arguments/gateOptions/value-negative-number",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--poll-milliseconds",
+          "-1"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "Option '--poll-milliseconds' argument is ambiguous.\nDid you forget to specify the option argument for '--poll-milliseconds'?\nTo specify an option argument starting with a dash use '--poll-milliseconds=-XYZ'. This command takes --repository, --poll-milliseconds, --deadline-seconds, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, --container-pids-limit, --container-memory, and everything after -- is a positional argument."
+      }
+    },
+    {
+      "id": "arguments/gateOptions/value-dash-word",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--repository",
+          "-repo"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "Option '--repository' argument is ambiguous.\nDid you forget to specify the option argument for '--repository'?\nTo specify an option argument starting with a dash use '--repository=-XYZ'. This command takes --repository, --poll-milliseconds, --deadline-seconds, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, --container-pids-limit, --container-memory, and everything after -- is a positional argument."
+      }
+    },
+    {
+      "id": "arguments/gateOptions/value-dash-alone",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--repository",
+          "-"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {
+            "--repository": "-"
+          },
+          "positionals": []
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/value-separator",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--repository",
+          "--"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "Option '--repository' argument is ambiguous.\nDid you forget to specify the option argument for '--repository'?\nTo specify an option argument starting with a dash use '--repository=-XYZ'. This command takes --repository, --poll-milliseconds, --deadline-seconds, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, --container-pids-limit, --container-memory, and everything after -- is a positional argument."
+      }
+    },
+    {
+      "id": "arguments/gateOptions/value-equals-start",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--repository",
+          "=x"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {
+            "--repository": "=x"
+          },
+          "positionals": []
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/empty-known-options-unknown",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--anything"
+        ],
+        "knownOptions": []
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "Unknown option '--anything'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"--anything\" This command takes no options, and everything after -- is a positional argument."
+      }
+    },
+    {
+      "id": "arguments/gateOptions/empty-known-options-positional",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "arg"
+        ],
+        "knownOptions": []
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {},
+          "positionals": [
+            "arg"
+          ]
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/flag-present",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--verbose"
+        ],
+        "knownOptions": [
+          "--repository"
+        ],
+        "flagOptions": [
+          "--verbose"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {
+            "--verbose": "true"
+          },
+          "positionals": []
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/flag-repeated",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--verbose",
+          "--verbose"
+        ],
+        "knownOptions": [
+          "--repository"
+        ],
+        "flagOptions": [
+          "--verbose"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {
+            "--verbose": "true"
+          },
+          "positionals": []
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/flag-with-equals",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--verbose=1"
+        ],
+        "knownOptions": [
+          "--repository"
+        ],
+        "flagOptions": [
+          "--verbose"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "Option '--verbose' does not take an argument This command takes --repository, --verbose, and everything after -- is a positional argument."
+      }
+    },
+    {
+      "id": "arguments/gateOptions/flag-before-value",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--verbose",
+          "--repository",
+          "/repo"
+        ],
+        "knownOptions": [
+          "--repository"
+        ],
+        "flagOptions": [
+          "--verbose"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {
+            "--verbose": "true",
+            "--repository": "/repo"
+          },
+          "positionals": []
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/flag-value-token",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--verbose",
+          "arg"
+        ],
+        "knownOptions": [
+          "--repository"
+        ],
+        "flagOptions": [
+          "--verbose"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {
+            "--verbose": "true"
+          },
+          "positionals": [
+            "arg"
+          ]
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/flag-after-separator",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--",
+          "--verbose"
+        ],
+        "knownOptions": [
+          "--repository"
+        ],
+        "flagOptions": [
+          "--verbose"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {},
+          "positionals": [
+            "--verbose"
+          ]
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/flag-with-known-name",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--repository",
+          "/repo"
+        ],
+        "knownOptions": [
+          "--repository"
+        ],
+        "flagOptions": [
+          "--repository"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "values": {
+            "--repository": "true"
+          },
+          "positionals": [
+            "/repo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "arguments/gateOptions/flag-option-unknown",
+      "group": "arguments",
+      "operation": "gateOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--other"
+        ],
+        "knownOptions": [],
+        "flagOptions": [
+          "--verbose"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "Unknown option '--other'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"--other\" This command takes --verbose, and everything after -- is a positional argument."
+      }
+    },
+    {
+      "id": "arguments/isWholeNumberText/empty",
+      "group": "arguments",
+      "operation": "isWholeNumberText",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": ""
+      },
+      "expected": false
+    },
+    {
+      "id": "arguments/isWholeNumberText/zero",
+      "group": "arguments",
+      "operation": "isWholeNumberText",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "0"
+      },
+      "expected": true
+    },
+    {
+      "id": "arguments/isWholeNumberText/nine",
+      "group": "arguments",
+      "operation": "isWholeNumberText",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "9"
+      },
+      "expected": true
+    },
+    {
+      "id": "arguments/isWholeNumberText/ten",
+      "group": "arguments",
+      "operation": "isWholeNumberText",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "10"
+      },
+      "expected": true
+    },
+    {
+      "id": "arguments/isWholeNumberText/leading-zero",
+      "group": "arguments",
+      "operation": "isWholeNumberText",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "007"
+      },
+      "expected": true
+    },
+    {
+      "id": "arguments/isWholeNumberText/negative",
+      "group": "arguments",
+      "operation": "isWholeNumberText",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "-1"
+      },
+      "expected": false
+    },
+    {
+      "id": "arguments/isWholeNumberText/fraction",
+      "group": "arguments",
+      "operation": "isWholeNumberText",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "1.5"
+      },
+      "expected": false
+    },
+    {
+      "id": "arguments/isWholeNumberText/leading-space",
+      "group": "arguments",
+      "operation": "isWholeNumberText",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": " 1"
+      },
+      "expected": false
+    },
+    {
+      "id": "arguments/isWholeNumberText/trailing-space",
+      "group": "arguments",
+      "operation": "isWholeNumberText",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "1 "
+      },
+      "expected": false
+    },
+    {
+      "id": "arguments/isWholeNumberText/arabic-indic-one",
+      "group": "arguments",
+      "operation": "isWholeNumberText",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "١"
+      },
+      "expected": false
+    },
+    {
+      "id": "arguments/isWholeNumberText/plus",
+      "group": "arguments",
+      "operation": "isWholeNumberText",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "+1"
+      },
+      "expected": false
+    },
+    {
+      "id": "arguments/isWholeNumberText/newline",
+      "group": "arguments",
+      "operation": "isWholeNumberText",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "1\n"
+      },
+      "expected": false
+    },
+    {
+      "id": "arguments/isWholeNumberText/letter",
+      "group": "arguments",
+      "operation": "isWholeNumberText",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "one"
+      },
+      "expected": false
+    },
+    {
+      "id": "arguments/isWholeNumberText/decimal-point",
+      "group": "arguments",
+      "operation": "isWholeNumberText",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "."
+      },
+      "expected": false
+    },
+    {
+      "id": "arguments/wholeNumber/number",
+      "group": "arguments",
+      "operation": "wholeNumber",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "3600",
+        "name": "the deadline"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": 3600
+      }
+    },
+    {
+      "id": "arguments/wholeNumber/zero",
+      "group": "arguments",
+      "operation": "wholeNumber",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "0",
+        "name": "the deadline"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": 0
+      }
+    },
+    {
+      "id": "arguments/wholeNumber/leading-zero",
+      "group": "arguments",
+      "operation": "wholeNumber",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "007",
+        "name": "the deadline"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": 7
+      }
+    },
+    {
+      "id": "arguments/wholeNumber/large",
+      "group": "arguments",
+      "operation": "wholeNumber",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "2147483648",
+        "name": "the deadline"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": 2147483648
+      }
+    },
+    {
+      "id": "arguments/wholeNumber/empty",
+      "group": "arguments",
+      "operation": "wholeNumber",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "",
+        "name": "the deadline"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "the deadline \"\" is not a whole number from zero."
+      }
+    },
+    {
+      "id": "arguments/wholeNumber/negative",
+      "group": "arguments",
+      "operation": "wholeNumber",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "-1",
+        "name": "the deadline"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "the deadline \"-1\" is not a whole number from zero."
+      }
+    },
+    {
+      "id": "arguments/wholeNumber/fraction",
+      "group": "arguments",
+      "operation": "wholeNumber",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "1.5",
+        "name": "the deadline"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "the deadline \"1.5\" is not a whole number from zero."
+      }
+    },
+    {
+      "id": "arguments/wholeNumber/letters",
+      "group": "arguments",
+      "operation": "wholeNumber",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "many",
+        "name": "--poll-milliseconds"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "--poll-milliseconds \"many\" is not a whole number from zero."
+      }
+    },
+    {
+      "id": "arguments/wholeNumber/arabic-indic",
+      "group": "arguments",
+      "operation": "wholeNumber",
+      "sourceTest": "refuses a value that is no whole number, naming the option",
+      "input": {
+        "text": "١",
+        "name": "the deadline"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "the deadline \"١\" is not a whole number from zero."
+      }
+    },
+    {
+      "id": "arguments/textOption/fallback-when-absent",
+      "group": "arguments",
+      "operation": "textOption",
+      "sourceTest": null,
+      "input": {
+        "argv": [],
+        "name": "--repository",
+        "fallback": "/fallback"
+      },
+      "expected": "/fallback"
+    },
+    {
+      "id": "arguments/textOption/given-value",
+      "group": "arguments",
+      "operation": "textOption",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--repository",
+          "/repo"
+        ],
+        "name": "--repository",
+        "fallback": "/fallback"
+      },
+      "expected": "/repo"
+    },
+    {
+      "id": "arguments/textOption/given-empty",
+      "group": "arguments",
+      "operation": "textOption",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--repository="
+        ],
+        "name": "--repository",
+        "fallback": "/fallback"
+      },
+      "expected": ""
+    },
+    {
+      "id": "arguments/textOption/given-attached",
+      "group": "arguments",
+      "operation": "textOption",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--repository=/repo"
+        ],
+        "name": "--repository",
+        "fallback": "/fallback"
+      },
+      "expected": "/repo"
+    },
+    {
+      "id": "arguments/textOption/wrong-option-uses-fallback",
+      "group": "arguments",
+      "operation": "textOption",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--unit-tasks-max",
+          "5"
+        ],
+        "name": "--repository",
+        "fallback": "/fallback"
+      },
+      "expected": "/fallback"
+    },
+    {
+      "id": "arguments/numberOption/fallback-when-absent",
+      "group": "arguments",
+      "operation": "numberOption",
+      "sourceTest": "reads a whole number and keeps the fallback when the command line is silent",
+      "input": {
+        "argv": [],
+        "name": "--poll-milliseconds",
+        "fallback": 20000
+      },
+      "expected": {
+        "kind": "ok",
+        "value": 20000
+      }
+    },
+    {
+      "id": "arguments/numberOption/given-number",
+      "group": "arguments",
+      "operation": "numberOption",
+      "sourceTest": "reads a whole number and keeps the fallback when the command line is silent",
+      "input": {
+        "argv": [
+          "--poll-milliseconds",
+          "5000"
+        ],
+        "name": "--poll-milliseconds",
+        "fallback": 20000
+      },
+      "expected": {
+        "kind": "ok",
+        "value": 5000
+      }
+    },
+    {
+      "id": "arguments/numberOption/given-zero",
+      "group": "arguments",
+      "operation": "numberOption",
+      "sourceTest": "reads a whole number and keeps the fallback when the command line is silent",
+      "input": {
+        "argv": [
+          "--poll-milliseconds=0"
+        ],
+        "name": "--poll-milliseconds",
+        "fallback": 20000
+      },
+      "expected": {
+        "kind": "ok",
+        "value": 0
+      }
+    },
+    {
+      "id": "arguments/numberOption/given-invalid-many",
+      "group": "arguments",
+      "operation": "numberOption",
+      "sourceTest": "reads a whole number and keeps the fallback when the command line is silent",
+      "input": {
+        "argv": [
+          "--poll-milliseconds=many"
+        ],
+        "name": "--poll-milliseconds",
+        "fallback": 1
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "--poll-milliseconds \"many\" is not a whole number from zero."
+      }
+    },
+    {
+      "id": "arguments/numberOption/given-invalid-fraction",
+      "group": "arguments",
+      "operation": "numberOption",
+      "sourceTest": "reads a whole number and keeps the fallback when the command line is silent",
+      "input": {
+        "argv": [
+          "--poll-milliseconds=1.5"
+        ],
+        "name": "--poll-milliseconds",
+        "fallback": 1
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "--poll-milliseconds \"1.5\" is not a whole number from zero."
+      }
+    },
+    {
+      "id": "arguments/numberOption/given-invalid-negative",
+      "group": "arguments",
+      "operation": "numberOption",
+      "sourceTest": "reads a whole number and keeps the fallback when the command line is silent",
+      "input": {
+        "argv": [
+          "--poll-milliseconds=-1"
+        ],
+        "name": "--poll-milliseconds",
+        "fallback": 1
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "--poll-milliseconds \"-1\" is not a whole number from zero."
+      }
+    },
+    {
+      "id": "arguments/numberOption/given-invalid-empty",
+      "group": "arguments",
+      "operation": "numberOption",
+      "sourceTest": "reads a whole number and keeps the fallback when the command line is silent",
+      "input": {
+        "argv": [
+          "--poll-milliseconds="
+        ],
+        "name": "--poll-milliseconds",
+        "fallback": 1
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "--poll-milliseconds \"\" is not a whole number from zero."
+      }
+    },
+    {
+      "id": "arguments/deadlineMillisecondsOption/half-minute",
+      "group": "arguments",
+      "operation": "deadlineMillisecondsOption",
+      "sourceTest": "reads a deadline in milliseconds, and refuses one that gives a command no bound at all",
+      "input": {
+        "argv": [
+          "--deadline-seconds",
+          "30"
+        ],
+        "name": "--deadline-seconds",
+        "fallbackSeconds": 900
+      },
+      "expected": {
+        "kind": "ok",
+        "value": 30000
+      }
+    },
+    {
+      "id": "arguments/deadlineMillisecondsOption/absent",
+      "group": "arguments",
+      "operation": "deadlineMillisecondsOption",
+      "sourceTest": "reads a deadline in milliseconds, and refuses one that gives a command no bound at all",
+      "input": {
+        "argv": [],
+        "name": "--deadline-seconds",
+        "fallbackSeconds": 900
+      },
+      "expected": {
+        "kind": "ok",
+        "value": 900000
+      }
+    },
+    {
+      "id": "arguments/deadlineMillisecondsOption/zero",
+      "group": "arguments",
+      "operation": "deadlineMillisecondsOption",
+      "sourceTest": "reads a deadline in milliseconds, and refuses one that gives a command no bound at all",
+      "input": {
+        "argv": [
+          "--deadline-seconds",
+          "0"
+        ],
+        "name": "--deadline-seconds",
+        "fallbackSeconds": 900
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "--deadline-seconds 0 leaves a command with no deadline at all, so a step that never answers would hold the run forever; the shortest deadline is 1 second."
+      }
+    },
+    {
+      "id": "arguments/deadlineMillisecondsOption/past-runtime-max",
+      "group": "arguments",
+      "operation": "deadlineMillisecondsOption",
+      "sourceTest": "reads a deadline in milliseconds, and refuses one that gives a command no bound at all",
+      "input": {
+        "argv": [
+          "--deadline-seconds",
+          "2147484"
+        ],
+        "name": "--deadline-seconds",
+        "fallbackSeconds": 900
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "--deadline-seconds 2147484 is longer than 2147483 seconds, the longest delay this runtime honours; a longer one is cut to a millisecond, which would stop the first step at once."
+      }
+    },
+    {
+      "id": "arguments/deadlineMillisecondsOption/exact-runtime-max",
+      "group": "arguments",
+      "operation": "deadlineMillisecondsOption",
+      "sourceTest": "reads a deadline in milliseconds, and refuses one that gives a command no bound at all",
+      "input": {
+        "argv": [
+          "--deadline-seconds",
+          "2147483"
+        ],
+        "name": "--deadline-seconds",
+        "fallbackSeconds": 900
+      },
+      "expected": {
+        "kind": "ok",
+        "value": 2147483000
+      }
+    },
+    {
+      "id": "arguments/deadlineMillisecondsOption/fallback-zero",
+      "group": "arguments",
+      "operation": "deadlineMillisecondsOption",
+      "sourceTest": "reads a deadline in milliseconds, and refuses one that gives a command no bound at all",
+      "input": {
+        "argv": [],
+        "name": "--deadline-seconds",
+        "fallbackSeconds": 0
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "--deadline-seconds 0 leaves a command with no deadline at all, so a step that never answers would hold the run forever; the shortest deadline is 1 second."
+      }
+    },
+    {
+      "id": "arguments/deadlineMillisecondsOption/negative-attached",
+      "group": "arguments",
+      "operation": "deadlineMillisecondsOption",
+      "sourceTest": "reads a deadline in milliseconds, and refuses one that gives a command no bound at all",
+      "input": {
+        "argv": [
+          "--deadline-seconds=-1"
+        ],
+        "name": "--deadline-seconds",
+        "fallbackSeconds": 900
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "--deadline-seconds \"-1\" is not a whole number from zero."
+      }
+    },
+    {
+      "id": "arguments/deadlineMillisecondsOption/letters",
+      "group": "arguments",
+      "operation": "deadlineMillisecondsOption",
+      "sourceTest": "reads a deadline in milliseconds, and refuses one that gives a command no bound at all",
+      "input": {
+        "argv": [
+          "--deadline-seconds=soon"
+        ],
+        "name": "--deadline-seconds",
+        "fallbackSeconds": 900
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "--deadline-seconds \"soon\" is not a whole number from zero."
+      }
+    },
+    {
+      "id": "arguments/deadlineMillisecondsOption/one-second",
+      "group": "arguments",
+      "operation": "deadlineMillisecondsOption",
+      "sourceTest": "reads a deadline in milliseconds, and refuses one that gives a command no bound at all",
+      "input": {
+        "argv": [
+          "--deadline-seconds=1"
+        ],
+        "name": "--deadline-seconds",
+        "fallbackSeconds": 900
+      },
+      "expected": {
+        "kind": "ok",
+        "value": 1000
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/defaults",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": "starts a gate with every cap the recorded runs used when the command line names none",
+      "input": {
+        "argv": [],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/one-override",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--unit-cpu-quota",
+          "400%"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "unitCpuQuota": "400%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/every-override",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": "overrides one cap at a time and keeps the rest of the recorded values",
+      "input": {
+        "argv": [
+          "--unit-cpu-quota",
+          "400%",
+          "--unit-memory-max",
+          "8G",
+          "--unit-tasks-max",
+          "900",
+          "--unit-io-weight",
+          "5",
+          "--container-pids-limit",
+          "256"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "unitCpuQuota": "400%",
+          "unitMemoryMax": "8G",
+          "unitTasksMax": 900,
+          "unitIoWeight": 5,
+          "containerPidsLimit": 256
+        }
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/memory-override",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--container-memory",
+          "3g"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512,
+          "containerMemory": "3g"
+        }
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/memory-override-attached",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--container-memory=2g"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512,
+          "containerMemory": "2g"
+        }
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/positionals-ignored",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "gate-a",
+          "--unit-tasks-max",
+          "900",
+          "extra"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 900,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/invalid-io-weight-high",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--unit-io-weight",
+          "11"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "the gate's caps cannot be used: --unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/invalid-io-weight-zero",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--unit-io-weight=0"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "the gate's caps cannot be used: --unit-io-weight 0 is not a whole number from one."
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/invalid-tasks-zero",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--unit-tasks-max=0"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "the gate's caps cannot be used: --unit-tasks-max 0 is not a whole number from one."
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/invalid-tasks-negative-attached",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--unit-tasks-max=-1"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "--unit-tasks-max \"-1\" is not a whole number from zero."
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/invalid-tasks-fraction-attached",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--unit-tasks-max=1.5"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "--unit-tasks-max \"1.5\" is not a whole number from zero."
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/invalid-tasks-letters",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--unit-tasks-max=many"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "--unit-tasks-max \"many\" is not a whole number from zero."
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/invalid-cpu-quota",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--unit-cpu-quota",
+          "10 threads"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "the gate's caps cannot be used: --unit-cpu-quota \"10 threads\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%."
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/invalid-memory-max-empty",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--unit-memory-max="
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "the gate's caps cannot be used: --unit-memory-max is empty, and systemd reads a cap from a value such as 20G or 1000%."
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/invalid-container-pids-zero",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--container-pids-limit",
+          "0"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "the gate's caps cannot be used: --container-pids-limit 0 is not a whole number from one."
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/invalid-container-memory",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--container-memory",
+          "eight gigs"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "the gate's caps cannot be used: --container-memory \"eight gigs\" is not a memory size: a whole number of bytes with an optional unit b, k, m or g, as in 3g or 2048m."
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/invalid-container-memory-empty",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--container-memory="
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "the gate's caps cannot be used: --container-memory \"\" is not a memory size: a whole number of bytes with an optional unit b, k, m or g, as in 3g or 2048m."
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/repeat-option-refused",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--unit-tasks-max",
+          "900",
+          "--unit-tasks-max",
+          "800"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "--unit-tasks-max is given twice, so which of the two values names the gate is unknown."
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/unknown-option-refused",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--unit-tasks",
+          "900"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "Unknown option '--unit-tasks'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"--unit-tasks\" This command takes --repository, --poll-milliseconds, --deadline-seconds, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, --container-pids-limit, --container-memory, and everything after -- is a positional argument."
+      }
+    },
+    {
+      "id": "arguments/gateCapsFromOptions/missing-value-refused",
+      "group": "arguments",
+      "operation": "gateCapsFromOptions",
+      "sourceTest": null,
+      "input": {
+        "argv": [
+          "--unit-tasks-max"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "Option '--unit-tasks-max <value>' argument missing This command takes --repository, --poll-milliseconds, --deadline-seconds, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, --container-pids-limit, --container-memory, and everything after -- is a positional argument."
+      }
+    },
+    {
+      "id": "test-filter/constants/exported",
+      "group": "test-filter",
+      "operation": "constants",
+      "sourceTest": null,
+      "input": {},
+      "expected": {
+        "testFilterOption": "--test-filter",
+        "acceptedGateOptions": "--memory <size>, --cpus <count>, --pids-limit <count> and --test-filter <name>",
+        "runArguments": [
+          "cargo",
+          "nextest",
+          "run",
+          "--offline",
+          "--locked",
+          "--features",
+          "test-only-switches",
+          "--all-targets",
+          "--no-fail-fast",
+          "--success-output=final"
+        ]
+      }
+    },
+    {
+      "id": "test-filter/gateTestFilterOf/absent",
+      "group": "test-filter",
+      "operation": "gateTestFilterOf",
+      "sourceTest": "answers no filter when the option is absent",
+      "input": {
+        "options": []
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "unknown": []
+        }
+      }
+    },
+    {
+      "id": "test-filter/gateTestFilterOf/reads-value",
+      "group": "test-filter",
+      "operation": "gateTestFilterOf",
+      "sourceTest": "reads the value the task's parser kept beside the option",
+      "input": {
+        "options": [
+          "--test-filter",
+          "waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::a control's \"name\"; $HOME\nsecond line"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "filter": "waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::a control's \"name\"; $HOME\nsecond line",
+          "unknown": []
+        }
+      }
+    },
+    {
+      "id": "test-filter/gateTestFilterOf/keeps-last-repeat",
+      "group": "test-filter",
+      "operation": "gateTestFilterOf",
+      "sourceTest": "keeps the last repeat of the option, as the limit options do",
+      "input": {
+        "options": [
+          "--test-filter",
+          "the-first",
+          "--test-filter",
+          "the-last"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "filter": "the-last",
+          "unknown": []
+        }
+      }
+    },
+    {
+      "id": "test-filter/gateTestFilterOf/unknown-with-value",
+      "group": "test-filter",
+      "operation": "gateTestFilterOf",
+      "sourceTest": "names an option the task does not know, with the value beside it",
+      "input": {
+        "options": [
+          "--unknown",
+          "its-value"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "unknown": [
+            "--unknown",
+            "its-value"
+          ]
+        }
+      }
+    },
+    {
+      "id": "test-filter/gateTestFilterOf/unknown-without-value",
+      "group": "test-filter",
+      "operation": "gateTestFilterOf",
+      "sourceTest": null,
+      "input": {
+        "options": [
+          "--unknown"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "unknown": [
+            "--unknown"
+          ]
+        }
+      }
+    },
+    {
+      "id": "test-filter/gateTestFilterOf/two-unknowns",
+      "group": "test-filter",
+      "operation": "gateTestFilterOf",
+      "sourceTest": null,
+      "input": {
+        "options": [
+          "--unknown",
+          "its-value",
+          "--other",
+          "other-value"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "unknown": [
+            "--unknown",
+            "its-value",
+            "--other",
+            "other-value"
+          ]
+        }
+      }
+    },
+    {
+      "id": "test-filter/gateTestFilterOf/unknown-then-filter",
+      "group": "test-filter",
+      "operation": "gateTestFilterOf",
+      "sourceTest": null,
+      "input": {
+        "options": [
+          "--unknown",
+          "its-value",
+          "--test-filter",
+          "the-name"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "filter": "the-name",
+          "unknown": [
+            "--unknown",
+            "its-value"
+          ]
+        }
+      }
+    },
+    {
+      "id": "test-filter/gateTestFilterOf/filter-then-unknown",
+      "group": "test-filter",
+      "operation": "gateTestFilterOf",
+      "sourceTest": null,
+      "input": {
+        "options": [
+          "--test-filter",
+          "the-name",
+          "--unknown",
+          "its-value"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "filter": "the-name",
+          "unknown": [
+            "--unknown",
+            "its-value"
+          ]
+        }
+      }
+    },
+    {
+      "id": "test-filter/gateTestFilterOf/odd-unknown-swallows-filter",
+      "group": "test-filter",
+      "operation": "gateTestFilterOf",
+      "sourceTest": null,
+      "input": {
+        "options": [
+          "--unknown",
+          "--test-filter",
+          "the-name"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "unknown": [
+            "--unknown",
+            "--test-filter",
+            "the-name"
+          ]
+        }
+      }
+    },
+    {
+      "id": "test-filter/gateTestFilterOf/empty-option-token",
+      "group": "test-filter",
+      "operation": "gateTestFilterOf",
+      "sourceTest": null,
+      "input": {
+        "options": [
+          "",
+          "value"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "unknown": [
+            "",
+            "value"
+          ]
+        }
+      }
+    },
+    {
+      "id": "test-filter/gateTestFilterOf/unknown-empty-value",
+      "group": "test-filter",
+      "operation": "gateTestFilterOf",
+      "sourceTest": null,
+      "input": {
+        "options": [
+          "--unknown",
+          ""
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "unknown": [
+            "--unknown",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "id": "test-filter/gateTestFilterOf/repeat-first-empty",
+      "group": "test-filter",
+      "operation": "gateTestFilterOf",
+      "sourceTest": null,
+      "input": {
+        "options": [
+          "--test-filter",
+          "",
+          "--test-filter",
+          "the-last"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "--test-filter was given an empty test name filter, which names no test and would leave the suite running every one; give a test's own name, as in --test-filter waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::one_control."
+      }
+    },
+    {
+      "id": "test-filter/gateTestFilterOf/repeat-second-empty",
+      "group": "test-filter",
+      "operation": "gateTestFilterOf",
+      "sourceTest": null,
+      "input": {
+        "options": [
+          "--test-filter",
+          "the-first",
+          "--test-filter",
+          ""
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "--test-filter was given an empty test name filter, which names no test and would leave the suite running every one; give a test's own name, as in --test-filter waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::one_control."
+      }
+    },
+    {
+      "id": "test-filter/gateTestFilterOf/missing-value",
+      "group": "test-filter",
+      "operation": "gateTestFilterOf",
+      "sourceTest": "refuses the option with no value, naming it",
+      "input": {
+        "options": [
+          "--test-filter"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "--test-filter needs a test name filter as the argument after it, as in --test-filter waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::one_control."
+      }
+    },
+    {
+      "id": "test-filter/gateTestFilterOf/empty-filter",
+      "group": "test-filter",
+      "operation": "gateTestFilterOf",
+      "sourceTest": "refuses an empty filter, which would name no test and run every one",
+      "input": {
+        "options": [
+          "--test-filter",
+          ""
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "--test-filter was given an empty test name filter, which names no test and would leave the suite running every one; give a test's own name, as in --test-filter waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::one_control."
+      }
+    },
+    {
+      "id": "test-filter/gateTestFilterOf/repeat-first-missing",
+      "group": "test-filter",
+      "operation": "gateTestFilterOf",
+      "sourceTest": null,
+      "input": {
+        "options": [
+          "--test-filter",
+          "--test-filter",
+          "the-last"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "filter": "--test-filter",
+          "unknown": [
+            "the-last"
+          ]
+        }
+      }
+    },
+    {
+      "id": "test-filter/unknownOptionRefusal/one-option",
+      "group": "test-filter",
+      "operation": "unknownOptionRefusal",
+      "sourceTest": "names the option the task does not know and every option it accepts",
+      "input": {
+        "unknown": [
+          "--unknown"
+        ]
+      },
+      "expected": "Only --memory <size>, --cpus <count>, --pids-limit <count> and --test-filter <name> are accepted, got --unknown."
+    },
+    {
+      "id": "test-filter/unknownOptionRefusal/option-and-value",
+      "group": "test-filter",
+      "operation": "unknownOptionRefusal",
+      "sourceTest": "names the option the task does not know and every option it accepts",
+      "input": {
+        "unknown": [
+          "--unknown",
+          "its-value"
+        ]
+      },
+      "expected": "Only --memory <size>, --cpus <count>, --pids-limit <count> and --test-filter <name> are accepted, got --unknown its-value."
+    },
+    {
+      "id": "test-filter/unknownOptionRefusal/several-words",
+      "group": "test-filter",
+      "operation": "unknownOptionRefusal",
+      "sourceTest": "names the option the task does not know and every option it accepts",
+      "input": {
+        "unknown": [
+          "--unknown",
+          "value",
+          "stray"
+        ]
+      },
+      "expected": "Only --memory <size>, --cpus <count>, --pids-limit <count> and --test-filter <name> are accepted, got --unknown value stray."
+    },
+    {
+      "id": "test-filter/unknownOptionRefusal/empty-list",
+      "group": "test-filter",
+      "operation": "unknownOptionRefusal",
+      "sourceTest": "names the option the task does not know and every option it accepts",
+      "input": {
+        "unknown": []
+      },
+      "expected": "Only --memory <size>, --cpus <count>, --pids-limit <count> and --test-filter <name> are accepted, got ."
+    },
+    {
+      "id": "test-filter/unknownOptionRefusal/empty-word",
+      "group": "test-filter",
+      "operation": "unknownOptionRefusal",
+      "sourceTest": "names the option the task does not know and every option it accepts",
+      "input": {
+        "unknown": [
+          ""
+        ]
+      },
+      "expected": "Only --memory <size>, --cpus <count>, --pids-limit <count> and --test-filter <name> are accepted, got ."
+    },
+    {
+      "id": "test-filter/unknownOptionRefusal/leading-dash-value",
+      "group": "test-filter",
+      "operation": "unknownOptionRefusal",
+      "sourceTest": "names the option the task does not know and every option it accepts",
+      "input": {
+        "unknown": [
+          "--test-filter",
+          "--other"
+        ]
+      },
+      "expected": "Only --memory <size>, --cpus <count>, --pids-limit <count> and --test-filter <name> are accepted, got --test-filter --other."
+    },
+    {
+      "id": "test-filter/suiteCommandOf/no-filter",
+      "group": "test-filter",
+      "operation": "suiteCommandOf",
+      "sourceTest": "leaves the image's own command in place when no filter is given",
+      "input": {
+        "choice": {}
+      },
+      "expected": []
+    },
+    {
+      "id": "test-filter/suiteCommandOf/known-filter",
+      "group": "test-filter",
+      "operation": "suiteCommandOf",
+      "sourceTest": "appends the filter after the image's own run words",
+      "input": {
+        "choice": {
+          "filter": "known_instants_match_to_iso_string"
+        }
+      },
+      "expected": [
+        "cargo",
+        "nextest",
+        "run",
+        "--offline",
+        "--locked",
+        "--features",
+        "test-only-switches",
+        "--all-targets",
+        "--no-fail-fast",
+        "--success-output=final",
+        "known_instants_match_to_iso_string"
+      ]
+    },
+    {
+      "id": "test-filter/suiteCommandOf/shell-syntax-filter",
+      "group": "test-filter",
+      "operation": "suiteCommandOf",
+      "sourceTest": "keeps a filter holding a quote, a space, a semicolon and a dollar sign as one word",
+      "input": {
+        "choice": {
+          "filter": "waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::a control's \"name\"; $HOME\nsecond line"
+        }
+      },
+      "expected": [
+        "cargo",
+        "nextest",
+        "run",
+        "--offline",
+        "--locked",
+        "--features",
+        "test-only-switches",
+        "--all-targets",
+        "--no-fail-fast",
+        "--success-output=final",
+        "waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::a control's \"name\"; $HOME\nsecond line"
+      ]
+    },
+    {
+      "id": "test-filter/suiteCommandOf/empty-filter",
+      "group": "test-filter",
+      "operation": "suiteCommandOf",
+      "sourceTest": null,
+      "input": {
+        "choice": {
+          "filter": ""
+        }
+      },
+      "expected": [
+        "cargo",
+        "nextest",
+        "run",
+        "--offline",
+        "--locked",
+        "--features",
+        "test-only-switches",
+        "--all-targets",
+        "--no-fail-fast",
+        "--success-output=final",
+        ""
+      ]
+    },
+    {
+      "id": "test-filter/suiteCommandOf/whitespace-filter",
+      "group": "test-filter",
+      "operation": "suiteCommandOf",
+      "sourceTest": null,
+      "input": {
+        "choice": {
+          "filter": " a b "
+        }
+      },
+      "expected": [
+        "cargo",
+        "nextest",
+        "run",
+        "--offline",
+        "--locked",
+        "--features",
+        "test-only-switches",
+        "--all-targets",
+        "--no-fail-fast",
+        "--success-output=final",
+        " a b "
+      ]
+    },
+    {
+      "id": "clippy-toolchain/constants/exported",
+      "group": "clippy-toolchain",
+      "operation": "constants",
+      "sourceTest": null,
+      "input": {},
+      "expected": {
+        "clippyToolchainPrograms": [
+          "cargo",
+          "cargo-clippy",
+          "clippy-driver",
+          "rustc",
+          "rustdoc"
+        ]
+      }
+    },
+    {
+      "id": "clippy-toolchain/missingClippyToolchainPrograms/all-present",
+      "group": "clippy-toolchain",
+      "operation": "missingClippyToolchainPrograms",
+      "sourceTest": null,
+      "input": {
+        "entries": [
+          {
+            "name": "cargo",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "clippy-toolchain/missingClippyToolchainPrograms/missing-cargo-clippy",
+      "group": "clippy-toolchain",
+      "operation": "missingClippyToolchainPrograms",
+      "sourceTest": null,
+      "input": {
+        "entries": [
+          {
+            "name": "cargo",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ]
+      },
+      "expected": [
+        "cargo-clippy"
+      ]
+    },
+    {
+      "id": "clippy-toolchain/missingClippyToolchainPrograms/missing-cargo",
+      "group": "clippy-toolchain",
+      "operation": "missingClippyToolchainPrograms",
+      "sourceTest": null,
+      "input": {
+        "entries": [
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ]
+      },
+      "expected": [
+        "cargo"
+      ]
+    },
+    {
+      "id": "clippy-toolchain/missingClippyToolchainPrograms/missing-two-order",
+      "group": "clippy-toolchain",
+      "operation": "missingClippyToolchainPrograms",
+      "sourceTest": "reports every program a broken toolchain lacks, in the order the Clippy step needs them",
+      "input": {
+        "entries": [
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ]
+      },
+      "expected": [
+        "cargo",
+        "clippy-driver"
+      ]
+    },
+    {
+      "id": "clippy-toolchain/missingClippyToolchainPrograms/empty-bin",
+      "group": "clippy-toolchain",
+      "operation": "missingClippyToolchainPrograms",
+      "sourceTest": null,
+      "input": {
+        "entries": []
+      },
+      "expected": [
+        "cargo",
+        "cargo-clippy",
+        "clippy-driver",
+        "rustc",
+        "rustdoc"
+      ]
+    },
+    {
+      "id": "clippy-toolchain/missingClippyToolchainPrograms/cargo-clippy-not-executable",
+      "group": "clippy-toolchain",
+      "operation": "missingClippyToolchainPrograms",
+      "sourceTest": null,
+      "input": {
+        "entries": [
+          {
+            "name": "cargo",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 384
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ]
+      },
+      "expected": [
+        "cargo-clippy"
+      ]
+    },
+    {
+      "id": "clippy-toolchain/missingClippyToolchainPrograms/cargo-clippy-directory",
+      "group": "clippy-toolchain",
+      "operation": "missingClippyToolchainPrograms",
+      "sourceTest": null,
+      "input": {
+        "entries": [
+          {
+            "name": "cargo",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "cargo-clippy",
+            "kind": "directory"
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ]
+      },
+      "expected": [
+        "cargo-clippy"
+      ]
+    },
+    {
+      "id": "clippy-toolchain/missingClippyToolchainPrograms/cargo-clippy-no-execute-bits",
+      "group": "clippy-toolchain",
+      "operation": "missingClippyToolchainPrograms",
+      "sourceTest": null,
+      "input": {
+        "entries": [
+          {
+            "name": "cargo",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 420
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ]
+      },
+      "expected": [
+        "cargo-clippy"
+      ]
+    },
+    {
+      "id": "clippy-toolchain/missingClippyToolchainPrograms/cargo-clippy-owner-execute-only",
+      "group": "clippy-toolchain",
+      "operation": "missingClippyToolchainPrograms",
+      "sourceTest": null,
+      "input": {
+        "entries": [
+          {
+            "name": "cargo",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 64
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "clippy-toolchain/rustupToolchainSysroot/answers",
+      "group": "clippy-toolchain",
+      "operation": "rustupToolchainSysroot",
+      "sourceTest": "reads the sysroot as the parent of the bin directory holding the rustc rustup named",
+      "input": {
+        "direct": true,
+        "toolchain": "nightly-2026-11-16",
+        "rustupRustc": "<root>/sysroot/bin/rustc"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "<root>/sysroot",
+        "calls": [
+          [
+            "which",
+            "--toolchain",
+            "nightly-2026-11-16",
+            "rustc"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "clippy-toolchain/rustupToolchainSysroot/answers-trimmed",
+      "group": "clippy-toolchain",
+      "operation": "rustupToolchainSysroot",
+      "sourceTest": null,
+      "input": {
+        "direct": true,
+        "toolchain": "nightly-2026-11-16",
+        "rustupStdout": "  <rustc>  \n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "<root>/sysroot",
+        "calls": [
+          [
+            "which",
+            "--toolchain",
+            "nightly-2026-11-16",
+            "rustc"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "clippy-toolchain/rustupToolchainSysroot/answers-missing-rustc",
+      "group": "clippy-toolchain",
+      "operation": "rustupToolchainSysroot",
+      "sourceTest": null,
+      "input": {
+        "direct": true,
+        "toolchain": "nightly-2026-11-16",
+        "rustupStdout": ""
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "The gate's Clippy step needs the sysroot of the repository's locked Rust toolchain nightly-2026-11-16, and `rustup which --toolchain nightly-2026-11-16 rustc` printed no path. Install the toolchain with `pants --no-pantsd run //:chromapm.install`, then run the gate again.",
+        "calls": [
+          [
+            "which",
+            "--toolchain",
+            "nightly-2026-11-16",
+            "rustc"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "clippy-toolchain/rustupToolchainSysroot/answers-whitespace-only",
+      "group": "clippy-toolchain",
+      "operation": "rustupToolchainSysroot",
+      "sourceTest": null,
+      "input": {
+        "direct": true,
+        "toolchain": "nightly-2026-11-16",
+        "rustupStdout": "  \n"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "The gate's Clippy step needs the sysroot of the repository's locked Rust toolchain nightly-2026-11-16, and `rustup which --toolchain nightly-2026-11-16 rustc` printed no path. Install the toolchain with `pants --no-pantsd run //:chromapm.install`, then run the gate again.",
+        "calls": [
+          [
+            "which",
+            "--toolchain",
+            "nightly-2026-11-16",
+            "rustc"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "clippy-toolchain/rustupToolchainSysroot/nonzero-exit",
+      "group": "clippy-toolchain",
+      "operation": "rustupToolchainSysroot",
+      "sourceTest": null,
+      "input": {
+        "direct": true,
+        "toolchain": "nightly-2026-11-16",
+        "rustupExit": 1,
+        "rustupStdout": "",
+        "rustupStderr": "error: toolchain 'nightly-2026-11-16-x86_64-unknown-linux-gnu' is not installed\n"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "The gate's Clippy step needs the repository's locked Rust toolchain nightly-2026-11-16, and rustup could not name a `rustc` for it (`rustup which --toolchain nightly-2026-11-16 rustc` exited 1): error: toolchain 'nightly-2026-11-16-x86_64-unknown-linux-gnu' is not installed. Install the toolchain with `pants --no-pantsd run //:chromapm.install`, which installs every tool and component chromapm.lock.json records, then run the gate again.",
+        "calls": [
+          [
+            "which",
+            "--toolchain",
+            "nightly-2026-11-16",
+            "rustc"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "clippy-toolchain/rustupToolchainSysroot/could-not-run",
+      "group": "clippy-toolchain",
+      "operation": "rustupToolchainSysroot",
+      "sourceTest": null,
+      "input": {
+        "direct": true,
+        "toolchain": "nightly-2026-11-16",
+        "withoutRustup": true
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "The gate's Clippy step asks the repository's locked Rust toolchain for its sysroot with `rustup which --toolchain nightly-2026-11-16 rustc`, which could not run: NativeVerificationError: rustup which could not start or its output could not be read.. Install rustup and the lock's tools with `pants --no-pantsd run //:chromapm.install`, then run the gate again.",
+        "calls": []
+      }
+    },
+    {
+      "id": "clippy-toolchain/gateClippyToolchain/success",
+      "group": "clippy-toolchain",
+      "operation": "gateClippyToolchain",
+      "sourceTest": "takes the repository's locked toolchain and its sysroot, never the toolchain the caller's environment names",
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-16\"}}}",
+        "entries": [
+          {
+            "name": "cargo",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ],
+        "environmentToolchain": "nightly"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "toolchain": "nightly-2026-11-16",
+          "sysroot": "<root>/sysroot"
+        },
+        "calls": [
+          [
+            "which",
+            "--toolchain",
+            "nightly-2026-11-16",
+            "rustc"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "clippy-toolchain/gateClippyToolchain/success-nested-lock",
+      "group": "clippy-toolchain",
+      "operation": "gateClippyToolchain",
+      "sourceTest": null,
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-16\"}}}",
+        "lockAt": "repository",
+        "inside": [
+          "repository",
+          "package",
+          "git-policy",
+          "cli"
+        ],
+        "entries": [
+          {
+            "name": "cargo",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "toolchain": "nightly-2026-11-16",
+          "sysroot": "<root>/sysroot"
+        },
+        "calls": [
+          [
+            "which",
+            "--toolchain",
+            "nightly-2026-11-16",
+            "rustc"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "clippy-toolchain/gateClippyToolchain/missing-cargo-clippy",
+      "group": "clippy-toolchain",
+      "operation": "gateClippyToolchain",
+      "sourceTest": "names the Clippy component and its install command when the toolchain's bin directory holds no cargo-clippy",
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-16\"}}}",
+        "entries": [
+          {
+            "name": "cargo",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "The gate's Clippy step mounts the repository's locked Rust toolchain nightly-2026-11-16 at <root>/sysroot, but that sysroot's bin directory holds no runnable cargo-clippy: the toolchain's Clippy component is not installed. Install the Clippy component with `rustup component add clippy --toolchain nightly-2026-11-16`, or every tool and component chromapm.lock.json records with `pants --no-pantsd run //:chromapm.install`, then run the gate again.",
+        "calls": [
+          [
+            "which",
+            "--toolchain",
+            "nightly-2026-11-16",
+            "rustc"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "clippy-toolchain/gateClippyToolchain/cargo-clippy-not-executable",
+      "group": "clippy-toolchain",
+      "operation": "gateClippyToolchain",
+      "sourceTest": "refuses a cargo-clippy that is there but is not a program PATH would run",
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-16\"}}}",
+        "entries": [
+          {
+            "name": "cargo",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 384
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "The gate's Clippy step mounts the repository's locked Rust toolchain nightly-2026-11-16 at <root>/sysroot, but that sysroot's bin directory holds no runnable cargo-clippy: the toolchain's Clippy component is not installed. Install the Clippy component with `rustup component add clippy --toolchain nightly-2026-11-16`, or every tool and component chromapm.lock.json records with `pants --no-pantsd run //:chromapm.install`, then run the gate again.",
+        "calls": [
+          [
+            "which",
+            "--toolchain",
+            "nightly-2026-11-16",
+            "rustc"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "clippy-toolchain/gateClippyToolchain/missing-cargo",
+      "group": "clippy-toolchain",
+      "operation": "gateClippyToolchain",
+      "sourceTest": null,
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-16\"}}}",
+        "entries": [
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "The gate's Clippy step mounts the repository's locked Rust toolchain nightly-2026-11-16 at <root>/sysroot, but that sysroot's bin directory holds no runnable cargo. Install the toolchain with `pants --no-pantsd run //:chromapm.install`, which installs every tool and component chromapm.lock.json records, then run the gate again.",
+        "calls": [
+          [
+            "which",
+            "--toolchain",
+            "nightly-2026-11-16",
+            "rustc"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "clippy-toolchain/gateClippyToolchain/missing-two",
+      "group": "clippy-toolchain",
+      "operation": "gateClippyToolchain",
+      "sourceTest": null,
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-16\"}}}",
+        "entries": [
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "The gate's Clippy step mounts the repository's locked Rust toolchain nightly-2026-11-16 at <root>/sysroot, but that sysroot's bin directory holds no runnable cargo, clippy-driver: the toolchain's Clippy component is not installed. Install the Clippy component with `rustup component add clippy --toolchain nightly-2026-11-16`, or every tool and component chromapm.lock.json records with `pants --no-pantsd run //:chromapm.install`, then run the gate again.",
+        "calls": [
+          [
+            "which",
+            "--toolchain",
+            "nightly-2026-11-16",
+            "rustc"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "clippy-toolchain/gateClippyToolchain/rustup-no-toolchain",
+      "group": "clippy-toolchain",
+      "operation": "gateClippyToolchain",
+      "sourceTest": "names the locked toolchain and the install task when rustup has no such toolchain",
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-16\"}}}",
+        "entries": [
+          {
+            "name": "cargo",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ],
+        "rustupExit": 1,
+        "rustupStdout": "",
+        "rustupStderr": "error: toolchain 'nightly-2026-11-16-x86_64-unknown-linux-gnu' is not installed\n"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "The gate's Clippy step needs the repository's locked Rust toolchain nightly-2026-11-16, and rustup could not name a `rustc` for it (`rustup which --toolchain nightly-2026-11-16 rustc` exited 1): error: toolchain 'nightly-2026-11-16-x86_64-unknown-linux-gnu' is not installed. Install the toolchain with `pants --no-pantsd run //:chromapm.install`, which installs every tool and component chromapm.lock.json records, then run the gate again.",
+        "calls": [
+          [
+            "which",
+            "--toolchain",
+            "nightly-2026-11-16",
+            "rustc"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "clippy-toolchain/gateClippyToolchain/rustup-no-path",
+      "group": "clippy-toolchain",
+      "operation": "gateClippyToolchain",
+      "sourceTest": null,
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-16\"}}}",
+        "entries": [
+          {
+            "name": "cargo",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ],
+        "rustupStdout": ""
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "The gate's Clippy step needs the sysroot of the repository's locked Rust toolchain nightly-2026-11-16, and `rustup which --toolchain nightly-2026-11-16 rustc` printed no path. Install the toolchain with `pants --no-pantsd run //:chromapm.install`, then run the gate again.",
+        "calls": [
+          [
+            "which",
+            "--toolchain",
+            "nightly-2026-11-16",
+            "rustc"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "clippy-toolchain/gateClippyToolchain/rustup-could-not-run",
+      "group": "clippy-toolchain",
+      "operation": "gateClippyToolchain",
+      "sourceTest": null,
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-16\"}}}",
+        "entries": [
+          {
+            "name": "cargo",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ],
+        "withoutRustup": true
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "The gate's Clippy step asks the repository's locked Rust toolchain for its sysroot with `rustup which --toolchain nightly-2026-11-16 rustc`, which could not run: NativeVerificationError: rustup which could not start or its output could not be read.. Install rustup and the lock's tools with `pants --no-pantsd run //:chromapm.install`, then run the gate again.",
+        "calls": []
+      }
+    },
+    {
+      "id": "clippy-toolchain/gateClippyToolchain/no-lock",
+      "group": "clippy-toolchain",
+      "operation": "gateClippyToolchain",
+      "sourceTest": "refuses when no lock is above the directory the gate started in",
+      "input": {
+        "noLock": true,
+        "entries": [
+          {
+            "name": "cargo",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "The gate's Clippy step takes the Rust toolchain from the repository's chromapm.lock.json rather than from the environment it was started in, and no lock was usable: no chromapm.lock.json in <root>/package/git-policy/cli or any directory above it. Run the gate from inside the repository that holds the lock.",
+        "calls": []
+      }
+    },
+    {
+      "id": "clippy-toolchain/gateClippyToolchain/lock-invalid-json",
+      "group": "clippy-toolchain",
+      "operation": "gateClippyToolchain",
+      "sourceTest": null,
+      "input": {
+        "lockText": "{not json",
+        "entries": [
+          {
+            "name": "cargo",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "The gate's Clippy step takes the Rust toolchain from the repository's chromapm.lock.json rather than from the environment it was started in, and no lock was usable: chromapm.lock.json is not JSON: <JSON.parse error>. Run the gate from inside the repository that holds the lock.",
+        "calls": []
+      }
+    },
+    {
+      "id": "clippy-toolchain/gateClippyToolchain/lock-missing-tools",
+      "group": "clippy-toolchain",
+      "operation": "gateClippyToolchain",
+      "sourceTest": null,
+      "input": {
+        "lockText": "{\"tools\":{}}",
+        "entries": [
+          {
+            "name": "cargo",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "The gate's Clippy step takes the Rust toolchain from the repository's chromapm.lock.json rather than from the environment it was started in, and no lock was usable: chromapm.lock.json has no tools.rust.version string. Run the gate from inside the repository that holds the lock.",
+        "calls": []
+      }
+    },
+    {
+      "id": "clippy-toolchain/gateClippyToolchain/lock-empty-version",
+      "group": "clippy-toolchain",
+      "operation": "gateClippyToolchain",
+      "sourceTest": null,
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"\"}}}",
+        "entries": [
+          {
+            "name": "cargo",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "The gate's Clippy step takes the Rust toolchain from the repository's chromapm.lock.json rather than from the environment it was started in, and no lock was usable: chromapm.lock.json has no tools.rust.version string. Run the gate from inside the repository that holds the lock.",
+        "calls": []
+      }
+    },
+    {
+      "id": "clippy-toolchain/gateClippyToolchain/lock-numeric-version",
+      "group": "clippy-toolchain",
+      "operation": "gateClippyToolchain",
+      "sourceTest": null,
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":7}}}",
+        "entries": [
+          {
+            "name": "cargo",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "cargo-clippy",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "clippy-driver",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustc",
+            "kind": "file",
+            "mode": 448
+          },
+          {
+            "name": "rustdoc",
+            "kind": "file",
+            "mode": 448
+          }
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "The gate's Clippy step takes the Rust toolchain from the repository's chromapm.lock.json rather than from the environment it was started in, and no lock was usable: chromapm.lock.json has no tools.rust.version string. Run the gate from inside the repository that holds the lock.",
+        "calls": []
+      }
+    }
+  ]
+}

@@ -654,3 +654,734 @@ pub mod claim_identity_claim_liveness;
 /// import { nearestPidsLimit, ownPidsLimit, casesWithin, casesWithinRun, processLimitMessage, mentionsProcessLimit } from './process-limits.ts';
 /// ```
 pub mod claim_identity_process_limits;
+
+/// What:
+///  Builds the quoted shell body of one campaign unit.
+/// Why:
+///  Every forwarded argument must stay one literal shell word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildShellBody } from './shell-body.ts';
+/// ```
+pub mod mutation_plan_shell_body;
+
+/// What:
+///  Builds the ordered environment entries every unit of one launch runs with.
+/// Why:
+///  The tag comes first and the launcher's TMPDIR,
+///  PATH and HOME win at the end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildUnitEnvironment } from './unit-environment.ts';
+/// ```
+pub mod mutation_plan_unit_environment;
+
+/// What:
+///  Plans one capped systemd unit per file without starting anything.
+/// Why:
+///  Names,
+///  logs,
+///  tags and forwarded arguments are checked before a launch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { planUnits } from './plan.ts';
+/// ```
+pub mod mutation_plan_unit_plan;
+
+/// What:
+///  Typed campaign definitions,
+///  manifest facts,
+///  build context and hook traits.
+/// Why:
+///  Products supply names,
+///  limits and hooks through one shared shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CampaignDefinition, ManifestFacts, BeforeBuildContext } from './campaign-definition.ts';
+/// ```
+pub mod mutation_plan_campaign_definition;
+
+/// What:
+///  Pure command rewrites that select tests and skip a baseline run.
+/// Why:
+///  Both passes and baseline proofs use the same captured command rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { selectTestsArguments, skipBaselineArguments } from './campaign-files.ts';
+/// ```
+pub mod mutation_plan_campaign_pass_commands;
+
+/// What:
+///  Finds and opens a campaign evidence directory with an injected lock.
+/// Why:
+///  Key parts and pass modes bind kept outcomes to the conditions that scored them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openCampaign, prepareAttempt } from './campaign-attempt.ts';
+/// ```
+pub mod mutation_plan_campaign_key_parts;
+
+/// What:
+///  Runs pass one of a two-pass campaign and records its exit status.
+/// Why:
+///  Pass two starts only when pass one scored every mutant it listed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runPassOne } from './campaign-pass-one.ts';
+/// ```
+pub mod mutation_plan_campaign_pass_one;
+
+/// What:
+///  Builds pass survivor lists,
+///  two-pass exit records and failure text.
+/// Why:
+///  Two-pass orchestration and its captured results share these pure record helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // survivorsOf, unscoredSurvivors, writeTwoPassExitRecord, campaignFailureMessage
+/// ```
+pub mod mutation_plan_campaign_pass_records;
+
+/// What:
+///  Runs both passes of a two-pass campaign and keeps one report.
+/// Why:
+///  Pass two sees only pass one's missed and timed-out survivors.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runTwoPasses } from './campaign-passes.ts';
+/// ```
+pub mod mutation_plan_campaign_passes;
+
+/// What:
+///  Applies an async operation to each item in order,
+///  one after another.
+/// Why:
+///  Host work that must not overlap keeps a deterministic start order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mapInSequence } from './in-sequence.ts';
+/// ```
+pub mod mutation_plan_in_sequence;
+
+/// What:
+///  Typed outcomes of supervised programs,
+///  signal names and exit-status mapping.
+/// Why:
+///  Program runners share one result record and Node-compatible signal names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ProgramResult = { status: number; stderr: string };
+/// ```
+pub mod bounded_tool_output;
+
+/// What:
+///  Typed failures of the supervised program runner.
+/// Why:
+///  Start,
+///  wait,
+///  deadline and tooling refusals keep Node error names and exact messages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CargoMutantsToolingError } from './error.ts';
+/// ```
+pub mod bounded_tool_error;
+
+/// What:
+///  Process-group end and the fixture reaper.
+/// Why:
+///  A fixture program and its descendants end with their leader or their owner process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { killGroup, watchGroup, unwatchGroup } from './fixture-process-group.ts';
+/// ```
+pub mod bounded_tool_process_group;
+
+/// What:
+///  Typed options for one supervised tool call.
+/// Why:
+///  The program,
+///  captured and fixture runners share one options record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Options = { deadlineMs?: number; stdin: StandardInput; stdout: OutputTarget; stderr: OutputTarget };
+/// ```
+pub mod bounded_tool_command_options;
+
+/// What:
+///  Bridge from synchronous callers to the tokio supervisor.
+/// Why:
+///  Sync calls run in place on a multi-thread runtime and on a fresh runtime otherwise.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await future;
+/// ```
+pub mod bounded_tool_runtime_bridge;
+
+/// What:
+///  Reusable typed tool calls with working directory,
+///  arguments,
+///  standard-input bytes and bounded captured output under tokio.
+/// Why:
+///  Git and fixture callers share one supervised command API.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const result = await runCaptured({ program, args, capture: true });
+/// ```
+pub mod bounded_tool_command;
+
+/// What:
+///  The typed request that builds a command and chooses its deadline.
+/// Why:
+///  The Git crate names program,
+///  arguments,
+///  working directory and input bytes in one value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Request = { program: string; args: string[]; cwd?: string; input?: Buffer };
+/// ```
+pub mod bounded_tool_command_request;
+
+/// What:
+///  The `runProgram` behavior with status,
+///  captured standard error and optional deadline.
+/// Why:
+///  Launch and claim-sync callers need the exact TypeScript result and diagnostics.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runProgram } from './run-program.ts';
+/// ```
+pub mod bounded_tool_program;
+
+/// What:
+///  The `runCaptured` behavior with status,
+///  signal name and both captured streams.
+/// Why:
+///  Podman and scope callers need exact captured outcomes and environment replacement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCaptured } from './run-captured.ts';
+/// ```
+pub mod bounded_tool_captured;
+
+/// What:
+///  Disposable fixture directory layout and environment.
+/// Why:
+///  Fixture programs run in a clean directory under the build directory with recorded artifacts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fake = await createFakePodman();
+/// ```
+pub mod bounded_tool_fixture_directory;
+
+/// What:
+///  Readers for fixture call logs and evidence trees.
+/// Why:
+///  Fixture outcomes compare recorded calls and target files consistently.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readTree, splitCalls } from './fixture-program-reading.ts';
+/// ```
+pub mod bounded_tool_fixture_reading;
+
+/// What:
+///  The `runInFixture` behavior with ceilings,
+///  process groups and artifact reads.
+/// Why:
+///  Fixture controls run native programs without leaving descendants or losing recorded artifacts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runInFixture, runShellCommand } from './run-fixture-program.ts';
+/// ```
+pub mod bounded_tool_run_fixture;
+
+/// What:
+///  Executors for the inert modes of the native fixture helper binary.
+/// Why:
+///  The helper binary parses its modes with clap and delegates each inert behavior to one tested function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runMode(mode): number { ... }
+/// ```
+pub mod bounded_tool_fixture_actions;
+
+/// What:
+///  Typed refusals and errors of the local campaign file and lock lifecycle modules.
+/// Why:
+///  Ported operations keep exact TypeScript sentences and Node codes while reusing the existing
+///  campaign record and claim identity failures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CargoMutantsToolingError } from './error.ts';
+/// ```
+pub mod campaign_files_errors;
+
+/// What:
+///  Object-shape and missing-file guards matching `fs-guards.ts`.
+/// Why:
+///  Record readers and claim readers branch on record shape and `ENOENT`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isRecord, isMissing } from './fs-guards.ts';
+/// ```
+pub mod campaign_files_guards;
+
+/// What:
+///  Campaign command,
+///  Containerfile,
+///  test selection,
+///  exit record and failure message builders.
+/// Why:
+///  The campaign key and evidence bytes depend on their exact values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as campaignFiles from './campaign-files.ts';
+/// ```
+pub mod campaign_files_build;
+
+/// What:
+///  Closed-file and directory sync through GNU coreutils under the shared program supervisor.
+/// Why:
+///  Claim publication and release flush their written path and directory entry before returning.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { syncWrittenPath } from './sync-written-path.ts';
+/// ```
+pub mod campaign_files_sync;
+
+/// What:
+///  Private claim files,
+///  exclusive publication,
+///  released tombstones and claim reads.
+/// Why:
+///  A claim series publishes whole records without waiting or replacing a generation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as claimFiles from './claim-files.ts';
+/// ```
+pub mod campaign_files_claim_files;
+
+/// What:
+///  The earlier release's kernel advisory lock on a campaign evidence directory.
+/// Why:
+///  A campaign of the earlier release never looks at a claim file and still excludes this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { holdLegacyLock } from './legacy-flock.ts';
+/// ```
+pub mod campaign_files_legacy_lock;
+
+/// What:
+///  The process id and proc filesystem roots used to judge claim owners.
+/// Why:
+///  Production and controls share one runtime record for liveness reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { selfPid: number; procRoot: string; bootIdPath: string };
+/// ```
+pub mod campaign_files_owner_claim_runtime;
+
+/// What:
+///  Optional test pauses between claim listing,
+///  publication and the newer-generation check.
+/// Why:
+///  Controls reproduce stale listings and lost publications at those exact points.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { afterListing?: () => Promise<void>; afterPublishing?: () => Promise<void> };
+/// ```
+pub mod campaign_files_owner_claim_hooks;
+
+/// What:
+///  Numbered owner claim acquisition,
+///  liveness lookup and idempotent release.
+/// Why:
+///  Another live owner refuses a claim while a killed owner's claim is replaced by the next number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { takeClaim, liveOwnerOf } from './owner-claim.ts';
+/// ```
+pub mod campaign_files_owner_claim;
+
+/// What:
+///  The campaign evidence lock combining a numbered claim and the legacy kernel lock.
+/// Why:
+///  One campaign directory has one live run across both releases.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { acquireCampaignLock } from './campaign-lock.ts';
+/// ```
+pub mod campaign_files_lock;
+
+/// What:
+///  A wake-up on the first change in a watched directory.
+/// Why:
+///  A waiting gate learns of a released slot promptly while a missing or closed watch stays silent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { watchDirectoryChanges } from './directory-watch.ts';
+/// ```
+pub mod campaign_files_watch;
+
+/// What:
+///  Opening a campaign directory and preparing its next local attempt.
+/// Why:
+///  The campaign key,
+///  lock,
+///  identity and seeded attempt stay in one inert flow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openCampaign, prepareAttempt } from './campaign-attempt.ts';
+/// ```
+pub mod campaign_files_attempt;
+
+/// What:
+///  Fixed defaults,
+///  protocol values and executable names of the gate slot limiter.
+/// Why:
+///  Options,
+///  notices and lock probes share one spelling of every flag and bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as constants from './constants.ts';
+/// ```
+pub mod gate_slot_constants;
+
+/// What:
+///  Exact usage text of the gate slot limiter.
+/// Why:
+///  Captured rejection messages include this text byte for byte.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gateSlotUsage } from './gate-slot.ts';
+/// ```
+pub mod gate_slot_usage;
+
+/// What:
+///  Typed failures of the gate slot limiter.
+/// Why:
+///  Rejected states and system errors render the captured diagnostics.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CargoMutantsToolingError } from './error.ts';
+/// ```
+pub mod gate_slot_errors;
+
+/// What:
+///  Clap option fields of the gate slot limiter.
+/// Why:
+///  The command-line contract is declared once as typed clap arguments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // parseArgs options table
+/// ```
+pub mod gate_slot_cli_flags;
+
+/// What:
+///  Parsing,
+///  defaults and slot naming helpers of the gate slot limiter.
+/// Why:
+///  Every option is validated before a slot is taken.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseGateSlotArguments } from './gate-slot.ts';
+/// ```
+pub mod gate_slot_arguments;
+
+/// What:
+///  Numbered claim file operations for gate slots.
+/// Why:
+///  Exclusive publication and atomic release decide slot ownership.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as claimFiles from './claim-files.ts';
+/// ```
+pub mod gate_slot_claim_files;
+
+/// What:
+///  Claim taking and live-owner lookup for gate slots.
+/// Why:
+///  A free slot is claimed and a dead holder is taken over without a person.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { takeClaim, liveOwnerOf } from './owner-claim.ts';
+/// ```
+pub mod gate_slot_claims;
+
+/// What:
+///  Shared legacy-lock probe calls.
+/// Why:
+///  Probing and holding the earlier release's lock share no-follow opening and flock status checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as legacyFlock from './legacy-flock.ts';
+/// ```
+pub mod gate_slot_legacy_common;
+
+/// What:
+///  One-time legacy-lock probe.
+/// Why:
+///  A gate asks whether an earlier-release gate holds a slot lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { probeLegacyLock } from './legacy-flock.ts';
+/// ```
+pub mod gate_slot_legacy_probe;
+
+/// What:
+///  Keeping the earlier release's kernel lock.
+/// Why:
+///  A waiting earlier-release gate sees a held lock while this gate's claim lives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { holdLegacyLock } from './legacy-flock.ts';
+/// ```
+pub mod gate_slot_legacy_hold;
+
+/// What:
+///  Taking one host-wide slot or reporting every holder.
+/// Why:
+///  The limiter takes the lowest free slot without waiting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { takeAnySlot } from './gate-slot-taking.ts';
+/// ```
+pub mod gate_slot_taking;
+
+/// What:
+///  Directory change watch for waiting gates.
+/// Why:
+///  A released slot wakes a waiting gate before the fallback poll interval.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { watchDirectoryChanges } from './directory-watch.ts';
+/// ```
+pub mod gate_slot_directory_watch;
+
+/// What:
+///  Running the gated command at the lowest priority.
+/// Why:
+///  Signals reach the command's whole process group and its status becomes the gate's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runNicedCommand } from './gate-slot-command.ts';
+/// ```
+pub mod gate_slot_command;
+
+/// What:
+///  Slot wait loop,
+///  notices and command execution.
+/// Why:
+///  The gate waits only while every slot is held and gives its slot back after the command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runInSlot } from './gate-slot-run.ts';
+/// ```
+pub mod gate_slot_run;
+
+/// What:
+///  The typed failure record shared by the mutation unit helper modules.
+/// Why:
+///  Tooling refusals print their exact sentence while host failures keep their own name and message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CargoMutantsToolingError } from './error.ts';
+/// ```
+pub mod mutation_units_failure;
+
+/// What:
+///  The captured-command integration shared by Podman,
+///  image lookup,
+///  cargo listing and unit starts.
+/// Why:
+///  Production starts programs through the shared program-watching library while tests inject inert results.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCaptured } from './run-captured.ts';
+/// ```
+pub mod mutation_units_command;
+
+/// What:
+///  JavaScript-compatible trimming of program output.
+/// Why:
+///  Captured diagnostics trim the same whitespace set as String.prototype.trim.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.trim()
+/// ```
+pub mod mutation_units_text;
+
+/// What:
+///  Start-line and wait-hint formatters for launched units.
+/// Why:
+///  The launcher prints these exact lines for successful and refused units.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { formatStartLine, formatWaitHint } from './report.ts';
+/// ```
+pub mod mutation_units_report;
+
+/// What:
+///  Unit environment entries,
+///  Podman inspection environment and image references.
+/// Why:
+///  Units and image calls share one ordered environment and reference rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildUnitEnvironment } from './unit-environment.ts';
+/// import { inspectionEnvironment, imageReferenceOf } from './unit-images.ts';
+/// ```
+pub mod mutation_units_environment;
+
+/// What:
+///  The typed plan record of one campaign unit.
+/// Why:
+///  Launching and image preparation read one shared plan shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { UnitPlan } from './plan.ts';
+/// ```
+pub mod mutation_units_unit_plan;
+
+/// What:
+///  Starting one transient systemd user unit through the captured command runner.
+/// Why:
+///  The launcher records whether systemd-run accepted each unit and prints its error text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startUnit } from './start-units.ts';
+/// ```
+pub mod mutation_units_start;
+
+/// What:
+///  Launching every planned unit concurrently and summarizing started and refused units.
+/// Why:
+///  Independent units start together while a partial launch still exits nonzero.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { launchUnits } from './launch-units.ts';
+/// ```
+pub mod mutation_units_launch;
+
+/// What:
+///  Making and checking every unit image tag with Podman before any unit starts.
+/// Why:
+///  Missing tags refuse the whole launch and moved tags are reported with both IDs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ensureUnitImages } from './unit-images.ts';
+/// ```
+pub mod mutation_units_images;
+
+/// What:
+///  Pure scope option parsers and coverage comparison.
+/// Why:
+///  Scoped tasks parse shard and regex options and prove their listings hold every mutant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { coverageSummary, takeMutantRegex, takeShard } from './scope-tools.ts';
+/// ```
+pub mod mutation_units_scope_options;
+
+/// What:
+///  Mutant listing and coverage evidence proof with cargo-mutants.
+/// Why:
+///  Every scope listing is kept as evidence and compared with the unscoped listing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { checkScopeCoverage, listMutants } from './scope-tools.ts';
+/// ```
+pub mod mutation_units_scope_coverage;
+
+/// What:
+///  The one-line shell body that runs and retries one file's campaign.
+/// Why:
+///  Caller values are quoted at final interpolation and the loop stops after a clean log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildShellBody } from './shell-body.ts';
+/// ```
+pub mod mutation_units_shell_body;
+
+/// What:
+///  Running Podman without a shell and reporting its captured result or failure text.
+/// Why:
+///  Campaign steps inspect,
+///  build and start containers through one exact error contract.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runPodman } from './podman.ts';
+/// ```
+pub mod mutation_units_podman;
+
+/// What:
+///  Running a launcher main function and printing only tooling refusal messages.
+/// Why:
+///  Operator-fixable failures exit one while unexpected errors propagate unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runLauncherMain } from './launcher-main.ts';
+/// ```
+pub mod mutation_units_launcher_main;

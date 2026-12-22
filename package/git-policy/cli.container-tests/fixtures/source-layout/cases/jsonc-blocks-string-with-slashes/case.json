@@ -1,0 +1,24 @@
+{
+  "request": {
+    "operation": "configurationBlocksOf",
+    "childRequest": {
+      "text": "[{\"name\":\"a//b\", \"files\":[\"package/a/core-rust/**/*.rs\"], \"rules\":{\"x\":{\"allow\":\"a/*b*/c\"}}}]"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "files": [
+          "package/a/core-rust/**/*.rs"
+        ],
+        "name": "a//b",
+        "rules": {
+          "x": {
+            "allow": "a/*b*/c"
+          }
+        }
+      }
+    ]
+  }
+}

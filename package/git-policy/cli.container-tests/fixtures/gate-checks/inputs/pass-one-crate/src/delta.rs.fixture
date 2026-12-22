@@ -1,0 +1,11 @@
+pub fn delta_value() -> u32 {
+    return 3;
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn delta_tests() {
+        let _ = super::delta_value();
+    }
+}

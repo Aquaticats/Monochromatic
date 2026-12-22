@@ -1,0 +1,18 @@
+{
+  "request": {
+    "operation": "sourceFolder",
+    "childRequest": {
+      "paths": [
+        "src/native/lib.rs",
+        "src/program/main.rs"
+      ]
+    }
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "SourceLayoutError",
+      "message": "the crate's Cargo.toml names source roots in 2 folders (native, program), so one move has no single source root"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "expected": {
+    "calls": [
+      {
+        "args": [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "package/git-policy/cli/src/native",
+          "package/git-policy/cli/layout-allow-list/folder-rule.txt",
+          "package/git-policy/cli/layout-allow-list/file-rule.txt"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "error": {
+      "message": "the tree holds 7 paths with changes against HEAD, or files Git does not track, under 'package/git-policy/cli/src/native, package/git-policy/cli/layout-allow-list/folder-rule.txt, package/git-policy/cli/layout-allow-list/file-rule.txt', and a move read from it may pass over a folder a kill left half moved: package/git-policy/cli/src/native/f0.rs, package/git-policy/cli/src/native/f1.rs, package/git-policy/cli/src/native/f2.rs, package/git-policy/cli/src/native/f3.rs, package/git-policy/cli/src/native/f4.rs, and 2 more, and the two commands that put the tree back are below, and following them discards every uncommitted change and every untracked file under those paths, a person's own work included: git restore --source=HEAD --staged --worktree -- package/git-policy/cli/src/native package/git-policy/cli/layout-allow-list/folder-rule.txt package/git-policy/cli/layout-allow-list/file-rule.txt; git clean --force -- package/git-policy/cli/src/native package/git-policy/cli/layout-allow-list/folder-rule.txt package/git-policy/cli/layout-allow-list/file-rule.txt; git status --porcelain -- package/git-policy/cli/src/native package/git-policy/cli/layout-allow-list/folder-rule.txt package/git-policy/cli/layout-allow-list/file-rule.txt lists every path.",
+      "name": "SourceFolderMoveRefusalError"
+    },
+    "ok": false
+  },
+  "input": {
+    "gitAnswers": [
+      {
+        "prefix": [
+          "status"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": " M package/git-policy/cli/src/native/f0.rs\n M package/git-policy/cli/src/native/f1.rs\n M package/git-policy/cli/src/native/f2.rs\n M package/git-policy/cli/src/native/f3.rs\n M package/git-policy/cli/src/native/f4.rs\n M package/git-policy/cli/src/native/f5.rs\n M package/git-policy/cli/src/native/f6.rs\n"
+      }
+    ],
+    "sourceRoot": "native"
+  },
+  "name": "refuse-dirty-tree-many-paths",
+  "operation": "refuseDirtyTree"
+}

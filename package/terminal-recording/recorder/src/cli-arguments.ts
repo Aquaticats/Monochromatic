@@ -36,6 +36,16 @@ export type ContainerCommand = {
 };
 
 /**
+ Options of the `replay` subcommand.
+ */
+export type ReplayCommand = {
+  readonly command: 'replay';
+  readonly packagePaths: readonly string[];
+  readonly reportPath?: string;
+  readonly updateIssue: boolean;
+};
+
+/**
  Parsed command line.
  */
 export type ParsedCommand =
@@ -50,6 +60,7 @@ export type ParsedCommand =
       readonly paths: readonly string[];
     }
     | RecordCommand
+    | ReplayCommand
     | ContainerCommand;
 
 /**
@@ -180,6 +191,61 @@ function parseRecord(argv: readonly string[],): RecordCommand {
 }
 
 /**
+ Parses the `replay` subcommand arguments.
+
+ @param argv - arguments after `replay`
+
+ @returns package selection, optional report path and issue flag
+
+ @throws CliUsageError when an option is missing or unknown
+ */
+function parseReplay(argv: readonly string[],): ReplayCommand {
+  /**
+   Package folders named on the command line, in argument order.
+   */
+  const packagePaths: string[] = [];
+  /**
+   Options collected while scanning the argument list.
+   */
+  const state: {
+    reportPath?: string;
+    updateIssue: boolean;
+  } = { updateIssue: false, };
+  for (let index = 0; index < argv.length; index += 1) {
+    /**
+     One argument being inspected.
+     */
+    const argument = argv[index];
+    if (argument === undefined)
+      continue;
+    if (argument === '--report') {
+      if (state.reportPath !== undefined)
+        throw new CliUsageError('replay takes one --report file',);
+      state.reportPath = valueAfter({
+        argv,
+        index,
+        flag: argument,
+      },);
+      index += 1;
+      continue;
+    }
+    if (argument === '--update-issue') {
+      state.updateIssue = true;
+      continue;
+    }
+    if (argument.startsWith('-',))
+      throw new CliUsageError(`unknown replay option ${argument}`,);
+    packagePaths.push(argument,);
+  }
+  return {
+    command: 'replay',
+    packagePaths,
+    updateIssue: state.updateIssue,
+    ...state.reportPath === undefined ? {} : { reportPath: state.reportPath, },
+  };
+}
+
+/**
  Parses the `run-in-container` subcommand arguments.
 
  @param argv - arguments after `run-in-container`
@@ -258,6 +324,8 @@ export function parseCliArguments(argv: readonly string[],): ParsedCommand {
     return { command: 'help', };
   if (first === 'record')
     return parseRecord(argv.slice(1,),);
+  if (first === 'replay')
+    return parseReplay(argv.slice(1,),);
   if (first === 'run-in-container')
     return parseContainer(argv.slice(1,),);
   if (first === 'compare') {

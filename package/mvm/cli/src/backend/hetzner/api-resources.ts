@@ -9,11 +9,13 @@
  */
 
 import { VM_PREFIX, } from '../../config.ts';
+import { IncompleteListingError, } from '../../incomplete-listing.ts';
 import {
   fetchAllPages,
   hcloud,
 } from './api.ts';
 import { MVM_LABEL_SELECTOR, } from './config.ts';
+import { readLabelledServers, } from './labelled-server-listing.ts';
 import type {
   HetznerAction,
   HetznerPricing,
@@ -91,17 +93,27 @@ export function createServer(
  Lists every mvm-managed server (filtered by the ownership label selector).
  
  @returns all mvm-labelled servers
+
+ @throws {@link IncompleteListingError} when a labelled record or later page
+ cannot be read
  
  @example
  ```ts
  const servers = await listMvmServers();
  ```
  */
-export function listMvmServers(): Promise<readonly HetznerServer[]> {
-  return fetchAllPages<HetznerServer>({
-    key: 'servers',
-    path: `/servers?label_selector=${encodeURIComponent(MVM_LABEL_SELECTOR,)}`,
-  },);
+export async function listMvmServers(): Promise<readonly HetznerServer[]> {
+  /**
+   Read of every labelled server, keeping only verified records.
+   */
+  const listing = await readLabelledServers({ use: 'lifecycle', },);
+  if (listing.incomplete) {
+    throw new IncompleteListingError({
+      machines: [],
+      unavailable: listing.unavailable,
+    },);
+  }
+  return listing.servers;
 }
 
 /**
@@ -131,17 +143,27 @@ export async function mvmServersNamed(
    */
   const fullName = `${VM_PREFIX}${name}`;
   /**
+   Read of the labelled servers the API name filter answered, verified before
+   any name is matched.
+   */
+  const listing = await readLabelledServers({
+    name,
+    use: 'lifecycle',
+  },);
+  if (listing.incomplete) {
+    throw new IncompleteListingError({
+      machines: [],
+      unavailable: listing.unavailable,
+    },);
+  }
+  /**
    mvm-labelled servers whose name exactly matches; the API name filter plus a
    defensive exact compare guard against substring or unrelated matches.
    */
-  const matches = (await fetchAllPages<HetznerServer>({
-    key: 'servers',
-    path: `/servers?label_selector=${encodeURIComponent(MVM_LABEL_SELECTOR,)}&name=${
-      encodeURIComponent(fullName,)
-    }`,
-  },)).filter(function exactName(server,) {
-    return server.name === fullName;
-  },);
+  const matches = listing.servers
+    .filter(function exactName(server,) {
+      return server.name === fullName;
+    },);
   if (matches.length > 1) {
     throw new Error(
       `ambiguous: ${String(matches.length,)} mvm-managed Hetzner servers named ${name}`,

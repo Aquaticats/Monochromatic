@@ -1,0 +1,93 @@
+{
+  "boundary": "Reference fixtures for the base image command group: build-git-test-image, native-test-base, native-test-base-the-base-image, native-test-base-download-control and native-fuzz-base-image.",
+  "sourceRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sourceFiles": [
+    {
+      "path": "package/git-policy/cli/bin/build-git-test-image.ts",
+      "sha256": "f52fb614b52c30b673f2a0b5d99a84d46ba185d27933faa5748cc069084df95c",
+      "bytes": 5773
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-test-base.ts",
+      "sha256": "1b96e90e39c046fd1563facdebe6043d82bf76d959296e09dced2d55c1a3bd41",
+      "bytes": 10521
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-test-base-the-base-image.ts",
+      "sha256": "888e693811106289d34a6b395b9b804ad9c130b54aca01a08e322348573463a9",
+      "bytes": 9577
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-test-base-download-control.ts",
+      "sha256": "d10b6c23789f23f7d37ab0948d8b551a14df5c54bb646ae574fdc41001424b01",
+      "bytes": 5261
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-fuzz-base-image.ts",
+      "sha256": "96dd9eb439adbef036dbe104644fb7805f5a31a65afa1576ec49b529e3dcd5e9",
+      "bytes": 23594
+    }
+  ],
+  "fixtures": [
+    {
+      "path": "README.md",
+      "sha256": "687dcf2450bc9279f403868aae62639be7767c2f828fcadc0a092e9449a95a1d",
+      "bytes": 6550
+    },
+    {
+      "path": "REPRODUCE.md",
+      "sha256": "2b9ca37220783bef5194e372832a01b27f53e727de8241aaef16475e7c20b39b",
+      "bytes": 13245
+    },
+    {
+      "path": "cases/base-image.json",
+      "sha256": "2a48d27c74e702820dfa977bb486a113b19800f048b1093db9195e7ebc902570",
+      "bytes": 49683
+    },
+    {
+      "path": "cases/build-test-image.json",
+      "sha256": "13e6c251faf654a83d5621e3722a5a2968ed916a9d2e1aac6d0b9876ca84486b",
+      "bytes": 96199
+    },
+    {
+      "path": "cases/download-control.json",
+      "sha256": "a40d77805b1e2806aa49f172ad676f6ad9cfdb70f0a881821927b0bba1c9624b",
+      "bytes": 9238
+    },
+    {
+      "path": "cases/fuzz-base-image.json",
+      "sha256": "fa816cf46acfda536e4f0b1d3fda8be1f2b416da207e3810903a19cb9e746817",
+      "bytes": 10092
+    },
+    {
+      "path": "inputs/browserslist-data-download.py",
+      "sha256": "2b6aa7a59301e7223ba93a3b56ba0b3f1e08a857b755a3502234f35814f00bbc",
+      "bytes": 13773
+    },
+    {
+      "path": "inputs/browserslist-data.lock.json",
+      "sha256": "e2139b8677d7c4afcf1af37faf23f43c7303c68dc6047eef26b34813aafb74cf",
+      "bytes": 390
+    },
+    {
+      "path": "inputs/chromapm.lock.json",
+      "sha256": "2215671d15a13f6238a0735233ec8bc6792f78d1983b284c3e113932f7eb8d0b",
+      "bytes": 65196
+    },
+    {
+      "path": "inputs/concurrent-commits.Containerfile",
+      "sha256": "233eebc2e7f5d29599f8eb6832c87c382f58714040870eabb4b9448f7cfad017",
+      "bytes": 2795
+    },
+    {
+      "path": "inputs/control.Containerfile",
+      "sha256": "a156700f359fde7693f3839ce3b43c3d4a9c394e7ad51b1d79535e422450a817",
+      "bytes": 1304
+    },
+    {
+      "path": "inputs/native-test-base.Containerfile",
+      "sha256": "5ce7ca5b5b00f4dfc506979dbee6cac2975ecbdf2f6feea088bc08cd7b7fa8c8",
+      "bytes": 12712
+    }
+  ]
+}

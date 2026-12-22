@@ -1,0 +1,198 @@
+//! Gate program lifecycle tests against the inert recording program backend.
+
+use std::path::PathBuf;
+
+use git_policy_cli_container_tests::guest_script_host_paths::basename_posix;
+use git_policy_cli_container_tests::remote_verdict_program::{
+    GateProgramEnvironment,
+    run_the_gate_program,
+};
+use git_policy_cli_container_tests::remote_verdict_program_bounds::{
+    clippy_toolchain_arguments,
+    fixture_root_arguments,
+    gate_container_arguments_of,
+};
+use git_policy_cli_container_tests::remote_verdict_program_operations::{
+    BuiltImage,
+    ProgramCommandRequest,
+};
+
+use crate::remote_verdict_support::{
+    FakeProgram,
+    RecordingConsole,
+    scratch_dir,
+};
+
+fn step_clock() -> Vec<i64> {
+    return vec![1_000, 2_000, 3_000, 4_000, 5_000, 6_000];
+}
+
+fn run_program(
+    program: &FakeProgram,
+    scratch_path: &std::path::Path,
+) -> (i32, RecordingConsole) {
+    let environment = GateProgramEnvironment {
+        image_tag: Some(String::from("custom-tag")),
+    };
+    let crate_directory: PathBuf = scratch_dir("program-crate").path().join("cli");
+    let mut console = RecordingConsole::new(step_clock(), 0);
+    let status: i32 = run_the_gate_program(
+        program,
+        &environment,
+        crate_directory.as_path(),
+        scratch_path,
+        &mut console,
+    )
+    .expect("program returns");
+    return (status, console);
+}
+
+#[test]
+fn program_success_runs_every_stage_and_prints_stage_lines() {
+    let scratch = scratch_dir("program-success");
+    let program = FakeProgram::default();
+    program.command_statuses.borrow_mut().extend([0, 0, 0]);
+    let (status, console) = run_program(&program, scratch.path());
+    assert_eq!(status, 0);
+    let calls = program.calls.borrow();
+    assert_eq!(
+        calls.order,
+        vec![
+            String::from("pid-controls"),
+            String::from("pull-base"),
+            String::from("syscall-profile"),
+            String::from("ensure-base"),
+            String::from("build-image"),
+            String::from("disk-weight-arguments"),
+            String::from("run-command"),
+            String::from("container-bounds"),
+            String::from("run-command"),
+            String::from("clippy-toolchain"),
+            String::from("run-command"),
+        ]
+    );
+    let evidence: PathBuf = calls.syscall_evidence[0].clone();
+    assert!(evidence.starts_with(scratch.path()));
+    let run_id: String = basename_posix(evidence.to_string_lossy().as_ref());
+    assert_eq!(
+        calls.built_inputs[0].0,
+        "sha256:base-id"
+    );
+    assert_eq!(
+        calls.built_inputs[0].2,
+        "localhost/git-policy-native-test:custom-tag"
+    );
+    assert!(calls.built_inputs[0].1.starts_with(scratch.path()));
+    assert_eq!(calls.bounds.len(), 1);
+    assert!(calls.bounds[0].0);
+    assert_eq!(calls.bounds[0].1.arguments, program.profile.arguments);
+    assert_eq!(calls.commands.len(), 3);
+    let probe: &ProgramCommandRequest = &calls.commands[0];
+    let mut probe_args: Vec<String> = vec![
+        String::from("run"),
+        String::from("--rm"),
+        String::from("--network=none"),
+    ];
+    probe_args.extend(program.disk_weights.iter().cloned());
+    probe_args.push(String::from("sha256:image-id"));
+    probe_args.push(String::from("true"));
+    assert_eq!(probe.args, probe_args);
+    assert_eq!(probe.deadline_milliseconds, None);
+    assert!(probe.capture);
+    assert!(probe.allow_failure);
+    let mut suite_args: Vec<String> = vec![String::from("run")];
+    suite_args.extend(gate_container_arguments_of(run_id.as_str(), "suite"));
+    suite_args.extend(program.bounds.suite.iter().cloned());
+    suite_args.extend(fixture_root_arguments());
+    suite_args.push(String::from("sha256:image-id"));
+    assert_eq!(calls.commands[1].args, suite_args);
+    assert_eq!(
+        calls.commands[1].deadline_milliseconds,
+        Some(7_200_000)
+    );
+    assert!(!calls.commands[1].capture);
+    let mut clippy_args: Vec<String> = vec![String::from("run")];
+    clippy_args.extend(gate_container_arguments_of(run_id.as_str(), "clippy"));
+    clippy_args.extend(program.bounds.clippy.iter().cloned());
+    clippy_args.extend(clippy_toolchain_arguments("/sysroot"));
+    clippy_args.extend([
+        String::from("sha256:image-id"),
+        String::from("/toolchain/bin/cargo"),
+        String::from("clippy"),
+        String::from("--offline"),
+        String::from("--locked"),
+        String::from("--all-targets"),
+        String::from("--"),
+        String::from("-D"),
+        String::from("warnings"),
+    ]);
+    assert_eq!(calls.commands[2].args, clippy_args);
+    assert_eq!(calls.clippy_crates.len(), 1);
+    assert!(console.stdout.contains(&String::from(
+        "The CachyOS base for this machine's CPU is docker.io/cachyos/cachyos-v4:latest"
+    )));
+    assert!(console.stdout.contains(&String::from("seccomp profile line")));
+    assert!(console.stdout.contains(&String::from(
+        "The Clippy step runs the repository's locked Rust toolchain nightly-2026-11-16"
+    )));
+    assert!(console.stdout.contains(&String::from(
+        "stage pid-namespace controls: 1 s, status 0"
+    )));
+    assert!(console.stdout.contains(&String::from("stage suite: 1 s, status 0")));
+    assert!(console.stdout.contains(&String::from("stage clippy: 1 s, status 0")));
+}
+
+#[test]
+fn program_stops_before_pull_when_a_pid_namespace_control_fails() {
+    let scratch = scratch_dir("program-pid-fail");
+    let program = FakeProgram {
+        pid_status: 1,
+        ..Default::default()
+    };
+    let (status, console) = run_program(&program, scratch.path());
+    assert_eq!(status, 1);
+    assert_eq!(program.calls.borrow().order, vec![String::from("pid-controls")]);
+    assert!(console.stdout.contains(&String::from(
+        "the four PID-namespace controls did not all pass, so the gate fails before its suite container starts"
+    )));
+}
+
+#[test]
+fn program_stops_after_a_failed_image_build() {
+    let scratch = scratch_dir("program-build-fail");
+    let program = FakeProgram {
+        built: BuiltImage::Failed,
+        ..Default::default()
+    };
+    let (status, console) = run_program(&program, scratch.path());
+    assert_eq!(status, 1);
+    let calls = program.calls.borrow();
+    assert_eq!(calls.order.last().map(String::as_str), Some("build-image"));
+    assert!(calls.commands.is_empty());
+    assert!(!console.stdout.iter().any(|line| return line.starts_with("stage suite:")));
+}
+
+#[test]
+fn program_drops_disk_weight_when_the_probe_fails_and_reports_it() {
+    let scratch = scratch_dir("program-no-disk-weight");
+    let program = FakeProgram::default();
+    program.command_statuses.borrow_mut().extend([1, 0, 0]);
+    let (status, console) = run_program(&program, scratch.path());
+    assert_eq!(status, 0);
+    assert!(console.stdout.contains(&String::from(
+        "this machine's kernel has no cgroup io.weight support (CONFIG_BLK_CGROUP_IOCOST), so the gate containers run without the disk weight bound"
+    )));
+    let calls = program.calls.borrow();
+    assert_eq!(calls.bounds.len(), 1);
+    assert!(!calls.bounds[0].0);
+}
+
+#[test]
+fn program_ends_one_when_clippy_fails() {
+    let scratch = scratch_dir("program-clippy-fail");
+    let program = FakeProgram::default();
+    program.command_statuses.borrow_mut().extend([0, 0, 1]);
+    let (status, console) = run_program(&program, scratch.path());
+    assert_eq!(status, 1);
+    assert!(console.stdout.contains(&String::from("stage clippy: 1 s, status 1")));
+}

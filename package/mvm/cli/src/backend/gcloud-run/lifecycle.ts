@@ -4,6 +4,7 @@
  @module
  */
 
+import { IncompleteListingError, } from '../../incomplete-listing.ts';
 import type { VmInfo, } from '../../list.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import {
@@ -122,11 +123,29 @@ async function gcloudRunJobsInRegion(region: string,): Promise<readonly unknown[
 }
 
 /**
+ Describes regions whose listings could not be read by their count and names.
+
+ @param regions - unavailable region names in record order
+
+ @returns a clause naming no machine, identifier or provider text
+
+ @example
+ ```ts
+ unavailableRegionsClause(['us-east1']); // '1 region: us-east1'
+ ```
+ */
+function unavailableRegionsClause(regions: readonly string[],): string {
+  return `${String(regions.length,)} ${(regions.length === 1) ? 'region' : 'regions'}: ${regions.join(', ',)}`;
+}
+
+/**
  Lists every Cloud Run job this host recorded and Cloud Run still holds.
 
  @returns rows of the jobs found
 
- @throws Error when a listing cannot be read
+ @throws {@link IncompleteListingError} when a region cannot be read beside a readable one
+
+ @throws Error when no region can be read
 
  @example
  ```ts
@@ -149,16 +168,41 @@ export async function gcloudRunList(): Promise<readonly VmInfo[]> {
       return region !== '';
     },),),];
   /**
-   Rows read per region, read concurrently so no loop awaits.
+   Each region's listing answer, read concurrently so one failure cannot discard
+   another region's readable rows.
    */
-  const rowsByRegion = new Map<string, readonly unknown[]>(
-    await Promise.all(regions.map(async function readRegion(region,) {
-      return [
+  const settled = await Promise.allSettled(regions.map(function readRegion(region,) {
+    return gcloudRunJobsInRegion(region,);
+  },),);
+  /**
+   Listing rows by readable region.
+   */
+  const rowsByRegion = new Map<string, readonly unknown[]>();
+  /**
+   Regions whose listings could not be read.
+   */
+  const unavailableRegions: string[] = [];
+  /**
+   Rejection reasons in region order, whose first keeps the existing failure
+   when no region can be read.
+   */
+  const failureReasons: unknown[] = [];
+  for (const [index, answer,] of settled.entries()) {
+    /**
+     Region this answer belongs to.
+     */
+    const region = regions[index] ?? '';
+    if (answer.status === 'fulfilled') {
+      rowsByRegion.set(
         region,
-        await gcloudRunJobsInRegion(region,),
-      ] as const;
-    },),),
-  );
+        answer.value,
+      );
+    }
+    else {
+      unavailableRegions.push(region,);
+      failureReasons.push(answer.reason,);
+    }
+  }
   /**
    Rows of the recorded jobs Cloud Run still lists.
    */
@@ -169,9 +213,12 @@ export async function gcloudRunList(): Promise<readonly VmInfo[]> {
      */
     const region = record.region ?? '';
     /**
-     Listing rows for that region.
+     Listing rows for that region, absent when the region was unreadable; its
+     route record stays in the route store.
      */
-    const listed = rowsByRegion.get(region,) ?? [];
+    const listed = rowsByRegion.get(region,);
+    if (listed === undefined)
+      continue;
     if (listed.some(function sameJob(row,) {
       return jobNameOfRow(row,) === gcloudRunJobName(record.name,);
     },)) {
@@ -182,6 +229,14 @@ export async function gcloudRunList(): Promise<readonly VmInfo[]> {
         state: 'deployed',
       },);
     }
+  }
+  if (unavailableRegions.length > 0) {
+    if (rowsByRegion.size === 0)
+      throw failureReasons[0];
+    throw new IncompleteListingError({
+      machines: rows,
+      unavailable: unavailableRegionsClause(unavailableRegions,),
+    },);
   }
   return rows;
 }

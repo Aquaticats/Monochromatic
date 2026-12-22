@@ -1,0 +1,43 @@
+{
+  "name": "write-no-group-folder-note",
+  "topic": "links",
+  "request": {
+    "operation": "link.writeUsesLinks",
+    "dryRun": false,
+    "allowList": null
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "report": {
+        "allowList": "layout-allow-list/folder-rule.txt",
+        "dryRun": false,
+        "entriesRead": 1,
+        "answered": [],
+        "summaryLinks": 1,
+        "groupFolders": 0,
+        "exitCode": 0
+      },
+      "lines": [
+        "native-write-uses-links: write run of layout-allow-list/folder-rule.txt",
+        "note: no group folder in this tree, so no summary-missing line was read (a group is a folder holding a mod.rs and a source folder directly inside it)",
+        "totals: entries read: 1, this tool's: 0, writes: 0, refusals: 0, faults: 0"
+      ],
+      "after": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "summary-missing src/native/flat src/native/other\n"
+        },
+        "src/native/flat/flat.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/other/other.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        }
+      }
+    }
+  }
+}

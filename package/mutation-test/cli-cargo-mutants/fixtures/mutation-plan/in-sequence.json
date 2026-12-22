@@ -1,0 +1,132 @@
+{
+  "suite": "shared mutation in-sequence scheduling",
+  "sourceRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "nodeVersion": "v26.15.1",
+  "sourceFiles": [
+    "package/mutation-test/cli-cargo-mutants/src/in-sequence.ts"
+  ],
+  "normalization": "Only the event order and returned values are recorded; elapsed times and timers are not.",
+  "cases": [
+    {
+      "id": "empty-list-returns-empty-results",
+      "operation": "mapInSequence",
+      "input": {
+        "items": [],
+        "failAt": null
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "results": [],
+          "events": []
+        }
+      }
+    },
+    {
+      "id": "starts-each-item-after-the-previous-ended",
+      "operation": "mapInSequence",
+      "input": {
+        "items": [
+          3,
+          1,
+          2
+        ],
+        "failAt": null
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "results": [
+            30,
+            10,
+            20
+          ],
+          "events": [
+            "start 3",
+            "end 3",
+            "start 1",
+            "end 1",
+            "start 2",
+            "end 2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "synchronous-results-keep-order",
+      "operation": "mapInSequence",
+      "input": {
+        "items": [
+          1,
+          2,
+          3
+        ],
+        "failAt": null
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "results": [
+            10,
+            20,
+            30
+          ],
+          "events": [
+            "start 1",
+            "end 1",
+            "start 2",
+            "end 2",
+            "start 3",
+            "end 3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "rejection-stops-later-items",
+      "operation": "mapInSequence",
+      "input": {
+        "items": [
+          1,
+          2,
+          3
+        ],
+        "failAt": 2
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "item 2 failed"
+        },
+        "events": [
+          "start 1",
+          "end 1",
+          "start 2"
+        ]
+      }
+    },
+    {
+      "id": "single-item",
+      "operation": "mapInSequence",
+      "input": {
+        "items": [
+          2
+        ],
+        "failAt": null
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "results": [
+            20
+          ],
+          "events": [
+            "start 2",
+            "end 2"
+          ]
+        }
+      }
+    }
+  ]
+}

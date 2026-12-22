@@ -1,0 +1,92 @@
+{
+  "source": {
+    "module": "package/git-policy/cli/e2e/process-fixture.ts",
+    "commit": "5f58fa190e2fb2d4ac805d07f60001d7ca83aab9",
+    "node": "v26.15.1"
+  },
+  "normalization": [
+    "durationMs is replaced by \"<duration>\" because wall time varies between runs.",
+    "The scratch root path is replaced by \"<root>\" and the child program path by \"<program>\"."
+  ],
+  "cases": [
+    {
+      "name": "path-exists-missing",
+      "expected": false
+    },
+    {
+      "name": "path-exists-present",
+      "expected": true
+    },
+    {
+      "name": "read-optional-text-missing-is-empty",
+      "expected": ""
+    },
+    {
+      "name": "read-optional-text-present",
+      "expected": "present-text\n"
+    },
+    {
+      "name": "read-optional-text-invalid-utf8-is-replaced",
+      "expected": "bad�\n"
+    },
+    {
+      "name": "wait-for-marker-present",
+      "expected": "marker"
+    },
+    {
+      "name": "wait-for-marker-precedence-marker-before-settled",
+      "expected": "marker"
+    },
+    {
+      "name": "wait-for-marker-settled",
+      "expected": "settled"
+    },
+    {
+      "name": "wait-for-marker-timeout",
+      "expected": "timeout"
+    },
+    {
+      "name": "wait-for-marker-observed-while-process-runs",
+      "expected": "marker"
+    },
+    {
+      "name": "read-optional-text-directory-error",
+      "input": {
+        "path": "<root>/markers/directory"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "EISDIR",
+          "message": "EISDIR: illegal operation on a directory, read"
+        }
+      }
+    },
+    {
+      "name": "path-exists-under-file-error",
+      "input": {
+        "path": "<root>/markers/file/child"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOTDIR",
+          "message": "ENOTDIR: not a directory, access '<root>/markers/file/child'"
+        }
+      }
+    },
+    {
+      "name": "read-optional-text-under-file-error",
+      "input": {
+        "path": "<root>/markers/file/child"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOTDIR",
+          "message": "ENOTDIR: not a directory, open '<root>/markers/file/child'"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,299 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "module": "src/unit-environment.ts; src/unit-images.ts",
+  "cases": [
+    {
+      "id": "buildUnitEnvironment:tag first then entries then TMPDIR PATH HOME",
+      "function": "buildUnitEnvironment",
+      "input": {
+        "optionsInput": {
+          "argv": [
+            "--task",
+            "//p:t",
+            "--tag-env",
+            "IMG_TAG",
+            "--image-repository",
+            "localhost/product-test",
+            "--root",
+            "/w",
+            "--setenv",
+            "CONTAINERS_STORAGE_CONF=/s.conf",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "tag": "w50"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "IMG_TAG=w50",
+          "CONTAINERS_STORAGE_CONF=/s.conf",
+          "TMPDIR=/h/temp/agent/tmp",
+          "PATH=/usr/bin:/bin",
+          "HOME=/h"
+        ]
+      }
+    },
+    {
+      "id": "buildUnitEnvironment:leaves PATH out when absent",
+      "function": "buildUnitEnvironment",
+      "input": {
+        "optionsInput": {
+          "argv": [
+            "--task",
+            "//p:t",
+            "--tag-env",
+            "IMG_TAG",
+            "--image-repository",
+            "localhost/product-test",
+            "--root",
+            "/w",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {},
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "tag": "w50"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "IMG_TAG=w50",
+          "TMPDIR=/h/temp/agent/tmp",
+          "HOME=/h"
+        ]
+      }
+    },
+    {
+      "id": "buildUnitEnvironment:keeps empty PATH entry",
+      "function": "buildUnitEnvironment",
+      "input": {
+        "optionsInput": {
+          "argv": [
+            "--task",
+            "//p:t",
+            "--tag-env",
+            "IMG_TAG",
+            "--image-repository",
+            "localhost/product-test",
+            "--root",
+            "/w",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": ""
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "tag": "w50"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "IMG_TAG=w50",
+          "TMPDIR=/h/temp/agent/tmp",
+          "PATH=",
+          "HOME=/h"
+        ]
+      }
+    },
+    {
+      "id": "inspectionEnvironment:includes runtime directory and launcher values",
+      "function": "inspectionEnvironment",
+      "input": {
+        "optionsInput": {
+          "argv": [
+            "--task",
+            "//p:t",
+            "--tag-env",
+            "IMG_TAG",
+            "--image-repository",
+            "localhost/product-test",
+            "--root",
+            "/w",
+            "--setenv",
+            "FAKE_DIR=/fixture/fake",
+            "--setenv",
+            "CONTAINERS_STORAGE_CONF=/alternate/storage.conf",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "tag": "w50",
+        "runtimeDirectory": "/run/user/1000"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "XDG_RUNTIME_DIR": "/run/user/1000",
+          "IMG_TAG": "w50",
+          "FAKE_DIR": "/fixture/fake",
+          "CONTAINERS_STORAGE_CONF": "/alternate/storage.conf",
+          "TMPDIR": "/h/temp/agent/tmp",
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/h"
+        }
+      }
+    },
+    {
+      "id": "inspectionEnvironment:omits runtime directory when absent",
+      "function": "inspectionEnvironment",
+      "input": {
+        "optionsInput": {
+          "argv": [
+            "--task",
+            "//p:t",
+            "--tag-env",
+            "IMG_TAG",
+            "--image-repository",
+            "localhost/product-test",
+            "--root",
+            "/w",
+            "--setenv",
+            "FAKE_DIR=/fixture/fake",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "tag": "w50"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "IMG_TAG": "w50",
+          "FAKE_DIR": "/fixture/fake",
+          "TMPDIR": "/h/temp/agent/tmp",
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/h"
+        }
+      }
+    },
+    {
+      "id": "inspectionEnvironment:keeps empty runtime directory",
+      "function": "inspectionEnvironment",
+      "input": {
+        "optionsInput": {
+          "argv": [
+            "--task",
+            "//p:t",
+            "--tag-env",
+            "IMG_TAG",
+            "--image-repository",
+            "localhost/product-test",
+            "--root",
+            "/w",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "tag": "w50",
+        "runtimeDirectory": ""
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "XDG_RUNTIME_DIR": "",
+          "IMG_TAG": "w50",
+          "TMPDIR": "/h/temp/agent/tmp",
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/h"
+        }
+      }
+    },
+    {
+      "id": "inspectionEnvironment:later tag entry overrides the first value",
+      "function": "inspectionEnvironment",
+      "input": {
+        "optionsInput": {
+          "argv": [
+            "--task",
+            "//p:t",
+            "--tag-env",
+            "IMG_TAG",
+            "--image-repository",
+            "localhost/product-test",
+            "--root",
+            "/w",
+            "--setenv",
+            "IMG_TAG=override",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "tag": "w50",
+        "runtimeDirectory": "/run/user/1000"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "XDG_RUNTIME_DIR": "/run/user/1000",
+          "IMG_TAG": "override",
+          "TMPDIR": "/h/temp/agent/tmp",
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/h"
+        }
+      }
+    },
+    {
+      "id": "imageReferenceOf:joins repository and tag",
+      "function": "imageReferenceOf",
+      "input": {
+        "repository": "localhost/product-test",
+        "tag": "w50"
+      },
+      "expected": {
+        "ok": true,
+        "value": "localhost/product-test:w50"
+      }
+    },
+    {
+      "id": "imageReferenceOf:keeps empty pieces",
+      "function": "imageReferenceOf",
+      "input": {
+        "repository": "",
+        "tag": ""
+      },
+      "expected": {
+        "ok": true,
+        "value": ":"
+      }
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "fields": [
+        {
+          "file": "src/native/split_folder/beta.rs",
+          "line": 15,
+          "type": "Carried"
+        }
+      ],
+      "widened": [
+        {
+          "file": "src/native/split_folder/beta.rs",
+          "folder": "target_one",
+          "item": "named_from_the_other_target",
+          "line": 5,
+          "usedBy": "src/native/split_folder/alpha.rs"
+        }
+      ]
+    }
+  },
+  "name": "widenings-of-tree-moved-sources-same-folder",
+  "request": {
+    "base": "widening",
+    "movedSources": [
+      "split_folder/alpha.rs",
+      "split_folder/beta.rs"
+    ],
+    "operation": "wideningsOf",
+    "placements": [
+      {
+        "crate": "cli",
+        "module": "alpha",
+        "modulePath": "target_one",
+        "rule": "fixture row",
+        "source": "native/split_folder/alpha.rs",
+        "target": "native/target_one/alpha.rs",
+        "targetFolder": "target_one",
+        "targetModule": "alpha"
+      },
+      {
+        "crate": "cli",
+        "module": "beta",
+        "modulePath": "target_two",
+        "rule": "fixture row",
+        "source": "native/split_folder/beta.rs",
+        "target": "native/target_two/beta.rs",
+        "targetFolder": "target_two",
+        "targetModule": "beta"
+      },
+      {
+        "crate": "cli",
+        "module": "gamma",
+        "modulePath": "target_two",
+        "rule": "fixture row",
+        "source": "native/split_folder/gamma.rs",
+        "target": "native/target_two/gamma.rs",
+        "targetFolder": "target_two",
+        "targetModule": "gamma"
+      }
+    ]
+  }
+}

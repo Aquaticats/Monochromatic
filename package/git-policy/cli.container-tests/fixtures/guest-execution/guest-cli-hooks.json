@@ -1,0 +1,650 @@
+{
+  "about": "Guest CLI hooks: options and backend composition, script, shared folder, completion and refusals",
+  "captureRevision": "unknown",
+  "cases": [
+    {
+      "name": "options-defaults",
+      "operation": "optionsAndBackend",
+      "input": {
+        "name": "defaults",
+        "argv": [
+          "run"
+        ],
+        "defaultName": "guest-default",
+        "defaultLogDir": "/repo/logs",
+        "env": {
+          "MVM_BACKEND": "libvirt"
+        }
+      },
+      "expected": {
+        "options": {
+          "step": "run",
+          "name": "guest-default",
+          "logDir": "/repo/logs",
+          "keepGuest": false
+        },
+        "backendWord": "",
+        "resolved": {
+          "ok": true,
+          "value": {
+            "kind": "libvirt",
+            "mvmArgumentWords": [
+              "--backend",
+              "libvirt"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "options-flags-after-step",
+      "operation": "optionsAndBackend",
+      "input": {
+        "name": "flags-after-step",
+        "argv": [
+          "all",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "/repo/logs",
+          "--keep-guest"
+        ],
+        "defaultName": "guest-default",
+        "defaultLogDir": "/default",
+        "env": {
+          "MVM_BACKEND": "ovh"
+        }
+      },
+      "expected": {
+        "options": {
+          "step": "all",
+          "name": "guest-a",
+          "logDir": "/repo/logs",
+          "keepGuest": true
+        },
+        "backendWord": "",
+        "resolved": {
+          "ok": true,
+          "value": {
+            "kind": "ovh",
+            "mvmArgumentWords": [
+              "--backend",
+              "ovh"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "options-backend-word-on-line",
+      "operation": "optionsAndBackend",
+      "input": {
+        "name": "backend-word-on-line",
+        "argv": [
+          "create",
+          "--backend",
+          "beam",
+          "--name",
+          "guest-b"
+        ],
+        "defaultName": "guest-default",
+        "defaultLogDir": "/default",
+        "env": {}
+      },
+      "expected": {
+        "options": {
+          "step": "create",
+          "name": "guest-b",
+          "logDir": "/default",
+          "keepGuest": false
+        },
+        "backendWord": "beam",
+        "resolved": {
+          "ok": true,
+          "value": {
+            "kind": "beam",
+            "mvmArgumentWords": [
+              "--backend",
+              "beam"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "options-legacy-flag-first-step",
+      "operation": "optionsAndBackend",
+      "input": {
+        "name": "legacy-flag-first-step",
+        "argv": [
+          "--name",
+          "guest-c",
+          "run"
+        ],
+        "defaultName": "guest-default",
+        "defaultLogDir": "/default",
+        "env": {
+          "MVM_BACKEND": "gcloud"
+        }
+      },
+      "expected": {
+        "options": {
+          "step": "--name",
+          "name": "guest-default",
+          "logDir": "/default",
+          "keepGuest": false
+        },
+        "backendWord": "",
+        "resolved": {
+          "ok": true,
+          "value": {
+            "kind": "gcloud",
+            "mvmArgumentWords": [
+              "--backend",
+              "gcloud"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "options-duplicate-flag-keeps-first",
+      "operation": "optionsAndBackend",
+      "input": {
+        "name": "duplicate-flag-keeps-first",
+        "argv": [
+          "run",
+          "--name",
+          "first",
+          "--name",
+          "second"
+        ],
+        "defaultName": "guest-default",
+        "defaultLogDir": "/default",
+        "env": {
+          "MVM_BACKEND": "libvirt"
+        }
+      },
+      "expected": {
+        "options": {
+          "step": "run",
+          "name": "first",
+          "logDir": "/default",
+          "keepGuest": false
+        },
+        "backendWord": "",
+        "resolved": {
+          "ok": true,
+          "value": {
+            "kind": "libvirt",
+            "mvmArgumentWords": [
+              "--backend",
+              "libvirt"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "script-success",
+      "operation": "guestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "printf \"%s\" hello",
+        "log": "guest-script.log",
+        "timeoutMilliseconds": 60000,
+        "backendKind": "libvirt",
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "guest printed\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "guest printed\n"
+        },
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 0 sh -ec 'printf \"%s\" hello'"
+            ]
+          }
+        ],
+        "logFile": {
+          "path": "<case>/logs/guest-script.log",
+          "exists": true,
+          "mode": 384,
+          "content": "guest printed\n"
+        }
+      }
+    },
+    {
+      "name": "script-refused",
+      "operation": "guestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "printf \"%s\" hello",
+        "log": "guest-script.log",
+        "timeoutMilliseconds": 60000,
+        "backendKind": "ovh",
+        "answers": [
+          {
+            "status": 1,
+            "stderr": "mvm refused\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "mvm exec exited 1; see guest-script.log"
+          }
+        },
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 0 sh -ec 'printf \"%s\" hello'"
+            ]
+          }
+        ],
+        "logFile": {
+          "path": "<case>/logs/guest-script.log",
+          "exists": true,
+          "mode": 384,
+          "content": "mvm refused\n"
+        }
+      }
+    },
+    {
+      "name": "shared-folder-ovh-success",
+      "operation": "sharedFolder",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "backendKind": "ovh",
+        "answers": [
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          }
+        ],
+        "sharedFolderLog": {
+          "path": "<case>/logs/guest-shared-folder.log",
+          "exists": true,
+          "mode": 384,
+          "content": ""
+        }
+      }
+    },
+    {
+      "name": "shared-folder-ovh-refused",
+      "operation": "sharedFolder",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "backendKind": "ovh",
+        "answers": [
+          {
+            "status": 1,
+            "stderr": "provider said no\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "mvm --backend ovh exec guest-a -- sudo --non-interactive -- install --directory --owner ubuntu --group ubuntu --mode 0755 /mnt/shared exited 1: the machine did not make /mnt/shared, so no pushed file could reach it; mvm said: provider said no; 'guest-a' stands, so running the same command again is what a read the provider did not answer asks for"
+          }
+        },
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          }
+        ],
+        "sharedFolderLog": {
+          "path": "<case>/logs/guest-shared-folder.log",
+          "exists": true,
+          "mode": 384,
+          "content": "provider said no\n"
+        }
+      }
+    },
+    {
+      "name": "shared-folder-libvirt-makes-nothing",
+      "operation": "sharedFolder",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "backendKind": "libvirt",
+        "answers": [
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [],
+        "sharedFolderLog": {
+          "path": "<case>/logs/guest-shared-folder.log",
+          "exists": false
+        }
+      }
+    },
+    {
+      "name": "completion-success",
+      "operation": "completion",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "value": "DONE=0"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "value": "DONE=0\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "DONE=0\n"
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "completion-empty-log-refused",
+      "operation": "completion",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "value": "DONE=0"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "value": ""
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "the pulled log build.log holds no text at all; the guest wrote nothing to it, so no step of this run has anything to report and a slow step is not the explanation"
+          }
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "completion-timeout-refused",
+      "operation": "completion",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 0,
+        "lastLineAnswers": [],
+        "pullAnswers": [
+          {
+            "value": "some output\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "build.log: the guest script did not finish inside 0 ms; see build.log"
+          }
+        },
+        "lastLineCalls": [],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "completion-nonzero-refused",
+      "operation": "completion",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "value": "DONE=1"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "value": "DONE=1\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "build.log: the guest script ended 1; see build.log"
+          }
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "completion-without-status-refused",
+      "operation": "completion",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "value": "DONE=0"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "value": "no status\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "build.log: the guest script ended without a status; see build.log"
+          }
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "source": [
+    "package/git-policy/cli/bin/native-perf-evidence.ts"
+  ],
+  "capturedAtRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "id": "parse-records-skips-blank-and-torn",
+      "operation": "parseRecords",
+      "input": {
+        "text": "{\"a\":1}\n\n   \nnot-json\n[1,2]\n\"text\"\n42\nnull\n"
+      },
+      "expected": {
+        "value": [
+          {
+            "a": 1
+          },
+          [
+            1,
+            2
+          ],
+          "text",
+          42,
+          null
+        ]
+      }
+    },
+    {
+      "id": "parse-records-empty",
+      "operation": "parseRecords",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "collect-evidence-reads-timing-and-landings",
+      "operation": "collectEvidence",
+      "input": {
+        "scenarios": [
+          "commit-service",
+          "commit-signed-service"
+        ]
+      },
+      "expected": {
+        "value": {
+          "commitTiming": {
+            "commit-service": [
+              {
+                "phase": "prepare",
+                "ms": 1
+              },
+              {
+                "phase": "submit",
+                "ms": 2
+              }
+            ],
+            "commit-signed-service": []
+          },
+          "serviceLandings": [
+            "answered request=one",
+            "answered request=two trailing"
+          ]
+        }
+      }
+    }
+  ]
+}

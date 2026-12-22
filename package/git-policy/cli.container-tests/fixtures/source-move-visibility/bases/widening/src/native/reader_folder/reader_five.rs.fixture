@@ -1,0 +1,5 @@
+//! The folder that writes a name its own item carries.
+/// The folder's own item, whose name the moved folder also carries.
+pub fn a_name_another_folder_has_its_own() {}
+/// Uses its own item only.
+pub fn reader_reads_its_own() { a_name_another_folder_has_its_own(); }

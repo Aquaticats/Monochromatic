@@ -1,0 +1,15 @@
+{
+  "name": "read-missing-group-file",
+  "topic": "group",
+  "request": {
+    "operation": "group.readFromRoot"
+  },
+  "links": [],
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "<os-error>"
+    }
+  }
+}

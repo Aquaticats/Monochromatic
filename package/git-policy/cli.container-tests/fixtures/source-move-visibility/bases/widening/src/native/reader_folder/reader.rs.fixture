@@ -1,0 +1,3 @@
+//! A file of the folder that stands still.
+/// Names an item the moved folder declares for its own subtree.
+pub fn reader_names_it() { crate::split_folder::beta::named_from_outside_the_folder(); }

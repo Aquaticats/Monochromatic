@@ -1,0 +1,28 @@
+{
+  "name": "answer-ancestor",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.answerOf",
+    "owed": {
+      "line": 1,
+      "text": "missing-link src/native/team/one -> src/native/team",
+      "from": "src/native/team/one",
+      "to": "src/native/team",
+      "summary": false
+    },
+    "decidingUse": {
+      "kind": "absent"
+    }
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "kind": "refused",
+      "line": 1,
+      "text": "missing-link src/native/team/one -> src/native/team",
+      "decidedBy": 1,
+      "reason": "src/native/team is an ancestor of src/native/team/one, so the link would point up its own tree"
+    }
+  }
+}

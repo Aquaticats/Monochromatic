@@ -103,13 +103,15 @@ export {
   diskOfRecord,
   disksFromListAnswer,
   machineOfRecord as gcloudMachineOfRecord,
-  machinesFromListAnswer as gcloudMachinesFromListAnswer,
   machineTypeOfRecord,
   machineTypesFromListAnswer,
   parseGcloudJson,
   zoneOfRecord,
   zonesFromListAnswer,
 } from './records.ts';
+export {
+  machinesFromListAnswer as gcloudMachinesFromListAnswer,
+} from './instance-list-records.ts';
 /**
  Google Cloud record shapes, exposed for built-artifact verification.
 

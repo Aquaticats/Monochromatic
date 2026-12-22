@@ -1,0 +1,37 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "item": "constant_function",
+        "line": 1
+      },
+      {
+        "item": "extern_function",
+        "line": 2
+      },
+      {
+        "item": "ORDINARY",
+        "line": 3
+      },
+      {
+        "item": "nested_module",
+        "line": 4
+      },
+      {
+        "item": "takes_no_space",
+        "line": 5
+      },
+      {
+        "item": "tab_indented",
+        "line": 7
+      }
+    ]
+  },
+  "name": "narrow-items-values-and-modifiers",
+  "request": {
+    "base": "empty",
+    "operation": "narrowItemsOf",
+    "text": "pub(super) const fn constant_function() {}\npub(super) extern fn extern_function() {}\npub(super) const ORDINARY: u8 = 1;\npub(in crate::a::b) mod nested_module;\npub(super) macro_rules! takes_no_space { () => {} }\npub(super) macro_rules ! spaced_macro { () => {} }\n\tpub(super) fn tab_indented() {}\n// pub(super) fn in_comment() {}"
+  }
+}

@@ -1,0 +1,2 @@
+//! a
+pub struct A;

@@ -1,0 +1,185 @@
+{
+  "about": "Named suite and test expectations checked against passing suite lines; extension beyond the TypeScript counter.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "producer": [
+    "package/test-harness/core/src/describe.ts",
+    "package/test-harness/core/src/verdict.ts",
+    "package/logger/core/src/tagged.ts",
+    "package/logger/core/src/sink/console.ts"
+  ],
+  "cases": [
+    {
+      "name": "all-expected-suite-and-test-names-present",
+      "input": {
+        "output": "[info] [2026-12-21T00:00:00.000Z] [outer] [PASS] test one, test two (5ms)\n[info] [2026-12-21T00:00:00.000Z] [outer] [inner] [PASS] test three (1ms)\n",
+        "expected": {
+          "suites": [
+            "outer",
+            "inner"
+          ],
+          "tests": [
+            "test one",
+            "test two",
+            "test three"
+          ]
+        }
+      },
+      "expected": {
+        "missing": []
+      }
+    },
+    {
+      "name": "missing-test-name-is-reported",
+      "input": {
+        "output": "[info] [2026-12-21T00:00:00.000Z] [outer] [PASS] test one, test two (5ms)\n",
+        "expected": {
+          "suites": [
+            "outer"
+          ],
+          "tests": [
+            "test one",
+            "test four"
+          ]
+        }
+      },
+      "expected": {
+        "missing": [
+          "test four"
+        ]
+      }
+    },
+    {
+      "name": "missing-suite-name-is-reported",
+      "input": {
+        "output": "[info] [2026-12-21T00:00:00.000Z] [outer] [PASS] test one (5ms)\n",
+        "expected": {
+          "suites": [
+            "outer",
+            "inner"
+          ],
+          "tests": [
+            "test one"
+          ]
+        }
+      },
+      "expected": {
+        "missing": [
+          "inner"
+        ]
+      }
+    },
+    {
+      "name": "repeated-expected-suite-needs-two-pass-lines",
+      "input": {
+        "output": "[info] [2026-12-21T00:00:00.000Z] [outer] [PASS] test one (5ms)\n[info] [2026-12-21T00:00:00.000Z] [outer] [inner] [PASS] test two (1ms)\n",
+        "expected": {
+          "suites": [
+            "outer",
+            "outer"
+          ],
+          "tests": [
+            "test one",
+            "test two"
+          ]
+        }
+      },
+      "expected": {
+        "missing": [
+          "outer"
+        ]
+      }
+    },
+    {
+      "name": "truncated-pass-line-does-not-name-expected",
+      "input": {
+        "output": "[info] [2026-12-21T00:00:00.000Z] [outer] [PASS] test one (5ms)\n[info] [2026-12-21T00:00:00.000Z] [inner] [PASS] test two (1ms",
+        "expected": {
+          "suites": [
+            "outer",
+            "inner"
+          ],
+          "tests": [
+            "test one",
+            "test two"
+          ]
+        }
+      },
+      "expected": {
+        "missing": [
+          "inner",
+          "test two"
+        ]
+      }
+    },
+    {
+      "name": "malformed-and-debug-and-fail-lines-do-not-count",
+      "input": {
+        "output": "not a line\n[info] [truncated\n[info] [2026-12-21T00:00:00.000Z] [outer] [FAIL] test one (1ms)\n[debug] [2026-12-21T00:00:00.000Z] [inner] [PASS] test two (1ms)",
+        "expected": {
+          "suites": [
+            "outer",
+            "inner"
+          ],
+          "tests": [
+            "test one",
+            "test two"
+          ]
+        }
+      },
+      "expected": {
+        "missing": [
+          "outer",
+          "inner",
+          "test one",
+          "test two"
+        ]
+      }
+    },
+    {
+      "name": "empty-suite-body-is-valid",
+      "input": {
+        "output": "[info] [2026-12-21T00:00:00.000Z] [empty] [PASS] (1ms)\n",
+        "expected": {
+          "suites": [
+            "empty"
+          ],
+          "tests": []
+        }
+      },
+      "expected": {
+        "missing": []
+      }
+    },
+    {
+      "name": "comma-separated-children-are-tests",
+      "input": {
+        "output": "[info] [2026-12-21T00:00:00.000Z] [suite] [PASS] alpha, beta (12ms)\n",
+        "expected": {
+          "suites": [
+            "suite"
+          ],
+          "tests": [
+            "alpha",
+            "beta"
+          ]
+        }
+      },
+      "expected": {
+        "missing": []
+      }
+    },
+    {
+      "name": "no-expected-names-passes-even-with-malformed-extra-lines",
+      "input": {
+        "output": "[info] [2026-12-21T00:00:00.000Z] [suite] [PASS] alpha (1ms)\n[info] [2026-12-21T00:00:00.000Z] [broken] [PASS] beta (1ms",
+        "expected": {
+          "suites": [],
+          "tests": []
+        }
+      },
+      "expected": {
+        "missing": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "directories": [
+    "src/native/a/uses",
+    "src/native/b/uses",
+    "src/native/a/child/uses"
+  ]
+}

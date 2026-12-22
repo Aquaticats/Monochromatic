@@ -1,0 +1,2 @@
+# A fixture allow list beside parallel-work-within-a-budget's crate, written in folder-rule.txt.
+# A line that matches nothing is a finding, so a round that untangles a use deletes its line.

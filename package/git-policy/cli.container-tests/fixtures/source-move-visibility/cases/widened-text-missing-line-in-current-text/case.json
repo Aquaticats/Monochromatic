@@ -1,0 +1,34 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "fields": [],
+      "text": "//! One line only.\n",
+      "widened": []
+    }
+  },
+  "name": "widened-text-missing-line-in-current-text",
+  "request": {
+    "base": "empty",
+    "folderOf": {
+      "src/native/reader_folder/reader.rs": "reader_folder"
+    },
+    "oldSourceText": {
+      "src/native/reader_folder/reader.rs": "pub fn r() { gone_line(); }\n",
+      "src/native/split_folder/beta.rs": "//! One line only.\npub(super) fn gone_line() {}\n"
+    },
+    "operation": "widenedTextOf",
+    "placement": {
+      "crate": "cli",
+      "module": "beta",
+      "modulePath": "target_two",
+      "rule": "fixture row",
+      "source": "native/split_folder/beta.rs",
+      "target": "native/target_two/beta.rs",
+      "targetFolder": "target_two",
+      "targetModule": "beta"
+    },
+    "source": "src/native/split_folder/beta.rs",
+    "text": "//! One line only.\n"
+  }
+}

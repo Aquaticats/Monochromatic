@@ -1,0 +1,74 @@
+{
+  "request": {
+    "operation": "dataCrateNames",
+    "childRequest": {
+      "placements": [
+        {
+          "key": "a_module",
+          "row": {
+            "crate": "the_program",
+            "folder": "a_folder",
+            "file": "a_module"
+          }
+        },
+        {
+          "key": "b_module",
+          "row": {
+            "crate": "the_program",
+            "folder": "another_folder",
+            "file": "b_module"
+          }
+        },
+        {
+          "key": "c_module",
+          "row": {
+            "crate": "a_library",
+            "folder": "the_library",
+            "file": "c_module"
+          }
+        }
+      ],
+      "folderPlacement": [
+        {
+          "key": "native/a_folder",
+          "targets": [
+            {
+              "target": "another_crate/a_target",
+              "files": 1
+            },
+            {
+              "target": "the_program/second",
+              "files": 2
+            }
+          ]
+        },
+        {
+          "key": "native/no_slash",
+          "targets": [
+            {
+              "target": "no_slash_target",
+              "files": 1
+            }
+          ]
+        },
+        {
+          "key": "native/empty_first",
+          "targets": [
+            {
+              "target": "/a_target",
+              "files": 1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      "a_library",
+      "another_crate",
+      "the_program"
+    ]
+  }
+}

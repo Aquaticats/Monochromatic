@@ -1,0 +1,3 @@
+//! The module the data places at the name it already holds.
+/// The kept function.
+pub fn kept() {}

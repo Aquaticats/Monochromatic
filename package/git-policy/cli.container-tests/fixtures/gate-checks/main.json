@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "about": "Recorded behavior of runGateMain, printLine and gateRefusalExitCode in package/git-policy/cli/bin/native-gate-main.ts.",
+  "captureCommit": "9f34c2218c4869e9604c78d8e259c06ed90975a5",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-main.ts",
+    "package/git-policy/cli/bin/native-gate-error.ts"
+  ],
+  "normalizedFields": [],
+  "constants": {
+    "gateRefusalExitCode": 1
+  },
+  "cases": [
+    {
+      "name": "accepted-status-is-returned",
+      "input": {
+        "mainReturns": 7
+      },
+      "outcome": {
+        "result": 7,
+        "reported": []
+      }
+    },
+    {
+      "name": "rejected-refusal-is-reported-and-one",
+      "input": {
+        "mainThrows": "NativeGateError: a refusal sentence"
+      },
+      "outcome": {
+        "result": 1,
+        "reported": [
+          "a refusal sentence"
+        ]
+      }
+    },
+    {
+      "name": "rejected-other-error-is-rethrown",
+      "input": {
+        "mainThrows": "Error: defect sentence"
+      },
+      "outcome": {
+        "caught": {
+          "rejected": true,
+          "error": {
+            "name": "Error",
+            "message": "defect sentence"
+          }
+        },
+        "reported": []
+      }
+    },
+    {
+      "name": "rejected-plain-value-is-rethrown",
+      "input": {
+        "mainThrows": "plain thrown value"
+      },
+      "outcome": {
+        "caught": {
+          "rejected": true,
+          "error": {
+            "name": "string",
+            "message": "plain thrown value"
+          }
+        },
+        "reported": []
+      }
+    },
+    {
+      "name": "accepted-print-line-writes-one-line-each",
+      "input": {},
+      "outcome": {
+        "printed": [
+          "gpc-gate-a.service=~/temp/agent/gate/gpc-gate-a.log",
+          "second line"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": "package/git-policy/cli/src/native/mod.rs"
+  },
+  "input": {
+    "crateRelative": "package/git-policy/cli",
+    "path": "src/native/mod.rs"
+  },
+  "name": "repository-path-under-crate",
+  "operation": "repositoryPath"
+}

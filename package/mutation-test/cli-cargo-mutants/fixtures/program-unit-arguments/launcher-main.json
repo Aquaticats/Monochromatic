@@ -1,0 +1,53 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "module": "src/launcher-main.ts",
+  "cases": [
+    {
+      "id": "returns the main exit code",
+      "input": {
+        "kind": "success",
+        "code": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "code": 3,
+          "reported": []
+        }
+      }
+    },
+    {
+      "id": "prints tooling message and returns one",
+      "input": {
+        "kind": "tooling",
+        "message": "plain words"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "code": 1,
+          "reported": [
+            "plain words"
+          ]
+        }
+      }
+    },
+    {
+      "id": "rethrows unexpected error and reports nothing",
+      "input": {
+        "kind": "unexpected",
+        "name": "RangeError",
+        "message": "unexpected"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RangeError",
+          "message": "unexpected"
+        },
+        "reported": [],
+        "sameObject": true
+      }
+    }
+  ]
+}

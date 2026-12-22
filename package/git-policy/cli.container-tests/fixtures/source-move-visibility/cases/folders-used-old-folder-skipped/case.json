@@ -1,0 +1,32 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "target_one": [
+        "child",
+        "x"
+      ]
+    }
+  },
+  "name": "folders-used-old-folder-skipped",
+  "request": {
+    "base": "links",
+    "newSourceText": {
+      "src/native/split_folder/alpha.rs": "use crate::old_folder::x;\nuse crate::old_folder::child::Thing;\n"
+    },
+    "oldFolder": "old_folder",
+    "operation": "foldersUsed",
+    "placements": [
+      {
+        "crate": "cli",
+        "module": "alpha",
+        "modulePath": "target_one",
+        "rule": "fixture row",
+        "source": "native/split_folder/alpha.rs",
+        "target": "native/target_one/alpha.rs",
+        "targetFolder": "target_one",
+        "targetModule": "alpha"
+      }
+    ]
+  }
+}

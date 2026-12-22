@@ -223,6 +223,11 @@
       "path": "limits/parser-cases.json",
       "sha256": "f974c16a9430e17c5755c57db88083bb5fabccc0ebdd7839b3aa0fff9714ce29",
       "bytes": 11320
+    },
+    {
+      "path": "inputs/chromapm.lock.json.fixture",
+      "sha256": "97a26988817cfb2c8cbbe908937f8f64e6d69fc6a05baced22baf48ad8ba8088",
+      "bytes": 65196
     }
   ]
 }

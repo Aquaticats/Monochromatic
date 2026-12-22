@@ -1,0 +1,151 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "module": "src/run-program.ts",
+  "signalExitStatus": 1,
+  "fixtureProgramModes": "temporary Node executable in capture; native src/bin/bounded_tool_fixture.rs in Rust tests",
+  "cases": [
+    {
+      "id": "reports a zero status and empty standard error for a program that succeeds",
+      "input": {
+        "program": "<PROGRAM>",
+        "args": [
+          "exit",
+          "0"
+        ],
+        "inheritStdio": false
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "id": "reports the exit status of a failing program",
+      "input": {
+        "program": "<PROGRAM>",
+        "args": [
+          "exit",
+          "7"
+        ],
+        "inheritStdio": false
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 7,
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "id": "captures standard error exactly, including quotes and newlines",
+      "input": {
+        "program": "<PROGRAM>",
+        "args": [
+          "stderr",
+          "it's\nbroken"
+        ],
+        "inheritStdio": false
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "stderr": "it's\nbroken"
+        }
+      }
+    },
+    {
+      "id": "passes each argument as one argument, without a shell",
+      "input": {
+        "program": "<PROGRAM>",
+        "args": [
+          "join-args",
+          "$(echo injected); a b",
+          "two words"
+        ],
+        "inheritStdio": false
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "stderr": "$(echo injected); a b|two words"
+        }
+      }
+    },
+    {
+      "id": "leaves captured standard error empty when the streams are inherited",
+      "input": {
+        "program": "<PROGRAM>",
+        "args": [
+          "exit",
+          "0"
+        ],
+        "inheritStdio": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "id": "reports the signal status when a signal ends the program",
+      "input": {
+        "program": "<PROGRAM>",
+        "args": [
+          "signal",
+          "SIGKILL"
+        ],
+        "inheritStdio": false
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 1,
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "id": "rejects when the program is not installed",
+      "input": {
+        "program": "definitely-not-an-installed-program",
+        "args": [],
+        "inheritStdio": false
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "spawn definitely-not-an-installed-program ENOENT"
+        }
+      }
+    },
+    {
+      "id": "stops waiting at its deadline and reports the program name, deadline and requested SIGKILL",
+      "input": {
+        "program": "<PROGRAM>",
+        "args": [
+          "sleep",
+          "2000"
+        ],
+        "inheritStdio": false,
+        "deadlineMilliseconds": 100
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<PROGRAM> was still running after 100 ms; stopped waiting and requested SIGKILL."
+        }
+      }
+    }
+  ]
+}

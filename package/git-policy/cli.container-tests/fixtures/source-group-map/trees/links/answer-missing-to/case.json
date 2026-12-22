@@ -1,0 +1,27 @@
+{
+  "name": "answer-missing-to",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.answerOf",
+    "owed": {
+      "line": 1,
+      "text": "missing-link src/a -> src/b",
+      "from": "src/a",
+      "to": "src/b",
+      "summary": false
+    },
+    "decidingUse": {
+      "kind": "absent"
+    }
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "kind": "fault",
+      "line": 1,
+      "text": "missing-link src/a -> src/b",
+      "reason": "src/b is not a folder of this tree, so no link of it can be read"
+    }
+  }
+}

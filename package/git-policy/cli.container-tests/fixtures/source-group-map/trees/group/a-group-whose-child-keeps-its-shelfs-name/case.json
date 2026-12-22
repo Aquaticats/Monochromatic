@@ -1,0 +1,23 @@
+{
+  "name": "a-group-whose-child-keeps-its-shelfs-name",
+  "topic": "group",
+  "request": {
+    "operation": "group.findingsAndCheckFromRoot"
+  },
+  "links": [],
+  "expected": {
+    "findings": [
+      "the group the_second_folder holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own"
+    ],
+    "check": {
+      "ok": false,
+      "error": {
+        "name": "TheGroupOfEachTargetFolderError",
+        "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the group the_second_folder holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own",
+        "findings": [
+          "the group the_second_folder holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own"
+        ]
+      }
+    }
+  }
+}

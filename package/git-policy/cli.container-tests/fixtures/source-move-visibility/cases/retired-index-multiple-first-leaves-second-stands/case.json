@@ -1,0 +1,50 @@
+{
+  "expected": {
+    "ok": true,
+    "value": "the index 'native/other_parent/mod.rs' declares the child folder 'child_folder', whose file 'src/native/other_parent/child_folder/standing.rs' stays\n beside this move: the move would retire the index of a folder whose child never left, so nothing of this move is written"
+  },
+  "name": "retired-index-multiple-first-leaves-second-stands",
+  "request": {
+    "answer": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "mod",
+          "modulePath": "target_one",
+          "rule": "fixture row",
+          "source": "native/parent_folder/mod.rs",
+          "target": "native/target_one/mod.rs",
+          "targetFolder": "target_one",
+          "targetModule": "mod"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [
+        {
+          "children": [
+            "missing_child"
+          ],
+          "folder": "native/parent_folder",
+          "source": "native/parent_folder/mod.rs",
+          "topDoc": "//! Kept.\n"
+        },
+        {
+          "children": [
+            "child_folder"
+          ],
+          "folder": "native/other_parent",
+          "source": "native/other_parent/mod.rs",
+          "topDoc": "//! Other.\n"
+        }
+      ],
+      "splitIndexes": [],
+      "targetFolders": [
+        "target_one"
+      ]
+    },
+    "base": "links",
+    "operation": "aRetiredIndexWhoseChildStillStands"
+  }
+}

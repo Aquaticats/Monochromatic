@@ -1,0 +1,20 @@
+{
+	"defaultAction": "SCMP_ACT_ERRNO",
+	"syscalls": [
+		{
+			"action": "SCMP_ACT_ALLOW",
+			"names": [
+				"move_mount",
+				"mount",
+				"mknodat"
+			],
+			"args": [],
+			"includes": {},
+			"excludes": {},
+			"comment": "quoted \"x\"\nline\tend\u0001"
+		}
+	],
+	"meta": {
+		"note": "top-level unknown field"
+	}
+}

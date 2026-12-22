@@ -9,6 +9,11 @@ import {
 } from '@monochromatic-dev/mcp-stdio/ts';
 
 import {
+  IncompleteListingError,
+  type VmInfo,
+} from '@monochromatic-dev/mvm-cli/ts';
+
+import {
   BACKEND_ARGUMENT,
   backendFromArgs,
 } from './backend.ts';
@@ -18,6 +23,21 @@ import {
 } from './response.ts';
 
 //region Lifecycle tools: VM listing and template updates
+
+/**
+ Format one response without interpreting an empty subset as proof of absence.
+
+ @param vms - verified machines for display
+
+ @returns name and state line per machine
+ */
+function machineLines(vms: readonly VmInfo[],): string {
+  return vms
+    .map(function formatVmLine(vm,) {
+      return `${vm.name}: ${vm.state}`;
+    },)
+    .join('\n',);
+}
 
 /**
  MCP tool: list all managed VMs and their state, on the backend resolved
@@ -43,15 +63,32 @@ export const listTool: ToolEntry = defineTool({
         if (vms.length
           === 0)
           return textResponse('No VMs found.',);
-        /**
-         One `name: state` line per VM, joined with newlines into the response body below.
-         */
-        const lines = vms.map(function formatVmLine(vm: Readonly<(typeof vms)[number]>,) {
-          return `${vm.name}: ${vm.state}`;
-        },);
-        return textResponse(lines.join('\n',),);
+        return textResponse(machineLines(vms,),);
       }
       catch (err: unknown) {
+        if (err instanceof IncompleteListingError) {
+          /**
+           Record the missing scope without sending machine names to the logger.
+           */
+          const refused = errorResponse({
+            tag: 'list_vms',
+            err: err.summary,
+          },);
+          /**
+           The rows available to the caller even if another provider did not answer.
+           */
+          const { machines, } = err;
+          if (machines.length === 0)
+            return refused;
+          /**
+           The MCP error line and the readable rows belong in one text result.
+           */
+          const [notice,] = refused.content;
+          return {
+            ...textResponse(`${notice.text}\n${machineLines(machines,)}`,),
+            isError: true,
+          };
+        }
         return errorResponse({
           tag: 'list_vms',
           err,

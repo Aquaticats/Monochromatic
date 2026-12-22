@@ -1,0 +1,63 @@
+{
+  "name": "write-existing-link-elsewhere-fault",
+  "topic": "links",
+  "request": {
+    "operation": "link.writeUsesLinks",
+    "dryRun": false,
+    "allowList": null
+  },
+  "links": [
+    {
+      "at": "src/native/iota/uses/kappa",
+      "to": "../../lambda"
+    }
+  ],
+  "expected": {
+    "ok": true,
+    "value": {
+      "report": {
+        "allowList": "layout-allow-list/folder-rule.txt",
+        "dryRun": false,
+        "entriesRead": 1,
+        "answered": [
+          {
+            "kind": "fault",
+            "line": 1,
+            "text": "missing-link src/native/iota -> src/native/kappa",
+            "reason": "src/native/iota/uses/kappa already stands as a link to ../../lambda"
+          }
+        ],
+        "summaryLinks": 0,
+        "groupFolders": 0,
+        "exitCode": 1
+      },
+      "lines": [
+        "native-write-uses-links: write run of layout-allow-list/folder-rule.txt",
+        "line 1: FAULT missing-link src/native/iota -> src/native/kappa, src/native/iota/uses/kappa already stands as a link to ../../lambda",
+        "totals: entries read: 1, this tool's: 1, writes: 0, refusals: 0, faults: 1"
+      ],
+      "after": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "missing-link src/native/iota -> src/native/kappa\n"
+        },
+        "src/native/iota/iota.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/iota/uses/kappa": {
+          "kind": "link",
+          "text": "../../lambda"
+        },
+        "src/native/kappa/kappa.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/lambda/lambda.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        }
+      }
+    }
+  }
+}

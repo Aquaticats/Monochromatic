@@ -1,0 +1,17 @@
+{
+  "request": {
+    "operation": "repairLibraryTestFiles",
+    "base": "repair-none-up",
+    "childRequest": {
+      "library": "fix-packages-after-copying-a-folder"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "names": [],
+      "programPaths": [],
+      "testFiles": 0
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "request": {
+    "operation": "layoutBlocksReadingOf",
+    "base": "empty",
+    "childRequest": {
+      "covered": []
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "covered": [],
+      "faults": [
+        {
+          "block": "monochromatic-lint.config.jsonc",
+          "message": "The configuration monochromatic-lint.config.jsonc cannot be read from <root>: <os-error>"
+        }
+      ]
+    }
+  }
+}

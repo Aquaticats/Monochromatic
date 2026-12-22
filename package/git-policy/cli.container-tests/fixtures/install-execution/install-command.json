@@ -1,0 +1,2010 @@
+{
+  "about": "The install command moving a wrapper release and sampling a commit, captured from the live TypeScript with inert stand-in programs and disposable checkouts.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": [
+    "package/git-policy/cli/bin/native-install.ts",
+    "package/git-policy/cli/bin/native-install-step-runner.ts",
+    "package/git-policy/cli/bin/native-install-steps.ts",
+    "package/git-policy/cli/bin/native-install-global-lock.ts",
+    "package/git-policy/cli/bin/native-gate-arguments.ts",
+    "package/git-policy/cli/bin/native-gate-error.ts",
+    "package/git-policy/cli/bin/native-gate-main.ts",
+    "package/git-policy/cli/bin/native-gate-paths.ts",
+    "package/git-policy/cli/bin/native-gate-run.ts"
+  ],
+  "normalizedFields": [
+    "the disposable fixture directory is written <root> in inputs, outputs and recorded calls",
+    "the sample commit duration after \"== the sample commit took \" is written <milliseconds>",
+    "the --since argument of journalctl is written --since=<journal-since>",
+    "the runtime detail after \"could not be run: \" is written <start-error>",
+    "the custom timeout and signal stand-in bodies are recorded as <pants-stand-in>"
+  ],
+  "cases": [
+    {
+      "name": "accepted-install-release-commits-lock-and-prints-sample-evidence",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {
+          "timingLine": "{\"schema\":1,\"step\":\"commit\",\"durationMs\":37}"
+        },
+        "args": [
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli: exit 0\nmoved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.46\ndiff --git a/chromapm.lock.json b/chromapm.lock.json\nindex <before-blob>..<after-blob> 100644\n--- a/chromapm.lock.json\n+++ b/chromapm.lock.json\n@@ -1 +1 @@\n-{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n+{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n== pants --no-pantsd run //:chromapm.install: exit 0\ninstalled cargo:monochromatic-git-policy-cli 0.6.1-alpha.46, 3 tools converged\ngit version 2.56.0\nmonochromatic-git-policy-cli 0.6.1-alpha.46, shadowing git at /usr/bin/git\nmonochromatic-git-policy-cli zfs-root 0.6.1-alpha.46\n== git commit --message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46 -- chromapm.lock.json: exit 0\n== the sample commit took <milliseconds> ms\n== newest timing line (1 lines in all)\n{\"schema\":1,\"step\":\"commit\",\"durationMs\":37}\n== service journal since the sample commit began\n2026-11-11T18:37:02.100000-05:00 host monochromatic-git-policy-cli[1]: the sample commit was answered\ninstalled 0.6.1-alpha.46 and committed the lock\n",
+        "stderr": "",
+        "commitSubjects": [
+          "chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46",
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.install"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "git": [
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "monochromatic-git-policy-cli",
+                "zfs-root",
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "commit",
+                "--message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "rev-parse",
+                "--path-format=absolute",
+                "--git-common-dir"
+              ],
+              "cwd": "<installer-working-directory>"
+            }
+          ],
+          "journalctl": [
+            [
+              "--user",
+              "--since=<journal-since>",
+              "--no-pager",
+              "--output=short-iso-precise",
+              "--identifier",
+              "monochromatic-git-policy-cli",
+              "--identifier",
+              "cli-git-service"
+            ]
+          ],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "accepted-older-release-version-line-on-stdout",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {
+          "versionNoticeStream": "stdout"
+        },
+        "args": [
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli: exit 0\nmoved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.46\ndiff --git a/chromapm.lock.json b/chromapm.lock.json\nindex <before-blob>..<after-blob> 100644\n--- a/chromapm.lock.json\n+++ b/chromapm.lock.json\n@@ -1 +1 @@\n-{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n+{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n== pants --no-pantsd run //:chromapm.install: exit 0\ninstalled cargo:monochromatic-git-policy-cli 0.6.1-alpha.46, 3 tools converged\ngit version 2.56.0\nmonochromatic-git-policy-cli 0.6.1-alpha.46, shadowing git at /usr/bin/git\nmonochromatic-git-policy-cli zfs-root 0.6.1-alpha.46\n== git commit --message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46 -- chromapm.lock.json: exit 0\n== the sample commit took <milliseconds> ms\n== monochromatic-git-policy-cli-commit-timing.jsonl holds no line yet, so the commit was answered without a record\n== service journal since the sample commit began\n2026-11-11T18:37:02.100000-05:00 host monochromatic-git-policy-cli[1]: the sample commit was answered\ninstalled 0.6.1-alpha.46 and committed the lock\n",
+        "stderr": "",
+        "commitSubjects": [
+          "chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46",
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.install"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "git": [
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "monochromatic-git-policy-cli",
+                "zfs-root",
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "commit",
+                "--message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "rev-parse",
+                "--path-format=absolute",
+                "--git-common-dir"
+              ],
+              "cwd": "<installer-working-directory>"
+            }
+          ],
+          "journalctl": [
+            [
+              "--user",
+              "--since=<journal-since>",
+              "--no-pager",
+              "--output=short-iso-precise",
+              "--identifier",
+              "monochromatic-git-policy-cli",
+              "--identifier",
+              "cli-git-service"
+            ]
+          ],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "accepted-older-machine-global-lock-row-moved",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {
+          "globalLockVersion": "0.6.1-alpha.9"
+        },
+        "args": [
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli: exit 0\nmoved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.46\ndiff --git a/chromapm.lock.json b/chromapm.lock.json\nindex <before-blob>..<after-blob> 100644\n--- a/chromapm.lock.json\n+++ b/chromapm.lock.json\n@@ -1 +1 @@\n-{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n+{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n== pants --no-pantsd run //:chromapm.install: exit 0\ninstalled cargo:monochromatic-git-policy-cli 0.6.1-alpha.46, 3 tools converged\ngit version 2.56.0\nmonochromatic-git-policy-cli 0.6.1-alpha.46, shadowing git at /usr/bin/git\nmonochromatic-git-policy-cli zfs-root 0.6.1-alpha.46\n== chromapm update --global cargo:monochromatic-git-policy-cli: exit 0\nmoved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.46\n== moved cargo:monochromatic-git-policy-cli in the machine-global lock from 0.6.1-alpha.9 to 0.6.1-alpha.46\n== git commit --message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46 -- chromapm.lock.json: exit 0\n== the sample commit took <milliseconds> ms\n== monochromatic-git-policy-cli-commit-timing.jsonl holds no line yet, so the commit was answered without a record\n== service journal since the sample commit began\n2026-11-11T18:37:02.100000-05:00 host monochromatic-git-policy-cli[1]: the sample commit was answered\ninstalled 0.6.1-alpha.46 and committed the lock\n",
+        "stderr": "",
+        "commitSubjects": [
+          "chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46",
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": "{\n  \"schemaVersion\": 1,\n  \"tools\": {\n    \"cargo:monochromatic-git-policy-cli\": {\n      \"version\": \"0.6.1-alpha.46\"\n    }\n  }\n}\n",
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.install"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "git": [
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "monochromatic-git-policy-cli",
+                "zfs-root",
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "commit",
+                "--message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "rev-parse",
+                "--path-format=absolute",
+                "--git-common-dir"
+              ],
+              "cwd": "<installer-working-directory>"
+            }
+          ],
+          "journalctl": [
+            [
+              "--user",
+              "--since=<journal-since>",
+              "--no-pager",
+              "--output=short-iso-precise",
+              "--identifier",
+              "monochromatic-git-policy-cli",
+              "--identifier",
+              "cli-git-service"
+            ]
+          ],
+          "chromapm": [
+            [
+              "update",
+              "--global",
+              "cargo:monochromatic-git-policy-cli"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "accepted-machine-global-lock-row-not-older-left-alone",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {
+          "globalLockVersion": "0.6.1-alpha.47"
+        },
+        "args": [
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli: exit 0\nmoved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.46\ndiff --git a/chromapm.lock.json b/chromapm.lock.json\nindex <before-blob>..<after-blob> 100644\n--- a/chromapm.lock.json\n+++ b/chromapm.lock.json\n@@ -1 +1 @@\n-{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n+{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n== pants --no-pantsd run //:chromapm.install: exit 0\ninstalled cargo:monochromatic-git-policy-cli 0.6.1-alpha.46, 3 tools converged\ngit version 2.56.0\nmonochromatic-git-policy-cli 0.6.1-alpha.46, shadowing git at /usr/bin/git\nmonochromatic-git-policy-cli zfs-root 0.6.1-alpha.46\n== git commit --message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46 -- chromapm.lock.json: exit 0\n== the sample commit took <milliseconds> ms\n== monochromatic-git-policy-cli-commit-timing.jsonl holds no line yet, so the commit was answered without a record\n== service journal since the sample commit began\n2026-11-11T18:37:02.100000-05:00 host monochromatic-git-policy-cli[1]: the sample commit was answered\ninstalled 0.6.1-alpha.46 and committed the lock\n",
+        "stderr": "",
+        "commitSubjects": [
+          "chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46",
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": "{\"schemaVersion\":1,\"tools\":{\"cargo:monochromatic-git-policy-cli\":{\"version\":\"0.6.1-alpha.47\"}}}\n",
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.install"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "git": [
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "monochromatic-git-policy-cli",
+                "zfs-root",
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "commit",
+                "--message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "rev-parse",
+                "--path-format=absolute",
+                "--git-common-dir"
+              ],
+              "cwd": "<installer-working-directory>"
+            }
+          ],
+          "journalctl": [
+            [
+              "--user",
+              "--since=<journal-since>",
+              "--no-pager",
+              "--output=short-iso-precise",
+              "--identifier",
+              "monochromatic-git-policy-cli",
+              "--identifier",
+              "cli-git-service"
+            ]
+          ],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "accepted-no-machine-global-lock-left-alone",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {},
+        "args": [
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli: exit 0\nmoved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.46\ndiff --git a/chromapm.lock.json b/chromapm.lock.json\nindex <before-blob>..<after-blob> 100644\n--- a/chromapm.lock.json\n+++ b/chromapm.lock.json\n@@ -1 +1 @@\n-{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n+{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n== pants --no-pantsd run //:chromapm.install: exit 0\ninstalled cargo:monochromatic-git-policy-cli 0.6.1-alpha.46, 3 tools converged\ngit version 2.56.0\nmonochromatic-git-policy-cli 0.6.1-alpha.46, shadowing git at /usr/bin/git\nmonochromatic-git-policy-cli zfs-root 0.6.1-alpha.46\n== git commit --message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46 -- chromapm.lock.json: exit 0\n== the sample commit took <milliseconds> ms\n== monochromatic-git-policy-cli-commit-timing.jsonl holds no line yet, so the commit was answered without a record\n== service journal since the sample commit began\n2026-11-11T18:37:02.100000-05:00 host monochromatic-git-policy-cli[1]: the sample commit was answered\ninstalled 0.6.1-alpha.46 and committed the lock\n",
+        "stderr": "",
+        "commitSubjects": [
+          "chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46",
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.install"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "git": [
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "monochromatic-git-policy-cli",
+                "zfs-root",
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "commit",
+                "--message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "rev-parse",
+                "--path-format=absolute",
+                "--git-common-dir"
+              ],
+              "cwd": "<installer-working-directory>"
+            }
+          ],
+          "journalctl": [
+            [
+              "--user",
+              "--since=<journal-since>",
+              "--no-pager",
+              "--output=short-iso-precise",
+              "--identifier",
+              "monochromatic-git-policy-cli",
+              "--identifier",
+              "cli-git-service"
+            ]
+          ],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "accepted-older-machine-global-lock-moved-with-lock-unchanged",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {
+          "lockUnchanged": true,
+          "globalLockVersion": "0.6.1-alpha.9"
+        },
+        "args": [
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli: exit 0\n== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli printed nothing\nchromapm.lock.json did not change\n== pants --no-pantsd run //:chromapm.install: exit 0\ninstalled cargo:monochromatic-git-policy-cli 0.6.1-alpha.46, 3 tools converged\ngit version 2.56.0\nmonochromatic-git-policy-cli 0.6.1-alpha.46, shadowing git at /usr/bin/git\nmonochromatic-git-policy-cli zfs-root 0.6.1-alpha.46\n== chromapm update --global cargo:monochromatic-git-policy-cli: exit 0\nmoved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.46\n== moved cargo:monochromatic-git-policy-cli in the machine-global lock from 0.6.1-alpha.9 to 0.6.1-alpha.46\ninstalled 0.6.1-alpha.46; chromapm.lock.json already named it, so nothing was committed\n",
+        "stderr": "",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": "{\n  \"schemaVersion\": 1,\n  \"tools\": {\n    \"cargo:monochromatic-git-policy-cli\": {\n      \"version\": \"0.6.1-alpha.46\"\n    }\n  }\n}\n",
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.install"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "git": [
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "monochromatic-git-policy-cli",
+                "zfs-root",
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            }
+          ],
+          "journalctl": [],
+          "chromapm": [
+            [
+              "update",
+              "--global",
+              "cargo:monochromatic-git-policy-cli"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "accepted-lock-already-names-release-commits-nothing",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.9",
+        "options": {
+          "lockUnchanged": true
+        },
+        "args": [
+          "0.6.1-alpha.9"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli: exit 0\n== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli printed nothing\nchromapm.lock.json did not change\n== pants --no-pantsd run //:chromapm.install: exit 0\ninstalled cargo:monochromatic-git-policy-cli 0.6.1-alpha.9, 3 tools converged\ngit version 2.56.0\nmonochromatic-git-policy-cli 0.6.1-alpha.9, shadowing git at /usr/bin/git\n0.6.1-alpha.9 is before 0.6.1-alpha.46, the first release whose build answers the root modes' words, so the words check is skipped: a build of 0.6.1-alpha.9 cannot answer git monochromatic-git-policy-cli zfs-root --version at all, and this install keeps the checks that release can answer.\ninstalled 0.6.1-alpha.9; chromapm.lock.json already named it, so nothing was committed\n",
+        "stderr": "",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.install"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "git": [
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            }
+          ],
+          "journalctl": [],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "accepted-staged-lock-committed",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {
+          "lockUnchanged": true,
+          "stagedLockVersion": "0.6.1-alpha.46"
+        },
+        "args": [
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli: exit 0\n== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli printed nothing\ndiff --git a/chromapm.lock.json b/chromapm.lock.json\nindex <before-blob>..<after-blob> 100644\n--- a/chromapm.lock.json\n+++ b/chromapm.lock.json\n@@ -1 +1 @@\n-{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n+{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n== pants --no-pantsd run //:chromapm.install: exit 0\ninstalled cargo:monochromatic-git-policy-cli 0.6.1-alpha.46, 3 tools converged\ngit version 2.56.0\nmonochromatic-git-policy-cli 0.6.1-alpha.46, shadowing git at /usr/bin/git\nmonochromatic-git-policy-cli zfs-root 0.6.1-alpha.46\n== git commit --message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46 -- chromapm.lock.json: exit 0\n== the sample commit took <milliseconds> ms\n== monochromatic-git-policy-cli-commit-timing.jsonl holds no line yet, so the commit was answered without a record\n== service journal since the sample commit began\n2026-11-11T18:37:02.100000-05:00 host monochromatic-git-policy-cli[1]: the sample commit was answered\ninstalled 0.6.1-alpha.46 and committed the lock\n",
+        "stderr": "",
+        "commitSubjects": [
+          "chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46",
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.install"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "git": [
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "monochromatic-git-policy-cli",
+                "zfs-root",
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "commit",
+                "--message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "rev-parse",
+                "--path-format=absolute",
+                "--git-common-dir"
+              ],
+              "cwd": "<installer-working-directory>"
+            }
+          ],
+          "journalctl": [
+            [
+              "--user",
+              "--since=<journal-since>",
+              "--no-pager",
+              "--output=short-iso-precise",
+              "--identifier",
+              "monochromatic-git-policy-cli",
+              "--identifier",
+              "cli-git-service"
+            ]
+          ],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "rejected-concurrent-lock-write-refused-and-left",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {
+          "concurrentLockVersion": "0.6.1-alpha.11"
+        },
+        "args": [
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli: exit 0\nmoved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.46\ndiff --git a/chromapm.lock.json b/chromapm.lock.json\nindex <before-blob>..<after-blob> 100644\n--- a/chromapm.lock.json\n+++ b/chromapm.lock.json\n@@ -1 +1 @@\n-{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n+{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n== pants --no-pantsd run //:chromapm.install: exit 0\ninstalled cargo:monochromatic-git-policy-cli 0.6.1-alpha.46, 3 tools converged\ngit version 2.56.0\nmonochromatic-git-policy-cli 0.6.1-alpha.46, shadowing git at /usr/bin/git\nmonochromatic-git-policy-cli zfs-root 0.6.1-alpha.46\ndiff --git a/chromapm.lock.json b/chromapm.lock.json\nindex <before-blob>..<after-blob> 100644\n--- a/chromapm.lock.json\n+++ b/chromapm.lock.json\n@@ -1 +1 @@\n-{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n+{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.11\"}}\n",
+        "stderr": "chromapm.lock.json was written by something else while 0.6.1-alpha.46 was installed, so it no longer holds what this install resolved; nothing was committed and that write is left as it is. Run the install again once nothing else is writing the lock, so the release it records is the one the diff shows.\n",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.11\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.install"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "git": [
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "monochromatic-git-policy-cli",
+                "zfs-root",
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            }
+          ],
+          "journalctl": [],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "accepted-concurrent-commit-of-same-release-commits-nothing",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {
+          "concurrentCommit": true
+        },
+        "args": [
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli: exit 0\nmoved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.46\ndiff --git a/chromapm.lock.json b/chromapm.lock.json\nindex <before-blob>..<after-blob> 100644\n--- a/chromapm.lock.json\n+++ b/chromapm.lock.json\n@@ -1 +1 @@\n-{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n+{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n== pants --no-pantsd run //:chromapm.install: exit 0\ninstalled cargo:monochromatic-git-policy-cli 0.6.1-alpha.46, 3 tools converged\n[main <commit>] chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46\n 1 file changed, 1 insertion(+), 1 deletion(-)\ngit version 2.56.0\nmonochromatic-git-policy-cli 0.6.1-alpha.46, shadowing git at /usr/bin/git\nmonochromatic-git-policy-cli zfs-root 0.6.1-alpha.46\ninstalled 0.6.1-alpha.46; chromapm.lock.json already named it, so nothing was committed\n",
+        "stderr": "",
+        "commitSubjects": [
+          "chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46",
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.install"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "git": [
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "monochromatic-git-policy-cli",
+                "zfs-root",
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            }
+          ],
+          "journalctl": [],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "rejected-installed-wrapper-not-requested-release",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.9",
+        "options": {},
+        "args": [
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli: exit 0\nmoved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.9\nchromapm.lock.json did not change\n== pants --no-pantsd run //:chromapm.install: exit 0\ninstalled cargo:monochromatic-git-policy-cli 0.6.1-alpha.9, 3 tools converged\ngit version 2.56.0\nmonochromatic-git-policy-cli 0.6.1-alpha.9, shadowing git at /usr/bin/git\n",
+        "stderr": "git --version does not name 0.6.1-alpha.46, so the installed wrapper is not the release that was asked for. What it printed: git version 2.56.0\nmonochromatic-git-policy-cli 0.6.1-alpha.9, shadowing git at /usr/bin/git. Check that cargo:monochromatic-git-policy-cli resolves to 0.6.1-alpha.46 (pants --no-pantsd run //:chromapm.install, or command -v monochromatic-git-policy-cli) and that the wrapper's directory comes before any other git on PATH.\n",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.install"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "git": [
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "journalctl": [],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "rejected-installed-build-answers-no-root-modes",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {
+          "withoutRootModes": true
+        },
+        "args": [
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli: exit 0\nmoved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.46\ndiff --git a/chromapm.lock.json b/chromapm.lock.json\nindex <before-blob>..<after-blob> 100644\n--- a/chromapm.lock.json\n+++ b/chromapm.lock.json\n@@ -1 +1 @@\n-{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n+{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n== pants --no-pantsd run //:chromapm.install: exit 0\ninstalled cargo:monochromatic-git-policy-cli 0.6.1-alpha.46, 3 tools converged\ngit version 2.56.0\nmonochromatic-git-policy-cli 0.6.1-alpha.46, shadowing git at /usr/bin/git\ngit version 2.56.0\n",
+        "stderr": "git monochromatic-git-policy-cli zfs-root --version does not name 0.6.1-alpha.46, so this build does not answer the root modes. What it printed: git version 2.56.0. Every release from 0.6.1-alpha.46 answers the words, so this build has lost the dispatch, or the wrapper on PATH is another release: check that the archive the lock names carries the root modes and that the wrapper on PATH is the release asked for (pants --no-pantsd run //:chromapm.install, or command -v monochromatic-git-policy-cli).\n",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.install"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "git": [
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "monochromatic-git-policy-cli",
+                "zfs-root",
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "journalctl": [],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "accepted-release-before-root-modes-skips-words-check",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.45",
+        "options": {
+          "withoutRootModes": true
+        },
+        "args": [
+          "0.6.1-alpha.45"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli: exit 0\nmoved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.45\ndiff --git a/chromapm.lock.json b/chromapm.lock.json\nindex <before-blob>..<after-blob> 100644\n--- a/chromapm.lock.json\n+++ b/chromapm.lock.json\n@@ -1 +1 @@\n-{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n+{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.45\"}}\n== pants --no-pantsd run //:chromapm.install: exit 0\ninstalled cargo:monochromatic-git-policy-cli 0.6.1-alpha.45, 3 tools converged\ngit version 2.56.0\nmonochromatic-git-policy-cli 0.6.1-alpha.45, shadowing git at /usr/bin/git\n0.6.1-alpha.45 is before 0.6.1-alpha.46, the first release whose build answers the root modes' words, so the words check is skipped: a build of 0.6.1-alpha.45 cannot answer git monochromatic-git-policy-cli zfs-root --version at all, and this install keeps the checks that release can answer.\n== git commit --message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.45 -- chromapm.lock.json: exit 0\n== the sample commit took <milliseconds> ms\n== monochromatic-git-policy-cli-commit-timing.jsonl holds no line yet, so the commit was answered without a record\n== service journal since the sample commit began\n2026-11-11T18:37:02.100000-05:00 host monochromatic-git-policy-cli[1]: the sample commit was answered\ninstalled 0.6.1-alpha.45 and committed the lock\n",
+        "stderr": "",
+        "commitSubjects": [
+          "chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.45",
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.45\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.45\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.install"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "git": [
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "commit",
+                "--message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.45",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "rev-parse",
+                "--path-format=absolute",
+                "--git-common-dir"
+              ],
+              "cwd": "<installer-working-directory>"
+            }
+          ],
+          "journalctl": [
+            [
+              "--user",
+              "--since=<journal-since>",
+              "--no-pager",
+              "--output=short-iso-precise",
+              "--identifier",
+              "monochromatic-git-policy-cli",
+              "--identifier",
+              "cli-git-service"
+            ]
+          ],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "rejected-release-at-root-modes-floor-without-root-modes",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {
+          "withoutRootModes": true
+        },
+        "args": [
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli: exit 0\nmoved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.46\ndiff --git a/chromapm.lock.json b/chromapm.lock.json\nindex <before-blob>..<after-blob> 100644\n--- a/chromapm.lock.json\n+++ b/chromapm.lock.json\n@@ -1 +1 @@\n-{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n+{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n== pants --no-pantsd run //:chromapm.install: exit 0\ninstalled cargo:monochromatic-git-policy-cli 0.6.1-alpha.46, 3 tools converged\ngit version 2.56.0\nmonochromatic-git-policy-cli 0.6.1-alpha.46, shadowing git at /usr/bin/git\ngit version 2.56.0\n",
+        "stderr": "git monochromatic-git-policy-cli zfs-root --version does not name 0.6.1-alpha.46, so this build does not answer the root modes. What it printed: git version 2.56.0. Every release from 0.6.1-alpha.46 answers the words, so this build has lost the dispatch, or the wrapper on PATH is another release: check that the archive the lock names carries the root modes and that the wrapper on PATH is the release asked for (pants --no-pantsd run //:chromapm.install, or command -v monochromatic-git-policy-cli).\n",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.install"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "git": [
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "monochromatic-git-policy-cli",
+                "zfs-root",
+                "--version"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "journalctl": [],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "rejected-update-step-fails-naming-step-and-last-lines",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {
+          "failStep": "update"
+        },
+        "args": [
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "the step pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli did not succeed: pants --no-pantsd failed with status 1 and said: error: the registry refused the resolution\n",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "git": [],
+          "journalctl": [],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "rejected-install-step-fails-naming-step-and-last-lines",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {
+          "failStep": "install"
+        },
+        "args": [
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli: exit 0\nmoved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.46\ndiff --git a/chromapm.lock.json b/chromapm.lock.json\nindex <before-blob>..<after-blob> 100644\n--- a/chromapm.lock.json\n+++ b/chromapm.lock.json\n@@ -1 +1 @@\n-{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n+{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "stderr": "the step pants --no-pantsd run //:chromapm.install did not succeed: pants --no-pantsd failed with status 1 and said: error: the archive could not be fetched\n",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/repo"
+            },
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.install"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "git": [
+            {
+              "args": [
+                "-C",
+                "<root>/repo",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            }
+          ],
+          "journalctl": [],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "rejected-update-step-times-out",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {},
+        "args": [
+          "--deadline-seconds",
+          "1",
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": "<pants-stand-in>"
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "the step pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli did not succeed: pants --no-pantsd was still running after 1000 ms, the bound it is given, so it was stopped and told nothing.\n",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "git": [],
+          "journalctl": [],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "rejected-update-step-killed-by-signal",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {},
+        "args": [
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": "<pants-stand-in>"
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "the step pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli did not succeed: pants --no-pantsd could not be run: <start-error>",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/repo"
+            }
+          ],
+          "git": [],
+          "journalctl": [],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "accepted-dry-run-changes-nothing",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {},
+        "args": [
+          "--dry-run",
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "native:install would, in <root>/repo:\n  pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli\n  pants --no-pantsd run //:chromapm.install\n  git commit --message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46 -- chromapm.lock.json\n  then refuse unless what git --version prints holds monochromatic-git-policy-cli 0.6.1-alpha.46,\n  and unless what git monochromatic-git-policy-cli zfs-root --version prints holds monochromatic-git-policy-cli zfs-root 0.6.1-alpha.46\n  move the machine-global lock row for cargo:monochromatic-git-policy-cli with chromapm update --global cargo:monochromatic-git-policy-cli when that row is older than 0.6.1-alpha.46\n  commit chromapm.lock.json when it moved, and print the newest line of monochromatic-git-policy-cli-commit-timing.jsonl beside the common Git directory\n  and the service journal of the sample commit\n",
+        "stderr": "",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [],
+          "git": [],
+          "journalctl": [],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "rejected-command-line-names-no-release",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {},
+        "args": [],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "native:install needs the release to install, such as 0.6.1-alpha.10. usage: native:install [--repository <path>] [--deadline-seconds <count>] [--dry-run] <version>\n",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [],
+          "git": [],
+          "journalctl": [],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "rejected-command-line-names-two-releases",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {},
+        "args": [
+          "0.6.1-alpha.46",
+          "0.6.1-alpha.9"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "native:install takes one release and \"0.6.1-alpha.9\" is a second, so which one to install is unknown. usage: native:install [--repository <path>] [--deadline-seconds <count>] [--dry-run] <version>\n",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [],
+          "git": [],
+          "journalctl": [],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "rejected-unknown-option",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {},
+        "args": [
+          "--releaze",
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "Unknown option '--releaze'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"--releaze\" This command takes --repository, --deadline-seconds, --dry-run, and everything after -- is a positional argument.\n",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [],
+          "git": [],
+          "journalctl": [],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "rejected-deadline-zero",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {},
+        "args": [
+          "--deadline-seconds",
+          "0",
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "--deadline-seconds 0 leaves a command with no deadline at all, so a step that never answers would hold the run forever; the shortest deadline is 1 second.\n",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [],
+          "git": [],
+          "journalctl": [],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "rejected-deadline-oversized",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {},
+        "args": [
+          "--deadline-seconds",
+          "2147484",
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "--deadline-seconds 2147484 is longer than 2147483 seconds, the longest delay this runtime honours; a longer one is cut to a millisecond, which would stop the first step at once.\n",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [],
+          "git": [],
+          "journalctl": [],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "accepted-linked-worktree-reads-common-timing-record",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {
+          "timingLine": "{\"schema\":1,\"step\":\"commit\",\"durationMs\":37}"
+        },
+        "args": [
+          "0.6.1-alpha.46"
+        ],
+        "worktree": true,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "== pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli: exit 0\nmoved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.46\ndiff --git a/chromapm.lock.json b/chromapm.lock.json\nindex <before-blob>..<after-blob> 100644\n--- a/chromapm.lock.json\n+++ b/chromapm.lock.json\n@@ -1 +1 @@\n-{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n+{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n== pants --no-pantsd run //:chromapm.install: exit 0\ninstalled cargo:monochromatic-git-policy-cli 0.6.1-alpha.46, 3 tools converged\ngit version 2.56.0\nmonochromatic-git-policy-cli 0.6.1-alpha.46, shadowing git at /usr/bin/git\nmonochromatic-git-policy-cli zfs-root 0.6.1-alpha.46\n== git commit --message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46 -- chromapm.lock.json: exit 0\n== the sample commit took <milliseconds> ms\n== newest timing line (1 lines in all)\n{\"schema\":1,\"step\":\"commit\",\"durationMs\":37}\n== service journal since the sample commit began\n2026-11-11T18:37:02.100000-05:00 host monochromatic-git-policy-cli[1]: the sample commit was answered\ninstalled 0.6.1-alpha.46 and committed the lock\n",
+        "stderr": "",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.update",
+                "--",
+                "cargo:monochromatic-git-policy-cli"
+              ],
+              "cwd": "<root>/worktree"
+            },
+            {
+              "args": [
+                "--no-pantsd",
+                "run",
+                "//:chromapm.install"
+              ],
+              "cwd": "<root>/worktree"
+            }
+          ],
+          "git": [
+            {
+              "args": [
+                "-C",
+                "<root>/worktree",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "--version"
+              ],
+              "cwd": "<root>/worktree"
+            },
+            {
+              "args": [
+                "monochromatic-git-policy-cli",
+                "zfs-root",
+                "--version"
+              ],
+              "cwd": "<root>/worktree"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/worktree",
+                "diff",
+                "HEAD",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<installer-working-directory>"
+            },
+            {
+              "args": [
+                "commit",
+                "--message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46",
+                "--",
+                "chromapm.lock.json"
+              ],
+              "cwd": "<root>/worktree"
+            },
+            {
+              "args": [
+                "-C",
+                "<root>/worktree",
+                "rev-parse",
+                "--path-format=absolute",
+                "--git-common-dir"
+              ],
+              "cwd": "<installer-working-directory>"
+            }
+          ],
+          "journalctl": [
+            [
+              "--user",
+              "--since=<journal-since>",
+              "--no-pager",
+              "--output=short-iso-precise",
+              "--identifier",
+              "monochromatic-git-policy-cli",
+              "--identifier",
+              "cli-git-service"
+            ]
+          ],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "rejected-deadline-not-whole-number",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {},
+        "args": [
+          "--deadline-seconds",
+          "soon",
+          "0.6.1-alpha.46"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "--deadline-seconds \"soon\" is not a whole number from zero.\n",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [],
+          "git": [],
+          "journalctl": [],
+          "chromapm": []
+        }
+      }
+    },
+    {
+      "name": "rejected-missing-option-value",
+      "operation": "install-command",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {},
+        "args": [
+          "0.6.1-alpha.46",
+          "--deadline-seconds"
+        ],
+        "worktree": false,
+        "replacePants": null
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "Option '--deadline-seconds <value>' argument missing This command takes --repository, --deadline-seconds, --dry-run, and everything after -- is a positional argument.\n",
+        "commitSubjects": [
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.9\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": null,
+        "calls": {
+          "pants": [],
+          "git": [],
+          "journalctl": [],
+          "chromapm": []
+        }
+      }
+    }
+  ]
+}
