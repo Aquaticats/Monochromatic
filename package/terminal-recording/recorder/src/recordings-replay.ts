@@ -20,7 +20,7 @@ import {
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   pLimit,
-} from '@monochromatic-dev/upstream-fork-p-limit';
+} from '@monochromatic-dev/upstream-fork-p-limit/ts';
 
 import {
   isAbortSignalAborted,
