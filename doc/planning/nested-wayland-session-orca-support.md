@@ -100,5 +100,26 @@ and by `qwen4-max` through Pi (independent).
 - The recording module must hold each message for a realistic time, or interruptions never show.
 - Tests need a new runtime image; the package's `Containerfile` only builds.
 
+## Settled after the reviews, 2026-12-22
+
+- The first release must work with Slint, browsers and Electron, GTK4 and Qt apps.
+- Orca runs in its own process namespace through `bubblewrap`,
+  so its one-instance check does not see other sessions or a desktop Orca. Untested.
+- An app that never registers on the accessibility bus makes speech commands fail after a deadline;
+  a flag turns this into a queryable status.
+
+- Browser tests cover Chromium and Firefox; Electron is covered as an app toolkit.
+- Besides new lines on the control socket, the session serves the W3C
+  [AT Driver](https://w3c.github.io/at-driver/) draft over WebSocket.
+
+## Proposed in the confirmation round
+
+- The AT Driver endpoint is off unless a flag names a port; it listens on `127.0.0.1` only,
+  requires a random secret in the URL path, and refuses requests that carry a browser `Origin`.
+- Build order: GTK4 with speech capture and the no-false-pass errors, then keys and commands,
+  then Slint, Qt, Chromium, Firefox and Electron, then AT Driver.
+
+## One-instance check
+
 Orca refuses to start when `pgrep -u <uid> -x orca` finds another copy (`/usr/bin/orca`, `other_orcas`),
 which limits parallel sessions and use beside a desktop Orca.
