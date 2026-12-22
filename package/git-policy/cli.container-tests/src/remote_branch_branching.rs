@@ -32,9 +32,11 @@ use crate::module_index_text_units::js_slice;
 /// Import JavaScript whitespace trimming.
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
 
-/// How long the check waits for the pushed branch to appear on GitHub, in milliseconds.
+/// How long the check waits for the pushed branch to appear on GitHub,
+/// in milliseconds.
 pub const PUBLISH_DEADLINE_MS: i64 = 300_000;
-/// How long the check sleeps between two looks at GitHub, in milliseconds.
+/// How long the check sleeps between two looks at GitHub,
+/// in milliseconds.
 pub const PUBLISH_INTERVAL_MS: u64 = 3_000;
 /// How many characters of a failed command's output one line keeps.
 const COMMAND_TAIL_WIDTH: isize = 200;
@@ -43,7 +45,8 @@ const WORKTREE_CHANGES_WIDTH: isize = 300;
 /// How many characters of a commit hash identify one commit.
 const COMMIT_HASH_WIDTH: isize = 40;
 
-/// The changed paths one worktree's status lists, ignoring the Pants work folder.
+/// The changed paths one worktree's status lists,
+/// ignoring the Pants work folder.
 pub fn worktree_changes_of(
     commands: &dyn RemoteBranchCommands,
     worktree: &str,
@@ -247,7 +250,8 @@ pub fn wait_for_published_of(
     }
 }
 
-/// Push the branch to origin when origin lacks its head, then wait for publication.
+/// Push the branch to origin when origin lacks its head,
+/// then wait for publication.
 pub fn publish_branch_to_origin(
     commands: &dyn RemoteBranchCommands,
     worktree: &str,

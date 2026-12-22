@@ -19,10 +19,13 @@ use crate::module_index_text_units::{
     js_slice,
     utf16_len,
 };
-/// Import the branch environment? no, only pure text helpers.
+/// Import the branch environment?
+/// no,
+/// only pure text helpers.
 use std::mem::MaybeUninit;
 
-/// One red step, as the scratch script kept it.
+/// One red step,
+/// as the scratch script kept it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RedStep {
     /// The action word such as `check` or `test:binary`.
@@ -31,7 +34,8 @@ pub struct RedStep {
     pub words: Vec<String>,
 }
 
-/// One line a step printed, with every field the scratch line carried.
+/// One line a step printed,
+/// with every field the scratch line carried.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct StepLine {
     /// Local time text `HH:MM:SS`.
@@ -40,7 +44,8 @@ pub struct StepLine {
     pub machine: String,
     /// Action word.
     pub what: String,
-    /// Filter words; an empty word stays one empty field.
+    /// Filter words;
+    /// an empty word stays one empty field.
     pub filter_words: Vec<String>,
     /// Exit status.
     pub status: i32,
@@ -218,7 +223,8 @@ unsafe extern "C" {
     ) -> *mut LibcTm;
 }
 
-/// The local clock's hours, minutes and seconds for one epoch millisecond.
+/// The local clock's hours,
+/// minutes and seconds for one epoch millisecond.
 fn local_hms_of(epoch_milliseconds: i64) -> (i32, i32, i32) {
     // What: `seconds` is the Unix epoch second JavaScript Date derives from milliseconds.
     // Why:  localtime_r takes whole seconds.
@@ -378,7 +384,8 @@ pub fn error_excerpt_of(text: &str) -> String {
     return js_slice(joined.as_str(), -ERROR_EXCERPT_WIDTH, isize::MAX);
 }
 
-/// Every line of a text with its own ending, as Python `splitlines(True)` gives them.
+/// Every line of a text with its own ending,
+/// as Python `splitlines(True)` gives them.
 fn lines_with_their_endings(text: &str) -> Vec<String> {
     // What: `lines` collects each line including its newline when present.
     // Why:  landing summary cuts by character and keeps line endings.

@@ -1,4 +1,5 @@
-//! Contract checks beyond the captured oracle: task argument construction,
+//! Contract checks beyond the captured oracle:
+//! task argument construction,
 //! unsupported pattern refusal and the runnable CLI boundary.
 //!
 //! In TS you'd write (pseudocode):

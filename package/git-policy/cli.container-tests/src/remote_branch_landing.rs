@@ -95,7 +95,8 @@ pub fn landing_log_path_of(land_settings_path: &str) -> String {
     return format!("{land_settings_path}.log");
 }
 
-/// Hand each green branch to the landing command, write its log and print its summary.
+/// Hand each green branch to the landing command,
+/// write its log and print its summary.
 pub fn run_landing_calls(
     commands: &dyn RemoteBranchCommands,
     land_entries: &[String],

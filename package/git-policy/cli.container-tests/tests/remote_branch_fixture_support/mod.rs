@@ -1,5 +1,6 @@
 //! What:
-//!  Shared fixture loading, value normalization and scratch helpers
+//!  Shared fixture loading,
+//!  value normalization and scratch helpers
 //!  for the branch verification integration tests.
 //! Why:
 //!  every replay module compares recorded JSON shapes with the same

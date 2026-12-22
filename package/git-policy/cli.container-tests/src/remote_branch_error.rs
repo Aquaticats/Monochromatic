@@ -29,7 +29,8 @@ use std::fmt;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RemoteBranchError {
     /// What:
-    ///  `name` is the error class name, normally `RentedMachineError` or `Error`.
+    ///  `name` is the error class name,
+    ///  normally `RentedMachineError` or `Error`.
     ///  Its sibling `&'static str` cannot carry a future named error.
     /// Why:
     ///  Fixtures record the class name beside the message.
@@ -161,7 +162,8 @@ impl RemoteBranchError {
     }
 }
 
-/// Render one refusal as its sentence, matching `caughtValueText`.
+/// Render one refusal as its sentence,
+/// matching `caughtValueText`.
 impl fmt::Display for RemoteBranchError {
     /// What:
     ///  `fmt` writes the stored sentence into the formatter.

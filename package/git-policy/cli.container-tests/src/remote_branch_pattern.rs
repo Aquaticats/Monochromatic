@@ -19,7 +19,9 @@ use crate::remote_branch_error::RemoteBranchError;
 ///  `PatternKind` is the compiled shape of one supported known-failure pattern.
 ///  Its siblings would be a full regex automaton or a closure per pattern.
 /// Why:
-///  the captured settings use substring, prefix, suffix and exact literal forms.
+///  the captured settings use substring,
+///  prefix,
+///  suffix and exact literal forms.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

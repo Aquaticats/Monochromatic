@@ -43,7 +43,8 @@ pub struct EnsuredWorktree {
     pub made_worktree: Option<String>,
 }
 
-/// The worktree blocks `git worktree list --porcelain` printed, in its own order.
+/// The worktree blocks `git worktree list --porcelain` printed,
+/// in its own order.
 pub fn worktree_blocks_of(text: &str) -> Vec<Vec<String>> {
     // What: `blocks` collects each non-empty block of non-empty lines.
     // Why:  Git separates worktree records with a blank line.
@@ -172,7 +173,8 @@ pub fn main_checkout_of(
     return Ok(path);
 }
 
-/// The worktree that has one branch checked out, if any.
+/// The worktree that has one branch checked out,
+/// if any.
 pub fn standing_worktree_of(
     commands: &dyn RemoteBranchCommands,
     repository_root: &str,
@@ -238,7 +240,8 @@ pub fn standing_worktree_of(
     return Ok(worktree_path_of(block.as_slice()));
 }
 
-/// The worktree a branch check runs in: standing or made under the main checkout.
+/// The worktree a branch check runs in:
+/// standing or made under the main checkout.
 pub fn ensure_worktree_for_branch(
     commands: &dyn RemoteBranchCommands,
     repository_root: &str,

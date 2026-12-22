@@ -1,6 +1,7 @@
 # Branch verification reference fixtures
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 This corpus freezes the TypeScript behavior of the rented branch check before any Rust port edit.
 The captured source revision is `9f34c2218c4869e9604c78d8e259c06ed90975a5`.
 
@@ -28,14 +29,42 @@ The cases cover the terms of these TypeScript test files:
 
 Groups:
 
-- `lines` and `mask`: printed lines, Python representations, masking, failure names, summaries and step judgement.
-- `settings`: the settings file shape, defaults, compiled patterns and every rejection sentence.
-- `task`: action spelling, log names, create-log tail and account-full answers.
-- `worktree` and `branching`: worktree listing, add, remove, clean check, merge, head, push and publication wait.
-- `landing`: landing command words, log path, ordering, masking and empty-program refusal.
-- `step`: one rented step with green, red, account-full wait, create log and deadline paths.
-- `cleanup`: prefix listing and machine cleanup through the resolved backend.
-- `main`: end-to-end branch checks with injected step and landing runners against a disposable real Git repository and a stand-in `mvm`.
+- `lines` and `mask`:
+  printed lines,
+  Python representations,
+  masking,
+  failure names,
+  summaries and step judgement.
+- `settings`:
+  the settings file shape,
+  defaults,
+  compiled patterns and every rejection sentence.
+- `task`:
+  action spelling,
+  log names,
+  create-log tail and account-full answers.
+- `worktree` and `branching`:
+  worktree listing,
+  add,
+  remove,
+  clean check,
+  merge,
+  head,
+  push and publication wait.
+- `landing`:
+  landing command words,
+  log path,
+  ordering,
+  masking and empty-program refusal.
+- `step`:
+  one rented step with green,
+  red,
+  account-full wait,
+  create log and deadline paths.
+- `cleanup`:
+  prefix listing and machine cleanup through the resolved backend.
+- `main`:
+  end-to-end branch checks with injected step and landing runners against a disposable real Git repository and a stand-in `mvm`.
 
 ## Normalizations and limits
 
@@ -44,7 +73,10 @@ Groups:
 - Printed timestamps come from fake clocks with `TZ=UTC`.
 - The two-machine main case records sorted action-to-slot mapping instead of concurrent line order.
 - Settings JSON parse and regular-expression compile error details after their fixed sentence prefix are recorded as `<runtime-error>`.
-- No real rented machine, provider, network, credential or system unit was used.
+- No real rented machine,
+  provider,
+  network,
+  credential or system unit was used.
 - The TypeScript generator is not committed.
 - The fake `git` and `mvm` programs exist only in the disposable capture folder.
 - The main cases use a disposable local Git repository and bare origin under the capture scratch folder.

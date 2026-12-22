@@ -125,7 +125,8 @@ pub fn create_repository(
     git_run(main_path.as_path(), &["remote", "add", "origin", origin_text.as_str()], env);
 }
 
-/// The main cases' command seam: real Git with scripted backend and landing.
+/// The main cases' command seam:
+/// real Git with scripted backend and landing.
 pub struct MainCommands {
     plain: PlainRemoteBranchCommands,
     task_answers: RefCell<VecDeque<Value>>,
@@ -143,7 +144,8 @@ pub struct MainCommands {
 /// Construction of the main command seam from one fixture input.
 impl MainCommands {
     /// What:
-    ///  `from_case` builds the seam from the captured task, mvm and landing answers.
+    ///  `from_case` builds the seam from the captured task,
+    ///  mvm and landing answers.
     /// Why:
     ///  every main case replays its exact answer sequences.
     ///

@@ -433,7 +433,9 @@ pub fn run_bounded_command(
     }
 }
 
-/// Production command seam using real Git, Node, mvm and landing programs.
+/// Production command seam using real Git,
+/// Node,
+/// mvm and landing programs.
 #[derive(Clone, Debug, Default)]
 pub struct PlainRemoteBranchCommands {
     /// What:

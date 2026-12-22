@@ -84,7 +84,8 @@ fn is_record_of(value: &Value) -> bool {
     return value.is_object();
 }
 
-/// A JSON field as JSON.stringify renders it, or `undefined`.
+/// A JSON field as JSON.stringify renders it,
+/// or `undefined`.
 fn json_string_of(value: Option<&Value>) -> String {
     // What: `None` maps to JavaScript's `undefined` text in a template literal.
     // Why:  captured missing-field refusals say `holds undefined`.

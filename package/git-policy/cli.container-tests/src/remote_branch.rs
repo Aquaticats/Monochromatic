@@ -359,7 +359,8 @@ fn run_branch_body(
     return Ok(0);
 }
 
-/// Run every lint and test step, appending each red step.
+/// Run every lint and test step,
+/// appending each red step.
 fn run_steps(
     commands: &dyn RemoteBranchCommands,
     settings: &BranchSettings,

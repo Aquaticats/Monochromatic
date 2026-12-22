@@ -1,7 +1,9 @@
 //! What:
 //!  A native in-memory command stand-in for the branch fixture tests.
 //! Why:
-//!  The corpus scripts Git, rented task, mvm listing and landing answers;
+//!  The corpus scripts Git,
+//!  rented task,
+//!  mvm listing and landing answers;
 //!  this stand-in replays them without starting a shell or Node fixture program.
 //!
 //! In TS you'd write (pseudocode):
@@ -9,7 +11,8 @@
 //! const commands = { git: ..., rentedTask: ..., listPrefix: ..., landing: ... };
 //! ```
 
-/// Import the branch command seam, outcome and request records.
+/// Import the branch command seam,
+/// outcome and request records.
 use git_policy_cli_container_tests::remote_branch_commands::{
     BranchEnvironment,
     CommandOutcome,
@@ -187,7 +190,8 @@ impl ScriptedCommands {
     /// What:
     ///  `with_task_answers` loads scripted rented-task answers.
     /// Why:
-    ///  a case may return green, red or a thrown error from a step.
+    ///  a case may return green,
+    ///  red or a thrown error from a step.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

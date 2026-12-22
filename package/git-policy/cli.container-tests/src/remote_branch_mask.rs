@@ -100,7 +100,8 @@ fn nextest_failure_name(line: &str) -> Option<String> {
     return Some((*tokens.last()?).to_owned());
 }
 
-/// Distinct failed test names in the masked output, sorted as JavaScript sorts.
+/// Distinct failed test names in the masked output,
+/// sorted as JavaScript sorts.
 pub fn failed_test_names_of(text: &str) -> Vec<String> {
     // What: `names` holds each failed name once in appearance order.
     // Why:  duplicates are removed before sorting.
@@ -128,7 +129,8 @@ pub fn failed_test_names_of(text: &str) -> Vec<String> {
     return names;
 }
 
-/// Failed names no known pattern matches, in given order.
+/// Failed names no known pattern matches,
+/// in given order.
 pub fn new_failed_test_names_of(
     failed: &[String],
     known: &[KnownPattern],

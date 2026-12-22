@@ -53,14 +53,17 @@ use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
-/// How long the account-full wait may last, in milliseconds.
+/// How long the account-full wait may last,
+/// in milliseconds.
 pub const ROOM_WAIT_DEADLINE_MS: i64 = 10_800_000;
-/// How long the wait sleeps between two tries at a full account, in milliseconds.
+/// How long the wait sleeps between two tries at a full account,
+/// in milliseconds.
 pub const ROOM_WAIT_INTERVAL_MS: u64 = 60_000;
 /// Milliseconds in one second.
 const MILLISECONDS_PER_SECOND: i64 = 1_000;
 
-/// What one step produced: green or the red step record.
+/// What one step produced:
+/// green or the red step record.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum StepResult {
     /// The step ended green.

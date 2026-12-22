@@ -38,7 +38,9 @@ use std::process::ExitCode;
 /// Import the branch command seam and production runner.
 ///
 /// What:
-///     `PlainRemoteBranchCommands` runs Git, mvm, Node task and landing commands.
+///     `PlainRemoteBranchCommands` runs Git,
+///     mvm,
+///     Node task and landing commands.
 ///     Its sibling test stand-ins answer from memory.
 /// Why:
 ///     the binary needs the real program runner.
@@ -78,7 +80,8 @@ use git_policy_cli_container_tests::remote_branch::{
     about = "Check one wrapper branch on rented machines and land it when every step is green"
 )]
 struct BranchCheckArguments {
-    /// The settings file path, optional so main keeps its usage sentence.
+    /// The settings file path,
+    /// optional so main keeps its usage sentence.
     #[arg(value_name = "SETTINGS_JSON")]
     words: Vec<String>,
 }

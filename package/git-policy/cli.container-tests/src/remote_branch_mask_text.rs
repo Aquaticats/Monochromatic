@@ -1,7 +1,9 @@
 //! What:
-//!  Machine-name, address and provider-identifier masking for one branch step output.
+//!  Machine-name,
+//!  address and provider-identifier masking for one branch step output.
 //! Why:
-//!  Kept logs must not carry terminal colours, rented machine names,
+//!  Kept logs must not carry terminal colours,
+//!  rented machine names,
 //!  addresses or provider identifiers.
 //!
 //! In TS you'd write (pseudocode):
@@ -237,7 +239,8 @@ fn mask_machine_names(
     return output;
 }
 
-/// The byte length of one IPv4 address starting at an offset, zero when none does.
+/// The byte length of one IPv4 address starting at an offset,
+/// zero when none does.
 fn ipv4_length(
     text: &str,
     offset: usize,
@@ -504,7 +507,8 @@ fn mask_identifiers(text: &str) -> String {
     return output;
 }
 
-/// Mask machine names, IPv4 addresses and provider identifiers in one output.
+/// Mask machine names,
+/// IPv4 addresses and provider identifiers in one output.
 pub fn mask_machine_text(
     text: &str,
     letters: &str,

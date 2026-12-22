@@ -5,9 +5,12 @@
 //! // one suite over native-rented-branch.unit.test.ts and its sibling test files
 //! ```
 
-/// Shared fixture loading, normalization and native command stand-ins.
+/// Shared fixture loading,
+/// normalization and native command stand-ins.
 mod remote_branch_fixture_support;
-/// Printed lines, masking, settings and task case replays.
+/// Printed lines,
+/// masking,
+/// settings and task case replays.
 mod remote_branch_text_cases;
 /// Worktree and branching case replays.
 mod remote_branch_worktree_cases;
@@ -19,5 +22,6 @@ mod remote_branch_step_cases;
 mod remote_branch_cleanup_cases;
 /// End-to-end main case replays.
 mod remote_branch_main_cases;
-/// Command construction, pattern rejection and binary boundary checks.
+/// Command construction,
+/// pattern rejection and binary boundary checks.
 mod remote_branch_contract_cases;

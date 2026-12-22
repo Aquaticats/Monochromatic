@@ -1,5 +1,7 @@
 //! What:
-//!  The caller options, clock, sleep and default root of one branch check.
+//!  The caller options,
+//!  clock,
+//!  sleep and default root of one branch check.
 //! Why:
 //!  Production passes real clock and sleep functions while tests replace them
 //!  with deterministic closures.
@@ -22,11 +24,17 @@ use std::time::{
 };
 
 /// What:
-///  `BranchRunOptions` holds the caller's folder, environment, landing command,
-///  output sink, clock, sleep and log folder.
+///  `BranchRunOptions` holds the caller's folder,
+///  environment,
+///  landing command,
+///  output sink,
+///  clock,
+///  sleep and log folder.
 ///  Its sibling a long parameter list would make every call unreadable.
 /// Why:
-///  Tests replace the clock, sleep, landing command and log folder,
+///  Tests replace the clock,
+///  sleep,
+///  landing command and log folder,
 ///  and production passes the defaults.
 ///
 /// In TS you'd write (pseudocode):
@@ -38,15 +46,18 @@ pub struct BranchRunOptions<'a> {
     pub root: String,
     /// The environment commands run with.
     pub environment: BranchEnvironment,
-    /// The landing command words before the settings path, when given.
+    /// The landing command words before the settings path,
+    /// when given.
     pub landing_command: Option<Vec<String>>,
     /// Where the check prints its lines.
     pub print: &'a dyn Fn(String),
-    /// The clock the lines, waits and bounds read.
+    /// The clock the lines,
+    /// waits and bounds read.
     pub now: &'a mut dyn FnMut() -> i64,
     /// How a wait sleeps.
     pub sleep: &'a mut dyn FnMut(u64),
-    /// The folder the step logs go in, when caller names one.
+    /// The folder the step logs go in,
+    /// when caller names one.
     pub log_directory: Option<String>,
 }
 

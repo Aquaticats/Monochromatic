@@ -1,4 +1,6 @@
-//! Compare the ported branch printed lines, masking, settings and task cases
+//! Compare the ported branch printed lines,
+//! masking,
+//! settings and task cases
 //! with the committed TypeScript reference corpus.
 //!
 //! In TS you'd write (pseudocode):
