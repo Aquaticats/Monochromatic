@@ -14,7 +14,8 @@
 ///
 /// What:
 ///  `std::fs::read_dir` lists one directory's entries and reports missing or unreadable roots.
-///  Its sibling `std::fs::read_dir` yields owned directory entries, while `std::path::Path` only names a path.
+///  Its sibling `std::fs::read_dir` yields owned directory entries,
+///  while `std::path::Path` only names a path.
 /// Why:
 ///  The reference calls `readdir(evidenceRoot)` and fails when the verdict directory is absent or unreadable.
 ///
@@ -28,7 +29,8 @@ use std::fs;
 ///
 /// What:
 ///  `io::Error` is the borrowed error a write or directory read returns,
-///  and `io::Result` is its alias; `Write` is the method set that writes lines to a sink.
+///  and `io::Result` is its alias;
+///  `Write` is the method set that writes lines to a sink.
 ///  Its sibling `fmt::Write` only formats text and cannot write bytes to a file descriptor.
 /// Why:
 ///  Line output and file-system failures must cross the reusable operation as values.
