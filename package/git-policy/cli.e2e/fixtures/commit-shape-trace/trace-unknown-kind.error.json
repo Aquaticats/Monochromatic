@@ -1,0 +1,4 @@
+{
+  "name": "CommitShapeTraceError",
+  "message": "trace commit count mismatch or malformed commit"
+}

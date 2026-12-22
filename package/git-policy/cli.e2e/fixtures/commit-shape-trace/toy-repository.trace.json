@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "source": "newest 4 non-merge commits of the Monochromatic repository, oldest first",
+  "commitCount": 4,
+  "pathCount": 7,
+  "commits": [
+    {"changes":[{"kind":"add","path":0,"mode":"executable","size":25,"binary":true,"added":0,"deleted":0},{"kind":"add","path":1,"mode":"file","size":19,"binary":false,"added":3,"deleted":0},{"kind":"add","path":2,"mode":"symlink","size":10,"binary":false,"added":1,"deleted":0},{"kind":"add","path":3,"mode":"file","size":10,"binary":false,"added":1,"deleted":0},{"kind":"add","path":4,"mode":"file","size":68,"binary":false,"added":3,"deleted":0}]},
+    {"changes":[{"kind":"modify","path":0,"mode":"executable","size":33,"binary":true,"added":0,"deleted":0},{"kind":"rename","path":5,"from":1,"mode":"file","size":19,"binary":false,"added":0,"deleted":0},{"kind":"delete","path":3,"mode":"file","size":10,"binary":false,"added":0,"deleted":1},{"kind":"modify","path":4,"mode":"file","size":114,"binary":false,"added":2,"deleted":0}]},
+    {"changes":[{"kind":"modify","path":2,"mode":"file","size":19,"binary":false,"added":1,"deleted":1},{"kind":"add","path":6,"mode":"file","size":22,"binary":false,"added":2,"deleted":0}]},
+    {"changes":[{"kind":"modify","path":4,"mode":"executable","size":114,"binary":false,"added":0,"deleted":0}]}
+  ]
+}

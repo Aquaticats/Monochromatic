@@ -1,0 +1,5 @@
+{
+  "exitCode": 1,
+  "name": "TraceGitError",
+  "message": "/usr/bin/git log --no-merges --max-count=4000 --reverse -z --format=%x1ecommit --raw --numstat --no-abbrev -M --no-color --no-ext-diff --no-textconv HEAD -- exited 128\nfatal: bad revision 'HEAD'\n"
+}

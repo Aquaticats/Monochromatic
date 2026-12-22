@@ -1,0 +1,5 @@
+{
+  "exitCode": 1,
+  "name": "RangeError",
+  "message": "--limit must be a positive integer, got -1"
+}

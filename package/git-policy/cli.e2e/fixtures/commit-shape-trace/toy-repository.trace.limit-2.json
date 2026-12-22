@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "source": "newest 2 non-merge commits of the Monochromatic repository, oldest first",
+  "commitCount": 2,
+  "pathCount": 3,
+  "commits": [
+    {"changes":[{"kind":"modify","path":0,"mode":"file","size":19,"binary":false,"added":1,"deleted":1},{"kind":"add","path":1,"mode":"file","size":22,"binary":false,"added":2,"deleted":0}]},
+    {"changes":[{"kind":"modify","path":2,"mode":"executable","size":114,"binary":false,"added":0,"deleted":0}]}
+  ]
+}
