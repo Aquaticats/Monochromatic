@@ -1,0 +1,412 @@
+{
+  "about": "Recorded TypeScript preparation scripts, gate scripts and pid-namespace control words.",
+  "captureCommit": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "fixturePins": {
+    "rust": "nightly-2026-11-30",
+    "nextest": "0.9.152",
+    "pnpm": {
+      "release": "12.23.0",
+      "tarballUrl": "https://example.invalid/pnpm-12.23.0.tar.gz",
+      "tarballSha256": "b515e29f2ac1adc0fbe63173414a6682827baff24f17e7ad3476821bdef236ac"
+    },
+    "node": {
+      "release": "26.13.1",
+      "tarballUrl": "https://example.invalid/node-26.13.1.tar.gz",
+      "tarballSha256": "518674de2b621728a5e4486f5fb3b7d2900bb3cc4aa97969edaa463db99f9778"
+    },
+    "lint": {
+      "release": "0.5.2-alpha.31",
+      "tarballUrl": "https://example.invalid/monochromatic-lint-0.5.2-alpha.31.tar.gz",
+      "tarballSha256": "5aeb06f82056800ac23cd2d30c5172d23d33640923a1b8664b62bb2c1f845784"
+    },
+    "pants": {
+      "release": "2.33.2",
+      "tarballUrl": "https://example.invalid/pants.2.33.2-cp314-linux_x86_64",
+      "tarballSha256": "07621034273e2f61a1c532dd7d7124da32596a096ae3b794582bd87e3ceba112"
+    }
+  },
+  "constants": {
+    "downloaded": {
+      "RENTED_MACHINE_ACCOUNT": "ubuntu",
+      "RENTED_ACCOUNT_HOME": "/home/ubuntu",
+      "RENTED_MACHINE_ROOT": "/home/ubuntu/git-policy-cli-rented",
+      "RENTED_GIT_RELEASE": "2.56.1",
+      "RENTED_GIT_TARBALL_URL": "https://www.kernel.org/pub/software/scm/git/git-2.56.1.tar.xz",
+      "RENTED_GIT_TARBALL_SHA256": "f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f",
+      "RENTED_GIT_MANPAGES_TARBALL_URL": "https://www.kernel.org/pub/software/scm/git/git-manpages-2.56.1.tar.xz",
+      "RENTED_GIT_MANPAGES_TARBALL_SHA256": "6ea093f15745a9ac85fe1b1d4fe488413d54e68d0fcb10bab62f047f362cf6de",
+      "RENTED_GIT_MANPAGES_DIRECTORY": "/usr/local/share/man",
+      "RENTED_GIT_LFS_RELEASE": "3.8.1",
+      "RENTED_GIT_LFS_PREFIX": "/opt/git-lfs",
+      "RENTED_GIT_LFS_TARBALL_URL": "https://github.com/git-lfs/git-lfs/releases/download/v3.8.1/git-lfs-linux-amd64-v3.8.1.tar.gz",
+      "RENTED_GIT_LFS_TARBALL_SHA256": "e72cf723a4a660438862282e8aecf3885fc8123e88bfcad534cf6b941a354b75",
+      "RENTED_PNPM_PREFIX": "/home/ubuntu/git-policy-cli-rented/pnpm",
+      "RENTED_PANTS_PREFIX": "/home/ubuntu/git-policy-cli-rented/pants",
+      "RENTED_LAUNCHER_PATH": "/usr/local/bin/launcher",
+      "RENTED_ENVIRONMENT_LAUNCHER_ENTRY": "/home/ubuntu/git-policy-cli-rented/repository/package/environment/launcher/dist/final/node/bin.mjs",
+      "RENTED_OPENSSH_PREFIX": "/opt/openssh",
+      "RENTED_OPENSSH_PRIVSEP_PATH": "/opt/openssh/var/empty",
+      "RENTED_OPENSSH_RELEASE": "10.6p2",
+      "RENTED_OPENSSH_TARBALL_URL": "https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.6p2.tar.gz",
+      "RENTED_OPENSSH_TARBALL_SHA256": "9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b"
+    },
+    "prepare": {
+      "RENTED_BTRFS_ROOT": "/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+      "RENTED_BTRFS_IMAGE": "/home/ubuntu/git-policy-cli-rented/btrfs-fixture.image",
+      "RENTED_BTRFS_IMAGE_SIZE": "16G",
+      "RENTED_BTRFS_MODULES_ROOT": "/opt/btrfs-modules",
+      "RENTED_KERNEL_SOURCE_SITE": "https://cdn.kernel.org/pub/linux/kernel",
+      "RENTED_GIT_PREFIX": "/opt/git",
+      "RUSTUP_INIT_RELEASE": "1.29.3",
+      "RUSTUP_INIT_URL": "https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-unknown-linux-gnu/rustup-init",
+      "RUSTUP_INIT_SHA256": "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55",
+      "NEXTEST_DOWNLOAD_URL": "https://get.nexte.st",
+      "RENTED_NODE_PREFIX": "/home/ubuntu/git-policy-cli-rented/node",
+      "RENTED_LINTER_PREFIX": "/home/ubuntu/git-policy-cli-rented/monochromatic-lint",
+      "RENTED_PODMAN_RELEASE": "6.2.1",
+      "RENTED_PODMAN_TARBALL_URL": "https://github.com/mgoltzsche/podman-static/releases/download/v6.2.1/podman-linux-amd64.tar.gz",
+      "RENTED_PODMAN_TARBALL_SHA256": "e95435d3ad37be41ec00a6b10ea5063563c9f8b485da47fbb1cbc21eb102464f",
+      "RENTED_MACHINE_PACKAGES": [
+        "bash",
+        "bc",
+        "bison",
+        "btrfs-progs",
+        "build-essential",
+        "dash",
+        "fish",
+        "flex",
+        "git",
+        "git-lfs",
+        "git-man",
+        "kmod",
+        "ksh",
+        "libcurl4-openssl-dev",
+        "libelf-dev",
+        "libexpat1-dev",
+        "libssl-dev",
+        "lsof",
+        "man-db",
+        "openssh-client",
+        "openssh-server",
+        "python3",
+        "strace",
+        "xz-utils",
+        "zlib1g-dev",
+        "zsh"
+      ]
+    },
+    "gatePrepare": {
+      "GATE_PREPARATION_ALREADY_LINE": "RENTED-MACHINE: the gate's own pieces are installed"
+    },
+    "worktreeSnapshot": {
+      "SNAPSHOT_ARCHIVE": "subject.tar.gz",
+      "sidecarCrate": "git-policy/cli.fuzz"
+    },
+    "gateSnapshot": {
+      "GATE_SNAPSHOT_ARCHIVE": "gate-subject.tar.gz"
+    },
+    "gateScript": {
+      "ACCOUNT_WORDS": [
+        "runuser",
+        "--user",
+        "ubuntu",
+        "--"
+      ],
+      "LAUNCHER_PATH_NODE_SCRIPT": "import { computeEnvironment } from \"@monochromatic-dev/environment-launcher/ts\"; const computed = await computeEnvironment({ cwd: process.cwd(), env: process.env, root: process.cwd() }); process.stdout.write(computed.path);",
+      "GATE_PROGRAM_WORDS": [
+        "node",
+        "bin/native-rented-gate-program.ts"
+      ],
+      "CHECK_END_MARK": "CHECKS-END:",
+      "CHECK_PROGRAM_WORDS": [
+        "launcher",
+        "exec",
+        "--",
+        "pants",
+        "--no-pantsd",
+        "export-codegen"
+      ],
+      "RENTED_GATE_CHECK_TASKS": [
+        "//package/git-policy/cli:test.unit",
+        "//package/git-policy/cli:lint.types",
+        "//package/git-policy/cli:lint.oxlint"
+      ],
+      "CHECK_TASK_PACKAGE_PREFIX": "//package/git-policy/cli:",
+      "RENTED_GATE_LOG": "/home/ubuntu/git-policy-cli-rented/rented-gate.log",
+      "RENTED_GATE_CHECKS_LOG": "/home/ubuntu/git-policy-cli-rented/rented-checks.log",
+      "RENTED_GATE_TIMELINE": "/home/ubuntu/git-policy-cli-rented/rented-timeline.log",
+      "RENTED_GATE_SAMPLES_FILE": "/home/ubuntu/git-policy-cli-rented/rented-samples.txt",
+      "GATE_END_MARK": "GATE-END=",
+      "STAMP_FILTER": "awk '{ print systime(), $0; fflush() }'"
+    },
+    "pidNamespace": {
+      "PID_NAMESPACE_CONTROLS": [
+        {
+          "targetWords": [
+            "--lib"
+          ],
+          "control": "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number"
+        },
+        {
+          "targetWords": [
+            "--lib"
+          ],
+          "control": "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number"
+        },
+        {
+          "targetWords": [
+            "--lib"
+          ],
+          "control": "running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone"
+        },
+        {
+          "targetWords": [
+            "--test",
+            "native_binary"
+          ],
+          "control": "service_commit::a_commit_from_a_pid_namespace_lands"
+        }
+      ],
+      "CONTROL_PASSED_MARK": "PID NAMESPACE CONTROL PASSED:",
+      "CONTROL_FAILED_MARK": "PID NAMESPACE CONTROL FAILED:",
+      "CONTROLS_RAN_MARK": "PID NAMESPACE CONTROLS RAN:",
+      "NEXTEST_PASS_MARK": "PASS [",
+      "RAN_ELSEWHERE_VARIABLE": "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE",
+      "ROOT_CONTROL_PROGRAM": "runuser",
+      "ACCOUNT_CONTROL_PROGRAM": "env",
+      "CONTROL_DEADLINE_MILLISECONDS": 1800000
+    }
+  },
+  "downloadedReleaseLines": {
+    "gitManualPagesLines": [
+      "if test -f /usr/bin/man.REAL; then",
+      "  dpkg-divert --quiet --remove --rename /usr/bin/man || mv --force /usr/bin/man.REAL /usr/bin/man",
+      "fi",
+      "if test ! -f /usr/local/share/man/man1/git-merge.1; then",
+      "  echo \"RENTED-MACHINE: installing Git 2.56.1 manual pages\"",
+      "  mkdir --parents /usr/local/share/man",
+      "  curl --fail --location --retry 2 --max-time 300 --output /root/git-manpages.tar.xz https://www.kernel.org/pub/software/scm/git/git-manpages-2.56.1.tar.xz",
+      "  printf '%s  %s\\n' 6ea093f15745a9ac85fe1b1d4fe488413d54e68d0fcb10bab62f047f362cf6de /root/git-manpages.tar.xz | sha256sum --check --strict -",
+      "  tar --extract --xz --file /root/git-manpages.tar.xz --directory /usr/local/share/man",
+      "  rm --force /root/git-manpages.tar.xz",
+      "fi",
+      "mandb --quiet"
+    ],
+    "gitLfsLines": [
+      "if test ! -x /opt/git-lfs/git-lfs; then",
+      "  echo \"RENTED-MACHINE: installing git-lfs 3.8.1\"",
+      "  mkdir --parents /opt/git-lfs",
+      "  curl --fail --location --retry 2 --max-time 300 --output /root/git-lfs.tar.gz https://github.com/git-lfs/git-lfs/releases/download/v3.8.1/git-lfs-linux-amd64-v3.8.1.tar.gz",
+      "  printf '%s  %s\\n' e72cf723a4a660438862282e8aecf3885fc8123e88bfcad534cf6b941a354b75 /root/git-lfs.tar.gz | sha256sum --check --strict -",
+      "  tar --extract --gzip --file /root/git-lfs.tar.gz --directory /root",
+      "  install --mode=0755 /root/git-lfs-3.8.1/git-lfs /opt/git-lfs/git-lfs",
+      "  rm --force /root/git-lfs.tar.gz",
+      "  rm --recursive --force /root/git-lfs-3.8.1",
+      "fi",
+      "if ! test /usr/bin/git-lfs -ef /opt/git-lfs/git-lfs; then",
+      "  ln --force --symbolic /opt/git-lfs/git-lfs /usr/bin/git-lfs",
+      "fi",
+      "git-lfs --version"
+    ],
+    "pnpmLines": [
+      "if test ! -x /home/ubuntu/git-policy-cli-rented/pnpm/pnpm; then",
+      "  echo \"RENTED-MACHINE: installing pnpm 12.23.0\"",
+      "  mkdir --parents /home/ubuntu/git-policy-cli-rented/pnpm",
+      "  curl --fail --location --retry 2 --max-time 600 --output /root/pnpm.tar.gz https://example.invalid/pnpm-12.23.0.tar.gz",
+      "  printf '%s  %s\\n' b515e29f2ac1adc0fbe63173414a6682827baff24f17e7ad3476821bdef236ac /root/pnpm.tar.gz | sha256sum --check --strict -",
+      "  tar --extract --gzip --file /root/pnpm.tar.gz --directory /home/ubuntu/git-policy-cli-rented/pnpm",
+      "  rm --force /root/pnpm.tar.gz",
+      "fi",
+      "chmod 0755 /home/ubuntu/git-policy-cli-rented/pnpm/pnpm",
+      "ln --force --symbolic /home/ubuntu/git-policy-cli-rented/pnpm/pnpm /usr/local/bin/pnpm",
+      "pnpm --version"
+    ],
+    "pantsLines": [
+      "if test ! -x /home/ubuntu/git-policy-cli-rented/pants/pants; then",
+      "  echo \"RENTED-MACHINE: installing pants 2.33.2\"",
+      "  mkdir --parents /home/ubuntu/git-policy-cli-rented/pants",
+      "  curl --fail --location --retry 2 --max-time 600 --output /root/pants https://example.invalid/pants.2.33.2-cp314-linux_x86_64",
+      "  printf '%s  %s\\n' 07621034273e2f61a1c532dd7d7124da32596a096ae3b794582bd87e3ceba112 /root/pants | sha256sum --check --strict -",
+      "  install --mode=0755 /root/pants /home/ubuntu/git-policy-cli-rented/pants/pants",
+      "  rm --force /root/pants",
+      "fi",
+      "ln --force --symbolic /home/ubuntu/git-policy-cli-rented/pants/pants /usr/local/bin/pants",
+      "ln --force --symbolic /home/ubuntu/git-policy-cli-rented/pants/pants /usr/bin/pants",
+      "mkdir --parents /root/pants-version-check",
+      ": > /root/pants-version-check/pants.toml",
+      "cd /root/pants-version-check",
+      "pants --version",
+      "cd /",
+      "rm --recursive --force /root/pants-version-check"
+    ],
+    "launcherLines": [
+      "if test ! -x /usr/local/bin/launcher; then",
+      "  echo \"RENTED-MACHINE: installing the environment launcher\"",
+      "  printf '%s\\n' '#!/bin/sh' 'repository=/home/ubuntu/git-policy-cli-rented/repository' 'if test -e \"$repository/.git\"; then' '  exec node /home/ubuntu/git-policy-cli-rented/repository/package/environment/launcher/dist/final/node/bin.mjs \"$@\"' 'fi' 'PATH=\"$repository/node_modules/.bin:$PATH\" exec \"$@\"' > /usr/local/bin/launcher",
+      "  chmod 0755 /usr/local/bin/launcher",
+      "fi"
+    ],
+    "opensshLines": [
+      "if test ! -x /opt/openssh/sbin/sshd; then",
+      "  echo \"RENTED-MACHINE: building OpenSSH 10.6p2 into /opt/openssh\"",
+      "  curl --fail --location --retry 2 --max-time 300 --output /root/openssh.tar.gz https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.6p2.tar.gz",
+      "  printf '%s  %s\\n' 9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b /root/openssh.tar.gz | sha256sum --check --strict -",
+      "  tar --extract --gzip --file /root/openssh.tar.gz --directory /root",
+      "  cd /root/openssh-10.6p2",
+      "  ./configure --prefix=/opt/openssh --with-privsep-path=/opt/openssh/var/empty --with-ssl-dir=/usr --with-zlib=/usr --without-pam --without-xauth",
+      "  make --jobs=\"$(nproc)\"",
+      "  make install-nokeys",
+      "  cd /",
+      "  rm --force /root/openssh.tar.gz",
+      "  rm --recursive --force /root/openssh-10.6p2",
+      "fi",
+      "/opt/openssh/sbin/sshd -V",
+      "/usr/sbin/sshd -V"
+    ]
+  },
+  "prepareScript": "set -eu\nexport DEBIAN_FRONTEND=noninteractive\nexport HOME=/home/ubuntu\nexport CARGO_HOME=/home/ubuntu/.cargo\nexport RUSTUP_HOME=/home/ubuntu/.rustup\nexport PATH=/home/ubuntu/.cargo/bin:$PATH\nmissing_packages=''\nfor package in bash bc bison btrfs-progs build-essential dash fish flex git git-lfs git-man kmod ksh libcurl4-openssl-dev libelf-dev libexpat1-dev libssl-dev lsof man-db openssh-client openssh-server python3 strace xz-utils zlib1g-dev zsh; do\n  if ! dpkg-query --list \"$package\" 2>/dev/null | grep --quiet '^ii'; then\n    missing_packages=\"$missing_packages $package\"\n  fi\ndone\nif test \"$missing_packages\" != ''; then\n  echo \"RENTED-MACHINE: installing:$missing_packages\"\n  systemctl mask --now unattended-upgrades.service apt-daily.service apt-daily-upgrade.service apt-daily.timer apt-daily-upgrade.timer > /dev/null 2>&1 || true\n  timeout 600 sh -c 'while fuser /var/lib/dpkg/lock-frontend > /dev/null 2>&1; do sleep 2; done'\n  apt-get --option Acquire::Retries=2 update\n  apt-get --option Acquire::Retries=2 --yes install $missing_packages\nelse\n  echo \"RENTED-MACHINE: the packages this crate needs are installed\"\nfi\nmkdir --parents /home/ubuntu/git-policy-cli-rented\nchown ubuntu:ubuntu /home/ubuntu/git-policy-cli-rented\nif ! grep --quiet --word-regexp btrfs /proc/filesystems && test -d /lib/modules/$(uname -r)/kernel/fs/btrfs; then\n  modprobe btrfs || echo \"RENTED-MACHINE: this kernel ships btrfs as a module, and modprobe could not load it\" >&2\nfi\nif ! grep --quiet --word-regexp btrfs /proc/filesystems; then\n  BTRFS_TESTS_HINT=\"the btrfs tests did not run; run them on a machine whose kernel has btrfs with CLI_GIT_TEST_ROOT=<folder on btrfs> pants --no-pantsd run //package/git-policy/cli:native.test.host.btrfs\"\n  KERNEL_RELEASE=$(uname -r)\n  BTRFS_MODULE_DIR=/opt/btrfs-modules/$KERNEL_RELEASE\n  if test ! -f $BTRFS_MODULE_DIR/btrfs.ko; then\n    echo \"RENTED-MACHINE: building btrfs modules for kernel $KERNEL_RELEASE\"\nKERNEL_SERIES=$(uname -r | cut --delimiter=. --fields=1)\nif ! curl --fail --location --retry 2 --max-time 900 --output /root/linux-btrfs.tar.xz https://cdn.kernel.org/pub/linux/kernel/v$KERNEL_SERIES.x/linux-$KERNEL_RELEASE.tar.xz; then\n  echo \"RENTED-MACHINE: kernel.org has no source tarball linux-$KERNEL_RELEASE.tar.xz for this machine kernel; the btrfs modules cannot be built. $BTRFS_TESTS_HINT\" >&2\n  exit 1\nfi\nif ! curl --fail --location --retry 2 --max-time 120 --output /root/kernel-sha256sums.asc https://cdn.kernel.org/pub/linux/kernel/v$KERNEL_SERIES.x/sha256sums.asc; then\n  echo \"RENTED-MACHINE: kernel.org has no sha256sums.asc for source series v$KERNEL_SERIES.x, so the btrfs modules for kernel $KERNEL_RELEASE cannot be checked. $BTRFS_TESTS_HINT\" >&2\n  exit 1\nfi\nKERNEL_SHA256=$(awk -v name=\"linux-$KERNEL_RELEASE.tar.xz\" '$2 == name {print $1}' /root/kernel-sha256sums.asc)\nif test -z \"$KERNEL_SHA256\"; then\n  echo \"RENTED-MACHINE: kernel.org sha256sums.asc names no linux-$KERNEL_RELEASE.tar.xz, so the btrfs modules for kernel $KERNEL_RELEASE cannot be checked. $BTRFS_TESTS_HINT\" >&2\n  exit 1\nfi\nprintf '%s  %s\\n' \"$KERNEL_SHA256\" /root/linux-btrfs.tar.xz | sha256sum --check --strict -\nif test -d /root/linux-btrfs-tree; then\n  rm --recursive --force /root/linux-btrfs-tree\nfi\nmkdir --parents /root/linux-btrfs-tree\ntar --extract --xz --file /root/linux-btrfs.tar.xz --directory /root/linux-btrfs-tree --strip-components=1\nif test -r /proc/config.gz; then\n  zcat /proc/config.gz > /root/linux-btrfs-tree/.config\nelif test -r /boot/config-$KERNEL_RELEASE; then\n  cp /boot/config-$KERNEL_RELEASE /root/linux-btrfs-tree/.config\nelse\n  echo \"RENTED-MACHINE: kernel $KERNEL_RELEASE exposes no configuration at /proc/config.gz or /boot/config-$KERNEL_RELEASE, so its btrfs modules cannot be built from the running configuration. $BTRFS_TESTS_HINT\" >&2\n  exit 1\nfi\ncp /root/linux-btrfs-tree/.config /root/linux-btrfs-tree/.config.running\nif ! grep --quiet '^CONFIG_MODULES=y' /root/linux-btrfs-tree/.config.running; then\n  echo \"RENTED-MACHINE: kernel $KERNEL_RELEASE was built without CONFIG_MODULES, so its btrfs modules cannot be loaded. $BTRFS_TESTS_HINT\" >&2\n  exit 1\nfi\nif grep --quiet '^CONFIG_MODVERSIONS=y' /root/linux-btrfs-tree/.config.running; then\n  echo \"RENTED-MACHINE: kernel $KERNEL_RELEASE was built with CONFIG_MODVERSIONS=y, whose symbol versions are not in /proc/config.gz or /boot/config-$KERNEL_RELEASE, so its btrfs modules cannot be built safely. $BTRFS_TESTS_HINT\" >&2\n  exit 1\nfi\nif grep --quiet '^CONFIG_MODULE_SIG_FORCE=y' /root/linux-btrfs-tree/.config.running; then\n  echo \"RENTED-MACHINE: kernel $KERNEL_RELEASE requires signed modules (CONFIG_MODULE_SIG_FORCE=y), so its unsigned btrfs modules cannot be loaded. $BTRFS_TESTS_HINT\" >&2\n  exit 1\nfi\ncd /root/linux-btrfs-tree\nscripts/config --module BTRFS_FS\nscripts/config --enable BTRFS_FS_POSIX_ACL\nmake olddefconfig\n: > Module.symvers\nmake --jobs=\"$(nproc)\" modules_prepare\n    make --jobs=\"$(nproc)\" KBUILD_MODPOST_WARN=1 M=fs/btrfs modules\n    make --jobs=\"$(nproc)\" KBUILD_MODPOST_WARN=1 M=crypto modules\n    make --jobs=\"$(nproc)\" KBUILD_MODPOST_WARN=1 M=lib/raid6 modules\n    make --jobs=\"$(nproc)\" KBUILD_MODPOST_WARN=1 M=lib/zstd modules\n    if ! grep --quiet '^CONFIG_BLK_CGROUP_PUNT_BIO=y' /root/linux-btrfs-tree/.config.running; then\n      mkdir --parents /root/btrfs-punt-shim\n      printf '%s\\n' '#include <linux/module.h>' '#include <linux/bio.h>' 'void blkcg_punt_bio_submit(struct bio *bio)' '{' '  submit_bio(bio);' '}' 'EXPORT_SYMBOL_GPL(blkcg_punt_bio_submit);' 'MODULE_LICENSE(\"GPL\");' 'MODULE_DESCRIPTION(\"blkcg_punt_bio_submit fallback for a kernel built without CONFIG_BLK_CGROUP_PUNT_BIO\");' > /root/btrfs-punt-shim/blkcg_punt_shim.c\n      printf '%s\\n' 'obj-m += blkcg_punt_shim.o' > /root/btrfs-punt-shim/Makefile\n      make --jobs=\"$(nproc)\" M=/root/btrfs-punt-shim KBUILD_MODPOST_WARN=1 modules\n    fi\n    install --directory --mode=0755 $BTRFS_MODULE_DIR\n    install --mode=0644 fs/btrfs/btrfs.ko $BTRFS_MODULE_DIR/btrfs.ko\n    install --mode=0644 crypto/xor.ko $BTRFS_MODULE_DIR/xor.ko\n    install --mode=0644 lib/raid6/raid6_pq.ko $BTRFS_MODULE_DIR/raid6_pq.ko\n    install --mode=0644 lib/zstd/zstd_compress.ko $BTRFS_MODULE_DIR/zstd_compress.ko\n    install --mode=0644 crypto/blake2b_generic.ko $BTRFS_MODULE_DIR/blake2b_generic.ko\n    install --mode=0644 crypto/xxhash_generic.ko $BTRFS_MODULE_DIR/xxhash_generic.ko\n    if test -f /root/btrfs-punt-shim/blkcg_punt_shim.ko; then\n      install --mode=0644 /root/btrfs-punt-shim/blkcg_punt_shim.ko $BTRFS_MODULE_DIR/blkcg_punt_shim.ko\n    fi\n    cd /\n    rm --recursive --force /root/linux-btrfs-tree\n    rm --force /root/linux-btrfs.tar.xz /root/kernel-sha256sums.asc\n    if test -d /root/btrfs-punt-shim; then\n      rm --recursive --force /root/btrfs-punt-shim\n    fi\n  fi\n  if ! grep --quiet '^xor ' /proc/modules; then insmod $BTRFS_MODULE_DIR/xor.ko; fi\n  if ! grep --quiet '^raid6_pq ' /proc/modules; then insmod $BTRFS_MODULE_DIR/raid6_pq.ko; fi\n  if ! grep --quiet '^zstd_compress ' /proc/modules; then insmod $BTRFS_MODULE_DIR/zstd_compress.ko; fi\n  if ! grep --quiet '^blake2b_generic ' /proc/modules; then insmod $BTRFS_MODULE_DIR/blake2b_generic.ko; fi\n  if ! grep --quiet '^xxhash_generic ' /proc/modules; then insmod $BTRFS_MODULE_DIR/xxhash_generic.ko; fi\n  if test -f $BTRFS_MODULE_DIR/blkcg_punt_shim.ko && ! grep --quiet '^blkcg_punt_shim ' /proc/modules; then insmod $BTRFS_MODULE_DIR/blkcg_punt_shim.ko; fi\n  if ! grep --quiet '^btrfs ' /proc/modules; then insmod $BTRFS_MODULE_DIR/btrfs.ko; fi\n  if ! grep --quiet --word-regexp btrfs /proc/filesystems; then\n    echo \"RENTED-MACHINE: kernel $KERNEL_RELEASE still answers no btrfs after loading the modules in $BTRFS_MODULE_DIR, so the btrfs fixture root cannot be made. $BTRFS_TESTS_HINT\" >&2\n    exit 1\n  fi\nfi\nif ! mountpoint --quiet /home/ubuntu/git-policy-cli-rented/btrfs-fixture; then\n  mkdir --parents /home/ubuntu/git-policy-cli-rented/btrfs-fixture\n  if test ! -f /home/ubuntu/git-policy-cli-rented/btrfs-fixture.image; then\n    truncate --size=16G /home/ubuntu/git-policy-cli-rented/btrfs-fixture.image\n    mkfs.btrfs --quiet /home/ubuntu/git-policy-cli-rented/btrfs-fixture.image\n  fi\n  mount --options=loop,user_subvol_rm_allowed /home/ubuntu/git-policy-cli-rented/btrfs-fixture.image /home/ubuntu/git-policy-cli-rented/btrfs-fixture\nfi\nchown ubuntu:ubuntu /home/ubuntu/git-policy-cli-rented/btrfs-fixture\nif test \"$(readlink --canonicalize /bin/sh)\" != /bin/bash; then\n  ln --force --symbolic /bin/bash /bin/sh\nfi\nif test -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns; then\n  sysctl --quiet --write kernel.apparmor_restrict_unprivileged_userns=0\nfi\nif test ! -x /opt/git/bin/git; then\n  echo \"RENTED-MACHINE: building Git 2.56.1\"\n  curl --fail --location --retry 2 --max-time 300 --output /root/git.tar.xz https://www.kernel.org/pub/software/scm/git/git-2.56.1.tar.xz\n  printf '%s  %s\\n' f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f /root/git.tar.xz | sha256sum --check --strict -\n  tar --extract --xz --file /root/git.tar.xz --directory /root\n  cd /root/git-2.56.1\n  make --jobs=\"$(nproc)\" prefix=/opt/git NO_TCLTK=1 NO_GETTEXT=1 NO_PERL=1 NO_PYTHON=1 NO_RUST=1 all\n  make --jobs=\"$(nproc)\" prefix=/opt/git NO_TCLTK=1 NO_GETTEXT=1 NO_PERL=1 NO_PYTHON=1 NO_RUST=1 install\n  cd /\n  rm --force /root/git.tar.xz\n  rm --recursive --force /root/git-2.56.1\nfi\nif test -L /usr/bin/git || ! test /usr/bin/git -ef /opt/git/bin/git; then\n  ln --force /opt/git/bin/git /usr/bin/git\nfi\nexport PATH=/opt/git/bin:$PATH\ngit --version\n/usr/bin/git --version\nif test -f /usr/bin/man.REAL; then\n  dpkg-divert --quiet --remove --rename /usr/bin/man || mv --force /usr/bin/man.REAL /usr/bin/man\nfi\nif test ! -f /usr/local/share/man/man1/git-merge.1; then\n  echo \"RENTED-MACHINE: installing Git 2.56.1 manual pages\"\n  mkdir --parents /usr/local/share/man\n  curl --fail --location --retry 2 --max-time 300 --output /root/git-manpages.tar.xz https://www.kernel.org/pub/software/scm/git/git-manpages-2.56.1.tar.xz\n  printf '%s  %s\\n' 6ea093f15745a9ac85fe1b1d4fe488413d54e68d0fcb10bab62f047f362cf6de /root/git-manpages.tar.xz | sha256sum --check --strict -\n  tar --extract --xz --file /root/git-manpages.tar.xz --directory /usr/local/share/man\n  rm --force /root/git-manpages.tar.xz\nfi\nmandb --quiet\nif test ! -x /opt/git-lfs/git-lfs; then\n  echo \"RENTED-MACHINE: installing git-lfs 3.8.1\"\n  mkdir --parents /opt/git-lfs\n  curl --fail --location --retry 2 --max-time 300 --output /root/git-lfs.tar.gz https://github.com/git-lfs/git-lfs/releases/download/v3.8.1/git-lfs-linux-amd64-v3.8.1.tar.gz\n  printf '%s  %s\\n' e72cf723a4a660438862282e8aecf3885fc8123e88bfcad534cf6b941a354b75 /root/git-lfs.tar.gz | sha256sum --check --strict -\n  tar --extract --gzip --file /root/git-lfs.tar.gz --directory /root\n  install --mode=0755 /root/git-lfs-3.8.1/git-lfs /opt/git-lfs/git-lfs\n  rm --force /root/git-lfs.tar.gz\n  rm --recursive --force /root/git-lfs-3.8.1\nfi\nif ! test /usr/bin/git-lfs -ef /opt/git-lfs/git-lfs; then\n  ln --force --symbolic /opt/git-lfs/git-lfs /usr/bin/git-lfs\nfi\ngit-lfs --version\nif test ! -x /home/ubuntu/git-policy-cli-rented/pnpm/pnpm; then\n  echo \"RENTED-MACHINE: installing pnpm 12.23.0\"\n  mkdir --parents /home/ubuntu/git-policy-cli-rented/pnpm\n  curl --fail --location --retry 2 --max-time 600 --output /root/pnpm.tar.gz https://example.invalid/pnpm-12.23.0.tar.gz\n  printf '%s  %s\\n' b515e29f2ac1adc0fbe63173414a6682827baff24f17e7ad3476821bdef236ac /root/pnpm.tar.gz | sha256sum --check --strict -\n  tar --extract --gzip --file /root/pnpm.tar.gz --directory /home/ubuntu/git-policy-cli-rented/pnpm\n  rm --force /root/pnpm.tar.gz\nfi\nchmod 0755 /home/ubuntu/git-policy-cli-rented/pnpm/pnpm\nln --force --symbolic /home/ubuntu/git-policy-cli-rented/pnpm/pnpm /usr/local/bin/pnpm\npnpm --version\nif test ! -x /home/ubuntu/git-policy-cli-rented/pants/pants; then\n  echo \"RENTED-MACHINE: installing pants 2.33.2\"\n  mkdir --parents /home/ubuntu/git-policy-cli-rented/pants\n  curl --fail --location --retry 2 --max-time 600 --output /root/pants https://example.invalid/pants.2.33.2-cp314-linux_x86_64\n  printf '%s  %s\\n' 07621034273e2f61a1c532dd7d7124da32596a096ae3b794582bd87e3ceba112 /root/pants | sha256sum --check --strict -\n  install --mode=0755 /root/pants /home/ubuntu/git-policy-cli-rented/pants/pants\n  rm --force /root/pants\nfi\nln --force --symbolic /home/ubuntu/git-policy-cli-rented/pants/pants /usr/local/bin/pants\nln --force --symbolic /home/ubuntu/git-policy-cli-rented/pants/pants /usr/bin/pants\nmkdir --parents /root/pants-version-check\n: > /root/pants-version-check/pants.toml\ncd /root/pants-version-check\npants --version\ncd /\nrm --recursive --force /root/pants-version-check\nif test ! -x /usr/local/bin/launcher; then\n  echo \"RENTED-MACHINE: installing the environment launcher\"\n  printf '%s\\n' '#!/bin/sh' 'repository=/home/ubuntu/git-policy-cli-rented/repository' 'if test -e \"$repository/.git\"; then' '  exec node /home/ubuntu/git-policy-cli-rented/repository/package/environment/launcher/dist/final/node/bin.mjs \"$@\"' 'fi' 'PATH=\"$repository/node_modules/.bin:$PATH\" exec \"$@\"' > /usr/local/bin/launcher\n  chmod 0755 /usr/local/bin/launcher\nfi\nif test ! -x /opt/openssh/sbin/sshd; then\n  echo \"RENTED-MACHINE: building OpenSSH 10.6p2 into /opt/openssh\"\n  curl --fail --location --retry 2 --max-time 300 --output /root/openssh.tar.gz https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.6p2.tar.gz\n  printf '%s  %s\\n' 9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b /root/openssh.tar.gz | sha256sum --check --strict -\n  tar --extract --gzip --file /root/openssh.tar.gz --directory /root\n  cd /root/openssh-10.6p2\n  ./configure --prefix=/opt/openssh --with-privsep-path=/opt/openssh/var/empty --with-ssl-dir=/usr --with-zlib=/usr --without-pam --without-xauth\n  make --jobs=\"$(nproc)\"\n  make install-nokeys\n  cd /\n  rm --force /root/openssh.tar.gz\n  rm --recursive --force /root/openssh-10.6p2\nfi\n/opt/openssh/sbin/sshd -V\n/usr/sbin/sshd -V\nif test ! -x /home/ubuntu/.cargo/bin/rustup; then\n  echo \"RENTED-MACHINE: installing the rustup install program 1.29.3\"\n  curl --fail --location --retry 2 --max-time 300 --output /root/rustup-init https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-unknown-linux-gnu/rustup-init\n  printf '%s  %s\\n' b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55 /root/rustup-init | sha256sum --check --strict -\n  chmod 0755 /root/rustup-init\n  /root/rustup-init --yes --profile minimal --default-toolchain nightly-2026-11-30\n  rm --force /root/rustup-init\nfi\nrustup toolchain install nightly-2026-11-30 --profile minimal --component clippy --component rustfmt --no-self-update\nrustup default nightly-2026-11-30\nif test ! -x /home/ubuntu/.cargo/bin/cargo-nextest; then\n  echo \"RENTED-MACHINE: installing cargo-nextest 0.9.152\"\n  curl --fail --location --retry 2 --max-time 300 --output /root/cargo-nextest.tar.gz https://get.nexte.st/0.9.152/linux\n  tar --extract --gzip --file /root/cargo-nextest.tar.gz --directory /home/ubuntu/.cargo/bin\n  rm --force /root/cargo-nextest.tar.gz\nfi\nchown --recursive ubuntu:ubuntu /home/ubuntu\ncargo --version\ncargo nextest --version\necho \"RENTED-MACHINE: prepared\"\n",
+  "gatePreparationScript": "set -eu\nexport DEBIAN_FRONTEND=noninteractive\nmkdir --parents /home/ubuntu/git-policy-cli-rented\nif test ! -x /usr/local/bin/podman; then\n  echo \"RENTED-MACHINE: installing the static podman 6.2.1\"\n  mkdir --parents /opt/podman-static\n  curl --fail --location --retry 2 --max-time 600 --output /root/podman-static.tar.gz https://github.com/mgoltzsche/podman-static/releases/download/v6.2.1/podman-linux-amd64.tar.gz\n  printf '%s  %s\\n' e95435d3ad37be41ec00a6b10ea5063563c9f8b485da47fbb1cbc21eb102464f /root/podman-static.tar.gz | sha256sum --check --strict -\n  tar --extract --gzip --file /root/podman-static.tar.gz --directory /opt/podman-static\n  cp --recursive --force /opt/podman-static/podman-linux-amd64/usr/. /usr/\n  rm --force /root/podman-static.tar.gz\nfi\nif test ! -f /usr/share/containers/seccomp.json; then\n  mkdir --parents /usr/share/containers\n  cp --force /opt/podman-static/podman-linux-amd64/etc/containers/seccomp.json /usr/share/containers/seccomp.json\nfi\nif test ! -f /etc/containers/policy.json; then\n  mkdir --parents /etc/containers\n  cp --force /opt/podman-static/podman-linux-amd64/etc/containers/policy.json /etc/containers/policy.json\nfi\nif test ! -f /etc/containers/registries.conf; then\n  mkdir --parents /etc/containers\n  cp --force /opt/podman-static/podman-linux-amd64/etc/containers/registries.conf /etc/containers/registries.conf\nfi\nif test ! -f /etc/containers/storage.conf; then\n  mkdir --parents /etc/containers\n  cp --force /opt/podman-static/podman-linux-amd64/etc/containers/storage.conf /etc/containers/storage.conf\nfi\nif test ! -f /etc/containers/containers.conf; then\n  mkdir --parents /etc/containers\n  cp --force /opt/podman-static/podman-linux-amd64/etc/containers/containers.conf /etc/containers/containers.conf\nfi\npodman info --format \"{{.Host.Security.Rootless}}\" > /dev/null\npodman --version\ncrun --version\nif test ! -x /home/ubuntu/git-policy-cli-rented/node/bin/node; then\n  echo \"RENTED-MACHINE: installing Node 26.13.1\"\n  mkdir --parents /home/ubuntu/git-policy-cli-rented/node\n  curl --fail --location --retry 2 --max-time 600 --output /root/node.tar.gz https://example.invalid/node-26.13.1.tar.gz\n  printf '%s  %s\\n' 518674de2b621728a5e4486f5fb3b7d2900bb3cc4aa97969edaa463db99f9778 /root/node.tar.gz | sha256sum --check --strict -\n  tar --extract --gzip --file /root/node.tar.gz --directory /home/ubuntu/git-policy-cli-rented/node --strip-components=1\n  rm --force /root/node.tar.gz\nfi\nln --force --symbolic /home/ubuntu/git-policy-cli-rented/node/bin/node /usr/local/bin/node\nln --force --symbolic /home/ubuntu/git-policy-cli-rented/node/bin/npm /usr/local/bin/npm\nln --force --symbolic /home/ubuntu/git-policy-cli-rented/node/bin/npx /usr/local/bin/npx\nnode --version\nif test ! -x /home/ubuntu/git-policy-cli-rented/pnpm/pnpm; then\n  echo \"RENTED-MACHINE: installing pnpm 12.23.0\"\n  mkdir --parents /home/ubuntu/git-policy-cli-rented/pnpm\n  curl --fail --location --retry 2 --max-time 600 --output /root/pnpm.tar.gz https://example.invalid/pnpm-12.23.0.tar.gz\n  printf '%s  %s\\n' b515e29f2ac1adc0fbe63173414a6682827baff24f17e7ad3476821bdef236ac /root/pnpm.tar.gz | sha256sum --check --strict -\n  tar --extract --gzip --file /root/pnpm.tar.gz --directory /home/ubuntu/git-policy-cli-rented/pnpm\n  rm --force /root/pnpm.tar.gz\nfi\nchmod 0755 /home/ubuntu/git-policy-cli-rented/pnpm/pnpm\nln --force --symbolic /home/ubuntu/git-policy-cli-rented/pnpm/pnpm /usr/local/bin/pnpm\npnpm --version --silent\necho \"RENTED-MACHINE: the gate's pnpm is 12.23.0\"\nif test ! -x /home/ubuntu/git-policy-cli-rented/pants/pants; then\n  echo \"RENTED-MACHINE: installing pants 2.33.2\"\n  mkdir --parents /home/ubuntu/git-policy-cli-rented/pants\n  curl --fail --location --retry 2 --max-time 600 --output /root/pants https://example.invalid/pants.2.33.2-cp314-linux_x86_64\n  printf '%s  %s\\n' 07621034273e2f61a1c532dd7d7124da32596a096ae3b794582bd87e3ceba112 /root/pants | sha256sum --check --strict -\n  install --mode=0755 /root/pants /home/ubuntu/git-policy-cli-rented/pants/pants\n  rm --force /root/pants\nfi\nln --force --symbolic /home/ubuntu/git-policy-cli-rented/pants/pants /usr/local/bin/pants\nln --force --symbolic /home/ubuntu/git-policy-cli-rented/pants/pants /usr/bin/pants\nmkdir --parents /root/pants-version-check\n: > /root/pants-version-check/pants.toml\ncd /root/pants-version-check\npants --version\ncd /\nrm --recursive --force /root/pants-version-check\nif test ! -x /usr/local/bin/launcher; then\n  echo \"RENTED-MACHINE: installing the environment launcher\"\n  printf '%s\\n' '#!/bin/sh' 'repository=/home/ubuntu/git-policy-cli-rented/repository' 'if test -e \"$repository/.git\"; then' '  exec node /home/ubuntu/git-policy-cli-rented/repository/package/environment/launcher/dist/final/node/bin.mjs \"$@\"' 'fi' 'PATH=\"$repository/node_modules/.bin:$PATH\" exec \"$@\"' > /usr/local/bin/launcher\n  chmod 0755 /usr/local/bin/launcher\nfi\nif test ! -x /home/ubuntu/git-policy-cli-rented/monochromatic-lint/monochromatic-lint; then\n  echo \"RENTED-MACHINE: installing the repository linter 0.5.2-alpha.31\"\n  mkdir --parents /home/ubuntu/git-policy-cli-rented/monochromatic-lint\n  curl --fail --location --retry 2 --max-time 600 --output /root/monochromatic-lint.tar.gz https://example.invalid/monochromatic-lint-0.5.2-alpha.31.tar.gz\n  printf '%s  %s\\n' 5aeb06f82056800ac23cd2d30c5172d23d33640923a1b8664b62bb2c1f845784 /root/monochromatic-lint.tar.gz | sha256sum --check --strict -\n  tar --extract --gzip --file /root/monochromatic-lint.tar.gz --directory /home/ubuntu/git-policy-cli-rented/monochromatic-lint --strip-components=1\n  rm --force /root/monochromatic-lint.tar.gz\nfi\nchmod 0755 /home/ubuntu/git-policy-cli-rented/monochromatic-lint/monochromatic-lint\nln --force --symbolic /home/ubuntu/git-policy-cli-rented/monochromatic-lint/monochromatic-lint /usr/local/bin/monochromatic-lint\nmonochromatic-lint --version\necho \"RENTED-MACHINE: the gate's own pieces are installed\"\n",
+  "lineAsTheAccountCases": [
+    {
+      "name": "plain",
+      "input": "cargo fetch --locked",
+      "expected": "runuser --user ubuntu -- cargo fetch --locked"
+    },
+    {
+      "name": "quoted",
+      "input": "tar --extract --file 'a b.tar.gz'",
+      "expected": "runuser --user ubuntu -- tar --extract --file 'a b.tar.gz'"
+    }
+  ],
+  "checkSourceNameCases": [
+    {
+      "input": "//package/git-policy/cli:test.unit",
+      "expected": "test.unit"
+    },
+    {
+      "input": "test.unit",
+      "expected": "test.unit"
+    },
+    {
+      "input": "//other/pkg:lint.types",
+      "expected": "//other/pkg:lint.types"
+    }
+  ],
+  "gateTreeCases": [
+    {
+      "name": "archive",
+      "input": {
+        "archivePath": "/mnt/shared/subject.tar.gz"
+      },
+      "expected": [
+        "rm --recursive --force /home/ubuntu/git-policy-cli-rented/repository",
+        "mkdir --parents /home/ubuntu/git-policy-cli-rented/repository",
+        "chown ubuntu:ubuntu /home/ubuntu/git-policy-cli-rented/repository",
+        "runuser --user ubuntu -- tar --extract --gzip --file '/mnt/shared/subject.tar.gz' --directory /home/ubuntu/git-policy-cli-rented/repository"
+      ]
+    },
+    {
+      "name": "archive-quoted",
+      "input": {
+        "archivePath": "/mnt/shared/a'b.tar.gz"
+      },
+      "expected": [
+        "rm --recursive --force /home/ubuntu/git-policy-cli-rented/repository",
+        "mkdir --parents /home/ubuntu/git-policy-cli-rented/repository",
+        "chown ubuntu:ubuntu /home/ubuntu/git-policy-cli-rented/repository",
+        "runuser --user ubuntu -- tar --extract --gzip --file '/mnt/shared/a'\\''b.tar.gz' --directory /home/ubuntu/git-policy-cli-rented/repository"
+      ]
+    },
+    {
+      "name": "fetched",
+      "input": {
+        "archivePath": "/mnt/shared/subject.tar.gz",
+        "fetchedCommit": {
+          "commit": "0123456789abcdef0123456789abcdef01234567",
+          "remoteUrl": "https://example.invalid/repo.git"
+        }
+      },
+      "expected": [
+        "export GIT_ASKPASS=''",
+        "export GIT_TERMINAL_PROMPT=0",
+        "export GIT_CONFIG_GLOBAL=/dev/null",
+        "export GIT_CONFIG_NOSYSTEM=1",
+        "export GIT_LFS_SKIP_SMUDGE=1",
+        "if ! test -d /home/ubuntu/git-policy-cli-rented/repository/.git; then",
+        "  rm --recursive --force /home/ubuntu/git-policy-cli-rented/repository",
+        "  mkdir --parents /home/ubuntu/git-policy-cli-rented/repository",
+        "  chown ubuntu:ubuntu /home/ubuntu/git-policy-cli-rented/repository",
+        "  runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository init --quiet",
+        "fi",
+        "if ! runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository remote get-url origin > /dev/null 2>&1; then",
+        "  runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository remote add origin 'https://example.invalid/repo.git'",
+        "else",
+        "  runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository remote set-url origin 'https://example.invalid/repo.git'",
+        "fi",
+        "if test \"$(runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository rev-parse HEAD 2>/dev/null)\" != '0123456789abcdef0123456789abcdef01234567'; then",
+        "  runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository fetch --quiet --depth=1 origin '0123456789abcdef0123456789abcdef01234567'",
+        "  runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository checkout --quiet --force --detach '0123456789abcdef0123456789abcdef01234567'",
+        "fi",
+        "runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository reset --hard --quiet '0123456789abcdef0123456789abcdef01234567'",
+        "runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository clean --force -x --quiet",
+        "if test \"$(runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository rev-parse HEAD)\" != '0123456789abcdef0123456789abcdef01234567'; then",
+        "  rm --recursive --force /home/ubuntu/git-policy-cli-rented/repository",
+        "  exit 1",
+        "fi",
+        "unset GIT_ASKPASS GIT_TERMINAL_PROMPT GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_LFS_SKIP_SMUDGE"
+      ]
+    }
+  ],
+  "gateScriptCases": [
+    {
+      "name": "archive",
+      "input": {
+        "archivePath": "/mnt/shared/subject.tar.gz",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": "set -eu\nset -o pipefail\nexport HOME=/home/ubuntu\nexport CARGO_HOME=/home/ubuntu/.cargo\nexport RUSTUP_HOME=/home/ubuntu/.rustup\nexport PATH=/home/ubuntu/git-policy-cli-rented/node/bin:/home/ubuntu/git-policy-cli-rented/pnpm:/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nulimit -n \"$(ulimit -Hn)\"\n: > /home/ubuntu/git-policy-cli-rented/rented-timeline.log\n: > /home/ubuntu/git-policy-cli-rented/rented-gate.log\nprintf '%s %s\\n' \"$(date +%s)\" 'unpack-start' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nrm --recursive --force /home/ubuntu/git-policy-cli-rented/repository\nmkdir --parents /home/ubuntu/git-policy-cli-rented/repository\nchown ubuntu:ubuntu /home/ubuntu/git-policy-cli-rented/repository\nrunuser --user ubuntu -- tar --extract --gzip --file '/mnt/shared/subject.tar.gz' --directory /home/ubuntu/git-policy-cli-rented/repository\nprintf '%s %s\\n' \"$(date +%s)\" 'unpack-end' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nprintf '%s %s\\n' \"$(date +%s)\" 'install-start' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\ncd '/home/ubuntu/git-policy-cli-rented/repository'\nrunuser --user ubuntu -- pnpm install --frozen-lockfile\nexport PATH=\"$(runuser --user ubuntu -- node --input-type=module-typescript -e 'import { computeEnvironment } from \"@monochromatic-dev/environment-launcher/ts\"; const computed = await computeEnvironment({ cwd: process.cwd(), env: process.env, root: process.cwd() }); process.stdout.write(computed.path);')\"\nrunuser --user ubuntu -- pants --no-pantsd export-codegen //package/environment/launcher:build\nprintf '%s %s\\n' \"$(date +%s)\" 'install-end' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\n: > /home/ubuntu/git-policy-cli-rented/rented-samples.txt\n( while :; do printf '%s %s %s\\n' \"$(date +%s)\" \"$(awk '/^MemTotal:/{total=$2} /^MemAvailable:/{available=$2} END{print int((total-available)/1024)}' /proc/meminfo)\" \"$(podman ps --format '{{.Names}}' | tr '\\n' ',')\" >> /home/ubuntu/git-policy-cli-rented/rented-samples.txt; sleep 1; done ) &\nsampler_process=$!\ntrap 'kill \"$sampler_process\" 2>/dev/null || true' EXIT\nprintf '%s %s\\n' \"$(date +%s)\" 'checks-start' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\n: > /home/ubuntu/git-policy-cli-rented/rented-checks.log\nchecks_process=''\n( set -o pipefail; check_status=0; cd '/home/ubuntu/git-policy-cli-rented/repository' && runuser --user ubuntu -- timeout 900 'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen' '//package/git-policy/cli:test.unit' 2>&1 | awk '{ print systime(), $0; fflush() }' | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log || check_status=$?; printf '\\n%s %s %s %s\\n' \"$(date +%s)\" 'CHECKS-END:' 'test.unit' \"$check_status\" | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log > /dev/null ) & checks_process=\"${checks_process} $!\"\n( set -o pipefail; check_status=0; cd '/home/ubuntu/git-policy-cli-rented/repository' && runuser --user ubuntu -- timeout 900 'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen' '//package/git-policy/cli:lint.types' 2>&1 | awk '{ print systime(), $0; fflush() }' | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log || check_status=$?; printf '\\n%s %s %s %s\\n' \"$(date +%s)\" 'CHECKS-END:' 'lint.types' \"$check_status\" | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log > /dev/null ) & checks_process=\"${checks_process} $!\"\n( set -o pipefail; check_status=0; cd '/home/ubuntu/git-policy-cli-rented/repository' && runuser --user ubuntu -- timeout 900 'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen' '//package/git-policy/cli:lint.oxlint' 2>&1 | awk '{ print systime(), $0; fflush() }' | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log || check_status=$?; printf '\\n%s %s %s %s\\n' \"$(date +%s)\" 'CHECKS-END:' 'lint.oxlint' \"$check_status\" | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log > /dev/null ) & checks_process=\"${checks_process} $!\"\ncd '/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli'\nrunuser --user ubuntu -- cargo fetch --locked\nrunuser --user ubuntu -- cargo fetch --locked --manifest-path ../cli.fuzz/Cargo.toml\nprintf '%s %s\\n' \"$(date +%s)\" 'gate-start' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nset +e\ncd '/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli' && 'node' 'bin/native-rented-gate-program.ts' 2>&1 | awk '{ print systime(), $0; fflush() }' | tee --append /home/ubuntu/git-policy-cli-rented/rented-gate.log\ngate_status=$?\nset -e\nprintf '%s %s%s\\n' \"$(date +%s)\" 'GATE-END=' \"$gate_status\" | tee --append /home/ubuntu/git-policy-cli-rented/rented-gate.log\nprintf '%s %s\\n' \"$(date +%s)\" 'gate-status' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nprintf '%s\\n' \"$gate_status\" > /home/ubuntu/git-policy-cli-rented/rented-gate-status\nfor checks_pid in $checks_process; do wait \"$checks_pid\" || true; done\ncat /home/ubuntu/git-policy-cli-rented/rented-checks.log >> /home/ubuntu/git-policy-cli-rented/rented-gate.log\nprintf '%s %s\\n' \"$(date +%s)\" 'checks-end' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nexit \"$gate_status\"\n"
+    },
+    {
+      "name": "fetched",
+      "input": {
+        "archivePath": "/mnt/shared/subject.tar.gz",
+        "checksDeadlineSeconds": 900,
+        "fetchedCommit": {
+          "commit": "0123456789abcdef0123456789abcdef01234567",
+          "remoteUrl": "https://example.invalid/repo.git"
+        }
+      },
+      "expected": "set -eu\nset -o pipefail\nexport HOME=/home/ubuntu\nexport CARGO_HOME=/home/ubuntu/.cargo\nexport RUSTUP_HOME=/home/ubuntu/.rustup\nexport PATH=/home/ubuntu/git-policy-cli-rented/node/bin:/home/ubuntu/git-policy-cli-rented/pnpm:/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nulimit -n \"$(ulimit -Hn)\"\n: > /home/ubuntu/git-policy-cli-rented/rented-timeline.log\n: > /home/ubuntu/git-policy-cli-rented/rented-gate.log\nprintf '%s %s\\n' \"$(date +%s)\" 'unpack-start' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nexport GIT_ASKPASS=''\nexport GIT_TERMINAL_PROMPT=0\nexport GIT_CONFIG_GLOBAL=/dev/null\nexport GIT_CONFIG_NOSYSTEM=1\nexport GIT_LFS_SKIP_SMUDGE=1\nif ! test -d /home/ubuntu/git-policy-cli-rented/repository/.git; then\n  rm --recursive --force /home/ubuntu/git-policy-cli-rented/repository\n  mkdir --parents /home/ubuntu/git-policy-cli-rented/repository\n  chown ubuntu:ubuntu /home/ubuntu/git-policy-cli-rented/repository\n  runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository init --quiet\nfi\nif ! runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository remote get-url origin > /dev/null 2>&1; then\n  runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository remote add origin 'https://example.invalid/repo.git'\nelse\n  runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository remote set-url origin 'https://example.invalid/repo.git'\nfi\nif test \"$(runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository rev-parse HEAD 2>/dev/null)\" != '0123456789abcdef0123456789abcdef01234567'; then\n  runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository fetch --quiet --depth=1 origin '0123456789abcdef0123456789abcdef01234567'\n  runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository checkout --quiet --force --detach '0123456789abcdef0123456789abcdef01234567'\nfi\nrunuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository reset --hard --quiet '0123456789abcdef0123456789abcdef01234567'\nrunuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository clean --force -x --quiet\nif test \"$(runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository rev-parse HEAD)\" != '0123456789abcdef0123456789abcdef01234567'; then\n  rm --recursive --force /home/ubuntu/git-policy-cli-rented/repository\n  exit 1\nfi\nunset GIT_ASKPASS GIT_TERMINAL_PROMPT GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_LFS_SKIP_SMUDGE\nprintf '%s %s\\n' \"$(date +%s)\" 'unpack-end' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nprintf '%s %s\\n' \"$(date +%s)\" 'install-start' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\ncd '/home/ubuntu/git-policy-cli-rented/repository'\nrunuser --user ubuntu -- pnpm install --frozen-lockfile\nexport PATH=\"$(runuser --user ubuntu -- node --input-type=module-typescript -e 'import { computeEnvironment } from \"@monochromatic-dev/environment-launcher/ts\"; const computed = await computeEnvironment({ cwd: process.cwd(), env: process.env, root: process.cwd() }); process.stdout.write(computed.path);')\"\nrunuser --user ubuntu -- pants --no-pantsd export-codegen //package/environment/launcher:build\nprintf '%s %s\\n' \"$(date +%s)\" 'install-end' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\n: > /home/ubuntu/git-policy-cli-rented/rented-samples.txt\n( while :; do printf '%s %s %s\\n' \"$(date +%s)\" \"$(awk '/^MemTotal:/{total=$2} /^MemAvailable:/{available=$2} END{print int((total-available)/1024)}' /proc/meminfo)\" \"$(podman ps --format '{{.Names}}' | tr '\\n' ',')\" >> /home/ubuntu/git-policy-cli-rented/rented-samples.txt; sleep 1; done ) &\nsampler_process=$!\ntrap 'kill \"$sampler_process\" 2>/dev/null || true' EXIT\nprintf '%s %s\\n' \"$(date +%s)\" 'checks-start' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\n: > /home/ubuntu/git-policy-cli-rented/rented-checks.log\nchecks_process=''\n( set -o pipefail; check_status=0; cd '/home/ubuntu/git-policy-cli-rented/repository' && runuser --user ubuntu -- timeout 900 'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen' '//package/git-policy/cli:test.unit' 2>&1 | awk '{ print systime(), $0; fflush() }' | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log || check_status=$?; printf '\\n%s %s %s %s\\n' \"$(date +%s)\" 'CHECKS-END:' 'test.unit' \"$check_status\" | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log > /dev/null ) & checks_process=\"${checks_process} $!\"\n( set -o pipefail; check_status=0; cd '/home/ubuntu/git-policy-cli-rented/repository' && runuser --user ubuntu -- timeout 900 'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen' '//package/git-policy/cli:lint.types' 2>&1 | awk '{ print systime(), $0; fflush() }' | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log || check_status=$?; printf '\\n%s %s %s %s\\n' \"$(date +%s)\" 'CHECKS-END:' 'lint.types' \"$check_status\" | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log > /dev/null ) & checks_process=\"${checks_process} $!\"\n( set -o pipefail; check_status=0; cd '/home/ubuntu/git-policy-cli-rented/repository' && runuser --user ubuntu -- timeout 900 'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen' '//package/git-policy/cli:lint.oxlint' 2>&1 | awk '{ print systime(), $0; fflush() }' | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log || check_status=$?; printf '\\n%s %s %s %s\\n' \"$(date +%s)\" 'CHECKS-END:' 'lint.oxlint' \"$check_status\" | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log > /dev/null ) & checks_process=\"${checks_process} $!\"\ncd '/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli'\nrunuser --user ubuntu -- cargo fetch --locked\nrunuser --user ubuntu -- cargo fetch --locked --manifest-path ../cli.fuzz/Cargo.toml\nprintf '%s %s\\n' \"$(date +%s)\" 'gate-start' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nset +e\ncd '/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli' && 'node' 'bin/native-rented-gate-program.ts' 2>&1 | awk '{ print systime(), $0; fflush() }' | tee --append /home/ubuntu/git-policy-cli-rented/rented-gate.log\ngate_status=$?\nset -e\nprintf '%s %s%s\\n' \"$(date +%s)\" 'GATE-END=' \"$gate_status\" | tee --append /home/ubuntu/git-policy-cli-rented/rented-gate.log\nprintf '%s %s\\n' \"$(date +%s)\" 'gate-status' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nprintf '%s\\n' \"$gate_status\" > /home/ubuntu/git-policy-cli-rented/rented-gate-status\nfor checks_pid in $checks_process; do wait \"$checks_pid\" || true; done\ncat /home/ubuntu/git-policy-cli-rented/rented-checks.log >> /home/ubuntu/git-policy-cli-rented/rented-gate.log\nprintf '%s %s\\n' \"$(date +%s)\" 'checks-end' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nexit \"$gate_status\"\n"
+    },
+    {
+      "name": "archive-quoted",
+      "input": {
+        "archivePath": "/mnt/shared/a'b.tar.gz",
+        "checksDeadlineSeconds": 1200
+      },
+      "expected": "set -eu\nset -o pipefail\nexport HOME=/home/ubuntu\nexport CARGO_HOME=/home/ubuntu/.cargo\nexport RUSTUP_HOME=/home/ubuntu/.rustup\nexport PATH=/home/ubuntu/git-policy-cli-rented/node/bin:/home/ubuntu/git-policy-cli-rented/pnpm:/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nulimit -n \"$(ulimit -Hn)\"\n: > /home/ubuntu/git-policy-cli-rented/rented-timeline.log\n: > /home/ubuntu/git-policy-cli-rented/rented-gate.log\nprintf '%s %s\\n' \"$(date +%s)\" 'unpack-start' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nrm --recursive --force /home/ubuntu/git-policy-cli-rented/repository\nmkdir --parents /home/ubuntu/git-policy-cli-rented/repository\nchown ubuntu:ubuntu /home/ubuntu/git-policy-cli-rented/repository\nrunuser --user ubuntu -- tar --extract --gzip --file '/mnt/shared/a'\\''b.tar.gz' --directory /home/ubuntu/git-policy-cli-rented/repository\nprintf '%s %s\\n' \"$(date +%s)\" 'unpack-end' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nprintf '%s %s\\n' \"$(date +%s)\" 'install-start' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\ncd '/home/ubuntu/git-policy-cli-rented/repository'\nrunuser --user ubuntu -- pnpm install --frozen-lockfile\nexport PATH=\"$(runuser --user ubuntu -- node --input-type=module-typescript -e 'import { computeEnvironment } from \"@monochromatic-dev/environment-launcher/ts\"; const computed = await computeEnvironment({ cwd: process.cwd(), env: process.env, root: process.cwd() }); process.stdout.write(computed.path);')\"\nrunuser --user ubuntu -- pants --no-pantsd export-codegen //package/environment/launcher:build\nprintf '%s %s\\n' \"$(date +%s)\" 'install-end' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\n: > /home/ubuntu/git-policy-cli-rented/rented-samples.txt\n( while :; do printf '%s %s %s\\n' \"$(date +%s)\" \"$(awk '/^MemTotal:/{total=$2} /^MemAvailable:/{available=$2} END{print int((total-available)/1024)}' /proc/meminfo)\" \"$(podman ps --format '{{.Names}}' | tr '\\n' ',')\" >> /home/ubuntu/git-policy-cli-rented/rented-samples.txt; sleep 1; done ) &\nsampler_process=$!\ntrap 'kill \"$sampler_process\" 2>/dev/null || true' EXIT\nprintf '%s %s\\n' \"$(date +%s)\" 'checks-start' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\n: > /home/ubuntu/git-policy-cli-rented/rented-checks.log\nchecks_process=''\n( set -o pipefail; check_status=0; cd '/home/ubuntu/git-policy-cli-rented/repository' && runuser --user ubuntu -- timeout 1200 'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen' '//package/git-policy/cli:test.unit' 2>&1 | awk '{ print systime(), $0; fflush() }' | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log || check_status=$?; printf '\\n%s %s %s %s\\n' \"$(date +%s)\" 'CHECKS-END:' 'test.unit' \"$check_status\" | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log > /dev/null ) & checks_process=\"${checks_process} $!\"\n( set -o pipefail; check_status=0; cd '/home/ubuntu/git-policy-cli-rented/repository' && runuser --user ubuntu -- timeout 1200 'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen' '//package/git-policy/cli:lint.types' 2>&1 | awk '{ print systime(), $0; fflush() }' | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log || check_status=$?; printf '\\n%s %s %s %s\\n' \"$(date +%s)\" 'CHECKS-END:' 'lint.types' \"$check_status\" | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log > /dev/null ) & checks_process=\"${checks_process} $!\"\n( set -o pipefail; check_status=0; cd '/home/ubuntu/git-policy-cli-rented/repository' && runuser --user ubuntu -- timeout 1200 'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen' '//package/git-policy/cli:lint.oxlint' 2>&1 | awk '{ print systime(), $0; fflush() }' | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log || check_status=$?; printf '\\n%s %s %s %s\\n' \"$(date +%s)\" 'CHECKS-END:' 'lint.oxlint' \"$check_status\" | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log > /dev/null ) & checks_process=\"${checks_process} $!\"\ncd '/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli'\nrunuser --user ubuntu -- cargo fetch --locked\nrunuser --user ubuntu -- cargo fetch --locked --manifest-path ../cli.fuzz/Cargo.toml\nprintf '%s %s\\n' \"$(date +%s)\" 'gate-start' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nset +e\ncd '/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli' && 'node' 'bin/native-rented-gate-program.ts' 2>&1 | awk '{ print systime(), $0; fflush() }' | tee --append /home/ubuntu/git-policy-cli-rented/rented-gate.log\ngate_status=$?\nset -e\nprintf '%s %s%s\\n' \"$(date +%s)\" 'GATE-END=' \"$gate_status\" | tee --append /home/ubuntu/git-policy-cli-rented/rented-gate.log\nprintf '%s %s\\n' \"$(date +%s)\" 'gate-status' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nprintf '%s\\n' \"$gate_status\" > /home/ubuntu/git-policy-cli-rented/rented-gate-status\nfor checks_pid in $checks_process; do wait \"$checks_pid\" || true; done\ncat /home/ubuntu/git-policy-cli-rented/rented-checks.log >> /home/ubuntu/git-policy-cli-rented/rented-gate.log\nprintf '%s %s\\n' \"$(date +%s)\" 'checks-end' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nexit \"$gate_status\"\n"
+    }
+  ],
+  "checksScriptCases": [
+    {
+      "name": "archive",
+      "input": {
+        "archivePath": "/mnt/shared/gate-subject.tar.gz",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": "set -eu\nexport HOME=/home/ubuntu\nexport PATH=/home/ubuntu/git-policy-cli-rented/node/bin:/home/ubuntu/git-policy-cli-rented/pnpm:/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n: > /home/ubuntu/git-policy-cli-rented/rented-timeline.log\n: > /home/ubuntu/git-policy-cli-rented/rented-checks.log\nprintf '%s %s\\n' \"$(date +%s)\" 'unpack-start' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nrm --recursive --force /home/ubuntu/git-policy-cli-rented/repository\nmkdir --parents /home/ubuntu/git-policy-cli-rented/repository\nchown ubuntu:ubuntu /home/ubuntu/git-policy-cli-rented/repository\nrunuser --user ubuntu -- tar --extract --gzip --file '/mnt/shared/gate-subject.tar.gz' --directory /home/ubuntu/git-policy-cli-rented/repository\nprintf '%s %s\\n' \"$(date +%s)\" 'unpack-end' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\ncd '/home/ubuntu/git-policy-cli-rented/repository'\nrunuser --user ubuntu -- pnpm install --frozen-lockfile\nexport PATH=\"$(runuser --user ubuntu -- node --input-type=module-typescript -e 'import { computeEnvironment } from \"@monochromatic-dev/environment-launcher/ts\"; const computed = await computeEnvironment({ cwd: process.cwd(), env: process.env, root: process.cwd() }); process.stdout.write(computed.path);')\"\nrunuser --user ubuntu -- pants --no-pantsd export-codegen //package/environment/launcher:build\nprintf '%s %s\\n' \"$(date +%s)\" 'checks-start' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\n: > /home/ubuntu/git-policy-cli-rented/rented-checks.log\nchecks_process=''\n( set -o pipefail; check_status=0; cd '/home/ubuntu/git-policy-cli-rented/repository' && runuser --user ubuntu -- timeout 900 'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen' '//package/git-policy/cli:test.unit' 2>&1 | awk '{ print systime(), $0; fflush() }' | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log || check_status=$?; printf '\\n%s %s %s %s\\n' \"$(date +%s)\" 'CHECKS-END:' 'test.unit' \"$check_status\" | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log > /dev/null ) & checks_process=\"${checks_process} $!\"\n( set -o pipefail; check_status=0; cd '/home/ubuntu/git-policy-cli-rented/repository' && runuser --user ubuntu -- timeout 900 'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen' '//package/git-policy/cli:lint.types' 2>&1 | awk '{ print systime(), $0; fflush() }' | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log || check_status=$?; printf '\\n%s %s %s %s\\n' \"$(date +%s)\" 'CHECKS-END:' 'lint.types' \"$check_status\" | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log > /dev/null ) & checks_process=\"${checks_process} $!\"\n( set -o pipefail; check_status=0; cd '/home/ubuntu/git-policy-cli-rented/repository' && runuser --user ubuntu -- timeout 900 'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen' '//package/git-policy/cli:lint.oxlint' 2>&1 | awk '{ print systime(), $0; fflush() }' | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log || check_status=$?; printf '\\n%s %s %s %s\\n' \"$(date +%s)\" 'CHECKS-END:' 'lint.oxlint' \"$check_status\" | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log > /dev/null ) & checks_process=\"${checks_process} $!\"\nfor checks_pid in $checks_process; do wait \"$checks_pid\" || true; done\nchecks_failed=0\nif ! grep --quiet ' CHECKS-END: test.unit 0$' /home/ubuntu/git-policy-cli-rented/rented-checks.log; then checks_failed=1; fi\nif ! grep --quiet ' CHECKS-END: lint.types 0$' /home/ubuntu/git-policy-cli-rented/rented-checks.log; then checks_failed=1; fi\nif ! grep --quiet ' CHECKS-END: lint.oxlint 0$' /home/ubuntu/git-policy-cli-rented/rented-checks.log; then checks_failed=1; fi\nprintf '%s %s\\n' \"$(date +%s)\" 'checks-end' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nexit \"$checks_failed\"\n"
+    },
+    {
+      "name": "fetched",
+      "input": {
+        "archivePath": "/mnt/shared/gate-subject.tar.gz",
+        "checksDeadlineSeconds": 900,
+        "fetchedCommit": {
+          "commit": "0123456789abcdef0123456789abcdef01234567",
+          "remoteUrl": "https://example.invalid/repo.git"
+        }
+      },
+      "expected": "set -eu\nexport HOME=/home/ubuntu\nexport PATH=/home/ubuntu/git-policy-cli-rented/node/bin:/home/ubuntu/git-policy-cli-rented/pnpm:/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n: > /home/ubuntu/git-policy-cli-rented/rented-timeline.log\n: > /home/ubuntu/git-policy-cli-rented/rented-checks.log\nprintf '%s %s\\n' \"$(date +%s)\" 'unpack-start' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nexport GIT_ASKPASS=''\nexport GIT_TERMINAL_PROMPT=0\nexport GIT_CONFIG_GLOBAL=/dev/null\nexport GIT_CONFIG_NOSYSTEM=1\nexport GIT_LFS_SKIP_SMUDGE=1\nif ! test -d /home/ubuntu/git-policy-cli-rented/repository/.git; then\n  rm --recursive --force /home/ubuntu/git-policy-cli-rented/repository\n  mkdir --parents /home/ubuntu/git-policy-cli-rented/repository\n  chown ubuntu:ubuntu /home/ubuntu/git-policy-cli-rented/repository\n  runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository init --quiet\nfi\nif ! runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository remote get-url origin > /dev/null 2>&1; then\n  runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository remote add origin 'https://example.invalid/repo.git'\nelse\n  runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository remote set-url origin 'https://example.invalid/repo.git'\nfi\nif test \"$(runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository rev-parse HEAD 2>/dev/null)\" != '0123456789abcdef0123456789abcdef01234567'; then\n  runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository fetch --quiet --depth=1 origin '0123456789abcdef0123456789abcdef01234567'\n  runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository checkout --quiet --force --detach '0123456789abcdef0123456789abcdef01234567'\nfi\nrunuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository reset --hard --quiet '0123456789abcdef0123456789abcdef01234567'\nrunuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository clean --force -x --quiet\nif test \"$(runuser --user ubuntu -- git -C /home/ubuntu/git-policy-cli-rented/repository rev-parse HEAD)\" != '0123456789abcdef0123456789abcdef01234567'; then\n  rm --recursive --force /home/ubuntu/git-policy-cli-rented/repository\n  exit 1\nfi\nunset GIT_ASKPASS GIT_TERMINAL_PROMPT GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_LFS_SKIP_SMUDGE\nprintf '%s %s\\n' \"$(date +%s)\" 'unpack-end' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\ncd '/home/ubuntu/git-policy-cli-rented/repository'\nrunuser --user ubuntu -- pnpm install --frozen-lockfile\nexport PATH=\"$(runuser --user ubuntu -- node --input-type=module-typescript -e 'import { computeEnvironment } from \"@monochromatic-dev/environment-launcher/ts\"; const computed = await computeEnvironment({ cwd: process.cwd(), env: process.env, root: process.cwd() }); process.stdout.write(computed.path);')\"\nrunuser --user ubuntu -- pants --no-pantsd export-codegen //package/environment/launcher:build\nprintf '%s %s\\n' \"$(date +%s)\" 'checks-start' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\n: > /home/ubuntu/git-policy-cli-rented/rented-checks.log\nchecks_process=''\n( set -o pipefail; check_status=0; cd '/home/ubuntu/git-policy-cli-rented/repository' && runuser --user ubuntu -- timeout 900 'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen' '//package/git-policy/cli:test.unit' 2>&1 | awk '{ print systime(), $0; fflush() }' | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log || check_status=$?; printf '\\n%s %s %s %s\\n' \"$(date +%s)\" 'CHECKS-END:' 'test.unit' \"$check_status\" | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log > /dev/null ) & checks_process=\"${checks_process} $!\"\n( set -o pipefail; check_status=0; cd '/home/ubuntu/git-policy-cli-rented/repository' && runuser --user ubuntu -- timeout 900 'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen' '//package/git-policy/cli:lint.types' 2>&1 | awk '{ print systime(), $0; fflush() }' | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log || check_status=$?; printf '\\n%s %s %s %s\\n' \"$(date +%s)\" 'CHECKS-END:' 'lint.types' \"$check_status\" | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log > /dev/null ) & checks_process=\"${checks_process} $!\"\n( set -o pipefail; check_status=0; cd '/home/ubuntu/git-policy-cli-rented/repository' && runuser --user ubuntu -- timeout 900 'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen' '//package/git-policy/cli:lint.oxlint' 2>&1 | awk '{ print systime(), $0; fflush() }' | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log || check_status=$?; printf '\\n%s %s %s %s\\n' \"$(date +%s)\" 'CHECKS-END:' 'lint.oxlint' \"$check_status\" | tee --append /home/ubuntu/git-policy-cli-rented/rented-checks.log > /dev/null ) & checks_process=\"${checks_process} $!\"\nfor checks_pid in $checks_process; do wait \"$checks_pid\" || true; done\nchecks_failed=0\nif ! grep --quiet ' CHECKS-END: test.unit 0$' /home/ubuntu/git-policy-cli-rented/rented-checks.log; then checks_failed=1; fi\nif ! grep --quiet ' CHECKS-END: lint.types 0$' /home/ubuntu/git-policy-cli-rented/rented-checks.log; then checks_failed=1; fi\nif ! grep --quiet ' CHECKS-END: lint.oxlint 0$' /home/ubuntu/git-policy-cli-rented/rented-checks.log; then checks_failed=1; fi\nprintf '%s %s\\n' \"$(date +%s)\" 'checks-end' >> /home/ubuntu/git-policy-cli-rented/rented-timeline.log\nexit \"$checks_failed\"\n"
+    }
+  ]
+}

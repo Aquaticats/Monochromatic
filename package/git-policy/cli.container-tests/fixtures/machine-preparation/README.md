@@ -1,0 +1,109 @@
+# Machine preparation reference fixtures
+
+Status:
+unapproved and non-final.
+Captured from the live TypeScript before any Rust edit;
+open:
+the Rust port and its test binding.
+
+## Boundary and revision
+
+These fixtures freeze the deterministic TypeScript behavior of the rented machine preparation,
+worktree snapshot,
+gate snapshot,
+gate scripts,
+gate preparation,
+gate image bounds and PID-namespace control words at commit
+`2d62fe86f14607f7458401a242d814985ab8f450`.
+
+The captured source files are listed with their SHA-256 digests in `index.json`.
+They are:
+
+- `package/git-policy/cli/bin/native-rented-machine-preparation-downloaded-releases.ts`
+- `package/git-policy/cli/bin/native-rented-machine-prepare.ts`
+- `package/git-policy/cli/bin/native-rented-machine-worktree-snapshot.ts`
+- `package/git-policy/cli/bin/native-rented-gate-prepare.ts`
+- `package/git-policy/cli/bin/native-rented-gate-images.ts`
+- `package/git-policy/cli/bin/native-rented-gate-snapshot.ts`
+- `package/git-policy/cli/bin/native-rented-gate-script.ts`
+- `package/git-policy/cli/bin/native-rented-gate-pid-namespace-controls.ts`
+- `package/git-policy/cli/bin/native-rented-gate-pid-namespace-controls-the-control-words.ts`
+
+The test files whose terms this corpus covers are listed under `unitSources` in `index.json`.
+Every dependency input is listed under `dependencyInputs`.
+
+## Fixture groups
+
+- `scripts.json`:
+  exported preparation and gate constants,
+  every downloaded-release line builder,
+  `prepareScriptOf`,
+  `gatePreparationScriptOf`,
+  account and check-name helpers,
+  and `gateTreeLinesOf`,
+  `gateScriptOf` and `checksScriptOf` with an archive and with a fetched commit,
+  including an archive path holding a single quote.
+- `snapshot.json`:
+  `repositoryRootEntries` on disposable roots with both,
+  current-only,
+  earlier-only and no settings file,
+  `sidecarEntriesOf`,
+  `snapshotEntryNames` including entries outside the worktree,
+  `snapshotTarWordsOf`,
+  `rentedSnapshotEntries` and its names,
+  `trackedNamesOf` on a disposable Git checkout and on a folder that is no checkout,
+  and `pushTheWorktreeSnapshot` and `pushTheGateSnapshot` with disposable stand-in `tar` and `mvm` programs.
+- `pid-namespace-controls.json`:
+  the four control rows and marks,
+  `theCallsOwnReason`,
+  `outcomeOf`,
+  `controlsRanLineOf`,
+  `controlsRanCountOf`,
+  `stepEnvironmentWords`,
+  `controlProgramWordsOf` with and without root,
+  and the summary readers over a gate log.
+- `gate-images.json`:
+  `gateBoundsForThisRun` and `containerBoundsOf` with disk weight kept,
+  dropped by the flag and switched off by `CONTAINER_LIMIT_DISK_WEIGHT`.
+
+## Reproduction
+
+Run the generator on Node `v26.15.1` from the repository top level twice into separate
+disposable folders under `${HOME}/temp/agent` and compare them with `diff -r`.
+The generator imported the TypeScript modules by `file://` URL and wrote each JSON file with
+two-space indentation and one trailing newline.
+The generator is not committed.
+
+The disposable Git runs used a disposable `HOME` and `XDG_RUNTIME_DIR`,
+`GIT_CONFIG_GLOBAL=/dev/null`,
+`GIT_CONFIG_NOSYSTEM=1` and no `DBUS_SESSION_BUS_ADDRESS`.
+The stand-in `tar` and `mvm` programs were disposable Node programs recording their argument arrays,
+and no real archive,
+guest,
+provider,
+container or network was reached.
+Both capture runs were byte-identical.
+
+See `REPRODUCE.md` for the pure-text recheck and the disposable filesystem layout.
+
+## Normalizations and limits
+
+- Disposable case and log folders are recorded as `<case>`;
+  the repository root is recorded as `<repo>`.
+- File modes are recorded as `stat.mode & 0o777`;
+  `0600` is the decimal number `384`.
+- The snapshot list text is recorded as written and the stand-in `tar` creates no archive.
+  The logs created by the two host steps are recorded as empty files with mode `384`.
+- `trackedNamesOf` on a folder outside a repository records Git's own refusal message from this host's Git.
+- The disk-weight cases record both the host's default answer and the answer with
+  `CONTAINER_LIMIT_DISK_WEIGHT=off`.
+  The Rust replay injects the shared engine's disk-weight options instead of reading the host's cgroup state.
+- `runningAsRoot` is process-dependent and is not recorded.
+- Live provider,
+  machine creation,
+  image pulls,
+  image builds,
+  build-context copying and generation,
+  and starting `cargo nextest` for the four controls were not captured.
+  Their deterministic inputs and generated text are covered;
+  side effects are covered by Rust tests with disposable files and typed stand-ins.
