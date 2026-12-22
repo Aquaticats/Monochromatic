@@ -1,0 +1,3 @@
+//! The crate's library root, whose folder the published names are read from.
+
+pub mod nothing;

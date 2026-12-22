@@ -1,0 +1,12 @@
+{
+  "description": "callOfBody answers nothing for a comparison of its own.",
+  "expected": {
+    "ok": true,
+    "value": null
+  },
+  "request": {
+    "body": "return *byte == b' ';",
+    "operation": "callOfBody",
+    "parameter": "byte"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "description": "librariesOf answers the files the placement gives a lifted library.",
+  "expected": {
+    "ok": true,
+    "value": {
+      "inLibraries": [
+        "<root>/package/git-policy/cli/src/native/reading_holders/holder_identity_parts.rs"
+      ]
+    }
+  },
+  "request": {
+    "needsTree": true,
+    "operation": "librariesOf",
+    "paths": [
+      "package/git-policy/cli/src/native/the_text_of_a_line/the_bytes_that_separate_lines_paths_and_words.rs",
+      "package/git-policy/cli/src/native/reading_holders/holder_identity_parts.rs",
+      "package/git-policy/cli/src/native/formatting_a_line/text_of_a_line.rs",
+      "package/git-policy/cli/src/native/reading_the_command/one_module.rs"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "isOneSignature refuses a signature holding a second fn.",
+  "expected": {
+    "ok": true,
+    "value": false
+  },
+  "request": {
+    "operation": "isOneSignature",
+    "signature": "fn one() fn two() "
+  }
+}

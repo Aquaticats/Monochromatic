@@ -1,0 +1,19 @@
+{
+  "description": "callOfBody reads a tail expression call.",
+  "expected": {
+    "ok": true,
+    "value": {
+      "path": [
+        "crate",
+        "the_text_of_a_line",
+        "the_bytes_that_separate_lines_paths_and_words",
+        "is_space"
+      ]
+    }
+  },
+  "request": {
+    "body": "crate::the_text_of_a_line::the_bytes_that_separate_lines_paths_and_words::is_space(byte)",
+    "operation": "callOfBody",
+    "parameter": "byte"
+  }
+}

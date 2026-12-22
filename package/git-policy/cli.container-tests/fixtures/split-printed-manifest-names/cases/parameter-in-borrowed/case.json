@@ -1,0 +1,11 @@
+{
+  "description": "parameterIn reads the first parameter name.",
+  "expected": {
+    "ok": true,
+    "value": "byte"
+  },
+  "request": {
+    "operation": "parameterIn",
+    "signature": "fn is_space(byte: &u8) -> bool "
+  }
+}

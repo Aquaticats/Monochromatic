@@ -1,0 +1,20 @@
+{
+  "description": "Round 8's reading of a copy whose program file declares the four bodies beside the shared file's own.",
+  "expected": {
+    "ok": true,
+    "value": {
+      "done": false,
+      "number": 8,
+      "read": {
+        "count": 8,
+        "noun": "source files"
+      },
+      "reason": "12 declarations of a byte test stand in 6 files; 2 files declare the four bodies of a shared home, package/git-policy/cli/src/native/reading_the_command/one_module.rs, package/git-policy/cli/src/native/the_text_of_a_line/the_bytes_that_separate_lines_paths_and_words.rs, so none of them is the one shared file; no published name keeps one line that calls it; 1 declaration stands in a file the placement gives a library the split lifts: package/git-policy/cli/src/native/reading_holders/holder_identity_parts.rs is_space; 11 count against done, in 5 files: package/git-policy/cli/src/native/merging_a_second_pass/merge_second_pass_conflicts.rs, package/git-policy/cli/src/native/planning_a_worktree_add/worktree_add_plan_path_questions.rs, package/git-policy/cli/src/native/reading_the_command/one_module.rs, ...",
+      "round": "split-byte-tests"
+    }
+  },
+  "request": {
+    "operation": "roundEight"
+  },
+  "testName": "two files that each declare the four bodies leave no one shared file, so the round is not done"
+}

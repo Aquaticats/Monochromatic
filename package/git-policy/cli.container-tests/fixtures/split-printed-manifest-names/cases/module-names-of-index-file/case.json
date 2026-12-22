@@ -1,0 +1,12 @@
+{
+  "description": "moduleNamesOf leaves the index file name off.",
+  "expected": {
+    "ok": true,
+    "value": []
+  },
+  "request": {
+    "needsTree": true,
+    "operation": "moduleNamesOf",
+    "source": "package/git-policy/cli/src/native/lib.rs"
+  }
+}

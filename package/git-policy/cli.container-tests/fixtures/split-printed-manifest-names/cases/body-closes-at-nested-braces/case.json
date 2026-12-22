@@ -1,0 +1,12 @@
+{
+  "description": "bodyClosesAt counts nested code braces and ignores braces in literals and comments.",
+  "expected": {
+    "ok": true,
+    "value": 44
+  },
+  "request": {
+    "open": 7,
+    "operation": "bodyClosesAt",
+    "text": "fn f() { if x { y(); } let s = \"}\"; /* } */ }\n"
+  }
+}

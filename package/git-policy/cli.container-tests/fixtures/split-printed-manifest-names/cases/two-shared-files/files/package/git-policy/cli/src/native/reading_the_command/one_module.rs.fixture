@@ -1,0 +1,21 @@
+//! The crate's byte tests, declared once.
+
+/// Whether a byte `is_nul_byte` asks about.
+pub(crate) fn is_nul_byte(byte: &u8) -> bool {
+    return *byte == 0;
+}
+
+/// Whether a byte `is_line_feed_byte` asks about.
+pub(crate) fn is_line_feed_byte(byte: &u8) -> bool {
+    return *byte == b'\n';
+}
+
+/// Whether a byte `is_space_byte` asks about.
+pub(crate) fn is_space_byte(byte: &u8) -> bool {
+    return *byte == b' ';
+}
+
+/// Whether a byte `is_slash` asks about.
+pub(crate) fn is_slash(byte: &u8) -> bool {
+    return *byte == b'/';
+}

@@ -1,0 +1,12 @@
+{
+  "description": "callOfBody refuses a body holding more than one statement.",
+  "expected": {
+    "ok": true,
+    "value": null
+  },
+  "request": {
+    "body": "let x = 1; crate::the_text_of_a_line::the_bytes_that_separate_lines_paths_and_words::is_space(byte)",
+    "operation": "callOfBody",
+    "parameter": "byte"
+  }
+}

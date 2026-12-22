@@ -1,0 +1,6 @@
+//! A file the fixture places in one crate.
+
+/// Whether a byte is_nul_byte asks about.
+pub fn is_nul_byte(byte: &u8) -> bool {
+    return *byte == 0;
+}
