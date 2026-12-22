@@ -19,7 +19,6 @@ their `README.md`,
 - `package/cpu-temperature/cli`.
 - `package/firewall/ivpn-ipv6-rule-repair`.
 - `package/mutation-test/cli`.
-- `package/repository-move/cli`.
 - `package/vmsync/cli`.
 - `package/wg/cli-quicker-exempt`.
 
@@ -61,7 +60,8 @@ and may change `package/terminal-recording`.
 `package/dependency-catalog/cli-cube`,
 `package/rgffplay/cli`,
 `package/deps-update/cli`,
-`package/monorepo-task/pants-build` and `package/browserslist/core-rust`.
+`package/monorepo-task/pants-build`,
+`package/browserslist/core-rust` and `package/repository-move/cli`.
 
 ## When you change the output of a recorded tool
 
