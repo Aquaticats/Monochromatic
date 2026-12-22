@@ -64,17 +64,19 @@ and the same tool runs when given a narrower path:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-wide-walks-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-wide-walks-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-wide-walks-still-light.svg">
-<img src="asset/readme/refuse-wide-walks-animated-light.svg" width="824" height="618" alt="Terminal recording: search-shadow refuses recursive grep and find at a repository root with exit status 2, then grep finds needle in the narrower app folder.">
+<img src="asset/readme/refuse-wide-walks-animated-light.svg" width="824" height="552" alt="Terminal recording: search-shadow refuses recursive grep and find at a repository root with exit status 2, then grep finds needle in the narrower src folder.">
 </picture>
 </a>
 
 Each picture opens a recording in a player where you can pause,
 seek and copy the text.
-The recording's `ls -A project` shows the `.git` folder that makes `project` a repository root,
+The recording's `ls -A Projects/demo` shows the `.git` folder
+that makes `Projects/demo` a repository root,
 and `cat` shows the file the narrower search finds.
-Each recording starts in a fresh home,
-so the later ones link the tools with `search-shadow link .cache/search-shadow-bin > /dev/null`
-before setting `PATH`.
+Each recording's invented home has a `.bashrc` that puts `.cache/search-shadow-bin` first on `PATH` before the first prompt,
+and in the refusal and link-following recordings also runs `search-shadow link .cache/search-shadow-bin` there
+with its output discarded,
+while the link-following one also creates its two links.
 The shell shows each refusal's status with `echo "exit status: $?"`.
 
 A `grep -R` search over a directory with a link circle ends instead of looping,
@@ -85,7 +87,7 @@ and a file reached only through a link is still searched:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/follow-links-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/follow-links-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/follow-links-still-light.svg">
-<img src="asset/readme/follow-links-animated-light.svg" width="824" height="508" alt="Terminal recording: search-shadow rewrites grep -R over a tree with a loop to a self link and a link to shared/extra.txt, prints its notice, and searches each file once.">
+<img src="asset/readme/follow-links-animated-light.svg" width="774" height="420" alt="Terminal recording: search-shadow rewrites grep -R over a tree with a loop to a self link and a link to shared/extra.txt, prints its notice, and searches each file once.">
 </picture>
 </a>
 
@@ -1477,7 +1479,7 @@ search-shadow link .cache/search-shadow-bin
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/link-tools-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/link-tools-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/link-tools-still-light.svg">
-<img src="asset/readme/link-tools-animated-light.svg" width="984" height="398" alt="Terminal recording: search-shadow links the installed tools into .cache/search-shadow-bin, then a shadowed grep prints its shadow version line and finds needle in project/app/notes.txt.">
+<img src="asset/readme/link-tools-animated-light.svg" width="984" height="376" alt="Terminal recording: search-shadow links the installed tools into .cache/search-shadow-bin, then a shadowed grep prints its shadow version line and finds needle in project/app/notes.txt.">
 </picture>
 </a>
 

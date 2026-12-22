@@ -11,14 +11,18 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell outside the repository folder.
+ Prompt of the recorded shell.
  */
 const PROMPT = 'recorder@recording:~$ ';
 
 /**
- Prompt of the recorded shell inside the repository folder.
+ Preparation run by the invented home's `.bashrc` before the first prompt.
  */
-const PROJECT_PROMPT = 'recorder@recording:~/project$ ';
+const HOME_BASHRC = [
+  'search-shadow link "$HOME/.cache/search-shadow-bin" > /dev/null',
+  'export PATH="$HOME/.cache/search-shadow-bin:$PATH"',
+  '',
+].join('\n',);
 
 /**
  What the recorder types and waits for.
@@ -27,14 +31,18 @@ const scenario: Scenario = {
   name: 'refuse-wide-walks',
   title: 'search-shadow refuses wide grep and find walks and names the way forward',
   columns: 80,
-  rows: 27,
+  rows: 24,
   sampleFiles: [
     {
-      path: 'project/.git/keep',
+      path: '.bashrc',
+      content: HOME_BASHRC,
+    },
+    {
+      path: 'Projects/demo/.git/keep',
       content: '',
     },
     {
-      path: 'project/app/notes.txt',
+      path: 'Projects/demo/src/notes.txt',
       content: 'needle in the app\n',
     },
   ],
@@ -46,27 +54,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'search-shadow link .cache/search-shadow-bin > /dev/null',
-    },
-    {
-      kind: 'waitFor',
-      text: PROMPT,
-      label: 'prompt after linking silently',
-      readingPauseMs: 500,
-    },
-    {
-      kind: 'type',
-      text: 'export PATH="$HOME/.cache/search-shadow-bin:$PATH"',
-    },
-    {
-      kind: 'waitFor',
-      text: PROMPT,
-      label: 'prompt after PATH is set',
-      readingPauseMs: 500,
-    },
-    {
-      kind: 'type',
-      text: 'ls -A project && cat project/app/notes.txt',
+      text: 'ls -A Projects/demo && cat Projects/demo/src/notes.txt',
     },
     {
       kind: 'waitFor',
@@ -76,41 +64,31 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'cd project',
+      text: 'grep -rn needle Projects/demo; echo "exit status: $?"',
     },
     {
       kind: 'waitFor',
-      text: PROJECT_PROMPT,
-      label: 'prompt inside the repository',
-      readingPauseMs: 500,
-    },
-    {
-      kind: 'type',
-      text: 'grep -rn needle; echo "exit status: $?"',
-    },
-    {
-      kind: 'waitFor',
-      text: PROJECT_PROMPT,
+      text: PROMPT,
       label: 'prompt after the grep refusal',
       readingPauseMs: 2_000,
     },
     {
       kind: 'type',
-      text: "find . -name '*.txt'; echo \"exit status: $?\"",
+      text: "find Projects/demo -name '*.txt'; echo \"exit status: $?\"",
     },
     {
       kind: 'waitFor',
-      text: PROJECT_PROMPT,
+      text: PROMPT,
       label: 'prompt after the find refusal',
       readingPauseMs: 2_000,
     },
     {
       kind: 'type',
-      text: 'grep -rn needle app',
+      text: 'grep -rn needle Projects/demo/src',
     },
     {
       kind: 'waitFor',
-      text: PROJECT_PROMPT,
+      text: PROMPT,
       label: 'prompt after the narrower grep search',
       readingPauseMs: 1_500,
     },

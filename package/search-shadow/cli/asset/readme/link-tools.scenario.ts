@@ -22,8 +22,12 @@ const scenario: Scenario = {
   name: 'link-tools',
   title: 'search-shadow links the installed tools, then shadows grep',
   columns: 96,
-  rows: 17,
+  rows: 16,
   sampleFiles: [
+    {
+      path: '.bashrc',
+      content: 'export PATH="$HOME/.cache/search-shadow-bin:$PATH"\n',
+    },
     {
       path: 'project/app/notes.txt',
       content: 'needle in the app\n',
@@ -47,13 +51,13 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'export PATH="$HOME/.cache/search-shadow-bin:$PATH"',
+      text: 'grep --version > /dev/null',
     },
     {
       kind: 'waitFor',
       text: PROMPT,
-      label: 'prompt after PATH is set',
-      readingPauseMs: 800,
+      label: 'prompt after the shadow version line',
+      readingPauseMs: 1_500,
     },
     {
       kind: 'type',
@@ -64,16 +68,6 @@ const scenario: Scenario = {
       text: PROMPT,
       label: 'prompt after the input file',
       readingPauseMs: 1_200,
-    },
-    {
-      kind: 'type',
-      text: 'grep --version > /dev/null',
-    },
-    {
-      kind: 'waitFor',
-      text: PROMPT,
-      label: 'prompt after the shadow version line',
-      readingPauseMs: 1_500,
     },
     {
       kind: 'type',
