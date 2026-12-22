@@ -1299,7 +1299,8 @@ fn a_service_push_keeps_a_relative_address_relative_to_its_worktree() {
     push_using_worktree_configuration("relative-linked-push-url", true);
 }
 
-/// Hold the upload that must precede the Git push, remove the checkout,
+/// Hold the upload that must precede the Git push,
+/// remove the checkout,
 /// and require the same remote to receive the original object after the gate opens.
 #[test]
 fn the_service_push_survives_removal_while_the_lfs_upload_is_still_held() {

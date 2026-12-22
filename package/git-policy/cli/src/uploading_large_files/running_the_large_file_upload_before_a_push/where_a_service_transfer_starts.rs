@@ -122,9 +122,9 @@ pub(super) fn outside(
     });
 }
 
-/// A program found on an absolute PATH or given by absolute path can be run
-/// from the shared repository. A relative file, a shell expression or an
-/// unrecognized invocation still needs the caller's directory.
+/// A program found on an absolute PATH or given by absolute path can be run from the shared repository.
+/// A relative file,
+/// a shell expression or an unrecognized invocation still needs the caller's directory.
 fn independent_program(value: &str) -> bool {
     if value.is_empty() {
         return true;
@@ -179,7 +179,8 @@ fn independent_environment(environment: &[(OsString, OsString)]) -> bool {
 }
 
 /// In Git's NUL-separated listing each key precedes its value by a newline.
-/// Remote helpers, SSH commands and transport files can depend on the cwd even
+/// Remote helpers,
+/// SSH commands and transport files can depend on the cwd even
 /// when the effective configuration is identical in both checkouts.
 fn independent_setting(entry: &str) -> bool {
     let (name, value) = entry.split_once('\n').unwrap_or((entry, ""));
@@ -213,8 +214,8 @@ fn independent_setting(entry: &str) -> bool {
     return true;
 }
 
-/// Compare effective settings rather than assuming a linked worktree has no
-/// config.worktree or conditional include. Never print or store the contents.
+/// Compare effective settings rather than assuming a linked worktree has no config.worktree or conditional include.
+/// Never print or store the contents.
 fn same_settings(own: &QueryOutput, shared: &QueryOutput) -> bool {
     if own.code != Some(0) || shared.code != Some(0) || own.stdout != shared.stdout {
         return false;
@@ -230,8 +231,8 @@ fn settings_query() -> Vec<OsString> {
     return ["config", "--null", "--list", "--includes"].into_iter().map(OsString::from).collect();
 }
 
-/// Use the same durable repository from the first LFS upload through the last
-/// Git command. A removed or recycled worktree registration is never consulted.
+/// Use the same durable repository from the first LFS upload through the last Git command.
+/// A removed or recycled worktree registration is never consulted.
 pub(super) fn verified_transfer(
     git: &PushGit,
     location: Option<&RepoLayout>,
@@ -280,7 +281,8 @@ fn independent_lfs_config(bytes: &[u8]) -> bool {
     return true;
 }
 
-/// Uncertain, non-regular or different checkout-specific LFS settings
+/// Uncertain,
+/// non-regular or different checkout-specific LFS settings
 /// keep the upload in the linked worktree until the last transfer finishes.
 /// Called with repository discovery on the blocking pool.
 pub(super) fn shared_lfs_settings(location: Option<&RepoLayout>) -> bool {

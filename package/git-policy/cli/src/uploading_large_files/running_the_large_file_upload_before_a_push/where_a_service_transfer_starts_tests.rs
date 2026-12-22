@@ -143,7 +143,8 @@ fn relative_transfer_programs_and_configuration_files_require_the_checkout() {
     }
 }
 
-/// Compare raw configuration from both queries, rejecting an incomplete or changed answer.
+/// Compare raw configuration from both queries,
+/// rejecting an incomplete or changed answer.
 #[test]
 fn a_failed_or_different_configuration_lookup_does_not_move_the_transfer() {
     let first = addresses(b"core.sshcommand\n/usr/bin/ssh\0credential.helper\nstore --file /shared/store\0");
