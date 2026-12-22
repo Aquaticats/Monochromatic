@@ -87,8 +87,8 @@
   "fixtures": [
     {
       "path": "disk_weight.json",
-      "sha256": "4b8a399a147af9422e8da02cb2b7a73906ede878a058483a17de01c576b4a436",
-      "bytes": 19435
+      "sha256": "67e4024aee975c44d3d9f969354ab104388d44ce950f040b1cd1f7cbdd9a0c18",
+      "bytes": 19471
     },
     {
       "path": "limits.json",

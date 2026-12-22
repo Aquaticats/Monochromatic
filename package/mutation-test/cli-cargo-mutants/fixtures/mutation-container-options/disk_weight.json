@@ -12,6 +12,7 @@
     "lowestDiskWeight": 10,
     "diskWeightSwitch": "CONTAINER_LIMIT_DISK_WEIGHT",
     "diskWeightOff": "off",
+    "cgroupRoot": "/sys/fs/cgroup",
     "cfsPeriodMicroseconds": 100000,
     "note": "container-limit-core: this machine's control groups offer no io.weight disk weight, so containers start without the disk-weight limit; the memory, CPU and process limits stay"
   },
