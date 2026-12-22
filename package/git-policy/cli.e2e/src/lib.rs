@@ -1568,3 +1568,44 @@ pub mod scenario_arrival_barrier_landing_kill;
 /// ```
 #[cfg(test)]
 pub(crate) mod scenario_arrival_barrier_reference_fixtures;
+
+/// What:
+///  Repository options and workloads for the interleaved index writers and
+///  replay degradation scenarios.
+/// Why:
+///  Lifecycle dispatches those three TypeScript scenarios by name through one module
+///  that keeps their seeded decisions,
+///  actions and expectations.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { INDEX_WRITER_SCENARIOS } from './scenario-index-writer-fixture.ts';
+/// import { REPLAY_DEGRADATION_SCENARIOS } from './scenario-replay-degradation-fixture.ts';
+/// ```
+pub mod workload_index_and_degradation;
+
+/// What:
+///  Test-only typed readers for the workload index and replay degradation fixture.
+/// Why:
+///  The controls compare repository options,
+///  ledger snapshots,
+///  invocations and rejections through named records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(await readFile('fixtures/workload-index-and-degradation/workload-index-and-degradation.json', 'utf8'))
+/// ```
+#[cfg(test)]
+pub(crate) mod workload_index_and_degradation_reference_fixtures;
+
+/// What:
+///  Test-only recording process stand-in for the workload index and replay degradation cases.
+/// Why:
+///  The captured cases run without Git or a wrapper service through one typed process boundary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // inert stand-in programs that answer from a mode file and log each invocation
+/// ```
+#[cfg(test)]
+pub(crate) mod workload_index_and_degradation_recording_process;
