@@ -24,13 +24,16 @@ Each needs its diff reviewed,
 a merge,
 a check with the real binary and its worktree removed.
 
+Also running since 2026-12-22T05:22:30-05:00:
+
+- `pi-orca-test-container`: `verify.container` with the real-Orca tests running
+  (branch `test/nested-wayland-session-cli-orca-test-container`).
+- `pi-orca-slint-qt`: Slint and Qt
+  (branch `test/nested-wayland-session-cli-orca-slint-qt`).
+- `pi-orca-browsers-electron`: Chromium, Firefox and Electron
+  (branch `test/nested-wayland-session-cli-orca-browsers-electron`).
+
 ## Not started
 
-- Slint,
-  Qt,
-  Chromium,
-  Firefox and Electron,
-  with a test runtime container.
-  The package's `verify.container` task has not been run with the Orca packages now in the `Containerfile`.
-- The AT Driver endpoint.
-- Audible voice as an opt-in.
+- The AT Driver endpoint, after keyboard monitoring and commands merge.
+- Audible voice as an opt-in, after the file split of `speech_recording_module.rs` merges.
