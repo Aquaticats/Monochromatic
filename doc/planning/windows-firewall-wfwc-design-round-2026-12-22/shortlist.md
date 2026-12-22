@@ -73,6 +73,9 @@ Given 2026-12-22, after the recordings were shown.
   So there is no list of past changes and no `undo --list`;
   `wfwc undo` takes back the last change for one minute after it was made.
 
+- "And we need to give interactive popup/notification like OpenSnitch."
+  This replaces the earlier answer "Commands only" for this one pop-up; everything else stays commands.
+
 No design is chosen by these answers.
 
 ### What the recordings show that cannot be built under these decisions

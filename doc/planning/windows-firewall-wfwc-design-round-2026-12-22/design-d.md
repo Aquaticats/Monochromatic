@@ -158,6 +158,35 @@ The other commands are those of D1; only the first screen and answering differ.
 
 Situations 3 to 8 look as in D1.
 
+## The pop-up, the same in D1 and D2
+
+```text
++--------------------------------------------------------------+
+|  LenovoVantageService.exe                                     |
+|  was stopped from using the internet.                         |
+|                                                               |
+|  C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.78     |
+|  Signed by Lenovo. Your answer also covers its updates.       |
+|                                                               |
+|  [ Allow ]   [ Keep blocking ]   [ Not now ]     2 more       |
++--------------------------------------------------------------+
+```
+
+- One window for everything: one program at a time, with the number still waiting.
+  A program that tries again only raises its count, it never opens a second window.
+- It sits in the corner and never takes the keyboard. Only a click answers it.
+- It says "was stopped", because the attempt has already failed.
+  After Allow it says: "Allowed. Try again in the program."
+- Nobody answers: it closes by itself, nothing changes, and the program stays in `wfwc`'s list.
+- Keep blocking: it does not ask about this program again. `wfwc allow` still works later.
+- Not now: it asks again the next day at the earliest.
+- `svchost.exe` never gets a pop-up, because nobody could answer it sensibly. It stays in the list.
+- Visitors turned away get one only when a program on this PC is waiting on that port.
+- `wfwc undo` takes back an answer for one minute, like any other change.
+- The service starts the window with administrator rights and applies the answer itself,
+  so Windows' permission window does not appear, and ordinary programs cannot press the buttons.
+  This is a security choice for the owner: whoever sits at an administrator's desk can allow a program in one click.
+
 ## Where each fact comes from
 
 - Path, count, time and port: the refusal log, through the service.

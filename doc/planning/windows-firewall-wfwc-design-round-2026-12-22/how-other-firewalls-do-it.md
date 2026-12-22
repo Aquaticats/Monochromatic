@@ -5,7 +5,8 @@ Source code was read where it is open; screenshots and manuals otherwise.
 The owner asked for this:
 "I suggest you take a look at popular firewall apps",
 "Not just that - look at their general UI/UX too",
-"Look at littlesnitch, opensnitch, netfilter, and so on too."
+"Look at littlesnitch, opensnitch, netfilter, and so on too.",
+"Also check Fort Firewall, Windows Firewall Notifier, firewalld, TinyWall, Firewall App Blocker, SnitchBox".
 
 ## What decides the name question
 
@@ -68,6 +69,40 @@ Until it does, the new version is refused.
 - `firewall-cmd` needs the same command twice, with and without `--permanent`.
 - `nft` needs family, table, chain and handle before one port can be opened.
 
+## The pop-up
+
+The owner requires "interactive popup/notification like OpenSnitch".
+
+- **Windows Firewall Notifier is the closest relative**: Windows' own firewall, the refusal log, and a pop-up.
+  Allow, Block or Skip, with an attempt counter. Its trouble is what `wfwc` has to avoid:
+  - It started one process per refused attempt; one user counted [three thousand][wfn-many].
+  - Windows' permission window appeared [for every answer][wfn-uac].
+  - Its pop-ups [took the focus away][wfn-focus] from full-screen programs,
+    and kept returning for `svchost.exe` whatever was answered.
+- **SnitchBox** (new, uses a driver) has the clearest pop-up:
+  program, "wants to connect to", publisher with its signature checked, Deny, Allow, and "9 more alerts waiting".
+  Its choice between six scopes is more than most people need.
+- **Fort** opens its whole program editor as the alert, with tabs, groups and a schedule.
+  Its quick buttons, such as allow for five minutes, do the real work.
+- **OpenSnitch** makes its pop-up the active window, so it takes the keyboard.
+  When its countdown ends it answers for the person.
+- **TinyWall** has none by choice, and users [keep asking for one][tw-popup].
+- **Firewall App Blocker** has none either. Programs are dragged into a list.
+  Its command line accepts wildcards in a path; a user reports its table is hard to read with many programs.
+- **firewalld**'s window starts with zones, then a list of services by name:
+  the shipped name list again, and nothing about programs.
+
+A Windows notification or our own window:
+
+- Do not disturb [silences notifications][ms-dnd], so a refused program would go unnoticed.
+- A program may only send clicks to windows with [equal or lower rights][ms-sendinput].
+  A window started by the service with administrator rights is therefore safe from ordinary programs pressing Allow,
+  and the service can apply the answer without Windows' permission window.
+- Windows has a window style that is [never made active by a click][ms-noactivate],
+  so the pop-up need not take the keyboard.
+
+So: our own small window. That it behaves this way when started by our service has not been tried yet.
+
 ## What follows for wfwc
 
 1.  Start from what was refused, not from rules.
@@ -77,7 +112,8 @@ Until it does, the new version is refused.
 5.  Numbers belong to the list last shown and are never reused for something else.
 6.  Say "internet" or "visitors" when a command changes one of them.
 7.  Never fail silently: say when the service is not running or refusals are not recorded.
-8.  No pop-ups.
+8.  Ask in a pop-up when a program is refused, as the owner requires,
+    but never take the keyboard from what the person is typing in.
 
 [pm-name]: https://github.com/safing/portmaster/blob/f6d4471bbb13d886e4dcdcd01e38e94f25b4518f/service/profile/binmeta/find_windows.go
 [sw-pattern]: https://github.com/henrypp/simplewall/blob/6847c5ce15d7f53d5c17414edcb145a345f32325/src/profile.c
@@ -85,5 +121,12 @@ Until it does, the new version is refused.
 [ls-id]: https://help.obdev.at/littlesnitch6/adv-code-identity
 [tw-features]: https://tinywall.pados.hu/features.php
 [gw-review]: https://www.techradar.com/pro/security/glasswire-review
+[wfn-many]: https://github.com/wokhan/WFN/issues/24
+[wfn-uac]: https://github.com/wokhan/WFN/issues/60
+[wfn-focus]: https://github.com/wokhan/WFN/issues/51
+[tw-popup]: https://github.com/pylorak/TinyWall/issues/22
+[ms-dnd]: https://support.microsoft.com/en-us/windows/experience/notifications-and-do-not-disturb-in-windows
+[ms-sendinput]: https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput
+[ms-noactivate]: https://learn.microsoft.com/en-us/windows/win32/winmsg/extended-window-styles
 [sw-focus]: https://github.com/henrypp/simplewall/issues/2042
 [sw-silent]: https://github.com/henrypp/simplewall/issues/2074

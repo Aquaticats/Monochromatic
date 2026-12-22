@@ -10,7 +10,10 @@ and the section "Owner's decisions about names, lockdown, enable and disable" in
 - No shipped list pairing names with programs or folders, and nobody types such pairs.
 - No `lockdown`, `enable` or `disable`.
 - No list of past changes. `undo` takes back the last change, for one minute after it.
-- Commands only, no window and no full-screen interface. Short questions inside a command are allowed.
+- "And we need to give interactive popup/notification like OpenSnitch."
+  A pop-up or notification asks about a refused program and takes the answer.
+- Everything else is commands: no other window and no full-screen interface.
+  Short questions inside a command are allowed.
 - Windows only. Any rule can be edited or deleted, and changing one of Windows' own rules asks first.
 
 ## True on Windows
@@ -19,6 +22,8 @@ and the section "Owner's decisions about names, lockdown, enable and disable" in
 - The refusal log gives the full path, the direction, the port and the other side's address. Reading it needs the service.
 - The background service can add rules on its own, so it can follow updates,
   but a new version is refused until it has.
+- When a pop-up appears, the connection has already been refused.
+  Without a driver `wfwc` cannot hold it open as OpenSnitch does, so the program has to try again.
 - A block beats an allow.
 - Every change needs Windows' permission window.
 - Two rules can have the same name.
