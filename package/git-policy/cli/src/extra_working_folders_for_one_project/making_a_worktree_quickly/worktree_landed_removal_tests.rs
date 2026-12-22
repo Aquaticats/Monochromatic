@@ -4630,7 +4630,8 @@ fn a_delayed_sweep_keeps_a_worktree_if_the_recorded_landing_was_undone() {
 
 /// The hand-over of a landed worktree whose fast removal wrote the deletion record and then could neither hand over nor destroy its subvolume writes no second line for the same entries.
 /// Why:
-///  The service records what Git is about to delete from the same worktree, and that first attempt already named the unchanged entries before anything went.
+///  The service records what Git is about to delete from the same worktree,
+///  and that first attempt already named the unchanged entries before anything went.
 ///  A duplicate line would say the same removal named its entries twice.
 #[test]
 fn a_landed_hand_over_does_not_repeat_the_deletion_record_a_failed_destroy_attempt_wrote() {
@@ -4712,7 +4713,8 @@ fn a_landed_hand_over_does_not_repeat_the_deletion_record_a_failed_destroy_attem
 
 /// A stand-in for the kernel whose subvolume hand-over and destroy both refuse.
 /// Why:
-///  A landed removal reaches the recorded fallback only when both the rename aside and the destroy in place fail, and the fixture cannot make a real btrfs call fail on demand.
+///  A landed removal reaches the recorded fallback only when both the rename aside and the destroy in place fail,
+///  and the fixture cannot make a real btrfs call fail on demand.
 struct RefusingHandOverAndDestroy;
 
 impl RemoveOperations for RefusingHandOverAndDestroy {

@@ -134,7 +134,8 @@ fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(
         look.context, common, target, admin,
     )?;
     // Name each ignored entry before unmounting the clone takes away the last chance to read it.
-    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
+    let _fingerprint: Option<String> =
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
         look.context, common, admin, target,
     );
     return Ok(());

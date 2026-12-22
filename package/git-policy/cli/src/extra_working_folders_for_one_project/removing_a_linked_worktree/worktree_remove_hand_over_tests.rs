@@ -3319,7 +3319,8 @@ fn an_upgrade_keeps_a_registration_whose_old_device_pair_names_another_worktree(
 /// A second deletion record of one worktree skips the unchanged entries the first one already named,
 /// and names the entries again when a person changed what the removal takes.
 /// Why:
-///  The first service attempt can leave the worktree where it is, and a later attempt must still name a changed ignored entry while the unchanged shared record is not written twice.
+///  The first service attempt can leave the worktree where it is,
+///  and a later attempt must still name a changed ignored entry while the unchanged shared record is not written twice.
 #[test]
 fn a_deletion_record_names_changed_entries_on_a_later_attempt_and_skips_an_unchanged_one() {
     let linked: Linked = a_repository_with_a_linked_worktree_and_ignore_rules(
@@ -3336,11 +3337,16 @@ fn a_deletion_record_names_changed_entries_on_a_later_attempt_and_skips_an_uncha
     let log: PathBuf = linked.common.join(
         crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::DELETIONS_LOG,
     );
-    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
-        &context,
-        linked.common.as_path(),
+    let fingerprint: Option<String> =
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
+            &context,
+            linked.common.as_path(),
+            admin.as_path(),
+            linked.worktree.as_path(),
+        );
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::remember_the_recorded_deletions(
         admin.as_path(),
-        linked.worktree.as_path(),
+        fingerprint.as_deref().expect("the first attempt recorded a fingerprint"),
     );
     let first: String = std::fs::read_to_string(log.as_path())
         .expect("the first attempt names the ignored entry");
@@ -3353,12 +3359,13 @@ fn a_deletion_record_names_changed_entries_on_a_later_attempt_and_skips_an_uncha
         1,
         "the first attempt writes one line for one ignored entry: {first}"
     );
-    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
-        &context,
-        linked.common.as_path(),
-        admin.as_path(),
-        linked.worktree.as_path(),
-    );
+    let _unchanged_fingerprint: Option<String> =
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
+            &context,
+            linked.common.as_path(),
+            admin.as_path(),
+            linked.worktree.as_path(),
+        );
     let unchanged: String =
         std::fs::read_to_string(log.as_path()).expect("the deletion record still stands");
     assert_eq!(
@@ -3368,12 +3375,13 @@ fn a_deletion_record_names_changed_entries_on_a_later_attempt_and_skips_an_uncha
     );
     std::fs::write(linked.worktree.join("new.log"), b"a later ignored entry\n")
         .expect("an ignored entry a person added later");
-    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
-        &context,
-        linked.common.as_path(),
-        admin.as_path(),
-        linked.worktree.as_path(),
-    );
+    let _changed_fingerprint: Option<String> =
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
+            &context,
+            linked.common.as_path(),
+            admin.as_path(),
+            linked.worktree.as_path(),
+        );
     let changed: String =
         std::fs::read_to_string(log.as_path()).expect("the deletion record still stands");
     assert!(

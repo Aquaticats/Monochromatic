@@ -222,12 +222,13 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
         );
     }
     if !recorded {
-        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
-            context,
-            item.git_dir.as_path(),
-            registration.admin.as_path(),
-            target,
-        );
+        let _fingerprint: Option<String> =
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
+                context,
+                item.git_dir.as_path(),
+                registration.admin.as_path(),
+                target,
+            );
     }
     let mut arguments: Vec<OsString> = vec![OsString::from("worktree"), OsString::from("remove")];
     if force {

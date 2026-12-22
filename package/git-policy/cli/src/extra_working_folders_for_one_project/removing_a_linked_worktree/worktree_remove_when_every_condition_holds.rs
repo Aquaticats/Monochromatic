@@ -493,12 +493,7 @@ pub fn remove_with(
     // The entries this removal is about to take from the worktree are named in the repository's own log before anything of
     // them goes: a person whose ignored directory went with a worktree is told what stood there, and no command after the
     // removal could say it. The list is Git's own, so what the record names is what this removal takes.
-    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
-        request.context,
-        request.common_dir,
-        registration.admin.as_path(),
-        target,
-    );
+    let recorded_deletions: Option<String> = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(request.context, request.common_dir, registration.admin.as_path(), target);
     if goes_around {
         return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_around::go_around(request, &held, &registration);
     }
@@ -575,6 +570,8 @@ pub fn remove_with(
                     Ok(VolumesBelow::Clear | VolumesBelow::Unreadable(_)) => {}
                 }
                 // The deletion record was written before the destroy was tried, so Git's fallback must not write it again.
+                // The landed sweep asks the last look before handing the worktree over, and the service's retry reads this fingerprint.
+                crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::remember_the_recorded_deletions_when_handed_over(request.last_look.is_some(), registration.admin.as_path(), recorded_deletions.as_deref());
                 return RemoveOutcome::LeftToGitAfterRecording;
             }
         }
