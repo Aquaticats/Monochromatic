@@ -288,8 +288,26 @@ pub(crate) fn doctor_origin_report(common_dir: &Path) -> String {
     let Some(pending) = PendingOrigins::before_command(common_dir) else {
         return String::new();
     };
+    let live: OnceCell<Result<LiveRemovalReads, String>> = OnceCell::new();
+    return report_listed_origins(&pending, |record| {
+        return match live.get_or_init(LiveRemovalReads::open) {
+            Ok(reads) => doctor_advice(record, reads),
+            Err(reason) => format!(
+                "The pool could not be checked ({reason}). Doctor left the record in place."
+            ),
+        };
+    });
+}
+
+/// Only a record the reader validated can reach the pool advice.
+/// Keep that read separate so a test can publish a replacement between enumeration and reporting.
+fn report_listed_origins(
+    pending: &PendingOrigins,
+    advice_for: impl Fn(&OriginCleanupRecord) -> String,
+) -> String {
+    let common_dir = pending.common_dir.as_path();
     let folder = origin_cleanups_folder(common_dir);
-    let listing = match pending.listing {
+    let listing = match &pending.listing {
         Ok(heard) => heard,
         Err(error) => {
             return format!("zfs: origin cleanup: {}\n", error.message(folder.as_path()));
@@ -302,7 +320,6 @@ pub(crate) fn doctor_origin_report(common_dir: &Path) -> String {
             folder.join(name).display()
         ).as_str());
     }
-    let live: OnceCell<Result<LiveRemovalReads, String>> = OnceCell::new();
     for (name, listed_identity) in &listing.identities {
         let path = folder.join(name);
         let record = match acquire_a_listed_cleanup_record(common_dir, name, listed_identity) {
@@ -326,12 +343,7 @@ pub(crate) fn doctor_origin_report(common_dir: &Path) -> String {
             ),
             _ => format!("Cleanup was recorded at {}.", record.started_at),
         };
-        let advice = match live.get_or_init(LiveRemovalReads::open) {
-            Ok(reads) => doctor_advice(&record, reads),
-            Err(reason) => format!(
-                "The pool could not be checked ({reason}). Doctor left the record in place."
-            ),
-        };
+        let advice = advice_for(&record);
         report.push_str(format!(
             "zfs: origin cleanup: {} at {}. {previous} {advice} Worktree add, remove, list, prune and repair retry pending records after success.\n",
             record.full_snapshot_name(),
