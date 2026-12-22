@@ -67,7 +67,7 @@ use crate::gate_profile_syscall_profile::syscall_profile_for_the_gate_containers
 /// Import the sidecar lock check and diagnostic formatter.
 use crate::sidecar_locks_problems::{
     describe_problem,
-    sidecar_lock_problems,
+    sidecar_lock_problems_with_program_and_environment,
 };
 /// Import this group's workflow modules.
 use crate::test_container_workflow_arguments::parse_test_container_workflow_arguments;
@@ -80,7 +80,7 @@ use crate::test_container_workflow_checks::{
 };
 use crate::test_container_workflow_context::{
     TestContainerWorkflowContextInput,
-    fill_test_container_workflow_context,
+    fill_test_container_workflow_context_in_environment,
 };
 use crate::test_container_workflow_error::TestContainerWorkflowError;
 use crate::test_container_workflow_evidence::{
@@ -194,7 +194,11 @@ pub fn run_test_container_workflow(
     for line in parsed.printed_lines.as_slice() {
         print(line.as_str());
     }
-    let problems = sidecar_lock_problems(input.subject_directory)?;
+    let problems = sidecar_lock_problems_with_program_and_environment(
+        input.subject_directory,
+        input.cargo_program,
+        Some(input.environment),
+    )?;
     if !problems.is_empty() {
         let mut reports: Vec<String> = Vec::new();
         for problem in problems.as_slice() {
@@ -257,7 +261,11 @@ pub fn run_test_container_workflow(
         base_image_id: base.id.as_str(),
         container_limits: &parsed.limits.limits,
     };
-    fill_test_container_workflow_context(context.path(), &context_input)?;
+    fill_test_container_workflow_context_in_environment(
+        context.path(),
+        &context_input,
+        Some(input.environment),
+    )?;
     let image_input = TestContainerWorkflowImageInput {
         test_image: test_image.as_str(),
         context_path: context.path(),

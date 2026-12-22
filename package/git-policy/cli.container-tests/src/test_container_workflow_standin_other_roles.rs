@@ -30,9 +30,11 @@ use crate::test_container_workflow_standin_common::{
     emit,
     emit_answer,
     environment,
+    ignore_sigterm,
     log_call,
     option,
     scenario,
+    wait_forever,
 };
 
 /// One package entry of a sidecar lock metadata answer.
@@ -148,6 +150,16 @@ fn handle_cargo(
 
 /// Answer as the stand-in program selected by its symlink file name.
 pub fn run_standin() -> ExitCode {
+    if environment("WORKFLOW_STANDIN_DESCENDANT").as_deref() == Some("1") {
+        if let Some(pid_file) = environment("WORKFLOW_STANDIN_DESCENDANT_PID_FILE") {
+            let _written: std::io::Result<()> =
+                std::fs::write(pid_file, format!("{}\n", std::process::id()));
+        }
+        if environment("WORKFLOW_STANDIN_DESCENDANT_IGNORE_TERM").as_deref() == Some("1") {
+            ignore_sigterm();
+        }
+        return wait_forever();
+    }
     let program: String = std::env::args().next().unwrap_or_default();
     let role_path = Path::new(program.as_str());
     let role: String = role_path

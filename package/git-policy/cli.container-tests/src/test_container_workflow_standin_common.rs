@@ -48,6 +48,22 @@ pub const RUSTC_VARIABLE: &str = "WORKFLOW_STANDIN_TOOLCHAIN_RUSTC";
 const WAIT_POLL: Duration = Duration::from_millis(5);
 /// Upper bound on one stand-in synchronization wait.
 const WAIT_BOUND: Duration = Duration::from_secs(30);
+/// Environment variable asking each call record to include its PATH.
+pub const RECORD_PATH_VARIABLE: &str = "WORKFLOW_STANDIN_RECORD_PATH";
+// What: The C library's signal function, used only to ignore `SIGTERM` in a stand-in.
+// Why: A deadline's grace and kill path needs a child that does not end on SIGTERM.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// process.on('SIGTERM', () => {});
+// ```
+unsafe extern "C" {
+    // Set one signal's disposition and answer the previous one.
+    fn signal(
+        signum: i32,
+        handler: usize,
+    ) -> usize;
+}
 
 /// One recorded stand-in invocation.
 #[derive(Serialize)]
@@ -56,6 +72,38 @@ pub struct Call<'a> {
     pub role: &'a str,
     /// Complete argument array passed to the program.
     pub args: &'a [String],
+    /// The `PATH` this invocation received when the caller asked for it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+}
+
+/// Ignore `SIGTERM` so a bounded stop reaches its grace before the hard kill.
+pub fn ignore_sigterm() {
+    /// Linux's signal number for a termination request.
+    const SIGTERM_NUMBER: i32 = 15;
+    /// The C library's ignore disposition value.
+    const SIG_IGN: usize = 1;
+    // SAFETY: `signal` takes two integers and writes no memory of ours; the
+    // helper is a disposable process and ignores only SIGTERM for its own life.
+    let _previous: usize = unsafe { signal(SIGTERM_NUMBER, SIG_IGN) };
+}
+
+/// Sleep forever until the runner or a signal ends the helper.
+pub fn wait_forever() -> ExitCode {
+    loop {
+        std::thread::sleep(Duration::from_secs(1));
+    }
+}
+
+/// Write one stream immediately so a parent watching a pipe sees it live.
+pub fn write_live(
+    mut stream: impl Write,
+    text: &str,
+) {
+    if !text.is_empty() {
+        let _written: std::io::Result<()> = stream.write_all(text.as_bytes());
+        let _flushed: std::io::Result<()> = stream.flush();
+    }
 }
 
 /// Read one environment variable's text.
@@ -129,9 +177,14 @@ pub fn log_call(
         Some(found) => found,
         None => return,
     };
+    let recorded_path: Option<String> = match environment(RECORD_PATH_VARIABLE).as_deref() {
+        Some("1") => environment("PATH"),
+        _ => None,
+    };
     let record = Call {
         role,
         args: arguments,
+        path: recorded_path,
     };
     let line: String = match serde_json::to_string(&record) {
         Ok(text) => text,

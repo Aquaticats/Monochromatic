@@ -82,6 +82,32 @@ pub struct GateChildBoundedRequest {
     pub deadline_milliseconds: u64,
 }
 
+/// Everything one bounded run needs,
+/// with an optional deadline for the shared base-image and profile runners.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface Options { program; args; environment?; workingDirectory?; capture; captureLimitBytes; deadlineMilliseconds? }
+/// ```
+pub(crate) struct BoundedProgramOptions {
+    /// The program found through the search path or given by path.
+    pub program: String,
+    /// Its complete argument array.
+    pub args: Vec<String>,
+    /// Its explicit environment,
+    /// or the inherited environment when absent.
+    pub environment: Option<BTreeMap<String, String>>,
+    /// Where it runs,
+    /// or the current directory when absent.
+    pub working_directory: Option<PathBuf>,
+    /// Whether to capture both output streams instead of inheriting them.
+    pub capture: bool,
+    /// Largest bytes one captured stream may hold.
+    pub capture_limit_bytes: usize,
+    /// How long the program may run before its process group is stopped.
+    pub deadline_milliseconds: Option<u64>,
+}
+
 /// Why a bounded program did not give a normal outcome.
 ///
 /// In TS you'd write (pseudocode):
@@ -143,6 +169,27 @@ pub fn spawn_problem_text(
 /// ```
 pub async fn run_bounded_program(
     request: GateChildBoundedRequest,
+) -> Result<GateChildProcessOutcome, GateChildBoundedError> {
+    let options = BoundedProgramOptions {
+        program: request.program,
+        args: request.args,
+        environment: request.environment,
+        working_directory: request.working_directory,
+        capture: request.capture,
+        capture_limit_bytes: request.capture_limit_bytes,
+        deadline_milliseconds: Some(request.deadline_milliseconds),
+    };
+    return run_bounded_program_options(options).await;
+}
+
+/// Run one program under an optional deadline and report its exit and captured output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function runBoundedProgramOptions(options): Promise<CommandOutcome> { ... }
+/// ```
+pub(crate) async fn run_bounded_program_options(
+    request: BoundedProgramOptions,
 ) -> Result<GateChildProcessOutcome, GateChildBoundedError> {
     let mut command: Command = Command::new(request.program.as_str());
     command.args(request.args.as_slice());
@@ -213,7 +260,9 @@ pub async fn run_bounded_program(
     };
     drop(command);
     let mut owned: OwnedChild = adopt(child);
-    let deadline: Instant = Instant::now() + Duration::from_millis(request.deadline_milliseconds);
+    let deadline: Option<Instant> = request
+        .deadline_milliseconds
+        .map(|milliseconds| return Instant::now() + Duration::from_millis(milliseconds));
     let (sender, mut receiver) = mpsc::unbounded_channel::<ReadDone>();
     let mut handles: Vec<tokio::task::JoinHandle<()>> = Vec::new();
     if let Some(output) = output_receiver {
@@ -257,7 +306,9 @@ pub async fn run_bounded_program(
         if read_failure.is_some() {
             break;
         }
-        let remaining: Duration = deadline.saturating_duration_since(Instant::now());
+        let remaining: Duration = deadline
+            .map(|at| return at.saturating_duration_since(Instant::now()))
+            .unwrap_or(Duration::ZERO);
         let timer = tokio::time::sleep(remaining);
         tokio::select! {
             waited = owned.wait(), if !child_done => {
@@ -309,7 +360,7 @@ pub async fn run_bounded_program(
                     }
                 }
             }
-            _ = timer => {
+            _ = timer, if deadline.is_some() => {
                 timed_out = true;
             }
         }
@@ -320,7 +371,7 @@ pub async fn run_bounded_program(
             handle.abort();
         }
         return Err(GateChildBoundedError::TimedOut {
-            deadline_milliseconds: request.deadline_milliseconds,
+            deadline_milliseconds: request.deadline_milliseconds.unwrap_or_default(),
         });
     }
     if overflowed {

@@ -14,6 +14,8 @@
 //! // copySourceSnapshot -> writeDependencyStubs -> vendorLockedDependencies -> writeFile Containerfile
 //! ```
 
+/// Import ordered maps for an explicit child environment.
+use std::collections::BTreeMap;
 /// Import borrowed path type for the caller's directories.
 use std::path::Path;
 
@@ -37,12 +39,12 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
     parallel_jobs,
 };
 /// Import the snapshot copy and layered stand-in writers.
-use crate::source_snapshot_layered::write_dependency_stubs_with_program;
+use crate::source_snapshot_layered::write_dependency_stubs_with_program_and_environment;
 use crate::source_snapshot_test_tree::copy_source_snapshot;
 /// Import the dependency vendoring helper and its option record.
 use crate::source_snapshot_vendor::{
     VendorOptions,
-    vendor_locked_dependencies_with_program,
+    vendor_locked_dependencies_with_program_and_environment,
 };
 /// Import the workflow refusal type.
 use crate::test_container_workflow_error::TestContainerWorkflowError;
@@ -101,6 +103,25 @@ pub fn fill_test_container_workflow_context(
     context: &Path,
     input: &TestContainerWorkflowContextInput<'_>,
 ) -> Result<(), TestContainerWorkflowError> {
+    return fill_test_container_workflow_context_in_environment(context, input, None);
+}
+
+/// Fill one build context with Cargo calls bound to a caller's environment.
+///
+/// What:
+///  copies the source snapshot,
+///  writes dependency stand-ins and vendors locked dependencies through the
+///  given child environment,
+///  then writes the generated Containerfile.
+/// Why:
+///  the workflow calls this with its local closed PATH so no Cargo query
+///  reaches the calling process's tools.
+///
+pub fn fill_test_container_workflow_context_in_environment(
+    context: &Path,
+    input: &TestContainerWorkflowContextInput<'_>,
+    environment: Option<&BTreeMap<String, String>>,
+) -> Result<(), TestContainerWorkflowError> {
     copy_source_snapshot(
         input.package_root,
         input.repository_root,
@@ -108,22 +129,24 @@ pub fn fill_test_container_workflow_context(
         context,
     )?;
     let crates: Vec<String> = wrapper_crates();
-    write_dependency_stubs_with_program(
+    write_dependency_stubs_with_program_and_environment(
         context,
         crates.as_slice(),
         input.working_directory,
         input.cargo_program,
+        environment,
     )?;
     let vendor_options = VendorOptions {
         manifest: GATE_LIVE_BUILD_VENDOR_MANIFEST.to_string(),
         vendor_name: format!("{IMAGE_ROOT_DIRECTORY}/vendor"),
         config_name: format!("{IMAGE_ROOT_DIRECTORY}/.cargo"),
     };
-    vendor_locked_dependencies_with_program(
+    vendor_locked_dependencies_with_program_and_environment(
         context,
         &vendor_options,
         input.working_directory,
         input.cargo_program,
+        environment,
     )?;
     let settings_file: String = match repository_settings_file_name_of(input.repository_root) {
         Ok(name) => name,

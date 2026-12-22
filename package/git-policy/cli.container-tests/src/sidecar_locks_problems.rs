@@ -12,8 +12,8 @@
 //! // import { sidecarLockProblems, describeProblem, pantsTaskCommandOf } from './native-sidecar-lock-check.ts';
 //! ```
 
-/// Import Cargo resolution reading.
-use crate::sidecar_locks_cargo::read_resolution;
+/// Import Cargo resolution reading with an explicit environment.
+use crate::sidecar_locks_cargo::read_resolution_with_program_and_environment;
 /// Import package and stale-dependency comparison.
 use crate::sidecar_locks_packages::stale_dependencies;
 /// Import path resolution,
@@ -28,6 +28,8 @@ use crate::sidecar_locks_types::{
     SidecarLockError,
     SidecarLockProblem,
 };
+/// Import ordered maps for an explicit child environment.
+use std::collections::BTreeMap;
 /// Import path types for package and sidecar directories.
 use std::path::{
     Path,
@@ -47,12 +49,39 @@ use std::path::{
 pub fn sidecar_lock_problems(
     package_directory: &Path
 ) -> Result<Vec<SidecarLockProblem>, SidecarLockError> {
+    return sidecar_lock_problems_with_program_and_environment(
+        package_directory,
+        Path::new("cargo"),
+        None,
+    );
+}
+
+/// Every disagreement one subject package has with its sidecars through named Cargo.
+///
+/// What:
+///  reads the subject and each sidecar through the given Cargo program and
+///  explicit environment,
+///  and reports refusals and stale dependencies in sidecar order.
+/// Why:
+///  the workflow supplies its local closed PATH so its Cargo stand-in answers
+///  the preparation check without the calling process's environment.
+///
+pub fn sidecar_lock_problems_with_program_and_environment(
+    package_directory: &Path,
+    cargo_program: &Path,
+    environment: Option<&BTreeMap<String, String>>,
+) -> Result<Vec<SidecarLockProblem>, SidecarLockError> {
     let subject_directory: PathBuf = resolve_path(package_directory)?;
     let sidecars: Vec<PathBuf> = sidecar_directories(subject_directory.as_path())?;
     if sidecars.is_empty() {
         return Ok(Vec::new());
     }
-    let subject = read_resolution(subject_directory.as_path(), true)?;
+    let subject = read_resolution_with_program_and_environment(
+        subject_directory.as_path(),
+        true,
+        cargo_program,
+        environment,
+    )?;
     if !subject.refusal.is_empty() {
         return Err(SidecarLockError::SubjectRefused {
             refusal: subject.refusal,
@@ -60,7 +89,12 @@ pub fn sidecar_lock_problems(
     }
     let mut problems: Vec<SidecarLockProblem> = Vec::new();
     for directory in sidecars {
-        let sidecar = read_resolution(directory.as_path(), false)?;
+        let sidecar = read_resolution_with_program_and_environment(
+            directory.as_path(),
+            false,
+            cargo_program,
+            environment,
+        )?;
         let refusal: String = sidecar.refusal;
         let stale = if refusal.is_empty() {
             stale_dependencies(subject.packages.as_slice(), sidecar.packages.as_slice())

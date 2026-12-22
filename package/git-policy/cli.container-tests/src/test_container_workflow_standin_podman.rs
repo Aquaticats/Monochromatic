@@ -24,6 +24,8 @@ use std::path::{
 };
 /// Import exit statuses.
 use std::process::ExitCode;
+/// Import the sleep used by the overflow answer.
+use std::time::Duration;
 use serde::Serialize;
 
 /// Import shared stand-in helpers.
@@ -33,6 +35,7 @@ use crate::test_container_workflow_standin_common::{
     emit,
     emit_answer,
     environment,
+    ignore_sigterm,
     log_call,
     manifest_contains,
     next_count,
@@ -42,6 +45,8 @@ use crate::test_container_workflow_standin_common::{
     status_of,
     text_of,
     wait_for,
+    wait_forever,
+    write_live,
     write_marker,
 };
 
@@ -104,6 +109,55 @@ fn run_container(
         log_call("podman", arguments);
         let _written: std::io::Result<()> = fs::write(cid_path, format!("{id}\n"));
         write_marker("suite-run");
+        if let Some(live) = scenario.get("suiteLive") {
+            write_live(
+                std::io::stdout(),
+                text_of(live.get("stdout")).as_str(),
+            );
+            write_live(
+                std::io::stderr(),
+                text_of(live.get("stderr")).as_str(),
+            );
+        }
+        if let Some(release) = scenario
+            .get("suiteLiveReleaseFile")
+            .and_then(serde_json::Value::as_str)
+            && let Err(code) = wait_for(|| return Path::new(release).exists())
+        {
+            return code;
+        }
+        if let Some(pid_file) = scenario
+            .get("suiteDescendantPidFile")
+            .and_then(serde_json::Value::as_str)
+            && let Ok(executable) = std::env::current_exe()
+        {
+            let mut descendant = std::process::Command::new(executable);
+            descendant
+                .env("WORKFLOW_STANDIN_DESCENDANT", "1")
+                .env("WORKFLOW_STANDIN_DESCENDANT_PID_FILE", pid_file);
+            if scenario
+                .get("suiteDescendantIgnoreTerm")
+                .and_then(serde_json::Value::as_bool)
+                == Some(true)
+            {
+                descendant.env("WORKFLOW_STANDIN_DESCENDANT_IGNORE_TERM", "1");
+            }
+            let _spawned = descendant.spawn();
+        }
+        if scenario
+            .get("suiteIgnoreTerm")
+            .and_then(serde_json::Value::as_bool)
+            == Some(true)
+        {
+            ignore_sigterm();
+        }
+        if scenario
+            .get("suiteHang")
+            .and_then(serde_json::Value::as_bool)
+            == Some(true)
+        {
+            return wait_forever();
+        }
         if let Err(code) = wait_for(|| return manifest_contains(manifest.as_path(), id.as_str())) {
             return code;
         }
@@ -133,6 +187,43 @@ fn run_container(
     return emit_role(scenario, "clippy");
 }
 
+/// Write one stream past the capture limit,
+/// wait,
+/// then leave a marker.
+fn write_overflow_response(config: &serde_json::Value) -> ExitCode {
+    let bytes: usize = config
+        .get("bytes")
+        .and_then(serde_json::Value::as_u64)
+        .and_then(|value| return usize::try_from(value).ok())
+        .unwrap_or(67_108_864 + 8_192);
+    let sleep_milliseconds: u64 = config
+        .get("sleepMilliseconds")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(0);
+    let mut output = std::io::stdout().lock();
+    let chunk: Vec<u8> = vec![b'a'; 1_048_576];
+    let mut remaining: usize = bytes;
+    while remaining > 0 {
+        let take: usize = remaining.min(chunk.len());
+        if std::io::Write::write_all(&mut output, &chunk[..take]).is_err() {
+            break;
+        }
+        remaining -= take;
+    }
+    let _flushed: std::io::Result<()> = std::io::Write::flush(&mut output);
+    drop(output);
+    if sleep_milliseconds > 0 {
+        std::thread::sleep(Duration::from_millis(sleep_milliseconds));
+    }
+    if let Some(marker) = config
+        .get("markerFile")
+        .and_then(serde_json::Value::as_str)
+    {
+        let _written: std::io::Result<()> = fs::write(marker, b"1");
+    }
+    return ExitCode::from(u8::try_from(status_of(config.get("status"))).unwrap_or(0));
+}
+
 /// Answer one Podman command from the configured scenario.
 pub fn handle_podman(
     scenario: &serde_json::Value,
@@ -141,6 +232,9 @@ pub fn handle_podman(
     let verb: &str = arguments.first().map(String::as_str).unwrap_or("");
     let root: String = environment(ROOT_VARIABLE).unwrap_or_default();
     if verb == "images" {
+        if let Some(overflow) = scenario.get("imagesOverflow") {
+            return write_overflow_response(overflow);
+        }
         let index: u64 = next_count("images-calls");
         let answers = scenario.get("images").and_then(serde_json::Value::as_array);
         let answer = match answers {
@@ -153,6 +247,9 @@ pub fn handle_podman(
         return emit_answer(answer);
     }
     if verb == "info" {
+        if let Some(overflow) = scenario.get("infoOverflow") {
+            return write_overflow_response(overflow);
+        }
         let mode: &str = scenario
             .get("seccomp")
             .and_then(serde_json::Value::as_str)
