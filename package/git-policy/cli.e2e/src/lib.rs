@@ -159,3 +159,98 @@ pub mod commit_invariants_checker;
 /// // import { judge } from './scenario-model-fixture-the-scenario-types.ts';
 /// ```
 pub mod commit_invariants_verdict;
+
+/// What:
+///  JavaScript array slice endpoint rules shared by the trace replay planners.
+/// Why:
+///  Content editing and window selection both follow `Array.prototype.slice` clamping.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Array.prototype.slice(start, end)
+/// ```
+pub(crate) mod trace_replay_array_slice;
+
+/// What:
+///  The boundary records for committed trace changes that trace replay reads.
+/// Why:
+///  The commit-shape miner owns parsing and document validation;
+///  replay modules consume these typed records only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CommitShape, CommitShapeTrace, ShapeChange } from './commit-shape-trace-fixture.ts';
+/// ```
+pub mod trace_replay_committed_shapes;
+
+/// What:
+///  Deterministic synthetic text and binary content for trace replay.
+/// Why:
+///  Replayed files need canonical bytes and a seeded generator order matching TypeScript.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as contentFixture from './content-fixture.ts';
+/// ```
+pub mod trace_replay_content;
+
+/// What:
+///  Seeded selection of replayable trace commits and trace path naming.
+/// Why:
+///  Replay windows are consecutive eligible commits chosen by one seeded draw.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { selectTraceWindow, tracePath } from './trace-replay-fixture.ts';
+/// ```
+pub mod trace_replay_window;
+
+/// What:
+///  Pure planning of trace commits into operations and seed files.
+/// Why:
+///  Replay needs named paths,
+///  staged additions,
+///  selected commit paths and first-reference seeds in window order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { planTraceOperations } from './trace-replay-fixture.ts';
+/// ```
+pub mod trace_replay_planning;
+
+/// What:
+///  Pure path claims and blocker decisions of trace execution.
+/// Why:
+///  Created paths,
+///  removed paths and which claim signal to await are pure functions of planned operations.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { blockerOf, createdPaths, removedPaths } from './trace-execution-fixture.ts';
+/// ```
+pub mod trace_replay_execution;
+
+/// What:
+///  Test-only reading of the committed trace-schedule reference corpus.
+/// Why:
+///  Fixture-driven tests share one parser for captures,
+///  typed boundary records and expected windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // test fixture JSON readers
+/// ```
+#[cfg(test)]
+pub(crate) mod trace_replay_fixture_reading;
+
+/// What:
+///  Test-only parsing of fixture trace shapes and planned operations.
+/// Why:
+///  Captured trace rows become the typed boundary and plan records tests compare against.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // test fixture record JSON readers
+/// ```
+#[cfg(test)]
+pub(crate) mod trace_replay_fixture_records;
