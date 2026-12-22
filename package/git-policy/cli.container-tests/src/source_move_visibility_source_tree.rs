@@ -11,6 +11,8 @@
 //! // import { foldersUnder, entryNamesOf } from './native-source-folder-move-the-links-of-a-move.ts';
 //! ```
 
+/// Build relative paths even when the crate's files are directly under `src`.
+use crate::source_move_visibility_source_paths::under_source_root;
 /// Import path types for the injected crate root and folder.
 use std::path::Path;
 
@@ -60,12 +62,14 @@ pub fn folders_under(
                 children.push((child_name, false));
             }
         }
+        // A leading slash would discard the crate root on join and miss the reader's source text.
+        let relative: String = under_source_root(source_root, &name);
         if has_rust_file {
-            folders.push(format!("{source_root}/{name}"));
+            folders.push(relative.clone());
         }
         for (child_name, is_dir) in children {
             if is_dir {
-                folders.push(format!("{source_root}/{name}/{child_name}"));
+                folders.push(format!("{relative}/{child_name}"));
             }
         }
     }
