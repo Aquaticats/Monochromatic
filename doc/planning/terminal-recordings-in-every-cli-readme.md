@@ -69,7 +69,8 @@ without installing it.
   accepting only files of this repository.
 - **Order of work**:
   a pilot of `watch-restart` (simple),
-  `async-prompt` (key presses) and `wg-quicker` (likely its own virtual machine).
+  `async-prompt` (key presses) and `wg-quicker` (network rights,
+  see "What the pilot programs need").
   The owner looks at those READMEs on GitHub,
   and the rest follow only after the owner's yes.
   `wfwc` comes last,
@@ -170,6 +171,27 @@ Images made from pixels were made with a frame cap of 15 per second.
 - **Not tested**:
   a live README page on GitHub,
   and browsers other than Chromium.
+
+### What the pilot programs need
+
+Probed on 2026-12-22.
+
+- `wg-quicker`:
+  a rootless Podman container with `--cap-add NET_ADMIN` could add a WireGuard interface,
+  bring it up,
+  set a policy rule and add an `nft` table.
+  Without that capability the interface was refused.
+  So the first try is a container and not a virtual machine.
+  Two steps failed there and need a look:
+  `wg set` could not open a private key file in `/tmp` ("Permission denied"),
+  and `net.ipv4.conf.all.src_valid_mark` could not be set because `/proc/sys` is read-only.
+  The program itself has not run in such a container yet.
+- `watch-restart`:
+  one restart followed a changed file,
+  none followed a touched file or a write of the same bytes,
+  and with `--ext .js` a new `.txt` file caused none.
+  Its output also holds a line that starts with `logger file sink:`,
+  which a recording would show.
 
 ## Limits
 
