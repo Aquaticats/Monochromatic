@@ -664,3 +664,44 @@ failing and killed gates,
 a log without a verdict and a missing log.
 None had checks started beside the gate.
 This record cites no owner acceptance of these changes.
+
+## Running the rented checks and the guest checks for real at 2026-12-22T14:27:23-05:00
+
+Claude Code moved `native.rented.check` and `native.rented.clippy` to `manage_remote_machine`,
+which runs them in a container,
+on the branch `feat/git-policy-cli-run-the-guest-checks-in-rust`.
+At `e378f046d74` both passed on Cloud Run with 4 vCPUs and 16 GiB:
+Clippy in 392 seconds and the check in 649.
+With 8 GiB the compiler was killed.
+All 15 compared refusals had the same exit status and streams as the TypeScript.
+The first try chose this workstation's Podman and was refused by the host's AppArmor profile for Git
+([record](../troubleshooting/apparmor-git-profile-denies-a-container-checkout-in-slash-checkout.md)).
+The commands that need a Btrfs disk,
+mounts or nested Podman stay on virtual machines.
+
+These guest checks have passed in Rust on real guests:
+shutdown and unmount,
+the Sanoid schedule,
+settling,
+the forced act,
+lost events and the doctor.
+Lost events passed on Beam,
+the others on this workstation or on Google Cloud.
+The remaining ones failed for defects of the tests themselves,
+which `test/git-policy-cli-repair-the-zfs-doctor-guest-tests` repairs and which are running again:
+
+- Twenty test files read `/etc/hostname`,
+  which is empty on Google Cloud.
+  They now read the kernel's name.
+- The lineage test expected a pool identifier it had not read from the pool.
+- The checkout boot check never built the wrapper it installs,
+  and neither did the TypeScript.
+- The doctor's fixtures lost their shared mount after a remount
+  ([issue 7211](https://github.com/Aquaticats/Monochromatic/issues/7211)).
+
+The real runs also exposed defects in `mvm`,
+which are fixed on `main`:
+it stopped at a full Google Cloud quota,
+showed nothing a Cloud Run command had printed,
+and deleted the record of a machine made while it listed the others.
+This record cites no owner acceptance of these changes.

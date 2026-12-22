@@ -59,6 +59,10 @@ gate verdicts,
 container tests,
 test images,
 the download control and the TypeScript checks run through Rust on main as of `3b83afcb318`.
+Six guest checks passed in Rust on real guests,
+and the repairs the others need are on `test/git-policy-cli-repair-the-zfs-doctor-guest-tests`
+([results](../planning/git-wrapper-rust-port-current-work.md)).
+Switch a check's `e2e.*` task when its Rust run has passed.
 Still started as TypeScript:
 the gate launch and main tip,
 release host controls,
@@ -194,9 +198,14 @@ which records `package/git-policy/cli` only after that.
   `local-beam-gcloud` picks a container unless the call names `--needs-vm`.
   The ZFS guest checks need `kernel-modules`,
   and a whole gate needs `nested-podman`.
-  `native.rented.check` and `native.rented.clippy` only compile,
-  yet both still rent a virtual machine:
-  move them to containers when they move to Rust.
+  `native.rented.check` and `native.rented.clippy` run in containers
+  on `feat/git-policy-cli-run-the-guest-checks-in-rust`:
+  merge it when its package checks pass.
+- **Three network gateways are left from rented guest runs.**
+  mvm made a Cloud Router with NAT on Google Cloud in `us-west3`,
+  `us-south1` and `northamerica-northeast2`.
+  Remove each with `mvm --backend gcloud remove-network` once no session has a machine in that region.
+  Leave `asia-south2`.
 - **A rented machine outlived its round:**
   a Beam machine whose name began `fg-` (8 vCPUs,
   16 GiB) stood paused from 2026-12-18 at the latest,
