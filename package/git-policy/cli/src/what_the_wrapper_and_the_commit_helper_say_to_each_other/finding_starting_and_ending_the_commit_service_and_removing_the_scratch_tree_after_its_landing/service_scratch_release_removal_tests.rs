@@ -144,8 +144,8 @@ fn the_line_of_a_removal_that_did_not_finish_names_the_sweep_that_reaches_a_draw
 }
 
 /// One ordinary slow deletion must not cause the other released trees to wait for an age sweep.
-/// Hold the only blocking job and the actual removal thread together. Observe the queue before
-/// releasing the first tree so a fast filesystem cannot hide the missed deletion.
+/// Hold the only blocking job and the actual removal thread together.
+/// Observe the queue before releasing the first tree so a fast filesystem cannot hide the missed deletion.
 #[test]
 fn a_released_client_tree_waits_for_the_busy_removal_place_off_the_landing_path() {
     use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::{
