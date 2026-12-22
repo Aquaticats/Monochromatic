@@ -790,6 +790,7 @@ fn hold_pushes_at_the_remote(
          while read -r old new ref; do\n\
          printf '%s %s %s\\n' \"$old\" \"$new\" \"$ref\" >> '{refs}'\n\
          done\n\
+         printf '%s' \"${{GIT_WORK_TREE:-$PWD}}\" > '{started}.root'\n\
          : > '{started}'\n\
          looks=0\n\
          while [ -e '{gate}' ] && [ \"$looks\" -lt {limit} ]; do\n\
@@ -1417,5 +1418,51 @@ fn a_branch_switch_in_the_main_tree_cannot_redirect_a_linked_transfer() {
     assert_eq!(wrong.code, Some(1), "the main branch's other destination got a linked push");
     let delivered = git(&setup.fixture, &setup.remote, &["rev-parse", "refs/heads/feature"]);
     assert_eq!(String::from_utf8_lossy(&delivered.stdout).trim(), commit);
+    remove_settled(&setup.fixture);
+}
+
+/// The upload helper records its effective checkout before touching the marker.
+fn held_upload_root(started: &Path) -> PathBuf {
+    wait_until("the LFS helper recorded its worktree", &|| return started.exists());
+    return PathBuf::from(std::fs::read_to_string(started.with_extension("root")).expect("helper worktree"));
+}
+
+/// The effective upload file must remain the linked checkout's even when another
+/// checkout changes between the wrapper choosing a remote and Git LFS reading it.
+#[test]
+fn a_main_checkout_edit_cannot_redirect_a_linked_lfs_upload() {
+    let setup = setup("changing-lfs-settings");
+    let (linked, own, gate, started) = hold_the_linked_upload(&setup);
+    let original = b"[lfs]\npushurl = https://one.invalid/linked\n";
+    let file = setup.repo.join(".lfsconfig");
+    std::fs::write(&file, original).expect("main settings");
+    std::fs::write(linked.join(".lfsconfig"), original).expect("same linked settings");
+    let commit = commit_through_service_in(&setup, &linked, "stable LFS settings\n");
+    let root = held_upload_root(&started);
+    std::fs::write(&file, b"[lfs]\npushurl = https://other.invalid/main\n").expect("change main settings");
+    let during = std::fs::read(root.join(".lfsconfig"));
+    std::fs::remove_file(&gate).expect("release the held upload");
+    wait_until_settled_in(&own, "refs/heads/feature", &commit);
+    assert_eq!(during.expect("settings for the held upload"), original);
+    assert_ne!(root, linked, "a stable endpoint can let the checkout go");
+    assert!(!root.exists(), "the private upload files must go away with the child");
+    remove_settled(&setup.fixture);
+}
+
+/// With no working file Git LFS can read an index entry or a committed file.
+/// A different worktree has its own index and can be on another commit.
+#[test]
+fn a_linked_lfs_file_only_in_the_index_keeps_the_checkout() {
+    let setup = setup("index-only-lfs-settings");
+    let (linked, own, gate, started) = hold_the_linked_upload(&setup);
+    let file = linked.join(".lfsconfig");
+    std::fs::write(&file, b"[lfs]\npushurl = https://index.invalid/linked\n").expect("index settings");
+    git(&setup.fixture, &linked, &["add", "--", ".lfsconfig"]);
+    std::fs::remove_file(&file).expect("leave only the staged settings");
+    let commit = commit_through_service_in(&setup, &linked, "staged LFS settings\n");
+    let root = held_upload_root(&started);
+    std::fs::remove_file(&gate).expect("release the held upload");
+    wait_until_settled_in(&own, "refs/heads/feature", &commit);
+    assert_eq!(root, linked, "the staged file belongs to the linked worktree");
     remove_settled(&setup.fixture);
 }
