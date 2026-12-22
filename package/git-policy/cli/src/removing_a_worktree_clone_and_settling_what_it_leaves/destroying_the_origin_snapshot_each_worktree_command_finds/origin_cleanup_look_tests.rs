@@ -782,3 +782,36 @@ fn a_second_writer_cannot_replace_the_answer_being_retired() {
     assert!(!path.try_exists().expect("the next writer retired the record"));
     std::fs::remove_dir_all(common).expect("remove the fixture");
 }
+
+/// A blocked cleanup can publish an updated reason after doctor lists the original record.
+/// Doctor must show the new debt without attempting it or moving the file.
+#[test]
+fn doctor_reads_the_standing_replacement_and_skips_a_retired_name() {
+    let (common, folder) = a_folder("replaced-while-reporting");
+    let path = folder.publish(&an_owed_record()).expect("initial record");
+    let listed = PendingOrigins::before_command(&common).expect("the debt is visible");
+    let replacement = an_owed_record().blocked(
+        CleanupBlock {
+            reason: BlockReason::Dependency,
+            errno: 0,
+            clones: 1,
+            holds: 0,
+        },
+        NOW,
+    );
+    folder.publish(&replacement).expect("a new reason");
+    let report = super::report_listed_origins(&listed, |record| {
+        assert_eq!(record, &replacement);
+        return String::from("standing replacement");
+    });
+    assert!(report.contains("standing replacement"), "{report:?}");
+    assert!(report.contains(OWN) && report.contains(NOW), "{report}");
+    assert_eq!(
+        std::fs::read(&path).expect("doctor left the file in place"),
+        replacement.encode().expect("the expected bytes")
+    );
+    folder.remove(OWN).expect("a concurrent writer retired this name");
+    let empty = super::report_listed_origins(&listed, |_| panic!("a retired record has no advice"));
+    assert!(empty.is_empty(), "{empty}");
+    std::fs::remove_dir_all(common).expect("remove the fixture");
+}

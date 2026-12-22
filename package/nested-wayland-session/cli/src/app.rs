@@ -305,6 +305,7 @@ pub fn run(config: Config) -> Result<i32> {
             session_bus_address: session_bus.address(),
             accessibility,
             settings_file: config.screen_reader_settings.as_deref(),
+            audible_voice: config.screen_reader_audible_voice,
         };
         state.screen_reader = Some(
             crate::screen_reader::ScreenReader::start(start)

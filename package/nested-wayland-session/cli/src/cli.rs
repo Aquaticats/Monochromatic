@@ -216,6 +216,13 @@ pub fn parse_args(args: &[String]) -> Result<Config> {
              reader"
         );
     }
+    let screen_reader_audible_voice = matches.get_flag("screen-reader-audible-voice");
+    if screen_reader_audible_voice && screen_reader.is_none() {
+        anyhow::bail!(
+            "--screen-reader-audible-voice requires --screen-reader orca: audible voice forwards a screen \
+             reader session's recorded speech to the user's speech service"
+        );
+    }
     // What: Ok wraps the validated configuration as the successful Result.
     // Why: The caller gets no partially parsed or display-dependent state.
     //
@@ -242,6 +249,7 @@ pub fn parse_args(args: &[String]) -> Result<Config> {
         screen_reader,
         screen_reader_settings,
         at_driver_port,
+        screen_reader_audible_voice,
         repeat_rate,
         repeat_delay,
         headless,

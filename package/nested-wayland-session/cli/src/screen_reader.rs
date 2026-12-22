@@ -110,6 +110,8 @@ pub struct ScreenReaderStart<'a> {
     pub accessibility: Arc<Mutex<A11yService>>,
     /// Optional Orca GSettings keyfile loaded over the defaults.
     pub settings_file: Option<&'a Path>,
+    /// Whether each recorded utterance is forwarded to the user's speech service.
+    pub audible_voice: bool,
 }
 
 /// Locks the shared accessibility service,
@@ -189,7 +191,12 @@ impl ScreenReader {
         let programs = find_programs().context("finding the programs for the Orca screen reader")?;
         let layout = OrcaLayout::create(start.runtime_directory, start.settings_file)
             .context("creating the temporary Orca home and settings")?;
-        let speech = SpeechCapture::start().context("starting the private speech capture for Orca")?;
+        let speech = if start.audible_voice {
+            SpeechCapture::start_with_audible_voice()
+                .context("starting the private speech capture for Orca with audible voice")?
+        } else {
+            SpeechCapture::start().context("starting the private speech capture for Orca")?
+        };
         let speech_address: String = speech.address().to_owned();
         let speech_directory: PathBuf = speech.directory().to_path_buf();
         let (accessibility_address, accessibility_directory) = {

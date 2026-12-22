@@ -195,6 +195,12 @@ pub mod registry_daemon;
 /// The private speech-dispatcher that records what a client asks it to say.
 pub mod speech_capture;
 
+/// Resolving and parsing the user's speech service address for audible voice.
+pub mod speech_service_address;
+
+/// Forwarding recorded utterances to the user's speech service over SSIP.
+pub mod speech_audible_service;
+
 /// Listing applications registered with the private accessibility registry.
 pub mod a11y_applications;
 

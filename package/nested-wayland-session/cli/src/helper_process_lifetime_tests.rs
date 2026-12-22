@@ -36,7 +36,8 @@ fn ignored_signals_of_a_helper(ignore_broken_pipe: bool) -> Result<u64> {
         .arg(SUPERVISOR_ARGUMENT)
         .arg("/bin/sh")
         .arg("-c")
-        .arg("grep SigIgn /proc/self/status >&2")
+        // The absolute path reads the real grep, not a PATH wrapper that spawns it again.
+        .arg("/usr/bin/grep SigIgn /proc/self/status >&2")
         .env(HELPER_STDERR_FILE_VARIABLE, &report)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())

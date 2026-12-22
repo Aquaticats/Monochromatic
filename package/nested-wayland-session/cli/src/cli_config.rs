@@ -217,6 +217,16 @@ pub struct Config {
     ///  and a port number fits in 16 unsigned bits.
     pub at_driver_port: Option<u16>,
 
+    /// Whether each recorded Orca utterance is also passed to the user's speech service.
+    ///
+    /// What:
+    ///      `false` unless `--screen-reader-audible-voice` is given;
+    ///  `true` forwards each cleaned utterance after recording it.
+    /// Why:
+    ///       Audible voice is opt-in so tests and assertions stay silent by default,
+    ///  and a user who wants to hear Orca can opt in.
+    pub screen_reader_audible_voice: bool,
+
     /// Key repeat rate announced to the hosted client,
     ///  in repeats per second.
     pub repeat_rate: i32,

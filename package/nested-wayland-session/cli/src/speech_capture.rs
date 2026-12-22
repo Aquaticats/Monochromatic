@@ -67,6 +67,18 @@ mod checking_and_reading_the_server;
 /// ```
 mod stopping_the_server;
 
+/// What:
+///      `mod starting_with_audible_voice;`.
+///  Declares the module that starts a capture whose module forwards utterances to the user's service.
+/// Why:
+///       Keeps the audible startup method out of the server startup file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as startingWithAudibleVoice from "./speech_capture/starting_with_audible_voice";
+/// ```
+mod starting_with_audible_voice;
+
 /// Imports the standard child-process type for `speech-dispatcher`'s supervisor.
 use std::process::Child;
 
@@ -412,6 +424,34 @@ fn read_log_events(path: &Path) -> Result<Vec<SpeechLogEvent>> {
     return parse_complete_events(&content);
 }
 
+/// Returns the first forwarding error message recorded in the log,
+///  if any.
+///
+/// What:
+///      `pub(crate) fn error_message_from_events(events: &[SpeechLogEvent]) -> Option<&str>`.
+/// Why:
+///       A forwarding failure is recorded as an event so startup,
+///  the session poll,
+///  and `speech` reads report the speech service instead of a later module-exit error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function errorMessageFromEvents(events: SpeechLogEvent[]): string | undefined {
+///   return events.find(e => e.kind === 'error')?.message;
+/// }
+/// ```
+pub(crate) fn error_message_from_events(events: &[SpeechLogEvent]) -> Option<&str> {
+    for event in events {
+        if let SpeechLogEvent::Error {
+            message,
+        } = event
+        {
+            return Some(message.as_str());
+        }
+    }
+    return None;
+}
+
 /// Joins begin,
 ///  end,
 ///  and stop events into messages sorted by sequence number.
@@ -431,6 +471,9 @@ fn assemble_messages(events: &[SpeechLogEvent]) -> Result<Vec<CapturedMessage>> 
     for event in events {
         match event {
             SpeechLogEvent::Ready {
+                ..
+            }
+            | SpeechLogEvent::Error {
                 ..
             } => {}
             SpeechLogEvent::Begin {
