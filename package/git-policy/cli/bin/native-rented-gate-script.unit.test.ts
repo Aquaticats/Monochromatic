@@ -416,10 +416,10 @@ await describe({
               expect(rented,).toContain(module,);
             }
             /**
-             The gate's own program, which this script runs from the crate's folder.
+             The gate's own program on the workstation, which is the Rust port of the script read here.
              */
             const taskWords = await targetArgsOf({ target: '_native.test.container_step_1', },);
-            expect(taskWords,).toEqual(['bin/test-native-container.ts',],);
+            expect(taskWords,).toContain('run_test_container',);
           },
         },),
         it({
