@@ -1,0 +1,7 @@
+packages:
+  - 'package/*'
+
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
+minimumReleaseAgeExclude:
+  - '@invented/agent-*'

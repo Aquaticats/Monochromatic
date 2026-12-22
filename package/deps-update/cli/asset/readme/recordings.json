@@ -1,0 +1,18 @@
+{
+  "command": "deps-update",
+  "entry": "dist/readme-cli.mjs",
+  "build": [
+    {
+      "program": "./node_modules/.bin/rolldown",
+      "arguments": [
+        "package/deps-update/cli/src/index.ts",
+        "--platform",
+        "node",
+        "--format",
+        "esm",
+        "--file",
+        "package/deps-update/cli/dist/readme-cli.mjs"
+      ]
+    }
+  ]
+}

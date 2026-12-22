@@ -24,6 +24,36 @@ See `doc/troubleshooting/pnpm-update-no-save-strict-release-age.md`.
 
 ## What it does
 
+The command typed in these recordings is `deps-update`,
+the short name for `pants --no-pantsd export-codegen //:deps.update` in this repository.
+
+Show the workspace manifests,
+then run the command to see the strict release-age refusal explained:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/deps-update/cli/asset/readme/explain-strict-refusal.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explain-strict-refusal-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explain-strict-refusal-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explain-strict-refusal-still-light.svg">
+<img src="asset/readme/explain-strict-refusal-animated-light.svg" width="1024" height="948" alt="Terminal recording: deps-update shows the strict minimumReleaseAge refusal, then names @invented/rocket@1.4.0 with its publish and maturity times, its dependents and both choices.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+The recordings use an invented workspace at the invented home folder and an invented package name.
+Before the first prompt,
+the scenario's `.bashrc` sample puts a labelled stand-in `pnpm` first on `PATH`
+and starts a local stand-in registry server on `127.0.0.1:8123`;
+both return sample data.
+
+**Known issues**:
+every recording prints the report or failure message inside an uncaught Node.js error with a stack trace
+([issue 7221](https://github.com/Aquaticats/Monochromatic/issues/7221)),
+and the shared logger's `logger file sink:` notice appears in a workspace with no `node_modules` in it or above it,
+or is absent when the command exits before the logger's check finishes
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
 1.  Runs the real update with pnpm's output shown live.
 2.  On success,
      exits 0.
@@ -73,6 +103,18 @@ When the loose resolution also fails after recording picks
 (for example `ERR_PNPM_PEER_DEP_ISSUES`),
 the report names that failure too,
 since the real update will stop on it next.
+
+When pnpm fails for a reason other than the strict release-age refusal,
+the command shows pnpm's output and names pnpm's exit status:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/deps-update/cli/asset/readme/report-another-failure.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-another-failure-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-another-failure-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-another-failure-still-light.svg">
+<img src="asset/readme/report-another-failure-animated-light.svg" width="1024" height="486" alt="Terminal recording: deps-update shows the pnpm peer-dependency failure, prints pnpm update failed with exit 1, and names that failure as an uncaught error with a stack trace.">
+</picture>
+</a>
 
 ## Limits
 
