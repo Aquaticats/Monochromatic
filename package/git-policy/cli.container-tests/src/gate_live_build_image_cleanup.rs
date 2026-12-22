@@ -1,21 +1,20 @@
 //! Bounded listing and cleanup of the gate image one build replaced.
 //!
 //! What:
-//!  Reads the after listing through the canonical image retention parser,
-//!  chooses the first replaced unnamed image and runs `podman image rm`
-//!  through the bounded base-image command runner.
+//!  Reads the local image store through the bounded command runner,
+//!  parses with the shared gate image retention parser,
+//!  chooses the first replaced unnamed image and runs `podman image rm`.
 //! Why:
 //!  The TypeScript removes only the untagged image its build replaced,
-//!  reports a start or listing failure instead of swallowing it,
-//!  and prints whether the removal succeeded or why Podman kept it.
+//!  reports a listing or removal start failure,
+//!  and records whether the removal succeeded or why Podman kept it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // removeReplacedImage({ before, name })
+//! // localImageNames -> imagesToRemove -> podman image rm
 //! ```
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
 use std::time::Duration;
 
 use crate::base_image_command_process::{
@@ -23,23 +22,50 @@ use crate::base_image_command_process::{
     run_command,
 };
 use crate::gate_live_build_error::GateLiveBuildError;
-use crate::image_retention_image_names::{
+use crate::gate_scope_image_retention::{
     ImageName,
-    PODMAN_LISTING_DEADLINE_MILLISECONDS,
-    PodmanListing,
+    image_names,
     images_to_remove,
-    local_image_names_with,
+};
+use crate::image_retention_image_names::{
+    PODMAN_IMAGES_ARGUMENTS,
+    PODMAN_LISTING_DEADLINE_MILLISECONDS,
 };
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
+
+/// Read the local image store through the bounded Podman command runner.
+///
+/// What:
+///  runs the captured image listing arguments allowing a nonzero store answer
+///  and parses standard output with the shared gate retention parser.
+/// Why:
+///  A start failure is a typed refusal while an unreadable store answers no names.
+pub fn local_gate_live_image_names(
+    podman_program: &str,
+    environment: Option<&BTreeMap<String, String>>,
+) -> Result<Vec<ImageName>, GateLiveBuildError> {
+    let arguments: Vec<String> = PODMAN_IMAGES_ARGUMENTS
+        .iter()
+        .map(|word| return (*word).to_owned())
+        .collect();
+    let request: CommandRequest<'_> = CommandRequest {
+        program: podman_program,
+        args: arguments.as_slice(),
+        capture: true,
+        allow_failure: true,
+        environment,
+        deadline: Some(Duration::from_millis(PODMAN_LISTING_DEADLINE_MILLISECONDS)),
+    };
+    let listing = run_command(&request)?;
+    return Ok(image_names(listing.stdout.as_str()));
+}
 
 /// Typed inputs for removing the image tag holder one build replaced.
 pub struct GateLiveBuildCleanup<'cleanup> {
     /// Podman program word or absolute stand-in path.
     pub podman_program: &'cleanup str,
-    /// Environment additions for the image store listing.
-    pub listing_environment: &'cleanup [(String, String)],
-    /// Complete environment for the removal command, or inherited when absent.
-    pub command_environment: Option<&'cleanup BTreeMap<String, String>>,
+    /// Complete environment for the Podman commands, or inherited when absent.
+    pub environment: Option<&'cleanup BTreeMap<String, String>>,
     /// Ceiling in milliseconds for the removal command.
     pub command_deadline_milliseconds: u64,
     /// Every image name read before the build.
@@ -52,7 +78,7 @@ pub struct GateLiveBuildCleanup<'cleanup> {
 ///
 /// What:
 ///  Runs the after listing,
-///  chooses the candidate with the canonical retention decision,
+///  chooses the candidate with the shared gate retention decision,
 ///  runs `podman image rm <id>` allowing a nonzero exit,
 ///  and records the removed or kept sentence.
 /// Why:
@@ -62,12 +88,8 @@ pub fn remove_replaced_image_bounded(
     cleanup: &GateLiveBuildCleanup<'_>,
     printed_lines: &mut Vec<String>,
 ) -> Result<(), GateLiveBuildError> {
-    let listing: PodmanListing = PodmanListing {
-        program: PathBuf::from(cleanup.podman_program),
-        environment: cleanup.listing_environment.to_vec(),
-        deadline: Duration::from_millis(PODMAN_LISTING_DEADLINE_MILLISECONDS),
-    };
-    let after: Vec<ImageName> = local_image_names_with(&listing)?;
+    let after: Vec<ImageName> =
+        local_gate_live_image_names(cleanup.podman_program, cleanup.environment)?;
     let replaceable: Vec<String> = images_to_remove(cleanup.before, after.as_slice(), cleanup.name);
     let Some(replaced_image) = replaceable.first() else {
         return Ok(());
@@ -82,7 +104,7 @@ pub fn remove_replaced_image_bounded(
         args: arguments.as_slice(),
         capture: true,
         allow_failure: true,
-        environment: cleanup.command_environment,
+        environment: cleanup.environment,
         deadline: Some(Duration::from_millis(cleanup.command_deadline_milliseconds)),
     };
     let removal = run_command(&request)?;

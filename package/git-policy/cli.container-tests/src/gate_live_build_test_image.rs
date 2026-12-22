@@ -17,7 +17,7 @@
 //! ```
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Duration;
 
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
@@ -40,6 +40,7 @@ use crate::gate_live_build_context_preparation::{
 use crate::gate_live_build_error::GateLiveBuildError;
 use crate::gate_live_build_image_cleanup::{
     GateLiveBuildCleanup,
+    local_gate_live_image_names,
     remove_replaced_image_bounded,
 };
 use crate::gate_live_build_types::{
@@ -50,26 +51,8 @@ use crate::gate_manifest_image_tag::{
     NATIVE_TEST_IMAGE_REPOSITORY,
     gate_image_tag_of,
 };
-use crate::image_retention_image_names::{
-    ImageName,
-    PODMAN_LISTING_DEADLINE_MILLISECONDS,
-    PodmanListing,
-    local_image_names_with,
-};
+use crate::gate_scope_image_retention::ImageName;
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
-
-/// Build the environment additions the image store listing receives.
-fn listing_environment_of(
-    environment: Option<&BTreeMap<String, String>>
-) -> Vec<(String, String)> {
-    return match environment {
-        Some(given) => given
-            .iter()
-            .map(|(name, value)| return (name.clone(), value.clone()))
-            .collect(),
-        None => Vec::new(),
-    };
-}
 
 /// Build the complete environment for `podman build` with `TMPDIR` on shared memory.
 fn podman_build_environment(
@@ -136,13 +119,8 @@ pub fn run_gate_live_build(
 ) -> Result<GateLiveBuildOutcome, GateLiveBuildError> {
     let image_tag: String = gate_image_tag_of(input.tag_environment);
     let test_image: String = format!("{NATIVE_TEST_IMAGE_REPOSITORY}:{image_tag}");
-    let listing_environment: Vec<(String, String)> = listing_environment_of(input.environment);
-    let before_listing: PodmanListing = PodmanListing {
-        program: PathBuf::from(input.podman_program),
-        environment: listing_environment.clone(),
-        deadline: Duration::from_millis(PODMAN_LISTING_DEADLINE_MILLISECONDS),
-    };
-    let names_before_build: Vec<ImageName> = local_image_names_with(&before_listing)?;
+    let names_before_build: Vec<ImageName> =
+        local_gate_live_image_names(input.podman_program, input.environment)?;
     let context_input: GateLiveBuildContextInput<'_> = GateLiveBuildContextInput {
         repository_root: input.repository_root,
         package_root: input.package_root,
@@ -179,8 +157,7 @@ pub fn run_gate_live_build(
     let image: String = trim_javascript_whitespace(inspected.stdout.as_str()).to_owned();
     let cleanup: GateLiveBuildCleanup<'_> = GateLiveBuildCleanup {
         podman_program: input.podman_program,
-        listing_environment: listing_environment.as_slice(),
-        command_environment: input.environment,
+        environment: input.environment,
         command_deadline_milliseconds: input.command_deadline_milliseconds,
         before: names_before_build.as_slice(),
         name: test_image.as_str(),

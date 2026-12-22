@@ -12,7 +12,7 @@ use git_policy_cli_container_tests::gate_manifest_image_tag::{
     NATIVE_TEST_IMAGE_REPOSITORY,
     gate_image_tag_of,
 };
-use git_policy_cli_container_tests::image_retention_image_names::{
+use git_policy_cli_container_tests::gate_scope_image_retention::{
     ImageName,
     image_names,
 };
@@ -112,10 +112,6 @@ fn replaced_image_fixture_cases_match() {
             String::from("PATH"),
             search_path.to_string_lossy().into_owned(),
         );
-        let listing_environment: Vec<(String, String)> = vec![(
-            String::from("PATH"),
-            search_path.to_string_lossy().into_owned(),
-        )];
         let responses: Value = json_object(vec![
             (
                 "podmanImages",
@@ -129,8 +125,7 @@ fn replaced_image_fixture_cases_match() {
         let name_text: &str = input["name"].as_str().expect("image name is text");
         let cleanup: GateLiveBuildCleanup<'_> = GateLiveBuildCleanup {
             podman_program: "podman",
-            listing_environment: listing_environment.as_slice(),
-            command_environment: Some(&command_environment),
+            environment: Some(&command_environment),
             command_deadline_milliseconds: RENTED_GATE_STEP_DEADLINE_MILLISECONDS,
             before: before.as_slice(),
             name: name_text,

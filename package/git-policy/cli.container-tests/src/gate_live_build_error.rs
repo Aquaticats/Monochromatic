@@ -15,7 +15,6 @@
 use std::fmt;
 
 use crate::base_image_command_error::BaseImageCommandError;
-use crate::image_retention_refusal::ImageRetentionRefusal;
 use crate::source_snapshot_error::SourceSnapshotError;
 
 /// Local filesystem step that refused in the gate live build path.
@@ -45,10 +44,8 @@ impl GateLiveBuildIoStep {
 pub enum GateLiveBuildError {
     /// A source snapshot, dependency stand-in or vendoring failure.
     SourceSnapshot(SourceSnapshotError),
-    /// A bounded Podman build, inspect or removal command failure.
+    /// A bounded Podman build, inspect, listing or removal command failure.
     PodmanCommand(BaseImageCommandError),
-    /// A failed local image store listing or its deadline stop.
-    ImageListing(ImageRetentionRefusal),
     /// A local filesystem step refused with its operating-system message.
     Io {
         /// Which local step refused.
@@ -75,7 +72,6 @@ impl GateLiveBuildError {
         return match self {
             Self::SourceSnapshot(error) => error.name(),
             Self::PodmanCommand(error) => error.name(),
-            Self::ImageListing(error) => error.name(),
             Self::Io {
                 step: _,
                 message: _,
@@ -88,7 +84,6 @@ impl GateLiveBuildError {
         return match self {
             Self::SourceSnapshot(error) => error.to_string(),
             Self::PodmanCommand(error) => error.message().to_owned(),
-            Self::ImageListing(error) => error.to_string(),
             Self::Io {
                 step: _,
                 message,
@@ -131,12 +126,5 @@ impl From<BaseImageCommandError> for GateLiveBuildError {
     /// Wrap a bounded Podman command refusal unchanged.
     fn from(error: BaseImageCommandError) -> Self {
         return Self::PodmanCommand(error);
-    }
-}
-
-impl From<ImageRetentionRefusal> for GateLiveBuildError {
-    /// Wrap an image listing refusal unchanged.
-    fn from(error: ImageRetentionRefusal) -> Self {
-        return Self::ImageListing(error);
     }
 }
