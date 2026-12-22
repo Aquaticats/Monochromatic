@@ -298,7 +298,7 @@ pub fn make_service(
     // ```ts
     // const runtime = ...;
     // ```
-    let runtime_path: PathBuf = runtime_directory.keep();
+    let runtime_path = runtime_directory.path();
     // What: Create the socket subdirectory with private permissions.
     // Why:  only this user should use the service socket directory.
     //
@@ -317,7 +317,7 @@ pub fn make_service(
     // return { runtime, serve, stop };
     // ```
     return Ok(PerfService {
-        runtime: runtime_path,
+        runtime: runtime_directory.keep(),
         root: root.to_path_buf(),
         program: program.to_path_buf(),
         trace_directory: trace_directory.map(Path::to_path_buf),

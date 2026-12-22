@@ -71,3 +71,16 @@ fn a_missing_wrapper_cannot_leave_a_partly_populated_folder() {
     assert!(!output.status.success());
     assert_retired(home.path());
 }
+
+/// If signing is requested its failure must remain visible alongside an independent result.
+#[test]
+fn a_mixed_run_reports_the_unsigned_result_and_the_signing_failure() {
+    let home = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("disposable home");
+    let output = run_without_signing(home.path(), fixture_program(), "rev-parse,commit-signed-service");
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success());
+    assert!(error.contains("commit-signed-service") && error.contains("ssh-keygen"), "{error}");
+    assert!(error.contains("rev-parse") && error.contains("added p95"), "{error}");
+    assert!(!home.path().join("report.json").try_exists().expect("inspect report"));
+    assert_retired(home.path());
+}
