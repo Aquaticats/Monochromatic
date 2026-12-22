@@ -32,7 +32,9 @@ use crate::fuzz_controls_executable_support::{
     string,
 };
 /// What:
-///  Repository materialization, overrides, cargo stand-in setup and binary copying.
+///  Repository materialization,
+///  overrides,
+///  cargo stand-in setup and binary copying.
 /// Why:
 ///  Every case needs one fresh isolated repository and working directory.
 ///

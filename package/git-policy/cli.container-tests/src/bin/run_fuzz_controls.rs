@@ -5,7 +5,8 @@
 //!  It resolves the source repository from its own location,
 //!  uses the caller's working directory for retained evidence,
 //!  runs the tested planted workflow through the shared supervisor,
-//!  and reports stdout lines, one stderr refusal line and exit status.
+//!  and reports stdout lines,
+//!  one stderr refusal line and exit status.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -101,7 +102,8 @@ use git_policy_cli_container_tests::fuzz_controls_planted_run::SupervisedGenerat
 /// What:
 ///  Run the fuzz controls executable and return its process status.
 /// Why:
-///  The process contract is the printed report, the one refusal line and exit status zero or one.
+///  The process contract is the printed report,
+///  the one refusal line and exit status zero or one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

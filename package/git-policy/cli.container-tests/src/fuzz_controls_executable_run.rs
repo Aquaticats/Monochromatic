@@ -5,7 +5,8 @@
 //!  and prints every line and refusal through the supplied output sink.
 //! Why:
 //!  This is the Rust equivalent of `package/git-policy/cli.fuzz/bin/planted-controls.ts`
-//!  without duplicating the workflow, evidence or process runner logic.
+//!  without duplicating the workflow,
+//!  evidence or process runner logic.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -24,7 +25,8 @@
 /// ```
 use std::time::Duration;
 /// What:
-///  `FuzzCommandOutput`, `stderr_line` and `stdout_line` write the report to an injectable sink.
+///  `FuzzCommandOutput`,
+///  `stderr_line` and `stdout_line` write the report to an injectable sink.
 ///  Their sibling `println!` would write only to this process's streams and hide test output.
 /// Why:
 ///  The binary passes `ProcessOutput` while tests capture both streams.
@@ -81,7 +83,9 @@ use crate::fuzz_controls_planted_run::RunsGeneratorControls;
 /// What:
 ///  `run_planted_controls` is the tested top-level planted-control workflow.
 /// Why:
-///  The executable binds to it instead of duplicating copy, edit, evidence or refusal logic.
+///  The executable binds to it instead of duplicating copy,
+///  edit,
+///  evidence or refusal logic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -12,7 +12,9 @@
 //! ```
 
 /// What:
-///  `disposable`, `NormalizationPaths`, `normalize_text` and `path_text` build and normalize fixture roots.
+///  `disposable`,
+///  `NormalizationPaths`,
+///  `normalize_text` and `path_text` build and normalize fixture roots.
 /// Why:
 ///  Direct location and runner controls need disposable trees and placeholder paths.
 ///
@@ -100,7 +102,8 @@ use git_policy_cli_container_tests::fuzz_controls_planted_run::{
     SupervisedGeneratorControls,
 };
 /// What:
-///  `OWN_INPUTS`, `wrapper_snapshot_entries` and `repository_root` supply expected counts and fallback root.
+///  `OWN_INPUTS`,
+///  `wrapper_snapshot_entries` and `repository_root` supply expected counts and fallback root.
 /// Why:
 ///  The direct copy refusal count and fallback location come from the tested tables.
 ///
@@ -274,7 +277,8 @@ fn fuzz_controls_executable_locations_keep_source_and_working_directory_apart() 
 /// What:
 ///  `fuzz_controls_executable_arguments_are_accepted_and_ignored` checks clap collection of arbitrary words.
 /// Why:
-///  The TypeScript script ignores every argument word, including help-like flags.
+///  The TypeScript script ignores every argument word,
+///  including help-like flags.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

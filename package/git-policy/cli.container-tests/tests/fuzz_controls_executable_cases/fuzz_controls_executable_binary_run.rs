@@ -29,7 +29,8 @@ use std::process::{
 ///  `Path` and `PathBuf` are borrowed and owned paths used by the process and artifact readers.
 ///  Their sibling `&str` would lose path joining.
 /// Why:
-///  The executable, working folders and evidence paths arrive as filesystem paths.
+///  The executable,
+///  working folders and evidence paths arrive as filesystem paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -61,7 +62,8 @@ use std::fs;
 /// ```
 use serde_json::Value;
 /// What:
-///  `NormalizationPaths`, `normalize_text` and `normalize_value` replace disposable paths with placeholders.
+///  `NormalizationPaths`,
+///  `normalize_text` and `normalize_value` replace disposable paths with placeholders.
 /// Why:
 ///  Temporary root names differ between runs while captured text stays stable.
 ///

@@ -1,5 +1,6 @@
 //! What:
-//!  Shared fixture reading, disposable folders and path normalization for the fuzz controls executable replays.
+//!  Shared fixture reading,
+//!  disposable folders and path normalization for the fuzz controls executable replays.
 //! Why:
 //!  Every captured case builds its own disposable repository and working directory,
 //!  then compares output after replacing only the documented disposable paths.
@@ -24,7 +25,8 @@ use serde_json::Value;
 ///  `fs` reads fixture files and directory entries while `Path` and `PathBuf` name them.
 ///  Their siblings `std::io::Read` and `&str` would lose the path joins.
 /// Why:
-///  Fixture reading, file inventory and normalization work on filesystem paths.
+///  Fixture reading,
+///  file inventory and normalization work on filesystem paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -122,7 +124,8 @@ pub fn field<'a>(
 /// What:
 ///  `string` borrows a JSON string as text.
 /// Why:
-///  Case ids, paths and expected messages are JSON strings.
+///  Case ids,
+///  paths and expected messages are JSON strings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -168,7 +171,8 @@ pub fn boolean(value: &Value) -> bool {
 /// What:
 ///  `array` borrows a JSON array slice.
 /// Why:
-///  Case lists, overrides and outcomes are JSON arrays.
+///  Case lists,
+///  overrides and outcomes are JSON arrays.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -386,18 +390,23 @@ fn collect_folder_files(
 ///  `NormalizationPaths` holds the disposable roots replaced by fixture placeholders.
 ///  Its sibling passing separate string arguments would leave replacement order implicit.
 /// Why:
-///  Captured outputs replace the evidence, copy root, repository and working directory paths in one order.
+///  Captured outputs replace the evidence,
+///  copy root,
+///  repository and working directory paths in one order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type NormalizationPaths = { repository: string; workingDirectory: string; evidence?: string };
 /// ```
 pub struct NormalizationPaths<'a> {
-    /// Disposable source repository root, replaced by `<repository>`.
+    /// Disposable source repository root,
+    /// replaced by `<repository>`.
     pub repository: &'a Path,
-    /// Fixture working directory, replaced by `<workingDirectory>`.
+    /// Fixture working directory,
+    /// replaced by `<workingDirectory>`.
     pub working_directory: &'a Path,
-    /// Retained evidence folder, replaced by `<evidence>` when present.
+    /// Retained evidence folder,
+    /// replaced by `<evidence>` when present.
     pub evidence: Option<&'a Path>,
 }
 

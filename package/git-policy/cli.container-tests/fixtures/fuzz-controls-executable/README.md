@@ -102,7 +102,8 @@ Cases cover:
 
 ## Limitations and gaps
 
-- The capture probe is not committed (`SCR`, `NMJ`).
+- The capture probe is not committed (`SCR`,
+  `NMJ`).
 - The cargo stand-in tests the TypeScript executable,
   outcome parsing and evidence logic,
   not a real nextest run.

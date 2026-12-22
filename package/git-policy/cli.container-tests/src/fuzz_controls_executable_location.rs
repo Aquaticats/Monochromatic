@@ -164,7 +164,8 @@ pub struct FuzzControlsExecutableLocations {
 
 /// What:
 ///  `source_repository_of` finds the repository root above a copied executable path.
-///  It walks ancestors until one holds the fuzz sidecar folder, then falls back to this crate's checkout.
+///  It walks ancestors until one holds the fuzz sidecar folder,
+///  then falls back to this crate's checkout.
 /// Why:
 ///  A binary copied into `package/git-policy/cli.fuzz/bin` must behave like the TypeScript script there,
 ///  while a development build under this crate's `target` still finds its own checkout.

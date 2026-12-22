@@ -1,5 +1,7 @@
 //! What:
-//!  Disposable fixture repository materialization, source edits, inert cargo setup and executable copying.
+//!  Disposable fixture repository materialization,
+//!  source edits,
+//!  inert cargo setup and executable copying.
 //! Why:
 //!  Each captured executable case runs over a fresh repository-shaped tree with a native cargo stand-in
 //!  and the compiled executable copied into the fuzz sidecar's bin folder.
@@ -10,7 +12,8 @@
 //! ```
 
 /// What:
-///  `SnapshotEntry`, `CRATE_ENTRIES` and `plants` drive the same fixture tree the TypeScript capture used.
+///  `SnapshotEntry`,
+///  `CRATE_ENTRIES` and `plants` drive the same fixture tree the TypeScript capture used.
 ///  Their sibling hardcoded lists would duplicate the snapshot and plant tables.
 /// Why:
 ///  The copied snapshot and module files must match the tested workflow inputs.
@@ -24,7 +27,8 @@ use git_policy_cli_container_tests::fuzz_controls_plant::Plant;
 use git_policy_cli_container_tests::fuzz_controls_plant_table::plants;
 use git_policy_cli_container_tests::fuzz_options_snapshot::CRATE_ENTRIES;
 /// What:
-///  `Value` is the captured case's overrides, module edits and outcomes JSON.
+///  `Value` is the captured case's overrides,
+///  module edits and outcomes JSON.
 ///  Its sibling typed case records would duplicate the fixture schema.
 /// Why:
 ///  Case inputs are read directly from the committed fixture value.
@@ -62,7 +66,9 @@ use std::path::{
 /// ```
 use std::os::unix::fs::PermissionsExt;
 /// What:
-///  `field`, `array`, `string` and `path_text` read fixture fields and spell paths.
+///  `field`,
+///  `array`,
+///  `string` and `path_text` read fixture fields and spell paths.
 /// Why:
 ///  The materializer reads case operations and writes deterministic placeholders.
 ///

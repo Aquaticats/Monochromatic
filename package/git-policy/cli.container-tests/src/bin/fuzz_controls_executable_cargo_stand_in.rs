@@ -15,12 +15,16 @@
 /// What:
 ///  `Deserialize` reads one recorded child outcome from `outcomes.json`.
 /// Why:
-///  The fixture writes captured stdout, stderr, status or signal as JSON data.
+///  The fixture writes captured stdout,
+///  stderr,
+///  status or signal as JSON data.
 use serde::Deserialize;
 /// What:
 ///  `Serialize` writes the invocation record line as compact JSON.
 /// Why:
-///  The replay test compares the recorded cwd, arguments, environment and input presence.
+///  The replay test compares the recorded cwd,
+///  arguments,
+///  environment and input presence.
 use serde::Serialize;
 /// What:
 ///  `BTreeMap` gives a deterministic ordered map of the five cli.fuzz input names.
@@ -45,7 +49,8 @@ use std::io::Write;
 /// What:
 ///  `PathBuf` owns the case directory derived from the executable path.
 /// Why:
-///  Outcomes, counter and invocation lines live beside the copied stand-in.
+///  Outcomes,
+///  counter and invocation lines live beside the copied stand-in.
 use std::path::PathBuf;
 /// What:
 ///  `ExitCode` returns the recorded normal exit status.
@@ -58,7 +63,8 @@ use std::process::ExitCode;
 ///  The outcome schema keeps this field for capture parity even when no case sleeps.
 use std::time::Duration;
 /// What:
-///  `getpid`, `kill_process` and `Signal` reproduce a signal-ended child.
+///  `getpid`,
+///  `kill_process` and `Signal` reproduce a signal-ended child.
 /// Why:
 ///  nextest's status field is absent when a signal ended the command.
 use rustix::process::{
@@ -70,7 +76,9 @@ use rustix::process::{
 /// What:
 ///  `Outcome` is one recorded stream pair and exit state.
 /// Why:
-///  Captured cases hold stdout, stderr, an exit status or a signal name.
+///  Captured cases hold stdout,
+///  stderr,
+///  an exit status or a signal name.
 #[derive(Deserialize)]
 struct Outcome {
     /// Standard output text to print before exiting.
@@ -87,7 +95,9 @@ struct Outcome {
 }
 
 /// What:
-///  `Invocation` is the recorded call index, working folder, arguments and cargo environment.
+///  `Invocation` is the recorded call index,
+///  working folder,
+///  arguments and cargo environment.
 /// Why:
 ///  The fixture compares these fields with the TypeScript capture.
 #[derive(Serialize)]
@@ -109,7 +119,8 @@ struct Invocation {
 /// What:
 ///  `main` records one invocation and emits the recorded outcome.
 /// Why:
-///  The runnable executable observes the same streams, status and signal as the TypeScript capture.
+///  The runnable executable observes the same streams,
+///  status and signal as the TypeScript capture.
 fn main() -> ExitCode {
     // What: Read the running executable path from the kernel.
     // Why:  The case directory is the parent of the copied stand-in path.

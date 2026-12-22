@@ -11,10 +11,12 @@
 //! ```
 
 /// What:
-///  `Arg`, `ArgAction` and `Command` build one clap parser without a derive struct.
+///  `Arg`,
+///  `ArgAction` and `Command` build one clap parser without a derive struct.
 ///  Their sibling `Parser` derive would declare fields only to discard them.
 /// Why:
-///  The executable accepts and ignores every command word, so one catch-all trailing argument expresses that.
+///  The executable accepts and ignores every command word,
+///  so one catch-all trailing argument expresses that.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

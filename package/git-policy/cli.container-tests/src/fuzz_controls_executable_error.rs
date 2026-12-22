@@ -10,7 +10,11 @@
 //! ```
 
 /// What:
-///  `PlantedControlsError` is the workflow's typed refusal, including edit, source, controls, copy and evidence failures.
+///  `PlantedControlsError` is the workflow's typed refusal,
+///  including edit,
+///  source,
+///  controls,
+///  copy and evidence failures.
 ///  Its sibling a plain string would lose the error class name.
 /// Why:
 ///  The executable reports the same workflow refusals the tested planted workflow returns.
@@ -132,7 +136,8 @@ impl FuzzControlsExecutableError {
     /// What:
     ///  Render the one standard error line the binary prints for this refusal.
     /// Why:
-    ///  The TypeScript uncaught error prints `Name: message`, which the captured fixtures pin.
+    ///  The TypeScript uncaught error prints `Name: message`,
+    ///  which the captured fixtures pin.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
