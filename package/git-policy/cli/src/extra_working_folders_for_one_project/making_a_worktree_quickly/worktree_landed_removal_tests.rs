@@ -4763,3 +4763,43 @@ impl RemoveOperations for RefusingHandOverAndDestroy {
         return Err(String::from("a control's hand-over refusal"));
     }
 }
+
+/// What:
+///  A service cleaning up an add interrupted before the index exists gets the same
+///  entry evidence as a landed sweep if a failed destroy hands the work to Git.
+/// Why:
+///  A second failure starting Git leaves a retry of this very request.
+///  It must recognize the ignored entries it already named even without a landing check.
+#[test]
+fn a_cut_off_add_returns_the_record_to_the_service_after_a_failed_destroy() {
+    use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome;
+    use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_when_every_condition_holds::remove_with;
+    use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::RemovePlan;
+    let made = a_repository_with_a_worktree_and_ignore_rules("service-cut-off-retry", ".env\n");
+    let registration = registered_worktrees(&made.common)
+        .expect("registered worktrees")
+        .into_iter()
+        .find(|one| return one.worktree == made.worktree)
+        .expect("the created worktree");
+    std::fs::remove_file(registration.admin.join("index")).expect("simulate the interrupted add");
+    std::fs::write(made.worktree.join(".env"), b"ignored\n").expect("ignored entry");
+    let context = git_context();
+    let plan = RemovePlan {
+        target: made.worktree.clone(),
+        operand: made.worktree.as_os_str().to_os_string(),
+        force: false,
+    };
+    let request = RemoveRequest {
+        context: &context,
+        plan: &plan,
+        common_dir: &made.common,
+        last_look: None,
+    };
+    let outcome = remove_with(&RefusingHandOverAndDestroy, &request);
+    assert!(
+        matches!(outcome, RemoveOutcome::LeftToGitAfterRecording(Some(_))),
+        "the service must be able to recognize the same entries on retry: {outcome:?}"
+    );
+    assert!(made.worktree.join(".env").is_file());
+    remove(&made.root);
+}
