@@ -539,3 +539,51 @@ That commit records each original test title and its named Rust checks.
 Type checking and lint passed on the 792 files remaining in the wrapper.
 Keep testing each remaining caller before switching it.
 No acceptance of the implementation is recorded here.
+
+## Exercising the public commands at 2026-12-22T09:48:10-05:00
+
+Codex ran the [ordinary concurrent task][published-7161] after the merge at `0b697af5a5f`.
+With the isolated tag for this run,
+Pants built the test executable of `0.6.1-alpha.135` and the new catalog image.
+Seed `1` on Git `2.56.1` gave all 39 names in order,
+37 passes and both skips for Git before `2.40`.
+The baseline control named all five planted faults.
+Garbage collection left no scratch directories at the observation point.
+This was the normal seeded task on main.
+The comparison of all three seeds used the self-contained catalog described in the December 22 record.
+
+The Rust commands at `3947b50de7a` exposed a defect shared with TypeScript.
+From the package folder,
+both versions looked for `package/git-policy/cli` under itself.
+Neither printed a reason for status `-1`.
+Both resolved the manifest when given the checkout root.
+The paired run of a missing directory and a valid manifest printed `-1` then `0`.
+
+Codex committed the failing cases at `786334d2488`.
+At `f5dc049c641` the task starts at the checkout root.
+The command includes the system error and resolved directory if it cannot run Cargo.
+The changed lines in the two captured refusals preserve every other field.
+All seven manifest checks returned zero through `native.lock.check`.
+The independent `lint.sidecar-locks` task passed too.
+
+At `4a60204b09c` the build and service proof tasks use the compiled commands.
+The active TypeScript checks now require the same profiles and proof order through Cargo.
+They passed,
+as did type checking and lint.
+Two Rust command recordings still required the old Node command in the usage message.
+At `9172fc6af77` the reader translates only the usage prefixes in the original recordings.
+All 11 affected Rust tests and Clippy passed.
+These checks replayed the proof commands in isolation.
+They started no service manager on the host.
+
+At `afd48652877` Codex added fuzz targets for the shape log,
+trace,
+policy events and the gate and control records.
+The TypeScript option and command captures first matched the original 16 targets.
+Replaying the same readers with the five additions exposed four mismatches in the Rust selection.
+All 46 selected cases passed after `ec64dc372d7` registered the targets.
+The standard checks used fixture inputs.
+They did not run a mutation campaign.
+This record cites no owner acceptance of these changes.
+
+[published-7161]: https://github.com/Aquaticats/Monochromatic/issues/7161#issuecomment-7955403613
