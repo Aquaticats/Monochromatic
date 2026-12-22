@@ -1,0 +1,4 @@
+mkdir --parents "$HOME/bin"
+ln --symbolic --force -- "$(command -v pnpm-shadow)" "$HOME/bin/pnpm"
+chmod u+x "$HOME/stand-in-pnpm/pnpm"
+export PATH="$HOME/bin:$HOME/stand-in-pnpm:$PATH"

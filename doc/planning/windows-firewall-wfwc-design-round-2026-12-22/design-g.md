@@ -9,7 +9,8 @@ G is F1's idea in D1's words, with the faults below repaired.
 - [Review by DeepSeek](review-of-second-round-by-deepseek.md),
   [review by Muse Ember](review-of-second-round-by-muse-ember.md)
 
-The owner has not accepted it yet.
+Accepted by the owner on 2026-12-22: "Build it (Recommended)".
+On answering in the pop-up: "Follow OpenSnitch semantics."
 
 ## Commands
 
@@ -68,18 +69,43 @@ wfwc setup             install the background service, or repair it
   `cli/src/cmd_change.rs` says undo cannot do that; it can.
 - A new block also ended a connection that was already open, in one try.
 
-## The pop-up
+## The pop-up follows OpenSnitch
 
-- Slint, as the owner decided: "If you need to pick a GUI toolkit, it has to be Slint."
-- The service starts it, applies the answer, and takes only clicks Windows calls `HARDWARE`.
-- Any other click, such as one through remote control software,
-  opens Windows' permission window instead of being ignored.
+Read from OpenSnitch's source at commit `a1353848ba1b660320e90cefea782c3fba272c00`,
+`ui/opensnitch/dialogs/prompt/`, `ui/opensnitch/service.py`, `ui/opensnitch/config.py` and `daemon/main.go`.
+
+- **One click applies the answer.** No permission window follows.
+- **Two answers**, Allow and Block, and how long they last:
+  30 seconds, 5, 15 or 30 minutes, 1 or 12 hours, until the PC restarts, or forever.
+  It starts at "until the PC restarts". OpenSnitch's settings name the same start,
+  though its number now points at 12 hours, because an entry was added to the list.
+- **What the answer covers**: this program, this program to this port, or this program to this address.
+  It starts at this program.
+- **A 30 second countdown** runs on the Block button. At its end Block applies for the time shown,
+  and `wfwc` lists it as blocked because nobody answered. Closing the window does the same at once.
+- Choosing a time or what is covered stops the countdown.
+- **One question at a time.** Another program stopped meanwhile stays stopped,
+  and is asked about when it tries again.
+- Answers that end are removed by the service, also after a restart. `wfwc rules` shows how long is left.
+
+Different from OpenSnitch, because of Windows:
+
+- The connection has already been refused, so the program has to try again. There is no "once" for that reason.
+- No answer for one command line, one process or one user: a Windows Firewall rule has no field for the first two,
+  and limits by user only for signed-in connections and Store apps.
+
+Different by choice:
+
+- It never takes the keyboard. OpenSnitch makes its window the active one.
+- It takes only clicks Windows calls `HARDWARE`.
+  Any other click, such as one through remote control software, opens Windows' permission window.
+- It is built with Slint, as the owner decided:
+  "If you need to pick a GUI toolkit, it has to be Slint."
+- The service starts it and applies the answer.
 - Only for people who may administer the PC. Others see the list, and a change asks for an administrator.
 - `svchost.exe` never gets one.
 
-## Needs the owner's yes
-
-- A physical click on Allow changes the firewall without Windows' permission window.
+The picture beside the recording shows the test version, from before these answers were settled.
 
 ## Not settled
 
