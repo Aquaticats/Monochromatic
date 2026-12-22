@@ -33,7 +33,9 @@ const MVM_VERBS: [&str; 6] = ["list", "push", "exec", "create", "destroy", "pull
 /// The machine every two-call control drives.
 pub const MACHINE_NAME: &str = "zh-r1";
 
-/// One folder-backed machine: the host log folder, the guest shared folder and stand-in programs.
+/// One folder-backed machine:
+/// the host log folder,
+/// the guest shared folder and stand-in programs.
 pub struct FolderMachineFixture {
     pub shell: ShellFixture,
     pub shared_folder: PathBuf,

@@ -27,7 +27,8 @@ use std::time::{
 };
 use tempfile::TempDir;
 
-/// The closed search path a fixture shell uses, matching the TypeScript fixture environment.
+/// The closed search path a fixture shell uses,
+/// matching the TypeScript fixture environment.
 pub const CLOSED_PATH: &str = "/usr/bin:/bin";
 
 /// How far before a run a case sets a source changed while an earlier build ran.
@@ -88,7 +89,8 @@ impl ClosedEnvironment {
         };
     }
 
-    /// The variables one child receives, with the given search path.
+    /// The variables one child receives,
+    /// with the given search path.
     pub fn pairs_with_path(&self, path_text: &str) -> Vec<(String, String)> {
         return vec![
             (String::from("HOME"), self.home.to_string_lossy().into_owned()),
@@ -164,7 +166,8 @@ impl ShellFixture {
         return &self.environment;
     }
 
-    /// Run one shell program with a closed inert PATH, optionally led by stand-in folders.
+    /// Run one shell program with a closed inert PATH,
+    /// optionally led by stand-in folders.
     pub fn run_sh(
         &self,
         program: &str,
@@ -235,7 +238,8 @@ impl TreeRun {
     }
 }
 
-/// One disposable machine root, worktree and archive for tree-step controls.
+/// One disposable machine root,
+/// worktree and archive for tree-step controls.
 pub struct TreeFixture {
     pub shell: ShellFixture,
     pub machine_root: PathBuf,
@@ -331,7 +335,8 @@ impl TreeFixture {
     }
 }
 
-/// The line a call prints about the sources whose content changed, or that none did.
+/// The line a call prints about the sources whose content changed,
+/// or that none did.
 pub fn changed_sources_line(output: &str) -> String {
     for line in output.split('\n') {
         if line.starts_with(CHANGED_SOURCES_LINE_START) {
@@ -341,7 +346,8 @@ pub fn changed_sources_line(output: &str) -> String {
     panic!("no line starts '{CHANGED_SOURCES_LINE_START}':\n{output}");
 }
 
-/// Set a file's time to a whole number of seconds ago, as an archive keeps it.
+/// Set a file's time to a whole number of seconds ago,
+/// as an archive keeps it.
 pub fn set_time_of(
     path: &Path,
     milliseconds_ago: u64,

@@ -111,7 +111,8 @@ pub fn task_run_words_of(task: &str) -> Vec<String> {
     return words;
 }
 
-/// The target-selection words in one cargo line, in the order it writes them.
+/// The target-selection words in one cargo line,
+/// in the order it writes them.
 pub fn target_selection_of(words: &[String]) -> Vec<String> {
     let mut selection: Vec<String> = Vec::new();
     for (index, word) in words.iter().enumerate() {
