@@ -80,6 +80,27 @@ Tradeoff: `pdfunite`, which parses files that may come from elsewhere,
 can now read and overwrite any file of this user under those two trees.
 To undo, delete the file and reload the profile.
 
+## `pdfseparate` has the same gap
+
+Observed 2026-12-21T21:34 with the same poppler and apparmor.d versions:
+`pdfseparate` failed with `I/O Error: Couldn't open file '<input>.pdf': Permission denied.`
+on a file under `~/Plain`,
+and the audit log held `apparmor="DENIED" operation="open" profile="pdfseparate"` with `requested_mask="r"`.
+Its profile includes the same user-folder abstractions.
+The local rule reads `~/Plain` and writes only the agent scratch tree:
+
+```text
+# /etc/apparmor.d/local/pdfseparate
+owner @{HOME}/Plain/** r,
+owner @{HOME}/temp/agent/** rw,
+```
+
+Loaded with `sudo apparmor_parser --replace /etc/apparmor.d/pdfseparate`;
+the same split then wrote its pages into the scratch tree.
+Tradeoff: `pdfseparate` can now read any file of this user under those two trees,
+and overwrite any under the scratch tree.
+To undo, delete the file and reload the profile.
+
 ## What does not work
 
 Using another joiner leaves `pdfunite` broken for the next caller, so it was not done.
