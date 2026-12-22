@@ -965,7 +965,7 @@ and default branch commit `b637d26a511fe038ff21722d55f691b39113b488`:
     commit message,
     author and committer was read on 2026-12-21:
     the repository holds only `README.md`,
-    `odytty_el_probe.rs` (the harness above),
+    `odytty_el_probe.rs` (the harness in "OdyTTY core harness"),
     and `.github/workflows/reproduce.yml`;
     its three commits are authored and committed by `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`;
     nothing names code from this repository,
