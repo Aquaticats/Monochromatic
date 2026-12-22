@@ -726,8 +726,8 @@ run_shell_command(
 # Workspace: runs host programs or toolchains from the workspace
 run_shell_command(
     name="native.rented.check",
-    command="exec node bin/native-rented-machine.ts check \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin manage_remote_machine -- check \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
 )
 
@@ -735,8 +735,8 @@ run_shell_command(
 # Workspace: runs host programs or toolchains from the workspace
 run_shell_command(
     name="native.rented.clippy",
-    command="exec node bin/native-rented-machine.ts clippy \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin manage_remote_machine -- clippy \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
 )
 

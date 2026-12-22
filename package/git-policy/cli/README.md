@@ -10174,6 +10174,17 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   `native:rented:test` runs the library's controls
   and `native:rented:test:binary` the executable's,
   each repeating its own local task's cargo line word for word.
+  The check and Clippy only compile,
+  so with `--backend local-beam-gcloud` they rent a container and no machine:
+  the container fetches this worktree's pushed commit,
+  installs the Rust release `chromapm.lock.json` pins,
+  runs the same cargo lines,
+  and is gone when the call ends.
+  It keeps nothing for a next call,
+  its output appears when it ends,
+  and a commit the public remote cannot serve goes to a virtual machine as before.
+  The two test actions mount a btrfs disk and always take a virtual machine,
+  and so does every action on a backend that names one provider's machines.
   Each takes the machine's name after the action,
   and the backend is named the way every guest task of this package names it
   (`--backend <kind>` after the action,

@@ -2716,6 +2716,9 @@ pub mod remote_machine_listing;
 /// One guest recipe step through the injected runner.
 pub mod remote_machine_recipe_step;
 
+/// The check and Clippy actions in one rented container.
+pub mod remote_machine_container_action;
+
 /// One round's create over the injected runner.
 pub mod remote_machine_create;
 
