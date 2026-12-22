@@ -27,8 +27,12 @@ The boundary covers these sources:
 
 The boundary calls two helpers outside the named family during move application:
 `linkTargetAfterTheMove` and `spellingsThatDisagree`.
-The Rust port exposes typed integration points for them and does not duplicate them.
+The Rust port exposes typed integration points for them and does not duplicate them
+in production code.
 The capture uses the live TypeScript helpers for those two calls.
+The replay tests use typed stand-ins: a reference link target rule matching the
+captured helper behavior, and the captured disagreement messages recorded in the
+disagreement case input.
 
 ## Fixture groups
 
@@ -70,18 +74,28 @@ Each `cases/<case>/case.json` records one operation, its input and the expected 
 
 The capture generator is not committed (`SCR`, `NMJ`).
 The committed corpus and `index.json` are the durable oracle.
-To regenerate from the recorded revision, export the TypeScript family and run the
-committed Rust tests against `cases/*/case.json` instead of regenerating this corpus.
+To replay the corpus from the recorded revision:
+
+```sh
+# package/git-policy/cli.container-tests/fixtures/source-move-apply/README.md
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- --test source_move_apply_captured_cases --test source_move_apply_fixture_index
+```
+
 The original capture ran Node `v26.15.1` with a scratch generator that imported the
 listed TypeScript modules and synthetic folders under the agent scratch folder.
+The generator is not committed; `cases/*/case.json` and `index.json` are the durable oracle.
 
 ## Limitations and missing dependencies
 
 - `linkTargetAfterTheMove` and `spellingsThatDisagree` are typed integration points in
   the Rust port because their source files belong to another port family.
-- The scripted Git and formatter stand-ins replace real programs in every capture and
-  Rust test. Production implementations that start real programs are checked for
-  compilation only.
+- The scripted Git, formatter and check-command stand-ins replace real programs in every
+  capture and Rust test. Production implementations that start real programs are checked
+  for compilation only; no real `git commit`, `git`, `rustfmt` or `/bin/sh` check ran in
+  the Rust replay.
+- The Rust integration traits are the typed integration points for
+  `linkTargetAfterTheMove` and `spellingsThatDisagree`, whose source belongs to other port
+  families. No production implementation of either trait is supplied here.
 - Operating system error wording is normalized, as stated above.
 - The failed-rename partial failure keeps the live TypeScript outcome where rollback is
   aborted by the recorded rename of a missing source path.
