@@ -1,4 +1,5 @@
-//! Fixture parsing, disposable roots and JSON comparison helpers for the mutation plan corpus.
+//! Fixture parsing,
+//! disposable roots and JSON comparison helpers for the mutation plan corpus.
 
 use serde_json::{
     Map,

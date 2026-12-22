@@ -158,7 +158,8 @@ use std::collections::HashMap;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UnitPlan {
-    /// Source file this plan belongs to, in argument order.
+    /// Source file this plan belongs to,
+    /// in argument order.
     pub file: String,
     /// Systemd unit name without the `.service` suffix.
     pub unit: String,

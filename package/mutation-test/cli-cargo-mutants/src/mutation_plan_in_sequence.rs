@@ -1,5 +1,7 @@
 //! What:
-//!  Applies an async operation to each item one after another, in order, and collects the results.
+//!  Applies an async operation to each item one after another,
+//!  in order,
+//!  and collects the results.
 //! Why:
 //!  Running several host commands at once would oversubscribe the host,
 //!  so the next item starts only after the previous one finished.
@@ -11,7 +13,8 @@
 
 /// What:
 ///  `Future` is Rust's asynchronous value that yields one output when polled to completion.
-///       Its siblings are a synchronous value and a `Result`; a future may await I/O before yielding.
+///       Its siblings are a synchronous value and a `Result`;
+///  a future may await I/O before yielding.
 /// Why:
 ///  Each mapped item returns a future the scheduler awaits before starting the next item.
 ///

@@ -210,7 +210,8 @@ pub struct PassRunRequest<'text> {
     pub context_path: &'text str,
     /// Full content-addressed ID of the tested image.
     pub base_image: &'text str,
-    /// Product proof that the image passed the whole suite, when the baseline skips.
+    /// Product proof that the image passed the whole suite,
+    /// when the baseline skips.
     pub baseline_proof: Option<&'text str>,
     /// Command the container runs with its baseline decision applied.
     pub command: &'text [String],
@@ -218,11 +219,13 @@ pub struct PassRunRequest<'text> {
     pub evidence: &'text str,
     /// Report directory bind-mounted into the container.
     pub report_directory: &'text str,
-    /// Mutants earlier attempts scored, which this attempt leaves out.
+    /// Mutants earlier attempts scored,
+    /// which this attempt leaves out.
     pub seeded_mutants: usize,
     /// Name of the container the executor creates.
     pub container_name: &'text str,
-    /// Pass number, absent for a one-pass campaign.
+    /// Pass number,
+    /// absent for a one-pass campaign.
     pub pass: Option<CampaignPasses>,
 }
 
@@ -241,7 +244,8 @@ pub struct PassRunRequest<'text> {
 pub struct PassRunResult {
     /// Exit status of the container.
     pub status: i32,
-    /// Signal that ended the container, empty when none.
+    /// Signal that ended the container,
+    /// empty when none.
     pub signal: String,
 }
 
@@ -259,7 +263,8 @@ pub struct PassRunResult {
 pub struct PassFailure {
     /// Status recorded for the failed pass.
     pub status: i32,
-    /// Signal that ended the container, empty when none.
+    /// Signal that ended the container,
+    /// empty when none.
     pub signal: String,
 }
 
@@ -282,9 +287,11 @@ pub struct PassFailure {
 pub struct PassOutcome {
     /// Names the pass scored over all its attempts.
     pub names: ScoredNames,
-    /// Attempt number that ran in this invocation, none when already finished.
+    /// Attempt number that ran in this invocation,
+    /// none when already finished.
     pub attempt: Option<usize>,
-    /// Why the pass cannot lead to pass 2, none when it finished.
+    /// Why the pass cannot lead to pass 2,
+    /// none when it finished.
     pub failure: Option<PassFailure>,
 }
 
@@ -312,7 +319,8 @@ pub struct PassOneInput<'text> {
     pub base_image: &'text str,
     /// Pass-1 command with its baseline decision applied.
     pub command: &'text [String],
-    /// Product proof that the image passed the whole suite, when the baseline skips.
+    /// Product proof that the image passed the whole suite,
+    /// when the baseline skips.
     pub baseline_proof: Option<&'text str>,
     /// Name of pass 1's container.
     pub container_name: &'text str,

@@ -226,13 +226,16 @@ pub fn unscored_survivors(
 pub struct TwoPassExitFacts {
     /// Exit status of the whole campaign.
     pub status: i32,
-    /// Signal that ended the last container, empty when none.
+    /// Signal that ended the last container,
+    /// empty when none.
     pub signal: String,
-    /// Pass-2 attempt number and skipped count, when pass 2 ran.
+    /// Pass-2 attempt number and skipped count,
+    /// when pass 2 ran.
     pub attempt: Option<(usize, usize)>,
     /// Whether pass 1 finished.
     pub pass_one_finished: bool,
-    /// Pass-1 attempt number, when it ran in this invocation.
+    /// Pass-1 attempt number,
+    /// when it ran in this invocation.
     pub pass_one_attempt: Option<usize>,
     /// Mutants pass 1 scored.
     pub pass_one_scored: usize,
@@ -240,7 +243,8 @@ pub struct TwoPassExitFacts {
     pub pass_one_survivors: usize,
     /// Whether pass 2 ran.
     pub pass_two_ran: bool,
-    /// Unscored survivors pass 2 had to score, absent when pass 1 did not finish.
+    /// Unscored survivors pass 2 had to score,
+    /// absent when pass 1 did not finish.
     pub unscored_survivors: Option<usize>,
 }
 

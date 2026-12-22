@@ -1,4 +1,5 @@
-//! Inert stand-in for the fixture campaign container simulation, matching fake-mutants-simulation.ts.
+//! Inert stand-in for the fixture campaign container simulation,
+//! matching fake-mutants-simulation.ts.
 
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_error::CampaignRecordError;
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::{

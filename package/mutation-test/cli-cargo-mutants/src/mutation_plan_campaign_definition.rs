@@ -47,7 +47,8 @@ use crate::campaign_record_passes::CampaignPasses;
 use crate::container_options_limits::ContainerLimits;
 /// What:
 ///  `Future` is Rust's asynchronous value that yields one output when polled to completion.
-///       Its siblings are a synchronous value and a `Result`; a future may await I/O before yielding.
+///       Its siblings are a synchronous value and a `Result`;
+///  a future may await I/O before yielding.
 /// Why:
 ///  Campaign hooks are asynchronous and stored behind a shared trait object.
 ///
@@ -121,11 +122,14 @@ pub struct ManifestFacts {
     pub tool_sha256: String,
     /// Full container ID that ran the attempt.
     pub container: String,
-    /// Command the container runs, including `--baseline skip` when skipped.
+    /// Command the container runs,
+    /// including `--baseline skip` when skipped.
     pub command: Vec<String>,
-    /// Product proof that the tested image passed the whole suite, when the baseline was skipped.
+    /// Product proof that the tested image passed the whole suite,
+    /// when the baseline was skipped.
     pub baseline_proof: Option<String>,
-    /// Pass this manifest describes in a two-pass campaign, or `None` in a one-pass campaign.
+    /// Pass this manifest describes in a two-pass campaign,
+    /// or `None` in a one-pass campaign.
     pub pass: Option<CampaignPasses>,
 }
 
@@ -242,7 +246,8 @@ pub struct BeforeBuildContext {
     pub context_path: String,
     /// Campaign evidence directory.
     pub evidence: String,
-    /// Mutants earlier attempts scored, zero on the first attempt.
+    /// Mutants earlier attempts scored,
+    /// zero on the first attempt.
     pub scored_mutants: usize,
 }
 
@@ -334,16 +339,19 @@ pub struct CampaignDefinition {
     pub evidence_root: String,
     /// Name prefix of this campaign's evidence directory.
     pub evidence_prefix: String,
-    /// Container memory, CPU and process limits.
+    /// Container memory,
+    /// CPU and process limits.
     pub limits: ContainerLimits,
     /// Report directory inside the container.
     pub container_report: String,
     /// Campaign command with its baseline run.
     pub command: Vec<String>,
-    /// Pass 1 of a two-pass campaign, absent for a one-pass campaign.
+    /// Pass 1 of a two-pass campaign,
+    /// absent for a one-pass campaign.
     pub pass_one: Option<PassOneDefinition>,
     /// Product conditions that join the image and command in the evidence key.
     pub key_parts: Vec<String>,
-    /// Async product hooks; absent for a product that supplies none.
+    /// Async product hooks;
+    /// absent for a product that supplies none.
     pub hooks: Option<Arc<dyn CampaignHooks>>,
 }

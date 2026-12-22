@@ -344,7 +344,8 @@ pub struct OpenedCampaign {
     pub key: String,
     /// Full evidence directory path.
     pub evidence: String,
-    /// Held campaign lock guard, released on drop.
+    /// Held campaign lock guard,
+    /// released on drop.
     guard: Option<Box<dyn CampaignLockGuard>>,
 }
 
@@ -452,7 +453,8 @@ pub struct PreparedAttempt {
     pub scored_before: ScoredNames,
     /// Number of names this attempt leaves out.
     pub seeded_mutants: usize,
-    /// Held campaign lock guard, released on drop.
+    /// Held campaign lock guard,
+    /// released on drop.
     guard: Option<Box<dyn CampaignLockGuard>>,
 }
 

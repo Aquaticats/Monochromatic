@@ -280,7 +280,8 @@ pub fn skip_baseline_arguments(
 ///  applies the baseline decision to one pass's command.
 ///       `Option<&str>` borrows an optional proof text (sibling empty string would mean present).
 /// Why:
-///  A proof changes `--baseline run` to `--baseline skip`; no proof keeps the command unchanged.
+///  A proof changes `--baseline run` to `--baseline skip`;
+///  no proof keeps the command unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

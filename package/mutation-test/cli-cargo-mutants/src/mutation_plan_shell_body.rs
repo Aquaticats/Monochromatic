@@ -124,15 +124,18 @@ const ATTEMPT_VARIABLE: &str = "attempt";
 /// ```
 #[derive(Debug, Clone, Copy)]
 pub struct ShellBodyInput<'text> {
-    /// Log path prefix; attempt `n` writes `<logBase>.n`.
+    /// Log path prefix;
+    /// attempt `n` writes `<logBase>.n`.
     pub log_base: &'text str,
-    /// Runs before giving up, as a JavaScript number so rejected values match `String(attempts)`.
+    /// Runs before giving up,
+    /// as a JavaScript number so rejected values match `String(attempts)`.
     pub attempts: f64,
     /// Fixed text whose presence in a log requests a rerun.
     pub retry_marker: &'text str,
     /// Path of the gate-slot limiter script.
     pub gate_slot_path: &'text str,
-    /// Options of the gate-slot limiter, empty for its defaults.
+    /// Options of the gate-slot limiter,
+    /// empty for its defaults.
     pub gate_slot_arguments: &'text [String],
     /// Pants target that runs the campaign.
     pub task: &'text str,

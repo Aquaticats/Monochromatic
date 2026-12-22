@@ -109,7 +109,8 @@ use crate::mutation_plan_campaign_key_parts::{
 /// What:
 ///  `with_baseline` applies the baseline proof decision to each pass's command.
 /// Why:
-///  With a proof both passes run `--baseline skip`; without one they keep the command.
+///  With a proof both passes run `--baseline skip`;
+///  without one they keep the command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -332,7 +333,8 @@ where
 
 /// What:
 ///  `run_two_passes` runs both passes of a two-pass campaign and keeps one report and exit record.
-///       Borrowed definition and paths avoid owning the product definition; `integration` supplies lock and container execution.
+///       Borrowed definition and paths avoid owning the product definition;
+///  `integration` supplies lock and container execution.
 /// Why:
 ///  Pass 1 catches or finds unviable mutants and pass 2 sees only the survivors,
 ///  with the report and exit status covering both.
