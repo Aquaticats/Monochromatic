@@ -4,7 +4,7 @@
   "description": "Terminal front door for the shared search and fetch tools: the search-fetch command over the shared core.",
   "type": "module",
   "private": true,
-  "version": "0.0.109",
+  "version": "0.0.112",
   "bin": {
     "search-fetch": "src/index.ts"
   },
@@ -22,6 +22,7 @@
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/terminal-recording-recorder": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
     "nano-spawn": "catalog:"

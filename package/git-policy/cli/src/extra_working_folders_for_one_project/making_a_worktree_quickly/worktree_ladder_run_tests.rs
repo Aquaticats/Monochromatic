@@ -572,10 +572,19 @@ fn a_dirty_source_gets_the_clone_rung_where_files_can_be_cloned() {
         "a dirty source clones rather than taking Git's checkout"
     );
     let slow: String = format!("{:?}", ladder.slow);
-    assert!(
-        slow.contains("subvolume"),
-        "the reason the snapshot is not taken is the filesystem's, not the source's change: {slow}"
-    );
+    // On btrfs a person can turn the source into a subvolume, so the sentence says that.
+    // Elsewhere nothing the person does makes a snapshot, so the add names no btrfs reason at all.
+    if filesystem_kind(repo.as_path()) == Ok(FilesystemKind::Btrfs) {
+        assert!(
+            slow.contains("subvolume"),
+            "the reason the snapshot is not taken is the filesystem's, not the source's change: {slow}"
+        );
+    } else {
+        assert!(
+            ladder.slow.is_none(),
+            "a filesystem that is not btrfs is no reason to explain: {slow}"
+        );
+    }
     assert!(
         !slow.contains("uncommitted"),
         "the source's change is nothing to explain any more: {slow}"

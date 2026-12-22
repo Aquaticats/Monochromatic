@@ -1185,15 +1185,17 @@ fn a_cut_off_add_with_the_wrappers_managed_lock_is_removed_before_the_clone() {
 }
 
 /// What:
-///  A cut-off add whose registration holds the wrapper's managed lock is removed after the clone is made
-///  and before its checkout,
-///  and its branch stays.
+///  A cut-off add whose clone was made is kept by a removal without a force,
+///  with its registration and its branch.
 /// Why:
-///  The add records `phase=cloned` after the clone exists and before the mount and fill,
-///  so the slot still holds nothing but its own `.git` file and no index,
-///  and the removal serves it without force as the earlier cut-off point.
+///  The clone is unmounted,
+///  so nothing reads whether it holds files the removal would destroy,
+///  and such a removal is refused until one force is given
+///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+///  "An unforced removal of an unmounted clone refuses").
+///  Removing the folder alone would leave the clone in the pool with no worktree that names it.
 #[test]
-fn a_cut_off_add_with_the_wrappers_managed_lock_is_removed_after_the_clone() {
+fn a_cut_off_add_after_the_clone_is_kept_without_a_force() {
     let made: ACutOffAddOfARepoWithACommittedFile = a_cut_off_add_of_a_repo_with_a_committed_file(
         "binary-removal-of-locked-cut-off-after-clone",
     );
@@ -1201,19 +1203,27 @@ fn a_cut_off_add_with_the_wrappers_managed_lock_is_removed_after_the_clone() {
         &made,
         git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::Phase::Cloned,
     );
-    let removed: Observed = run_wrapped(
+    let refused: Observed = run_wrapped(
         &made.fixture,
         made.repo.as_path(),
         &["worktree", "remove", "../slot"],
     );
+    let said: String = stderr_of(&refused);
     assert_eq!(
-        removed.code,
-        Some(0),
-        "the locked cut-off add after the clone is removed: {}",
-        stderr_of(&removed)
+        refused.code,
+        Some(1),
+        "the unmounted clone is kept without a force: {said}"
     );
-    assert!(!made.slot.exists(), "the worktree folder is gone");
-    assert!(!made.admin.exists(), "its registration is gone too");
+    assert!(
+        said.contains("is unmounted from its slot"),
+        "the refusal says why nothing could be read: {said}"
+    );
+    assert!(
+        said.contains("git worktree remove --force -- slot"),
+        "the refusal names the command that discards the clone: {said}"
+    );
+    assert!(made.slot.exists(), "the worktree folder stays");
+    assert!(made.admin.exists(), "its registration stays too");
     let branches: Vec<u8> = git(
         &made.fixture,
         made.repo.as_path(),
@@ -1222,7 +1232,7 @@ fn a_cut_off_add_with_the_wrappers_managed_lock_is_removed_after_the_clone() {
     .stdout;
     assert!(
         String::from_utf8_lossy(branches.as_slice()).contains("side"),
-        "the branch stays after the removal: {}",
+        "the branch stays: {}",
         String::from_utf8_lossy(branches.as_slice())
     );
     remove(&made.fixture);
