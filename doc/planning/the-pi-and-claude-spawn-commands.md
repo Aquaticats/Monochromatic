@@ -31,7 +31,8 @@ This happens when startup cannot find the command on the path and tries to add t
 Preserve existing entries.
 A symlinked home also produced a path warning in Pi that Claude avoided by resolving both paths.
 Codex found both pnpm commands in the root `node_modules/.bin` and both links in `~/.local/bin`.
-Leave the existing links alone.
+The [owner's correction][choices] removed the exception for redundant home links.
+Codex verified and removed the two links that overrode the workspace commands.
 
 ## Ownership
 

@@ -66,7 +66,8 @@ Use a fresh run for verification because a running guard retains the source it c
   The [guest and Pi checks][shared-commands] cover guest commands and the configuration part of issue 624.
   Codex verified the shared message readers and the active goal verifier.
   Implement the [spawn launch and delivery choices](../planning/the-pi-and-claude-spawn-commands.md) for issue 625.
-  Keep existing home links untouched and test separate counters and completion delivery.
+  The redundant spawn links have been removed.
+  Stop the hooks creating them and test separate counters and completion delivery.
   Keep the owner decisions about the decryption and response deadlines separate from issue 6556.
   The [launcher plan][pi-limits] describes the current command lookup for issue 470.
   Use pnpm's workspace command and the file-enforcer shell path.

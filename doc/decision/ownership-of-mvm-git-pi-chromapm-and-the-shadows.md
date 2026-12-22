@@ -208,7 +208,7 @@ Standalone users must put the command on PATH. (Recommended)"
 Both choices preserved existing files and links.
 The choice applies to `spawn-pi` and `spawn-claude`.
 Keep pnpm's workspace commands.
-Do not change existing home links during migration.
+The owner revised this in [Superseded spawn links](#superseded-spawn-links-at-2026-12-21t193146-0500).
 
 "A. Use the same configurable limit for Pi, with separate Pi and Claude generation counters.
 This allows deeper chains by default. (Recommended)"
@@ -220,3 +220,28 @@ The depth limit applies to chains and leaves the number of siblings unrestricted
 
 Codex recorded the choices.
 This entry cites no acceptance of the implementation.
+
+## Superseded spawn links at 2026-12-21T19:31:46-05:00
+
+The owner clarified,
+"Eliminate home links that are wrong, even if existing."
+
+This replaces the instruction to leave both existing links untouched.
+Codex checked the named links and pnpm's `cmd-shim-target` in the workspace.
+`~/.local/bin/spawn-pi` pointed at `package/pi-plugin/spawn/dist/final/node/cli.mjs`.
+`~/.local/bin/spawn-claude` pointed at `package/claude-code-plugin/source/src/cli/spawn-claude.ts`.
+Both took priority over the workspace commands.
+Neither link was broken.
+Each was redundant under the workspace decision.
+
+In a disposable home with the local bin directory excluded,
+both Fish and Bash selected the root pnpm commands and both help calls passed.
+Codex rechecked that the symlinks still pointed to exactly those files,
+removed only those links,
+and repeated the shell and help checks.
+The `pi` links were absent.
+`~/.local/bin/git` still points to chromapm's machine-wide Git policy launcher.
+It reported `0.6.1-alpha.128` and shadowed `/usr/bin/git`.
+It serves a distinct purpose and remains in place.
+Neither spawn session hook should create or replace a home link.
+No acceptance of the implementation is cited.
