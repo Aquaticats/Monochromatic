@@ -1,0 +1,152 @@
+{
+  "suite": "campaign-runtime-signals",
+  "sourceRevision": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
+  "nodeVersion": "v26.15.1",
+  "sourceFiles": [
+    "package/mutation-test/cli-cargo-mutants/src/campaign-signals.ts"
+  ],
+  "cases": [
+    {
+      "id": "start-attached-sigterm",
+      "operation": "startAttachedCancellation",
+      "input": {
+        "containerId": "container-fixture",
+        "signal": "SIGTERM",
+        "environment": {}
+      },
+      "expected": {
+        "ok": true,
+        "result": {
+          "ok": true,
+          "value": {
+            "status": 137,
+            "signal": "",
+            "stdout": "",
+            "stderr": ""
+          }
+        },
+        "stderr": "Received SIGTERM: stopping container container-fixture; the next run of this campaign resumes it.\n",
+        "calls": [
+          [
+            "start",
+            "--attach",
+            "container-fixture"
+          ],
+          [
+            "stop",
+            "--time",
+            "10",
+            "container-fixture"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "start-attached-sigint",
+      "operation": "startAttachedCancellation",
+      "input": {
+        "containerId": "container-fixture",
+        "signal": "SIGINT",
+        "environment": {}
+      },
+      "expected": {
+        "ok": true,
+        "result": {
+          "ok": true,
+          "value": {
+            "status": 137,
+            "signal": "",
+            "stdout": "",
+            "stderr": ""
+          }
+        },
+        "stderr": "Received SIGINT: stopping container container-fixture; the next run of this campaign resumes it.\n",
+        "calls": [
+          [
+            "start",
+            "--attach",
+            "container-fixture"
+          ],
+          [
+            "stop",
+            "--time",
+            "10",
+            "container-fixture"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "start-attached-sighup",
+      "operation": "startAttachedCancellation",
+      "input": {
+        "containerId": "container-fixture",
+        "signal": "SIGHUP",
+        "environment": {}
+      },
+      "expected": {
+        "ok": true,
+        "result": {
+          "ok": true,
+          "value": {
+            "status": 137,
+            "signal": "",
+            "stdout": "",
+            "stderr": ""
+          }
+        },
+        "stderr": "Received SIGHUP: stopping container container-fixture; the next run of this campaign resumes it.\n",
+        "calls": [
+          [
+            "start",
+            "--attach",
+            "container-fixture"
+          ],
+          [
+            "stop",
+            "--time",
+            "10",
+            "container-fixture"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "start-attached-sigterm-stop-nonzero",
+      "operation": "startAttachedCancellation",
+      "input": {
+        "containerId": "container-fixture",
+        "signal": "SIGTERM",
+        "environment": {
+          "FAKE_STOP_FAIL": "1"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "result": {
+          "ok": true,
+          "value": {
+            "status": 137,
+            "signal": "",
+            "stdout": "",
+            "stderr": ""
+          }
+        },
+        "stderr": "Received SIGTERM: stopping container container-fixture; the next run of this campaign resumes it.\n",
+        "calls": [
+          [
+            "start",
+            "--attach",
+            "container-fixture"
+          ],
+          [
+            "stop",
+            "--time",
+            "10",
+            "container-fixture"
+          ]
+        ]
+      }
+    }
+  ]
+}
