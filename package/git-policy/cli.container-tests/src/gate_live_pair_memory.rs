@@ -199,3 +199,8 @@ impl GateChildMemoryMeter for GateLivePairMemoryMeter {
         });
     }
 }
+
+/// Sidecar tests for the production live-pair memory watch's kill line.
+#[cfg(test)]
+#[path = "gate_live_pair_memory_tests.rs"]
+mod tests;

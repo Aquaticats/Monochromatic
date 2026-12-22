@@ -1,0 +1,66 @@
+{
+  "about": "Observations captured from the TypeScript gate container peak and memory modules before the Rust controls were added: the scope path and process count each peak sample asks its process reader for, and the memory kill line a production watch produces from killed and survived fixture scopes.",
+  "captureCommit": "0b697af5a5f776069bcaab1e25d8bbf6fbbafc9d",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-container-peaks.unit.test.ts",
+    "package/git-policy/cli/bin/native-gate-container-peaks.ts",
+    "package/git-policy/cli/bin/native-gate-container-peaks-the-peak-reading.ts",
+    "package/git-policy/cli/bin/native-gate-container.unit.test.ts",
+    "package/git-policy/cli/bin/native-gate-container.ts",
+    "package/git-policy/cli/bin/native-gate-container-memory.ts"
+  ],
+  "normalizedFields": [
+    "Disposable fixture roots are recorded as <root> in scope paths.",
+    "A killed sample and a survived sample are captured as the cgroup files the TypeScript watch reads, with the kill line the TypeScript formatter prints from each reading."
+  ],
+  "peakProcessReads": {
+    "suiteId": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+    "clippyId": "7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f",
+    "userId": 1000,
+    "expectedCount": 8,
+    "expectedScopes": {
+      "suite": "<root>/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+      "clippy": "<root>/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f.scope"
+    },
+    "scopeFiles": {
+      "memory.current": "629145600\n",
+      "memory.peak": "1589641216\n",
+      "memory.max": "2147483648\n",
+      "memory.stat": "anon 71093452\nfile 481349632\nshmem 860160\n",
+      "memory.events": "max 0\noom 0\noom_kill 0\n",
+      "pids.current": "23\n",
+      "pids.peak": "133\n"
+    }
+  },
+  "memoryKilledLine": {
+    "userId": 1000,
+    "killedContainerId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "survivedContainerId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "killedScopeFiles": {
+      "memory.current": "629145600\n",
+      "memory.peak": "2147483648\n",
+      "memory.max": "2147483648\n",
+      "memory.swap.current": "0\n",
+      "memory.swap.max": "0\n",
+      "memory.stat": "anon 71093452\nfile 481349632\nshmem 860160\n",
+      "memory.events": "max 1024\noom 1\noom_kill 1\n",
+      "pids.current": "4\n",
+      "pids.peak": "576\n"
+    },
+    "survivedScopeFiles": {
+      "memory.current": "629145600\n",
+      "memory.peak": "1516845056\n",
+      "memory.max": "3221225472\n",
+      "memory.swap.current": "0\n",
+      "memory.swap.max": "0\n",
+      "memory.stat": "anon 71093452\nfile 481349632\nshmem 860160\n",
+      "memory.events": "max 0\noom 0\noom_kill 0\n",
+      "pids.current": "4\n",
+      "pids.peak": "576\n"
+    },
+    "expectedKilledForSuite": "The suite's container was killed for memory: its cgroup counted 1 out-of-memory kill at the 2.0 GiB memory.max bound it was given, with a peak of 2,048.0 MiB. That is the bound and not a failing test: raise it with --memory after the task name, or with --container-memory when native:gate starts the run.",
+    "expectedKilledForClippy": "Clippy's container was killed for memory: its cgroup counted 1 out-of-memory kill at the 2.0 GiB memory.max bound it was given, with a peak of 2,048.0 MiB. That is the bound and not a failing test: raise it with --memory after the task name, or with --container-memory when native:gate starts the run.",
+    "expectedSurvivedForSuite": null,
+    "expectedSurvivedForClippy": null
+  }
+}
