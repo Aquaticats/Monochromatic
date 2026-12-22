@@ -1,32 +1,24 @@
 //! What:
-//!     Running netsh delete rule commands from one temporary script file.
+//!     Running netsh delete rule commands without any temporary file,
+//!     one command as direct arguments and several through standard input.
 //! Why:
-//!     One netsh call removes hundreds of same-named Windows rules at once,
-//!     far faster than deleting them one by one through COM.
+//!     A script file in the shared temporary folder could be swapped by another user
+//!     before the system-account netsh reads it,
+//!     so commands travel only through arguments or a pipe.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function runNetshDeleteScript(lines: string[]): void
+//! export function runNetshDeleteScript(lines: string[]): number[]
 //! ```
 
 /// What:
-///     `std::ffi::OsString` holds the `-f` argument and script path for the command.
+///     `std::io::Write` writes command lines into the child's standard input pipe.
 /// Why:
-///     The command takes its arguments without a shell.
+///     Several netsh commands travel through standard input instead of a file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: strings.
-/// ```
-use std::ffi::OsString;
-/// What:
-///     `std::io::Write` writes the CRLF-terminated command lines into the script file.
-/// Why:
-///     netsh reads one command per line from the script file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeFileSync } from 'node:fs';
+/// import { Writable } from 'node:stream';
 /// ```
 use std::io::Write;
 /// What:
@@ -40,9 +32,9 @@ use std::io::Write;
 /// ```
 use std::os::windows::process::CommandExt;
 /// What:
-///     `std::path::PathBuf` owns the full netsh path and the script file path.
+///     `std::path::PathBuf` owns the full netsh path and the fixed system working directory.
 /// Why:
-///     Both paths are built from Windows system and temporary folders.
+///     Both paths come from Windows' system folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -50,13 +42,14 @@ use std::os::windows::process::CommandExt;
 /// ```
 use std::path::PathBuf;
 /// What:
-///     `std::process::{Command, Stdio}` starts netsh with arguments and captured output.
+///     `std::process::{Command, Stdio}` starts netsh with arguments or a standard input pipe and captured output.
 /// Why:
-///     The exit code and netsh's own message are checked after every call.
+///     The exit code,
+///     output and deleted counts are read from the child.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { spawnSync } from 'node:child_process';
+/// import { spawn } from 'node:child_process';
 /// ```
 use std::process::{
     Command,
@@ -76,7 +69,7 @@ use crate::error::AccessError;
 /// What:
 ///     `crate::version_value::string_from_wide_units` decodes the UTF-16 folder path Windows returns.
 /// Why:
-///     Both Win32 path calls fill UTF-16 buffers.
+///     `GetSystemDirectoryW` fills a UTF-16 buffer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -84,19 +77,9 @@ use crate::error::AccessError;
 /// ```
 use crate::version_value::string_from_wide_units;
 /// What:
-///     `windows::Win32::Storage::FileSystem::GetTempPathW` finds the system temporary folder.
-/// Why:
-///     The temporary script file lives in the system temporary folder and is removed after the call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Node's `os.tmpdir()`.
-/// ```
-use windows::Win32::Storage::FileSystem::GetTempPathW;
-/// What:
 ///     `windows::Win32::System::SystemInformation::GetSystemDirectoryW` finds the system folder.
 /// Why:
-///     netsh is started by its full path in the system folder.
+///     netsh is started by its full path in the system folder and runs with that fixed working directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,117 +98,200 @@ use windows::Win32::System::SystemInformation::GetSystemDirectoryW;
 use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 
 /// What:
-///     `SCRIPT_FILE_NUMBER` names each temporary netsh script uniquely inside this process.
+///     `run_netsh_delete_script` runs one delete command as direct arguments,
+///     or several commands through one netsh standard input pipe.
+///     netsh starts by its full system-folder path with the system folder as working directory
+///     and an empty environment;
+///     the exit code is checked and each `Deleted N rule(s).` count is returned.
 /// Why:
-///     Two calls in one process must never share one temporary script file.
+///     No temporary file exists for another user to swap,
+///     and the returned counts tell which rules netsh actually removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// let nextScript = 0n;
+/// function runNetshDeleteScript(lines: string[]): number[]
 /// ```
-static SCRIPT_FILE_NUMBER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
-/// What:
-///     `ScriptFile` owns one temporary netsh script file and deletes it when dropped.
-/// Why:
-///     The script file must be removed on both success and failure paths.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class ScriptFile { close(): void { unlinkSync(this.path); } }
-/// ```
-struct ScriptFile {
-    /// The full path of the temporary netsh script file.
-    path: PathBuf,
-}
-
-/// The delete-on-drop of `ScriptFile`.
-impl Drop for ScriptFile {
-    /// What:
-    ///     `drop` removes the temporary script file if it still exists.
-    /// Why:
-    ///     The temporary folder must not keep a stray netsh script after the call.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// close(): void { unlinkSync(this.path); }
-    /// ```
-    fn drop(&mut self) {
-        let _removed = std::fs::remove_file(self.path.as_path());
-    }
-}
-
-/// What:
-///     `run_netsh_delete_script` writes `lines` into one temporary UTF-8 script and runs
-///     `%SystemRoot%\System32\netsh.exe -f <script>` with no console window.
-///     The exit code must be zero;
-///     otherwise netsh's output becomes the error.
-/// Why:
-///     One netsh call removes same-named rules at once and removes exact rules by criteria.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function runNetshDeleteScript(lines: string[]): void
-/// ```
-pub(crate) fn run_netsh_delete_script(lines: &[String]) -> Result<(), AccessError> {
+pub(crate) fn run_netsh_delete_script(lines: &[String]) -> Result<Vec<u64>, AccessError> {
     if lines.is_empty() {
-        return Ok(());
+        return Ok(Vec::new());
     }
-    let netsh: PathBuf = netsh_path()?;
-    let script: ScriptFile = write_script(lines)?;
-    let args: [OsString; 2] = [OsString::from("-f"), script.path.as_os_str().to_os_string()];
-    let output = Command::new(netsh.as_path())
-        .args(args.iter())
-        .stdin(Stdio::null())
+    let system_dir: PathBuf = system_directory()?;
+    let netsh: PathBuf = system_dir.join("netsh.exe");
+    let output = if lines.len() == 1 {
+        let tokens: Vec<String> = command_tokens(lines[0].as_str())?;
+        Command::new(netsh.as_path())
+            .args(tokens.iter())
+            .current_dir(system_dir.as_path())
+            .env_clear()
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .creation_flags(CREATE_NO_WINDOW.0)
+            .output()
+            .map_err(|error| return AccessError::io("running netsh", &error))?
+    } else {
+        run_piped_commands(netsh.as_path(), system_dir.as_path(), lines)?
+    };
+    if !output.status.success() {
+        let stdout: String = String::from_utf8_lossy(output.stdout.as_slice())
+            .trim()
+            .to_string();
+        let stderr: String = String::from_utf8_lossy(output.stderr.as_slice())
+            .trim()
+            .to_string();
+        let mut message: String =
+            format!("netsh exited with {}", output.status.code().unwrap_or(-1));
+        if !stdout.is_empty() {
+            message.push_str(": ");
+            message.push_str(stdout.as_str());
+        }
+        if !stderr.is_empty() {
+            message.push_str(": ");
+            message.push_str(stderr.as_str());
+        }
+        let code: i32 = output.status.code().unwrap_or(-1);
+        return Err(AccessError::with_code(
+            "netsh advfirewall firewall delete rule",
+            code,
+            message,
+        ));
+    }
+    let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+    let counts: Vec<u64> = deleted_counts(stdout.as_str());
+    if counts.len() != lines.len() {
+        return Err(AccessError::new(
+            "netsh advfirewall firewall delete rule",
+            format!(
+                "netsh reported {} deletion counts for {} commands: {}",
+                counts.len(),
+                lines.len(),
+                stdout.trim()
+            ),
+        ));
+    }
+    return Ok(counts);
+}
+
+/// What:
+///     `run_piped_commands` starts netsh with no arguments and writes every command line to its standard input.
+/// Why:
+///     One pipe carries many commands with no file and no second netsh process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runPipedCommands(netsh: string, cwd: string, lines: string[]): Output
+/// ```
+fn run_piped_commands(
+    netsh: &std::path::Path,
+    system_dir: &std::path::Path,
+    lines: &[String],
+) -> Result<std::process::Output, AccessError> {
+    // `String::new()` starts the whole CRLF-separated command text.
+    let mut script: String = String::new();
+    for line in lines {
+        script.push_str(line);
+        script.push_str("\r\n");
+    }
+    let mut child = Command::new(netsh)
+        .current_dir(system_dir)
+        .env_clear()
+        .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .creation_flags(CREATE_NO_WINDOW.0)
-        .output()
+        .spawn()
         .map_err(|error| return AccessError::io("running netsh", &error))?;
-    if output.status.success() {
-        return Ok(());
-    }
-    let stdout: String = String::from_utf8_lossy(output.stdout.as_slice())
-        .trim()
-        .to_string();
-    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice())
-        .trim()
-        .to_string();
-    let mut message: String = format!("netsh exited with {}", output.status.code().unwrap_or(-1));
-    if !stdout.is_empty() {
-        message.push_str(": ");
-        message.push_str(stdout.as_str());
-    }
-    if !stderr.is_empty() {
-        message.push_str(": ");
-        message.push_str(stderr.as_str());
-    }
-    let code: i32 = output.status.code().unwrap_or(-1);
-    return Err(AccessError::with_code(
-        "netsh advfirewall firewall delete rule",
-        code,
-        message,
-    ));
+    let mut stdin = child.stdin.take().ok_or_else(|| {
+        return AccessError::new(
+            "running netsh",
+            "netsh standard input is unavailable".to_string(),
+        );
+    })?;
+    // The writer thread keeps netsh's output pipe drained while the commands are written.
+    let writer = std::thread::spawn(move || {
+        let _ = stdin.write_all(script.as_bytes());
+        drop(stdin);
+    });
+    let output = child
+        .wait_with_output()
+        .map_err(|error| return AccessError::io("waiting for netsh", &error))?;
+    let _ = writer.join();
+    return Ok(output);
 }
 
 /// What:
-///     `netsh_path` returns the full path of netsh in the Windows system folder.
+///     `command_tokens` splits one netsh command line into arguments,
+///     removing double quotes around values with spaces.
 /// Why:
-///     The command must start the system netsh by its full path rather than one found on `PATH`.
+///     One command is passed to netsh directly as an argument list without a shell.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function netshPath(): string { return join(systemDirectory(), 'netsh.exe'); }
+/// function commandTokens(line: string): string[]
 /// ```
-fn netsh_path() -> Result<PathBuf, AccessError> {
-    let system_directory: PathBuf = system_directory()?;
-    return Ok(system_directory.join("netsh.exe"));
+fn command_tokens(line: &str) -> Result<Vec<String>, AccessError> {
+    // `Vec::new()` starts an empty token list.
+    let mut tokens: Vec<String> = Vec::new();
+    // `String::new()` starts the token being built.
+    let mut current: String = String::new();
+    let mut in_quotes: bool = false;
+    let mut has_token: bool = false;
+    for character in line.chars() {
+        if character == '"' {
+            in_quotes = !in_quotes;
+            has_token = true;
+            continue;
+        }
+        if character == ' ' && !in_quotes {
+            if has_token {
+                tokens.push(std::mem::take(&mut current));
+                has_token = false;
+            }
+            continue;
+        }
+        current.push(character);
+        has_token = true;
+    }
+    if in_quotes {
+        return Err(AccessError::new(
+            "building the netsh arguments",
+            format!("unclosed quote in command: {line}"),
+        ));
+    }
+    if has_token {
+        tokens.push(current);
+    }
+    return Ok(tokens);
+}
+
+/// What:
+///     `deleted_counts` reads the `Deleted N rule(s).` count of each successful netsh command line.
+/// Why:
+///     The count shows whether a name command removed more rules than intended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function deletedCounts(output: string): number[]
+/// ```
+fn deleted_counts(output: &str) -> Vec<u64> {
+    // `Vec::new()` starts an empty list of counts in command order.
+    let mut counts: Vec<u64> = Vec::new();
+    for line in output.lines() {
+        let trimmed: &str = line.trim();
+        if let Some(rest) = trimmed.strip_prefix("Deleted ")
+            && let Some(number_text) = rest.strip_suffix(" rule(s).")
+            && let Ok(count) = number_text.parse::<u64>()
+        {
+            counts.push(count);
+        }
+    }
+    return counts;
 }
 
 /// What:
 ///     `system_directory` reads the Windows system folder with `GetSystemDirectoryW`.
 /// Why:
-///     The system folder may be on another drive than the default Windows path.
+///     The system folder holds netsh and is the fixed working directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -250,86 +316,6 @@ fn system_directory() -> Result<PathBuf, AccessError> {
         let error = windows::core::Error::from_thread();
         return Err(AccessError::with_code(
             "GetSystemDirectoryW",
-            error.code().0,
-            error.message(),
-        ));
-    }
-    let text: String = string_from_wide_units(&buffer[..written as usize]);
-    return Ok(PathBuf::from(text));
-}
-
-/// What:
-///     `write_script` creates one uniquely named UTF-8 netsh script file in the temporary folder,
-///     with each command on its own CRLF line.
-/// Why:
-///     netsh reads one command per line from the file given to `-f`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function writeScript(lines: string[]): ScriptFile
-/// ```
-fn write_script(lines: &[String]) -> Result<ScriptFile, AccessError> {
-    let temp_directory: PathBuf = temp_directory()?;
-    // `String::new()` starts the whole script text.
-    let mut text: String = String::new();
-    for line in lines {
-        text.push_str(line);
-        text.push_str("\r\n");
-    }
-    loop {
-        let number: u64 = SCRIPT_FILE_NUMBER.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-        let name: String = format!("wfwc-netsh-{}-{number}.txt", std::process::id());
-        let path: PathBuf = temp_directory.join(name.as_str());
-        match std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(path.as_path())
-        {
-            Ok(mut file) => {
-                // `write_all` writes the script before netsh starts; a failed write reports the OS message.
-                file.write_all(text.as_bytes())
-                    .map_err(|error| return AccessError::io("writing the netsh script", &error))?;
-                let _flushed = file.flush();
-                return Ok(ScriptFile {
-                    path,
-                });
-            }
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(error) => {
-                return Err(AccessError::io("creating the netsh script", &error));
-            }
-        }
-    }
-}
-
-/// What:
-///     `temp_directory` reads the Windows temporary folder with `GetTempPathW`.
-/// Why:
-///     The temporary script file lives in the folder Windows selects for temporary files.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function tempDirectory(): string
-/// ```
-fn temp_directory() -> Result<PathBuf, AccessError> {
-    // SAFETY: a null buffer asks only for the required size.
-    let needed: u32 = unsafe { GetTempPathW(None) };
-    if needed == 0 {
-        let error = windows::core::Error::from_thread();
-        return Err(AccessError::with_code(
-            "GetTempPathW",
-            error.code().0,
-            error.message(),
-        ));
-    }
-    // `+ 2` leaves room for the terminating zero unit.
-    let mut buffer: Vec<u16> = vec![0u16; needed as usize + 2];
-    // SAFETY: the buffer holds at least `needed` units.
-    let written: u32 = unsafe { GetTempPathW(Some(buffer.as_mut_slice())) };
-    if written == 0 {
-        let error = windows::core::Error::from_thread();
-        return Err(AccessError::with_code(
-            "GetTempPathW",
             error.code().0,
             error.message(),
         ));

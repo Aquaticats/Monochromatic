@@ -53,16 +53,6 @@ use crate::com::{
 /// ```
 use crate::error::AccessError;
 /// What:
-///     `crate::firewall_netsh_windows::run_netsh_delete_script` runs one netsh delete script.
-/// Why:
-///     Same-named rules and chosen exact netsh lines remove many rules in one call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runNetshDeleteScript } from './firewall_netsh_windows.ts';
-/// ```
-use crate::firewall_netsh_windows::run_netsh_delete_script;
-/// What:
 ///     `crate::firewall_properties_com::{ read_rule_object, write_rule_properties }`
 ///     read and write every property of one COM rule object.
 /// Why:
@@ -77,35 +67,6 @@ use crate::firewall_properties_com::{
     read_rule_object,
     write_rule_properties,
 };
-/// What:
-///     `crate::firewall_removal_plan::{ plan_removal, select_removal_indices, RemovalPlan }`
-///     choose which removal route each selected rule takes.
-/// Why:
-///     The planner is pure and decides name,
-///     exact netsh or exact COM deletion per rule.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { RemovalPlan, planRemoval, selectRemovalIndices } from './firewall_removal_plan.ts';
-/// ```
-use crate::firewall_removal_plan::{
-    RemovalPlan,
-    excess_rules,
-    expected_after_removal,
-    plan_removal,
-    same_multiset,
-    select_removal_indices,
-};
-/// What:
-///     `crate::firewall_rollback::rollback_failure` extends the first error when taking back fails.
-/// Why:
-///     The caller must hear which rules Windows still holds changed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { rollbackFailure } from './firewall_rollback.ts';
-/// ```
-use crate::firewall_rollback::rollback_failure;
 /// What:
 ///     `crate::firewall_rule::FirewallRule` is the plain rule Windows stores.
 /// Why:
@@ -273,11 +234,10 @@ pub fn delete_firewall_rule(rule: &FirewallRule) -> Result<(), AccessError> {
 }
 
 /// What:
-///     `apply_firewall_changes` removes `removals` and adds `additions` in one pass,
-///     reading the rule list and fetching the collection once.
+///     `apply_firewall_changes` adds `additions` first and then removes `removals` through the batch change module.
 ///     `&[FirewallRule]` lends both lists without taking ownership.
 /// Why:
-///     Many changes at once stay fast instead of re-reading thousands of rules for every removal.
+///     The public name stays on this module while the batch logic lives in its own file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -287,171 +247,7 @@ pub fn apply_firewall_changes(
     additions: &[FirewallRule],
     removals: &[FirewallRule],
 ) -> Result<(), AccessError> {
-    let _com: ComApartment = ComApartment::new()?;
-    let policy: INetFwPolicy2 = create_in_process(&NetFwPolicy2, "CoCreateInstance(NetFwPolicy2)")?;
-    let rules: INetFwRules = policy_rules(&policy)?;
-    let existing_objects: Vec<(INetFwRule, FirewallRule)> = enumerate_objects(&policy)?;
-    let existing_rules: Vec<FirewallRule> = existing_objects
-        .iter()
-        .map(|(_, read)| return read.clone())
-        .collect();
-    // Every removal is matched before any change so a missing rule fails with nothing changed.
-    let selected: Vec<usize> = if removals.is_empty() {
-        Vec::new()
-    } else {
-        select_removal_indices(existing_rules.as_slice(), removals)?
-    };
-    // Additions happen first, so an old block still exists while a replacement allow is added.
-    let mut added: Vec<FirewallRule> = Vec::new();
-    for addition in additions {
-        match add_rule_object(&rules, addition) {
-            Ok(()) => added.push(addition.clone()),
-            Err(error) => {
-                let (left_added, left_removed) =
-                    restore_to_rules(&policy, &rules, existing_rules.as_slice());
-                return Err(rollback_failure(error, &left_added, &left_removed));
-            }
-        }
-    }
-    if selected.is_empty() {
-        return Ok(());
-    }
-    // `combined` is the rule list after all additions, which name grouping must see.
-    let mut combined: Vec<FirewallRule> = existing_rules.clone();
-    combined.extend(added.iter().cloned());
-    if let Err(error) =
-        remove_selected_rules(&policy, &rules, &combined, &existing_objects, &selected)
-    {
-        let (left_added, left_removed) =
-            restore_to_rules(&policy, &rules, existing_rules.as_slice());
-        return Err(rollback_failure(error, &left_added, &left_removed));
-    }
-    // Read every rule again to check netsh removed exactly the selected ones and nothing else.
-    let expected: Vec<FirewallRule> = expected_after_removal(&combined, removals)?;
-    let verified: Result<Vec<FirewallRule>, AccessError> = current_rules(&policy);
-    let mismatch: Option<AccessError> = match verified {
-        Ok(current) => {
-            if same_multiset(&current, &expected) {
-                None
-            } else {
-                Some(AccessError::new(
-                    "applying firewall changes",
-                    format!(
-                        "rules changed differently than intended: expected {} rules, found {}",
-                        expected.len(),
-                        current.len()
-                    ),
-                ))
-            }
-        }
-        Err(error) => Some(error),
-    };
-    if let Some(error) = mismatch {
-        let (left_added, left_removed) =
-            restore_to_rules(&policy, &rules, existing_rules.as_slice());
-        return Err(rollback_failure(error, &left_added, &left_removed));
-    }
-    return Ok(());
-}
-
-/// What:
-///     `remove_selected_rules` plans and runs the removals for the selected existing positions.
-///     Exact COM deletions run for chosen indices and one netsh script runs every name and exact line.
-/// Why:
-///     One removal entry point serves batch changes and taking back failed changes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function removeSelectedRules(policy: INetFwPolicy2, rules: INetFwRules, all: FirewallRule[], objects: [INetFwRule, FirewallRule][], selected: number[]): void
-/// ```
-fn remove_selected_rules(
-    policy: &INetFwPolicy2,
-    rules: &INetFwRules,
-    all_rules: &[FirewallRule],
-    existing_objects: &[(INetFwRule, FirewallRule)],
-    selected: &[usize],
-) -> Result<(), AccessError> {
-    let plan: RemovalPlan = plan_removal(all_rules, selected);
-    for index in &plan.exact_indices {
-        let Some((object, _)) = existing_objects.get(*index) else {
-            return Err(AccessError::new(
-                "applying firewall changes",
-                format!("rule position {index} has no COM object"),
-            ));
-        };
-        delete_rule_object(rules, object, all_rules[*index].name.as_str())?;
-    }
-    let lines: Vec<String> = plan.netsh_lines();
-    if !lines.is_empty() {
-        run_netsh_delete_script(lines.as_slice())?;
-    }
-    let _ = policy;
-    return Ok(());
-}
-
-/// What:
-///     `current_rules` reads every rule in the live policy as plain firewall rules.
-/// Why:
-///     Verification and taking back compare the rules Windows holds now with the wanted list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function currentRules(policy: INetFwPolicy2): FirewallRule[]
-/// ```
-fn current_rules(policy: &INetFwPolicy2) -> Result<Vec<FirewallRule>, AccessError> {
-    let objects: Vec<(INetFwRule, FirewallRule)> = enumerate_objects(policy)?;
-    let mut rules: Vec<FirewallRule> = Vec::new();
-    for (_, read) in objects {
-        rules.push(read);
-    }
-    return Ok(rules);
-}
-
-/// What:
-///     `restore_to_rules` makes Windows hold exactly `target`,
-///     removing extra rules with the fast plan
-///     and adding missing rules back.
-///     It returns the extra rules still present and the target rules still missing.
-/// Why:
-///     A failed change is taken back exactly,
-///     and the person hears any rule left changed if that fails too.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function restoreToRules(policy: INetFwPolicy2, rules: INetFwRules, target: FirewallRule[]): [FirewallRule[], FirewallRule[]]
-/// ```
-fn restore_to_rules(
-    policy: &INetFwPolicy2,
-    rules: &INetFwRules,
-    target: &[FirewallRule],
-) -> (Vec<FirewallRule>, Vec<FirewallRule>) {
-    let Ok(objects) = enumerate_objects(policy) else {
-        return (Vec::new(), target.to_vec());
-    };
-    let current: Vec<FirewallRule> = objects
-        .iter()
-        .map(|(_, read)| return read.clone())
-        .collect();
-    let excess: Vec<FirewallRule> = excess_rules(current.as_slice(), target);
-    if !excess.is_empty()
-        && let Ok(selected) = select_removal_indices(current.as_slice(), excess.as_slice())
-    {
-        let _removed =
-            remove_selected_rules(policy, rules, current.as_slice(), &objects, &selected);
-    }
-    let Ok(after_remove) = current_rules(policy) else {
-        return (excess, Vec::new());
-    };
-    let missing: Vec<FirewallRule> = excess_rules(target, after_remove.as_slice());
-    for rule in &missing {
-        let _added = add_rule_object(rules, rule);
-    }
-    let Ok(final_rules) = current_rules(policy) else {
-        return (excess, missing);
-    };
-    let left_added: Vec<FirewallRule> = excess_rules(final_rules.as_slice(), target);
-    let left_removed: Vec<FirewallRule> = excess_rules(target, final_rules.as_slice());
-    return (left_added, left_removed);
+    return crate::firewall_apply_windows::apply_firewall_changes(additions, removals);
 }
 
 /// What:
@@ -464,7 +260,7 @@ fn restore_to_rules(
 /// ```ts
 /// function policyRules(policy: INetFwPolicy2): INetFwRules
 /// ```
-fn policy_rules(policy: &INetFwPolicy2) -> Result<INetFwRules, AccessError> {
+pub(crate) fn policy_rules(policy: &INetFwPolicy2) -> Result<INetFwRules, AccessError> {
     // SAFETY: property getter on the live firewall policy object.
     return unsafe { policy.Rules() }
         .map_err(|error| return windows_error("INetFwPolicy2::Rules", &error));
@@ -479,7 +275,7 @@ fn policy_rules(policy: &INetFwPolicy2) -> Result<INetFwRules, AccessError> {
 /// ```ts
 /// function enumerateObjects(policy: INetFwPolicy2): [INetFwRule, FirewallRule][]
 /// ```
-fn enumerate_objects(
+pub(crate) fn enumerate_objects(
     policy: &INetFwPolicy2
 ) -> Result<Vec<(INetFwRule, FirewallRule)>, AccessError> {
     let rules: INetFwRules = policy_rules(policy)?;
@@ -530,7 +326,7 @@ fn enumerate_objects(
 /// ```ts
 /// function addRuleObject(rules: INetFwRules, wanted: FirewallRule): void
 /// ```
-fn add_rule_object(
+pub(crate) fn add_rule_object(
     rules: &INetFwRules,
     wanted: &FirewallRule,
 ) -> Result<(), AccessError> {
@@ -552,7 +348,7 @@ fn add_rule_object(
 /// ```ts
 /// function deleteRuleObject(rules: INetFwRules, object: INetFwRule, originalName: string): void
 /// ```
-fn delete_rule_object(
+pub(crate) fn delete_rule_object(
     rules: &INetFwRules,
     object: &INetFwRule,
     original_name: &str,

@@ -513,6 +513,31 @@ pub mod file_versions_windows;
 /// ```
 mod firewall_address;
 /// What:
+///     `mod firewall_apply_windows` declares the file `src/firewall_apply_windows.rs`,
+///     which applies batch changes,
+///     verifies only touched rules and takes back only its own steps.
+/// Why:
+///     Foreign rule changes meanwhile must never be undone or treated as errors.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./firewall_apply_windows`
+/// ```
+#[cfg(windows)]
+mod firewall_apply_windows;
+/// What:
+///     `mod firewall_change_check_windows` declares the file `src/firewall_change_check_windows.rs`,
+///     which checks only touched rules and takes back only this call's steps.
+/// Why:
+///     Verification and rollback stay separate from the batch orchestration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./firewall_change_check_windows`
+/// ```
+#[cfg(windows)]
+mod firewall_change_check_windows;
+/// What:
 ///     `mod firewall_interfaces_com` declares the file `src/firewall_interfaces_com.rs`,
 ///     which reads and writes named adapter interfaces and account restrictions on one rule object.
 /// Why:

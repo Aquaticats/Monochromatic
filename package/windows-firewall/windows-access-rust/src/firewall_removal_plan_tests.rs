@@ -126,36 +126,3 @@ fn select_removal_indices_matches_duplicates_separately() {
             .expect_err("a missing removal is refused");
     assert_eq!(missing.operation(), "applying firewall changes");
 }
-
-/// Multiset differences,
-/// equality and expected lists handle duplicate values correctly.
-#[test]
-fn multiset_helpers_handle_duplicates() {
-    let first = rule("wfwc 1 block a.exe", r"C:\\a.exe", "wfwc");
-    let second = rule("wfwc 1 block a.exe", r"C:\\a.exe", "wfwc");
-    let other = rule("wfwc 1 block b.exe", r"C:\\b.exe", "wfwc");
-    assert_eq!(
-        excess_rules(
-            &[first.clone(), second.clone()],
-            std::slice::from_ref(&first)
-        ),
-        vec![second.clone()]
-    );
-    assert!(same_multiset(
-        &[first.clone(), second.clone()],
-        &[second.clone(), first.clone()]
-    ));
-    assert!(!same_multiset(
-        std::slice::from_ref(&first),
-        &[first.clone(), second.clone()]
-    ));
-    let expected = expected_after_removal(
-        &[first.clone(), second.clone()],
-        std::slice::from_ref(&first),
-    )
-    .expect("one duplicate is removed");
-    assert_eq!(expected, vec![second]);
-    let missing =
-        expected_after_removal(&[first], &[other]).expect_err("a missing removal is refused");
-    assert_eq!(missing.operation(), "applying firewall changes");
-}

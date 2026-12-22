@@ -430,33 +430,210 @@ fn measure_fast_removal_with_other_rules() {
     );
 }
 
-/// Taking back restores a deleted rule and removes an extra rule through the same fast route.
+/// Runs in another process:
+/// waits for the trigger rule,
+/// then adds one foreign rule and removes another.
 #[test]
-fn restore_to_rules_removes_extra_and_restores_missing() {
+#[ignore]
+fn foreign_change_child() {
+    let trigger: String = std::env::var("WFWC_FOREIGN_TRIGGER").expect("the trigger name is set");
+    let add_name: String = std::env::var("WFWC_FOREIGN_ADD").expect("the add name is set");
+    let remove_name: String = std::env::var("WFWC_FOREIGN_REMOVE").expect("the remove name is set");
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    let mut triggered = false;
+    while std::time::Instant::now() < deadline {
+        let all = firewall_rules().expect("reading every rule in the child");
+        if all.iter().any(|rule| return rule.name == trigger) {
+            triggered = true;
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert!(triggered, "the trigger rule never appeared");
+    let mut added = action_rule(add_name.as_str(), r"C:\Apps\foreign-add.exe", Action::Block);
+    added.grouping = "other-program".to_string();
+    add_firewall_rule(&added).expect("the child adds its foreign rule");
+    let all = firewall_rules().expect("reading every rule before the child removal");
+    let removed = all
+        .iter()
+        .find(|rule| return rule.name == remove_name)
+        .expect("the foreign rule to remove exists");
+    delete_firewall_rule(removed).expect("the child removes its foreign rule");
+}
+
+/// Starts one child process that changes two foreign rules after the trigger rule appears.
+fn start_foreign_change_child(
+    trigger: &str,
+    add_name: &str,
+    remove_name: &str,
+) -> std::process::Child {
+    let current = std::env::current_exe().expect("the test executable path");
+    return std::process::Command::new(current)
+        .args([
+            "--ignored",
+            "--exact",
+            "firewall_windows::fast_removal_tests::foreign_change_child",
+            "--nocapture",
+        ])
+        .env("WFWC_FOREIGN_TRIGGER", trigger)
+        .env("WFWC_FOREIGN_ADD", add_name)
+        .env("WFWC_FOREIGN_REMOVE", remove_name)
+        .spawn()
+        .expect("the foreign change child starts");
+}
+
+/// Adds one foreign rule,
+/// removes another and writes their names into the cleanup guard.
+fn prepare_foreign_change(cleanup: &mut FastCleanup) -> (String, String) {
+    let add_name = unique_name("foreign-add");
+    let remove_name = unique_name("foreign-remove");
+    cleanup.names.push(add_name.clone());
+    cleanup.names.push(remove_name.clone());
+    let mut removed = action_rule(
+        remove_name.as_str(),
+        r"C:\Apps\foreign-remove.exe",
+        Action::Block,
+    );
+    removed.grouping = "other-program".to_string();
+    add_firewall_rule(&removed).expect("adding the foreign rule to remove");
+    return (add_name, remove_name);
+}
+
+/// Another process's foreign add and remove survive a successful change.
+#[test]
+fn foreign_process_changes_survive_successful_change() {
     let _guard = system_lock();
-    let missing_name = unique_name("restore-missing");
-    let missing = action_rule(missing_name.as_str(), r"C:\Apps\missing.exe", Action::Block);
-    let extra_name = unique_name("restore-extra");
-    let extra = action_rule(extra_name.as_str(), r"C:\Apps\extra.exe", Action::Block);
-    add_firewall_rule(&extra).expect("adding the extra rule");
-    let _cleanup = FastCleanup {
-        names: vec![missing_name.clone(), extra_name.clone()],
+    let trigger_name = unique_name("success-trigger");
+    let own_remove_name = unique_name("own-remove");
+    let own_removed = action_rule(
+        own_remove_name.as_str(),
+        r"C:\Apps\own-remove.exe",
+        Action::Block,
+    );
+    add_firewall_rule(&own_removed).expect("adding our rule to remove");
+    let mut cleanup = FastCleanup {
+        names: vec![trigger_name.clone(), own_remove_name.clone()],
     };
-    let present = firewall_rules().expect("reading every rule before restore");
-    let mut target: Vec<FirewallRule> = present
-        .into_iter()
-        .filter(|rule| return rule != &extra)
-        .collect();
-    target.push(missing.clone());
-    let _com = ComApartment::new().expect("entering a COM apartment");
-    let policy =
-        create_in_process::<INetFwPolicy2>(&NetFwPolicy2, "CoCreateInstance(NetFwPolicy2)")
-            .expect("policy");
-    let rules = policy_rules(&policy).expect("rules collection");
-    let (left_added, left_removed) = restore_to_rules(&policy, &rules, target.as_slice());
-    assert!(left_added.is_empty());
-    assert!(left_removed.is_empty());
+    let (foreign_add, foreign_remove) = prepare_foreign_change(&mut cleanup);
+    let additions: Vec<FirewallRule> = folder_rule_list(
+        trigger_name.as_str(),
+        Action::Block,
+        "success",
+        FOLDER_RULE_COUNT,
+    );
+    let mut child = start_foreign_change_child(
+        trigger_name.as_str(),
+        foreign_add.as_str(),
+        foreign_remove.as_str(),
+    );
+    let result = apply_firewall_changes(additions.as_slice(), std::slice::from_ref(&own_removed));
+    let status = child.wait().expect("the foreign change child ends");
+    assert!(status.success(), "the foreign change child failed");
+    assert!(
+        result.is_ok(),
+        "foreign changes caused an error: {result:?}"
+    );
     let all = firewall_rules().expect("reading every rule");
-    assert!(!all.iter().any(|rule| return rule == &extra));
-    assert!(all.iter().any(|rule| return rule == &missing));
+    assert!(
+        all.iter().any(|rule| return rule.name == foreign_add),
+        "the foreign added rule was deleted or not kept"
+    );
+    assert!(
+        !all.iter().any(|rule| return rule.name == foreign_remove),
+        "the foreign removed rule was brought back"
+    );
+    assert!(!all.iter().any(|rule| return rule == &own_removed));
+    assert_eq!(
+        all.iter()
+            .filter(|rule| return rule.name == trigger_name)
+            .count(),
+        FOLDER_RULE_COUNT
+    );
+}
+
+/// Another process's foreign add and remove survive a change that is taken back.
+#[test]
+fn foreign_process_changes_survive_taken_back_change() {
+    let _guard = system_lock();
+    let trigger_name = unique_name("rollback-trigger");
+    let mut cleanup = FastCleanup {
+        names: vec![trigger_name.clone()],
+    };
+    let (foreign_add, foreign_remove) = prepare_foreign_change(&mut cleanup);
+    let mut additions: Vec<FirewallRule> = folder_rule_list(
+        trigger_name.as_str(),
+        Action::Block,
+        "rollback",
+        FOLDER_RULE_COUNT,
+    );
+    let mut refused = action_rule(
+        unique_name("rollback-bad").as_str(),
+        r"C:\Apps\rollback-bad.exe",
+        Action::Block,
+    );
+    refused.local_ports = "not-a-port".to_string();
+    additions.push(refused);
+    let mut child = start_foreign_change_child(
+        trigger_name.as_str(),
+        foreign_add.as_str(),
+        foreign_remove.as_str(),
+    );
+    let result = apply_firewall_changes(additions.as_slice(), &[]);
+    let status = child.wait().expect("the foreign change child ends");
+    assert!(status.success(), "the foreign change child failed");
+    assert!(result.is_err(), "the bad local port should fail");
+    let all = firewall_rules().expect("reading every rule");
+    assert!(
+        all.iter().any(|rule| return rule.name == foreign_add),
+        "taking back deleted the foreign added rule"
+    );
+    assert!(
+        !all.iter().any(|rule| return rule.name == foreign_remove),
+        "taking back brought back the foreign removed rule"
+    );
+    assert!(!all.iter().any(|rule| return rule.name == trigger_name));
+}
+
+/// Removing 266 same-name rules creates no file in the temporary folder while netsh runs.
+#[test]
+fn netsh_removal_creates_no_file_in_temp_folder() {
+    use std::sync::Arc;
+    use std::sync::atomic::{
+        AtomicBool,
+        Ordering,
+    };
+    let _guard = system_lock();
+    let name = unique_name("nofile");
+    let rules: Vec<FirewallRule> =
+        folder_rule_list(name.as_str(), Action::Block, "nofile", FOLDER_RULE_COUNT);
+    apply_firewall_changes(&rules, &[]).expect("adding the no-file rules");
+    let _cleanup = FastCleanup {
+        names: vec![name.clone()],
+    };
+    let temp_root =
+        std::path::PathBuf::from(std::env::var("TEMP").expect("the temporary folder is in TEMP"));
+    let stop = Arc::new(AtomicBool::new(false));
+    let seen = Arc::new(AtomicBool::new(false));
+    let stop_watcher = Arc::clone(&stop);
+    let seen_watcher = Arc::clone(&seen);
+    let watcher = std::thread::spawn(move || {
+        while !stop_watcher.load(Ordering::Relaxed) {
+            if let Ok(entries) = std::fs::read_dir(temp_root.as_path()) {
+                for entry in entries.flatten() {
+                    let entry_name = entry.file_name();
+                    if entry_name.to_string_lossy().starts_with("wfwc-netsh-") {
+                        seen_watcher.store(true, Ordering::Relaxed);
+                    }
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    });
+    apply_firewall_changes(&[], &rules).expect("removing the no-file rules");
+    stop.store(true, Ordering::Relaxed);
+    watcher.join().expect("the temporary folder watcher ends");
+    assert!(
+        !seen.load(Ordering::Relaxed),
+        "a netsh script file appeared in the temporary folder"
+    );
 }

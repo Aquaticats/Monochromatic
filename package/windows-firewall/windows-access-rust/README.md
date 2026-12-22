@@ -26,10 +26,16 @@ the cheaper of exact netsh lines and exact COM deletion is used;
 when a rule of someone else has the name,
 that name is never used and the selected rules are deleted exactly.
 Old rules that each have a name of their own form a name group of one and are removed exactly the same way.
-netsh starts from its full path in the system folder with no window,
-its exit code is checked,
-and the rules are read again afterwards to see that exactly the intended ones are gone.
-Any failure takes back the completed steps exactly and returns the first error;
+netsh starts from its full path in the system folder with the system folder as working directory,
+an empty environment and no window;
+one command goes as direct arguments and several commands go through its standard input,
+with no temporary file.
+Its exit code is checked and the rules are read again afterwards:
+only the rules this call added,
+removed or had to keep are checked,
+so rules of other programs changed meanwhile are left alone and are no error.
+Any failure takes back only what this call added and puts back only what this call removed,
+including any known rule a netsh name line took along under that very name;
 if taking back also fails,
 the error names the rules left added or removed.
 `firewall_rule_from_windows_rule`,
