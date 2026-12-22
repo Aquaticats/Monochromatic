@@ -60,7 +60,9 @@ use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// What:
-///  `OpenOptions`, `Write`, `OpenOptionsExt` and `Permissions` open the pulled
+///  `OpenOptions`,
+///  `Write`,
+///  `OpenOptionsExt` and `Permissions` open the pulled
 ///  log with owner-only mode.
 ///  `LOG_FILE_MODE` names the captured `0o600` mode.
 /// Why:
@@ -80,8 +82,8 @@ use std::os::unix::fs::OpenOptionsExt;
 /// What:
 ///  The host path of one file inside a mounted guest's shared folder,
 ///  built with Node POSIX `path.join` rules.
-///  Borrowed `&str` inputs keep callers from copying their words, and the
-///  result owns the joined path.
+///  Borrowed `&str` inputs keep callers from copying their words,
+///  and the result owns the joined path.
 /// Why:
 ///  The host-side reader finds a libvirt guest's share under the machine
 ///  store without asking the guest agent.
@@ -347,7 +349,9 @@ pub fn pull_shared_log(
 /// What:
 ///  Remove one guest log from the host's side of a mounted share,
 ///  ignoring an absent file.
-///  `home`, `name` and `file` are borrowed; errors become the refusal shape.
+///  `home`,
+///  `name` and `file` are borrowed;
+///  errors become the refusal shape.
 /// Why:
 ///  A previous attempt's log still ends with its own status line and would
 ///  be read as this script's end.

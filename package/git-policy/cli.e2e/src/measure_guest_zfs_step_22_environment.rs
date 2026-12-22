@@ -195,7 +195,8 @@ pub fn check_home_named(environment: &BTreeMap<String, String>) -> Option<String
 /// What:
 ///  The account home for this process's environment,
 ///  matching Node `os.homedir()` on Linux.
-///  `environment` is borrowed; the returned home is owned because the
+///  `environment` is borrowed;
+///  the returned home is owned because the
 ///  environment map drops after the call.
 /// Why:
 ///  `HOME` is read when present,
@@ -325,7 +326,8 @@ fn home_from_passwd_text(
 
 /// What:
 ///  Make or adopt the `CHECK_HOME` folder tree a check's children use.
-///  `folder` is borrowed; the returned record owns the joined paths.
+///  `folder` is borrowed;
+///  the returned record owns the joined paths.
 /// Why:
 ///  A guest driver's children must keep their home,
 ///  runtime,
@@ -424,7 +426,8 @@ pub fn ensure_check_home(folder: &str) -> Result<CheckHomeFolders, GuestScriptRe
 ///  The guest driver's own home:
 ///  the `CHECK_HOME` home when a check names one,
 ///  and otherwise this process's account home.
-///  `environment` is borrowed; the answer owns its path text.
+///  `environment` is borrowed;
+///  the answer owns its path text.
 /// Why:
 ///  A mounted guest share is read under this home so a check reads only its
 ///  own disposable store.
@@ -585,7 +588,9 @@ pub fn provider_records_directory(
 /// What:
 ///  The hostname one guest answers on,
 ///  reading the virtual provider's record for the virtual backend.
-///  `backend`, `name` and the records folder are borrowed; the answer owns
+///  `backend`,
+///  `name` and the records folder are borrowed;
+///  the answer owns
 ///  its hostname text.
 /// Why:
 ///  A libvirt machine made by the virtual provider answers the run name,

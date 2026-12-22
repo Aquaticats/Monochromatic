@@ -12,16 +12,23 @@ The owner has not accepted the Rust port or these fixtures.
 ## Boundary
 
 These files are the durable oracle for the step 22 measurement driver:
-its command line, defaults, backend resolution, recipe steps,
-measurement arm order, detached scripts, host shared log readers,
-backend-specific log reader selection, refusals and multiple-failure lines.
+its command line,
+defaults,
+backend resolution,
+recipe steps,
+measurement arm order,
+detached scripts,
+host shared log readers,
+backend-specific log reader selection,
+refusals and multiple-failure lines.
 They define no Rust names,
 crate layout,
 task bindings,
 shared interfaces or production rollout.
 
 The capture runs the actual TypeScript with inert local Node stand-ins
-for `node`, `mvm` and `tar` on a fixed `PATH` inside a disposable case tree.
+for `node`,
+`mvm` and `tar` on a fixed `PATH` inside a disposable case tree.
 The stand-ins record every call and write only fixture-local files.
 No guest,
 VM,
@@ -67,7 +74,9 @@ The capture ran with Node v26.15.1.
   expected markers,
   timeouts and margins.
 - `host_shared_log.json`:
-  `sharedFile`, `lastLineWithText`, `pullSharedLog` and `discardSharedLog`
+  `sharedFile`,
+  `lastLineWithText`,
+  `pullSharedLog` and `discardSharedLog`
   on present,
   missing,
   empty,
@@ -91,7 +100,10 @@ The capture ran with Node v26.15.1.
   host shared and machine files,
   and the check-home folders when `CHECK_HOME` is set.
   The cases cover:
-  - `create`, `prepare`, `destroy`, `run` and `all`;
+  - `create`,
+    `prepare`,
+    `destroy`,
+    `run` and `all`;
   - default and explicit guest names and log folders;
   - default log folder resolution and `CHECK_HOME` folder creation;
   - duplicate and valueless flags,
@@ -108,7 +120,9 @@ The capture ran with Node v26.15.1.
   - missing arm markers,
     a `SKIP` line,
     missing holder-scan timing;
-  - detached script statuses `1`, `DONE=x`, launcher status 3,
+  - detached script statuses `1`,
+    `DONE=x`,
+    launcher status 3,
     and a failed shared-folder preparation.
 
 ## Determinism and normalization
@@ -153,7 +167,8 @@ At revision `6e6ed82e785153f75c33eebc1f583f51b9fa46b2`:
 3.  Replace the recipe driver `resolve(...)` expression in the temporary copy
    of `package/git-policy/cli/bin/mvm-guest-recipe-step.ts` with the inert
    literal `/step-22-capture-inert/run-fixture.ts`.
-4.  Create executable Node stand-ins named `node`, `mvm` and `tar` in the case's
+4.  Create executable Node stand-ins named `node`,
+    `mvm` and `tar` in the case's
    stand-in folder.
    The stand-ins only append JSON call records,
    return scripted statuses,

@@ -135,7 +135,8 @@ fn command_line_words() -> Vec<String> {
 
 /// What:
 ///  Run the driver and print one refusal line on failure.
-///  The answer is the process exit code: zero or one.
+///  The answer is the process exit code:
+///  zero or one.
 /// Why:
 ///  A refused step ends the process nonzero and names the class and message.
 ///

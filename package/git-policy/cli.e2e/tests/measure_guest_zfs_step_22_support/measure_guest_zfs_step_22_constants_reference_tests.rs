@@ -1,7 +1,8 @@
 //! What:
 //!  Compare the captured step 22 constants with the Rust module.
 //! Why:
-//!  The paths, markers and bounds are the fixture oracle for every arm.
+//!  The paths,
+//!  markers and bounds are the fixture oracle for every arm.
 
 use super::fixture_support::fixture;
 use git_policy_cli_e2e::measure_guest_zfs_step_22_constants::{

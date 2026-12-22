@@ -2,7 +2,9 @@
 //!  The reporter and directory inspection helpers of the step 22 reference
 //!  tests.
 //! Why:
-//!  CLI cases compare printed lines, log folders, shared files and check homes.
+//!  CLI cases compare printed lines,
+//!  log folders,
+//!  shared files and check homes.
 
 use super::fixture_support::{
     normalize_text,

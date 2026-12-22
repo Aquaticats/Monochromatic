@@ -575,7 +575,8 @@ impl<Runner: ProgramRunner> Step22WholeRunSteps<'_, Runner> {
 impl<Runner: ProgramRunner> GuestRunStepSet for Step22WholeRunSteps<'_, Runner> {
     /// What:
     ///  Create the guest through the recipe.
-    /// Why: Only a refused create leaves nothing to destroy.
+    /// Why:
+    ///  Only a refused create leaves nothing to destroy.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -591,7 +592,8 @@ impl<Runner: ProgramRunner> GuestRunStepSet for Step22WholeRunSteps<'_, Runner> 
     /// What:
     ///  Prepare the guest's OpenZFS,
     ///  Rust toolchain and nextest through the recipe.
-    /// Why: The arms need those tools inside the guest.
+    /// Why:
+    ///  The arms need those tools inside the guest.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -606,7 +608,8 @@ impl<Runner: ProgramRunner> GuestRunStepSet for Step22WholeRunSteps<'_, Runner> 
 
     /// What:
     ///  Run the four measurement arms in order.
-    /// Why: The `all` step's work is the driver's `run` step.
+    /// Why:
+    ///  The `all` step's work is the driver's `run` step.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -621,7 +624,8 @@ impl<Runner: ProgramRunner> GuestRunStepSet for Step22WholeRunSteps<'_, Runner> 
 
     /// What:
     ///  Destroy the guest through the recipe.
-    /// Why: The whole-run lifecycle destroys the guest after a refused step too.
+    /// Why:
+    ///  The whole-run lifecycle destroys the guest after a refused step too.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -638,7 +642,8 @@ impl<Runner: ProgramRunner> GuestRunStepSet for Step22WholeRunSteps<'_, Runner> 
 /// What:
 ///  Run one resolved driver command over a guest session.
 ///  `options` holds the resolved command words and the session owns the
-///  backend and home; `runner` and `reporter` are mutable shared state.
+///  backend and home;
+///  `runner` and `reporter` are mutable shared state.
 /// Why:
 ///  Both the bin and tests dispatch through one function,
 ///  preserving validation first and folder creation second.

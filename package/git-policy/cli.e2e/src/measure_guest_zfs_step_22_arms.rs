@@ -391,9 +391,11 @@ impl Step22GuestSession {
     ///  Start one detached guest script,
     ///  wait for its status line and pull its log.
     ///  `runner` is mutable shared state and the borrowed text arguments name
-    ///  the script and its log; timeouts are milliseconds.
+    ///  the script and its log;
+    ///  timeouts are milliseconds.
     /// Why:
-    ///  Every arm is one detached script with its own log, bound and finish bound.
+    ///  Every arm is one detached script with its own log,
+    ///  bound and finish bound.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

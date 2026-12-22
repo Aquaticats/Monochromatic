@@ -1,7 +1,11 @@
 //! What:
 //!  Replay every captured step 22 CLI case through the Rust driver.
 //! Why:
-//!  The capture pins options, ordering, paths, files, lines and refusals.
+//!  The capture pins options,
+//!  ordering,
+//!  paths,
+//!  files,
+//!  lines and refusals.
 
 use super::cli_case_support::run_cli_case;
 use super::fixture_support::fixture;

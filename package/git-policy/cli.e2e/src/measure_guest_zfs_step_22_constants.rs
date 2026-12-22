@@ -5,7 +5,8 @@
 //!  expected arm markers and timeouts of the step 22 measurement driver.
 //! Why:
 //!  The driver and each measurement arm name the same guest locations and
-//!  bounds, and the captured reference corpus pins every value.
+//!  bounds,
+//!  and the captured reference corpus pins every value.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,7 +20,8 @@
 ///  `&'static str` is baked into the binary (sibling `String` would allocate
 ///  on each read).
 /// Why:
-///  The crate build script, the measurement arm and the holder scan all
+///  The crate build script,
+///  the measurement arm and the holder scan all
 ///  enter this folder inside the guest.
 ///
 /// In TS you'd write (pseudocode):

@@ -246,7 +246,8 @@ pub fn readers_of_one_run(
 impl Step22LogReaders {
     /// What:
     ///  Read the last line of one detached script's log.
-    ///  `chosen` and `file` are borrowed; the answer owns the line because it
+    ///  `chosen` and `file` are borrowed;
+    ///  the answer owns the line because it
     ///  comes from a file or a command's captured output.
     /// Why:
     ///  The completion loop asks for this line until it carries a status.
@@ -340,7 +341,9 @@ impl Step22LogReaders {
     /// What:
     ///  Pull one detached script's log into the run's log folder and answer
     ///  its whole text.
-    ///  `chosen`, `file` and `log` are borrowed; the answer owns the copied
+    ///  `chosen`,
+    ///  `file` and `log` are borrowed;
+    ///  the answer owns the copied
     ///  text.
     /// Why:
     ///  The run keeps the guest's log as evidence and judges its status and
@@ -438,7 +441,8 @@ impl Step22LogReaders {
 
     /// What:
     ///  Remove a previous attempt's log before a new detached script starts.
-    ///  `chosen` and `file` are borrowed; the answer is unit or a refusal.
+    ///  `chosen` and `file` are borrowed;
+    ///  the answer is unit or a refusal.
     /// Why:
     ///  An old status line would otherwise be read as the new script's end.
     ///
@@ -512,7 +516,10 @@ impl Step22LogReaders {
 ///  Start one detached guest script,
 ///  wait for its own `DONE=` line and pull its log.
 ///  `runner` and `prepared` are mutable shared state;
-///  `chosen`, `backend`, `home`, `script` and `log` are borrowed;
+///  `chosen`,
+///  `backend`,
+///  `home`,
+///  `script` and `log` are borrowed;
 ///  timeouts are milliseconds and the answer owns the pulled log.
 /// Why:
 ///  The guest build and arm scripts run for minutes and report their status
@@ -704,7 +711,9 @@ pub fn detached_step<Runner: ProgramRunner>(
 
 /// What:
 ///  The script-helper backend words one detached step names its guest with.
-///  `backend`, `name` and the record folder are borrowed; the answer owns its
+///  `backend`,
+///  `name` and the record folder are borrowed;
+///  the answer owns its
 ///  word lists and hostname rule.
 /// Why:
 ///  A virtual provider guest's step file checks the hostname its record names,
