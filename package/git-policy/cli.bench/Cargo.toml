@@ -23,6 +23,8 @@ tempfile = { workspace = true }
 rustix = { workspace = true, features = ["process", "fs"] }
 
 [dev-dependencies]
+# Decode the captured decimal times to the same doubles as the TypeScript reader.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
 toml = { workspace = true }
 
 # Match the subject's build-script optimization. The forbidden-strings scanner
