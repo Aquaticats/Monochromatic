@@ -16,7 +16,6 @@
 //! // ... context, build, inspect, removeReplacedImage ...
 //! ```
 
-use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
@@ -27,9 +26,6 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
 
 use crate::base_image_command_process::{
     CommandRequest,
-    PODMAN_BUILD_TEMP_DIRECTORY,
-    TMPDIR_VARIABLE,
-    process_environment_with,
     run_command,
 };
 use crate::fuzz_options_paths::path_text;
@@ -53,23 +49,6 @@ use crate::gate_manifest_image_tag::{
 };
 use crate::gate_scope_image_retention::ImageName;
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
-
-/// Build the complete environment for `podman build` with `TMPDIR` on shared memory.
-fn podman_build_environment(
-    environment: Option<&BTreeMap<String, String>>
-) -> BTreeMap<String, String> {
-    return match environment {
-        Some(given) => {
-            let mut built: BTreeMap<String, String> = given.clone();
-            built.insert(
-                TMPDIR_VARIABLE.to_owned(),
-                PODMAN_BUILD_TEMP_DIRECTORY.to_owned(),
-            );
-            built
-        }
-        None => process_environment_with(TMPDIR_VARIABLE, PODMAN_BUILD_TEMP_DIRECTORY),
-    };
-}
 
 /// Build the exact `podman build` argument array of the gate test image.
 fn podman_build_arguments(
@@ -134,13 +113,12 @@ pub fn run_gate_live_build(
     observe_context(context.path());
     let build_arguments: Vec<String> =
         podman_build_arguments(test_image.as_str(), input.build_limits, context.path());
-    let build_environment: BTreeMap<String, String> = podman_build_environment(input.environment);
     let build_request: CommandRequest<'_> = CommandRequest {
         program: input.podman_program,
         args: build_arguments.as_slice(),
         capture: false,
         allow_failure: false,
-        environment: Some(&build_environment),
+        environment: input.environment,
         deadline: Some(Duration::from_millis(input.command_deadline_milliseconds)),
     };
     let _built = run_command(&build_request)?;
