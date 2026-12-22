@@ -31,6 +31,10 @@ Back up a directory tree with its nested folders:
 </picture>
 </a>
 
+**Known issue**:
+a path that does not exist prints a Node.js error with its stack trace instead of a short message
+([issue 7201](https://github.com/Aquaticats/Monochromatic/issues/7201)).
+
 1. Takes one positional argument:
     the path to back up.
 2. Logs `Backing up <path>` to stdout.
