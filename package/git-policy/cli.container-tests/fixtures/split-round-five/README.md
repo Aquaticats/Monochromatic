@@ -149,6 +149,57 @@ The `round-five-standing-every-library` TypeScript test read the host
 `the-libraries-the-split-lifts.json`;
 its fixture freezes that decision file so the Rust test needs no host checkout.
 
+## Rust implementation and public exports
+
+The Rust implementation lives in these files under `src/`:
+
+- `split_round_five_error.rs`: `RoundFiveError` with `name`, `message`,
+  `code` and `path`, wrapping the placement data, placement and input
+  refusals;
+- `split_round_five_known.rs`: `KnownFile`, `KnownFiles` and `known_files_of`;
+- `split_round_five_files.rs`: `NamedPaths`, `files_of_the_crate`,
+  `program_roots_of` and `files_of_the_packages`;
+- `split_round_five_found.rs`: `RoundFiveFound` with `new`,
+  `add_manifest_use`, `add_file` and `forbidden`;
+- `split_round_five_reason.rs`: `SOURCE_PLACES`, `UNREAD_STAND_ALONE`,
+  `reason_of` and `done_of`;
+- `split_round_five_reading.rs`: `round_five`;
+- `split_round_five.rs`: the facade re-exporting `round_five`,
+  `RoundFiveError`, `NamedPaths`, `RoundFiveFound`, `KnownFile`,
+  `KnownFiles`, `SOURCE_PLACES`, `UNREAD_STAND_ALONE`, `done_of` and `reason_of`.
+
+The binding signature is
+`round_five(context: &ReadingContext, sources: &CrateSources)`
+returning `Result<RoundReading, RoundFiveError>` from the shared reading
+and placement records.
+
+The Rust tests live in these files under `tests/`:
+
+- `split_round_five_reference_corpus.rs`: the integration test binary;
+- `split_round_five_support/split_round_five_fixture_tree.rs`:
+  disposable fixture materialization, links and modes;
+- `split_round_five_support/split_round_five_normalization.rs`:
+  success and refusal envelopes and their normalizations;
+- `split_round_five_support/split_round_five_runner.rs`:
+  the round five replay and comparison;
+- `split_round_five_support/split_round_five_index_cases.rs`:
+  index digest, byte count, case list and case record checks;
+- `split_round_five_support/split_round_five_manifest_cases.rs`:
+  the fifteen manifest cases;
+- `split_round_five_support/split_round_five_path_cases.rs`:
+  the twenty-four path beginning cases;
+- `split_round_five_support/split_round_five_comment_and_placement_cases.rs`:
+  the five comment cases, the two path-declared child cases and the broken
+  lifted list placement case;
+- `split_round_five_support/split_round_five_standing_cases.rs`:
+  the nine library standing cases;
+- `split_round_five_support/split_round_five_extra_controls.rs`:
+  the six extra branch and rejection controls.
+
+Every committed case has one Rust test whose name is the case name with
+hyphens replaced by underscores,
+and whose doc comment quotes the TypeScript test it covers.
+
 ## Normalizations and limits
 
 - A disposable fixture root in a string is recorded as `<root>`.
