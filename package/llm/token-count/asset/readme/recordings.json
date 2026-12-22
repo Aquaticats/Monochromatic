@@ -1,0 +1,14 @@
+{
+  "command": "token-count",
+  "entry": "dist/final/node/cli.mjs",
+  "build": [
+    {
+      "program": "pants",
+      "arguments": [
+        "--no-pantsd",
+        "export-codegen",
+        "//package/llm/token-count:build"
+      ]
+    }
+  ]
+}
