@@ -2712,6 +2712,12 @@ pub mod remote_machine_peak_memory;
 /// One complete rented machine call and its integration hooks.
 pub mod remote_machine_main;
 
+/// Snapshot host commands over the injected rented machine runner.
+pub mod remote_machine_hooks_snapshot_hosts;
+
+/// Production preparation and worktree snapshot hooks of a rented machine call.
+pub mod remote_machine_hooks_production;
+
 /// The verification refusal type shared by the ported gate checks modules.
 pub mod gate_checks_error;
 

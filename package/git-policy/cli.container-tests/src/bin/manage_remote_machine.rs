@@ -1,9 +1,8 @@
 //! Command-line entry for one rented machine call.
 
 use clap::Parser;
-use git_policy_cli_container_tests::remote_machine_main::{
-    UnboundPreparationHooks, main as run_call,
-};
+use git_policy_cli_container_tests::remote_machine_hooks_production::ProductionRemoteMachineHooks;
+use git_policy_cli_container_tests::remote_machine_main::main as run_call;
 use git_policy_cli_container_tests::remote_machine_options::worktree_root;
 use git_policy_cli_container_tests::remote_machine_program_runner::CliRemoteMachineProgramRunner;
 use std::io::Write;
@@ -26,7 +25,7 @@ fn flush_stdout() {
 fn main() -> ExitCode {
     let cli: Cli = Cli::parse();
     let mut runner: CliRemoteMachineProgramRunner = CliRemoteMachineProgramRunner::new();
-    let mut hooks: UnboundPreparationHooks = UnboundPreparationHooks;
+    let mut hooks: ProductionRemoteMachineHooks = ProductionRemoteMachineHooks::new();
     let root: String = worktree_root();
     let mut report = |line: &str| {
         eprintln!("{line}");
