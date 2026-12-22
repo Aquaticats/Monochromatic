@@ -18,6 +18,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
+import { IncompleteListingError, } from '../../incomplete-listing.ts';
 import type { VmInfo, } from '../../list.ts';
 import { machineFolder, } from '../../vm-folder.ts';
 import {
@@ -30,7 +31,6 @@ import {
   deleteImage,
   deleteServer,
   listImages,
-  listMvmServers,
   mvmServersNamed,
 } from './api-resources.ts';
 import {
@@ -41,6 +41,8 @@ import {
   type DeletedServer,
   waitForDeleteActions,
 } from './delete-wait.ts';
+import { readLabelledServers, } from './labelled-server-listing.ts';
+import type { HetznerServer, } from './types.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -51,6 +53,41 @@ import {
  ```
  */
 const l = tagged({ tag: 'mvm', },);
+
+/**
+ Turns one verified Hetzner server into the row a listing displays.
+
+ @param server - server record already verified by the listing reader
+
+ @returns the listing entry with its unprefixed name and size
+
+ @example
+ ```ts
+ vmInfoOfServer(server); // { name: 'dev-01', state: 'running' }
+ ```
+ */
+function vmInfoOfServer(server: HetznerServer,): VmInfo {
+  return {
+    name: server.name
+      .startsWith(VM_PREFIX,)
+      ? server.name
+        .slice(VM_PREFIX.length,)
+      : server.name,
+    state: server.status,
+    /**
+     Size the server was made with, when the response embeds it; a response
+     that does not is one mvm cannot tell the size from, so it says nothing.
+     */
+    ...((server.server_type
+      .memory
+      === undefined) ? {} : { memoryGiB: server.server_type
+        .memory, }),
+    ...((server.server_type
+      .cores
+      === undefined) ? {} : { vcpus: server.server_type
+        .cores, }),
+  };
+}
 
 //region Destroy and list
 
@@ -175,9 +212,24 @@ export async function hetznerDestroyAll(): Promise<void> {
     l,
   },);
   /**
-   Every mvm-labelled server, the only deletion scope.
+   Every mvm-labelled server, the only deletion scope, read with the identifier
+   check a delete needs; a partial listing ends the sweep before any delete.
    */
-  const servers = await listMvmServers();
+  const listing = await readLabelledServers({ use: 'lifecycle', },);
+  /**
+   Verified servers and the reason the listing was incomplete, when it was.
+   */
+  const {
+    incomplete,
+    servers,
+    unavailable,
+  } = listing;
+  if (incomplete) {
+    throw new IncompleteListingError({
+      machines: servers.map(vmInfoOfServer,),
+      unavailable,
+    },);
+  }
   /**
    One entry per server whose delete Hetzner accepted, in the order the deletes
    were sent, which is what the wait that follows reads.
@@ -260,28 +312,30 @@ export async function hetznerDestroyAll(): Promise<void> {
  ```
  */
 export async function hetznerList(): Promise<readonly VmInfo[]> {
-  return (await listMvmServers()).map(function toVmInfo(server,) {
-    return {
-      name: server.name
-        .startsWith(VM_PREFIX,)
-        ? server.name
-          .slice(VM_PREFIX.length,)
-        : server.name,
-      state: server.status,
-      /**
-       Size the server was made with, when the response embeds it; a response
-       that does not is one mvm cannot tell the size from, so it says nothing.
-       */
-      ...((server.server_type
-        .memory
-        === undefined) ? {} : { memoryGiB: server.server_type
-          .memory, }),
-      ...((server.server_type
-        .cores
-        === undefined) ? {} : { vcpus: server.server_type
-          .cores, }),
-    };
-  },);
+  /**
+   Every readable labelled server, and whether anything kept it from being
+   complete.
+   */
+  const listing = await readLabelledServers({ use: 'display', },);
+  /**
+   Verified servers and the reason the listing was incomplete, when it was.
+   */
+  const {
+    incomplete,
+    servers,
+    unavailable,
+  } = listing;
+  /**
+   Verified rows a display caller may show even when another record failed.
+   */
+  const rows = servers.map(vmInfoOfServer,);
+  if (incomplete) {
+    throw new IncompleteListingError({
+      machines: rows,
+      unavailable,
+    },);
+  }
+  return rows;
 }
 
 //endregion Destroy and list

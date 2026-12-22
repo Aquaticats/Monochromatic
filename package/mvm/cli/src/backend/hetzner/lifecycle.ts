@@ -443,6 +443,15 @@ export async function hetznerClone(
    Source server, resolved label-scoped so an unrelated server is never used.
    */
   const src = await getMvmServerByName({ name: source, },);
+  /**
+   Architecture the source's server type names, empty when none could be read.
+   */
+  const { architecture: sourceArchitecture, } = src.server_type;
+  if (sourceArchitecture === '') {
+    throw new Error(
+      `the Hetzner server ${source} names no server type architecture, so a clone cannot pick a fitting size for it`,
+    );
+  }
   rl.info(`snapshotting ${source} to clone into ${destination}`,);
   /**
    Snapshot action and image; the image is reaped inside {@link provisionFromSnapshot}.
