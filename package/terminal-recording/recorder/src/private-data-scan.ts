@@ -64,9 +64,12 @@ const DEFAULT_ALLOWED_HOME_PATHS: readonly string[] = [
 
 /**
  Home-folder path pattern outside the invented environment.
+
+ A dot joins name segments and never ends the matched path, so sentence
+ punctuation after the invented home does not make it another home path.
  */
 // oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed home-folder path shape over one cast line; linear scan.
-const HOME_PATH_PATTERN = /(?:\/home\/|\/Users\/)[A-Za-z0-9._-]+/gu;
+const HOME_PATH_PATTERN = /(?:\/home\/|\/Users\/)[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/gu;
 
 /**
  Secret-shaped patterns, each paired with a readable description.

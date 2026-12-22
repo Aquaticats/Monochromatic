@@ -1,0 +1,6 @@
+{
+  "name": "invented-app",
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
