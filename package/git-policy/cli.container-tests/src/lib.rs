@@ -1031,13 +1031,19 @@ pub mod remote_prepare_release_types;
 /// Constants of the releases a rented machine downloads and installs.
 pub mod remote_prepare_downloaded_release_constants;
 
-/// Install lines for manual pages, git-lfs, pnpm, Pants, the launcher and OpenSSH.
+/// Install lines for manual pages,
+/// git-lfs,
+/// pnpm,
+/// Pants,
+/// the launcher and OpenSSH.
 pub mod remote_prepare_downloaded_release_lines;
 
-/// Machine paths, releases and packages the rented preparation and gate scripts name.
+/// Machine paths,
+/// releases and packages the rented preparation and gate scripts name.
 pub mod remote_prepare_machine_constants;
 
-/// Shell lines that download, verify and prepare a running kernel's source tree.
+/// Shell lines that download,
+/// verify and prepare a running kernel's source tree.
 pub mod remote_prepare_kernel_source_lines;
 
 /// The everyday preparation script a rented machine runs before compiling this crate.
@@ -1052,13 +1058,16 @@ pub mod remote_prepare_gate_prepare_script;
 /// A bounded shell-free host command and its gate-style refusal sentences.
 pub mod remote_prepare_gate_command;
 
-/// Account, check and path words the rented gate scripts repeat.
+/// Account,
+/// check and path words the rented gate scripts repeat.
 pub mod remote_prepare_gate_script_words;
 
-/// The tree-laying lines of the gate scripts, archive or fetched commit.
+/// The tree-laying lines of the gate scripts,
+/// archive or fetched commit.
 pub mod remote_prepare_gate_tree_lines;
 
-/// Sampler, timeline mark and detached check-start lines of the gate scripts.
+/// Sampler,
+/// timeline mark and detached check-start lines of the gate scripts.
 pub mod remote_prepare_gate_check_lines;
 
 /// The whole-gate and checks-only scripts a rented machine runs.
@@ -1076,7 +1085,8 @@ pub mod remote_prepare_worktree_snapshot;
 /// The tracked-worktree archive a rented gate receives when its remote cannot be fetched.
 pub mod remote_prepare_gate_snapshot;
 
-/// The four PID-namespace controls, marks and control program words.
+/// The four PID-namespace controls,
+/// marks and control program words.
 pub mod remote_prepare_pid_control_words;
 
 /// Reading one nextest call's answer for a PID-namespace control and running all four.
