@@ -1,0 +1,11 @@
+pub fn helper_value() -> u32 {
+    return 7;
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn helper_tests() {
+        let _ = super::helper_value();
+    }
+}
