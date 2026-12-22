@@ -132,6 +132,7 @@ a leading slash and an empty folder name.
 - Object keys are sorted in the stored JSON text.
 - Other arrays keep the TypeScript order.
 - Absent optional fields are omitted rather than written as null.
+- Every non-empty fixture file ends with one LF byte.
 - No Markdown file is hashed,
   and no timings,
   temporary paths,

@@ -49,8 +49,8 @@
   "fixtures": [
     {
       "path": "bases/one-level-up/doc/planning/cli-git-source-layout-groups.json.fixture",
-      "bytes": 361,
-      "sha256": "789a02839a950dda12052c9d493682d5c0813ca5a26bf8e7d89c46a6f1722609"
+      "bytes": 362,
+      "sha256": "24264bc1746a10169457c59289d9c44e9c54201e414e1cfa20c13145e4b333bc"
     },
     {
       "path": "bases/one-level-up/package/git-policy/cli/Cargo.toml.fixture",
@@ -59,28 +59,28 @@
     },
     {
       "path": "bases/one-level-up/package/git-policy/cli/layout-placement/decided/native__a_folder_a_file_stands_in_twice.json.fixture",
-      "bytes": 257,
-      "sha256": "7dd81c761c69e0693bd62b48f16a81fd7367a0c832395ee4ebac308467d90551"
+      "bytes": 258,
+      "sha256": "9f5da130e90c98e6eb06f01fce0f42a598d813b5bdea4d252ef6061d24db122a"
     },
     {
       "path": "bases/one-level-up/package/git-policy/cli/layout-placement/decided/native__a_folder_a_row_names.json.fixture",
-      "bytes": 241,
-      "sha256": "644eaf2fb962ea37de1f75cec91d758876cdfeb837dcc34857c15983c68add17"
+      "bytes": 242,
+      "sha256": "43a0c1fac9ada09c6ffcc54ef86285612bd0ac6b9de2982e358e07fc5b94f1dd"
     },
     {
       "path": "bases/one-level-up/package/git-policy/cli/layout-placement/decided/native__a_folder_with_a_sidecar.json.fixture",
-      "bytes": 248,
-      "sha256": "6c7a2a27694b3592b202533280cb604ad8f0c69a344b61e4c9f43d9c9dfcbcda"
+      "bytes": 249,
+      "sha256": "9a3cff9710cb47c05ed3c9ef2027dca7c097860bcbafe14a8ce8ffbc6a218c7a"
     },
     {
       "path": "bases/one-level-up/package/git-policy/cli/layout-placement/decided/native__where_the_moved_file_came_from.json.fixture",
-      "bytes": 276,
-      "sha256": "4290e5618a4833f0174bfb20d26c0dda32b573bade406b68e535e64b6e755be5"
+      "bytes": 277,
+      "sha256": "27ac86b00e9514f3ae0d9706757f6db262b182194c5995d7cb0a49a201db6ea8"
     },
     {
       "path": "bases/one-level-up/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json.fixture",
-      "bytes": 147,
-      "sha256": "73ca32ee7c161b9607678fa67768fc63854a0470c73baab5da89b536a2659139"
+      "bytes": 148,
+      "sha256": "4f2673661f388ed62ada428ab0ae13aace150b83d99d9a189815834f3544c0f3"
     },
     {
       "path": "bases/one-level-up/package/git-policy/cli/src/a_folder_a_file_stands_in_twice/a_file_that_stands_twice.rs.fixture",
