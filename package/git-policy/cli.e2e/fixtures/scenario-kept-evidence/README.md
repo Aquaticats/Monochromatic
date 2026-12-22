@@ -180,5 +180,6 @@ At revision `19c8ea515295aff8a610a5db84657ed54e8e2b7f`:
   That workload is outside this kept-evidence port,
   so only the fault-point declaration check is carried here.
 - The capture runs no live commit service,
-  wrapper, remote push,
+  wrapper,
+  remote push,
   credential or host service manager.

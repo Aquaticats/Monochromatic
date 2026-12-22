@@ -43,7 +43,8 @@ use crate::scenario_kept_evidence_git_recipe::{
 /// Import the ready repository record and its nested option records.
 /// What:
 ///     `ScenarioRepository` is the live repository type and
-///     `RepositoryOptions`, `RepositoryHooks`,
+///     `RepositoryOptions`,
+/// `RepositoryHooks`,
 ///     `RepositoryWorktree` and `ScenarioService` fill its required fields.
 /// Why:
 ///     The fixture constructs the same repository type workloads receive.
@@ -72,7 +73,8 @@ use crate::concurrent_repository_model::{
 /// ```
 use serde_json::Value;
 
-/// Import ordered maps, filesystem helpers and paths.
+/// Import ordered maps,
+/// filesystem helpers and paths.
 /// What:
 ///     `BTreeMap` stores commit maps and environments,
 ///     `fs` creates directories and writes files,

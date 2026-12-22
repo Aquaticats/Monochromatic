@@ -100,7 +100,8 @@ pub fn is_kept_reference_name(name: &str) -> bool {
 }
 
 /// What:
-///  Every `[E2E-TOKEN-...]` marker in a commit subject, in order.
+///  Every `[E2E-TOKEN-...]` marker in a commit subject,
+///  in order.
 /// Why:
 ///  Judgement reads the markers to require exactly one allowed agent token.
 ///

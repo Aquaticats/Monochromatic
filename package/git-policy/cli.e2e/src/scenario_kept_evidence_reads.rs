@@ -120,7 +120,8 @@ use crate::scenario_kept_evidence_recovery_log::recovered_kept_reference_identit
 
 /// Import the record types these read helpers return.
 /// What:
-///     `KeptReferenceRead`, `PrunedKeptReference`,
+///     `KeptReferenceRead`,
+/// `PrunedKeptReference`,
 ///     `RecoveredKeptIdentityInput` and `SideReference` describe inputs and results.
 /// Why:
 ///     The public functions return the shared typed records.

@@ -79,10 +79,12 @@ pub struct KeptReferenceRead {
     pub name: String,
     /// Object the reference names.
     pub object: String,
-    /// Subject of the commit it names, when readable.
+    /// Subject of the commit it names,
+    /// when readable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subject: Option<String>,
-    /// Why the commit could not be read, when it could not.
+    /// Why the commit could not be read,
+    /// when it could not.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unreadable: Option<String>,
 }
@@ -102,14 +104,16 @@ pub struct PrunedKeptReference {
     pub reference: String,
     /// Commit the reference named when it was pruned.
     pub commit: String,
-    /// Pruning reason word, such as `reached-a-branch`.
+    /// Pruning reason word,
+    /// such as `reached-a-branch`.
     pub why: String,
 }
 
 /// What:
 ///  The reference and commit a service line says the recovery kept.
 /// Why:
-///  The identity comes from the service's own line, independently of final references.
+///  The identity comes from the service's own line,
+///  independently of final references.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -172,7 +176,8 @@ pub struct KeptReferenceVerdictInput {
     /// Pruned kept reference log records.
     #[serde(default)]
     pub pruned: Vec<PrunedKeptReference>,
-    /// Commit IDs any local branch, remote-tracking reference or tag reaches.
+    /// Commit IDs any local branch,
+    /// remote-tracking reference or tag reaches.
     #[serde(default)]
     pub reachable: BTreeSet<String>,
     /// Tokens of the agents that could have built the kept commit.
@@ -206,6 +211,7 @@ pub struct SettledKeptReferences {
     pub kept: Vec<KeptReferenceRead>,
     /// Pruned kept reference log records.
     pub pruned: Vec<PrunedKeptReference>,
-    /// Commit IDs any local branch, remote-tracking reference or tag reaches.
+    /// Commit IDs any local branch,
+    /// remote-tracking reference or tag reaches.
     pub reachable: BTreeSet<String>,
 }
