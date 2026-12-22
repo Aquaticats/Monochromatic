@@ -3224,3 +3224,41 @@ pub mod gate_live_build_context_preparation;
 /// Why:
 ///  This is the callable Rust path for test-native-container.ts's image build.
 pub mod gate_live_build_test_image;
+
+/// What:
+///  The typed refusals of the concurrent end-to-end image runner.
+/// Why:
+///  Captured rejection cases compare the TypeScript error class name and sentence.
+pub mod concurrent_image_error;
+
+/// What:
+///  The command line and environment options of the concurrent image runner.
+/// Why:
+///  Base,
+///  image and run actions share the captured limit flags and usage refusal.
+pub mod concurrent_image_arguments;
+
+/// What:
+///  The monotonic clock seam of the concurrent image runner.
+/// Why:
+///  The base action prints elapsed seconds and tests inject a fixed reading.
+pub mod concurrent_image_clock;
+
+/// What:
+///  The typed request and rendered native Containerfile of the concurrent image runner.
+/// Why:
+///  All actions share one injected request record and image naming text.
+pub mod concurrent_image_request;
+
+/// What:
+///  The typed host command and context layer of the concurrent image runner.
+/// Why:
+///  Production uses the shared supervisor while tests record inert commands.
+pub mod concurrent_image_layers;
+
+/// What:
+///  The base,
+///  image and run actions of the concurrent end-to-end suite runner.
+/// Why:
+///  The Rust equivalent of the host runner starts its suite consumer through a typed choice.
+pub mod concurrent_image_actions;
