@@ -1,0 +1,12 @@
+{
+  "expected": {
+    "ok": true,
+    "value": false
+  },
+  "name": "is-a-link-folder",
+  "request": {
+    "base": "links",
+    "operation": "isALink",
+    "path": "src/native/reader_folder"
+  }
+}

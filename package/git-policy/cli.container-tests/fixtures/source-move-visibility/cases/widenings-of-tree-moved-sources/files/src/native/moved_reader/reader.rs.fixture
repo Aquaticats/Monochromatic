@@ -1,0 +1,2 @@
+//! Reader in a different old folder.
+pub fn reads() { named_from_the_other_target(); }

@@ -1,0 +1,76 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "links": [
+        {
+          "from": "src/native/source_folder/uses/other_folder",
+          "to": "src/a_group/target_one/uses/other_folder"
+        },
+        {
+          "from": "src/native/source_folder/uses/other_folder",
+          "to": "src/target_two/uses/other_folder"
+        },
+        {
+          "from": "src/native/source_folder/uses/testing",
+          "to": "src/a_group/target_one/uses/testing"
+        },
+        {
+          "from": "src/native/reader_folder/uses/source_folder",
+          "to": "src/reader_folder/uses/target_one"
+        },
+        {
+          "from": "src/native/second_reader/uses/source_folder",
+          "to": "src/second_reader/uses/target_two"
+        }
+      ],
+      "made": [],
+      "removed": []
+    }
+  },
+  "name": "link-moves-whole-folder-level-take",
+  "request": {
+    "base": "links",
+    "folderPaths": {
+      "target_one": "a_group/target_one",
+      "target_two": "target_two"
+    },
+    "levelTake": true,
+    "modulePaths": {
+      "target_one": "a_group::target_one",
+      "target_two": "target_two"
+    },
+    "newSourceText": {
+      "src/native/reader_folder/reader.rs": "use crate::a_group::target_one::Alpha;\n",
+      "src/native/second_reader/reader.rs": "use crate::target_two::Beta;\n",
+      "src/native/source_folder/alpha.rs": "use crate::testing::helper;\nuse crate::other_folder::value;\n",
+      "src/native/source_folder/beta.rs": "use crate::other_folder::value;\n"
+    },
+    "oldFolder": "source_folder",
+    "operation": "linkMoves",
+    "placements": [
+      {
+        "crate": "cli",
+        "module": "alpha",
+        "modulePath": "target_one",
+        "rule": "fixture row",
+        "source": "native/source_folder/alpha.rs",
+        "target": "native/target_one/alpha.rs",
+        "targetFolder": "target_one",
+        "targetModule": "alpha"
+      },
+      {
+        "crate": "cli",
+        "module": "beta",
+        "modulePath": "target_two",
+        "rule": "fixture row",
+        "source": "native/source_folder/beta.rs",
+        "target": "native/target_two/beta.rs",
+        "targetFolder": "target_two",
+        "targetModule": "beta"
+      }
+    ],
+    "sourceFolder": "native/source_folder",
+    "sourceRoot": "native"
+  }
+}
