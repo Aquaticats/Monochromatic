@@ -263,7 +263,8 @@ pub struct LandingObservation {
     /// ```
     pub on_amended_published_history: bool,
     /// What:
-    ///  Hook facts recorded for the scenario, when any.
+    ///  Hook facts recorded for the scenario,
+    ///  when any.
     /// Why:
     ///  Absent facts leave hook invariants inactive.
     ///
@@ -360,7 +361,8 @@ pub struct AttemptObservation {
     /// ```
     pub event_issues: Vec<String>,
     /// What:
-    ///  Commit ID from the JSONL `commit-landed` event, when emitted.
+    ///  Commit ID from the JSONL `commit-landed` event,
+    ///  when emitted.
     /// Why:
     ///  A failed attempt may land only when this event names the landed commit.
     ///

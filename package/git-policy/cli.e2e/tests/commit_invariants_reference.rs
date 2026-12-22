@@ -27,7 +27,8 @@ use git_policy_cli_e2e::commit_invariants_checker::{
 };
 /// Import the observation record types parsed from fixture JSON.
 /// What:
-///     `ContentState`, `RunObservation` and `Violation` are typed fixture records.
+///     `ContentState`,
+/// `RunObservation` and `Violation` are typed fixture records.
 /// Why:
 ///     Replay deserializes each captured input into the same types the checker consumes.
 ///
@@ -42,7 +43,8 @@ use git_policy_cli_e2e::commit_invariants_observation::{
 };
 /// Import the pure verdict and its input/output types.
 /// What:
-///     `judge`, `Verdict` and `VerdictDefinition` replay the captured scenario verdict cases.
+///     `judge`,
+/// `Verdict` and `VerdictDefinition` replay the captured scenario verdict cases.
 /// Why:
 ///     The TypeScript unit test covers judge beside the invariant checker.
 ///
