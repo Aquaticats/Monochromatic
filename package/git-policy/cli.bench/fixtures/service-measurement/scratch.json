@@ -1,0 +1,78 @@
+{
+  "source": [
+    "package/git-policy/cli/bin/native-perf-scratch.ts"
+  ],
+  "capturedAtRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "id": "default-holder-deadline",
+      "operation": "DEFAULT_HOLDER_DEADLINE_MILLISECONDS",
+      "input": null,
+      "expected": {
+        "value": 30000
+      }
+    },
+    {
+      "id": "find-holders-quiet-tree",
+      "operation": "findHolders",
+      "input": null,
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "remove-removes-quiet-tree",
+      "operation": "removeScratchRoot",
+      "input": {
+        "hasHolder": false
+      },
+      "expected": {
+        "value": {
+          "removed": true
+        }
+      }
+    },
+    {
+      "id": "find-holders-detached-sleeper",
+      "operation": "findHolders",
+      "input": null,
+      "expected": {
+        "value": [
+          {
+            "pid": "<pid>",
+            "command": "/bin/sleep 30",
+            "via": "cwd <root>"
+          }
+        ]
+      }
+    },
+    {
+      "id": "remove-fails-naming-holder",
+      "operation": "removeScratchRoot",
+      "input": {
+        "hasHolder": true
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "message": "1 process(es) still touch <root> after 250 ms, so it was not removed: <pid> (/bin/sleep 30) holds cwd <root>"
+        },
+        "value": {
+          "stillThere": true
+        }
+      }
+    },
+    {
+      "id": "remove-after-holder-ended",
+      "operation": "removeScratchRoot",
+      "input": {
+        "hasHolder": false
+      },
+      "expected": {
+        "value": {
+          "removed": true
+        }
+      }
+    }
+  ]
+}
