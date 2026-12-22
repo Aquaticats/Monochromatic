@@ -123,7 +123,8 @@ and `cargo check` succeeded.
 ## Verified workarounds
 
 Run the underlying Cargo binary directly once for `cargo fetch`,
-using the binary in the directory beside the `cargo-shadow` launcher as shown above.
+using the binary in the directory beside the `cargo-shadow` launcher,
+as in section "Verification".
 Then run the normal shadowed Cargo command again.
 
 Tradeoff:

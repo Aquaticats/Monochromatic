@@ -1008,9 +1008,6 @@ importers:
       '@monochromatic-dev/agent-harness-shared-config-file':
         specifier: workspace:*
         version: link:../config-file
-      '@monochromatic-dev/caught-value-core':
-        specifier: workspace:*
-        version: link:../../caught-value/core
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
