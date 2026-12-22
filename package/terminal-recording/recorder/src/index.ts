@@ -230,6 +230,7 @@ export {
 } from './scenario-system-paths.ts';
 export {
   hasDirectoryAncestor,
+  placeSystemDirectoryFiles,
   stageSystemPaths,
   stagedSystemPath,
   systemMountArguments,

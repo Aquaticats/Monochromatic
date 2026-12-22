@@ -21,6 +21,7 @@ import {
 import {
   buildPodmanRunArguments,
   DEFAULT_CONTAINER_LIMITS,
+  placeSystemDirectoryFiles,
   stageSystemPaths,
   stagedSystemPath,
   systemMountArguments,
@@ -131,7 +132,7 @@ await describe({
       name: stageSystemPaths.name,
       children: [
         it({
-          name: 'stages files and creates writable directory entries',
+          name: 'stages standalone files only and leaves directories to temporary filesystems',
           fn: async () => {
             await using directory = await mkdtempDisposable(
               join(scratchRoot(), 'system-paths-stage-',),
@@ -154,10 +155,14 @@ await describe({
               inputDirectory: directory.path,
               path: '/usr/lib/opensnitchd/ebpf',
             },);
-            expect((await stat(directoryPath,)).mode & 0o777,).toBe(0o777,);
-            expect(
-              await readFile(join(directoryPath, 'opensnitch.o',), 'utf8',),
-            ).toBe('old\n',);
+            let caught: unknown;
+            try {
+              await stat(directoryPath,);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeDefined();
           },
         },),
       ],
@@ -182,10 +187,10 @@ await describe({
             ).toEqual([
               '--volume',
               '/cache/staging/input/system/etc/example.conf:/etc/example.conf:ro',
-              '--volume',
-              '/cache/staging/input/system/usr/lib/opensnitchd/ebpf:/usr/lib/opensnitchd/ebpf:rw',
-              '--volume',
-              '/cache/staging/input/system/run:/run:rw',
+              '--tmpfs',
+              '/usr/lib/opensnitchd/ebpf:rw,mode=1777',
+              '--tmpfs',
+              '/run:rw,mode=1777',
             ],);
             const args = buildPodmanRunArguments({
               image: 'localhost/monochromatic/terminal-recording:latest',
@@ -196,12 +201,47 @@ await describe({
               limits: DEFAULT_CONTAINER_LIMITS,
               systemPaths: entries,
             },);
-            expect(args,).toContain('/cache/staging/input/system/run:/run:rw',);
+            expect(args,).toContain('/run:rw,mode=1777',);
             expect(args,).toContain('--read-only',);
             expect(args,).toContain('--network=none',);
           },
         },),
       ],
-    },),
+    }),
+    describe({
+      name: placeSystemDirectoryFiles.name,
+      children: [
+        it({
+          name: 'writes declared files beneath their directory entry',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'system-paths-place-',),
+            );
+            await placeSystemDirectoryFiles({
+              entries: [
+                { path: '/usr/lib/opensnitchd/ebpf', directory: true, },
+                { path: '/usr/lib/opensnitchd/ebpf/opensnitch.o', content: 'old\n', },
+                { path: '/etc/example.conf', content: 'a=1\n', },
+              ],
+              rootDirectory: directory.path,
+            },);
+            expect(
+              await readFile(
+                join(directory.path, 'usr/lib/opensnitchd/ebpf/opensnitch.o',),
+                'utf8',
+              ),
+            ).toBe('old\n',);
+            let caught: unknown;
+            try {
+              await stat(join(directory.path, 'etc/example.conf',),);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeDefined();
+          },
+        },),
+      ],
+    }),
   ],
 },);
