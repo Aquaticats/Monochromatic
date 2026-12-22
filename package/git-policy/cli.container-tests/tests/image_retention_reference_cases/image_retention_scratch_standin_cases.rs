@@ -35,7 +35,8 @@ use crate::image_retention_corpus_values::{
 };
 /// Import the image name JSON shape builder shared with the names replay.
 use crate::image_retention_names_identity_cases::image_names_value;
-/// Import filesystem, path and time types for disposable fixtures.
+/// Import filesystem,
+/// path and time types for disposable fixtures.
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -61,7 +62,8 @@ const STAND_IN_DIRECTORY_VARIABLE: &str = "IMAGE_RETENTION_PODMAN_STAND_IN_DIR";
 ///     maps the basename of `first` to `<first>`,
 ///     the basename of `second` to `<second>` and sorts the mapped names.
 /// Why:
-///     random `mkdtemp` suffixes cannot be committed, while presence and absence can.
+///     random `mkdtemp` suffixes cannot be committed,
+///     while presence and absence can.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1025,17 +1025,20 @@ pub mod guest_script_detached_start;
 /// Waiting for a detached guest script and judging its pulled log.
 pub mod guest_script_detached_await;
 
-/// Typed refusal branches of the image retention, scratch and ID file helpers.
+/// Typed refusal branches of the image retention,
+/// scratch and ID file helpers.
 pub mod image_retention_refusal;
 
 /// Disposable native check contexts that own and remove their own directories.
 pub mod image_retention_scratch;
 
-/// Gate container run identities, labels and printed lines.
+/// Gate container run identities,
+/// labels and printed lines.
 pub mod image_retention_gate_identity;
 
 /// Image store listing parsing and replaced-image retention decisions.
 pub mod image_retention_image_names;
 
-/// Bounded container ID file wait, cancellation and ID announcement.
+/// Bounded container ID file wait,
+/// cancellation and ID announcement.
 pub mod image_retention_container_id_file;

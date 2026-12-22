@@ -1,5 +1,6 @@
 //! What:
-//!  The typed refusals of the image retention, scratch and ID file helpers.
+//!  The typed refusals of the image retention,
+//!  scratch and ID file helpers.
 //! Why:
 //!  The TypeScript source throws `NativeVerificationError` for an unreadable ID file
 //!  and for a Podman listing that cannot run,

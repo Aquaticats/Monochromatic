@@ -2,7 +2,8 @@
 //!  A native stand-in for one `podman images` listing in disposable fixture tests.
 //! Why:
 //!  The Rust tests exercise the real child start and captured output through the shared supervisor
-//!  without starting Podman or touching any image, container or machine state.
+//!  without starting Podman or touching any image,
+//!  container or machine state.
 //!  The stand-in records its exact argument array and answers from a fixture outcome file.
 //!
 //! In TS you'd write (pseudocode):

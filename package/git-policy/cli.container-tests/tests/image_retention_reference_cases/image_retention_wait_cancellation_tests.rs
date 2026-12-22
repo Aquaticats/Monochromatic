@@ -11,7 +11,8 @@
 //! // await containerIdWhenWritten({ cidFile, ended: delayed, deadlineMilliseconds: 120_000 });
 //! ```
 
-/// Import the wait functions, constants and outcome type.
+/// Import the wait functions,
+/// constants and outcome type.
 use git_policy_cli_container_tests::image_retention_container_id_file::{
     CONTAINER_ID_DEADLINE_MILLISECONDS,
     ContainerIdWait,
@@ -61,7 +62,8 @@ const OUTER_CANCELLATION_BOUND_SECONDS: u64 = 5;
 /// Milliseconds used for a synthetic deadline shorter than the poll cap.
 ///
 /// What:
-///     twenty milliseconds, below the captured 25 ms poll interval.
+///     twenty milliseconds,
+///     below the captured 25 ms poll interval.
 /// Why:
 ///     the wait must shorten its interval to the remaining twenty milliseconds.
 ///

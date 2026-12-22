@@ -45,7 +45,8 @@ const STAND_IN_DIRECTORY_VARIABLE: &str = "IMAGE_RETENTION_PODMAN_STAND_IN_DIR";
 /// The short listing ceiling of the timeout control.
 ///
 /// What:
-///     fifty milliseconds, far below the production 600,000 ms ceiling.
+///     fifty milliseconds,
+///     far below the production 600,000 ms ceiling.
 /// Why:
 ///     the stand-in sleeps longer while the control waits only for this bound.
 ///

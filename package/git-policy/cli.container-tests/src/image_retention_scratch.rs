@@ -71,7 +71,8 @@ use std::path::{
 ///     `tempfile::TempDir` owns one uniquely named directory and removes its tree when dropped;
 ///     `tempfile::Builder` makes its name from the requested prefix.
 /// Why:
-///     Rust has no `await using`; an owned guard gives the same automatic cleanup on every exit path.
+///     Rust has no `await using`;
+///     an owned guard gives the same automatic cleanup on every exit path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,7 +101,8 @@ pub const NATIVE_SCRATCH_RELATIVE_PATH: &str =
 /// One disposable native check context that removes its own directory on drop.
 ///
 /// What:
-///     `NativeContext` wraps the owning `TempDir`; its sibling a bare `PathBuf` would not clean up.
+///     `NativeContext` wraps the owning `TempDir`;
+///     its sibling a bare `PathBuf` would not clean up.
 /// Why:
 ///     a dropping guard removes the directory on success,
 ///     failure and panic alike.
