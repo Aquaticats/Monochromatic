@@ -419,7 +419,7 @@ fn reconcile(
 /// Makes every independent postinstall link of `tools`,
 /// retires the recorded links the lock no longer declares,
 /// records what was made,
-/// and returns the first link failure after reconciling the record.
+/// and reports each failed link after reconciling the record.
 /// Why:
 /// This is the one place `install` handles postinstall links,
 /// so a link made by an earlier run and dropped from the lock since is removed by the next run.
@@ -447,15 +447,11 @@ pub fn sync_postinstall_links(
     // if (outcome.error !== undefined) throw outcome.error;
     // ```
     let reconciled: Result<LinkNotices, ToolchainError> = reconcile(ctx, &outcome.made);
-    // What: keeps the link failure first, before any reconcile error.
-    // Why: the first link that failed is the cause a person acts on,
-    //  and reconcile ran anyway so the shared record is not left unreconciled.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (outcome.error !== undefined) return Err(outcome.error);
-    // ```
-    if let Some(error) = outcome.error {
+    // The record can fail independently of a link. Neither problem should hide the other.
+    if let Some(mut error) = outcome.error {
+        if let Err(record_error) = reconciled {
+            error.lines.extend(record_error.lines);
+        }
         return Err(error);
     }
     let mut notices: LinkNotices = reconciled?;
