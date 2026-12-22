@@ -1568,3 +1568,16 @@ pub mod scenario_arrival_barrier_landing_kill;
 /// ```
 #[cfg(test)]
 pub(crate) mod scenario_arrival_barrier_reference_fixtures;
+
+/// What:
+///  Concurrent foreign-lock and hooked-repository scenario workloads.
+/// Why:
+///  The foreign-unproven and hooked scenarios dispatch repository options and
+///  run sequencing through their Rust equivalents.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HOOKED_SCENARIOS } from './scenario-hooked-fixture.ts';
+/// import { FOREIGN_UNPROVEN_SCENARIOS } from './scenario-foreign-unproven-fixture.ts';
+/// ```
+pub mod workload_foreign_and_hooked;
