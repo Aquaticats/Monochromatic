@@ -47,6 +47,10 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_the_handles::BOOT_ID_PATH;
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_folder_name;
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::open_cache;
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder::{
+    LiveRemovalStagingFolder,
+    RemovalStagingFolder,
+};
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -627,13 +631,16 @@ fn zfs_removal_force_guest_a_reused_names_origin_another_clone_depends_on_arm() 
 }
 
 /// What:
-///  The empty staging folder a removal of this clone derives under the account's cache,
+///  The empty staging folder an interrupted removal of this clone left under the account's cache,
+///  with its claim,
 ///  and the cache's own descriptor.
 /// Why:
 ///  The handler's staged unmount opens the folder from the record's handle and unmounts what stands on it,
 ///  and the folder's name is the clone's GUID,
-///  so the arm makes the folder the route derives and nothing else:
-///  the cache dataset and its pin are the fixture's
+///  so the arm makes the folder the way a removal does.
+///  The releases of 2026-12-13 to 2026-12-16 wrote a claim and could leave a clone on this folder,
+///  and the root handler answers no unmount that neither a claim nor a plan stands for.
+///  The cache dataset and its pin are the fixture's
 ///  (`binary_zfs_removal_force_guest_pool.rs`).
 ///
 /// In TS you'd write (pseudocode):
@@ -641,17 +648,17 @@ fn zfs_removal_force_guest_a_reused_names_origin_another_clone_depends_on_arm() 
 /// const [staging, cache] = the_staging_folder(arm, stagingFolderName(guid));
 /// ```
 fn the_staging_folder(
-    _arm: &Arm,
+    arm: &Arm,
     name: &str,
 ) -> (PathBuf, std::fs::File) {
+    let interrupted: LiveRemovalStagingFolder = LiveRemovalStagingFolder::new();
+    interrupted
+        .make_the_folder(arm.clone_guid, arm.place.common.as_path(), NONCE)
+        .expect("the interrupted removal makes its staging folder and its claim");
+    // Dropping the attempt marks its claim ended, as the end of the removal that left this state did.
+    drop(interrupted);
     let cache: std::fs::File = open_cache(Path::new("/root")).expect("the cache opens");
     let staging: PathBuf = PathBuf::from("/root/.cache").join(name);
-    std::fs::create_dir_all(staging.as_path()).expect("the staging folder is made");
-    std::fs::set_permissions(
-        staging.as_path(),
-        std::os::unix::fs::PermissionsExt::from_mode(0o700),
-    )
-    .expect("the staging folder holds the design's mode");
     return (staging, cache);
 }
 
