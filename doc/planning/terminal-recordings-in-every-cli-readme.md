@@ -1,9 +1,10 @@
 # Terminal recordings in every CLI README
 
 Status:
-proposed,
-under design with the owner.
-Nothing here is built.
+accepted by the owner on 2026-12-21,
+who chose "Yes,
+start the pilot (Recommended)".
+The pilot is being built.
 Last updated 2026-12-21T23:50:08-05:00.
 
 ## Goal
@@ -47,10 +48,10 @@ without installing it.
   fix each command or output that recording proves wrong,
   and add a short opening on what the tool does and how to run it where that is missing.
 - **Outdated recordings**:
-  a scheduled check replays the scenarios and reports those whose output changed.
+  a scheduled GitHub Actions workflow replays the scenarios and reports those whose output changed.
   A person or agent then remakes and reviews them.
-  Which schedule is open,
-  as "Open questions" says.
+  The owner on 2026-12-21:
+  "please make it on gh CI."
 - **A CLI that calls an outside service,
   needs an account or publishes something**:
   the real CLI talks to a small local stand-in that returns invented answers,
@@ -88,6 +89,7 @@ without installing it.
   and they compress well.
 - **Light and dark versions** of each image,
   picked by the same `<picture>` element as the still image.
+- **The replay runs weekly** and opens an issue that names the outdated recordings.
 - **The player never starts by itself** for a reader who has reduced motion on.
 - **Privacy**:
   asciinema itself runs inside the throwaway environment,
@@ -180,13 +182,10 @@ Images made from pixels were made with a frame cap of 15 per second.
 
 ## Open questions
 
-- When the replay runs.
-  The owner chose the daily update on 2026-12-21,
-  but the [daily update must finish within about a minute](../decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md),
-  which was not named in that question.
+- Whether the hosted runners of GitHub Actions can start the virtual machines that some recordings need.
+  To be measured during the pilot.
 
-- Whether the owner confirms this design as a whole,
-  after its review.
+- Whether the owner accepts the pilot READMEs as seen on GitHub.
 
 ## Rejected
 
