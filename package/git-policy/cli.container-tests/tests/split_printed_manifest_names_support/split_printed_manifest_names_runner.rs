@@ -130,7 +130,8 @@ fn string_list(items: &[String]) -> Value {
 }
 
 /// What:
-///  The crate sources of one materialized tree, or the refusal value.
+///  The crate sources of one materialized tree,
+///  or the refusal value.
 /// Why:
 ///  Every tree operation reads the same source walk once.
 ///

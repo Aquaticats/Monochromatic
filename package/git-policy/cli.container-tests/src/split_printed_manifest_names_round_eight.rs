@@ -72,7 +72,8 @@ pub struct RoundReading {
     pub read: ReadReading,
     /// Why the round is done or what it still counts.
     pub reason: String,
-    /// A tool failure kept apart from a finding, absent when no tool failed.
+    /// A tool failure kept apart from a finding,
+    /// absent when no tool failed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tool_failure: Option<String>,
 }

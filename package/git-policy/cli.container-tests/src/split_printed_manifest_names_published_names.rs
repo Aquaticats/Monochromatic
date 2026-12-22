@@ -17,7 +17,8 @@ use crate::source_layout_repair_placement::RepairCrateSources;
 use crate::source_move_index_files_and_paths::last_segment;
 /// Import the Node directory name helper.
 use crate::source_placement_reading_where_a_file_stands::dirname_of;
-/// Import the line, path and text folding helpers.
+/// Import the line,
+/// path and text folding helpers.
 use crate::split_printed_manifest_names_text_and_paths::{
     entry_lines,
     name_in_tree,
@@ -108,9 +109,11 @@ const INDEX_FILE_NAMES: &[&str] = &["mod.rs", "lib.rs", "main.rs"];
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PublishedNames {
-    /// Every entry line, trimmed as the list writes it.
+    /// Every entry line,
+    /// trimmed as the list writes it.
     pub entries: BTreeSet<String>,
-    /// Why no list could be read, absent when one was read.
+    /// Why no list could be read,
+    /// absent when one was read.
     pub problem: Option<String>,
 }
 
@@ -223,7 +226,8 @@ pub fn module_path_of(
 /// What:
 ///  The entry line a function of one file would take in the published list.
 /// Why:
-///  The list compares whole entry lines, so the line matches both module path and name.
+///  The list compares whole entry lines,
+///  so the line matches both module path and name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

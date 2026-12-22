@@ -82,11 +82,13 @@ const FOLDED: &str = "folded into the program";
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LiftedLibrariesIn {
-    /// The libraries that become packages of their own, in lift order.
+    /// The libraries that become packages of their own,
+    /// in lift order.
     pub lifted: Vec<String>,
     /// The crate names that fold into the program.
     pub folded: Vec<String>,
-    /// Why no list of lifted libraries could be read, absent when one was read.
+    /// Why no list of lifted libraries could be read,
+    /// absent when one was read.
     pub problem: Option<String>,
 }
 

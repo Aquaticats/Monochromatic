@@ -93,7 +93,8 @@ fn split_printed_manifest_names_fixture_index_digests_match_the_committed_files(
 }
 
 /// What:
-///  The index cases, the case directories and the indexed fixture files agree.
+///  The index cases,
+///  the case directories and the indexed fixture files agree.
 /// Why:
 ///  A new case or file that the index omits would escape the digest check.
 #[test]

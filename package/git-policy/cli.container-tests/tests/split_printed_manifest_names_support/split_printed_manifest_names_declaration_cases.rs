@@ -2,7 +2,8 @@
 //!  The pure code-region and byte-test declaration reference cases.
 //! Why:
 //!  These pin every exported reader of the byte-test declaration group,
-//!  including the refusals of a malformed, unclosed and nested body.
+//!  including the refusals of a malformed,
+//!  unclosed and nested body.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

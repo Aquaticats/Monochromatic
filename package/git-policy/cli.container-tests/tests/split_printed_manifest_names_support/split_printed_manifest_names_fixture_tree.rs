@@ -39,7 +39,8 @@ pub fn fixture_root() -> PathBuf {
 /// What:
 ///  Read one captured JSON file.
 /// Why:
-///  Case requests, expected outcomes and the fixture index are all JSON.
+///  Case requests,
+///  expected outcomes and the fixture index are all JSON.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -209,7 +210,8 @@ fn normalize_text(
 /// What:
 ///  One JSON value with every string normalized against the disposable root.
 /// Why:
-///  Cases compare values, so every nested sentence and path needs the same normalization.
+///  Cases compare values,
+///  so every nested sentence and path needs the same normalization.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

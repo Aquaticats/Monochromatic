@@ -66,9 +66,11 @@ const BYTE_TESTS: usize = 4;
 pub struct ByteTestDeclaringFile {
     /// The file's absolute path.
     pub path: PathBuf,
-    /// The file as a line of the command names it, under the repository root.
+    /// The file as a line of the command names it,
+    /// under the repository root.
     pub named: String,
-    /// Each declaration the file holds, in the order it writes them.
+    /// Each declaration the file holds,
+    /// in the order it writes them.
     pub declarations: Vec<ByteTestDeclaration>,
 }
 
@@ -84,7 +86,8 @@ pub struct ByteTestDeclaringFile {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExcusedByteTestDeclaration {
-    /// The file the declaration stands in, as the command names it.
+    /// The file the declaration stands in,
+    /// as the command names it.
     pub file: String,
     /// The name the declaration declares.
     pub name: String,
@@ -106,7 +109,8 @@ pub struct ByteTestReading {
     pub declarations: usize,
     /// How many files declare at least one of them.
     pub files: usize,
-    /// The one file that declares the four bodies, when one such file stands.
+    /// The one file that declares the four bodies,
+    /// when one such file stands.
     pub shared: Option<ByteTestDeclaringFile>,
     /// Every file that declares the four bodies.
     pub shared_files: Vec<ByteTestDeclaringFile>,
@@ -116,9 +120,11 @@ pub struct ByteTestReading {
     pub library: Vec<ExcusedByteTestDeclaration>,
     /// The declarations that count against done.
     pub counting: Vec<ExcusedByteTestDeclaration>,
-    /// Why no published list could be read, absent when it answered.
+    /// Why no published list could be read,
+    /// absent when it answered.
     pub published_problem: Option<String>,
-    /// Why no library's placement could be read, absent when it answered.
+    /// Why no library's placement could be read,
+    /// absent when it answered.
     pub lifted_problem: Option<String>,
 }
 

@@ -46,7 +46,8 @@ use std::path::{
 pub struct LiftedLibraryFiles {
     /// The absolute paths of the files whose crate the plan lifts.
     pub in_libraries: BTreeSet<PathBuf>,
-    /// Why no library's placement could be read, absent when the data answered.
+    /// Why no library's placement could be read,
+    /// absent when the data answered.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lifted_problem: Option<String>,
 }

@@ -1,5 +1,7 @@
 //! What:
-//!  The brace, signature, parameter and one-call reading of a byte-test declaration.
+//!  The brace,
+//!  signature,
+//!  parameter and one-call reading of a byte-test declaration.
 //! Why:
 //!  A declaration's signature and body are read from the code left after comments
 //!  and text literals are blanked,
@@ -113,7 +115,8 @@ const CLOSING: u8 = b'}';
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ByteTestCall {
-    /// The names of the path the call writes, in order.
+    /// The names of the path the call writes,
+    /// in order.
     pub path: Vec<String>,
 }
 
@@ -129,11 +132,14 @@ pub struct ByteTestCall {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ByteTestDeclaration {
-    /// The declared name, one of `BYTE_TEST_NAMES`.
+    /// The declared name,
+    /// one of `BYTE_TEST_NAMES`.
     pub name: String,
-    /// The first parameter's name, empty for a declaration that takes none.
+    /// The first parameter's name,
+    /// empty for a declaration that takes none.
     pub parameter: String,
-    /// The one call the body holds, absent when the body is anything else.
+    /// The one call the body holds,
+    /// absent when the body is anything else.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub call: Option<ByteTestCall>,
 }
@@ -169,7 +175,8 @@ fn code_regions_in(
 ///  Where the `{` that opens a declaration's body stands,
 ///  or nothing when no code brace stands after the place.
 /// Why:
-///  The body starts at the first code brace, never at a brace in a comment or literal.
+///  The body starts at the first code brace,
+///  never at a brace in a comment or literal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -382,7 +389,8 @@ pub fn parameter_in(signature: &str) -> String {
 /// What:
 ///  Whether one signature between a declaration's line and its opening brace is that declaration's.
 /// Why:
-///  Text holding a semicolon, a closing brace or a second fn belongs to no single declaration.
+///  Text holding a semicolon,
+///  a closing brace or a second fn belongs to no single declaration.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

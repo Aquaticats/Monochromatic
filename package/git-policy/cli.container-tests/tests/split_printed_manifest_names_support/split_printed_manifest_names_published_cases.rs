@@ -1,5 +1,6 @@
 //! What:
-//!  The published-name, module-path and lifted-library reference cases.
+//!  The published-name,
+//!  module-path and lifted-library reference cases.
 //! Why:
 //!  These pin the exports and refusals the round eight reader stands on.
 //!

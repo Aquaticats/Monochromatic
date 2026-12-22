@@ -1,7 +1,8 @@
 //! What:
 //!  The line and path helpers the split printed manifest names readers share.
 //! Why:
-//!  The published list, the byte-test reading and the printed line all fold text
+//!  The published list,
+//!  the byte-test reading and the printed line all fold text
 //!  and name a file relative to a root the same way.
 //!  The line splitter and the Node path calculation come from the existing helpers.
 //!
@@ -18,7 +19,8 @@ use crate::source_placement_text_lines::lines_of;
 use std::path::Path;
 
 /// What:
-///  The entry lines of one record file: trimmed,
+///  The entry lines of one record file:
+///  trimmed,
 ///  without blank lines and without lines beginning with `#`.
 /// Why:
 ///  The published-name list and every allow list of this package are written that way.
@@ -87,7 +89,8 @@ pub fn one_line(text: &str) -> String {
 }
 
 /// What:
-///  One path as a line names it: relative to the root,
+///  One path as a line names it:
+///  relative to the root,
 ///  with forward slashes.
 /// Why:
 ///  Every refusal and every entry names a file from the repository's top level.
