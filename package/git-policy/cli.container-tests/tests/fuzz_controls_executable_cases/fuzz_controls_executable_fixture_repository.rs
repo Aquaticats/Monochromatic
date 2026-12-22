@@ -13,7 +13,8 @@
 
 /// What:
 ///  `SnapshotEntry`,
-///  `CRATE_ENTRIES` and `plants` drive the same fixture tree the TypeScript capture used.
+///  `CRATE_ENTRIES`,
+///  `VERIFICATION_CRATE_ENTRIES` and `plants` drive the fixture tree the workflow copies.
 ///  Their sibling hardcoded lists would duplicate the snapshot and plant tables.
 /// Why:
 ///  The copied snapshot and module files must match the tested workflow inputs.
@@ -26,6 +27,7 @@
 use git_policy_cli_container_tests::fuzz_controls_plant::Plant;
 use git_policy_cli_container_tests::fuzz_controls_plant_table::plants;
 use git_policy_cli_container_tests::fuzz_options_snapshot::CRATE_ENTRIES;
+use git_policy_cli_container_tests::fuzz_verification_inputs::VERIFICATION_CRATE_ENTRIES;
 /// What:
 ///  `Value` is the captured case's overrides,
 ///  module edits and outcomes JSON.
@@ -190,7 +192,7 @@ pub fn materialize_repository(
         }
         return;
     }
-    for crate_entry in CRATE_ENTRIES {
+    for crate_entry in CRATE_ENTRIES.iter().chain(VERIFICATION_CRATE_ENTRIES) {
         for name in crate_entry.names {
             // What: `target` is one snapshot entry path inside the fixture repository.
             // Why:  The package layout matches the real repository's snapshot list.

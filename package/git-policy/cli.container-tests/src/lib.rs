@@ -703,6 +703,19 @@ pub mod fuzz_options_inputs;
 pub mod fuzz_options_snapshot;
 
 /// What:
+///  The verification-reader crate list and entries a fuzz snapshot copies beside the wrapper crates.
+/// Why:
+///  Fuzz builds link the container-test,
+///  end-to-end and mutation libraries,
+///  while ordinary wrapper snapshots keep their shorter list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const verificationCrates = ['git-policy/cli.container-tests', 'git-policy/cli.e2e', 'git-policy/cli.mutation', 'mutation-test/cli-cargo-mutants'];
+/// ```
+pub mod fuzz_verification_inputs;
+
+/// What:
 ///  Fuzz campaign option parsing with clap and typed rejections.
 /// Why:
 ///  The frontend validates every option before any container starts.

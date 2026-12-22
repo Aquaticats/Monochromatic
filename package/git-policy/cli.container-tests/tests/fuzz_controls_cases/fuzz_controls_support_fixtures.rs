@@ -16,6 +16,7 @@ use crate::fuzz_controls_support::{
 use git_policy_cli_container_tests::fuzz_controls_plant::Plant;
 use git_policy_cli_container_tests::fuzz_controls_plant_table::plants;
 use git_policy_cli_container_tests::fuzz_options_snapshot::CRATE_ENTRIES;
+use git_policy_cli_container_tests::fuzz_verification_inputs::VERIFICATION_CRATE_ENTRIES;
 use serde_json::Value;
 use std::fs;
 use std::path::{
@@ -43,7 +44,7 @@ const DIRECTORY_ENTRIES: &[&str] = &[
 ];
 
 /// What:
-///  `materialize_plant_repository` writes the wrapper snapshot entries,
+///  `materialize_plant_repository` writes the wrapper and verification snapshot entries,
 ///  cli.fuzz inputs and plant module files into a fresh fixture repository.
 /// Why:
 ///  The copied fixture repository must hold every file the planted workflow copies.
@@ -53,14 +54,14 @@ const DIRECTORY_ENTRIES: &[&str] = &[
 /// // write the fixture repository tree from CRATE_ENTRIES, ownInputs and plants
 /// ```
 pub fn materialize_plant_repository(repository: &Path) {
-    // What: Create every wrapper snapshot entry file or folder placeholder.
+    // What: Create every wrapper and verification snapshot entry file or folder placeholder.
     // Why:  The snapshot copy reads these paths from the fixture repository.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const crate of CRATE_ENTRIES) for (const name of crate.names) ...
+    // for (const crate of [...CRATE_ENTRIES, ...VERIFICATION_CRATE_ENTRIES]) for (const name of crate.names) ...
     // ```
-    for crate_entry in CRATE_ENTRIES {
+    for crate_entry in CRATE_ENTRIES.iter().chain(VERIFICATION_CRATE_ENTRIES) {
         for name in crate_entry.names {
             // What: `target` is this snapshot entry under the fixture repository.
             // Why:  The package-relative layout matches the real repository.

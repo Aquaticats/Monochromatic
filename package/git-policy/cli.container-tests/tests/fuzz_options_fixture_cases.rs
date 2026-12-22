@@ -95,3 +95,15 @@ mod fuzz_options_copy_inputs;
 /// ```
 #[path = "fuzz_options_fixture_cases/fuzz_options_source_file.rs"]
 mod fuzz_options_source_file;
+
+/// What:
+///  The verification-reader snapshot entries the fuzz copies add beside the wrapper entries.
+/// Why:
+///  The fuzz sidecar links these crates and their compile-time assets in build and planted copies.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // assert.deepEqual(verificationSnapshotEntries({ packageRoot, context }), expected);
+/// ```
+#[path = "fuzz_options_fixture_cases/fuzz_options_verification_inputs.rs"]
+mod fuzz_options_verification_inputs;
