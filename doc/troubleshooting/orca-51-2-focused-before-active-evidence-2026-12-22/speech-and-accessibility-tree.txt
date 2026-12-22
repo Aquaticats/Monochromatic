@@ -1,0 +1,9 @@
+transcript:
+Screen%20reader%20on.
+Yes%20button
+Y
+Alt%2BY
+
+last: ok 0
+a11y:
+ok 18 depth=0 role=application name=orca states= bounds=; depth=0 role=application name=zenity states= bounds=; depth=1 role=dialog name=Question%20dialogue states=sensitive,showing,visible bounds=0,0,300,226; depth=2 role=panel name= states=sensitive,showing,visible bounds=0,0,300,226; depth=3 role=panel name= states=sensitive,showing,visible bounds=0,0,300,226; depth=4 role=panel name= states=sensitive,showing,visible bounds=0,0,300,146; depth=5 role=panel name= states=sensitive,showing,visible bounds=0,0,300,25; depth=6 role=label name=Question%20dialogue states=sensitive,showing,visible bounds=0,0,252,25; depth=5 role=panel name= states=sensitive,showing,visible bounds=0,0,300,56; depth=6 role=panel name= states=sensitive,showing,visible bounds=0,0,228,32; depth=7 role=panel name= states=sensitive,showing,visible bounds=0,0,88,32; depth=8 role=image name= states=sensitive,showing,visible bounds=0,0,32,32; depth=8 role=label name=Hello%3F states=focusable,sensitive,showing,visible bounds=0,0,44,32; depth=4 role=panel name= states=sensitive,showing,visible bounds=0,0,300,80; depth=5 role=push%20button name=No states=focusable,sensitive,showing,visible bounds=0,0,120,44; depth=6 role=label name=No states=sensitive,showing,visible bounds=0,0,80,24; depth=5 role=push%20button name=Yes states=focusable,focused,sensitive,showing,visible bounds=0,0,120,44; depth=6 role=label name=Yes states=sensitive,showing,visible bounds=0,0,80,24

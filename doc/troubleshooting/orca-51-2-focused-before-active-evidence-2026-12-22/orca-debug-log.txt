@@ -1,0 +1,1203 @@
+14:11:11.667914 - REMOTE CONTROLLER: Handler is now set.
+14:11:11.667982 - INFO: Preparing to launch.
+14:11:11.673012 - ORCA: Attempt to load orca-customizations from /run/user/0/nws-orca-800-0/data/orca/orca-customizations.py succeeded.
+14:11:11.673171 - GSETTINGS REGISTRY: Schema org.gnome.Orca.Extensions loaded
+14:11:11.673301 - GSETTINGS SCHEMA HANDLE: extensions / approved-user-extensions no dict values set
+14:11:11.673368 - GSETTINGS REGISTRY: extensions/approved-user-extensions using default value = {}
+14:11:11.673462 - GSETTINGS SCHEMA HANDLE: extensions / disabled-extensions not set [profile:default]
+14:11:11.673510 - GSETTINGS REGISTRY: extensions/disabled-extensions using default value = []
+14:11:11.678416 - INFO: About to launch Orca.
+14:11:11.681679 - ORCA: Accessibility enabled: true
+14:11:11.685747 - ORCA: Loading User Settings
+14:11:11.685893 - EVENT MANAGER: Pause queueing: True. Clear queue: True. Loading user settings.
+14:11:11.685996 - INPUT EVENT MANAGER: Pause queueing: True. Loading user settings.
+14:11:11.686646 - DEFAULT: Setting up commands for None
+14:11:11.686702 - COMMAND MANAGER: Commands set up.
+14:11:11.686832 - GSETTINGS REGISTRY: extensions/disabled-extensions using default value = []
+14:11:11.686888 - EXTENSION LOADER: Loading built-in extension BraillePresenter
+14:11:11.687015 - EXTENSION: BraillePresenter 11 command(s) registered.
+14:11:11.687064 - EXTENSION LOADER: Loading built-in extension NotificationPresenter
+14:11:11.687135 - EXTENSION: NotificationPresenter 4 command(s) registered.
+14:11:11.687203 - EXTENSION LOADER: Loading built-in extension ClipboardPresenter
+14:11:11.687277 - EXTENSION: ClipboardPresenter 1 command(s) registered.
+14:11:11.687317 - EXTENSION LOADER: Loading built-in extension SayAllPresenter
+14:11:11.687995 - EXTENSION: SayAllPresenter 1 command(s) registered.
+14:11:11.688045 - EXTENSION LOADER: Loading built-in extension TypingEchoPresenter
+14:11:11.688106 - EXTENSION: TypingEchoPresenter 1 command(s) registered.
+14:11:11.688144 - EXTENSION LOADER: Loading built-in extension SpeechManager
+14:11:11.696278 - SPEECH MANAGER: Available voice sets: [primary].
+14:11:11.696577 - EXTENSION: SpeechManager 14 command(s) registered.
+14:11:11.696643 - EXTENSION LOADER: Loading built-in extension SpeechPresenter
+14:11:11.696870 - EXTENSION: SpeechPresenter 6 command(s) registered.
+14:11:11.696921 - EXTENSION LOADER: Loading built-in extension BypassModeManager
+14:11:11.697032 - EXTENSION: BypassModeManager 1 command(s) registered.
+14:11:11.697075 - EXTENSION LOADER: Loading built-in extension SleepModeManager
+14:11:11.697185 - EXTENSION: SleepModeManager 1 command(s) registered.
+14:11:11.697247 - EXTENSION LOADER: Loading built-in extension SystemInformationPresenter
+14:11:11.697373 - EXTENSION: SystemInformationPresenter 5 command(s) registered.
+14:11:11.697425 - EXTENSION LOADER: Loading built-in extension ObjectNavigator
+14:11:11.697636 - EXTENSION: ObjectNavigator 6 command(s) registered.
+14:11:11.697686 - EXTENSION LOADER: Loading built-in extension CaretNavigator
+14:11:11.697807 - GSETTINGS REGISTRY: Schema org.gnome.Orca.CaretNavigation loaded
+14:11:11.697964 - GSETTINGS SCHEMA HANDLE: caret-navigation / enabled not set [profile:default]
+14:11:11.698040 - GSETTINGS REGISTRY: caret-navigation/enabled using default value = True
+14:11:11.698161 - GSETTINGS SCHEMA HANDLE: caret-navigation / selection-enabled not set [profile:default]
+14:11:11.698243 - GSETTINGS REGISTRY: caret-navigation/selection-enabled using default value = False
+14:11:11.698444 - EXTENSION: CaretNavigator 22 command(s) registered.
+14:11:11.698502 - EXTENSION LOADER: Loading built-in extension StructuralNavigator
+14:11:11.699338 - EXTENSION: StructuralNavigator 92 command(s) registered.
+14:11:11.699392 - EXTENSION LOADER: Loading built-in extension TableNavigator
+14:11:11.699512 - EXTENSION: TableNavigator 15 command(s) registered.
+14:11:11.699561 - EXTENSION LOADER: Loading built-in extension MathNavigator
+14:11:11.699958 - GSETTINGS REGISTRY: Schema org.gnome.Orca.Keybindings loaded
+14:11:11.700096 - GSETTINGS SCHEMA HANDLE: keybindings / keyboard-layout not set [profile:default]
+14:11:11.700174 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:11.700286 - GSETTINGS SCHEMA HANDLE: keybindings / desktop-modifier-keys not set [profile:default]
+14:11:11.700352 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:11.700461 - EXTENSION: MathNavigator Commands set up.
+14:11:11.700507 - EXTENSION LOADER: Loading built-in extension DocumentPresenter
+14:11:11.700584 - EXTENSION: DocumentPresenter 3 command(s) registered.
+14:11:11.700648 - EXTENSION LOADER: Loading built-in extension LiveRegionPresenter
+14:11:11.700757 - EXTENSION: LiveRegionPresenter 5 command(s) registered.
+14:11:11.700806 - EXTENSION LOADER: Loading built-in extension LearnModePresenter
+14:11:11.700871 - EXTENSION: LearnModePresenter 1 command(s) registered.
+14:11:11.700910 - EXTENSION LOADER: Loading built-in extension MousePresenter
+14:11:11.701041 - EXTENSION: MousePresenter 4 command(s) registered.
+14:11:11.701091 - EXTENSION LOADER: Loading built-in extension ActionPresenter
+14:11:11.701149 - EXTENSION: ActionPresenter 1 command(s) registered.
+14:11:11.701187 - EXTENSION LOADER: Loading built-in extension FlatReviewPresenter
+14:11:11.701833 - EXTENSION: FlatReviewPresenter 35 command(s) registered.
+14:11:11.701884 - EXTENSION LOADER: Loading built-in extension FlatReviewFinder
+14:11:11.701985 - EXTENSION: FlatReviewFinder 3 command(s) registered.
+14:11:11.702035 - EXTENSION LOADER: Loading built-in extension WhereAmIPresenter
+14:11:11.702173 - EXTENSION: WhereAmIPresenter 11 command(s) registered.
+14:11:11.702215 - EXTENSION LOADER: Loading built-in extension DebuggingToolsManager
+14:11:11.702301 - EXTENSION: DebuggingToolsManager 2 command(s) registered.
+14:11:11.702339 - EXTENSION LOADER: Loading built-in extension ChatPresenter
+14:11:11.702408 - EXTENSION: ChatPresenter 5 command(s) registered.
+14:11:11.702447 - EXTENSION LOADER: Loading built-in extension ProfileManager
+14:11:11.702508 - EXTENSION: ProfileManager 2 command(s) registered.
+14:11:11.702545 - EXTENSION LOADER: Loading built-in extension ScreenReaderManager
+14:11:11.702607 - EXTENSION: ScreenReaderManager 3 command(s) registered.
+14:11:11.702669 - GSETTINGS REGISTRY: extensions/disabled-extensions using default value = []
+14:11:11.702697 - BRAILLE: Setting up key ranges.
+14:11:11.702737 - BRAILLE: Initializing. Callback: None
+14:11:11.702780 - BRAILLE: WINDOWPATH=None
+14:11:11.702815 - BRAILLE: XDG_VTNR=None
+14:11:11.702882 - BRAILLE: Attempting connection with BrlAPI.
+14:11:11.703076 - BRAILLE: Not setting up key ranges: BrlAPI not running.
+14:11:11.703143 - DEFAULT: Commands set up: 316 keyboard commands
+14:11:11.703195 - SCRIPT: default (module=orca.scripts.default) initialized
+14:11:11.703347 - BRAILLE: BrlAPI Connection is unavailable (ConnectionError): couldn't connect to b':0' with key b'keyfile:/etc/brlapi.key+polkit': connect: No such file or directory
+                  (brlerrno 11, libcerrno 2, gaierrno 0)
+                  Is BRLTTY really running?
+14:11:11.703439 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:11.703601 - COMMAND MANAGER: Setting keyboard layout is_desktop to True.
+14:11:11.703873 - GSETTINGS SCHEMA HANDLE: keybindings / entries no dict values set
+14:11:11.703940 - GSETTINGS REGISTRY: keybindings/entries using default value = {}
+14:11:11.703959 - COMMAND MANAGER: No user overrides to apply
+14:11:11.704140 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:11.704216 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:11.705594 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: t mods=256 clicks=2 grab ids=[] keysym=116 keycode=0 modifiers=32768
+14:11:11.705742 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: t mods=256 clicks=2 grab ids=[] keysym=116 keycode=0 modifiers=65536
+14:11:11.711383 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=114 keycode=0 modifiers=32769
+14:11:11.711568 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=114 keycode=0 modifiers=65537
+14:11:11.711684 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=82 keycode=0 modifiers=32769
+14:11:11.711788 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=82 keycode=0 modifiers=65537
+14:11:11.712160 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=99 keycode=0 modifiers=32769
+14:11:11.712295 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=99 keycode=0 modifiers=65537
+14:11:11.712397 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=67 keycode=0 modifiers=32769
+14:11:11.712494 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=67 keycode=0 modifiers=65537
+14:11:11.712825 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=2 grab ids=[] keysym=97 keycode=0 modifiers=32768
+14:11:11.712945 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=2 grab ids=[] keysym=97 keycode=0 modifiers=65536
+14:11:11.713094 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=3 grab ids=[] keysym=97 keycode=0 modifiers=32768
+14:11:11.713192 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=3 grab ids=[] keysym=97 keycode=0 modifiers=65536
+14:11:11.714309 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Up mods=0 clicks=2 grab ids=[] keysym=65431 keycode=0 modifiers=0
+14:11:11.714476 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Up mods=0 clicks=3 grab ids=[] keysym=65431 keycode=0 modifiers=0
+14:11:11.714824 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Begin mods=0 clicks=2 grab ids=[] keysym=65437 keycode=0 modifiers=0
+14:11:11.714952 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Begin mods=0 clicks=3 grab ids=[] keysym=65437 keycode=0 modifiers=0
+14:11:11.715151 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Down mods=0 clicks=2 grab ids=[] keysym=65433 keycode=0 modifiers=0
+14:11:11.715321 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Down mods=0 clicks=3 grab ids=[] keysym=65433 keycode=0 modifiers=0
+14:11:11.715835 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Add mods=0 clicks=2 grab ids=[] keysym=65451 keycode=0 modifiers=0
+14:11:11.716287 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: f mods=256 clicks=2 grab ids=[] keysym=102 keycode=0 modifiers=32768
+14:11:11.716390 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: f mods=256 clicks=2 grab ids=[] keysym=102 keycode=0 modifiers=65536
+14:11:11.716665 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Enter mods=256 clicks=2 grab ids=[] keysym=65421 keycode=0 modifiers=32768
+14:11:11.716798 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Enter mods=256 clicks=2 grab ids=[] keysym=65421 keycode=0 modifiers=65536
+14:11:11.717165 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Enter mods=0 clicks=2 grab ids=[] keysym=65421 keycode=0 modifiers=0
+
+vvvvv COMMAND MANAGER: Grab diff: keyboard layout change (old: 171, new: 171) vvvvv
+14:11:11.717548 -   Added (156):
+14:11:11.717586 -     KP_Add: sayAllHandler
+14:11:11.717624 -     Orca+s: toggleSilenceSpeechHandler
+14:11:11.717656 -     Orca+v: toggleSpeechVerbosityHandler
+14:11:11.717726 -     Orca+F11: toggleTableCellReadModeHandler
+14:11:11.717775 -     Orca+Shift+d: toggle_speech_monitor
+14:11:11.717806 -     Alt+BackSpace: bypass_mode_toggle
+14:11:11.717835 -     Alt+Control+Shift+q: toggle_sleep_mode
+14:11:11.717863 -     Orca+t: presentTimeHandler
+14:11:11.717906 -     Orca+Control+Up: object_navigator_up
+14:11:11.717973 -     Orca+Control+Down: object_navigator_down
+14:11:11.718030 -     Orca+Control+Right: object_navigator_next
+14:11:11.718082 -     Orca+Control+Left: object_navigator_previous
+14:11:11.718134 -     Orca+Control+Return: object_navigator_perform_action
+14:11:11.718175 -     Orca+Control+s: object_navigator_toggle_simplify
+14:11:11.718216 -     Orca+F12: toggle_enabled
+14:11:11.718261 -     Right: math_move_next
+14:11:11.718298 -     Left: math_move_previous
+14:11:11.718327 -     Control+Right: math_move_cell_next
+14:11:11.718383 -     Control+Left: math_move_cell_previous
+14:11:11.718440 -     Down: math_zoom_in
+14:11:11.718486 -     Up: math_zoom_out
+14:11:11.718548 -     Control+Home: math_move_line_start
+14:11:11.718594 -     Control+End: math_move_line_end
+14:11:11.718647 -     Home: math_move_start
+14:11:11.718697 -     End: math_move_end
+14:11:11.718756 -     Orca+z: structural_navigator_mode_cycle
+14:11:11.718808 -     Shift+q: previous_blockquote
+14:11:11.718861 -     q: next_blockquote
+14:11:11.718920 -     Alt+Shift+q: list_blockquotes
+14:11:11.718965 -     Shift+b: previous_button
+14:11:11.719007 -     b: next_button
+14:11:11.719052 -     Alt+Shift+b: list_buttons
+14:11:11.719103 -     Shift+x: previous_checkbox
+14:11:11.719156 -     x: next_checkbox
+14:11:11.719201 -     Alt+Shift+x: list_checkboxes
+14:11:11.719266 -     Shift+c: previous_combobox
+14:11:11.719312 -     c: next_combobox
+14:11:11.719372 -     Alt+Shift+c: list_comboboxes
+14:11:11.719420 -     Shift+e: previous_entry
+14:11:11.719491 -     e: next_entry
+14:11:11.719818 -     Alt+Shift+e: list_entries
+14:11:11.719920 -     Shift+f: previous_form_field
+14:11:11.719975 -     f: next_form_field
+14:11:11.720037 -     Alt+Shift+f: list_form_fields
+14:11:11.720091 -     Shift+h: previous_heading
+14:11:11.720141 -     h: next_heading
+14:11:11.720194 -     Alt+Shift+h: list_headings
+14:11:11.720253 -     Shift+g: previous_image
+14:11:11.720303 -     g: next_image
+14:11:11.720353 -     Alt+Shift+g: list_images
+14:11:11.720403 -     Shift+m: previous_landmark
+14:11:11.720452 -     m: next_landmark
+14:11:11.720500 -     Alt+Shift+m: list_landmarks
+14:11:11.720550 -     Shift+l: previous_list
+14:11:11.720597 -     l: next_list
+14:11:11.720651 -     Alt+Shift+l: list_lists
+14:11:11.720700 -     Shift+i: previous_list_item
+14:11:11.720745 -     i: next_list_item
+14:11:11.720791 -     Alt+Shift+i: list_list_items
+14:11:11.720841 -     Shift+d: previous_live_region
+14:11:11.720891 -     d: next_live_region
+14:11:11.720939 -     y: last_live_region
+14:11:11.720995 -     Shift+p: previous_paragraph
+14:11:11.721048 -     p: next_paragraph
+14:11:11.721100 -     Alt+Shift+p: list_paragraphs
+14:11:11.721152 -     Shift+r: previous_radio_button
+14:11:11.721206 -     r: next_radio_button
+14:11:11.721262 -     Alt+Shift+r: list_radio_buttons
+14:11:11.721308 -     Shift+s: previous_separator
+14:11:11.721359 -     s: next_separator
+14:11:11.721404 -     Shift+t: previous_table
+14:11:11.721443 -     t: next_table
+14:11:11.721483 -     Alt+Shift+t: list_tables
+14:11:11.721531 -     Shift+k: previous_link
+14:11:11.721577 -     k: next_link
+14:11:11.721625 -     Alt+Shift+k: list_links
+14:11:11.721671 -     Shift+u: previous_unvisited_link
+14:11:11.721727 -     u: next_unvisited_link
+14:11:11.721782 -     Alt+Shift+u: list_unvisited_links
+14:11:11.721835 -     Shift+v: previous_visited_link
+14:11:11.721889 -     v: next_visited_link
+14:11:11.721941 -     Alt+Shift+v: list_visited_links
+14:11:11.721993 -     Shift+o: previous_large_object
+14:11:11.722042 -     o: next_large_object
+14:11:11.722089 -     Alt+Shift+o: list_large_objects
+14:11:11.722136 -     Shift+a: previous_clickable
+14:11:11.722184 -     a: next_clickable
+14:11:11.722247 -     Alt+Shift+a: list_clickables
+14:11:11.722298 -     Shift+comma: container_start
+14:11:11.722346 -     comma: container_end
+14:11:11.722395 -     Shift+1: math_read_1
+14:11:11.722440 -     1: math_moveto_1
+14:11:11.722489 -     Alt+Shift+1: list_headings_level_1
+14:11:11.722536 -     Shift+2: math_read_2
+14:11:11.722582 -     2: math_moveto_2
+14:11:11.722631 -     Alt+Shift+2: list_headings_level_2
+14:11:11.722680 -     Shift+3: math_read_3
+14:11:11.722725 -     3: math_moveto_3
+14:11:11.722771 -     Alt+Shift+3: list_headings_level_3
+14:11:11.722825 -     Shift+4: math_read_4
+14:11:11.722875 -     4: math_moveto_4
+14:11:11.722922 -     Alt+Shift+4: list_headings_level_4
+14:11:11.722972 -     Shift+5: math_read_5
+14:11:11.723021 -     5: math_moveto_5
+14:11:11.723071 -     Alt+Shift+5: list_headings_level_5
+14:11:11.723120 -     Shift+6: math_read_6
+14:11:11.723170 -     6: math_moveto_6
+14:11:11.723232 -     Alt+Shift+6: list_headings_level_6
+14:11:11.723289 -     Orca+Shift+t: table_navigator_toggle_enabled
+14:11:11.723354 -     Alt+Shift+Left: table_cell_left
+14:11:11.723413 -     Alt+Shift+Right: table_cell_right
+14:11:11.723469 -     Alt+Shift+Up: table_cell_up
+14:11:11.723526 -     Alt+Shift+Down: table_cell_down
+14:11:11.723579 -     Alt+Shift+Home: table_cell_first
+14:11:11.723630 -     Alt+Shift+End: table_cell_last
+14:11:11.723683 -     Orca+Alt+Shift+Left: table_cell_beginning_of_row
+14:11:11.723737 -     Orca+Alt+Shift+Right: table_cell_end_of_row
+14:11:11.723788 -     Orca+Alt+Shift+Up: table_cell_top_of_column
+14:11:11.723842 -     Orca+Alt+Shift+Down: table_cell_bottom_of_column
+14:11:11.723893 -     Orca+Shift+r: set_dynamic_column_headers_row
+14:11:11.723948 -     Orca+Shift+c: set_dynamic_row_headers_column
+14:11:11.724006 -     Orca+Alt+m: math_enter
+14:11:11.724061 -     Orca+a: toggle_presentation_mode
+14:11:11.724114 -     Orca+backslash: toggle_live_region_support
+14:11:11.724165 -     Orca+h: enterLearnModeHandler
+14:11:11.724213 -     Orca+KP_Divide: routePointerToItemHandler
+14:11:11.724280 -     KP_Divide: leftClickReviewItemHandler
+14:11:11.724328 -     KP_Multiply: rightClickReviewItemHandler
+14:11:11.724374 -     Orca+Shift+a: show_actions_list
+14:11:11.724421 -     KP_Subtract: toggleFlatReviewModeHandler
+14:11:11.724469 -     Orca+KP_Home: reviewHomeHandler
+14:11:11.724525 -     Orca+KP_Page_Up: reviewEndHandler
+14:11:11.724583 -     KP_Home: reviewPreviousLineHandler
+14:11:11.724645 -     KP_Up: reviewCurrentLineHandler
+14:11:11.724698 -     KP_Page_Up: reviewNextLineHandler
+14:11:11.724755 -     Orca+KP_End: reviewEndOfLineHandler
+14:11:11.724803 -     KP_Left: reviewPreviousItemHandler
+14:11:11.724876 -     KP_Begin: reviewCurrentItemHandler
+14:11:11.724931 -     KP_Right: reviewNextItemHandler
+14:11:11.725176 -     KP_End: reviewPreviousCharacterHandler
+14:11:11.725309 -     KP_Down: reviewCurrentCharacterHandler
+14:11:11.725358 -     KP_Page_Down: reviewNextCharacterHandler
+14:11:11.725498 -     Orca+KP_Begin: reviewCurrentAccessibleHandler
+14:11:11.725542 -     Orca+KP_Left: reviewAboveHandler
+14:11:11.725590 -     Orca+KP_Right: reviewBelowHandler
+14:11:11.725624 -     KP_Delete: findHandler
+14:11:11.725652 -     Orca+KP_Delete: findNextHandler
+14:11:11.725694 -     Orca+Shift+KP_Delete: findPreviousHandler
+14:11:11.725724 -     Orca+f: readCharAttributesHandler
+14:11:11.725764 -     Orca+KP_Enter: getTitleHandler
+14:11:11.725795 -     Orca+e: present_default_button
+14:11:11.725833 -     Orca+equal: present_cell_formula
+14:11:11.725872 -     KP_Enter: whereAmIBasicHandler
+14:11:11.725914 -     Orca+Shift+Up: whereAmISelectionHandler
+14:11:11.725956 -     Orca+space: preferencesSettingsHandler
+14:11:11.725994 -     Orca+Control+space: appPreferencesSettingsHandler
+^^^^^ COMMAND MANAGER: Diff completed in 0.0217 s. Removed 0, added 156, transferred 0 ^^^^^
+
+14:11:11.726143 - COMMAND MANAGER: Keyboard layout set to desktop.
+14:11:11.726167 - PRESENTATION MANAGER: Starting presenters
+14:11:11.726222 - SPEECH MANAGER: start_speech. Script: None Event: None notify_user: False
+14:11:11.726250 - SPEECH MANAGER: Initializing server
+14:11:11.726446 - GSETTINGS REGISTRY: Schema org.gnome.Orca.Speech loaded
+14:11:11.726582 - GSETTINGS SCHEMA HANDLE: speech / speech-server-factory not set [profile:default]
+14:11:11.726636 - GSETTINGS REGISTRY: speech/speech-server-factory using default value = 'speechdispatcherfactory'
+14:11:11.730773 - SPEECH MANAGER: Using speech server factory: speechdispatcherfactory
+14:11:11.730936 - GSETTINGS SCHEMA HANDLE: speech / synthesizer not set [profile:default]
+14:11:11.730999 - GSETTINGS REGISTRY: speech/synthesizer using default value = ''
+14:11:11.731064 - GSETTINGS REGISTRY: Schema org.gnome.Orca.Voice loaded
+14:11:11.731480 - GSETTINGS SCHEMA HANDLE: voice / established not set [profile:default]
+14:11:11.731577 - GSETTINGS SCHEMA HANDLE: voice / rate not set [profile:default]
+14:11:11.731650 - GSETTINGS SCHEMA HANDLE: voice / pitch not set [profile:default]
+14:11:11.731710 - GSETTINGS SCHEMA HANDLE: voice / pitch-range not set [profile:default]
+14:11:11.731779 - GSETTINGS SCHEMA HANDLE: voice / volume not set [profile:default]
+14:11:11.731845 - GSETTINGS SCHEMA HANDLE: voice / family-name not set [profile:default]
+14:11:11.731927 - GSETTINGS SCHEMA HANDLE: voice / family-lang not set [profile:default]
+14:11:11.731992 - GSETTINGS SCHEMA HANDLE: voice / family-dialect not set [profile:default]
+14:11:11.732082 - GSETTINGS SCHEMA HANDLE: voice / family-gender not set [profile:default]
+14:11:11.732174 - GSETTINGS SCHEMA HANDLE: voice / family-variant not set [profile:default]
+14:11:11.732279 - GSETTINGS SCHEMA HANDLE: speech / punctuation-level not set [profile:default]
+14:11:11.732320 - GSETTINGS REGISTRY: speech/punctuation-level using default value = 'most'
+14:11:11.732408 - GSETTINGS SCHEMA HANDLE: speech / capitalization-style not set [profile:default]
+14:11:11.732456 - GSETTINGS REGISTRY: speech/capitalization-style using default value = 'none'
+14:11:11.732541 - SPEECH MANAGER: Server initialized
+14:11:11.732787 - GSETTINGS REGISTRY: Schema org.gnome.Orca.Braille loaded
+14:11:11.733034 - GSETTINGS SCHEMA HANDLE: braille/enabled = False (profile:default)
+14:11:11.733123 - GSETTINGS REGISTRY: Schema org.gnome.Orca.Sound loaded
+14:11:11.733219 - GSETTINGS SCHEMA HANDLE: sound/enabled = False (profile:default)
+14:11:11.733306 - GSETTINGS REGISTRY: Schema org.gnome.Orca.MouseReview loaded
+14:11:11.733382 - GSETTINGS SCHEMA HANDLE: mouse-review / enabled not set [profile:default]
+14:11:11.733420 - GSETTINGS REGISTRY: mouse-review/enabled using default value = False
+14:11:11.733457 - ORCA MODIFIER MANAGER: Refreshing Orca modifiers: Loading user settings.
+14:11:11.733494 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:11.733529 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:11.733561 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:11.733591 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:11.733893 - AXDeviceManager: Grab id for Insert: 249
+14:11:11.734016 - AXDeviceManager: Grab id for KP_Insert: 250
+14:11:11.734038 - ORCA MODIFIER MANAGER: DISPLAY not set, skipping xkbcomp operations
+14:11:11.734086 - EVENT MANAGER: Pause queueing: False. Clear queue: False. User settings loaded.
+14:11:11.734120 - INPUT EVENT MANAGER: Pause queueing: False. User settings loaded.
+14:11:11.734131 - ORCA: User Settings Loaded
+14:11:11.734164 - DEBUGGING TOOLS MANAGER: Orca version 51.2 (rev 41ae4a543), AT-SPI2 version: 2.62.2
+14:11:11.734735 - AXUtilitiesApplication: mutter-x11-frames not found on this desktop
+14:11:11.734806 - DEBUGGING TOOLS MANAGER: Desktop has 0 app(s):
+14:11:11.734851 - ORCA: Running under systemd: False
+14:11:11.734869 - REMOTE CONTROLLER: Attempting to start D-Bus service.
+14:11:11.734952 - REMOTE CONTROLLER: SessionMessageBus acquired::1.4
+14:11:11.736773 - REMOTE CONTROLLER: Service started name=org.gnome.Orca1.Service path=/org/gnome/Orca1/Service.
+14:11:11.736855 - REMOTE CONTROLLER: Processing 33 pending module registrations.
+14:11:11.738279 - REMOTE CONTROLLER: Registered 7 member(s) for CommandManager at /org/gnome/Orca1/Service/CommandManager.
+14:11:11.739735 - REMOTE CONTROLLER: Registered 16 member(s) for MathPresenter at /org/gnome/Orca1/Service/MathPresenter.
+14:11:11.740513 - REMOTE CONTROLLER: Registered 4 member(s) for TextAttributeManager at /org/gnome/Orca1/Service/TextAttributeManager.
+14:11:11.744563 - REMOTE CONTROLLER: Registered 61 member(s) for SpeechManager at /org/gnome/Orca1/Service/SpeechManager.
+14:11:11.747802 - REMOTE CONTROLLER: Registered 86 member(s) for SpeechPresenter at /org/gnome/Orca1/Service/SpeechPresenter.
+14:11:11.751888 - REMOTE CONTROLLER: Registered 101 member(s) for StructuralNavigator at /org/gnome/Orca1/Service/StructuralNavigator.
+14:11:11.753457 - REMOTE CONTROLLER: Registered 37 member(s) for SayAllPresenter at /org/gnome/Orca1/Service/SayAllPresenter.
+14:11:11.755131 - REMOTE CONTROLLER: Registered 30 member(s) for CaretNavigator at /org/gnome/Orca1/Service/CaretNavigator.
+14:11:11.756270 - REMOTE CONTROLLER: Registered 6 member(s) for MathNavigator at /org/gnome/Orca1/Service/MathNavigator.
+14:11:11.757626 - REMOTE CONTROLLER: Registered 19 member(s) for TableNavigator at /org/gnome/Orca1/Service/TableNavigator.
+14:11:11.759160 - REMOTE CONTROLLER: Registered 20 member(s) for DocumentPresenter at /org/gnome/Orca1/Service/DocumentPresenter.
+14:11:11.760098 - REMOTE CONTROLLER: Registered 10 member(s) for SoundPresenter at /org/gnome/Orca1/Service/SoundPresenter.
+14:11:11.762091 - REMOTE CONTROLLER: Registered 29 member(s) for TypingEchoPresenter at /org/gnome/Orca1/Service/TypingEchoPresenter.
+14:11:11.762829 - REMOTE CONTROLLER: Registered 3 member(s) for SleepModeManager at /org/gnome/Orca1/Service/SleepModeManager.
+14:11:11.763237 - REMOTE CONTROLLER: Registered 1 member(s) for ActionPresenter at /org/gnome/Orca1/Service/ActionPresenter.
+14:11:11.764199 - REMOTE CONTROLLER: Registered 15 member(s) for ChatPresenter at /org/gnome/Orca1/Service/ChatPresenter.
+14:11:11.764699 - REMOTE CONTROLLER: Registered 1 member(s) for ClipboardPresenter at /org/gnome/Orca1/Service/ClipboardPresenter.
+14:11:11.767382 - REMOTE CONTROLLER: Registered 42 member(s) for FlatReviewPresenter at /org/gnome/Orca1/Service/FlatReviewPresenter.
+14:11:11.768510 - REMOTE CONTROLLER: Registered 8 member(s) for MousePresenter at /org/gnome/Orca1/Service/MousePresenter.
+14:11:11.769211 - REMOTE CONTROLLER: Registered 4 member(s) for NotificationPresenter at /org/gnome/Orca1/Service/NotificationPresenter.
+14:11:11.769987 - REMOTE CONTROLLER: Registered 6 member(s) for ObjectNavigator at /org/gnome/Orca1/Service/ObjectNavigator.
+14:11:11.771241 - REMOTE CONTROLLER: Registered 6 member(s) for SpellCheckPresenter at /org/gnome/Orca1/Service/SpellCheckPresenter.
+14:11:11.772376 - REMOTE CONTROLLER: Registered 11 member(s) for SystemInformationPresenter at /org/gnome/Orca1/Service/SystemInformationPresenter.
+14:11:11.773140 - REMOTE CONTROLLER: Registered 7 member(s) for ProfileManager at /org/gnome/Orca1/Service/ProfileManager.
+14:11:11.774085 - REMOTE CONTROLLER: Registered 12 member(s) for WhereAmIPresenter at /org/gnome/Orca1/Service/WhereAmIPresenter.
+14:11:11.776299 - REMOTE CONTROLLER: Registered 52 member(s) for BraillePresenter at /org/gnome/Orca1/Service/BraillePresenter.
+14:11:11.776524 - REMOTE CONTROLLER: Registration summary: 26 modules, 241 commands, 183 getters, 170 setters.
+14:11:11.776631 - GSETTINGS SCHEMA HANDLE: speech / messages-are-detailed not set [profile:default]
+14:11:11.776686 - GSETTINGS REGISTRY: speech/messages-are-detailed using default value = True
+14:11:11.776753 - GSETTINGS SCHEMA HANDLE: speech / enable not set [profile:default]
+14:11:11.776787 - GSETTINGS REGISTRY: speech/enable using default value = True
+14:11:11.776846 - GSETTINGS SCHEMA HANDLE: speech / only-speak-displayed-text not set [profile:default]
+14:11:11.776879 - GSETTINGS REGISTRY: speech/only-speak-displayed-text using default value = False
+14:11:11.776974 - GSETTINGS SCHEMA HANDLE: voice / established not set [profile:default]
+14:11:11.777098 - GSETTINGS SCHEMA HANDLE: voice / rate not set [profile:default]
+14:11:11.777177 - GSETTINGS SCHEMA HANDLE: voice / pitch not set [profile:default]
+14:11:11.777252 - GSETTINGS SCHEMA HANDLE: voice / pitch-range not set [profile:default]
+14:11:11.777309 - GSETTINGS SCHEMA HANDLE: voice / volume not set [profile:default]
+14:11:11.777366 - GSETTINGS SCHEMA HANDLE: voice / family-name not set [profile:default]
+14:11:11.777416 - GSETTINGS SCHEMA HANDLE: voice / family-lang not set [profile:default]
+14:11:11.777476 - GSETTINGS SCHEMA HANDLE: voice / family-dialect not set [profile:default]
+14:11:11.777526 - GSETTINGS SCHEMA HANDLE: voice / family-gender not set [profile:default]
+14:11:11.777575 - GSETTINGS SCHEMA HANDLE: voice / family-variant not set [profile:default]
+14:11:11.777813 - GSETTINGS REGISTRY: speech/punctuation-level using default value = 'most'
+14:11:11.778008 - SPEECH PRESENTER: Adjusting 'Screen reader on.' from None start_offset: None
+14:11:11.778175 - GSETTINGS SCHEMA HANDLE: speech / repeated-character-limit not set [profile:default]
+14:11:11.778318 - GSETTINGS REGISTRY: speech/repeated-character-limit using default value = 4
+14:11:11.778596 - GSETTINGS SCHEMA HANDLE: speech / use-pronunciation-dictionary not set [profile:default]
+14:11:11.778669 - GSETTINGS REGISTRY: speech/use-pronunciation-dictionary using default value = True
+14:11:11.778811 - GSETTINGS REGISTRY: Schema org.gnome.Orca.Pronunciations loaded
+14:11:11.778940 - GSETTINGS SCHEMA HANDLE: pronunciations / entries no dict values set
+14:11:11.779005 - GSETTINGS REGISTRY: pronunciations/entries using default value = {}
+14:11:11.779061 - SPEECH PRESENTER: Adjusted text: 'Screen reader on.'
+14:11:11.779171 - SPEECH: Speak 'Screen reader on.' acss: {'established': 'False'}
+14:11:11.779276 - SPEECH OUTPUT: 'Screen reader on.'{'established': 'False'}
+14:11:11.779326 - SPEECH DISPATCHER: Speaking 'Screen reader on.' as string
+14:11:11.779957 - SPEECH DISPATCHER: Speaking '<speak><mark name="0:6"/>Screen <mark name="7:13"/>reader <mark name="14:17"/>on.</speak>' 
+                  ORCA rate 50, pitch 5.0, pitch-range 5.0, volume 10.0, language, punctuation: SOME
+                  SD rate 0, pitch 0, volume 100, language en-US
+14:11:11.781106 - SPEECH MANAGER: Speech server is <orca.speechdispatcherfactory.SpeechServer object at 0x7fc359cf01a0>
+14:11:11.781193 - GSETTINGS REGISTRY: speech/capitalization-style using default value = 'none'
+14:11:11.781520 - SPEECH MANAGER: Speech server is <orca.speechdispatcherfactory.SpeechServer object at 0x7fc359cf01a0>
+14:11:11.781607 - GSETTINGS REGISTRY: speech/punctuation-level using default value = 'most'
+14:11:11.781694 - BRAILLE PRESENTER: Braille presentation is not needed.
+14:11:11.781792 - EVENT MANAGER: Activating <unknown>.<module>:439 > orca._activate_services:222 > event_manager.activate:135
+14:11:11.800942 - AXDeviceManager: Starting key watcher.
+14:11:11.801068 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:11.801137 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:11.801153 - EVENT MANAGER: Activated
+14:11:11.801167 - SCRIPT MANAGER: Activating <unknown>.<module>:439 > orca._activate_services:223 > script_manager.activate:63
+14:11:11.801620 - EVENT MANAGER: Registering listeners for: default (module=orca.scripts.default)
+14:11:11.801652 - EVENT MANAGER: registering listener for: document:attributes-changed
+14:11:11.802161 - EVENT MANAGER: registering listener for: document:load-complete
+14:11:11.802378 - EVENT MANAGER: registering listener for: document:load-stopped
+14:11:11.802538 - EVENT MANAGER: registering listener for: document:page-changed
+14:11:11.802730 - EVENT MANAGER: registering listener for: document:reload
+14:11:11.802930 - EVENT MANAGER: registering listener for: mouse:button
+14:11:11.803111 - EVENT MANAGER: registering listener for: object:active-descendant-changed
+14:11:11.803288 - EVENT MANAGER: registering listener for: object:announcement
+14:11:11.803464 - EVENT MANAGER: registering listener for: object:attributes-changed
+14:11:11.803662 - EVENT MANAGER: registering listener for: object:children-changed:add
+14:11:11.803992 - EVENT MANAGER: registering listener for: object:children-changed:remove
+14:11:11.804296 - EVENT MANAGER: registering listener for: object:column-reordered
+14:11:11.804460 - EVENT MANAGER: registering listener for: object:property-change:accessible-description
+14:11:11.804695 - EVENT MANAGER: registering listener for: object:property-change:accessible-name
+14:11:11.804947 - EVENT MANAGER: registering listener for: object:property-change:accessible-value
+14:11:11.805150 - EVENT MANAGER: registering listener for: object:row-reordered
+14:11:11.805378 - EVENT MANAGER: registering listener for: object:selection-changed
+14:11:11.805567 - EVENT MANAGER: registering listener for: object:state-changed:active
+14:11:11.805805 - EVENT MANAGER: registering listener for: object:state-changed:busy
+14:11:11.806028 - EVENT MANAGER: registering listener for: object:state-changed:checked
+14:11:11.806323 - EVENT MANAGER: registering listener for: object:state-changed:expanded
+14:11:11.806580 - EVENT MANAGER: registering listener for: object:state-changed:focused
+14:11:11.806838 - EVENT MANAGER: registering listener for: object:state-changed:indeterminate
+14:11:11.807049 - EVENT MANAGER: registering listener for: object:state-changed:invalid-entry
+14:11:11.807247 - EVENT MANAGER: registering listener for: object:state-changed:pressed
+14:11:11.807480 - EVENT MANAGER: registering listener for: object:state-changed:selected
+14:11:11.807713 - EVENT MANAGER: registering listener for: object:state-changed:sensitive
+14:11:11.807923 - EVENT MANAGER: registering listener for: object:state-changed:showing
+14:11:11.808121 - EVENT MANAGER: registering listener for: object:text-attributes-changed
+14:11:11.808342 - EVENT MANAGER: registering listener for: object:text-caret-moved
+14:11:11.808575 - EVENT MANAGER: registering listener for: object:text-changed:delete
+14:11:11.808821 - EVENT MANAGER: registering listener for: object:text-changed:insert
+14:11:11.809076 - EVENT MANAGER: registering listener for: object:text-selection-changed
+14:11:11.809674 - EVENT MANAGER: registering listener for: object:value-changed
+14:11:11.809948 - EVENT MANAGER: registering listener for: window:activate
+14:11:11.810144 - EVENT MANAGER: registering listener for: window:create
+14:11:11.810424 - EVENT MANAGER: registering listener for: window:deactivate
+14:11:11.810626 - EVENT MANAGER: registering listener for: window:destroy
+14:11:11.810912 - SCRIPT MANAGER: Setting active script to default (module=orca.scripts.default) reason: activate
+14:11:11.810962 - DEFAULT: Activating script for None
+14:11:11.811412 - SPEECH MANAGER: Speech server is <orca.speechdispatcherfactory.SpeechServer object at 0x7fc359cf01a0>
+14:11:11.811597 - GSETTINGS SCHEMA HANDLE: speech / punctuation-level not set [profile:default]
+14:11:11.811677 - GSETTINGS REGISTRY: speech/punctuation-level using default value = 'most'
+14:11:11.811794 - GSETTINGS SCHEMA HANDLE: speech / capitalization-style not set [profile:default]
+14:11:11.811859 - GSETTINGS REGISTRY: speech/capitalization-style using default value = 'none'
+14:11:11.812065 - GSETTINGS SCHEMA HANDLE: speech / synthesizer not set [profile:default]
+14:11:11.812135 - GSETTINGS REGISTRY: speech/synthesizer using default value = ''
+14:11:11.812195 - SCRIPT MANAGER: Active script is: default (module=orca.scripts.default)
+14:11:11.812261 - CARET NAVIGATOR: Commands suspended: False: script activation, no prior state
+14:11:11.812383 - GSETTINGS SCHEMA HANDLE: keybindings / keyboard-layout not set [profile:default]
+14:11:11.812452 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:11.812554 - GSETTINGS SCHEMA HANDLE: keybindings / desktop-modifier-keys not set [profile:default]
+14:11:11.812622 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:11.812729 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:11.812795 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:11.812861 - SCRIPT MANAGER: Active script is: default (module=orca.scripts.default)
+14:11:11.812922 - STRUCTURAL NAVIGATOR: Suspended: False: script activation, no prior state
+14:11:11.812984 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:11.813043 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:11.813146 - STRUCTURAL NAVIGATOR: Setting mode for default (module=orca.scripts.default) to StructuralNavigationMode.OFF
+14:11:11.813193 - SCRIPT MANAGER: Active script is: default (module=orca.scripts.default)
+14:11:11.813265 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:11.813330 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:11.816368 - COMMAND MANAGER: set_group_enabled(Structural navigation, False): removed 82, added 0
+14:11:11.816459 - CARET NAVIGATOR: Setting enabled state for default (module=orca.scripts.default) to False
+14:11:11.816500 - SCRIPT MANAGER: Active script is: default (module=orca.scripts.default)
+14:11:11.816565 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:11.816606 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:11.816876 - COMMAND MANAGER: set_group_enabled(Caret navigation, False): removed 10, added 0
+14:11:11.816921 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:11.816954 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:11.817035 - GSETTINGS REGISTRY: Schema org.gnome.Orca.TableNavigation loaded
+14:11:11.817132 - GSETTINGS SCHEMA HANDLE: table-navigation / enabled not set [profile:default]
+14:11:11.817314 - GSETTINGS REGISTRY: table-navigation/enabled using default value = True
+14:11:11.817373 - TABLE NAVIGATOR: Refreshing enabled state for active app: True.
+14:11:11.817460 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:11.817524 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:11.817608 - COMMAND MANAGER: Activating commands: activated default (module=orca.scripts.default)
+14:11:11.817864 - GSETTINGS SCHEMA HANDLE: keybindings / entries no dict values set
+14:11:11.817930 - GSETTINGS REGISTRY: keybindings/entries using default value = {}
+14:11:11.817948 - COMMAND MANAGER: No user overrides to apply
+14:11:11.818102 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:11.818169 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:11.818428 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: t mods=256 clicks=2 grab ids=[] keysym=116 keycode=0 modifiers=32768
+14:11:11.818565 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: t mods=256 clicks=2 grab ids=[] keysym=116 keycode=0 modifiers=65536
+14:11:11.818821 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=114 keycode=0 modifiers=32769
+14:11:11.818959 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=114 keycode=0 modifiers=65537
+14:11:11.819087 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=82 keycode=0 modifiers=32769
+14:11:11.819205 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=82 keycode=0 modifiers=65537
+14:11:11.819449 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=99 keycode=0 modifiers=32769
+14:11:11.819576 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=99 keycode=0 modifiers=65537
+14:11:11.819702 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=67 keycode=0 modifiers=32769
+14:11:11.819834 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=67 keycode=0 modifiers=65537
+14:11:11.820062 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=2 grab ids=[] keysym=97 keycode=0 modifiers=32768
+14:11:11.820199 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=2 grab ids=[] keysym=97 keycode=0 modifiers=65536
+14:11:11.820402 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=3 grab ids=[] keysym=97 keycode=0 modifiers=32768
+14:11:11.820594 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=3 grab ids=[] keysym=97 keycode=0 modifiers=65536
+14:11:11.820757 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Up mods=0 clicks=2 grab ids=[] keysym=65431 keycode=0 modifiers=0
+14:11:11.820874 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Up mods=0 clicks=3 grab ids=[] keysym=65431 keycode=0 modifiers=0
+14:11:11.820964 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Begin mods=0 clicks=2 grab ids=[] keysym=65437 keycode=0 modifiers=0
+14:11:11.821046 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Begin mods=0 clicks=3 grab ids=[] keysym=65437 keycode=0 modifiers=0
+14:11:11.821125 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Down mods=0 clicks=2 grab ids=[] keysym=65433 keycode=0 modifiers=0
+14:11:11.821202 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Down mods=0 clicks=3 grab ids=[] keysym=65433 keycode=0 modifiers=0
+14:11:11.821289 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Add mods=0 clicks=2 grab ids=[] keysym=65451 keycode=0 modifiers=0
+14:11:11.821406 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: f mods=256 clicks=2 grab ids=[] keysym=102 keycode=0 modifiers=32768
+14:11:11.821520 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: f mods=256 clicks=2 grab ids=[] keysym=102 keycode=0 modifiers=65536
+14:11:11.821781 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Enter mods=256 clicks=2 grab ids=[] keysym=65421 keycode=0 modifiers=32768
+14:11:11.821861 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Enter mods=256 clicks=2 grab ids=[] keysym=65421 keycode=0 modifiers=65536
+14:11:11.821938 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Enter mods=0 clicks=2 grab ids=[] keysym=65421 keycode=0 modifiers=0
+
+vvvvv COMMAND MANAGER: Grab diff: activated default (module=orca.scripts.default) (old: 79, new: 79) vvvvv
+14:11:11.822002 -   No grab changes
+^^^^^ COMMAND MANAGER: Diff completed in 0.0038 s. Removed 0, added 0, transferred 0 ^^^^^
+
+14:11:11.822165 - GSETTINGS SCHEMA HANDLE: speech / enable not set [profile:default]
+14:11:11.822208 - GSETTINGS REGISTRY: speech/enable using default value = True
+14:11:11.822218 - SPEECH MANAGER: Speech is enabled.
+14:11:11.822264 - SPEECH MANAGER: start_speech. Script: None Event: None notify_user: False
+14:11:11.822273 - SPEECH MANAGER: Initializing server
+14:11:11.822282 - SPEECH MANAGER: Already initialized
+14:11:11.822318 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:11.822345 - COMMAND MANAGER: Setting keyboard layout is_desktop to True.
+14:11:11.822463 - GSETTINGS REGISTRY: keybindings/entries using default value = {}
+14:11:11.822474 - COMMAND MANAGER: No user overrides to apply
+14:11:11.822563 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:11.822595 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:11.822848 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: t mods=256 clicks=2 grab ids=[] keysym=116 keycode=0 modifiers=32768
+14:11:11.822927 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: t mods=256 clicks=2 grab ids=[] keysym=116 keycode=0 modifiers=65536
+14:11:11.823120 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=114 keycode=0 modifiers=32769
+14:11:11.823278 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=114 keycode=0 modifiers=65537
+14:11:11.823432 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=82 keycode=0 modifiers=32769
+14:11:11.823580 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=82 keycode=0 modifiers=65537
+14:11:11.823841 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=99 keycode=0 modifiers=32769
+14:11:11.823976 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=99 keycode=0 modifiers=65537
+14:11:11.824089 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=67 keycode=0 modifiers=32769
+14:11:11.824169 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=67 keycode=0 modifiers=65537
+14:11:11.824312 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=2 grab ids=[] keysym=97 keycode=0 modifiers=32768
+14:11:11.824387 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=2 grab ids=[] keysym=97 keycode=0 modifiers=65536
+14:11:11.824515 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=3 grab ids=[] keysym=97 keycode=0 modifiers=32768
+14:11:11.824636 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=3 grab ids=[] keysym=97 keycode=0 modifiers=65536
+14:11:11.824863 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Up mods=0 clicks=2 grab ids=[] keysym=65431 keycode=0 modifiers=0
+14:11:11.825012 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Up mods=0 clicks=3 grab ids=[] keysym=65431 keycode=0 modifiers=0
+14:11:11.825144 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Begin mods=0 clicks=2 grab ids=[] keysym=65437 keycode=0 modifiers=0
+14:11:11.825257 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Begin mods=0 clicks=3 grab ids=[] keysym=65437 keycode=0 modifiers=0
+14:11:11.825352 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Down mods=0 clicks=2 grab ids=[] keysym=65433 keycode=0 modifiers=0
+14:11:11.825435 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Down mods=0 clicks=3 grab ids=[] keysym=65433 keycode=0 modifiers=0
+14:11:11.825539 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Add mods=0 clicks=2 grab ids=[] keysym=65451 keycode=0 modifiers=0
+14:11:11.825682 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: f mods=256 clicks=2 grab ids=[] keysym=102 keycode=0 modifiers=32768
+14:11:11.825814 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: f mods=256 clicks=2 grab ids=[] keysym=102 keycode=0 modifiers=65536
+14:11:11.826009 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Enter mods=256 clicks=2 grab ids=[] keysym=65421 keycode=0 modifiers=32768
+14:11:11.826128 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Enter mods=256 clicks=2 grab ids=[] keysym=65421 keycode=0 modifiers=65536
+14:11:11.826258 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Enter mods=0 clicks=2 grab ids=[] keysym=65421 keycode=0 modifiers=0
+
+vvvvv COMMAND MANAGER: Grab diff: keyboard layout change (old: 79, new: 79) vvvvv
+14:11:11.826364 -   No grab changes
+^^^^^ COMMAND MANAGER: Diff completed in 0.0038 s. Removed 0, added 0, transferred 0 ^^^^^
+
+14:11:11.826519 - COMMAND MANAGER: Keyboard layout set to desktop.
+14:11:11.826583 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:11.826684 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:11.826716 - SCRIPT MANAGER: Activated
+14:11:11.826986 - AXUtilities: Unable to find active window from []
+14:11:11.827013 - CLIPBOARD PRESENTER: Activating
+14:11:11.828101 - CLIPBOARD MANAGER: Could not access klipper interface: The name org.kde.klipper was not provided by any.service files
+14:11:11.828377 - CLIPBOARD MANAGER: Could not access GPaste interface: The name org.gnome.GPaste was not provided by any.service files
+14:11:11.828639 - CLIPBOARD MANAGER: Could not access GPaste interface: The name org.gnome.GPaste was not provided by any.service files
+14:11:11.828927 - CLIPBOARD MANAGER: Using Gtk.Clipboard as fallback.
+14:11:11.828956 - CLIPBOARD PRESENTER: Activated
+14:11:11.828995 - ORCA: Starting Atspi main event loop
+14:11:11.831424 - WARNING: Braille initialization failed: BrlAPI connection unavailable.
+14:11:11.831522 - BRAILLE: Scheduling BrlAPI retry in 2000 ms.
+
+14:11:11.832207 - EVENT MANAGER: object:children-changed:add for [desktop frame: 'main' (0x7fc359ccdc80)] in  (0, 0, [application: 'orca' (0x7fc358a769c0)])
+14:11:11.832306 - FOCUS MANAGER: Locus of focus is None
+14:11:11.832917 - SCRIPT MANAGER: Active script is: default (module=orca.scripts.default)
+14:11:11.833047 - EVENT MANAGER: Queueing object:children-changed:add for [desktop frame: 'main' (0x7fc358a74dc0)] in  (0, 0, [application: 'orca' (0x7fc358a76800)])
+14:11:11.833119 - EVENT MANAGER: App for event source is None
+14:11:11.833189 - SCRIPT MANAGER: Getting script for None [desktop frame: 'main' (0x7fc358a7dac0)]
+14:11:11.833389 - SCRIPT MANAGER: Script is app script default (module=orca.scripts.default)
+14:11:11.833531 - EVENT MANAGER: object:children-changed:add for [desktop frame: 'main' (0x7fc358a7dac0)] in  (0, 0, [application: 'orca' (0x7fc358a75b00)]) has priority level: LOW
+14:11:11.833677 - EVENT MANAGER: Queued object:children-changed:add for [desktop frame: 'main' (0x7fc359ca7300)] in  (0, 0, [application: 'orca' (0x7fc3593a9800)]) priority: LOW, counter: 0
+14:11:11.833871 - EVENT MANAGER: Dequeueing object:children-changed:add for [desktop frame: 'main' (0x7fc358a74b80)] in  (0, 0, [application: 'orca' (0x7fc358a74b80)])
+14:11:11.833993 - EVENT MANAGER: Dequeued object:children-changed:add for [desktop frame: 'main' (0x7fc358a7dc00)] in  (0, 0, [application: 'orca' (0x7fc358a75bc0)]) priority: LOW, counter: 0
+
+vvvvv START LOW -PRIORITY OBJECT EVENT OBJECT:CHILDREN-CHANGED:ADD (queue size: 0) vvvvv
+14:11:11.835732 - EVENT SOURCE:
+                  app='' name='main' role='desktop frame' axid='None' id=0x7fc358a7dc80
+                  description=''
+                  help=''
+                  locale=''
+                  states=''
+                  relations=''
+                  actions=''
+                  interfaces='Component'
+                  attributes=''
+                  text=''
+                  path=[-1]
+                  
+                  EVENT ANY DATA:
+                  name='orca' role='application' axid='' id=0x7fc358a22cc0
+                  description=''
+                  help=''
+                  locale='C.UTF-8'
+                  states=''
+                  relations=''
+                  actions=''
+                  interfaces='Collection'
+                  attributes=''
+                  text=''
+                  path=[-1]
+                  
+14:11:11.835799 - SCRIPT MANAGER: Active script is: default (module=orca.scripts.default)
+14:11:11.835867 - FOCUS MANAGER: Locus of focus is None
+14:11:11.835963 - EVENT MANAGER: Getting script for event for None [desktop frame: 'main' (0x7fc359ccdc80)]
+14:11:11.836020 - SCRIPT MANAGER: Getting script for None [desktop frame: 'main' (0x7fc359ccdc80)]
+14:11:11.836076 - SCRIPT MANAGER: Script is app script default (module=orca.scripts.default)
+14:11:11.836117 - EVENT MANAGER: Script for event is default (module=orca.scripts.default)
+14:11:11.836169 - EVENT MANAGER: Processing object:children-changed:add: script for event is active
+14:11:11.836314 - AXCacheManager: Invalidating caches AXObject.known-dead, AXObject.object-attributes, AXObject.supported-interfaces, AXUtilitiesRelation.relations, AXUtilitiesRelation.targets, AXUtilitiesSelection.is-all-items-selected, AXUtilitiesEvent.last-known-description, AXUtilitiesEvent.last-known-name, AXUtilitiesEvent.last-known-checked, AXUtilitiesEvent.last-known-checked-state, AXUtilitiesEvent.last-known-expanded, AXUtilitiesEvent.last-known-indeterminate, AXUtilitiesEvent.last-known-invalid-entry, AXUtilitiesEvent.last-known-pressed, AXUtilitiesEvent.last-known-selected, AXUtilitiesEvent.last-known-value, AXUtilitiesEvent.last-known-value-text, AXUtilitiesEvent.ignore-name-changes-for, AXUtilitiesEvent.text-event-reason, AXUtilities.set-members, AXUtilities.is-layout-only, AXUtilities.is-code-block-descendant, AXUtilities.is-combo-box-descendant, AXUtilities.is-document-descendant, AXUtilities.is-editable-combo-box-descendant, AXUtilities.is-embedded-descendant, AXUtilities.is-entry-descendant, AXUtilities.is-grid-descendant, AXUtilities.is-label-or-caption-descendant, AXUtilities.is-link-descendant, AXUtilities.is-menu-descendant, AXUtilities.is-tool-bar-descendant, AXUtilities.is-tool-tip-descendant, AXUtilities.is-presentational-child, AXUtilities.is-tree-or-tree-table-descendant, AXUtilities.nearest-block-ancestor, AXUtilities.embedded-document-frame, Braille.hyperlink-mask Reason: children-changed event.
+TOTAL PROCESSING TIME: 0.0024
+^^^^^ FINISHED LOW -PRIORITY OBJECT EVENT OBJECT:CHILDREN-CHANGED:ADD ^^^^^
+
+
+14:11:12.023062 - AXObject: Exception in get_role_name: atspi_error: Object does not exist at path “/org/gnome/Zenity/a11y/f11b1dc0_a079_4fea_8865_e678fc4d46a4” (1)
+14:11:12.023945 - AXObject: Exception in get_role: atspi_error: Object does not exist at path “/org/gnome/Zenity/a11y/f11b1dc0_a079_4fea_8865_e678fc4d46a4” (1)
+14:11:12.023997 - AXObject: Adding to known dead objects ax_utilities_application.get_application:154 > ax_object.get_role:733 > ax_object.handle_error:362 > ax_object._set_known_dead_status:329
+14:11:12.106529 - EVENT MANAGER: object:state-changed:showing for [DEAD (0x7fc35a4e1300)] in zenity () (0, 0, 0)
+14:11:12.106823 - FOCUS MANAGER: Locus of focus is None
+14:11:12.107474 - EVENT MANAGER: Ignoring object:state-changed:showing due to role
+
+14:11:12.107814 - EVENT MANAGER: object:children-changed:add for [desktop frame: 'main' (0x7fc358a9fb40)] in  (1, 0, [application: 'zenity' (0x7fc358a768c0)])
+14:11:12.107879 - FOCUS MANAGER: Locus of focus is None
+14:11:12.108154 - SCRIPT MANAGER: Active script is: default (module=orca.scripts.default)
+14:11:12.108400 - EVENT MANAGER: Queueing object:children-changed:add for [desktop frame: 'main' (0x7fc358a9ff40)] in  (1, 0, [application: 'zenity' (0x7fc358a768c0)])
+14:11:12.108504 - EVENT MANAGER: App for event source is None
+14:11:12.108729 - SCRIPT MANAGER: Getting script for None [desktop frame: 'main' (0x7fc358ab4080)]
+14:11:12.109526 - SCRIPT MANAGER: Script is app script default (module=orca.scripts.default)
+14:11:12.109783 - EVENT MANAGER: object:children-changed:add for [desktop frame: 'main' (0x7fc3593db300)] in  (1, 0, [application: 'zenity' (0x7fc358a768c0)]) has priority level: LOW
+14:11:12.109949 - EVENT MANAGER: Queued object:children-changed:add for [desktop frame: 'main' (0x7fc358a7e9c0)] in  (1, 0, [application: 'zenity' (0x7fc358a768c0)]) priority: LOW, counter: 1
+14:11:12.110081 - EVENT MANAGER: Dequeueing object:children-changed:add for [desktop frame: 'main' (0x7fc358ab41c0)] in  (1, 0, [application: 'zenity' (0x7fc358a768c0)])
+14:11:12.110167 - EVENT MANAGER: Dequeued object:children-changed:add for [desktop frame: 'main' (0x7fc358ab4240)] in  (1, 0, [application: 'zenity' (0x7fc358a768c0)]) priority: LOW, counter: 1
+
+vvvvv START LOW -PRIORITY OBJECT EVENT OBJECT:CHILDREN-CHANGED:ADD (queue size: 0) vvvvv
+14:11:12.118431 - EVENT SOURCE:
+                  app='' name='main' role='desktop frame' axid='None' id=0x7fc358ab4380
+                  description=''
+                  help=''
+                  locale=''
+                  states=''
+                  relations=''
+                  actions=''
+                  interfaces='Component'
+                  attributes=''
+                  text=''
+                  path=[-1]
+                  
+                  EVENT ANY DATA:
+                  name='zenity' role='application' axid='org.gnome.Zenity' id=0x7fc358a768c0
+                  description='zenity'
+                  help=''
+                  locale='C'
+                  states=''
+                  relations=''
+                  actions=''
+                  interfaces=''
+                  attributes='toolkit:GTK'
+                  text=''
+                  path=[-1]
+                  
+14:11:12.119289 - SCRIPT MANAGER: Active script is: default (module=orca.scripts.default)
+14:11:12.119389 - FOCUS MANAGER: Locus of focus is None
+14:11:12.119837 - EVENT MANAGER: Getting script for event for None [desktop frame: 'main' (0x7fc358ab4bc0)]
+14:11:12.119904 - SCRIPT MANAGER: Getting script for None [desktop frame: 'main' (0x7fc358ab4bc0)]
+14:11:12.119967 - SCRIPT MANAGER: Script is app script default (module=orca.scripts.default)
+14:11:12.120003 - EVENT MANAGER: Script for event is default (module=orca.scripts.default)
+14:11:12.120048 - EVENT MANAGER: Processing object:children-changed:add: script for event is active
+14:11:12.120185 - AXCacheManager: Invalidating caches AXObject.known-dead, AXObject.object-attributes, AXObject.supported-interfaces, AXUtilitiesRelation.relations, AXUtilitiesRelation.targets, AXUtilitiesSelection.is-all-items-selected, AXUtilitiesEvent.last-known-description, AXUtilitiesEvent.last-known-name, AXUtilitiesEvent.last-known-checked, AXUtilitiesEvent.last-known-checked-state, AXUtilitiesEvent.last-known-expanded, AXUtilitiesEvent.last-known-indeterminate, AXUtilitiesEvent.last-known-invalid-entry, AXUtilitiesEvent.last-known-pressed, AXUtilitiesEvent.last-known-selected, AXUtilitiesEvent.last-known-value, AXUtilitiesEvent.last-known-value-text, AXUtilitiesEvent.ignore-name-changes-for, AXUtilitiesEvent.text-event-reason, AXUtilities.set-members, AXUtilities.is-layout-only, AXUtilities.is-code-block-descendant, AXUtilities.is-combo-box-descendant, AXUtilities.is-document-descendant, AXUtilities.is-editable-combo-box-descendant, AXUtilities.is-embedded-descendant, AXUtilities.is-entry-descendant, AXUtilities.is-grid-descendant, AXUtilities.is-label-or-caption-descendant, AXUtilities.is-link-descendant, AXUtilities.is-menu-descendant, AXUtilities.is-tool-bar-descendant, AXUtilities.is-tool-tip-descendant, AXUtilities.is-presentational-child, AXUtilities.is-tree-or-tree-table-descendant, AXUtilities.nearest-block-ancestor, AXUtilities.embedded-document-frame, Braille.hyperlink-mask Reason: children-changed event.
+TOTAL PROCESSING TIME: 0.0101
+^^^^^ FINISHED LOW -PRIORITY OBJECT EVENT OBJECT:CHILDREN-CHANGED:ADD ^^^^^
+
+
+14:11:12.128292 - EVENT MANAGER: object:state-changed:focused for [button: 'Yes' (0x7fc359cecdc0)] in zenity (GTK 4.24.2) (1, 0, 0)
+14:11:12.128391 - FOCUS MANAGER: Locus of focus is None
+14:11:12.128668 - EVENT_MANAGER: Not ignoring object:state-changed:focused due to source being focused
+14:11:12.129198 - EVENT MANAGER: Queueing object:state-changed:focused for [button: 'Yes' (0x7fc358ab4300)] in zenity (GTK 4.24.2) (1, 0, 0)
+14:11:12.129379 - EVENT MANAGER: App for event source is [application: 'zenity' (0x7fc358a768c0)]
+14:11:12.129516 - SCRIPT MANAGER: Getting script for [application: 'zenity' (0x7fc358a768c0)] [button: 'Yes' (0x7fc358ab4540)]
+14:11:12.130091 - SCRIPT MANAGER: Creating toolkit script for [application: 'zenity' (0x7fc358a768c0)] [button: 'Yes' (0x7fc358ab4540)] gtk
+14:11:12.130205 - SCRIPT MANAGER: Mapped [application: 'zenity' (0x7fc358a768c0)] to zenity
+14:11:12.131860 - SCRIPT MANAGER: Found orca.scripts.toolkits.gtk
+14:11:12.133017 - DEFAULT: Setting up commands for [application: 'zenity' (0x7fc358a768c0)]
+14:11:12.133075 - DEFAULT: Commands already initialized.
+14:11:12.133127 - SCRIPT: zenity (module=orca.scripts.toolkits.gtk.script) initialized
+14:11:12.133185 - SCRIPT MANAGER: Creating app script for [application: 'zenity' (0x7fc358a768c0)]
+14:11:12.133329 - SCRIPT MANAGER: Mapped [application: 'zenity' (0x7fc358a768c0)] to zenity
+14:11:12.134199 - DEFAULT: Setting up commands for [application: 'zenity' (0x7fc358a768c0)]
+14:11:12.134246 - DEFAULT: Commands already initialized.
+14:11:12.134349 - SCRIPT: zenity (module=orca.scripts.default) initialized
+14:11:12.134414 - SCRIPT MANAGER: Default script created for [application: 'zenity' (0x7fc358a768c0)] (obj: None)
+14:11:12.134580 - GSETTINGS REGISTRY: Schema org.gnome.Orca.SleepMode loaded
+14:11:12.135621 - GSETTINGS SCHEMA HANDLE: sleep-mode / apps not set [profile:default]
+14:11:12.135689 - GSETTINGS REGISTRY: sleep-mode/apps using default value = []
+14:11:12.135756 - SCRIPT MANAGER: Script is toolkit script zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.135935 - EVENT MANAGER: object:state-changed:focused for [button: 'Yes' (0x7fc358ab4300)] in zenity (GTK 4.24.2) (1, 0, 0) has priority level: HIGH
+14:11:12.136068 - EVENT MANAGER: Queued object:state-changed:focused for [button: 'Yes' (0x7fc359cd8200)] in zenity (GTK 4.24.2) (1, 0, 0) priority: HIGH, counter: 2
+
+14:11:12.136202 - EVENT MANAGER: object:children-changed:add for [panel (0x7fc358abffc0)] in zenity (GTK 4.24.2) (1, 0, [button: 'Yes' (0x7fc3593e3ac0)])
+14:11:12.136260 - FOCUS MANAGER: Locus of focus is None
+14:11:12.136440 - SCRIPT MANAGER: Active script is: default (module=orca.scripts.default)
+14:11:12.136512 - EVENT MANAGER: Ignoring object:children-changed:add because event is not from active app
+14:11:12.136643 - EVENT MANAGER: Dequeueing object:state-changed:focused for [button: 'Yes' (0x7fc358a7ca00)] in zenity (GTK 4.24.2) (1, 0, 0)
+14:11:12.136792 - EVENT MANAGER: Dequeued object:state-changed:focused for [button: 'Yes' (0x7fc358ab4a40)] in zenity (GTK 4.24.2) (1, 0, 0) priority: HIGH, counter: 2
+
+vvvvv START HIGH -PRIORITY OBJECT EVENT OBJECT:STATE-CHANGED:FOCUSED (queue size: 0) vvvvv
+
+14:11:12.137745 - EVENT MANAGER: object:state-changed:active for [dialog: 'Question dialogue' (0x7fc358a7c940)] in zenity (GTK 4.24.2) (1, 0, 0)
+14:11:12.137828 - FOCUS MANAGER: Locus of focus is None
+14:11:12.138161 - EVENT MANAGER: Queueing object:state-changed:active for [dialog: 'Question dialogue' (0x7fc358ab4700)] in zenity (GTK 4.24.2) (1, 0, 0)
+14:11:12.138333 - EVENT MANAGER: App for event source is [application: 'zenity' (0x7fc358a768c0)]
+14:11:12.138547 - SCRIPT MANAGER: Getting script for [application: 'zenity' (0x7fc358a768c0)] [dialog: 'Question dialogue' (0x7fc358a7c3c0)]
+14:11:12.139020 - GSETTINGS REGISTRY: sleep-mode/apps using default value = []
+14:11:12.139153 - SCRIPT MANAGER: Script is toolkit script zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.139418 - EVENT MANAGER: object:state-changed:active for [dialog: 'Question dialogue' (0x7fc358a74680)] in zenity (GTK 4.24.2) (1, 0, 0) has priority level: HIGHEST
+14:11:12.139567 - EVENT MANAGER: Queued object:state-changed:active for [dialog: 'Question dialogue' (0x7fc358a76ac0)] in zenity (GTK 4.24.2) (1, 0, 0) priority: HIGHEST, counter: 3
+14:11:12.143042 - EVENT SOURCE:
+                  app='zenity (GTK 4.24.2)' name='Yes' role='button' axid='' id=0x7fc359ccc980
+                  description=''
+                  help=''
+                  locale='C'
+                  states='focusable, focused, sensitive, showing, visible'
+                  relations='labelled-by: [label: 'Yes']'
+                  actions='click (Y;;)'
+                  interfaces='Action, Component'
+                  attributes='toolkit:GTK, keyshortcuts:Alt+y'
+                  text=''
+                  path=[-1, 0, 0, 0, 1, 1]
+                  
+14:11:12.143109 - SCRIPT MANAGER: Active script is: default (module=orca.scripts.default)
+14:11:12.143156 - FOCUS MANAGER: Locus of focus is None
+14:11:12.143401 - EVENT MANAGER: Getting script for event for [application: 'zenity' (0x7fc358a768c0)] [button: 'Yes' (0x7fc358a74b00)]
+14:11:12.143479 - SCRIPT MANAGER: Getting script for [application: 'zenity' (0x7fc358a768c0)] [button: 'Yes' (0x7fc358a74b00)]
+14:11:12.143787 - GSETTINGS REGISTRY: sleep-mode/apps using default value = []
+14:11:12.143852 - SCRIPT MANAGER: Script is toolkit script zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.143902 - EVENT MANAGER: Script for event is zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.144110 - EVENT MANAGER: Change active script: True (Event source claimed focus.)
+14:11:12.144300 - SCRIPT MANAGER: Deactivating default (module=orca.scripts.default) reason: Event source claimed focus.
+14:11:12.144457 - SCRIPT MANAGER: Setting active script to zenity (module=orca.scripts.toolkits.gtk.script) reason: Event source claimed focus.
+14:11:12.144575 - DEFAULT: Activating script for [application: 'zenity' (0x7fc358a768c0)]
+14:11:12.145886 - SPEECH MANAGER: Speech server is <orca.speechdispatcherfactory.SpeechServer object at 0x7fc359cf01a0>
+14:11:12.146140 - GSETTINGS SCHEMA HANDLE: speech / punctuation-level not set [app:zenity, profile:default]
+14:11:12.146398 - GSETTINGS REGISTRY: speech/punctuation-level using default value = 'most'
+14:11:12.146582 - GSETTINGS SCHEMA HANDLE: speech / capitalization-style not set [app:zenity, profile:default]
+14:11:12.146647 - GSETTINGS REGISTRY: speech/capitalization-style using default value = 'none'
+14:11:12.146901 - GSETTINGS SCHEMA HANDLE: speech / synthesizer not set [app:zenity, profile:default]
+14:11:12.146987 - GSETTINGS REGISTRY: speech/synthesizer using default value = ''
+14:11:12.147068 - SCRIPT MANAGER: Active script is: zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.147180 - CARET NAVIGATOR: Commands suspended: False: script activation, no prior state
+14:11:12.147411 - GSETTINGS SCHEMA HANDLE: keybindings / keyboard-layout not set [app:zenity, profile:default]
+14:11:12.147526 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:12.147664 - GSETTINGS SCHEMA HANDLE: keybindings / desktop-modifier-keys not set [app:zenity, profile:default]
+14:11:12.147767 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:12.147978 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:12.148049 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:12.148108 - SCRIPT MANAGER: Active script is: zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.148144 - STRUCTURAL NAVIGATOR: Suspended: False: script activation, no prior state
+14:11:12.148183 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:12.148274 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:12.148382 - STRUCTURAL NAVIGATOR: Setting mode for zenity (module=orca.scripts.toolkits.gtk.script) to StructuralNavigationMode.OFF
+14:11:12.148428 - SCRIPT MANAGER: Active script is: zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.148485 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:12.148711 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:12.148822 - CARET NAVIGATOR: Setting enabled state for zenity (module=orca.scripts.toolkits.gtk.script) to False
+14:11:12.148861 - SCRIPT MANAGER: Active script is: zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.148924 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:12.148979 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:12.149087 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:12.149158 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:12.149510 - GSETTINGS SCHEMA HANDLE: table-navigation / enabled not set [app:zenity, profile:default]
+14:11:12.149583 - GSETTINGS REGISTRY: table-navigation/enabled using default value = True
+14:11:12.149626 - TABLE NAVIGATOR: Refreshing enabled state for active app: True.
+14:11:12.149680 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:12.149736 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:12.149793 - COMMAND MANAGER: Activating commands: activated zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.150016 - GSETTINGS SCHEMA HANDLE: keybindings / entries no dict values set
+14:11:12.150084 - GSETTINGS REGISTRY: keybindings/entries using default value = {}
+14:11:12.150104 - COMMAND MANAGER: No user overrides to apply
+14:11:12.150257 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:12.150326 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:12.150591 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: t mods=256 clicks=2 grab ids=[] keysym=116 keycode=0 modifiers=32768
+14:11:12.150720 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: t mods=256 clicks=2 grab ids=[] keysym=116 keycode=0 modifiers=65536
+14:11:12.151024 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=114 keycode=0 modifiers=32769
+14:11:12.151157 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=114 keycode=0 modifiers=65537
+14:11:12.151299 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=82 keycode=0 modifiers=32769
+14:11:12.151433 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=82 keycode=0 modifiers=65537
+14:11:12.151688 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=99 keycode=0 modifiers=32769
+14:11:12.151812 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=99 keycode=0 modifiers=65537
+14:11:12.151947 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=67 keycode=0 modifiers=32769
+14:11:12.152084 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=67 keycode=0 modifiers=65537
+14:11:12.152332 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=2 grab ids=[] keysym=97 keycode=0 modifiers=32768
+14:11:12.152469 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=2 grab ids=[] keysym=97 keycode=0 modifiers=65536
+14:11:12.152766 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=3 grab ids=[] keysym=97 keycode=0 modifiers=32768
+14:11:12.152956 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=3 grab ids=[] keysym=97 keycode=0 modifiers=65536
+14:11:12.153104 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Up mods=0 clicks=2 grab ids=[] keysym=65431 keycode=0 modifiers=0
+14:11:12.153207 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Up mods=0 clicks=3 grab ids=[] keysym=65431 keycode=0 modifiers=0
+14:11:12.153314 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Begin mods=0 clicks=2 grab ids=[] keysym=65437 keycode=0 modifiers=0
+14:11:12.153424 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Begin mods=0 clicks=3 grab ids=[] keysym=65437 keycode=0 modifiers=0
+14:11:12.153577 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Down mods=0 clicks=2 grab ids=[] keysym=65433 keycode=0 modifiers=0
+14:11:12.153782 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Down mods=0 clicks=3 grab ids=[] keysym=65433 keycode=0 modifiers=0
+14:11:12.153894 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Add mods=0 clicks=2 grab ids=[] keysym=65451 keycode=0 modifiers=0
+14:11:12.154026 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: f mods=256 clicks=2 grab ids=[] keysym=102 keycode=0 modifiers=32768
+14:11:12.154106 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: f mods=256 clicks=2 grab ids=[] keysym=102 keycode=0 modifiers=65536
+14:11:12.154283 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Enter mods=256 clicks=2 grab ids=[] keysym=65421 keycode=0 modifiers=32768
+14:11:12.154407 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Enter mods=256 clicks=2 grab ids=[] keysym=65421 keycode=0 modifiers=65536
+14:11:12.154527 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Enter mods=0 clicks=2 grab ids=[] keysym=65421 keycode=0 modifiers=0
+
+vvvvv COMMAND MANAGER: Grab diff: activated zenity (module=orca.scripts.toolkits.gtk.script) (old: 79, new: 79) vvvvv
+14:11:12.154621 -   No grab changes
+^^^^^ COMMAND MANAGER: Diff completed in 0.0043 s. Removed 0, added 0, transferred 0 ^^^^^
+
+14:11:12.154959 - GSETTINGS SCHEMA HANDLE: speech / enable not set [app:zenity, profile:default]
+14:11:12.155435 - GSETTINGS REGISTRY: speech/enable using default value = True
+14:11:12.155489 - SPEECH MANAGER: Speech is enabled.
+14:11:12.155563 - SPEECH MANAGER: start_speech. Script: None Event: None notify_user: False
+14:11:12.155579 - SPEECH MANAGER: Initializing server
+14:11:12.155590 - SPEECH MANAGER: Already initialized
+14:11:12.156101 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:12.156282 - COMMAND MANAGER: Setting keyboard layout is_desktop to True.
+14:11:12.156702 - GSETTINGS REGISTRY: keybindings/entries using default value = {}
+14:11:12.156733 - COMMAND MANAGER: No user overrides to apply
+14:11:12.156986 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:12.157078 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:12.157504 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: t mods=256 clicks=2 grab ids=[] keysym=116 keycode=0 modifiers=32768
+14:11:12.157780 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: t mods=256 clicks=2 grab ids=[] keysym=116 keycode=0 modifiers=65536
+14:11:12.158329 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=114 keycode=0 modifiers=32769
+14:11:12.158757 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=114 keycode=0 modifiers=65537
+14:11:12.158975 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=82 keycode=0 modifiers=32769
+14:11:12.159144 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: r mods=257 clicks=2 grab ids=[] keysym=82 keycode=0 modifiers=65537
+14:11:12.159451 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=99 keycode=0 modifiers=32769
+14:11:12.159575 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=99 keycode=0 modifiers=65537
+14:11:12.159684 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=67 keycode=0 modifiers=32769
+14:11:12.159893 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: c mods=257 clicks=2 grab ids=[] keysym=67 keycode=0 modifiers=65537
+14:11:12.160246 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=2 grab ids=[] keysym=97 keycode=0 modifiers=32768
+14:11:12.160427 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=2 grab ids=[] keysym=97 keycode=0 modifiers=65536
+14:11:12.160604 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=3 grab ids=[] keysym=97 keycode=0 modifiers=32768
+14:11:12.160707 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: a mods=256 clicks=3 grab ids=[] keysym=97 keycode=0 modifiers=65536
+14:11:12.160840 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Up mods=0 clicks=2 grab ids=[] keysym=65431 keycode=0 modifiers=0
+14:11:12.160955 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Up mods=0 clicks=3 grab ids=[] keysym=65431 keycode=0 modifiers=0
+14:11:12.161057 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Begin mods=0 clicks=2 grab ids=[] keysym=65437 keycode=0 modifiers=0
+14:11:12.161174 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Begin mods=0 clicks=3 grab ids=[] keysym=65437 keycode=0 modifiers=0
+14:11:12.161320 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Down mods=0 clicks=2 grab ids=[] keysym=65433 keycode=0 modifiers=0
+14:11:12.161456 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Down mods=0 clicks=3 grab ids=[] keysym=65433 keycode=0 modifiers=0
+14:11:12.161585 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Add mods=0 clicks=2 grab ids=[] keysym=65451 keycode=0 modifiers=0
+14:11:12.161734 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: f mods=256 clicks=2 grab ids=[] keysym=102 keycode=0 modifiers=32768
+14:11:12.161833 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: f mods=256 clicks=2 grab ids=[] keysym=102 keycode=0 modifiers=65536
+14:11:12.161955 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Enter mods=256 clicks=2 grab ids=[] keysym=65421 keycode=0 modifiers=32768
+14:11:12.162027 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Enter mods=256 clicks=2 grab ids=[] keysym=65421 keycode=0 modifiers=65536
+14:11:12.162102 - KEYBINDINGS: AT-SPI returned grab id 0 for BINDING: KP_Enter mods=0 clicks=2 grab ids=[] keysym=65421 keycode=0 modifiers=0
+
+vvvvv COMMAND MANAGER: Grab diff: keyboard layout change (old: 79, new: 79) vvvvv
+14:11:12.162181 -   No grab changes
+^^^^^ COMMAND MANAGER: Diff completed in 0.005 s. Removed 0, added 0, transferred 0 ^^^^^
+
+14:11:12.162357 - COMMAND MANAGER: Keyboard layout set to desktop.
+14:11:12.162415 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:12.162693 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:12.162778 - EVENT MANAGER: Processing object:state-changed:focused: script for event is active
+14:11:12.162825 - FOCUS MANAGER: Locus of focus is None
+14:11:12.163149 - SCRIPT UTILITIES: [dialog: 'Question dialogue' (0x7fc358ac0400)] is top-level object for: [button: 'Yes' (0x7fc358ab4d80)]
+14:11:12.163253 - SCRIPT UTILITIES: [button: 'Yes' (0x7fc358ab4d80)] is in frame None and dialog [dialog: 'Question dialogue' (0x7fc358ac0400)]
+14:11:12.163344 - FOCUS MANAGER: Request to set locus of focus to [button: 'Yes' (0x7fc358ab4d80)] event_manager._process_object_event:1167 > script._on_focused_changed:104 > default._on_focused_changed:754 > focus_manager.set_locus_of_focus:316
+14:11:12.166306 - AXObject: Clearing AT-SPI cache on [button: 'Yes' (0x7fc358ab4d80)] Recursive: False. Reason: Setting locus of focus.
+14:11:12.166468 - SCRIPT MANAGER: Active script is: zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.167640 - FOCUS MANAGER: Changing locus of focus from None to [button: 'Yes' (0x7fc358ab4d80)]. Notify: True
+14:11:12.167752 - FOCUS MANAGER: Switching mode from None to focus-tracking
+14:11:12.169342 - FOCUS MANAGER: Region of interest: [button: 'Yes' (0x7fc358ab4d80)] (0, 0)
+14:11:12.170004 - FOCUS MANAGER: Switching object of interest from None to [button: 'Yes' (0x7fc358ab4d80)]
+14:11:12.172135 - DOCUMENT PRESENTER: Updating mode for focus change. Old focus: None old doc: None New focus: [button: 'Yes' (0x7fc358ab4d80)] new doc: None
+14:11:12.172263 - SCRIPT MANAGER: Active script is: zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.172464 - CARET NAVIGATOR: Commands suspended: False: locus of focus no longer in document
+14:11:12.172837 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:12.173195 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:12.173332 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:12.173418 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:12.173480 - SCRIPT MANAGER: Active script is: zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.173519 - STRUCTURAL NAVIGATOR: Suspended: False: locus of focus no longer in document
+14:11:12.173743 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:12.173901 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:12.174144 - STRUCTURAL NAVIGATOR: Setting mode for zenity (module=orca.scripts.toolkits.gtk.script) to StructuralNavigationMode.OFF
+14:11:12.174191 - SCRIPT MANAGER: Active script is: zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.174273 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:12.174438 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:12.174542 - CARET NAVIGATOR: Setting enabled state for zenity (module=orca.scripts.toolkits.gtk.script) to False
+14:11:12.174579 - SCRIPT MANAGER: Active script is: zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.174628 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:12.174750 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:12.174852 - GSETTINGS REGISTRY: keybindings/keyboard-layout using default value = 'desktop'
+14:11:12.174934 - GSETTINGS REGISTRY: keybindings/desktop-modifier-keys using default value = ['Insert', 'KP_Insert']
+14:11:12.175201 - SCRIPT UTILITIES: [dialog: 'Question dialogue' (0x7fc358ac0400)] is top-level object for: [button: 'Yes' (0x7fc358ab4d80)]
+14:11:12.175247 - FOCUS MANAGER: Request to set active window to [dialog: 'Question dialogue' (0x7fc358ac0400)]
+14:11:12.175329 - SCRIPT MANAGER: Getting script for [application: 'zenity' (0x7fc358a768c0)] [button: 'Yes' (0x7fc358ab4d80)]
+14:11:12.175557 - GSETTINGS SCHEMA HANDLE: sleep-mode / apps not set [app:zenity, profile:default]
+14:11:12.175638 - GSETTINGS REGISTRY: sleep-mode/apps using default value = []
+14:11:12.175689 - SCRIPT MANAGER: Script is toolkit script zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.175822 - PRESENTATION MANAGER: Not interrupting for locusOfFocus change: old locusOfFocus is ancestor of new locusOfFocus, and has a name
+14:11:12.175931 - FOCUS MANAGER: Active mode: focus-tracking Object of interest: [button: 'Yes' (0x7fc358ab4d80)]
+14:11:12.176022 - GSETTINGS REGISTRY: speech/enable using default value = True
+14:11:12.176345 - GSETTINGS SCHEMA HANDLE: speech / verbosity-level not set [app:zenity, profile:default]
+14:11:12.176561 - GSETTINGS REGISTRY: speech/verbosity-level using default value = 'verbose'
+14:11:12.176939 - FOCUS MANAGER: Locus of focus is [button: 'Yes' (0x7fc358ab4d80)]
+14:11:12.176989 - SCRIPT MANAGER: Active script is: zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.177153 - GSETTINGS SCHEMA HANDLE: speech / auto-language-switching not set [app:zenity, profile:default]
+14:11:12.177260 - GSETTINGS REGISTRY: speech/auto-language-switching using default value = True
+14:11:12.177367 - GSETTINGS SCHEMA HANDLE: speech / only-switch-configured-languages not set [app:zenity, profile:default]
+14:11:12.177423 - GSETTINGS REGISTRY: speech/only-switch-configured-languages using default value = False
+14:11:12.190694 - GSETTINGS SCHEMA HANDLE: speech / auto-language-switching-ui not set [app:zenity, profile:default]
+14:11:12.190808 - GSETTINGS REGISTRY: speech/auto-language-switching-ui using default value = False
+14:11:12.190926 - GSETTINGS SCHEMA HANDLE: speech / insert-pauses-between-utterances not set [app:zenity, profile:default]
+14:11:12.190981 - GSETTINGS REGISTRY: speech/insert-pauses-between-utterances using default value = True
+14:11:12.191029 - GSETTINGS REGISTRY: speech/punctuation-level using default value = 'most'
+14:11:12.191172 - GSETTINGS SCHEMA HANDLE: voice / established not set [app:zenity, profile:default]
+14:11:12.191272 - GSETTINGS SCHEMA HANDLE: voice / rate not set [app:zenity, profile:default]
+14:11:12.191358 - GSETTINGS SCHEMA HANDLE: voice / pitch not set [app:zenity, profile:default]
+14:11:12.191436 - GSETTINGS SCHEMA HANDLE: voice / pitch-range not set [app:zenity, profile:default]
+14:11:12.191513 - GSETTINGS SCHEMA HANDLE: voice / volume not set [app:zenity, profile:default]
+14:11:12.191593 - GSETTINGS SCHEMA HANDLE: voice / family-name not set [app:zenity, profile:default]
+14:11:12.191670 - GSETTINGS SCHEMA HANDLE: voice / family-lang not set [app:zenity, profile:default]
+14:11:12.191747 - GSETTINGS SCHEMA HANDLE: voice / family-dialect not set [app:zenity, profile:default]
+14:11:12.191826 - GSETTINGS SCHEMA HANDLE: voice / family-gender not set [app:zenity, profile:default]
+14:11:12.191901 - GSETTINGS SCHEMA HANDLE: voice / family-variant not set [app:zenity, profile:default]
+14:11:12.192021 - GSETTINGS SCHEMA HANDLE: voice / established not set [app:zenity, profile:default]
+14:11:12.192157 - GSETTINGS SCHEMA HANDLE: voice / rate not set [app:zenity, profile:default]
+14:11:12.192312 - GSETTINGS SCHEMA HANDLE: voice / pitch not set [app:zenity, profile:default]
+14:11:12.192402 - GSETTINGS SCHEMA HANDLE: voice / pitch-range not set [app:zenity, profile:default]
+14:11:12.192590 - GSETTINGS SCHEMA HANDLE: voice / volume not set [app:zenity, profile:default]
+14:11:12.192753 - GSETTINGS SCHEMA HANDLE: voice / family-name not set [app:zenity, profile:default]
+14:11:12.192947 - GSETTINGS SCHEMA HANDLE: voice / family-lang not set [app:zenity, profile:default]
+14:11:12.193121 - GSETTINGS SCHEMA HANDLE: voice / family-dialect not set [app:zenity, profile:default]
+14:11:12.193298 - GSETTINGS SCHEMA HANDLE: voice / family-gender not set [app:zenity, profile:default]
+14:11:12.193484 - GSETTINGS SCHEMA HANDLE: voice / family-variant not set [app:zenity, profile:default]
+14:11:12.193616 - GSETTINGS SCHEMA HANDLE: voice / established not set [app:zenity, profile:default]
+14:11:12.193701 - GSETTINGS SCHEMA HANDLE: voice / rate not set [app:zenity, profile:default]
+14:11:12.193782 - GSETTINGS SCHEMA HANDLE: voice / pitch not set [app:zenity, profile:default]
+14:11:12.193859 - GSETTINGS SCHEMA HANDLE: voice / pitch-range not set [app:zenity, profile:default]
+14:11:12.193944 - GSETTINGS SCHEMA HANDLE: voice / volume not set [app:zenity, profile:default]
+14:11:12.194025 - GSETTINGS SCHEMA HANDLE: voice / family-name not set [app:zenity, profile:default]
+14:11:12.194099 - GSETTINGS SCHEMA HANDLE: voice / family-lang not set [app:zenity, profile:default]
+14:11:12.194238 - GSETTINGS SCHEMA HANDLE: voice / family-dialect not set [app:zenity, profile:default]
+14:11:12.194399 - GSETTINGS SCHEMA HANDLE: voice / family-gender not set [app:zenity, profile:default]
+14:11:12.194587 - GSETTINGS SCHEMA HANDLE: voice / family-variant not set [app:zenity, profile:default]
+14:11:12.194818 - GSETTINGS SCHEMA HANDLE: voice / established not set [app:zenity, profile:default]
+14:11:12.194964 - GSETTINGS SCHEMA HANDLE: voice / rate not set [app:zenity, profile:default]
+14:11:12.195107 - GSETTINGS SCHEMA HANDLE: voice / pitch not set [app:zenity, profile:default]
+14:11:12.195409 - GSETTINGS SCHEMA HANDLE: voice / pitch-range not set [app:zenity, profile:default]
+14:11:12.195553 - GSETTINGS SCHEMA HANDLE: voice / volume not set [app:zenity, profile:default]
+14:11:12.195645 - GSETTINGS SCHEMA HANDLE: voice / family-name not set [app:zenity, profile:default]
+14:11:12.196008 - GSETTINGS SCHEMA HANDLE: voice / family-lang not set [app:zenity, profile:default]
+14:11:12.196176 - GSETTINGS SCHEMA HANDLE: voice / family-dialect not set [app:zenity, profile:default]
+14:11:12.196561 - GSETTINGS SCHEMA HANDLE: voice / family-gender not set [app:zenity, profile:default]
+14:11:12.196806 - GSETTINGS SCHEMA HANDLE: voice / family-variant not set [app:zenity, profile:default]
+14:11:12.197192 - GSETTINGS SCHEMA HANDLE: speech / only-speak-displayed-text not set [app:zenity, profile:default]
+14:11:12.197309 - GSETTINGS REGISTRY: speech/only-speak-displayed-text using default value = False
+14:11:12.197644 - GSETTINGS SCHEMA HANDLE: speech / speak-description not set [app:zenity, profile:default]
+14:11:12.197822 - GSETTINGS REGISTRY: speech/speak-description using default value = True
+14:11:12.197959 - GSETTINGS SCHEMA HANDLE: speech / speak-tutorial-messages not set [app:zenity, profile:default]
+14:11:12.198105 - GSETTINGS REGISTRY: speech/speak-tutorial-messages using default value = True
+14:11:12.198551 - GSETTINGS SCHEMA HANDLE: speech / speak-position-in-set not set [app:zenity, profile:default]
+14:11:12.198691 - GSETTINGS REGISTRY: speech/speak-position-in-set using default value = False
+14:11:12.199090 - GSETTINGS SCHEMA HANDLE: speech / speak-widget-mnemonic not set [app:zenity, profile:default]
+14:11:12.199306 - GSETTINGS REGISTRY: speech/speak-widget-mnemonic using default value = True
+14:11:12.199468 - GSETTINGS SCHEMA HANDLE: speech / speak-blank-lines not set [app:zenity, profile:default]
+14:11:12.199578 - GSETTINGS REGISTRY: speech/speak-blank-lines using default value = True
+14:11:12.199747 - GSETTINGS SCHEMA HANDLE: speech / speak-indentation not set [app:zenity, profile:default]
+14:11:12.199838 - GSETTINGS REGISTRY: speech/speak-indentation using default value = False
+14:11:12.200040 - GSETTINGS SCHEMA HANDLE: speech / announce-cell-headers not set [app:zenity, profile:default]
+14:11:12.200113 - GSETTINGS REGISTRY: speech/announce-cell-headers using default value = True
+14:11:12.200278 - GSETTINGS SCHEMA HANDLE: speech / announce-cell-coordinates not set [app:zenity, profile:default]
+14:11:12.200543 - GSETTINGS REGISTRY: speech/announce-cell-coordinates using default value = True
+14:11:12.200691 - GSETTINGS SCHEMA HANDLE: speech / announce-spreadsheet-cell-coordinates not set [app:zenity, profile:default]
+14:11:12.200953 - GSETTINGS REGISTRY: speech/announce-spreadsheet-cell-coordinates using default value = True
+14:11:12.201545 - GSETTINGS SCHEMA HANDLE: speech / announce-article not set [app:zenity, profile:default]
+14:11:12.201618 - GSETTINGS REGISTRY: speech/announce-article using default value = True
+14:11:12.201855 - GSETTINGS SCHEMA HANDLE: speech / announce-blockquote not set [app:zenity, profile:default]
+14:11:12.201981 - GSETTINGS REGISTRY: speech/announce-blockquote using default value = True
+14:11:12.202147 - GSETTINGS SCHEMA HANDLE: speech / announce-code-block not set [app:zenity, profile:default]
+14:11:12.202211 - GSETTINGS REGISTRY: speech/announce-code-block using default value = True
+14:11:12.202423 - GSETTINGS SCHEMA HANDLE: speech / announce-document not set [app:zenity, profile:default]
+14:11:12.202483 - GSETTINGS REGISTRY: speech/announce-document using default value = True
+14:11:12.202638 - GSETTINGS SCHEMA HANDLE: speech / announce-form not set [app:zenity, profile:default]
+14:11:12.202690 - GSETTINGS REGISTRY: speech/announce-form using default value = True
+14:11:12.202842 - GSETTINGS SCHEMA HANDLE: speech / announce-grouping not set [app:zenity, profile:default]
+14:11:12.202948 - GSETTINGS REGISTRY: speech/announce-grouping using default value = True
+14:11:12.203150 - GSETTINGS SCHEMA HANDLE: speech / announce-header-and-footer not set [app:zenity, profile:default]
+14:11:12.203447 - GSETTINGS REGISTRY: speech/announce-header-and-footer using default value = True
+14:11:12.203638 - GSETTINGS SCHEMA HANDLE: speech / announce-inline-code not set [app:zenity, profile:default]
+14:11:12.203761 - GSETTINGS REGISTRY: speech/announce-inline-code using default value = False
+14:11:12.203960 - GSETTINGS SCHEMA HANDLE: speech / announce-landmark not set [app:zenity, profile:default]
+14:11:12.204178 - GSETTINGS REGISTRY: speech/announce-landmark using default value = True
+14:11:12.204341 - GSETTINGS SCHEMA HANDLE: speech / announce-list not set [app:zenity, profile:default]
+14:11:12.204400 - GSETTINGS REGISTRY: speech/announce-list using default value = True
+14:11:12.204501 - GSETTINGS SCHEMA HANDLE: speech / announce-table not set [app:zenity, profile:default]
+14:11:12.204747 - GSETTINGS REGISTRY: speech/announce-table using default value = True
+14:11:12.204999 - GSETTINGS SCHEMA HANDLE: speech / announce-tracked-changes not set [app:zenity, profile:default]
+14:11:12.205050 - GSETTINGS REGISTRY: speech/announce-tracked-changes using default value = True
+14:11:12.205408 - GSETTINGS SCHEMA HANDLE: speech / speak-text-attribute-changes not set [app:zenity, profile:default]
+14:11:12.205561 - GSETTINGS REGISTRY: speech/speak-text-attribute-changes using default value = 'off'
+14:11:12.205678 - GSETTINGS SCHEMA HANDLE: speech / speak-misspelled-indicator not set [app:zenity, profile:default]
+14:11:12.205733 - GSETTINGS REGISTRY: speech/speak-misspelled-indicator using default value = True
+14:11:12.205837 - GSETTINGS SCHEMA HANDLE: speech / use-color-names not set [app:zenity, profile:default]
+14:11:12.205900 - GSETTINGS REGISTRY: speech/use-color-names using default value = True
+14:11:12.206180 - GENERATOR: _get_functional_role: button
+14:11:12.206291 - SPEECH GENERATOR: speech_generator.SpeechGenerator._generate_push_button for [button: 'Yes' (0x7fc358ab4d80)]
+14:11:12.206627 - SPEECH GENERATOR: _generate_old_ancestors: []
+14:11:12.206926 - AXUtilitiesObject: Looking for common ancestor of [dialog: 'Question dialogue' (0x7fc358ac0400)] and [button: 'Yes' (0x7fc358ab4d80)]
+14:11:12.207082 - AXUtilitiesObject: Common ancestor of [dialog: 'Question dialogue' (0x7fc358ac0400)] and [button: 'Yes' (0x7fc358ab4d80)] is [dialog: 'Question dialogue' (0x7fc358ac0400)]
+14:11:12.207297 - GENERATOR: _get_functional_role: dialog
+14:11:12.208054 - GENERATOR: _get_functional_role: panel
+14:11:12.208622 - AXUtilitiesRelation: [panel (0x7fc359398300)] is labelled by: []
+14:11:12.208700 - AXUtilitiesRelation: [panel (0x7fc359398300)] is described by: []
+14:11:12.208811 - AXUtilities: [panel (0x7fc359398300)] believed to be layout only: True, lacks name, description, and relations
+14:11:12.209493 - GENERATOR: _get_functional_role: panel
+14:11:12.209843 - AXUtilitiesRelation: [panel (0x7fc358ade800)] is labelled by: []
+14:11:12.209958 - AXUtilitiesRelation: [panel (0x7fc358ade800)] is described by: []
+14:11:12.210094 - AXUtilities: [panel (0x7fc358ade800)] believed to be layout only: True, lacks name, description, and relations
+14:11:12.210542 - GENERATOR: _get_functional_role: panel
+14:11:12.210898 - AXUtilitiesRelation: [panel (0x7fc358a7db40)] is labelled by: []
+14:11:12.210963 - AXUtilitiesRelation: [panel (0x7fc358a7db40)] is described by: []
+14:11:12.211068 - AXUtilities: [panel (0x7fc358a7db40)] believed to be layout only: True, lacks name, description, and relations
+14:11:12.211398 - GENERATOR: _get_functional_role: dialog
+14:11:12.211754 - SPEECH GENERATOR: _generate_new_ancestors: []
+14:11:12.212074 - AXUtilitiesRelation: [button: 'Yes' (0x7fc358ab4d80)] is labelled by: [[label: 'Yes' (0x7fc358a75b80)]]
+14:11:12.212291 - GENERATOR: _generate_accessible_label: [Yes]
+14:11:12.212537 - SPEECH GENERATOR: default voice requested for [button: 'Yes' (0x7fc358ab4d80)] language='', dialect=''Unmodified voice={'established': 'False'}
+14:11:12.212632 - SPEECH GENERATOR: Reported locale of [button: 'Yes' (0x7fc358ab4d80)] is C
+14:11:12.212705 - SPEECH GENERATOR: Updated to: '', ''
+14:11:12.212944 - SPEECH GENERATOR: Final voice is {'established': 'False', 'family': '{}', 'voice-type': 'default'}
+14:11:12.213051 - SPEECH GENERATOR: _generate_accessible_label: [Yes, {'established': 'False', 'family': '{}', 'voice-type': 'default'}]
+14:11:12.213163 - GENERATOR: _generate_accessible_name: [Yes]
+14:11:12.213335 - SPEECH GENERATOR: default voice requested for [button: 'Yes' (0x7fc358ab4d80)] language='', dialect=''Unmodified voice={'established': 'False'}
+14:11:12.213412 - SPEECH GENERATOR: Reported locale of [button: 'Yes' (0x7fc358ab4d80)] is C
+14:11:12.213940 - SPEECH GENERATOR: Updated to: '', ''
+14:11:12.214454 - SPEECH GENERATOR: Final voice is {'established': 'False', 'family': '{}', 'voice-type': 'default'}
+14:11:12.214729 - SPEECH GENERATOR: _generate_accessible_name: [Yes, {'established': 'False', 'family': '{}', 'voice-type': 'default'}]
+14:11:12.214938 - GENERATOR: Similarity between 'Yes', 'Yes': 1.0 (threshold: 0.7)
+14:11:12.215117 - GENERATOR: _generate_accessible_label_and_name: [Yes, {'established': 'False', 'family': '{}', 'voice-type': 'default'}]
+14:11:12.215527 - SPEECH PRESENTER: Adjusting 'Yes' from [button: 'Yes' (0x7fc358ab4d80)] start_offset: None
+14:11:12.215682 - GSETTINGS SCHEMA HANDLE: speech / speak-numbers-as-digits not set [app:zenity, profile:default]
+14:11:12.215739 - GSETTINGS REGISTRY: speech/speak-numbers-as-digits using default value = False
+14:11:12.215877 - GSETTINGS SCHEMA HANDLE: speech / repeated-character-limit not set [app:zenity, profile:default]
+14:11:12.215944 - GSETTINGS REGISTRY: speech/repeated-character-limit using default value = 4
+14:11:12.216103 - GSETTINGS SCHEMA HANDLE: speech / use-pronunciation-dictionary not set [app:zenity, profile:default]
+14:11:12.216163 - GSETTINGS REGISTRY: speech/use-pronunciation-dictionary using default value = True
+14:11:12.216342 - GSETTINGS SCHEMA HANDLE: pronunciations / entries no dict values set
+14:11:12.216713 - GSETTINGS REGISTRY: pronunciations/entries using default value = {}
+14:11:12.216804 - SPEECH PRESENTER: Adjusted text: 'Yes'
+14:11:12.216945 - SPEECH GENERATOR: _generate_accessible_label_and_name: [Yes, {'established': 'False', 'family': '{}', 'voice-type': 'default'}]
+14:11:12.217064 - GENERATOR: _generate_state_expanded: []
+14:11:12.217113 - SPEECH GENERATOR: _generate_state_expanded: []
+14:11:12.217804 - SPEECH GENERATOR: system voice requested for [button: 'Yes' (0x7fc358ab4d80)] language='', dialect=''Unmodified voice={'established': 'False'}
+14:11:12.217896 - SPEECH GENERATOR: Reported locale of [button: 'Yes' (0x7fc358ab4d80)] is C
+14:11:12.217969 - SPEECH GENERATOR: Updated to: '', ''
+14:11:12.218083 - SPEECH GENERATOR: Final voice is {'established': 'False', 'family': '{}', 'voice-type': 'system'}
+14:11:12.218185 - SPEECH GENERATOR: _generate_accessible_role: [button, {'established': 'False', 'family': '{}', 'voice-type': 'system'}]
+14:11:12.218317 - GENERATOR: _generate_state_sensitive: []
+14:11:12.218366 - SPEECH GENERATOR: _generate_state_sensitive: []
+14:11:12.222384 - GENERATOR: _generate_keyboard_mnemonic: [Y]
+14:11:12.222585 - SPEECH GENERATOR: system voice requested for [button: 'Yes' (0x7fc358ab4d80)] language='', dialect=''Unmodified voice={'established': 'False'}
+14:11:12.222753 - SPEECH GENERATOR: Reported locale of [button: 'Yes' (0x7fc358ab4d80)] is C
+14:11:12.222852 - SPEECH GENERATOR: Updated to: '', ''
+14:11:12.222951 - SPEECH GENERATOR: Final voice is {'established': 'False', 'family': '{}', 'voice-type': 'system'}
+14:11:12.223060 - SPEECH GENERATOR: _generate_keyboard_mnemonic: [Y, {'established': 'False', 'family': '{}', 'voice-type': 'system'}]
+14:11:12.223362 - SPEECH GENERATOR: system voice requested for [button: 'Yes' (0x7fc358ab4d80)] language='', dialect=''Unmodified voice={'established': 'False'}
+14:11:12.223417 - SPEECH GENERATOR: Reported locale of [button: 'Yes' (0x7fc358ab4d80)] is C
+14:11:12.223472 - SPEECH GENERATOR: Updated to: '', ''
+14:11:12.223526 - SPEECH GENERATOR: Final voice is {'established': 'False', 'family': '{}', 'voice-type': 'system'}
+14:11:12.223592 - SPEECH GENERATOR: _generate_keyboard_accelerator: [Alt+Y, {'established': 'False', 'family': '{}', 'voice-type': 'system'}]
+14:11:12.223668 - GENERATOR: _generate_state_current: []
+14:11:12.223706 - SPEECH GENERATOR: _generate_state_current: []
+14:11:12.223760 - SPEECH GENERATOR: _generate_has_click_action: []
+14:11:12.223795 - SPEECH GENERATOR: _generate_has_details: []
+14:11:12.223826 - SPEECH GENERATOR: _generate_details_for: []
+14:11:12.224286 - AXUtilitiesRelation: [button: 'Yes' (0x7fc358ab4d80)] is described by: []
+14:11:12.224390 - GENERATOR: _generate_accessible_description: []
+14:11:12.224462 - SPEECH GENERATOR: _generate_accessible_description: []
+14:11:12.224552 - SPEECH GENERATOR: _generate_state_has_popup: []
+14:11:12.224945 - SPEECH GENERATOR: _generate_tutorial: []
+14:11:12.225161 - SPEECH GENERATOR: Results: [Yes, {'established': 'False', 'family': '{}', 'voice-type': 'default'}, button, {'established': 'False', 'family': '{}', 'voice-type': 'system'}, PAUSE, Y, {'established': 'False', 'family': '{}', 'voice-type': 'system'}, PAUSE, Alt+Y, {'established': 'False', 'family': '{}', 'voice-type': 'system'}]
+14:11:12.225475 - SPEECH: Speak [Yes, {'established': 'False', 'family': '{}', 'voice-type': 'default'}, button, {'established': 'False', 'family': '{}', 'voice-type': 'system'}, PAUSE, Y, {'established': 'False', 'family': '{}', 'voice-type': 'system'}, PAUSE, Alt+Y, {'established': 'False', 'family': '{}', 'voice-type': 'system'}], acss: None
+14:11:12.225629 - SPEECH OUTPUT: 'Yes button'{'established': 'False', 'voice-type': 'system'}
+14:11:12.225683 - SPEECH DISPATCHER: Speaking 'Yes button' as string
+14:11:12.226570 - SPEECH DISPATCHER: Speaking '<speak><mark name="0:3"/>Yes <mark name="4:10"/>button</speak>' 
+                  ORCA rate 50, pitch 5.0, pitch-range 5.0, volume 10.0, language, punctuation: MOST
+                  SD rate 0, pitch 0, volume 100, language en-US
+14:11:12.227107 - SPEECH OUTPUT: 'Y'{'established': 'False', 'voice-type': 'system'}
+14:11:12.227184 - SPEECH DISPATCHER: Speaking 'Y' as char
+14:11:12.227994 - SPEECH OUTPUT: 'Alt+Y'{'established': 'False', 'voice-type': 'system'}
+14:11:12.228046 - SPEECH DISPATCHER: Speaking 'Alt+Y' as string
+14:11:12.228959 - SPEECH DISPATCHER: Speaking '<speak><mark name="0:5"/>Alt+Y</speak>' 
+                  ORCA rate 50, pitch 5.0, pitch-range 5.0, volume 10.0, language, punctuation: MOST
+                  SD rate 0, pitch 0, volume 100, language en-US
+14:11:12.229500 - GSETTINGS SCHEMA HANDLE: braille/enabled = False (profile:default) [app:zenity not set]
+14:11:12.229552 - BRAILLE PRESENTER: Braille presentation is not needed.
+14:11:12.229890 - AXTable: Setting last cell coordinates to row=-1, column=-1
+14:11:12.229993 - FOCUS MANAGER: Setting last cursor position to [button: 'Yes' (0x7fc358ab4d80)] -1
+14:11:12.230157 - FOCUS MANAGER: Active window is [dialog: 'Question dialogue' (0x7fc358ac0400)] focus_manager.set_locus_of_focus:372 > focus_manager._save_object_details:299 > ax_utilities_event.save_object_info_for_events:425 > focus_manager.get_active_window:387
+TOTAL PROCESSING TIME: 0.095
+^^^^^ FINISHED HIGH -PRIORITY OBJECT EVENT OBJECT:STATE-CHANGED:FOCUSED ^^^^^
+
+14:11:12.232086 - EVENT MANAGER: Dequeueing object:state-changed:active for [dialog: 'Question dialogue' (0x7fc358ac0400)] in zenity (GTK 4.24.2) (1, 0, 0)
+14:11:12.232185 - EVENT MANAGER: Dequeued object:state-changed:active for [dialog: 'Question dialogue' (0x7fc358ac0400)] in zenity (GTK 4.24.2) (1, 0, 0) priority: HIGHEST, counter: 3
+
+vvvvv START HIGHEST -PRIORITY OBJECT EVENT OBJECT:STATE-CHANGED:ACTIVE (queue size: 0) vvvvv
+14:11:12.234890 - EVENT SOURCE:
+                  app='zenity (GTK 4.24.2)' name='Question dialogue' role='dialog' axid='zenity_question_dialog' id=0x7fc358ac0400
+                  description=''
+                  help=''
+                  locale='C'
+                  states='active, modal, sensitive, showing, visible'
+                  relations=''
+                  actions='window-close; default-activate'
+                  interfaces='Action, Component'
+                  attributes='toolkit:GTK'
+                  text=''
+                  path=[-1, 0]
+                  
+14:11:12.234948 - SCRIPT MANAGER: Active script is: zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.234992 - FOCUS MANAGER: Locus of focus is [button: 'Yes' (0x7fc358ab4d80)]
+14:11:12.235101 - EVENT MANAGER: Getting script for event for [application: 'zenity' (0x7fc358a768c0)] [dialog: 'Question dialogue' (0x7fc358ac0400)]
+14:11:12.235140 - SCRIPT MANAGER: Getting script for [application: 'zenity' (0x7fc358a768c0)] [dialog: 'Question dialogue' (0x7fc358ac0400)]
+14:11:12.235259 - GSETTINGS REGISTRY: sleep-mode/apps using default value = []
+14:11:12.235316 - SCRIPT MANAGER: Script is toolkit script zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.235341 - EVENT MANAGER: Script for event is zenity (module=orca.scripts.toolkits.gtk.script)
+14:11:12.235375 - EVENT MANAGER: Processing object:state-changed:active: script for event is active
+14:11:12.235477 - AXObject: Clearing AT-SPI cache on [dialog: 'Question dialogue' (0x7fc358ac0400)] Recursive: False. Reason: Checking if window can be the active window
+14:11:12.236622 - AXUtilities: [dialog: 'Question dialogue' (0x7fc358ac0400)] from [application: 'zenity' (0x7fc358a768c0)] can be active window
+14:11:12.236687 - FOCUS MANAGER: Active window is [dialog: 'Question dialogue' (0x7fc358ac0400)] event_manager._dequeue_object_event:812 > event_manager._process_object_event:1167 > default._on_active_changed:369 > focus_manager.get_active_window:387
+TOTAL PROCESSING TIME: 0.0051
+^^^^^ FINISHED HIGHEST -PRIORITY OBJECT EVENT OBJECT:STATE-CHANGED:ACTIVE ^^^^^
+
+14:11:13.577427 - AXCacheManager: Invalidating caches Generator.description, Generator.image-description, Generator.static-text, Generator.text-substring, Generator.text-line, Generator.text, Generator.text-expanding-eocs, Generator.descendants, Generator.nesting-level, Generator.tree-item-level, Generator.is-nameless-toggle, Generator.is-description-used-for-name, Generator.is-description-used-for-static-text Reason: Automatic interval-based clearing.
+14:11:13.832299 - BRAILLE: Attempting connection with BrlAPI.
+14:11:13.832710 - BRAILLE: BrlAPI Connection is unavailable (ConnectionError): couldn't connect to b':0' with key b'keyfile:/etc/brlapi.key+polkit': connect: No such file or directory
+                  (brlerrno 11, libcerrno 2, gaierrno 0)
+                  Is BRLTTY really running?
+14:11:13.832890 - WARNING: Braille initialization failed: BrlAPI connection unavailable.
+14:11:13.832955 - BRAILLE: Scheduling BrlAPI retry in 4000 ms.
+14:11:15.577506 - AXCacheManager: Invalidating caches Generator.description, Generator.image-description, Generator.static-text, Generator.text-substring, Generator.text-line, Generator.text, Generator.text-expanding-eocs, Generator.descendants, Generator.nesting-level, Generator.tree-item-level, Generator.is-nameless-toggle, Generator.is-description-used-for-name, Generator.is-description-used-for-static-text Reason: Automatic interval-based clearing.
+14:11:17.577681 - AXCacheManager: Invalidating caches Generator.description, Generator.image-description, Generator.static-text, Generator.text-substring, Generator.text-line, Generator.text, Generator.text-expanding-eocs, Generator.descendants, Generator.nesting-level, Generator.tree-item-level, Generator.is-nameless-toggle, Generator.is-description-used-for-name, Generator.is-description-used-for-static-text Reason: Automatic interval-based clearing.
+14:11:17.836166 - BRAILLE: Attempting connection with BrlAPI.
+14:11:17.836660 - BRAILLE: BrlAPI Connection is unavailable (ConnectionError): couldn't connect to b':0' with key b'keyfile:/etc/brlapi.key+polkit': connect: No such file or directory
+                  (brlerrno 11, libcerrno 2, gaierrno 0)
+                  Is BRLTTY really running?
+14:11:17.836831 - WARNING: Braille initialization failed: BrlAPI connection unavailable.
+14:11:17.836902 - BRAILLE: Scheduling BrlAPI retry in 8000 ms.
+14:11:19.577703 - AXCacheManager: Invalidating caches Generator.description, Generator.image-description, Generator.static-text, Generator.text-substring, Generator.text-line, Generator.text, Generator.text-expanding-eocs, Generator.descendants, Generator.nesting-level, Generator.tree-item-level, Generator.is-nameless-toggle, Generator.is-description-used-for-name, Generator.is-description-used-for-static-text Reason: Automatic interval-based clearing.
+14:11:21.577824 - AXCacheManager: Invalidating caches Generator.description, Generator.image-description, Generator.static-text, Generator.text-substring, Generator.text-line, Generator.text, Generator.text-expanding-eocs, Generator.descendants, Generator.nesting-level, Generator.tree-item-level, Generator.is-nameless-toggle, Generator.is-description-used-for-name, Generator.is-description-used-for-static-text Reason: Automatic interval-based clearing.
+14:11:23.577916 - AXCacheManager: Invalidating caches Generator.description, Generator.image-description, Generator.static-text, Generator.text-substring, Generator.text-line, Generator.text, Generator.text-expanding-eocs, Generator.descendants, Generator.nesting-level, Generator.tree-item-level, Generator.is-nameless-toggle, Generator.is-description-used-for-name, Generator.is-description-used-for-static-text Reason: Automatic interval-based clearing.
+14:11:25.578024 - AXCacheManager: Invalidating caches Generator.description, Generator.image-description, Generator.static-text, Generator.text-substring, Generator.text-line, Generator.text, Generator.text-expanding-eocs, Generator.descendants, Generator.nesting-level, Generator.tree-item-level, Generator.is-nameless-toggle, Generator.is-description-used-for-name, Generator.is-description-used-for-static-text Reason: Automatic interval-based clearing.
+14:11:25.844382 - BRAILLE: Attempting connection with BrlAPI.
+14:11:25.845020 - BRAILLE: BrlAPI Connection is unavailable (ConnectionError): couldn't connect to b':0' with key b'keyfile:/etc/brlapi.key+polkit': connect: No such file or directory
+                  (brlerrno 11, libcerrno 2, gaierrno 0)
+                  Is BRLTTY really running?
+14:11:25.845300 - WARNING: Braille initialization failed: BrlAPI connection unavailable.
+14:11:25.845397 - BRAILLE: Scheduling BrlAPI retry in 16000 ms.
+14:11:27.578099 - AXCacheManager: Invalidating caches Generator.description, Generator.image-description, Generator.static-text, Generator.text-substring, Generator.text-line, Generator.text, Generator.text-expanding-eocs, Generator.descendants, Generator.nesting-level, Generator.tree-item-level, Generator.is-nameless-toggle, Generator.is-description-used-for-name, Generator.is-description-used-for-static-text Reason: Automatic interval-based clearing.
+14:11:29.578248 - AXCacheManager: Invalidating caches Generator.description, Generator.image-description, Generator.static-text, Generator.text-substring, Generator.text-line, Generator.text, Generator.text-expanding-eocs, Generator.descendants, Generator.nesting-level, Generator.tree-item-level, Generator.is-nameless-toggle, Generator.is-description-used-for-name, Generator.is-description-used-for-static-text Reason: Automatic interval-based clearing.
+14:11:31.578350 - AXCacheManager: Invalidating caches Generator.description, Generator.image-description, Generator.static-text, Generator.text-substring, Generator.text-line, Generator.text, Generator.text-expanding-eocs, Generator.descendants, Generator.nesting-level, Generator.tree-item-level, Generator.is-nameless-toggle, Generator.is-description-used-for-name, Generator.is-description-used-for-static-text Reason: Automatic interval-based clearing.
+14:11:33.578434 - AXCacheManager: Invalidating caches Generator.description, Generator.image-description, Generator.static-text, Generator.text-substring, Generator.text-line, Generator.text, Generator.text-expanding-eocs, Generator.descendants, Generator.nesting-level, Generator.tree-item-level, Generator.is-nameless-toggle, Generator.is-description-used-for-name, Generator.is-description-used-for-static-text Reason: Automatic interval-based clearing.
+14:11:35.578517 - AXCacheManager: Invalidating caches Generator.description, Generator.image-description, Generator.static-text, Generator.text-substring, Generator.text-line, Generator.text, Generator.text-expanding-eocs, Generator.descendants, Generator.nesting-level, Generator.tree-item-level, Generator.is-nameless-toggle, Generator.is-description-used-for-name, Generator.is-description-used-for-static-text Reason: Automatic interval-based clearing.
+14:11:37.578570 - AXCacheManager: Invalidating caches Generator.description, Generator.image-description, Generator.static-text, Generator.text-substring, Generator.text-line, Generator.text, Generator.text-expanding-eocs, Generator.descendants, Generator.nesting-level, Generator.tree-item-level, Generator.is-nameless-toggle, Generator.is-description-used-for-name, Generator.is-description-used-for-static-text Reason: Automatic interval-based clearing.
+14:11:39.578664 - AXCacheManager: Invalidating caches Generator.description, Generator.image-description, Generator.static-text, Generator.text-substring, Generator.text-line, Generator.text, Generator.text-expanding-eocs, Generator.descendants, Generator.nesting-level, Generator.tree-item-level, Generator.is-nameless-toggle, Generator.is-description-used-for-name, Generator.is-description-used-for-static-text Reason: Automatic interval-based clearing.
+
+14:11:41.578286 - AXObject: Exception in get_role_name: app no longer exists
+14:11:41.578732 - AXCacheManager: Invalidating caches Generator.description, Generator.image-description, Generator.static-text, Generator.text-substring, Generator.text-line, Generator.text, Generator.text-expanding-eocs, Generator.descendants, Generator.nesting-level, Generator.tree-item-level, Generator.is-nameless-toggle, Generator.is-description-used-for-name, Generator.is-description-used-for-static-text Reason: Automatic interval-based clearing.
+14:11:41.578349 - AXObject: Adding to known dead objects ax_utilities_debugging._accessible_as_string:74 > ax_object.get_role_name:753 > ax_object.handle_error:362 > ax_object._set_known_dead_status:329
+14:11:41.582145 - EVENT MANAGER: object:children-changed:remove for [desktop frame: 'main' (0x7fc35811c180)] in  (1, 0, [DEAD (0x7fc358103f80)])
+14:11:41.582216 - AXObject: Exception in get_role_name: app no longer exists
+14:11:41.582249 - AXObject: Adding to known dead objects ax_utilities_debugging._accessible_as_string:74 > ax_object.get_role_name:753 > ax_object.handle_error:362 > ax_object._set_known_dead_status:329
+14:11:41.582692 - FOCUS MANAGER: Locus of focus is [DEAD (0x7fc358ab4d80)]
+14:11:41.582874 - EVENT MANAGER: Queueing object:children-changed:remove for [desktop frame: 'main' (0x7fc35939a5c0)] in  (1, 0, [DEAD (0x7fc358103f80)])
+14:11:41.582921 - EVENT MANAGER: App for event source is None
+14:11:41.582957 - SCRIPT MANAGER: Getting script for None [desktop frame: 'main' (0x7fc35811c580)]
+14:11:41.583154 - SCRIPT MANAGER: Script is app script default (module=orca.scripts.default)
+14:11:41.583266 - EVENT MANAGER: object:children-changed:remove for [desktop frame: 'main' (0x7fc358103500)] in  (1, 0, [DEAD (0x7fc358103f80)]) has priority level: LOW
+14:11:41.583418 - EVENT MANAGER: Queued object:children-changed:remove for [desktop frame: 'main' (0x7fc35811c580)] in  (1, 0, [DEAD (0x7fc358103f80)]) priority: LOW, counter: 4
+14:11:41.583541 - EVENT MANAGER: Dequeueing object:children-changed:remove for [desktop frame: 'main' (0x7fc358ab4240)] in  (1, 0, [DEAD (0x7fc358103f80)])
+14:11:41.583646 - EVENT MANAGER: Dequeued object:children-changed:remove for [desktop frame: 'main' (0x7fc358ab4c40)] in  (1, 0, [DEAD (0x7fc358103f80)]) priority: LOW, counter: 4
+
+vvvvv START LOW -PRIORITY OBJECT EVENT OBJECT:CHILDREN-CHANGED:REMOVE (queue size: 0) vvvvv
+14:11:41.583760 - SCRIPT MANAGER: Checking and cleaning up scripts.
+14:11:41.583814 - WARNING: [DEAD (0x7fc358a768c0)] with parent None is not in the accessible desktop. 
+14:11:41.583855 - SCRIPT MANAGER: Old script for app found: zenity (module=orca.scripts.default) [DEAD (0x7fc358a768c0)]
+TOTAL PROCESSING TIME: 0.0002
+^^^^^ FINISHED LOW -PRIORITY OBJECT EVENT OBJECT:CHILDREN-CHANGED:REMOVE ^^^^^

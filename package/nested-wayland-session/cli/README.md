@@ -2471,9 +2471,10 @@ At run time the task needs `orca` 51 (with its GSettings schema),
 `procps` (`pgrep`),
 `dbus-daemon`,
 `at-spi2-core`,
-and `speech-dispatcher`.
+`speech-dispatcher`,
+and `python3` with PyGObject and GTK 4 typelibs for the dialog fixture.
 With `--screen-reader-audible-voice` it also needs the user's speech service reachable at that address.
-The `test` task runs a real Orca with a `zenity` GTK 4 dialog and asserts that its title and focused
+The `test` task runs a real Orca with a GTK 4 dialog and asserts that its title and focused
 button are spoken,
 and the audible-voice tests stand in for the user's speech service with a private speech-dispatcher
 or a fake SSIP server so they make no sound and never touch the desktop's speech server,
@@ -2521,7 +2522,15 @@ The real-Orca tests cover GTK 4,
 Slint,
 and Qt 6 apps:
 
-- `zenity --question` supplies the GTK 4 dialog.
+- `python3` runs `tests/fixtures/gtk4_question_dialog.py`,
+  which draws the same Question dialogue title,
+  `Hello?` message and No/Yes buttons as `zenity --question`,
+  but focuses Yes from `notify::is-active` so GTK emits the active event before the focused event.
+  Startup-focused GTK and Qt buttons can make Orca 51.2 dequeue the focused event before the
+  active event and skip the title;
+  see [`doc/troubleshooting/orca-51-2-dequeues-focused-before-active-skips-window-title.md`](
+  ../../../doc/troubleshooting/orca-51-2-dequeues-focused-before-active-skips-window-title.md).
+  `zenity --question` still supplies the AT Driver test dialog.
 - `slint-viewer` runs `tests/fixtures/slint_browser_picker.slint`,
   a small picker fixture built from the browser selector's `package/browser-selector/desktop-app/ui/picker.slint`.
   Its controls are Slint `FocusScope`s under accessible buttons,
