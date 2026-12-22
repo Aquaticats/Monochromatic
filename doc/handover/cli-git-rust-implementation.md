@@ -61,7 +61,10 @@ The self-contained Rust image passed all three seeds with 37 passing and two ski
 Check the remaining imports and map each test to its Rust counterpart before retiring the reference.
 Check every other caller against the current graph and both sets of fixtures before its old source goes.
 Keep the separate mutation campaign hold and native platform holds.
-The Rust trace, placement, cycle, performance and concurrent commands reached main in `0b697af5a5f`.
+The Rust trace,
+placement,
+cycle,
+performance and concurrent commands reached main in `0b697af5a5f`.
 Finish checking the remaining command bindings against the programs their callers run.
 The integrated workload families in `d2cc40ed300` use a shared client and process tracker.
 The rebuilt Git image passed all three seeds in both languages.
