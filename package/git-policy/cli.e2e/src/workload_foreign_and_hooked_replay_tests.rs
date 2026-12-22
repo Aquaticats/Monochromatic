@@ -1,5 +1,7 @@
-//! What: Replay of every captured foreign and hooked workload case.
-//! Why: The test checks expectations,
+//! What:
+//! Replay of every captured foreign and hooked workload case.
+//! Why:
+//! The test checks expectations,
 //! rejections,
 //! workload digests,
 //! ledger snapshots,

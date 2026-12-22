@@ -1,5 +1,7 @@
-//! What: Settled and holding running-process handles for the workload fake.
-//! Why: Captured cases need immediate wrapper outcomes and a foreign commit whose
+//! What:
+//! Settled and holding running-process handles for the workload fake.
+//! Why:
+//! Captured cases need immediate wrapper outcomes and a foreign commit whose
 //! settlement waits for its editor release marker.
 
 use crate::concurrent_report_ledger_model::ProcessOutcome;

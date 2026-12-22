@@ -1,5 +1,7 @@
-//! What: Foreign unproven index-lock workload.
-//! Why: Runs a real-Git editor hold while three explicit agents commit and judges their outcomes.
+//! What:
+//! Foreign unproven index-lock workload.
+//! Why:
+//! Runs a real-Git editor hold while three explicit agents commit and judges their outcomes.
 
 use super::{
     FOREIGN_BYSTANDERS,
@@ -36,8 +38,10 @@ use crate::seeded_random_number_text::javascript_number_to_string;
 use crate::trace_replay_content::synthesize_text;
 use std::time::Duration;
 
-/// What: Describe an unacceptable bystander outcome.
-/// Why: Exit zero or exit two naming `index-lock-unproven-owner` alone is accepted.
+/// What:
+/// Describe an unacceptable bystander outcome.
+/// Why:
+/// Exit zero or exit two naming `index-lock-unproven-owner` alone is accepted.
 pub(super) fn bystander_problem(attempt: &AttemptRecord) -> String {
     if attempt.outcome.exit_code == 0.0 {
         return String::new();
@@ -60,8 +64,10 @@ pub(super) fn bystander_problem(attempt: &AttemptRecord) -> String {
     );
 }
 
-/// What: Run the foreign unproven-lock scenario.
-/// Why: A real-Git editor holds `index.lock` while three explicit agents commit beside it.
+/// What:
+/// Run the foreign unproven-lock scenario.
+/// Why:
+/// A real-Git editor holds `index.lock` while three explicit agents commit beside it.
 pub(super) async fn run_foreign_unproven(
     process: &dyn ConcurrentWorkerProcess,
     repository: &ScenarioRepository,

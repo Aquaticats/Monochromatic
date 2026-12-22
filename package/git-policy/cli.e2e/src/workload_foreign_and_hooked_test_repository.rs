@@ -1,5 +1,7 @@
-//! What: Repository record builder for the captured workload cases.
-//! Why: The captured TypeScript cases ran against a repository environment with
+//! What:
+//! Repository record builder for the captured workload cases.
+//! Why:
+//! The captured TypeScript cases ran against a repository environment with
 //! isolated home and runtime directories and a wrapper-first PATH.
 
 use crate::concurrent_repository_model::{

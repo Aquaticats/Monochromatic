@@ -1,5 +1,8 @@
-//! What: Fake process and repository helpers for the foreign and hooked workload tests.
-//! Why: Captured cases exercise marker writes, staged blobs and wrapper exits through
+//! What:
+//! Fake process and repository helpers for the foreign and hooked workload tests.
+//! Why:
+//! Captured cases exercise marker writes,
+//! staged blobs and wrapper exits through
 //! the real worker helpers without starting a commit service or host Git.
 
 use super::fake_worker::{
@@ -77,7 +80,8 @@ pub(super) struct WorkloadFakeProcess {
 }
 
 impl WorkloadFakeProcess {
-    /// Build the fake configured from a captured scenario name, variation and head reading.
+    /// Build the fake configured from a captured scenario name,
+    /// variation and head reading.
     pub(super) fn new(
         root: &Path,
         scenario: &str,

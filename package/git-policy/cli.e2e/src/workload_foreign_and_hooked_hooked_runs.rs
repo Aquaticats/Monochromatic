@@ -1,5 +1,7 @@
-//! What: Hooked repository concurrent workloads.
-//! Why: Runs the configured-hooks,
+//! What:
+//! Hooked repository concurrent workloads.
+//! Why:
+//! Runs the configured-hooks,
 //! SSH-signing and lint-staged scenario bodies through the existing worker helpers.
 
 use super::HOOKED_WORKERS;
@@ -35,8 +37,10 @@ use std::collections::BTreeMap;
 
 const HOOKED_FILE_BYTES: f64 = 500.0;
 
-/// What: Run the configured-hooks concurrent scenario.
-/// Why: Four explicit agents commit while configured hooks stay ignored and warn.
+/// What:
+/// Run the configured-hooks concurrent scenario.
+/// Why:
+/// Four explicit agents commit while configured hooks stay ignored and warn.
 pub(super) async fn run_hooks_config(
     process: &dyn ConcurrentWorkerProcess,
     repository: &ScenarioRepository,
@@ -64,7 +68,8 @@ pub(super) async fn run_hooks_config(
     return Ok(expectations);
 }
 
-/// What: Run disjoint workers and map the helper error to the workload error string.
+/// What:
+/// Run disjoint workers and map the helper error to the workload error string.
 async fn run_plans(
     process: &dyn ConcurrentWorkerProcess,
     repository: &ScenarioRepository,
@@ -85,8 +90,10 @@ async fn run_plans(
     .map_err(|error| return error.to_string());
 }
 
-/// What: Convert the hook module's expectations to the scenario expectation record.
-/// Why: The hook helper owns the names and details while the workload returns the runner type.
+/// What:
+/// Convert the hook module's expectations to the scenario expectation record.
+/// Why:
+/// The hook helper owns the names and details while the workload returns the runner type.
 fn convert_hook_expectations(
     expectations: Vec<HookExpectation>,
 ) -> Expectations {
@@ -101,8 +108,10 @@ fn convert_hook_expectations(
     return converted;
 }
 
-/// What: Run the SSH-signing concurrent scenario.
-/// Why: Four explicit agents commit at once with signing enabled.
+/// What:
+/// Run the SSH-signing concurrent scenario.
+/// Why:
+/// Four explicit agents commit at once with signing enabled.
 pub(super) async fn run_ssh_signing(
     process: &dyn ConcurrentWorkerProcess,
     repository: &ScenarioRepository,
@@ -119,8 +128,10 @@ pub(super) async fn run_ssh_signing(
     )]);
 }
 
-/// What: Rewrite three explicit plans with their label-forked 500-byte text.
-/// Why: The lint-staged scenario diverges from `rewritePaths` by fork label and size.
+/// What:
+/// Rewrite three explicit plans with their label-forked 500-byte text.
+/// Why:
+/// The lint-staged scenario diverges from `rewritePaths` by fork label and size.
 async fn rewrite_lint_staged_plans(
     repository: &ScenarioRepository,
     ledger: &mut WorkloadLedger,
@@ -154,8 +165,10 @@ async fn rewrite_lint_staged_plans(
     return Ok(());
 }
 
-/// What: Run the lint-staged concurrent scenario in a linked worktree.
-/// Why: One partially staged index commit runs beside three explicit-path agents.
+/// What:
+/// Run the lint-staged concurrent scenario in a linked worktree.
+/// Why:
+/// One partially staged index commit runs beside three explicit-path agents.
 pub(super) async fn run_lint_staged(
     process: &dyn ConcurrentWorkerProcess,
     repository: &ScenarioRepository,

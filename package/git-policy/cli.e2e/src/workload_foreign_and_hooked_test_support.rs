@@ -1,5 +1,7 @@
-//! What: Shared fixture loading and comparison helpers for the workload tests.
-//! Why: The captured cases share one seed fork,
+//! What:
+//! Shared fixture loading and comparison helpers for the workload tests.
+//! Why:
+//! The captured cases share one seed fork,
 //! file walker,
 //! ledger snapshot normalization and rejection comparator.
 

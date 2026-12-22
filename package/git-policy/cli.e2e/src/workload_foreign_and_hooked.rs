@@ -1,5 +1,7 @@
-//! What: Concurrent foreign-lock and hooked-repository workloads.
-//! Why: Ports the actual TypeScript scenario definitions for `scenario-hooked-fixture.ts`
+//! What:
+//! Concurrent foreign-lock and hooked-repository workloads.
+//! Why:
+//! Ports the actual TypeScript scenario definitions for `scenario-hooked-fixture.ts`
 //! and `scenario-foreign-unproven-fixture.ts`,
 //! including their seeded repository options,
 //! run sequencing,
@@ -53,8 +55,10 @@ const FOREIGN_UNPROVEN_NAME: &str = "foreign-index-lock-unproven";
 
 //region Repository options
 
-/// What: Build the scenario repository options from one repository-forked source.
-/// Why: The suite's lifecycle passes the scenario's `repository` fork so seed files replay.
+/// What:
+/// Build the scenario repository options from one repository-forked source.
+/// Why:
+/// The suite's lifecycle passes the scenario's `repository` fork so seed files replay.
 ///
 /// # Errors
 /// Returns an error for an unknown scenario name or a seeded random rejection.
@@ -122,8 +126,10 @@ pub fn repository_options(
     };
 }
 
-/// What: Build the seed files for one hooked scenario.
-/// Why: Every hooked scenario seeds the same worker paths at its forked source.
+/// What:
+/// Build the seed files for one hooked scenario.
+/// Why:
+/// Every hooked scenario seeds the same worker paths at its forked source.
 fn hooked_seed_files(
     random: &SeededRandom,
     count: f64,
@@ -137,10 +143,13 @@ fn hooked_seed_files(
 
 //region Workload
 
-/// What: Run one captured foreign or hooked scenario workload.
-/// Why: Parent runtime dispatches catalog names here while repository and process stay injected.
+/// What:
+/// Run one captured foreign or hooked scenario workload.
+/// Why:
+/// Parent runtime dispatches catalog names here while repository and process stay injected.
 ///
-/// The final `max_jitter_ms` is supplied by the parent; captured inputs record the original
+/// The final `max_jitter_ms` is supplied by the parent;
+/// captured inputs record the original
 /// TypeScript `MAX_JITTER_MS` value.
 ///
 /// # Errors

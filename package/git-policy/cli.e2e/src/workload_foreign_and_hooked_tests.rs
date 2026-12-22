@@ -1,5 +1,7 @@
-//! What: Captured-reference controls for repository options and current-service reports.
-//! Why: The TypeScript corpus and live reports pin the option construction and workload digests.
+//! What:
+//! Captured-reference controls for repository options and current-service reports.
+//! Why:
+//! The TypeScript corpus and live reports pin the option construction and workload digests.
 
 use super::option_check::compare_options;
 use super::test_support::{

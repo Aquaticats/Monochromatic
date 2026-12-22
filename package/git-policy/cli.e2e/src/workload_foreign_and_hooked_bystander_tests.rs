@@ -1,5 +1,7 @@
-//! What: Unknown-name and bystander-outcome controls for the foreign workload.
-//! Why: Unknown names must be refused without side effects,
+//! What:
+//! Unknown-name and bystander-outcome controls for the foreign workload.
+//! Why:
+//! Unknown names must be refused without side effects,
 //! and bystander failure details must match the captured engine-failure list.
 
 use super::fake_process::{

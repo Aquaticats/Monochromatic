@@ -1,5 +1,7 @@
-//! What: Typed comparison of repository options against captured JSON.
-//! Why: The captured cases pin every field,
+//! What:
+//! Typed comparison of repository options against captured JSON.
+//! Why:
+//! The captured cases pin every field,
 //! optional field presence,
 //! hook event order and exact seed bytes.
 
