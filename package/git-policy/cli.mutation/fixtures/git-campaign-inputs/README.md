@@ -13,7 +13,7 @@ The corpus freezes the native wrapper's campaign inputs at commit
 - `package/git-policy/cli/bin/native-pass-one.ts`
 - the shared `campaignCommand` and `selectTestsArguments` functions of
   `package/mutation-test/cli-cargo-mutants/src/campaign-files.ts`,
-  as `boundary` called through `mutate-native-container.ts` and `native-pass-one.ts`.
+  called through `mutate-native-container.ts` and `native-pass-one.ts`.
 
 The capture also covers the terms of:
 
