@@ -83,6 +83,9 @@ const CONTROL_READ_TIMEOUT: Duration = Duration::from_secs(90);
 /// Sleep between control polls.
 const POLL_INTERVAL: Duration = Duration::from_millis(100);
 
+/// Number of trailing session-log lines included in a window failure.
+const FAILURE_LOG_TAIL_LINES: usize = 120;
+
 /// The returned proxy URL that refuses every connection.
 #[must_use]
 pub fn blocked_proxy_url() -> String {
@@ -232,6 +235,16 @@ pub fn start_session(
     let log_path = directory.join(format!("{name}-session.log"));
     let log_file = std::fs::File::create(&log_path)
         .with_context(|| return format!("creating the session log {}", log_path.display()))?;
+    // What:     `log_file.try_clone()` duplicates the log descriptor so stdout and stderr share one open file.
+    // Why:      The hosted browser inherits the session's streams; capturing both keeps its own diagnostics.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const logForStdout = fs.openSync(logPath, 'a');
+    // ```
+    let log_for_stdout = log_file
+        .try_clone()
+        .context("cloning the session log handle for stdout")?;
     let mut command = Command::new(env!(
         "CARGO_BIN_EXE_monochromatic-nested-wayland-session"
     ));
@@ -257,7 +270,7 @@ pub fn start_session(
     }
     command
         .stdin(Stdio::null())
-        .stdout(Stdio::null())
+        .stdout(Stdio::from(log_for_stdout))
         .stderr(Stdio::from(log_file));
     let child = command.spawn().context("starting the screen reader session")?;
     return Ok((
@@ -334,18 +347,54 @@ pub fn wait_for_ping(
     }
 }
 
+/// Reads the trailing lines of one session log for a failure message.
+///
+/// What:
+///      `fn session_log_tail(path: &Path) -> String`.
+/// Why:
+///       A failed browser test must show Firefox's own output beside the session log path.
+#[must_use]
+pub fn session_log_tail(path: &Path) -> String {
+    // What:     `std::fs::read_to_string(path)` reads the whole log as UTF-8, returning an error if unreadable.
+    // Why:      The log may not exist when the session failed before creating it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let text: string;
+    // try { text = fs.readFileSync(path, 'utf8'); } catch { return 'no session log'; }
+    // ```
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return String::from("no session log");
+    };
+    let lines: Vec<&str> = text.lines().collect();
+    let start = lines.len().saturating_sub(FAILURE_LOG_TAIL_LINES);
+    return lines[start..].join("\n");
+}
+
 /// Waits until `windows` lists a title containing `encoded_title`.
 ///
 /// # Errors
 ///
-/// Fails when the bound passes before the window appears.
+/// Fails when the session exits or the bound passes before the window appears.
 pub fn wait_for_window_title(
     socket: &Path,
+    session: &mut ChildGuard,
     encoded_title: &str,
 ) -> Result<String> {
     let deadline = Instant::now() + WINDOW_BOUND;
     let mut last = String::new();
     loop {
+        if let Some(status) = session
+            .child
+            .try_wait()
+            .context("checking the session process while waiting for its window")?
+        {
+            bail!(
+                "the session exited before window {encoded_title} appeared: {status}; last windows answer: {last}; session log: {}\n{}",
+                session.log_path.display(),
+                session_log_tail(&session.log_path),
+            );
+        }
         if let Ok(reply) = control(socket, "windows") {
             last = reply;
             if last.starts_with("ok ") && last.contains(encoded_title) {
@@ -353,7 +402,11 @@ pub fn wait_for_window_title(
             }
         }
         if Instant::now() >= deadline {
-            bail!("no window with title {encoded_title} appeared: {last}");
+            bail!(
+                "no window with title {encoded_title} appeared: {last}; session log: {}\n{}",
+                session.log_path.display(),
+                session_log_tail(&session.log_path),
+            );
         }
         std::thread::sleep(POLL_INTERVAL);
     }

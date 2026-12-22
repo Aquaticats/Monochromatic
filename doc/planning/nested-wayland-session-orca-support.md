@@ -323,8 +323,15 @@ a host check added during implementation refused the second session.
   The Chromium test passes `--window-name=<page title>` so the window opens with the page title;
   see
   [`doc/troubleshooting/chromium-opens-window-before-page-title-reaches-orca.md`](../troubleshooting/chromium-opens-window-before-page-title-reaches-orca.md).
-- The container keeps one browser session in memory at a time by serializing tests whose binary or test name
-  contains `orca` with `.config/nextest.toml`.
+- With browser sessions,
+  the test container's 2 GiB memory cap and 512-task process cap were too small for nextest's default concurrency:
+  concurrent real-Orca tests peaked at 572 tasks on 2026-12-22,
+  and Firefox failed to create a thread under 512.
+  `verify.container` caps the test step at 8 GiB and 1024 processes,
+  and the other container test targets at 1024 processes,
+  instead of serializing tests;
+  see
+  [`doc/troubleshooting/firefox-thread-creation-fails-under-container-pids-limit.md`](../troubleshooting/firefox-thread-creation-fails-under-container-pids-limit.md).
 - With automatic language switching restored,
   Orca splits an accessible name and role at the voice change between them,
   so the browser test harness joins adjacent speech records with `%20`
