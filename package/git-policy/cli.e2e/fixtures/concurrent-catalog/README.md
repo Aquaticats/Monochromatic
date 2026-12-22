@@ -22,6 +22,7 @@ The captured files are:
 - `package/git-policy/cli/e2e/scenario-queue-fixture.ts`
 - `package/git-policy/cli/e2e/scenario-model.unit.test.ts`
 - `package/git-policy/cli/e2e/concurrent-e2e-consumer.ts`
+- `package/git-policy/cli/e2e/scenario-expectation-fixture.ts`
 
 The fixture files are:
 
@@ -48,6 +49,9 @@ The fixture files are:
   `runScenario` results for every catalog entry against seven Git releases,
   either the actual skip result with detail and zero duration or a mark that the
   minimum Git and replay plumbing checks allow the scenario to run.
+- `expectation-cases.json`:
+  `allSucceeded` and `landedOrConflicted` results for fixed attempt lists covering
+  successes, failures, accepted conflict outcomes, pruned attempts and Unicode trim.
 
 No live concurrency suite,
 container workload,
@@ -62,7 +66,7 @@ For the consumer,
 a scratch copy may append an export list for its private helpers and replace the
 `/usr/bin/git` literal with a stand-in executable path chosen by the capture script.
 Run the capture twice into separate folders and compare each output file with `cmp`.
-The two captures matched byte for byte for all three files.
+The two captures matched byte for byte for every output file.
 The capture script is not committed because these files are the durable oracle.
 
 No normalization is applied to catalog entries,
