@@ -42,7 +42,9 @@ This page says in what order, and how each piece is shown to work.
 - Piece 3 differs from the approved recording in two places, so that every question shows the full path:
   blocking a folder names the folder, and undoing an answer shows the program's path.
   Screens the recording does not show have their words in the crate's `testdata/further-screens.txt`.
-- Piece 4 is being written on branch `feat/windows-firewall-windows-access`.
+- Piece 4 is written on branch `feat/windows-firewall-windows-access`: 69 of its tests passed on Windows Server 2025.
+  It was sent back: a change that fails halfway was not taken back, rules for programs behind a folder link would do nothing,
+  and its speed was measured only with few rules.
 - For piece 5: a failed change says "nothing was changed", so a change that fails halfway has to be taken back first.
 - "Until the PC restarts" is recognised by the number Windows gives each start.
   Measured on Windows Server 2025 on 2026-12-22:
