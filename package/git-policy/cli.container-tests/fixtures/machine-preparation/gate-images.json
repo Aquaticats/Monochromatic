@@ -1,0 +1,149 @@
+{
+  "about": "Recorded TypeScript rented gate image bounds and container argument arrays.",
+  "captureCommit": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "gateBounds": {
+    "limits": {
+      "memory": "4g",
+      "cpus": 4,
+      "pidsLimit": 1024
+    },
+    "clippyLimits": {
+      "memory": "8g",
+      "cpus": 4,
+      "pidsLimit": 1024
+    },
+    "buildLimits": {
+      "memory": "8g",
+      "cpus": 4,
+      "pidsLimit": 1024
+    }
+  },
+  "syscallProfile": {
+    "arguments": [
+      "--security-opt",
+      "seccomp=/t/p.json",
+      "--env",
+      "STATMNT=1"
+    ],
+    "lines": [
+      "a line"
+    ]
+  },
+  "containerBoundsCases": [
+    {
+      "name": "disk-weight-from-host",
+      "input": {
+        "includeDiskWeight": true,
+        "diskWeightSwitch": "unset"
+      },
+      "expected": {
+        "suite": [
+          "--rm",
+          "--init",
+          "--network=none",
+          "--security-opt",
+          "apparmor=unconfined",
+          "--security-opt",
+          "seccomp=/t/p.json",
+          "--env",
+          "STATMNT=1",
+          "--memory=4g",
+          "--cpus=4",
+          "--pids-limit=1024",
+          "--blkio-weight=10",
+          "--cgroup-conf=io.weight=10"
+        ],
+        "clippy": [
+          "--rm",
+          "--init",
+          "--network=none",
+          "--security-opt",
+          "apparmor=unconfined",
+          "--security-opt",
+          "seccomp=/t/p.json",
+          "--env",
+          "STATMNT=1",
+          "--memory=8g",
+          "--cpus=4",
+          "--pids-limit=1024",
+          "--blkio-weight=10",
+          "--cgroup-conf=io.weight=10"
+        ]
+      }
+    },
+    {
+      "name": "disk-weight-flag-off",
+      "input": {
+        "includeDiskWeight": false,
+        "diskWeightSwitch": "unset"
+      },
+      "expected": {
+        "suite": [
+          "--rm",
+          "--init",
+          "--network=none",
+          "--security-opt",
+          "apparmor=unconfined",
+          "--security-opt",
+          "seccomp=/t/p.json",
+          "--env",
+          "STATMNT=1",
+          "--memory=4g",
+          "--cpus=4",
+          "--pids-limit=1024"
+        ],
+        "clippy": [
+          "--rm",
+          "--init",
+          "--network=none",
+          "--security-opt",
+          "apparmor=unconfined",
+          "--security-opt",
+          "seccomp=/t/p.json",
+          "--env",
+          "STATMNT=1",
+          "--memory=8g",
+          "--cpus=4",
+          "--pids-limit=1024"
+        ]
+      }
+    },
+    {
+      "name": "disk-weight-env-off",
+      "input": {
+        "includeDiskWeight": true,
+        "diskWeightSwitch": "off"
+      },
+      "expected": {
+        "suite": [
+          "--rm",
+          "--init",
+          "--network=none",
+          "--security-opt",
+          "apparmor=unconfined",
+          "--security-opt",
+          "seccomp=/t/p.json",
+          "--env",
+          "STATMNT=1",
+          "--memory=4g",
+          "--cpus=4",
+          "--pids-limit=1024"
+        ],
+        "clippy": [
+          "--rm",
+          "--init",
+          "--network=none",
+          "--security-opt",
+          "apparmor=unconfined",
+          "--security-opt",
+          "seccomp=/t/p.json",
+          "--env",
+          "STATMNT=1",
+          "--memory=8g",
+          "--cpus=4",
+          "--pids-limit=1024"
+        ]
+      }
+    }
+  ]
+}
