@@ -337,6 +337,29 @@ struct Fixture {
     sbin: String,
 }
 
+/// Only the freshly allocated device and directory number may change between empty guest pools.
+/// The guest owner,
+/// permissions,
+/// dataset evidence and both ACLs remain mandatory.
+fn freshly_allocated_parent(empty: bool, changes: &[CloneFolderField]) -> bool {
+    return empty && !changes.is_empty() && changes.iter().all(|field| {
+        return matches!(field, CloneFolderField::Device | CloneFolderField::Inode);
+    });
+}
+
+/// The disposable guest retained its device and allocated a new inode on a real pool replacement.
+/// Never adopt a change in a nonempty checkout or one that also changes ownership.
+#[test]
+fn only_a_fresh_guest_checkout_accepts_reallocated_directory_numbers() {
+    use CloneFolderField::{Device, Inode, Owner};
+    assert!(freshly_allocated_parent(true, &[Device]));
+    assert!(freshly_allocated_parent(true, &[Inode]));
+    assert!(freshly_allocated_parent(true, &[Device, Inode]));
+    assert!(!freshly_allocated_parent(false, &[Inode]));
+    assert!(!freshly_allocated_parent(true, &[Inode, Owner]));
+    assert!(!freshly_allocated_parent(true, &[]));
+}
+
 impl Fixture {
     /// The fixture the driver prepared,
     /// with its repository and its handler readiness written.
@@ -391,12 +414,12 @@ impl Fixture {
             Err(StoreRefusal::ParentAlreadyRecorded {
                 fields,
                 ..
-            }) if fresh_checkout && fields.as_slice() == [CloneFolderField::Device] => {
+            }) if freshly_allocated_parent(fresh_checkout, &fields) => {
                 // The disposable guest's root disk keeps the record across a pool
-                // replacement. The checkout's newly assigned device can differ.
+                // replacement. Both the device and parent inode can be newly assigned.
                 // Use the explicit root handover and retain all slot records.
                 self.adopt_the_changed_worktrees_parent();
-                println!("adopted the new device for the fresh guest checkout");
+                println!("adopted the newly allocated parent for the fresh guest checkout");
             }
             Err(error) => panic!("the parent identity did not publish: {error:?}"),
         }
@@ -4499,7 +4522,8 @@ fn a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed() {
 ///  A refused proof can stop after the unmount but before the dataset goes away.
 /// Why:
 ///  Issue 7191 reached ordinary folder cleanup through the indexless registration.
-///  The first call must leave a usable route for an explicit, verified removal.
+///  The first call must leave a usable route for an explicit,
+///  verified removal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

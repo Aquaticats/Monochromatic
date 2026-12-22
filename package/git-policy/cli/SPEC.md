@@ -6095,6 +6095,12 @@ and every step reads the state a kill at the step before it leaves:
   which continues the settle,
   or remove the worktree with `git worktree remove -- <slot>`,
   adding `--force` if Git refuses it.
+  An unmounted binding at `cloned` or `settling` remains a pending add for a retry.
+  For removal it is an unmounted managed clone.
+  An unforced removal leaves its slot and registration intact.
+  A force starts the managed proof even when the worktree index is missing.
+  Before a clone is recorded,
+  the ordinary interrupted checkout cleanup still applies.
   A mounted binding at `settling` is a mounted managed clone to `git worktree remove`,
   so the removal serves it and takes the clone,
   its snapshots and its records;
