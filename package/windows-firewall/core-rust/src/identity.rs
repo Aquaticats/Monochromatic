@@ -1,0 +1,245 @@
+//! How wfwc recognises its own rules among the ~500 already on a machine.
+//!
+//! # The problem
+//!
+//! `INetFwRule` has **no unique identifier**. Its `Name` is what PowerShell calls
+//! `DisplayName`: mutable, locale-dependent, and explicitly permitted to be
+//! duplicated. `INetFwRules::Item` and `Remove` address rules by that name, and
+//! `Remove`'s behaviour when several rules match is undocumented. The only real
+//! per-rule key, `MSFT_NetFirewallRule.InstanceID`, exists solely on the CIM
+//! surface and is not reachable through COM.
+//!
+//! # The scheme
+//!
+//! wfwc therefore synthesises identity, in two layers:
+//!
+//! * **`Grouping = "wfwc"`** — a cheap first-pass filter. One string compare
+//!   rejects every unmanaged rule before anything has to parse JSON. It also
+//!   gives free grouping in `wf.msc` and makes `Get-NetFirewallRule -Group wfwc`
+//!   work.
+//! * **A 12-hex-character id embedded in the display name**, plus a JSON blob in
+//!   the description carrying the origin, the program path, and a timestamp.
+//!
+//! This is only sound because wfwc restricts itself to rules it created. It
+//! reads everything; it modifies nothing it did not write.
+//!
+//! # Name format
+//!
+//! ```text
+//! wfwc a3f19c04e7b2 Discord OUT-BLOCK
+//! ^^^^ ^^^^^^^^^^^^ ^^^^^^^ ^^^^^^^^^
+//! tag  id           stem    direction-action
+//! ```
+//!
+//! The tag comes first so that `wf.msc`, which sorts by name, groups every wfwc
+//! rule together. The id comes second so it is visible without scrolling and can
+//! be copied straight into `wfwc rule remove`.
+
+use serde::{Deserialize, Serialize};
+
+use crate::error::{Result, WfwcError};
+use crate::model::{Action, Direction, Origin, Rule};
+
+/// The literal that starts every wfwc rule name.
+const TAG: &str = "wfwc";
+
+/// Length of the hex id. 48 bits: at the 5000-rule cap the birthday-collision
+/// probability is about 4e-7, which is comfortably below "will never happen on
+/// one machine", while staying short enough to read aloud and retype.
+const ID_HEX_LEN: usize = 12;
+
+/// The JSON document wfwc stores in a rule's `Description`.
+///
+/// Serialised compactly onto a single line: the description is shown in
+/// `wf.msc`'s properties dialog, and a pretty-printed blob there would be
+/// actively unpleasant.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Meta {
+    /// Schema version. Present from day one so a future format change can be
+    /// migrated rather than guessed at; `decode` refuses anything it does not
+    /// know rather than misreading it.
+    pub v: u32,
+    /// Manual or watch-derived, and for watch-derived, which watch owns it.
+    ///
+    /// `flatten` splices this enum's fields into the parent object rather than
+    /// nesting them, so the JSON reads `{"v":1,"k":"watch","w":"..."}` instead
+    /// of `{"v":1,"origin":{"k":"watch","w":"..."}}`.
+    #[serde(flatten)]
+    pub origin: Origin,
+    /// The program path this rule was created for. Duplicated from
+    /// `ApplicationName` deliberately: it lets the reconciler detect a rule
+    /// whose `ApplicationName` was hand-edited in `wf.msc`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub p: Option<String>,
+    /// Creation time, seconds since the Unix epoch. An integer rather than an
+    /// RFC 3339 string so no date library is needed for a field nothing parses
+    /// arithmetic out of.
+    pub t: u64,
+}
+
+pub const META_VERSION: u32 = 1;
+
+impl Meta {
+    pub fn new(origin: Origin, program: Option<String>) -> Self {
+        Self {
+            v: META_VERSION,
+            origin,
+            p: program,
+            t: now_unix(),
+        }
+    }
+
+    pub fn encode(&self) -> Result<String> {
+        Ok(serde_json::to_string(self)?)
+    }
+
+    /// Parse a description back into metadata.
+    ///
+    /// Returns `Ok(None)` for anything that is not a wfwc blob — an empty
+    /// description, a human-written one, a future schema version. That is not an
+    /// error: `rule list --all` walks descriptions belonging to every rule on the
+    /// machine, and most of them are prose.
+    pub fn decode(description: &str) -> Option<Self> {
+        // Cheap rejection before invoking the JSON parser on ~500 descriptions,
+        // most of which are sentences.
+        let d = description.trim();
+        if !d.starts_with('{') {
+            return None;
+        }
+        let meta: Self = serde_json::from_str(d).ok()?;
+        // A newer schema version is not something to guess at. Treating it as
+        // unmanaged means an older wfwc leaves a newer wfwc's rules alone rather
+        // than rewriting them into a format it understands.
+        if meta.v != META_VERSION {
+            return None;
+        }
+        Some(meta)
+    }
+}
+
+/// Seconds since the Unix epoch.
+///
+/// A clock set before 1970 yields 0 rather than panicking. The timestamp is
+/// informational — nothing branches on it — so a wrong value is cosmetic and
+/// certainly not worth crashing a firewall tool over.
+fn now_unix() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// A freshly generated rule id: `ID_HEX_LEN` lowercase hex characters.
+pub fn new_id() -> Result<String> {
+    let mut bytes = [0u8; ID_HEX_LEN / 2];
+    getrandom::fill(&mut bytes).map_err(|e| {
+        WfwcError::Invalid(format!("could not generate a rule id: no system randomness ({e})"))
+    })?;
+    Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// Build the display name for a rule.
+///
+/// `stem` is the executable's file stem, used only to make the name readable in
+/// `wf.msc` — nothing parses it back out, so sanitising it aggressively costs
+/// nothing.
+pub fn make_name(id: &str, stem: &str, dir: Direction, action: Action) -> String {
+    format!(
+        "{TAG} {id} {} {}-{}",
+        sanitise_stem(stem),
+        dir.token(),
+        action.token()
+    )
+}
+
+/// Strip everything from a program name that would make a bad rule name.
+///
+/// The API forbids `|` outright, and a rule named exactly `all` is rejected. A
+/// name containing a newline is technically accepted and renders as a mess in
+/// `wf.msc`, so control characters go too.
+fn sanitise_stem(stem: &str) -> String {
+    let cleaned: String = stem
+        .chars()
+        .filter(|c| *c != '|' && !c.is_control())
+        .collect();
+    let trimmed = cleaned.trim();
+    if trimmed.is_empty() {
+        // A program named entirely out of forbidden characters is absurd but
+        // must not produce a nameless rule, which the API would reject.
+        return "program".to_string();
+    }
+    // Keep names bounded. `wf.msc`'s column is not wide and an absurdly long
+    // stem would push the direction/action token off the visible area.
+    const MAX_STEM: usize = 40;
+    if trimmed.chars().count() > MAX_STEM {
+        trimmed.chars().take(MAX_STEM).collect()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+/// Pull the id back out of a display name, if it looks like one of ours.
+///
+/// Deliberately strict: the tag must be exactly `wfwc`, and the id must be
+/// exactly `ID_HEX_LEN` lowercase hex characters. A rule a user renamed in
+/// `wf.msc` will fail this and be reported as an orphan rather than silently
+/// adopted.
+pub fn parse_id(name: &str) -> Option<&str> {
+    let mut parts = name.split(' ');
+    if parts.next()? != TAG {
+        return None;
+    }
+    let id = parts.next()?;
+    if id.len() != ID_HEX_LEN || !id.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    {
+        return None;
+    }
+    Some(id)
+}
+
+/// The full identity of a rule wfwc manages.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Identity {
+    pub id: String,
+    pub meta: Meta,
+}
+
+/// Decide whether a rule is one wfwc manages, and if so, extract its identity.
+///
+/// The three-way return matters. A rule can be:
+///
+/// * not ours at all (wrong group) — leave it entirely alone;
+/// * ours by group but unreadable (renamed, description mangled) — an **orphan**,
+///   which `wfwc rule prune` can clean up but normal operation will not touch;
+/// * fully ours.
+///
+/// Collapsing the middle case into either of the others is how a tool ends up
+/// either deleting rules it does not understand or leaking them forever.
+pub fn classify(rule: &Rule) -> Classification {
+    if !rule.is_wfwc_grouped() {
+        return Classification::Foreign;
+    }
+    let Some(id) = parse_id(&rule.name) else {
+        return Classification::Orphan("display name does not carry a wfwc id".into());
+    };
+    let Some(meta) = Meta::decode(&rule.description) else {
+        return Classification::Orphan("description is not readable wfwc metadata".into());
+    };
+    Classification::Managed(Identity {
+        id: id.to_string(),
+        meta,
+    })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Classification {
+    /// Not wfwc's. Never modified.
+    Foreign,
+    /// Tagged as wfwc's but no longer parseable. Reported, never auto-deleted.
+    Orphan(String),
+    Managed(Identity),
+}
+
+#[cfg(test)]
+#[path = "identity_tests.rs"]
+mod tests;

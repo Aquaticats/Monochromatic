@@ -1,0 +1,343 @@
+//! `FirewallBackend` over the real thing: the `INetFwPolicy2` COM automation API
+//! (`HNetCfg.FwPolicy2`), reached through the `windows` crate.
+//!
+//! Why COM and not `netsh` or the `NetSecurity` PowerShell module: no subprocess,
+//! no output parsing, no locale dependence, and no ~1s process spawn on every
+//! call. The cost is that this is the only file in the crate that is `unsafe`,
+//! and that the API addresses rules by a non-unique display name — see
+//! `identity.rs` for how wfwc works around that.
+//!
+//! Enumeration lives in `backend_com_enum.rs`; it is long enough to deserve its
+//! own file.
+
+use std::marker::PhantomData;
+use std::mem::ManuallyDrop;
+
+use windows::Win32::Foundation::VARIANT_BOOL;
+use windows::Win32::NetworkManagement::WindowsFirewall::{
+    INetFwPolicy2, INetFwRule, INetFwRules, NET_FW_ACTION, NET_FW_MODIFY_STATE_GP_OVERRIDE,
+    NET_FW_MODIFY_STATE_INBOUND_BLOCKED, NET_FW_PROFILE_TYPE2, NET_FW_RULE_DIRECTION, NetFwPolicy2,
+    NetFwRule,
+};
+use windows::Win32::System::Com::{
+    CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
+};
+use windows::core::BSTR;
+
+use crate::backend::{FirewallBackend, ModifyState, NewRule, ProfilePolicy};
+use crate::error::{Result, WfwcError};
+use crate::model::{Action, Direction, Profiles, Rule};
+
+/// A live connection to the host firewall.
+///
+/// # Threading
+///
+/// COM apartments are per-thread state, so this type is deliberately **not**
+/// `Send`: the `PhantomData<*const ()>` field makes the compiler reject any
+/// attempt to move it to another thread. `CoInitializeEx` is called in `new`
+/// and `CoUninitialize` in `Drop`, and those must happen on the same thread —
+/// without the marker, moving the value would unbalance them and leak the
+/// apartment.
+///
+/// The service therefore confines every firewall call to one dedicated worker
+/// thread and talks to it over a channel, rather than sharing this value.
+pub struct ComFirewall {
+    /// Wrapped in `ManuallyDrop` to control drop ORDER, not to leak it.
+    ///
+    /// Rust runs `Drop::drop` for the struct first and only then drops the
+    /// struct's fields. Releasing the COM apartment in that body would therefore
+    /// happen *before* this interface pointer's own `Release` call — a
+    /// use-after-free that shows up as an 0xC0000005 access violation at exit,
+    /// after the program has already printed correct output.
+    ///
+    /// `ManuallyDrop` suppresses the automatic field drop so `Drop` below can
+    /// release the interface explicitly, in the right order. It still `Deref`s
+    /// to `INetFwPolicy2`, so method calls read unchanged.
+    ///
+    /// TS map: no analogue. GC languages have no drop order to get wrong; the
+    /// nearest cousin is remembering to close a handle before tearing down the
+    /// library that issued it.
+    policy: ManuallyDrop<INetFwPolicy2>,
+    /// A raw pointer is `!Send` and `!Sync`, and `PhantomData<T>` inherits those
+    /// properties without occupying any space. This is the standard way to opt a
+    /// struct out of auto-traits.
+    ///
+    /// TS map: no analogue — TS has no concept of thread affinity in the type
+    /// system, so this invariant would have to live in a comment.
+    _not_send: PhantomData<*const ()>,
+}
+
+impl ComFirewall {
+    /// Initialise COM on the current thread and bind to the firewall policy.
+    pub fn new() -> Result<Self> {
+        // SAFETY: CoInitializeEx is safe to call on any thread; calling it more
+        // than once on the same thread is explicitly permitted (it refcounts)
+        // as long as each call is matched by a CoUninitialize, which Drop does.
+        unsafe {
+            // Returns an HRESULT rather than a Result. S_FALSE means "already
+            // initialised on this thread", which is a success, not an error —
+            // treating it as failure would break any caller that had already
+            // initialised COM for its own reasons.
+            let hr = CoInitializeEx(None, COINIT_MULTITHREADED);
+            if hr.is_err() {
+                return Err(WfwcError::Com {
+                    operation: "CoInitializeEx".into(),
+                    hresult: hr.0,
+                    message: "could not initialise COM on this thread".into(),
+                });
+            }
+        }
+
+        // SAFETY: NetFwPolicy2 is a documented in-process coclass; passing None
+        // for the aggregate outer object is correct for a non-aggregated create.
+        let policy: INetFwPolicy2 =
+            unsafe { CoCreateInstance(&NetFwPolicy2, None, CLSCTX_INPROC_SERVER) }.map_err(
+                |e| {
+                    // A failure here almost always means the Windows Firewall
+                    // service is stopped, which has a specific remedy, so it gets
+                    // the specific error variant rather than the generic one.
+                    WfwcError::FirewallUnavailable(format!(
+                        "CoCreateInstance(NetFwPolicy2) failed: {} (HRESULT 0x{:08X})",
+                        e.message(),
+                        e.code().0
+                    ))
+                },
+            )?;
+
+        Ok(Self {
+            policy: ManuallyDrop::new(policy),
+            _not_send: PhantomData,
+        })
+    }
+
+    /// The rule collection. Fetched per call rather than cached: the collection
+    /// is a live view, and holding it across a mutation is asking for trouble.
+    pub(crate) fn rules(&self) -> Result<INetFwRules> {
+        unsafe { self.policy.Rules() }.map_err(|e| com_err("INetFwPolicy2::Rules", &e))
+    }
+
+}
+
+impl Drop for ComFirewall {
+    fn drop(&mut self) {
+        // Order is the whole point of this impl, and getting it backwards is not
+        // a hypothetical: the first version of this code called CoUninitialize
+        // here and left `policy` to drop afterwards, which crashed the process
+        // with 0xC0000005 on exit *after* printing correct output.
+        //
+        // SAFETY (first call): `policy` is never touched again — this is the
+        // last use of the field, and `ManuallyDrop::drop` is called exactly
+        // once because `Drop::drop` itself runs at most once.
+        //
+        // SAFETY (second call): balances the `CoInitializeEx` in `new`, on the
+        // same thread, because `ComFirewall` is `!Send` and so cannot have moved.
+        // By this point no interface pointer derived from the apartment is live.
+        unsafe {
+            ManuallyDrop::drop(&mut self.policy);
+            CoUninitialize();
+        }
+    }
+}
+
+/// Fold a `windows::core::Error` into our error type, tagging it with the
+/// operation that produced it. Without the tag, an `E_ACCESSDENIED` is
+/// uninterpretable: from `Rules.Add` it means "not elevated", from
+/// `CoCreateInstance` it means something far stranger.
+pub(crate) fn com_err(operation: &str, e: &windows::core::Error) -> WfwcError {
+    WfwcError::Com {
+        operation: operation.to_string(),
+        hresult: e.code().0,
+        message: e.message(),
+    }
+}
+
+/// `VARIANT_BOOL` is the OLE automation boolean: -1 is true, 0 is false. Not a
+/// Rust `bool`, and notably not "nonzero is true" — writing 1 into one of these
+/// is a real bug that some APIs accept and others reject.
+pub(crate) const fn vbool(b: bool) -> VARIANT_BOOL {
+    VARIANT_BOOL(if b { -1 } else { 0 })
+}
+
+pub(crate) const fn vbool_to_bool(v: VARIANT_BOOL) -> bool {
+    v.0 != 0
+}
+
+/// `BSTR` -> `String`, mapping the empty string to `None`.
+///
+/// The firewall returns an empty BSTR rather than a null one for unset optional
+/// properties like `ApplicationName`, so "" and "absent" are the same thing and
+/// the model should not pretend otherwise.
+pub(crate) fn opt_string(b: BSTR) -> Option<String> {
+    let s = b.display().to_string();
+    if s.is_empty() { None } else { Some(s) }
+}
+
+impl FirewallBackend for ComFirewall {
+    fn list_rules(&self) -> Result<Vec<Rule>> {
+        // Enumeration is involved enough to live next door.
+        crate::backend_com_enum::enumerate(self)
+    }
+
+    fn add_rule(&self, new: &NewRule) -> Result<()> {
+        // SAFETY: NetFwRule is a documented coclass; the returned interface is
+        // owned by us until it is handed to Rules.Add, which AddRefs it.
+        let rule: INetFwRule = unsafe { CoCreateInstance(&NetFwRule, None, CLSCTX_INPROC_SERVER) }
+            .map_err(|e| com_err("CoCreateInstance(NetFwRule)", &e))?;
+
+        // Property order is not arbitrary. The firewall commits and validates
+        // the rule on EVERY property set, not once at Add time, so a property
+        // that is invalid given the current partial state is rejected outright.
+        // Name and Action first, then the scoping properties.
+        //
+        // (wfwc never writes Protocol or ports, which is where the ordering
+        // constraint usually bites — the documented trap is that ports must be
+        // cleared before Protocol changes. Keeping to program-scoped rules
+        // sidesteps it entirely.)
+        unsafe {
+            rule.SetName(&BSTR::from(new.name.as_str()))
+                .map_err(|e| com_err("INetFwRule::SetName", &e))?;
+            rule.SetDescription(&BSTR::from(new.description.as_str()))
+                .map_err(|e| com_err("INetFwRule::SetDescription", &e))?;
+            rule.SetGrouping(&BSTR::from(new.grouping.as_str()))
+                .map_err(|e| com_err("INetFwRule::SetGrouping", &e))?;
+
+            if let Some(p) = &new.program {
+                rule.SetApplicationName(&BSTR::from(p.as_str()))
+                    .map_err(|e| com_err("INetFwRule::SetApplicationName", &e))?;
+            }
+            if let Some(s) = &new.service {
+                rule.SetServiceName(&BSTR::from(s.as_str()))
+                    .map_err(|e| com_err("INetFwRule::SetServiceName", &e))?;
+            }
+
+            rule.SetDirection(NET_FW_RULE_DIRECTION(new.direction.as_com()))
+                .map_err(|e| com_err("INetFwRule::SetDirection", &e))?;
+            rule.SetAction(NET_FW_ACTION(new.action.as_com()))
+                .map_err(|e| com_err("INetFwRule::SetAction", &e))?;
+            rule.SetProfiles(new.profiles.0)
+                .map_err(|e| com_err("INetFwRule::SetProfiles", &e))?;
+            rule.SetEnabled(vbool(new.enabled))
+                .map_err(|e| com_err("INetFwRule::SetEnabled", &e))?;
+        }
+
+        let rules = self.rules()?;
+        unsafe { rules.Add(&rule) }.map_err(|e| {
+            // E_ACCESSDENIED here is overwhelmingly "not running elevated", and
+            // that deserves the actionable message rather than a raw HRESULT.
+            if e.code().0 == HRESULT_ACCESS_DENIED {
+                WfwcError::NotElevated("adding a firewall rule")
+            } else {
+                com_err("INetFwRules::Add", &e)
+            }
+        })
+    }
+
+    fn remove_by_name(&self, name: &str) -> Result<usize> {
+        let rules = self.rules()?;
+        let bstr = BSTR::from(name);
+        let mut removed = 0usize;
+
+        // Loop, do not call once. The COM API permits duplicate display names,
+        // and the documentation for Remove says nothing about what happens when
+        // several rules match — empirically it removes one per call. The trait
+        // contract is "make no rule with this name exist", so the only correct
+        // implementation is to remove until lookup fails.
+        //
+        // The bound is a safety net against a pathological Remove that reports
+        // success without removing anything, which would otherwise spin forever.
+        const MAX_DUPLICATES: usize = 1024;
+        while removed < MAX_DUPLICATES {
+            // Item() is the existence probe. It returns an error (not a null)
+            // when nothing matches, which is the loop's exit condition.
+            if unsafe { rules.Item(&bstr) }.is_err() {
+                return Ok(removed);
+            }
+            unsafe { rules.Remove(&bstr) }.map_err(|e| {
+                if e.code().0 == HRESULT_ACCESS_DENIED {
+                    WfwcError::NotElevated("removing a firewall rule")
+                } else {
+                    com_err("INetFwRules::Remove", &e)
+                }
+            })?;
+            removed += 1;
+        }
+
+        Err(WfwcError::Malformed {
+            what: "rule set".into(),
+            detail: format!(
+                "more than {MAX_DUPLICATES} rules named {name:?} — refusing to keep removing"
+            ),
+        })
+    }
+
+    fn policy(&self) -> Result<Vec<ProfilePolicy>> {
+        // Enumerated explicitly rather than via NET_FW_PROFILE2_ALL: the
+        // sentinel is valid when *writing* a rule's Profiles mask, but these
+        // getters take one concrete profile at a time.
+        const PROFILES: [Profiles; 3] = [Profiles::DOMAIN, Profiles::PRIVATE, Profiles::PUBLIC];
+        let mut out = Vec::with_capacity(PROFILES.len());
+
+        for p in PROFILES {
+            let t = NET_FW_PROFILE_TYPE2(p.0);
+            let enabled = unsafe { self.policy.get_FirewallEnabled(t) }
+                .map_err(|e| com_err("INetFwPolicy2::get_FirewallEnabled", &e))?;
+            let inbound = unsafe { self.policy.get_DefaultInboundAction(t) }
+                .map_err(|e| com_err("INetFwPolicy2::get_DefaultInboundAction", &e))?;
+            let outbound = unsafe { self.policy.get_DefaultOutboundAction(t) }
+                .map_err(|e| com_err("INetFwPolicy2::get_DefaultOutboundAction", &e))?;
+
+            out.push(ProfilePolicy {
+                profile: p,
+                enabled: vbool_to_bool(enabled),
+                default_inbound: Action::from_com(inbound.0).ok_or_else(|| unknown_action(inbound.0))?,
+                default_outbound: Action::from_com(outbound.0)
+                    .ok_or_else(|| unknown_action(outbound.0))?,
+            });
+        }
+        Ok(out)
+    }
+
+    fn modify_state(&self) -> Result<ModifyState> {
+        let st = unsafe { self.policy.LocalPolicyModifyState() }
+            .map_err(|e| com_err("INetFwPolicy2::LocalPolicyModifyState", &e))?;
+
+        Ok(if st == NET_FW_MODIFY_STATE_GP_OVERRIDE {
+            ModifyState::GroupPolicyOverride
+        } else if st == NET_FW_MODIFY_STATE_INBOUND_BLOCKED {
+            ModifyState::InboundBlocked
+        } else {
+            ModifyState::Ok
+        })
+    }
+
+    fn set_default_action(&self, profile: Profiles, dir: Direction, action: Action) -> Result<()> {
+        let t = NET_FW_PROFILE_TYPE2(profile.0);
+        let a = NET_FW_ACTION(action.as_com());
+        // `put_`, not `Set`. windows-rs names a COM property setter `SetX` only
+        // when the property takes no index argument; a *parameterised* property
+        // like this one (indexed by profile) becomes `get_X` / `put_X`. Compare
+        // `INetFwRule::SetName` above, which is unparameterised.
+        let r = match dir {
+            Direction::In => unsafe { self.policy.put_DefaultInboundAction(t, a) },
+            Direction::Out => unsafe { self.policy.put_DefaultOutboundAction(t, a) },
+        };
+        r.map_err(|e| {
+            if e.code().0 == HRESULT_ACCESS_DENIED {
+                WfwcError::NotElevated("changing the firewall default action")
+            } else {
+                com_err("INetFwPolicy2::put_Default*Action", &e)
+            }
+        })
+    }
+}
+
+/// `E_ACCESSDENIED`. Spelled out rather than imported because the `windows`
+/// crate exposes it as an `HRESULT` newtype and we compare against the raw i32.
+const HRESULT_ACCESS_DENIED: i32 = -2147024891; // 0x80070005
+
+fn unknown_action(v: i32) -> WfwcError {
+    WfwcError::Malformed {
+        what: "default action".into(),
+        detail: format!("firewall reported NET_FW_ACTION value {v}, which wfwc does not model"),
+    }
+}
