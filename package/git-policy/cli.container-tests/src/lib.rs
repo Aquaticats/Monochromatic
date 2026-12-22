@@ -49,3 +49,22 @@ pub mod container_image_containerfile;
 
 /// Repository settings-file name lookup for the gate image.
 pub mod container_image_settings_file;
+
+/// Rented machine commit refusal type.
+pub mod rented_commit_error;
+/// Bounded promptless host Git queries and their test seam.
+pub mod rented_commit_git_query;
+/// URL parsing subset used by anonymous remote address derivation.
+pub mod rented_commit_url;
+/// Full commit hash recognition and anonymous remote URL derivation.
+pub mod rented_commit_address;
+/// Single-quote shell word spelling used by checkout scripts.
+pub mod rented_commit_shell_quote;
+/// Whether a worktree commit is already published at its remote.
+pub mod rented_commit_published;
+/// Remote name lookup, branch holding lookup and the plain push command.
+pub mod rented_commit_remote;
+/// Checkout lines, fetch script text and anonymous Git environment lines.
+pub mod rented_commit_checkout;
+/// Fetch-or-archive commit source planning before a machine is made.
+pub mod rented_commit_source;
