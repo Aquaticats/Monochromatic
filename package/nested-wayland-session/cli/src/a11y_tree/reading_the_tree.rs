@@ -39,9 +39,11 @@ use crate::lazy_error_text::with_message;
 use crate::registry_daemon::REGISTRYD_NAME;
 
 /// One accessible object,
+///  one named window toplevel,
 ///  the two lookups that name its role and states,
 ///  and the budget a whole read may take.
 use super::{
+    NamedToplevel,
     Node,
     READ_BUDGET,
     role_name,
@@ -72,6 +74,33 @@ const MAX_DEPTH: usize = 40;
 /// const MAX_NODES = 4000;
 /// ```
 const MAX_NODES: usize = 4000;
+
+/// Deepest level a named-toplevel scan descends below an application root.
+///
+/// What:
+///      `const MAX_TOPLEVEL_SCAN_DEPTH: usize = 3;`.
+/// Why:
+///       A window frame or dialog normally sits directly under the application root,
+///  and a bounded scan cannot follow a cycle or walk a whole toolkit tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_TOPLEVEL_SCAN_DEPTH = 3;
+/// ```
+const MAX_TOPLEVEL_SCAN_DEPTH: usize = 3;
+
+/// Most accessible objects one named-toplevel scan visits per application.
+///
+/// What:
+///      `const MAX_TOPLEVEL_SCAN_NODES: usize = 64;`.
+/// Why:
+///       Each poll stays a small set of bus calls while still reaching a wrapped frame.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_TOPLEVEL_SCAN_NODES = 64;
+/// ```
+const MAX_TOPLEVEL_SCAN_NODES: usize = 64;
 
 /// Build a proxy for one AT-SPI interface of one object,
 ///  with the zbus property cache disabled.
@@ -210,6 +239,153 @@ async fn read_application(
         }
     }
     return Ok(nodes);
+}
+
+/// Whether an AT-SPI role name names a window toplevel.
+///
+/// What:
+///      `fn is_window_toplevel_role(role: &str) -> bool`.
+/// Why:
+///       Only frame or dialog or window or alert or file-chooser objects are windows whose
+///       accessible name is the window title a screen reader announces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isWindowToplevelRole = (role: string): boolean =>
+///   ["frame", "dialog", "window", "alert", "file chooser"].includes(role);
+/// ```
+fn is_window_toplevel_role(role: &str) -> bool {
+    return matches!(
+        role,
+        "frame" | "dialog" | "window" | "alert" | "file chooser"
+    );
+}
+
+/// Collect the named window toplevels under one application root.
+///
+/// What:
+///      `async fn application_named_toplevels(connection, bus_name, path) -> Result<Vec<NamedToplevel>>`.
+///  Iterative depth-first scan bounded in depth and node count,
+///  recording each frame or dialog or window or alert or file chooser with a non-empty name.
+/// Why:
+///       The compositor only needs the toplevel identities and names to decide whether the
+///       new window is exposed,
+///  so this skips states,
+///  bounds,
+///  and control subtrees.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function applicationNamedToplevels(connection, busName, path): Promise<NamedToplevel[]> { ... }
+/// ```
+async fn application_named_toplevels(
+    connection: &Connection,
+    bus_name: &str,
+    path: &str,
+) -> Result<Vec<NamedToplevel>> {
+    let mut found: Vec<NamedToplevel> = Vec::new();
+    let mut pending: Vec<(String, String, usize)> =
+        vec![(bus_name.to_owned(), path.to_owned(), 0_usize)];
+    let mut visited: usize = 0;
+    while let Some((node_bus_name, node_path, depth)) = pending.pop() {
+        if visited >= MAX_TOPLEVEL_SCAN_NODES || depth > MAX_TOPLEVEL_SCAN_DEPTH {
+            break;
+        }
+        visited += 1;
+        let Ok(accessible) = proxy(
+            connection,
+            &node_bus_name,
+            &node_path,
+            "org.a11y.atspi.Accessible",
+        )
+        .await
+        else {
+            continue;
+        };
+        let Ok(role_number) = accessible.call::<_, _, u32>("GetRole", &()).await else {
+            continue;
+        };
+        let role = role_name(role_number);
+        let name: String = accessible.get_property("Name").await.unwrap_or_default();
+        if is_window_toplevel_role(&role) {
+            if !name.is_empty() {
+                found.push(NamedToplevel {
+                    bus_name: node_bus_name,
+                    object_path: node_path,
+                    name,
+                });
+            }
+            continue;
+        }
+        if depth >= MAX_TOPLEVEL_SCAN_DEPTH {
+            continue;
+        }
+        let Ok(children) = accessible
+            .call::<_, _, Vec<(String, OwnedObjectPath)>>("GetChildren", &())
+            .await
+        else {
+            continue;
+        };
+        for (child_bus, child_path) in children.into_iter().rev() {
+            pending.push((child_bus, child_path.as_str().to_owned(), depth + 1));
+        }
+    }
+    return Ok(found);
+}
+
+/// Find every named window toplevel on the accessibility bus inside `budget`.
+///
+/// What:
+///      `pub fn named_toplevels_within(connection: &Connection, excluded_bus_name: Option<&str>, budget: Duration) -> Result<Vec<NamedToplevel>>`.
+///  Asks the real registry for registered applications,
+///  skips the excluded connection (the session's own screen reader),
+///  and scans each remaining application root with a bounded number of D-Bus calls.
+/// Why:
+///       The first-focus gate observes this list on a worker thread without holding the
+///       compositor event loop,
+///  and a failed application query is skipped until its object answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function namedToplevelsWithin(connection, excludedBusName, budget): NamedToplevel[] { ... }
+/// ```
+pub fn named_toplevels_within(
+    connection: &Connection,
+    excluded_bus_name: Option<&str>,
+    budget: Duration,
+) -> Result<Vec<NamedToplevel>> {
+    let excluded = excluded_bus_name.map(str::to_owned);
+    let scan = async move {
+        let registry = with_message(
+            proxy(
+                connection,
+                REGISTRY_NAME,
+                ROOT_PATH,
+                "org.a11y.atspi.Accessible",
+            )
+            .await,
+            format_args!("opening the desktop root of {REGISTRYD_NAME}"),
+        )?;
+        let applications: Vec<(String, OwnedObjectPath)> = with_message(
+            registry.call("GetChildren", &()).await,
+            format_args!("asking {REGISTRYD_NAME} for registered applications"),
+        )?;
+        let mut found: Vec<NamedToplevel> = Vec::new();
+        for (bus_name, object_path) in applications {
+            if excluded.as_deref() == Some(bus_name.as_str()) {
+                continue;
+            }
+            match application_named_toplevels(connection, &bus_name, object_path.as_str()).await {
+                Ok(mut toplevels) => found.append(&mut toplevels),
+                Err(error) => {
+                    debug!(%bus_name, %error, "skipped an application while looking for a named toplevel");
+                }
+            }
+        }
+        return Ok::<Vec<NamedToplevel>, anyhow::Error>(found);
+    };
+    return block_on_within(budget, "listing named accessibility toplevels", scan)
+        .context("an application did not answer named-toplevel listing");
 }
 
 /// Read every registered application on the calling thread inside a time budget.

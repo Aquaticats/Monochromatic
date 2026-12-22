@@ -313,6 +313,9 @@ pub mod keymap;
 /// The minimal AT-SPI accessibility bus services.
 pub mod a11y_service;
 
+/// Watching the accessibility bus for a new window's named toplevel.
+pub mod toplevel_accessibility_readiness;
+
 /// Reads and formats the hosted application's accessibility tree.
 pub mod a11y_tree;
 

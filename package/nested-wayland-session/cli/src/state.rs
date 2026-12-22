@@ -536,16 +536,16 @@ pub struct Compositor {
     ///  focus returns through this list when the focused toplevel goes away.
     pub focus_order: Vec<smithay::reexports::wayland_server::protocol::wl_surface::WlSurface>,
 
-    /// The newly mapped toplevel waiting for its delayed first keyboard focus.
+    /// The newly mapped toplevel waiting for its readiness-gated first keyboard focus.
     ///
     /// What:
     ///      `None` unless a mapped toplevel was scheduled for focus.
     /// Why:
-    ///       The delay lets a toolkit expose its accessibility tree before the active-state event,
-    ///  so a screen reader can announce the new window title.
-    pub pending_focus: Option<smithay::reexports::wayland_server::protocol::wl_surface::WlSurface>,
+    ///       The pending value carries the accessibility probe and fallback deadline so the
+    ///  timer can give focus once the toolkit exposes the window's named accessible object.
+    pub pending_focus: Option<crate::focus::PendingMappedFocus>,
 
-    /// Whether the delayed first-focus timer is registered.
+    /// Whether the first-focus readiness timer is registered.
     pub pending_focus_timer_scheduled: bool,
 
     /// The screen reader session,
@@ -573,6 +573,18 @@ pub struct Compositor {
     ///       The speech read runs on the compositor thread but needs the same service's helper
     ///  checks and registry query.
     pub a11y: Option<Arc<std::sync::Mutex<crate::a11y_service::A11yService>>>,
+
+    /// Address of the private accessibility bus,
+    ///  copied from the service when it starts.
+    ///
+    /// What:
+    ///      `None` without `--accessibility` or `--screen-reader`;
+    ///  `Some` carries the bus address for background readiness probes.
+    /// Why:
+    ///       Reading the address from the service mutex on a surface commit would risk
+    ///  waiting on another holder;
+    ///  the worker only needs this owned string.
+    pub accessibility_bus_address: Option<String>,
 
     /// Queued `speech` control requests waiting for their quiet period.
     ///

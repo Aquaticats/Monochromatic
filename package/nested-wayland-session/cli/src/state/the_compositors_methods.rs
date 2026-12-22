@@ -291,6 +291,7 @@ impl Compositor {
             pending_focus: None,
             pending_focus_timer_scheduled: false,
             a11y: None,
+            accessibility_bus_address: None,
             screen_reader: None,
             pending_speech_reads: Vec::new(),
             pending_hosted_child: None,

@@ -52,8 +52,12 @@ and Orca spoke `Question dialogue dialogue`.
 The session supplied keyboard focus at the client's first buffer commit.
 GTK then mapped the window and emitted its active and focused events before its
 dialog accessible object answered the first query from Orca.
-Waiting `INITIAL_FOCUS_DELAY` (100 ms) after the mapped window commit before sending
-`wl_keyboard.enter` lets GTK expose the object first.
+Waiting a fixed `INITIAL_FOCUS_DELAY` (100 ms) after the mapped window commit before
+sending `wl_keyboard.enter` narrowed the race but did not remove it.
+The final fix waits until the new window's named toplevel appears on the private
+accessibility bus,
+with a one-second fallback bound for an app that never registers;
+see the Verified workarounds section.
 
 ## Verification
 
@@ -100,25 +104,57 @@ the speech transcript held `Screen reader on.`,
 and `Alt+Y` but no title,
 and the debug log's active event source was `[DEAD]` with priority `NORMAL`.
 
+On 2026-12-22T06:56:42-0500 a full package test run with the accessibility readiness wait
+passed all 430 tests,
+including the real-Orca GTK 4 dialog test,
+Slint and Qt tests and the new delayed-object fixture tests.
+The new unit tests in
+`package/nested-wayland-session/cli/src/toplevel_accessibility_readiness_tests.rs`
+start the real private accessibility bus and a fake application whose dialog accessible
+object appears only after 150 ms,
+longer than the former fixed 100 ms delay:
+`a_delayed_accessible_toplevel_holds_first_focus_past_the_fixed_delay` asserts
+`first_focus_is_due` is false at the former delay while the object is hidden and true
+once it appears;
+`a_registered_app_without_a_named_toplevel_becomes_due_at_the_readiness_bound` and
+`an_unregistered_application_becomes_due_at_the_readiness_bound` assert the one-second
+bound still releases focus when no matching accessible toplevel appears.
+No repeated full test runs or synthetic host load were used.
+
 ## Verified workarounds
 
 In screen reader sessions only,
-the compositor schedules the first keyboard focus of a mapped toplevel 100 ms
-after its first buffer commit,
+the compositor schedules the first keyboard focus of a mapped toplevel after its first
+buffer commit,
 once per window (`package/nested-wayland-session/cli/src/focus.rs`,
-`schedule_mapped_focus` and `on_initial_focus_timer`):
-the configure is still sent before focus,
+`schedule_mapped_focus` and `on_initial_focus_timer`),
+then gives focus once a background probe
+(`package/nested-wayland-session/cli/src/toplevel_accessibility_readiness.rs`)
+reports a named frame or dialog or window or alert or file chooser toplevel on the private
+accessibility bus whose accessible name matches the Wayland title
+(or any named toplevel when the title is empty),
+or at the one-second `WINDOW_READINESS_BOUND` fallback.
+The probe runs on its own thread with bounded D-Bus steps and the compositor timer only
+reads its ready flag,
+so the event loop is never blocked.
+The configure is still sent before focus,
 and the keyboard focus still precedes focus handoff to other windows.
 Tradeoff:
-a newly mapped window waits up to 100 ms for keyboard focus,
+a newly mapped window waits until its accessible toplevel appears or up to one second
+for keyboard focus,
 so a client that waits for `wl_keyboard.enter` before drawing its first buffer
 waits that long;
 the clients tested here draw their first buffer before waiting for focus.
+The former fixed 100 ms delay (`INITIAL_FOCUS_DELAY`) is removed because it still lost
+the title under concurrent load.
 
 ## What does not work
 
 - Sending keyboard focus immediately after the initial configure on the first commit
   (the previous behavior) reproduced the dead active-event source and the missing title.
+- Waiting a fixed 100 ms `INITIAL_FOCUS_DELAY` after the first buffer commit failed once
+  in the concurrent package test run recorded in Verification and is superseded by the
+  accessibility readiness wait.
 - Polling `a11y` while the toolkit is still mapping its first window can hold the
   compositor thread for the tree read budget while GTK waits for Wayland events,
   which also stalls Orca event processing;

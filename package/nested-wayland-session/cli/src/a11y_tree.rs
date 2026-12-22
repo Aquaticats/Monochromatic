@@ -30,8 +30,10 @@ pub use role_and_state_names::{
 };
 
 /// Reading every registered application's tree,
+///  and finding named window toplevels on the accessibility bus,
 ///  part of this module's interface.
 pub use reading_the_tree::{
+    named_toplevels_within,
     read_all,
     read_all_within,
 };
@@ -48,6 +50,31 @@ pub use reading_the_tree::{
 /// const READ_BUDGET_MS = 5000;
 /// ```
 const READ_BUDGET: Duration = Duration::from_secs(5);
+
+/// One named window toplevel found on the accessibility bus.
+///
+/// What:
+///      `pub struct NamedToplevel { bus_name, object_path, name }`.
+///  Owns the connection name and object path that identify the accessible object,
+///  and the accessible name the toolkit published for it.
+/// Why:
+///       The compositor waits for the new window's accessible object before sending first
+///       keyboard focus,
+///  so the screen reader can resolve the active-state event's source.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type NamedToplevel = { busName: string; objectPath: string; name: string };
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NamedToplevel {
+    /// Unique or well-known bus name of the application connection that owns the object.
+    pub bus_name: String,
+    /// Object path of the toplevel accessible on that connection.
+    pub object_path: String,
+    /// Accessible name the toolkit published for the toplevel.
+    pub name: String,
+}
 
 /// One accessible object.
 ///

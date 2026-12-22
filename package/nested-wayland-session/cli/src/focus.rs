@@ -28,8 +28,14 @@ use smithay::{
         user_data::UserDataMap,
     },
     wayland::{
-        compositor::SurfaceData,
-        shell::xdg::ToplevelState,
+        compositor::{
+            SurfaceData,
+            with_states,
+        },
+        shell::xdg::{
+            ToplevelState,
+            XdgToplevelSurfaceData,
+        },
     },
 };
 /// Structured logging.
@@ -38,14 +44,24 @@ use tracing::{
     info,
     warn,
 };
-/// Imports the duration type of the initial-focus delay.
-use std::time::{
-    Duration,
-    Instant,
+/// Imports the duration type of the first-focus readiness bounds,
+///  and the lock recovery for reading the toplevel title.
+use std::{
+    sync::PoisonError,
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 /// Sibling modules of this crate.
-use crate::state::Compositor;
+use crate::{
+    state::Compositor,
+    toplevel_accessibility_readiness::{
+        ToplevelAccessibilityProbe,
+        ToplevelAccessibilityProbeStart,
+    },
+};
 
 /// Put a surface first in the focus order,
 ///  dropping any earlier entry for it.
@@ -155,10 +171,10 @@ fn apply_activation(
     }
 }
 
-/// Marks a surface whose one delayed first focus has been scheduled.
+/// Marks a surface whose one first focus has been claimed.
 struct FirstMappedFocusClaimed;
 
-/// Claims a surface's one delayed first focus,
+/// Claims a surface's one first focus,
 ///  answering `true` only the first time.
 ///
 /// What:
@@ -181,28 +197,123 @@ fn first_mapped_focus_claimed() -> FirstMappedFocusClaimed {
     return FirstMappedFocusClaimed;
 }
 
-/// How long a newly mapped toplevel of a screen-reader session waits before first keyboard focus.
+/// How long a newly mapped toplevel of a screen-reader session waits at most for its
+/// named accessible object before first keyboard focus.
 ///
 /// Sessions without a screen reader focus right after the first configure.
 ///
 /// What:
-///      `pub const INITIAL_FOCUS_DELAY: Duration = Duration::from_millis(100)`.
+///      `pub const WINDOW_READINESS_BOUND: Duration = Duration::from_secs(1)`.
 /// Why:
-///       Measured on 2026-12-22 with zenity 4.2.2 under GTK 4.24.2 and Orca 51.2:
-///  with immediate keyboard focus at the first buffer commit,
-///  Orca queried the dialog's active-state event source before GTK had exposed that
-///  object on the accessibility bus,
-///  marked the object dead,
-///  and did not announce the dialog title;
-///  with this delay every one of four consecutive runs announced the title.
-///  The delay lets GTK finish mapping and exposing its accessibility tree,
-///  while staying short enough that a person does not notice it.
+///       A fixed 100 ms delay failed once under concurrent test load,
+///  because the toolkit can expose its dialog accessible object later than that;
+///  this bound lets an application that never registers on the accessibility bus still
+///  receive keyboard focus within a short wait.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const INITIAL_FOCUS_DELAY_MS = 100;
+/// const WINDOW_READINESS_BOUND_MS = 1000;
 /// ```
-pub const INITIAL_FOCUS_DELAY: Duration = Duration::from_millis(100);
+pub const WINDOW_READINESS_BOUND: Duration = Duration::from_secs(1);
+
+/// How often the compositor timer checks the accessibility readiness probe.
+///
+/// What:
+///      `const FIRST_FOCUS_POLL_INTERVAL: Duration = Duration::from_millis(20)`.
+/// Why:
+///       The timer only reads an in-memory flag,
+///  so it can check often enough that focus follows the accessible object promptly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FIRST_FOCUS_POLL_INTERVAL_MS = 20;
+/// ```
+const FIRST_FOCUS_POLL_INTERVAL: Duration = Duration::from_millis(20);
+
+/// Whether a pending first focus should be given now.
+///
+/// What:
+///      `pub fn first_focus_is_due(now: Instant, deadline: Instant, probe: Option<&ToplevelAccessibilityProbe>) -> bool`.
+///  Due when the probe observed the named toplevel,
+///  or when the readiness deadline has passed so an unregistered app still receives focus.
+/// Why:
+///       Keeping the decision a pure function lets a test hold a real delayed accessibility
+///       object against the same rule the timer runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function firstFocusIsDue(now: Instant, deadline: Instant, probe?: Probe): boolean {
+///   return (probe?.isReady() ?? false) || now >= deadline;
+/// }
+/// ```
+pub fn first_focus_is_due(
+    now: Instant,
+    deadline: Instant,
+    probe: Option<&ToplevelAccessibilityProbe>,
+) -> bool {
+    let accessible_ready = probe.is_some_and(|observed| return observed.is_ready());
+    return accessible_ready || now >= deadline;
+}
+
+/// One mapped toplevel waiting for its readiness-gated first keyboard focus.
+///
+/// What:
+///      `pub struct PendingMappedFocus { surface, probe, deadline }`.
+///  Holds the Wayland surface,
+///  its running accessibility probe,
+///  and the instant after which focus is given even without an accessible object.
+/// Why:
+///       The calloop timer needs all three across polls without running D-Bus work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PendingMappedFocus = { surface: Surface; probe?: Probe; deadline: Instant };
+/// ```
+pub struct PendingMappedFocus {
+    /// The mapped toplevel waiting for its first keyboard focus.
+    surface: WlSurface,
+    /// The worker observing the accessibility bus when one started.
+    probe: Option<ToplevelAccessibilityProbe>,
+    /// Instant after which focus is given regardless of the accessibility observation.
+    deadline: Instant,
+}
+
+/// Reads a toplevel's Wayland title from its surface state.
+///
+/// What:
+///      `fn read_surface_title(surface: &WlSurface) -> Option<String>`.
+///  Returns the title the client set on its xdg toplevel or `None` when absent.
+/// Why:
+///       The accessibility probe matches the new window's accessible name to this title
+///       so an older window with another title cannot satisfy the wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readSurfaceTitle(surface: Surface): string | undefined { ... }
+/// ```
+fn read_surface_title(surface: &WlSurface) -> Option<String> {
+    return with_states(surface, read_title_from_states);
+}
+
+/// Reads the title out of one surface's stored xdg toplevel state.
+///
+/// What:
+///      `fn read_title_from_states(states: &SurfaceData) -> Option<String>`.
+///  Locks the surface's toplevel data and clones its title.
+/// Why:
+///       `with_states` takes it by path instead of a closure that captured nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readTitleFromStates(states: SurfaceData): string | undefined {
+///   return states.get(XdgToplevelSurfaceData)?.title ?? undefined;
+/// }
+/// ```
+fn read_title_from_states(states: &SurfaceData) -> Option<String> {
+    let data = states.data_map.get::<XdgToplevelSurfaceData>()?;
+    let attributes = data.lock().unwrap_or_else(PoisonError::into_inner);
+    return attributes.title.clone();
+}
 
 /// Give a surface keyboard focus and make it the most recently focused window.
 ///
@@ -231,69 +342,124 @@ pub fn focus_surface(
     );
 }
 
-/// Schedules first keyboard focus for a newly mapped toplevel after a short delay.
+/// Schedules readiness-gated first keyboard focus for a newly mapped toplevel.
 ///
 /// What:
 ///      `pub fn schedule_mapped_focus(state: &mut Compositor, surface: WlSurface)`.
-///  Remembers `surface` as the pending focus target and inserts one delayed timer if none is
-///  scheduled.
-///  The timer callback focuses the pending surface when it has not been destroyed or focused
-///  meanwhile.
+///  Starts a background accessibility probe for the window's title,
+///  remembers `surface` as the pending focus target with a fallback deadline,
+///  and inserts one polling timer if none is scheduled.
+///  The timer callback focuses the pending surface once the probe sees the named
+///  accessible toplevel,
+///  or at the deadline when the application never registers,
+///  unless the surface was destroyed or already focused meanwhile.
 /// Why:
-///       Sending keyboard enter after the toolkit has mapped the window and exposed its
-///  accessibility tree let GTK and Orca announce the window title reliably.
-///  Keeping the wait on a timer leaves the compositor event loop free in the meantime.
+///       Waiting for the toolkit to expose its accessibility object removes the race where
+///  Orca marks the active event's source dead;
+///  the deadline still gives an app that never registers on the accessibility bus keyboard
+///  focus,
+///  and the timer keeps the event loop free.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function scheduleMappedFocus(state: Compositor, surface: Surface): void {
-///   state.pendingFocus = surface;
+///   const probe = ToplevelAccessibilityProbe.start(...);
+///   state.pendingFocus = { surface, probe, deadline: Instant.now() + 1s };
 ///   if (state.pendingFocusTimerScheduled) return;
 ///   state.pendingFocusTimerScheduled = true;
-///   state.loopHandle.insertSource(Timer.fromDuration(100), onInitialFocusTimer);
+///   state.loopHandle.insertSource(Timer.fromDuration(20), onInitialFocusTimer);
 /// }
 /// ```
 pub fn schedule_mapped_focus(
     state: &mut Compositor,
     surface: WlSurface,
 ) {
-    state.pending_focus = Some(surface);
+    let expected_title = read_surface_title(&surface);
+    let excluded_bus_name = state
+        .screen_reader
+        .as_ref()
+        .and_then(|reader| return reader.orca_bus_name())
+        .map(str::to_owned);
+    let probe = match state.accessibility_bus_address.as_deref() {
+        Some(address) => match ToplevelAccessibilityProbe::start(ToplevelAccessibilityProbeStart {
+            accessibility_address: address,
+            expected_name: expected_title.as_deref(),
+            excluded_bus_name: excluded_bus_name.as_deref(),
+        }) {
+            Ok(probe) => Some(probe),
+            Err(error) => {
+                warn!(%error, "failed to start the toplevel accessibility readiness probe; first focus waits for its fallback bound");
+                None
+            }
+        },
+        None => {
+            warn!("no accessibility bus address is available; first focus waits for its fallback bound");
+            None
+        }
+    };
+    let deadline = Instant::now() + WINDOW_READINESS_BOUND;
+    state.pending_focus = Some(PendingMappedFocus {
+        surface,
+        probe,
+        deadline,
+    });
     if state.pending_focus_timer_scheduled {
         return;
     }
     state.pending_focus_timer_scheduled = true;
     let inserted = state.loop_handle.insert_source(
-        Timer::from_duration(INITIAL_FOCUS_DELAY),
+        Timer::from_duration(FIRST_FOCUS_POLL_INTERVAL),
         on_initial_focus_timer,
     );
     if inserted.is_err() {
         state.pending_focus_timer_scheduled = false;
         warn!("failed to register the initial keyboard focus timer");
         if let Some(pending) = state.pending_focus.take() {
-            focus_surface(state, pending);
+            focus_surface(state, pending.surface);
         }
     }
 }
 
-/// The delayed first-focus timer callback.
+/// The first-focus readiness timer callback.
 ///
 /// What:
 ///      `fn on_initial_focus_timer(_deadline: Instant, _metadata: &mut (), state: &mut Compositor) -> TimeoutAction`.
-///  Takes the pending surface,
+///  Polls the pending probe without blocking;
+///  when the named accessible toplevel is seen or the fallback deadline passes,
+///  takes the pending surface,
 ///  skips it when it was destroyed or already focused,
-///  and otherwise calls [`focus_surface`],
-///      then drops the timer.
+///  and otherwise calls [`focus_surface`].
 /// Why:
-///       A named function fills calloop's callback signature without a closure.
+///       A named function fills calloop's callback signature without a closure,
+///  and all bus waiting stays on the probe's worker thread.
 fn on_initial_focus_timer(
     _deadline: Instant,
     _metadata: &mut (),
     state: &mut Compositor,
 ) -> TimeoutAction {
+    let due = match state.pending_focus.as_ref() {
+        Some(pending) => first_focus_is_due(Instant::now(), pending.deadline, pending.probe.as_ref()),
+        None => {
+            state.pending_focus_timer_scheduled = false;
+            return TimeoutAction::Drop;
+        }
+    };
+    if !due {
+        return TimeoutAction::ToDuration(FIRST_FOCUS_POLL_INTERVAL);
+    }
     state.pending_focus_timer_scheduled = false;
-    let Some(surface) = state.pending_focus.take() else {
+    let Some(pending) = state.pending_focus.take() else {
         return TimeoutAction::Drop;
     };
+    let accessible_ready = pending
+        .probe
+        .as_ref()
+        .is_some_and(|probe| return probe.is_ready());
+    if !accessible_ready {
+        let probe_error = pending.probe.as_ref().and_then(|probe| return probe.error());
+        debug!(?probe_error, "giving first keyboard focus at the readiness bound before the named accessible toplevel appeared");
+    }
+    let surface = pending.surface;
     if !surface.is_alive() {
         return TimeoutAction::Drop;
     }

@@ -436,7 +436,7 @@ pub fn handle_commit(
             }
         }
         // What:     With a screen reader, the first commit that carries a buffer schedules the
-        //           window's one delayed first focus.
+        //           window's one readiness-gated first focus.
         // Why:      A screen reader must find the window's accessible object when the focus
         //           event arrives. Claiming the first focus once per surface keeps a later
         //           commit of an unfocused window from taking the keyboard back.

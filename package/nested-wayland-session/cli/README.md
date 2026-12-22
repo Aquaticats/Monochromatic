@@ -1565,12 +1565,18 @@ mapped fullscreen above the others.
 A new toplevel takes keyboard focus right after its initial configure has been sent,
 so a toolkit sees a configured surface before its first focus-in event.
 With `--screen-reader`,
-it takes focus 100 ms after its first buffer commit instead,
+it takes focus after its first buffer commit only once its named toplevel appears on the
+private accessibility bus,
+or after the one-second `WINDOW_READINESS_BOUND` fallback when the app never registers,
 once per window,
-so the toolkit has exposed its accessibility tree
-before the active-state event reaches the screen reader
-(see [`doc/troubleshooting/gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md`](
-../../../doc/troubleshooting/gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md)).
+so the toolkit has exposed its accessibility object
+before the active-state event reaches the screen reader.
+A background worker polls the accessibility bus and the compositor timer only reads its
+ready flag,
+so the event loop keeps running while the window is mapped.
+Sessions without `--screen-reader` keep taking focus right after the initial configure.
+See [`doc/troubleshooting/gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md`](
+../../../doc/troubleshooting/gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md).
 The previously focused window loses its activated state,
 and when the focused toplevel is destroyed,
 or its client disconnects,

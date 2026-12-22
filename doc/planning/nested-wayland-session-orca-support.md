@@ -249,8 +249,10 @@ a host check added during implementation refused the second session.
   lowers its priority,
   and misses the window title.
   In screen reader sessions,
-  first focus is scheduled once per window,
-  100 ms after its first buffer commit;
+  first focus was first scheduled once per window,
+  100 ms after its first buffer commit,
+  and later the same day replaced by a wait for the named accessible toplevel with a
+  one-second fallback bound;
   see
   [`doc/troubleshooting/gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md`](../troubleshooting/gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md).
 - Orca 51 speaks SSML with its own `<mark name="0:3"/>` index marks,
