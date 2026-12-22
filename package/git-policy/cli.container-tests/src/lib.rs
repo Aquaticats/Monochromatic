@@ -2720,3 +2720,27 @@ pub mod remote_branch_options;
 
 /// The branch check orchestration equivalent to `native:rented:branch`.
 pub mod remote_branch;
+
+/// The typed refusals of the shared crate-split source readers.
+pub mod split_placement_inputs_error;
+
+/// The reading context,
+/// source record,
+/// round reading shapes and constants shared by the crate-split rounds.
+pub mod split_placement_inputs_reading;
+
+/// The shared JSON object guard,
+/// member lookup and placement row reader.
+pub mod split_placement_inputs_data_shapes;
+
+/// The crate source walk and file or folder questions shared by the rounds.
+pub mod split_placement_inputs_sources;
+
+/// The decided row reader over `layout-placement/decided`.
+pub mod split_placement_inputs_decided_rows;
+
+/// The program folder group reader over the plan's `program_groups` map.
+pub mod split_placement_inputs_groups_of_program_folders;
+
+/// The public surface re-exporting the shared crate-split reader contracts.
+pub mod split_placement_inputs;
