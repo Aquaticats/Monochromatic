@@ -10,15 +10,25 @@ import { verifyBuiltExtension, } from '@monochromatic-dev/pi-shared-extension-ve
  */
 const { message, } = await verifyBuiltExtension({
   subject: 'pi-resource-limit extension',
-  builtExtensionUrl: new URL('../dist/final/node/index.mjs', import.meta.url,).href,
+  builtExtensionUrl: new URL(
+    '../dist/final/node/index.mjs',
+    import.meta.url,
+  ).href,
   expectedRegistrations: [
     'tool:bash',
     'event:user_bash',
     'event:session_start',
     'event:tool_call',
     'event:tool_result',
+    'event:session_shutdown',
   ],
-  requires: ['commandOperations', 'activeProcessAdapter', 'piIdentity', 'installSettings', 'rollbackSettings',],
+  requires: [
+    'commandOperations',
+    'activeProcessAdapter',
+    'piIdentity',
+    'installSettings',
+    'rollbackSettings',
+  ],
   unexpectedRegistrations: 'refused',
   processState: 'unchanged',
   host: { thinkingLevel: 'off', },

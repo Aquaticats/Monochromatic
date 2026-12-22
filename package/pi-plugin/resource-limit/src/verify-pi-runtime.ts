@@ -5,7 +5,11 @@
  */
 
 import assert from 'node:assert/strict';
-import { mkdir, mkdtempDisposable, realpath, } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtempDisposable,
+  realpath,
+} from 'node:fs/promises';
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
@@ -15,9 +19,13 @@ import {
   discoverAndLoadExtensions,
   VERSION,
 } from '@earendil-works/pi-coding-agent';
+import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import { requestPokeLauncher, } from '@monochromatic-dev/pi-plugin-bash-poke/ts';
 
-import { activeProcessAdapter, piIdentity, } from '../dist/final/node/index.mjs';
+import {
+  activeProcessAdapter,
+  piIdentity,
+} from '../dist/final/node/index.mjs';
 import { piIdentity as launcherIdentity, } from '../dist/final/node/session-launcher.mjs';
 
 //region Host resolution
@@ -28,10 +36,21 @@ import { piIdentity as launcherIdentity, } from '../dist/final/node/session-laun
 const [extensionPeer, launcherPeer, path,] = await Promise.all([
   piIdentity(),
   launcherIdentity(),
-  realpath(fileURLToPath(import.meta.resolve('@earendil-works/pi-coding-agent',),),),
+  realpath(
+    fileURLToPath(import.meta.resolve('@earendil-works/pi-coding-agent',),),
+  ),
 ],);
-assert.deepEqual(launcherPeer, extensionPeer,);
-assert.deepEqual(extensionPeer, { version: VERSION, path, },);
+assert.deepEqual(
+  launcherPeer,
+  extensionPeer,
+);
+assert.deepEqual(
+  extensionPeer,
+  {
+    version: VERSION,
+    path,
+  },
+);
 
 //endregion Host resolution
 
@@ -40,27 +59,64 @@ assert.deepEqual(extensionPeer, { version: VERSION, path, },);
 /**
  A fresh agent directory prevents global configuration and extension leakage.
  */
-const root = join(homedir(), 'temp', 'agent',);
-await mkdir(root, { recursive: true, mode: 0o700, },);
+const root = join(
+  homedir(),
+  'temp',
+  'agent',
+);
+await mkdir(
+  root,
+  {
+    recursive: true,
+    mode: 0o700,
+  },
+);
 /**
  No test state survives this module.
  */
-await using agent = await mkdtempDisposable(join(root, 'pi-resource-loader-',),);
+await using agent = await mkdtempDisposable(join(
+  root,
+  'pi-resource-loader-',
+),);
 /**
  The real event bus is local to this invocation.
  */
 const events = createEventBus();
-assert.equal(requestPokeLauncher(events,).launcher, undefined,);
+assert.equal(
+  requestPokeLauncher(events,)
+    .launcher,
+  undefined,
+);
 /**
  Resolve the package manifest as Pi does during normal startup.
  */
-const result = await discoverAndLoadExtensions(['.',], process.cwd(), agent.path, events,);
-assert.deepEqual(result.errors, [],);
-assert.deepEqual(result.extensions.map(function toolsOf(entry,) {
-  return [...entry.tools.keys(),];
-},), [['bash',],],);
-assert.equal(typeof requestPokeLauncher(events,).launcher, 'function',);
-assert.equal(activeProcessAdapter(events,), false,);
+const result = await discoverAndLoadExtensions(
+  ['.',],
+  process.cwd(),
+  agent.path,
+  events,
+);
+assert.deepEqual(
+  result.errors,
+  [],
+);
+assert.deepEqual(
+  result.extensions
+    .map(function toolsOf(entry: ForeignBorrowed<(typeof result.extensions)[number]>,) {
+      return [...entry.tools
+        .keys(),];
+    },),
+  [['bash',],],
+);
+assert.equal(
+  typeof requestPokeLauncher(events,)
+    .launcher,
+  'function',
+);
+assert.equal(
+  activeProcessAdapter(events,),
+  false,
+);
 
 //endregion Discovery
 
@@ -69,18 +125,40 @@ assert.equal(activeProcessAdapter(events,), false,);
 /**
  Path where the built resource package owns process execution.
  */
-const processShell = fileURLToPath(new URL('../dist/final/node/process-shell.mjs', import.meta.url,),);
+const processShell = fileURLToPath(new URL(
+  '../dist/final/node/process-shell.mjs',
+  import.meta.url,
+),);
 /**
  Simulate an in-memory process setting change without changing user files.
  */
 const effective = { shellPath: processShell, };
-events.on('processes:request:config', function replyToConfig(request,) {
-  if (((typeof request) === 'object') && (request !== null) && ('reply' in request)
-    && ((typeof request.reply) === 'function')) request.reply({ execution: effective, },);
-},);
-assert.equal(activeProcessAdapter(events,), true,);
+/**
+ Narrow the config request passed through the session's event bus.
+
+ @param request - event from the process integration
+
+ @returns whether this event accepts our current shell setting
+ */
+function acceptsConfig(request: unknown,): request is { readonly reply: (value: unknown,) => void; } {
+  return ((typeof request) === 'object') && (request !== null) && ('reply' in request)
+    && ((typeof request.reply) === 'function');
+}
+events.on(
+  'processes:request:config',
+  function replyToConfig(request,) {
+    if (acceptsConfig(request,)) request.reply({ execution: effective, },);
+  },
+);
+assert.equal(
+  activeProcessAdapter(events,),
+  true,
+);
 effective.shellPath = '/bin/bash';
-assert.equal(activeProcessAdapter(events,), false,);
+assert.equal(
+  activeProcessAdapter(events,),
+  false,
+);
 
 console.log(`Pi ${VERSION} loaded the resource package, Bash-poke obtained its controller, and a process shell override was detected.`,);
 
