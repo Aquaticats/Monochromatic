@@ -6158,6 +6158,32 @@
         "version": "26.6.12"
       }
     },
+    "package/terminal-recording/player-page": {
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@playwright/test": {
+        "kind": "store",
+        "version": "1.66.1"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/terminal-recording/recorder": {
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",

@@ -101,3 +101,11 @@ fn an_allow_from_some_addresses_is_reported_as_limited() {
     local.detail.remote_addresses = "LocalSubnet".to_string();
     assert!(judge(&[local], &policy(), &ssh()).limited);
 }
+
+#[test]
+fn a_block_rule_for_certain_accounts_does_not_close_the_port_for_others() {
+    let mut sandbox = rule(Action::Block, "6739");
+    sandbox.detail.user_authorized = "D:(A;;CC;;;S-1-5-21-1)".to_string();
+    let rules = [rule(Action::Allow, "6739"), sandbox];
+    assert_eq!(judge(&rules, &policy(), &ssh()).action, Action::Allow);
+}

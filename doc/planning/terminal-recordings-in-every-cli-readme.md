@@ -74,10 +74,18 @@ without installing it.
   and the rest follow only after the owner's yes.
   `wfwc` comes last,
   because its code is being changed now.
+- **`asg` makes the SVG and the still image**.
+  The owner chose "Switch to asg (Recommended)" on 2026-12-22,
+  in place of `termsvg`,
+  which [loses the background of highlighted text](../troubleshooting/termsvg-drops-the-background-of-reversed-text.md).
+  It runs offline in a container on invented data,
+  because the project is young and has one maintainer.
+  The [vet of both tools](../audit/tech-termsvg-vet-2026-12-21.md) ranked `termsvg` first without testing highlighted text.
 
 ## Chosen from measurements, open to the owner's veto
 
-- **Animated SVG made by `termsvg`**.
+- **Animated SVG**,
+  made by `asg` as the next section says.
   The owner asked whether SVG is really the smallest,
   then whether GitHub and SVG can support reduced motion.
   The measurements in this document answer yes to both.
@@ -114,11 +122,12 @@ without installing it.
 - **The recorded program** is built from the current source,
   because the README on `main` describes that source.
 - **The still image** is made from one chosen screen of the recording,
-  because `termsvg` has no option for a single frame.
+  with the `--at` option of `asg`.
 - **Typing waits for expected output**,
   never for a fixed delay.
-- **An own color theme**:
-  the default purple of `termsvg` is hard to read on its dark background.
+- **An own color theme**,
+  one for light and one for dark,
+  each checked for contrast.
 - **Files** go in the package's `asset/readme/` folder,
   as the music player's pictures do.
 
@@ -178,7 +187,9 @@ Images made from pixels were made with a frame cap of 15 per second.
   a route to it and elevation inside the session must be built and proven first.
 - `asciinema`,
   `node-pty`,
-  `termsvg` and `asciinema-player` are new here and must pass the repository's vetting before use.
+  `asg` and `asciinema-player` are new here.
+  Each was vetted,
+  and the conditions its report in `doc/audit/` names must hold.
 
 ## Open questions
 

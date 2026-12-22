@@ -364,7 +364,11 @@ fn show(
             Cell::new(direction_word(entry.direction)),
             Cell::new(file_name(&entry.program)),
             Cell::new(format!("{} {}", protocol_word(entry.protocol), entry.port)),
-            Cell::new(&entry.remote_address),
+            Cell::new(if entry.addresses > 1 {
+                format!("{} addresses", entry.addresses)
+            } else {
+                entry.remote_address.clone()
+            }),
             Cell::new(entry.times),
         ]);
     }
