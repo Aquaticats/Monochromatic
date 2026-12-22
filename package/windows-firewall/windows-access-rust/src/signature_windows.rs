@@ -41,15 +41,15 @@ use crate::com::windows_error;
 /// ```
 use crate::error::AccessError;
 /// What:
-///     `crate::version_value::string_from_wide_units` decodes UTF-16 certificate name text.
+///     `crate::signature_name_windows::certificate_name_attribute` reads one certificate name attribute.
 /// Why:
-///     `CertGetNameStringW` returns the company name as UTF-16 code units.
+///     Organization and common name both use the same certificate name lookup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { stringFromWideUnits } from './version_value.ts';
+/// import { certificateNameAttribute } from './signature_name_windows.ts';
 /// ```
-use crate::version_value::string_from_wide_units;
+use crate::signature_name_windows::certificate_name_attribute;
 /// What:
 ///     `std::path::Path` is a borrowed filesystem path.
 /// Why:
@@ -104,18 +104,18 @@ use windows::Win32::Security::Cryptography::Catalog::{
     CryptCATCatalogInfoFromContext,
 };
 /// What:
-///     `windows::Win32::Security::Cryptography::{ CertGetNameStringW, CERT_NAME_ATTR_TYPE, szOID_ORGANIZATION_NAME }`
-///     read the organization attribute of the signer certificate.
+///     `windows::Win32::Security::Cryptography::{ szOID_COMMON_NAME, szOID_ORGANIZATION_NAME }`
+///     name the organization and common name attributes of the signer certificate.
 /// Why:
-///     The company a signature names is the certificate's `O` attribute.
+///     The company a signature names is the certificate's organization,
+///     or its common name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Native FFI bindings to certificate name lookup.
+/// // Native FFI bindings to certificate name attributes.
 /// ```
 use windows::Win32::Security::Cryptography::{
-    CERT_NAME_ATTR_TYPE,
-    CertGetNameStringW,
+    szOID_COMMON_NAME,
     szOID_ORGANIZATION_NAME,
 };
 /// What:
@@ -159,7 +159,10 @@ use windows::Win32::Security::WinTrust::{
 use windows::Win32::Storage::FileSystem::{
     CreateFileW,
     FILE_ATTRIBUTE_NORMAL,
+    FILE_SHARE_DELETE,
     FILE_SHARE_READ,
+    FILE_SHARE_WRITE,
+    GetFileSizeEx,
     OPEN_EXISTING,
 };
 /// What:
@@ -312,11 +315,26 @@ pub fn signature_company(path: &Path) -> Result<Option<String>, AccessError> {
     // `to_string_lossy` gives the wide path text the Windows APIs take; `.into_owned()` owns it.
     let path_text: String = path.to_string_lossy().into_owned();
     let wide_path: HSTRING = HSTRING::from(path_text.as_str());
-    match verify_embedded(&wide_path)? {
+    // SAFETY: read access, sharing reads, writes and deletes, open existing file.
+    let handle: HANDLE = unsafe {
+        CreateFileW(
+            PCWSTR(wide_path.as_ptr()),
+            GENERIC_READ.0,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            None,
+            OPEN_EXISTING,
+            FILE_ATTRIBUTE_NORMAL,
+            None,
+        )
+    }
+    .map_err(|error| return windows_error("CreateFileW (signature check)", &error))?;
+    // `FileHandle` closes `handle` on every return path from here.
+    let _file: FileHandle = FileHandle(handle);
+    match verify_embedded(&wide_path, handle)? {
         Verification::Valid(company) => return Ok(company),
         Verification::Invalid => {}
     }
-    match verify_catalog(path, &wide_path)? {
+    match verify_catalog(&wide_path, handle)? {
         Verification::Valid(company) => return Ok(company),
         Verification::Invalid => return Ok(None),
     }
@@ -331,11 +349,15 @@ pub fn signature_company(path: &Path) -> Result<Option<String>, AccessError> {
 /// ```ts
 /// function verifyEmbedded(path: string): Verification
 /// ```
-fn verify_embedded(path_wide: &HSTRING) -> Result<Verification, AccessError> {
+fn verify_embedded(
+    path_wide: &HSTRING,
+    handle: HANDLE,
+) -> Result<Verification, AccessError> {
     // `cbStruct` carries the structure size and the other fields start zeroed.
     let mut file_info: WINTRUST_FILE_INFO = WINTRUST_FILE_INFO {
         cbStruct: size_of::<WINTRUST_FILE_INFO>() as u32,
         pcwszFilePath: PCWSTR(path_wide.as_ptr()),
+        hFile: handle,
         ..Default::default()
     };
     // `cbStruct` carries the structure size and the other fields start zeroed.
@@ -384,28 +406,15 @@ fn verify_embedded(path_wide: &HSTRING) -> Result<Verification, AccessError> {
 /// function verifyCatalog(path: string, pathWide: string): Verification
 /// ```
 fn verify_catalog(
-    path: &Path,
     path_wide: &HSTRING,
+    handle: HANDLE,
 ) -> Result<Verification, AccessError> {
-    // SAFETY: read access, share read, open existing file; Windows reports failures in its own words.
-    let handle: HANDLE = unsafe {
-        CreateFileW(
-            PCWSTR(path_wide.as_ptr()),
-            GENERIC_READ.0,
-            FILE_SHARE_READ,
-            None,
-            OPEN_EXISTING,
-            FILE_ATTRIBUTE_NORMAL,
-            None,
-        )
-    }
-    .map_err(|error| return windows_error("CreateFileW (signature check)", &error))?;
-    // `FileHandle` closes `handle` on every return path from here.
-    let _file: FileHandle = FileHandle(handle);
-    let metadata = std::fs::metadata(path).map_err(|error| {
-        return AccessError::io("reading file metadata for signature check", &error);
-    })?;
-    if metadata.len() == 0 {
+    // `0` starts the file size `GetFileSizeEx` fills.
+    let mut size: i64 = 0;
+    // SAFETY: the open handle is live and `size` receives its byte count.
+    unsafe { GetFileSizeEx(handle, &mut size) }
+        .map_err(|error| return windows_error("GetFileSizeEx (signature check)", &error))?;
+    if size == 0 {
         return Ok(Verification::Invalid);
     }
     // `0` starts the catalog administrator context that `CryptCATAdminAcquireContext` fills.
@@ -541,44 +550,15 @@ fn company_from_state(state: HANDLE) -> Result<Option<String>, AccessError> {
     if cert_context.is_null() {
         return Ok(None);
     }
-    // `pvtypepara` points at the OID text `2.5.4.10` for the organization attribute.
-    let oid_pointer: *const core::ffi::c_void = szOID_ORGANIZATION_NAME.0.cast();
-    // SAFETY: the certificate context is live and the OID pointer is a static string.
-    let needed = unsafe {
-        CertGetNameStringW(
-            cert_context,
-            CERT_NAME_ATTR_TYPE,
-            0,
-            Some(oid_pointer),
-            None,
-        )
-    };
-    if needed <= 1 {
-        return Ok(None);
+    if let Some(organization) = certificate_name_attribute(cert_context, szOID_ORGANIZATION_NAME.0)
+    {
+        return Ok(Some(organization));
     }
-    // `vec![0u16; needed]` allocates room for the name and its terminating zero unit.
-    let mut buffer: Vec<u16> = vec![0u16; needed as usize];
-    // SAFETY: the buffer has `needed` units and the certificate context is live.
-    let written = unsafe {
-        CertGetNameStringW(
-            cert_context,
-            CERT_NAME_ATTR_TYPE,
-            0,
-            Some(oid_pointer),
-            Some(buffer.as_mut_slice()),
-        )
-    };
-    if written == 0 {
-        return Ok(None);
+    // A single developer certificate may carry only a common name.
+    if let Some(common_name) = certificate_name_attribute(cert_context, szOID_COMMON_NAME.0) {
+        return Ok(Some(common_name));
     }
-    // `saturating_sub(1)` removes the terminating zero unit Windows counted in `written`.
-    let end: usize = (written as usize).saturating_sub(1);
-    let name: String = string_from_wide_units(&buffer[..end]);
-    let trimmed: &str = name.trim();
-    if trimmed.is_empty() {
-        return Ok(None);
-    }
-    return Ok(Some(trimmed.to_string()));
+    return Ok(None);
 }
 
 /// What:

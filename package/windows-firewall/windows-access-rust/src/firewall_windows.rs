@@ -80,6 +80,16 @@ use crate::firewall_properties_com::{
     write_rule_properties,
 };
 /// What:
+///     `crate::firewall_rollback::rollback_failure` extends the first error when taking back fails.
+/// Why:
+///     The caller must hear which rules Windows still holds changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { rollbackFailure } from './firewall_rollback.ts';
+/// ```
+use crate::firewall_rollback::rollback_failure;
+/// What:
 ///     `crate::firewall_rule::FirewallRule` is the plain rule Windows stores.
 /// Why:
 ///     Public functions exchange plain firewall rules with no COM object inside.
@@ -263,16 +273,95 @@ pub fn apply_firewall_changes(
     let _com: ComApartment = ComApartment::new()?;
     let policy: INetFwPolicy2 = create_in_process(&NetFwPolicy2, "CoCreateInstance(NetFwPolicy2)")?;
     let rules: INetFwRules = policy_rules(&policy)?;
-    if !removals.is_empty() {
-        let compiled: Vec<(INetFwRule, String)> = select_removals(&policy, removals)?;
-        for (object, original_name) in compiled {
-            delete_rule_object(&rules, &object, original_name.as_str())?;
+    // Every removal is matched before any change so a missing rule fails with nothing changed.
+    let compiled: Vec<(INetFwRule, String)> = if removals.is_empty() {
+        Vec::new()
+    } else {
+        select_removals(&policy, removals)?
+    };
+    // Additions happen first, so an old block still exists while a replacement allow is added.
+    let mut added: Vec<FirewallRule> = Vec::new();
+    for addition in additions {
+        match add_rule_object(&rules, addition) {
+            Ok(()) => added.push(addition.clone()),
+            Err(error) => {
+                // Take back every addition that completed before the failing one.
+                let left_added: Vec<FirewallRule> = undo_additions(&policy, &rules, &added);
+                return Err(rollback_failure(error, &left_added, &[]));
+            }
         }
     }
-    for addition in additions {
-        add_rule_object(&rules, addition)?;
+    // Removals happen after every addition completed.
+    let mut removed: Vec<FirewallRule> = Vec::new();
+    for (index, (object, original_name)) in compiled.into_iter().enumerate() {
+        let removal: &FirewallRule = &removals[index];
+        match delete_rule_object(&rules, &object, original_name.as_str()) {
+            Ok(()) => removed.push(removal.clone()),
+            Err(error) => {
+                // Take back completed removals and every addition, keeping any leftover rule names.
+                let mut left_removed: Vec<FirewallRule> = Vec::new();
+                for done in removed.iter().rev() {
+                    if add_rule_object(&rules, done).is_err() {
+                        left_removed.push(done.clone());
+                    }
+                }
+                let left_added: Vec<FirewallRule> = undo_additions(&policy, &rules, &added);
+                return Err(rollback_failure(error, &left_added, &left_removed));
+            }
+        }
     }
     return Ok(());
+}
+
+/// What:
+///     `undo_additions` removes one exact copy of each rule an earlier step added.
+///     `&[FirewallRule]` lends the completed additions without taking ownership.
+/// Why:
+///     Taking back its own additions restores the rules Windows held before the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function undoAdditions(policy: INetFwPolicy2, rules: INetFwRules, added: FirewallRule[]): FirewallRule[]
+/// ```
+fn undo_additions(
+    policy: &INetFwPolicy2,
+    rules: &INetFwRules,
+    added: &[FirewallRule],
+) -> Vec<FirewallRule> {
+    // `Vec::new()` starts an empty list of additions that could not be removed.
+    let mut left: Vec<FirewallRule> = Vec::new();
+    for rule in added.iter().rev() {
+        if delete_exact_rule(policy, rules, rule).is_err() {
+            left.push(rule.clone());
+        }
+    }
+    return left;
+}
+
+/// What:
+///     `delete_exact_rule` removes one rule whose every property equals `rule`.
+///     `&FirewallRule` lends the matching properties.
+/// Why:
+///     Taking back an addition removes only the exact rule value that was added.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function deleteExactRule(policy: INetFwPolicy2, rules: INetFwRules, rule: FirewallRule): void
+/// ```
+fn delete_exact_rule(
+    policy: &INetFwPolicy2,
+    rules: &INetFwRules,
+    rule: &FirewallRule,
+) -> Result<(), AccessError> {
+    let objects: Vec<(INetFwRule, FirewallRule)> = enumerate_objects(policy)?;
+    // `find` picks the first COM object whose every property equals the wanted rule.
+    let Some((object, _)) = objects.into_iter().find(|(_, read)| return *read == *rule) else {
+        return Err(AccessError::new(
+            "undoing a firewall rule change",
+            format!("no rule matches {:?}", rule.name),
+        ));
+    };
+    return delete_rule_object(rules, &object, rule.name.as_str());
 }
 
 /// What:

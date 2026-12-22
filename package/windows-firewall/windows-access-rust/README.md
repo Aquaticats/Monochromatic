@@ -16,18 +16,32 @@ the functions that call Windows are tested on a throwaway Windows virtual machin
 `delete_firewall_rule` removes exactly one rule whose properties match,
 even when another rule has the same display name,
 by renaming it to a unique temporary name before removal.
-`apply_firewall_changes` removes and adds many rules in one pass.
+`apply_firewall_changes` adds before it removes,
+so an old block still exists while a replacement allow is added,
+and a failure takes back the completed steps and returns the first error.
+If taking back also fails,
+the error names the rules left added or removed.
 `firewall_rule_from_windows_rule`,
-`windows_rule_from_firewall_rule` and `firewall_rule_matches_windows_rule` translate between the exact `WindowsRule`
-value and the plain `FirewallRule`.
+`windows_rule_from_firewall_rule` and `firewall_rule_matches_windows_rule`
+translate between the exact `WindowsRule` value and the plain `FirewallRule`.
 A property `WindowsRule` cannot express is refused with its field name.
+Addresses are canonicalized on both sides,
+so IPv4 hosts,
+IPv6 hosts,
+CIDR forms and `LocalSubnet` read back as the `WindowsRule` that was written.
 
 ## Program files, names and signatures
 
-`program_files_in_folder` lists program files under a folder,
+`program_files_in_folder` lists program files under a folder as [`FoundFile`](src/folder_walk.rs) entries,
+each carrying the path as found and the real path links resolve to,
 skipping unreadable children and not following link loops.
+Folder rules are judged by the found path and Windows rules use the real path.
+The search asks Windows for the real path only of the root folder and of links.
 `product_name` reads the product name from a file's version resource.
-`signature_company` reads the company of a valid embedded or catalog signature without network access.
+`signature_company` reads the company of a valid embedded or catalog signature without network access,
+using the certificate's common name when it has no organization.
+It opens files with read,
+write and delete sharing so a running program or updater is not in the way.
 
 ## Refused connections
 
@@ -61,13 +75,16 @@ podman run --rm --name wfwc-build4-build --cpus=4 --memory=8g --pids-limit=1024 
   docker.io/cachyos/cachyos-v3:latest \
   sh -c 'pacman -Sy --noconfirm --needed mingw-w64-gcc gcc && \
     PATH=/root/.rustup/toolchains/nightly-2026-12-21-x86_64-unknown-linux-gnu/bin:$PATH \
-    cargo test --offline --target x86_64-pc-windows-gnu --no-run'
+    cargo test --locked --offline --target x86_64-pc-windows-gnu --no-run'
 ```
 
 Copy the printed executable to a Windows VM and run it there.
 The Windows tests need the firewall profiles enabled and are meant for a throwaway machine:
 they add and remove firewall rules,
 toggle the connection audit,
-and create a shortcut,
-an App Paths key and scratch files.
+create a shortcut,
+an App Paths key,
+test certificates and scratch files,
+and start a copied test executable through a junction.
 Tests that change system state restore or delete only what they made.
+Ignored tests measure the folder search and the rule operations.

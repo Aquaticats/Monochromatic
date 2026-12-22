@@ -57,6 +57,23 @@ fn write_file(
     std::fs::write(path, source).expect("fixture file is written");
 }
 
+/// Returns only the found paths of a search result list.
+fn found_paths(files: &[FoundFile]) -> Vec<PathBuf> {
+    return files
+        .iter()
+        .map(|file| return file.found_path.clone())
+        .collect();
+}
+
+/// Returns only the real paths of a search result list.
+#[cfg(unix)]
+fn real_paths(files: &[FoundFile]) -> Vec<PathBuf> {
+    return files
+        .iter()
+        .map(|file| return file.real_path.clone())
+        .collect();
+}
+
 /// A folder with nested subfolders lists every program file,
 /// ignoring case and other files.
 #[test]
@@ -69,14 +86,21 @@ fn nested_program_files_are_listed() {
         root.join("sub").join("deeper").join("leaf.exe").as_path(),
         "leaf",
     );
-    let found: Vec<PathBuf> = program_files_in_folder(root.as_path()).expect("folder is readable");
+    let found: Vec<FoundFile> =
+        program_files_in_folder(root.as_path()).expect("folder is readable");
     assert_eq!(
-        found,
+        found_paths(found.as_slice()),
         vec![
             root.join("sub").join("child.EXE"),
             root.join("sub").join("deeper").join("leaf.exe"),
             root.join("top.exe"),
         ]
+    );
+    #[cfg(unix)]
+    assert!(
+        found
+            .iter()
+            .all(|file| return file.found_path == file.real_path)
     );
     std::fs::remove_dir_all(root.as_path()).expect("scratch folder is removed");
 }
@@ -89,12 +113,14 @@ fn symbolic_link_loop_is_not_followed_forever() {
     write_file(root.join("app.exe").as_path(), "app");
     std::os::unix::fs::symlink(root.as_path(), root.join("again").as_path())
         .expect("loop link is made");
-    let found: Vec<PathBuf> = program_files_in_folder(root.as_path()).expect("folder is readable");
-    assert_eq!(found, vec![root.join("app.exe")]);
+    let found: Vec<FoundFile> =
+        program_files_in_folder(root.as_path()).expect("folder is readable");
+    assert_eq!(found_paths(found.as_slice()), vec![root.join("app.exe")]);
     std::fs::remove_dir_all(root.as_path()).expect("scratch folder is removed");
 }
 
-/// A link to a folder outside the root is followed once and its program listed under the link path.
+/// A link to a folder outside the root is followed once,
+/// and its program carries the link path as found and the target as real path.
 #[cfg(unix)]
 #[test]
 fn link_to_another_folder_is_followed() {
@@ -103,8 +129,16 @@ fn link_to_another_folder_is_followed() {
     write_file(target.join("outside.exe").as_path(), "outside");
     std::os::unix::fs::symlink(target.as_path(), root.join("link").as_path())
         .expect("folder link is made");
-    let found: Vec<PathBuf> = program_files_in_folder(root.as_path()).expect("folder is readable");
-    assert_eq!(found, vec![root.join("link").join("outside.exe")]);
+    let found: Vec<FoundFile> =
+        program_files_in_folder(root.as_path()).expect("folder is readable");
+    assert_eq!(
+        found_paths(found.as_slice()),
+        vec![root.join("link").join("outside.exe")]
+    );
+    assert_eq!(
+        real_paths(found.as_slice()),
+        vec![target.join("outside.exe")]
+    );
     std::fs::remove_dir_all(root.as_path()).expect("scratch root is removed");
     std::fs::remove_dir_all(target.as_path()).expect("scratch target is removed");
 }
@@ -132,9 +166,9 @@ fn missing_root_is_an_error_and_unreadable_child_is_skipped() {
             std::os::unix::fs::PermissionsExt::from_mode(0o0),
         )
         .expect("permissions are changed");
-        let found: Vec<PathBuf> =
+        let found: Vec<FoundFile> =
             program_files_in_folder(root.as_path()).expect("root is readable");
-        assert_eq!(found, vec![root.join("kept.exe")]);
+        assert_eq!(found_paths(found.as_slice()), vec![root.join("kept.exe")]);
         std::fs::set_permissions(
             blocked.as_path(),
             std::os::unix::fs::PermissionsExt::from_mode(0o700),
@@ -151,10 +185,31 @@ fn windows_folder_is_walked() {
     let root: PathBuf = scratch_folder("windows-walk");
     write_file(root.join("app.exe").as_path(), "app");
     write_file(root.join("sub").join("child.exe").as_path(), "child");
-    let found: Vec<PathBuf> = program_files_in_folder(root.as_path()).expect("folder is readable");
+    let found: Vec<FoundFile> =
+        program_files_in_folder(root.as_path()).expect("folder is readable");
     assert_eq!(
-        found,
+        found_paths(found.as_slice()),
         vec![root.join("app.exe"), root.join("sub").join("child.exe")]
     );
     std::fs::remove_dir_all(root.as_path()).expect("scratch folder is removed");
+}
+
+/// Measure the time to walk the real Windows folder twice,
+/// printing each run in milliseconds.
+#[cfg(windows)]
+#[test]
+#[ignore]
+fn measure_windows_folder_search_time() {
+    let folder: PathBuf = PathBuf::from(r"C:\Windows");
+    for run in 1..=2 {
+        let started = std::time::Instant::now();
+        let found = program_files_in_folder(folder.as_path()).expect("C:\\Windows is readable");
+        let elapsed = started.elapsed();
+        println!(
+            "measure_windows_folder_search_time run={} count={} ms={:.3}",
+            run,
+            found.len(),
+            elapsed.as_secs_f64() * 1000.0
+        );
+    }
 }

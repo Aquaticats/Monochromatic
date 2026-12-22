@@ -14,6 +14,18 @@
 //! ```
 
 /// What:
+///     `crate::firewall_address::canonical_address` turns one address token into the
+///     spelling both writing and reading Windows rules use.
+/// Why:
+///     Windows rewrites IPv4 hosts,
+///     IPv6 hosts and LocalSubnet case when a rule is added.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { canonicalAddress } from './firewall_address.ts';
+/// ```
+use crate::firewall_address::canonical_address;
+/// What:
 ///     `crate::firewall_protocol::{ protocol_from_number, protocol_number }`
 ///     map between the rule core's protocol enum and Windows' numeric protocol.
 /// Why:
@@ -487,7 +499,7 @@ fn single_address(text: &str) -> Result<Option<String>, RuleNotExpressible> {
             property: "remote_addresses",
         });
     }
-    return Ok(Some(trimmed.to_string()));
+    return Ok(Some(canonical_address(trimmed)));
 }
 
 /// What:
@@ -522,7 +534,7 @@ pub fn firewall_rule_from_windows_rule(
         None => String::new(),
     };
     let remote_addresses: String = match &rule.address {
-        Some(address) => address.clone(),
+        Some(address) => canonical_address(address.as_str()),
         None => DEFAULT_REMOTE_ADDRESSES.to_string(),
     };
     return FirewallRule {

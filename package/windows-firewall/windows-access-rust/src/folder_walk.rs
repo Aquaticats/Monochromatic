@@ -1,21 +1,24 @@
 //! What:
-//!     Listing the program files in a folder and all its subfolders,
+//!     Listing the files in a folder and all its subfolders,
+//!     returning both the path as found and the real path links resolve to,
 //!     skipping what cannot be read and following links without looping.
 //! Why:
 //!     A folder rule covers every program under a folder,
+//!     Windows compares firewall rules with real paths rather than link paths,
 //!     and one unreadable directory must not stop the rest of the walk.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function programFilesInFolder(folder: string): string[]
-//! export function filesWithExtensionInFolder(folder: string, extension: string): string[]
+//! export type FoundFile = { foundPath: string; realPath: string };
+//! export function programFilesInFolder(folder: string): FoundFile[]
+//! export function filesWithExtensionInFolder(folder: string, extension: string): FoundFile[]
 //! ```
 
 /// What:
 ///     `std::collections::HashSet` is a set of values with fast membership checks.
 ///     Its sibling `Vec` would make each lookup scan every earlier folder.
 /// Why:
-///     The walk records each canonical folder it already entered to stop link loops.
+///     The walk records each real folder it already entered to stop link loops.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -75,6 +78,29 @@ use crate::path_text::{
 pub const PROGRAM_FILE_EXTENSION: &str = "exe";
 
 /// What:
+///     `FoundFile` is one file found by a folder search in both path forms.
+///     `found_path` is where the search found it,
+///     judged against folder rules;
+///     `real_path` has links resolved,
+///     which Windows Firewall needs in a rule.
+/// Why:
+///     Windows compares a rule with a program's real path,
+///     so a rule naming a junction or symbolic link path does nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FoundFile = { foundPath: string; realPath: string };
+/// ```
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub struct FoundFile {
+    /// The path as found under the searched folder.
+    pub found_path: PathBuf,
+    /// The real path links resolved,
+    /// used in a Windows firewall rule.
+    pub real_path: PathBuf,
+}
+
+/// What:
 ///     `folder_error` turns one folder read failure into the crate's error value.
 /// Why:
 ///     Reading the caller's root folder reports the Windows message on failure.
@@ -88,23 +114,25 @@ fn folder_error(error: std::io::Error) -> AccessError {
 }
 
 /// What:
-///     `program_files_in_folder` lists every `.exe` file under `folder` and its subfolders.
-///     It returns owned paths sorted in text order;
+///     `program_files_in_folder` lists every `.exe` file under `folder` and its subfolders,
+///     with both the path as found and its real path.
+///     It returns entries sorted by found path in text order;
 ///     its sibling returns all files of any extension.
 /// Why:
 ///     A folder rule needs every program under the folder,
-///     and stable order makes checks repeat.
+///     and Windows needs each one's real path in its rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function programFilesInFolder(folder: string): string[]
+/// function programFilesInFolder(folder: string): FoundFile[]
 /// ```
-pub fn program_files_in_folder(folder: &Path) -> Result<Vec<PathBuf>, AccessError> {
+pub fn program_files_in_folder(folder: &Path) -> Result<Vec<FoundFile>, AccessError> {
     return files_with_extension_in_folder(folder, PROGRAM_FILE_EXTENSION);
 }
 
 /// What:
-///     `files_with_extension_in_folder` lists every file with the given extension under `folder` and its subfolders.
+///     `files_with_extension_in_folder` lists every file with the given extension under `folder` and its subfolders,
+///     returning the found path and real path of each.
 ///     Unreadable entries and looping links are skipped,
 ///     while a folder that itself cannot be read returns an error.
 /// Why:
@@ -112,127 +140,168 @@ pub fn program_files_in_folder(folder: &Path) -> Result<Vec<PathBuf>, AccessErro
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function filesWithExtensionInFolder(folder: string, extension: string): string[]
+/// function filesWithExtensionInFolder(folder: string, extension: string): FoundFile[]
 /// ```
 pub fn files_with_extension_in_folder(
     folder: &Path,
     extension: &str,
-) -> Result<Vec<PathBuf>, AccessError> {
-    // `Vec::new()` starts an empty work stack of folders whose entries still need reading.
-    let mut pending: Vec<PathBuf> = Vec::new();
-    // `HashSet::new()` starts an empty set of canonical folders already entered.
+) -> Result<Vec<FoundFile>, AccessError> {
+    // `Vec::new()` starts an empty work stack of found and real folder pairs still needing reading.
+    let mut pending: Vec<(PathBuf, PathBuf)> = Vec::new();
+    // `HashSet::new()` starts an empty set of real folders already entered.
     let mut entered: HashSet<PathBuf> = HashSet::new();
     // `Vec::new()` starts an empty owned list of found files.
-    let mut found: Vec<PathBuf> = Vec::new();
-    let root_io: PathBuf = io_path(folder);
+    let mut found: Vec<FoundFile> = Vec::new();
+    let root_found: PathBuf = found_path_of(folder);
+    let root_io: PathBuf = io_path(root_found.as_path());
     // Reading the caller's own folder reports a failure; every later entry is skipped instead.
     let root_entries = std::fs::read_dir(root_io.as_path()).map_err(folder_error)?;
-    // Record the root's real identity before descending so a link back to it is skipped.
-    let _root_remembered: bool = remember_folder(folder, &mut entered);
+    // The root is canonicalized once; every child folder inherits its parent's real path without asking Windows.
+    let root_real: PathBuf = canonical_real(root_found.as_path()).unwrap_or(root_found.clone());
+    let _root_remembered: bool = entered.insert(root_real.clone());
     collect_entries(
         root_entries,
+        &root_real,
         extension,
         &mut entered,
         &mut pending,
         &mut found,
     );
-    while let Some(current) = pending.pop() {
-        let current_io: PathBuf = io_path(&current);
+    while let Some((current_found, current_real)) = pending.pop() {
+        let current_io: PathBuf = io_path(current_found.as_path());
         let Ok(entries) = std::fs::read_dir(current_io.as_path()) else {
             continue;
         };
-        collect_entries(entries, extension, &mut entered, &mut pending, &mut found);
+        collect_entries(
+            entries,
+            &current_real,
+            extension,
+            &mut entered,
+            &mut pending,
+            &mut found,
+        );
     }
-    found.sort();
+    found.sort_by(compare_found_paths);
     return Ok(found);
 }
 
 /// What:
+///     `compare_found_paths` orders two found files by their found path text.
+/// Why:
+///     Stable text order makes folder checks repeat.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function compareFoundPaths(left: FoundFile, right: FoundFile): number
+/// ```
+fn compare_found_paths(
+    left: &FoundFile,
+    right: &FoundFile,
+) -> std::cmp::Ordering {
+    return left.found_path.cmp(&right.found_path);
+}
+
+/// What:
 ///     `collect_entries` inspects one directory listing,
-///     appending matching files to `found` and subfolders to `pending`.
+///     appending matching files to `found` and subfolders to `pending` with their real paths.
 /// Why:
 ///     The walk reads the root separately so its failure is an error while nested failures are skipped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function collectEntries(entries: DirEntries, extension: string, entered: Set<string>, pending: string[], found: string[]): void
+/// function collectEntries(entries: DirEntries, parentReal: string, extension: string,
+///   entered: Set<string>, pending: [string, string][], found: FoundFile[]): void
 /// ```
 fn collect_entries(
     entries: std::fs::ReadDir,
+    parent_real: &Path,
     extension: &str,
     entered: &mut HashSet<PathBuf>,
-    pending: &mut Vec<PathBuf>,
-    found: &mut Vec<PathBuf>,
+    pending: &mut Vec<(PathBuf, PathBuf)>,
+    found: &mut Vec<FoundFile>,
 ) {
     for item in entries {
         let Ok(entry) = item else {
             continue;
         };
         let entry_io: PathBuf = entry.path();
-        let plain: PathBuf = output_path(entry_io.as_path());
+        let found_path: PathBuf = output_path(entry_io.as_path());
         let Ok(file_type) = entry.file_type() else {
             continue;
         };
         let is_link: bool = file_type.is_symlink() || is_reparse_point(&entry);
         let target_is_dir: bool = if is_link {
-            // `metadata` on the plain path follows the link; a broken or unreadable link is skipped.
-            let Ok(metadata) = std::fs::metadata(io_path(plain.as_path())) else {
+            // `metadata` on the found path follows the link; a broken or unreadable link is skipped.
+            let Ok(metadata) = std::fs::metadata(io_path(found_path.as_path())) else {
                 continue;
             };
             metadata.is_dir()
         } else {
             file_type.is_dir()
         };
+        let Some(file_name) = found_path.file_name() else {
+            continue;
+        };
         if target_is_dir {
+            let real: PathBuf = if is_link {
+                // Only a link asks Windows for the real path; its canonical target is compared against entered folders.
+                let Some(canonical) = canonical_real(found_path.as_path()) else {
+                    continue;
+                };
+                canonical
+            } else {
+                parent_real.join(file_name)
+            };
             // A link into a folder already entered would walk forever, so skip it.
-            if is_link && !remember_folder(plain.as_path(), entered) {
+            if !entered.insert(real.clone()) {
                 continue;
             }
-            if !is_link {
-                let _remembered: bool = remember_folder(plain.as_path(), entered);
-            }
-            pending.push(plain);
+            pending.push((found_path, real));
             continue;
         }
         if !file_type.is_file() && !is_link {
             continue;
         }
-        if !has_extension(plain.as_path(), extension) {
+        if !has_extension(found_path.as_path(), extension) {
             continue;
         }
         // A link whose target is not a file is not a program or shortcut file.
         if is_link
-            && !matches!(std::fs::metadata(io_path(plain.as_path())), Ok(metadata) if metadata.is_file())
+            && !matches!(std::fs::metadata(io_path(found_path.as_path())), Ok(metadata) if metadata.is_file())
         {
             continue;
         }
-        found.push(plain);
+        let real_path: PathBuf = if is_link {
+            // Only a link asks Windows for the real path of a file.
+            let Some(canonical) = canonical_real(found_path.as_path()) else {
+                continue;
+            };
+            canonical
+        } else {
+            parent_real.join(file_name)
+        };
+        found.push(FoundFile {
+            found_path,
+            real_path,
+        });
     }
 }
 
 /// What:
-///     `remember_folder` records a folder's canonical path in `entered`,
-///     returning true when this is the first time it was seen.
-///     `HashSet<PathBuf>` owns the recorded paths because they outlive each iteration.
+///     `canonical_real` returns the plain real path links resolve to,
+///     or `None` when Windows cannot resolve it.
 /// Why:
-///     Two routes to one folder,
-///     such as a link back to its ancestor,
-///     must walk its files once.
+///     Only the root folder and links need the real path asked from Windows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function rememberFolder(path: string, entered: Set<string>): boolean
+/// function canonicalReal(path: string): string | undefined
 /// ```
-fn remember_folder(
-    folder: &Path,
-    entered: &mut HashSet<PathBuf>,
-) -> bool {
-    let io: PathBuf = io_path(folder);
-    // `canonicalize` resolves links; a failure means the folder cannot be entered anyway.
-    let Ok(real) = std::fs::canonicalize(io.as_path()) else {
-        return false;
-    };
-    return entered.insert(real);
+fn canonical_real(path: &Path) -> Option<PathBuf> {
+    let io: PathBuf = io_path(path);
+    // `canonicalize` resolves links; a failure means the path cannot be entered or read.
+    let canonical = std::fs::canonicalize(io.as_path()).ok()?;
+    return Some(output_path(canonical.as_path()));
 }
 
 /// What:
@@ -284,6 +353,21 @@ fn io_path(path: &Path) -> PathBuf {
 /// function outputPath(path: string): string
 /// ```
 fn output_path(path: &Path) -> PathBuf {
+    let text: String = path.to_string_lossy().into_owned();
+    return PathBuf::from(plain_path_text(text.as_str()));
+}
+
+/// What:
+///     `found_path_of` turns the caller's folder argument into the plain found-path spelling.
+/// Why:
+///     A caller may pass a verbatim path,
+///     while found paths stay plain.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function foundPathOf(path: string): string { return plainPathText(path); }
+/// ```
+fn found_path_of(path: &Path) -> PathBuf {
     let text: String = path.to_string_lossy().into_owned();
     return PathBuf::from(plain_path_text(text.as_str()));
 }

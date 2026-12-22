@@ -40,7 +40,8 @@
 //! - `refused_connection.rs`:
 //!   one refused connection from Security event 5157.
 //! - `folder_walk.rs`:
-//!   program files in a folder and its subfolders without link loops.
+//!   program files in a folder and its subfolders with found and real paths,
+//!   without link loops.
 //! - `firewall_rule.rs`:
 //!   the plain firewall rule and its translation with the rule core's exact Windows rule.
 //! - `firewall_protocol.rs`:
@@ -346,9 +347,10 @@ pub use firewall_rule::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { PROGRAM_FILE_EXTENSION, filesWithExtensionInFolder, programFilesInFolder } from './folder_walk.ts';
+/// export { FoundFile, PROGRAM_FILE_EXTENSION, filesWithExtensionInFolder, programFilesInFolder } from './folder_walk.ts';
 /// ```
 pub use folder_walk::{
+    FoundFile,
     PROGRAM_FILE_EXTENSION,
     files_with_extension_in_folder,
     program_files_in_folder,
@@ -499,6 +501,18 @@ pub mod event_log_windows;
 #[cfg(windows)]
 pub mod file_versions_windows;
 /// What:
+///     `mod firewall_address` declares the file `src/firewall_address.rs`,
+///     which canonicalizes Windows Firewall remote address text.
+/// Why:
+///     Windows rewrites address forms when a rule is added,
+///     and reading must give the WindowsRule that was written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./firewall_address`
+/// ```
+mod firewall_address;
+/// What:
 ///     `mod firewall_interfaces_com` declares the file `src/firewall_interfaces_com.rs`,
 ///     which reads and writes named adapter interfaces and account restrictions on one rule object.
 /// Why:
@@ -533,6 +547,18 @@ mod firewall_properties_com;
 /// // internal module `./firewall_protocol`
 /// ```
 mod firewall_protocol;
+/// What:
+///     `mod firewall_rollback` declares the file `src/firewall_rollback.rs`,
+///     which builds the error a failed firewall batch returns when taking back fails.
+/// Why:
+///     The error must keep the first Windows message and name any rule left changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./firewall_rollback`
+/// ```
+#[cfg(any(windows, test))]
+mod firewall_rollback;
 /// What:
 ///     `mod firewall_windows` declares the file `src/firewall_windows.rs`,
 ///     which reads,
@@ -571,6 +597,18 @@ pub mod listening_ports_windows;
 /// ```
 #[cfg(windows)]
 pub mod process_windows;
+/// What:
+///     `mod signature_name_windows` declares the file `src/signature_name_windows.rs`,
+///     which reads one name attribute of a signer certificate.
+/// Why:
+///     Organization and common name lookups share the certificate name lookup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./signature_name_windows`
+/// ```
+#[cfg(windows)]
+mod signature_name_windows;
 /// What:
 ///     `mod signature_windows` declares the file `src/signature_windows.rs`,
 ///     which reads the company of a valid signature,

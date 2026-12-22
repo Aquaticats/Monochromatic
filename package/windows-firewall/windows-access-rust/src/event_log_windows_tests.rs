@@ -8,10 +8,12 @@ use super::*;
 use crate::audit_windows::set_refused_connections_recorded;
 /// `firewall_rule_from_windows_rule` turns the exact rule into a firewall rule.
 use crate::firewall_rule::firewall_rule_from_windows_rule;
-/// `add_firewall_rule` and `delete_firewall_rule` add and clean up the block rule.
+/// `add_firewall_rule`,
+/// `apply_firewall_changes` and `firewall_rules` add and clean up the block rule.
 use crate::firewall_windows::{
     add_firewall_rule,
-    delete_firewall_rule,
+    apply_firewall_changes,
+    firewall_rules,
 };
 /// `plain_path_text` fixes any verbatim prefix from the process image path.
 use crate::path_text::plain_path_text;
@@ -80,8 +82,18 @@ struct RuleCleanup {
 
 impl Drop for RuleCleanup {
     fn drop(&mut self) {
-        // The rule is removed here; if the test already removed it the error is ignored.
-        let _removed = delete_firewall_rule(&self.rule);
+        // Rules are matched by their unique name as Windows reads them,
+        // so a normalized property value cannot stop the guard from removing them.
+        let Ok(present) = firewall_rules() else {
+            return;
+        };
+        let remaining: Vec<crate::firewall_rule::FirewallRule> = present
+            .into_iter()
+            .filter(|candidate| return candidate.name == self.rule.name)
+            .collect();
+        if !remaining.is_empty() {
+            let _removed = apply_firewall_changes(&[], &remaining);
+        }
     }
 }
 
