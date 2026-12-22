@@ -1,0 +1,835 @@
+{
+  "schemaVersion": 1,
+  "about": "Recorded TypeScript CLI behavior of package/git-policy/cli/bin/native-test-host-btrfs.ts over inert executable stand-ins.",
+  "captureCommit": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
+  "sourceFiles": [
+    "package/git-policy/cli/bin/native-test-host-btrfs.ts",
+    "package/git-policy/cli/bin/native-rented-gate-summary.ts"
+  ],
+  "sourceTestFiles": [
+    "package/git-policy/cli/bin/native-test-host-btrfs.unit.test.ts"
+  ],
+  "normalizedFields": [
+    "The not-executable start case replaces its disposable case-folder path in the error sentence with <case-root>.",
+    "Expected large output is stored as a repeated text rule, whose expanded bytes are the captured stream.",
+    "Expected streams that do not round-trip through UTF-8 are stored as byte arrays under stdoutBytes and stderrBytes instead of text."
+  ],
+  "cases": [
+    {
+      "id": "usage/no-arguments",
+      "sourceTest": null,
+      "input": {
+        "kind": "usage-no-arguments",
+        "arguments": []
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "usage: native-test-host-btrfs.ts <program> [words...]\n"
+      }
+    },
+    {
+      "id": "usage/empty-program",
+      "sourceTest": null,
+      "input": {
+        "kind": "usage-empty-program",
+        "arguments": []
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "usage: native-test-host-btrfs.ts <program> [words...]\n"
+      }
+    },
+    {
+      "id": "start-missing-program",
+      "sourceTest": null,
+      "input": {
+        "kind": "missing-program",
+        "program": "/nonexistent/btrfs-host-command/missing-program"
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "spawn /nonexistent/btrfs-host-command/missing-program ENOENT\n"
+      }
+    },
+    {
+      "id": "start-not-executable",
+      "sourceTest": null,
+      "input": {
+        "kind": "not-executable"
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "spawn <case-root>/not-executable EACCES\n"
+      }
+    },
+    {
+      "id": "unit-test/prints-distinct-controls-after-program-output",
+      "sourceTest": "prints the distinct controls that did not run and their count after the program's own output",
+      "input": {
+        "kind": "stand-in",
+        "arguments": [],
+        "scenario": {
+          "steps": [
+            {
+              "stream": "stdout",
+              "text": "        PASS [   0.004s] (1/1) suite a_test\n"
+            },
+            {
+              "stream": "stderr",
+              "text": "    ZFS CONTROL NOT RUN: a_module::tests::a_control (fixture root is on btrfs)\n"
+            },
+            {
+              "stream": "stderr",
+              "text": "    BTRFS CONTROL NOT RUN: b_module::tests::b_control (fixture root is on tmpfs)\n"
+            },
+            {
+              "stream": "stderr",
+              "text": "    ZFS CONTROL NOT RUN: a_module::tests::a_control (fixture root is on btrfs)\n"
+            }
+          ],
+          "exitCode": 0,
+          "recordsCall": true
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "        PASS [   0.004s] (1/1) suite a_test\n",
+        "stderr": "    ZFS CONTROL NOT RUN: a_module::tests::a_control (fixture root is on btrfs)\n    BTRFS CONTROL NOT RUN: b_module::tests::b_control (fixture root is on tmpfs)\n    ZFS CONTROL NOT RUN: a_module::tests::a_control (fixture root is on btrfs)\nnot run: ZFS CONTROL NOT RUN: a_module::tests::a_control\nnot run: BTRFS CONTROL NOT RUN: b_module::tests::b_control\nnot run: 2 controls this run's log names as not run, none of them counted as passed\n",
+        "calls": [
+          []
+        ]
+      }
+    },
+    {
+      "id": "unit-test/answers-the-child-status",
+      "sourceTest": "answers the status the program exited with",
+      "input": {
+        "kind": "stand-in",
+        "arguments": [],
+        "scenario": {
+          "steps": [],
+          "exitCode": 3,
+          "recordsCall": true
+        }
+      },
+      "expected": {
+        "status": 3,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          []
+        ]
+      }
+    },
+    {
+      "id": "exit-zero-with-empty-output",
+      "sourceTest": null,
+      "input": {
+        "kind": "stand-in",
+        "arguments": [],
+        "scenario": {
+          "steps": [],
+          "exitCode": 0,
+          "recordsCall": true
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          []
+        ]
+      }
+    },
+    {
+      "id": "passes-both-streams-unchanged",
+      "sourceTest": null,
+      "input": {
+        "kind": "stand-in",
+        "arguments": [],
+        "scenario": {
+          "steps": [
+            {
+              "stream": "stdout",
+              "text": "first line\nsecond line\n"
+            },
+            {
+              "stream": "stderr",
+              "text": "warning line\n"
+            }
+          ],
+          "exitCode": 0,
+          "recordsCall": true
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "first line\nsecond line\n",
+        "stderr": "warning line\n",
+        "calls": [
+          []
+        ]
+      }
+    },
+    {
+      "id": "nonzero-exit-with-output",
+      "sourceTest": null,
+      "input": {
+        "kind": "stand-in",
+        "arguments": [],
+        "scenario": {
+          "steps": [
+            {
+              "stream": "stderr",
+              "text": "refused line\n"
+            }
+          ],
+          "exitCode": 7,
+          "recordsCall": true
+        }
+      },
+      "expected": {
+        "status": 7,
+        "stdout": "",
+        "stderr": "refused line\n",
+        "calls": [
+          []
+        ]
+      }
+    },
+    {
+      "id": "signal-ended-child-answers-one",
+      "sourceTest": null,
+      "input": {
+        "kind": "stand-in",
+        "arguments": [],
+        "scenario": {
+          "steps": [
+            {
+              "stream": "stdout",
+              "text": "before signal\n"
+            },
+            {
+              "stream": "stderr",
+              "text": "    ZFS CONTROL NOT RUN: signal_control (fixture root is on btrfs)\n"
+            }
+          ],
+          "signal": "SIGTERM",
+          "recordsCall": true
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "before signal\n",
+        "stderr": "    ZFS CONTROL NOT RUN: signal_control (fixture root is on btrfs)\nnot run: ZFS CONTROL NOT RUN: signal_control\nnot run: 1 controls this run's log names as not run, none of them counted as passed\n",
+        "calls": [
+          []
+        ]
+      }
+    },
+    {
+      "id": "passes-arguments-unchanged",
+      "sourceTest": null,
+      "input": {
+        "kind": "stand-in",
+        "arguments": [
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--features",
+          "test-only-switches",
+          "--all-targets",
+          "--no-fail-fast",
+          "--success-output=final",
+          "--",
+          "filter with spaces",
+          "",
+          "é😀"
+        ],
+        "scenario": {
+          "steps": [],
+          "exitCode": 0,
+          "recordsCall": true
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          [
+            "nextest",
+            "run",
+            "--locked",
+            "--offline",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast",
+            "--success-output=final",
+            "--",
+            "filter with spaces",
+            "",
+            "é😀"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "stdout-controls-summarized",
+      "sourceTest": null,
+      "input": {
+        "kind": "stand-in",
+        "arguments": [],
+        "scenario": {
+          "steps": [
+            {
+              "stream": "stdout",
+              "text": "    BTRFS CONTROL NOT RUN: stdout_control (fixture root is on tmpfs)\n"
+            },
+            {
+              "stream": "stdout",
+              "text": "    BTRFS CONTROL NOT RUN: stdout_control (fixture root is on tmpfs)\n"
+            },
+            {
+              "stream": "stdout",
+              "text": "    CLONE CONTROL NOT RUN: clone_control (no reflink support)\n"
+            }
+          ],
+          "exitCode": 0,
+          "recordsCall": true
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "    BTRFS CONTROL NOT RUN: stdout_control (fixture root is on tmpfs)\n    BTRFS CONTROL NOT RUN: stdout_control (fixture root is on tmpfs)\n    CLONE CONTROL NOT RUN: clone_control (no reflink support)\n",
+        "stderr": "not run: BTRFS CONTROL NOT RUN: stdout_control\nnot run: CLONE CONTROL NOT RUN: clone_control\nnot run: 2 controls this run's log names as not run, none of them counted as passed\n",
+        "calls": [
+          []
+        ]
+      }
+    },
+    {
+      "id": "stderr-controls-summarized-in-stream-order",
+      "sourceTest": null,
+      "input": {
+        "kind": "stand-in",
+        "arguments": [],
+        "scenario": {
+          "steps": [
+            {
+              "stream": "stderr",
+              "text": "    ZFS CONTROL NOT RUN: first_control (fixture root is on btrfs)\n"
+            },
+            {
+              "stream": "stderr",
+              "text": "    BTRFS CONTROL NOT RUN: second_control (fixture root is on tmpfs)\n"
+            },
+            {
+              "stream": "stderr",
+              "text": "    ZFS CONTROL NOT RUN: first_control (fixture root is on btrfs)\n"
+            }
+          ],
+          "exitCode": 0,
+          "recordsCall": true
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "",
+        "stderr": "    ZFS CONTROL NOT RUN: first_control (fixture root is on btrfs)\n    BTRFS CONTROL NOT RUN: second_control (fixture root is on tmpfs)\n    ZFS CONTROL NOT RUN: first_control (fixture root is on btrfs)\nnot run: ZFS CONTROL NOT RUN: first_control\nnot run: BTRFS CONTROL NOT RUN: second_control\nnot run: 2 controls this run's log names as not run, none of them counted as passed\n",
+        "calls": [
+          []
+        ]
+      }
+    },
+    {
+      "id": "marker-line-without-trailing-newline",
+      "sourceTest": null,
+      "input": {
+        "kind": "stand-in",
+        "arguments": [],
+        "scenario": {
+          "steps": [
+            {
+              "stream": "stderr",
+              "text": "    ZFS CONTROL NOT RUN: tail_control (fixture root is on btrfs)"
+            }
+          ],
+          "exitCode": 0,
+          "recordsCall": true
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "",
+        "stderr": "    ZFS CONTROL NOT RUN: tail_control (fixture root is on btrfs)not run: ZFS CONTROL NOT RUN: tail_control\nnot run: 1 controls this run's log names as not run, none of them counted as passed\n",
+        "calls": [
+          []
+        ]
+      }
+    },
+    {
+      "id": "marker-split-across-chunks",
+      "sourceTest": null,
+      "input": {
+        "kind": "stand-in",
+        "arguments": [],
+        "scenario": {
+          "steps": [
+            {
+              "stream": "stdout",
+              "text": "header\n    ZFS CONTROL"
+            },
+            {
+              "stream": "stdout",
+              "text": " NOT RUN: split_control (fixture root is on btrfs)\nfooter\n",
+              "sleepMilliseconds": 80
+            }
+          ],
+          "exitCode": 0,
+          "recordsCall": true
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "header\n    ZFS CONTROL NOT RUN: split_control (fixture root is on btrfs)\nfooter\n",
+        "stderr": "not run: ZFS CONTROL NOT RUN: split_control\nnot run: 1 controls this run's log names as not run, none of them counted as passed\n",
+        "calls": [
+          []
+        ]
+      }
+    },
+    {
+      "id": "marker-at-end-split-without-newline",
+      "sourceTest": null,
+      "input": {
+        "kind": "stand-in",
+        "arguments": [],
+        "scenario": {
+          "steps": [
+            {
+              "stream": "stderr",
+              "text": "    BTRFS CONTROL"
+            },
+            {
+              "stream": "stderr",
+              "text": " NOT RUN: split_tail_control (fixture root is on tmpfs)",
+              "sleepMilliseconds": 80
+            }
+          ],
+          "exitCode": 0,
+          "recordsCall": true
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "",
+        "stderr": "    BTRFS CONTROL NOT RUN: split_tail_control (fixture root is on tmpfs)not run: BTRFS CONTROL NOT RUN: split_tail_control\nnot run: 1 controls this run's log names as not run, none of them counted as passed\n",
+        "calls": [
+          []
+        ]
+      }
+    },
+    {
+      "id": "ignores-unrelated-and-pid-namespace-lines",
+      "sourceTest": null,
+      "input": {
+        "kind": "stand-in",
+        "arguments": [],
+        "scenario": {
+          "steps": [
+            {
+              "stream": "stderr",
+              "text": "    PID NAMESPACE CONTROL NOT RUN: pid_control (ran on the machine)\n"
+            },
+            {
+              "stream": "stderr",
+              "text": "    plain line without the mark\n"
+            },
+            {
+              "stream": "stderr",
+              "text": "    CONTROL NOT RUN\n"
+            },
+            {
+              "stream": "stderr",
+              "text": "    BTRFS CONTROL NOT RUN: named_control (fixture root is on tmpfs)\n"
+            },
+            {
+              "stream": "stderr",
+              "text": "  ZFS CONTROL NOT RUN   :   spaced_control   (reason)\n"
+            },
+            {
+              "stream": "stderr",
+              "text": "    CLONE CONTROL NOT RUN no_colon_control\n"
+            }
+          ],
+          "exitCode": 0,
+          "recordsCall": true
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "",
+        "stderr": "    PID NAMESPACE CONTROL NOT RUN: pid_control (ran on the machine)\n    plain line without the mark\n    CONTROL NOT RUN\n    BTRFS CONTROL NOT RUN: named_control (fixture root is on tmpfs)\n  ZFS CONTROL NOT RUN   :   spaced_control   (reason)\n    CLONE CONTROL NOT RUN no_colon_control\nnot run: UNNAMED CONTROL NOT RUN\nnot run: BTRFS CONTROL NOT RUN: named_control\nnot run: ZFS CONTROL NOT RUN: spaced_control\nnot run: CLONE CONTROL NOT RUN: no_colon_control\nnot run: 4 controls this run's log names as not run, none of them counted as passed\n",
+        "calls": [
+          []
+        ]
+      }
+    },
+    {
+      "id": "forwards-multibyte-utf8-chunks",
+      "sourceTest": null,
+      "input": {
+        "kind": "stand-in",
+        "arguments": [],
+        "scenario": {
+          "steps": [
+            {
+              "stream": "stdout",
+              "text": "héllo 😀\n"
+            },
+            {
+              "stream": "stderr",
+              "text": "    ZFS CONTROL NOT RUN: utf8_control (héllo 😀)\n"
+            }
+          ],
+          "exitCode": 0,
+          "recordsCall": true
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "héllo 😀\n",
+        "stderr": "    ZFS CONTROL NOT RUN: utf8_control (héllo 😀)\nnot run: ZFS CONTROL NOT RUN: utf8_control\nnot run: 1 controls this run's log names as not run, none of them counted as passed\n",
+        "calls": [
+          []
+        ]
+      }
+    },
+    {
+      "id": "large-output-past-the-shared-capture-limit",
+      "sourceTest": null,
+      "input": {
+        "kind": "stand-in",
+        "arguments": [],
+        "scenario": {
+          "steps": [
+            {
+              "stream": "stdout",
+              "repeat": {
+                "text": "0123456789abcdef",
+                "count": 524352
+              }
+            },
+            {
+              "stream": "stderr",
+              "text": "    ZFS CONTROL NOT RUN: large_output_control (fixture root is on btrfs)\n"
+            }
+          ],
+          "exitCode": 0,
+          "recordsCall": true
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stderr": "    ZFS CONTROL NOT RUN: large_output_control (fixture root is on btrfs)\nnot run: ZFS CONTROL NOT RUN: large_output_control\nnot run: 1 controls this run's log names as not run, none of them counted as passed\n",
+        "calls": [
+          []
+        ],
+        "stdoutRepeat": {
+          "text": "0123456789abcdef",
+          "count": 524352
+        }
+      }
+    },
+    {
+      "id": "forwards-invalid-utf8-bytes",
+      "sourceTest": null,
+      "input": {
+        "kind": "stand-in",
+        "arguments": [],
+        "scenario": {
+          "steps": [
+            {
+              "stream": "stdout",
+              "bytes": [
+                255,
+                10,
+                104,
+                195,
+                169,
+                108,
+                108,
+                111,
+                10
+              ]
+            },
+            {
+              "stream": "stderr",
+              "bytes": [
+                102,
+                101,
+                101,
+                100,
+                255,
+                10,
+                32,
+                32,
+                32,
+                32,
+                90,
+                70,
+                83,
+                32,
+                67,
+                79,
+                78,
+                84,
+                82,
+                79,
+                76,
+                32,
+                78,
+                79,
+                84,
+                32,
+                82,
+                85,
+                78,
+                58,
+                32,
+                114,
+                97,
+                119,
+                95,
+                99,
+                111,
+                110,
+                116,
+                114,
+                111,
+                108,
+                32,
+                40,
+                114,
+                101,
+                97,
+                115,
+                111,
+                110,
+                41,
+                10
+              ]
+            }
+          ],
+          "exitCode": 0,
+          "recordsCall": true
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdoutBytes": [
+          255,
+          10,
+          104,
+          195,
+          169,
+          108,
+          108,
+          111,
+          10
+        ],
+        "stderrBytes": [
+          102,
+          101,
+          101,
+          100,
+          255,
+          10,
+          32,
+          32,
+          32,
+          32,
+          90,
+          70,
+          83,
+          32,
+          67,
+          79,
+          78,
+          84,
+          82,
+          79,
+          76,
+          32,
+          78,
+          79,
+          84,
+          32,
+          82,
+          85,
+          78,
+          58,
+          32,
+          114,
+          97,
+          119,
+          95,
+          99,
+          111,
+          110,
+          116,
+          114,
+          111,
+          108,
+          32,
+          40,
+          114,
+          101,
+          97,
+          115,
+          111,
+          110,
+          41,
+          10,
+          110,
+          111,
+          116,
+          32,
+          114,
+          117,
+          110,
+          58,
+          32,
+          90,
+          70,
+          83,
+          32,
+          67,
+          79,
+          78,
+          84,
+          82,
+          79,
+          76,
+          32,
+          78,
+          79,
+          84,
+          32,
+          82,
+          85,
+          78,
+          58,
+          32,
+          114,
+          97,
+          119,
+          95,
+          99,
+          111,
+          110,
+          116,
+          114,
+          111,
+          108,
+          10,
+          110,
+          111,
+          116,
+          32,
+          114,
+          117,
+          110,
+          58,
+          32,
+          49,
+          32,
+          99,
+          111,
+          110,
+          116,
+          114,
+          111,
+          108,
+          115,
+          32,
+          116,
+          104,
+          105,
+          115,
+          32,
+          114,
+          117,
+          110,
+          39,
+          115,
+          32,
+          108,
+          111,
+          103,
+          32,
+          110,
+          97,
+          109,
+          101,
+          115,
+          32,
+          97,
+          115,
+          32,
+          110,
+          111,
+          116,
+          32,
+          114,
+          117,
+          110,
+          44,
+          32,
+          110,
+          111,
+          110,
+          101,
+          32,
+          111,
+          102,
+          32,
+          116,
+          104,
+          101,
+          109,
+          32,
+          99,
+          111,
+          117,
+          110,
+          116,
+          101,
+          100,
+          32,
+          97,
+          115,
+          32,
+          112,
+          97,
+          115,
+          115,
+          101,
+          100,
+          10
+        ],
+        "calls": [
+          []
+        ]
+      }
+    }
+  ]
+}
