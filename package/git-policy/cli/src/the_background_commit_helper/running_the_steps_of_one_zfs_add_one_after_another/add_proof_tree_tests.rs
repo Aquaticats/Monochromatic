@@ -228,10 +228,8 @@ fn the_kept_tree_refusal_names_the_slot_the_clone_the_snapshot_and_both_ways_out
 }
 
 /// A legacy record stores the entire tree together.
-/// A mount record also stores a second
-/// proof for the descendants of the copied top-level Git directory.
-/// Encode the previous
-/// format directly so using the same new encoder on both sides cannot mask a change.
+/// A mount record also stores a separate proof for descendants of the copied top-level Git directory.
+/// Encode the previous format directly so the new encoder cannot mask a change on both sides.
 #[test]
 fn legacy_and_split_proofs_preserve_the_existing_field_order() {
     use std::os::unix::ffi::OsStrExt as _;
