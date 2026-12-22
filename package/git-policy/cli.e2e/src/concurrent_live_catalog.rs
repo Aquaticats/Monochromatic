@@ -18,7 +18,7 @@ use crate::concurrent_catalog_scenario_runtime::{
     ConcurrentCatalogFuture, ConcurrentCatalogScenarioRuntime, ScenarioHookChecks,
 };
 /// The workload sees the repository and the seed fork belonging to this scenario.
-use crate::concurrent_catalog_scenario_types::{Expectations, ScenarioContext, ScenarioDefinition};
+use crate::concurrent_catalog_scenario_types::{ScenarioContext, ScenarioDefinition};
 /// Actual repository preparation and tracked worker launches.
 use crate::concurrent_live_repository::LiveRepositoryCommands;
 use crate::concurrent_live_workloads::Workload;

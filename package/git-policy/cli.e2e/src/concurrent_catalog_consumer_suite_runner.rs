@@ -22,7 +22,6 @@ use crate::concurrent_catalog_scenario_lifecycle::{
     ScenarioHookChecks,
 };
 use crate::concurrent_catalog_scenario_types::{
-    Expectations,
     ScenarioContext,
     ScenarioDefinition,
 };
