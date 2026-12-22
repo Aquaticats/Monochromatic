@@ -16,10 +16,29 @@ use super::*;
 /// ```
 use crate::WindowsPath;
 
-/// Builds one expected program match for result comparisons.
+/// Builds one expected program match without a signer for result comparisons.
 fn matched(
     path: &str,
     product_name: Option<&str>,
+    source: ProgramSource,
+    refused_count: u32,
+    runs_many_services: bool,
+) -> ProgramMatch {
+    return signed_matched(
+        path,
+        product_name,
+        None,
+        source,
+        refused_count,
+        runs_many_services,
+    );
+}
+
+/// Builds one expected program match with its signer for result comparisons.
+fn signed_matched(
+    path: &str,
+    product_name: Option<&str>,
+    signer: Option<&str>,
     source: ProgramSource,
     refused_count: u32,
     runs_many_services: bool,
@@ -28,44 +47,76 @@ fn matched(
         path: WindowsPath::new(path),
         // `.map(|name: &str| return name.to_string())` copies each present product name into owned text.
         product_name: product_name.map(|name: &str| return name.to_string()),
+        signer: signer.map(|company: &str| return company.to_string()),
         source,
         refused_count,
         runs_many_services,
     };
 }
 
-/// Builds one refused program entry.
+/// Builds one refused program entry without a signer.
 fn refused(
     path: &str,
     product_name: Option<&str>,
     refused_count: u32,
 ) -> RefusedProgram {
+    return signed_refused(path, product_name, refused_count, None);
+}
+
+/// Builds one refused program entry with its signer.
+fn signed_refused(
+    path: &str,
+    product_name: Option<&str>,
+    refused_count: u32,
+    signer: Option<&str>,
+) -> RefusedProgram {
     return RefusedProgram {
         path: WindowsPath::new(path),
         product_name: product_name.map(|name: &str| return name.to_string()),
+        signer: signer.map(|company: &str| return company.to_string()),
         refused_count,
     };
 }
 
-/// Builds one plain program entry for a non-refused source.
+/// Builds one plain program entry without a signer for a non-refused source.
 fn program(
     path: &str,
     product_name: Option<&str>,
 ) -> ProgramFile {
+    return signed_program(path, product_name, None);
+}
+
+/// Builds one plain program entry with its signer for a non-refused source.
+fn signed_program(
+    path: &str,
+    product_name: Option<&str>,
+    signer: Option<&str>,
+) -> ProgramFile {
     return ProgramFile {
         path: WindowsPath::new(path),
         product_name: product_name.map(|name: &str| return name.to_string()),
+        signer: signer.map(|company: &str| return company.to_string()),
     };
 }
 
-/// Builds one existing path entry.
+/// Builds one existing path entry without a signer.
 fn existing(
     path: &str,
     kind: ExistingKind,
 ) -> ExistingPath {
+    return signed_existing(path, kind, None);
+}
+
+/// Builds one existing path entry with its signer.
+fn signed_existing(
+    path: &str,
+    kind: ExistingKind,
+    signer: Option<&str>,
+) -> ExistingPath {
     return ExistingPath {
         path: WindowsPath::new(path),
         kind,
+        signer: signer.map(|company: &str| return company.to_string()),
     };
 }
 
@@ -187,9 +238,10 @@ fn sharex_real_refused_entry_matches_by_name_and_product() {
     assert_eq!(resolve_word(&input, "ShareX"), expected);
 }
 
-/// Three Junie versions become a choice in source order and never a guess.
+/// Three Junie versions by the same company become one match with the newest path,
+/// keeping the best source and adding up refusals.
 #[test]
-fn three_junie_versions_are_a_choice_never_a_guess() {
+fn three_junie_versions_by_same_company_are_one_match_with_newest_path() {
     let old_version: &str =
         r"C:\Users\user\AppData\Local\Programs\Junie\versions\4231.2\junie\junie.exe";
     let middle_version: &str =
@@ -197,17 +249,194 @@ fn three_junie_versions_are_a_choice_never_a_guess() {
     let new_version: &str =
         r"C:\Users\user\AppData\Local\Programs\Junie\versions\5001.1\junie\junie.exe";
     let input: LookupInput = LookupInput {
-        refused: vec![refused(old_version, None, 7)],
-        running: vec![program(middle_version, None)],
-        start_menu: vec![program(new_version, None)],
+        refused: vec![
+            signed_refused(old_version, Some("Junie"), 7, Some("JetBrains")),
+            signed_refused(new_version, None, 3, Some("JetBrains")),
+        ],
+        running: vec![signed_program(middle_version, None, Some("JetBrains"))],
+        ..LookupInput::default()
+    };
+    let expected: ResolvedWord = program_answer(signed_matched(
+        new_version,
+        Some("Junie"),
+        Some("JetBrains"),
+        ProgramSource::Refused,
+        10,
+        false,
+    ));
+    assert_eq!(resolve_word(&input, "junie"), expected);
+}
+
+/// Versions joined into one match compare dot groups as numbers,
+/// so 5.10 is newer than 5.9.
+#[test]
+fn version_5_10_is_newer_than_5_9_in_lookup() {
+    let older: &str = r"C:\Users\user\AppData\Local\Programs\Junie\versions\5.9\junie\junie.exe";
+    let newer: &str = r"C:\Users\user\AppData\Local\Programs\Junie\versions\5.10\junie\junie.exe";
+    let input: LookupInput = LookupInput {
+        refused: vec![
+            signed_refused(older, None, 1, Some("JetBrains")),
+            signed_refused(newer, None, 1, Some("JetBrains")),
+        ],
+        ..LookupInput::default()
+    };
+    let expected: ResolvedWord = program_answer(signed_matched(
+        newer,
+        None,
+        Some("JetBrains"),
+        ProgramSource::Refused,
+        2,
+        false,
+    ));
+    assert_eq!(resolve_word(&input, "junie"), expected);
+}
+
+/// Versions 4327.10 and 4231.2 are one match whose path is 4327.10.
+#[test]
+fn version_4327_10_is_newer_than_4231_2_in_lookup() {
+    let older: &str = r"C:\Users\user\AppData\Local\Programs\Junie\versions\4231.2\junie\junie.exe";
+    let newer: &str =
+        r"C:\Users\user\AppData\Local\Programs\Junie\versions\4327.10\junie\junie.exe";
+    let input: LookupInput = LookupInput {
+        refused: vec![signed_refused(older, None, 2, Some("JetBrains"))],
+        running: vec![signed_program(newer, None, Some("JetBrains"))],
+        ..LookupInput::default()
+    };
+    let expected: ResolvedWord = program_answer(signed_matched(
+        newer,
+        None,
+        Some("JetBrains"),
+        ProgramSource::Refused,
+        2,
+        false,
+    ));
+    assert_eq!(resolve_word(&input, "junie"), expected);
+}
+
+/// Unsigned versions of one program stay separate choices.
+#[test]
+fn unsigned_versions_stay_separate_choices() {
+    let old_version: &str =
+        r"C:\Users\user\AppData\Local\Programs\Junie\versions\4231.2\junie\junie.exe";
+    let new_version: &str =
+        r"C:\Users\user\AppData\Local\Programs\Junie\versions\4327.10\junie\junie.exe";
+    let input: LookupInput = LookupInput {
+        refused: vec![refused(old_version, None, 1), refused(new_version, None, 2)],
         ..LookupInput::default()
     };
     let expected: ResolvedWord = choices(vec![
-        matched(old_version, None, ProgramSource::Refused, 7, false),
-        matched(middle_version, None, ProgramSource::Running, 0, false),
-        matched(new_version, None, ProgramSource::StartMenu, 0, false),
+        matched(new_version, None, ProgramSource::Refused, 2, false),
+        matched(old_version, None, ProgramSource::Refused, 1, false),
     ]);
     assert_eq!(resolve_word(&input, "junie"), expected);
+}
+
+/// Versions signed by different companies stay separate choices.
+#[test]
+fn different_company_versions_stay_separate_choices() {
+    let old_version: &str =
+        r"C:\Users\user\AppData\Local\Programs\Junie\versions\4231.2\junie\junie.exe";
+    let new_version: &str =
+        r"C:\Users\user\AppData\Local\Programs\Junie\versions\4327.10\junie\junie.exe";
+    let input: LookupInput = LookupInput {
+        refused: vec![
+            signed_refused(old_version, None, 4, Some("Contoso")),
+            signed_refused(new_version, None, 1, Some("JetBrains")),
+        ],
+        ..LookupInput::default()
+    };
+    let expected: ResolvedWord = choices(vec![
+        signed_matched(
+            old_version,
+            None,
+            Some("Contoso"),
+            ProgramSource::Refused,
+            4,
+            false,
+        ),
+        signed_matched(
+            new_version,
+            None,
+            Some("JetBrains"),
+            ProgramSource::Refused,
+            1,
+            false,
+        ),
+    ]);
+    assert_eq!(resolve_word(&input, "junie"), expected);
+}
+
+/// Cargo under nightly and stable stays two choices even with the same signer,
+/// because neither folder name is a version folder.
+#[test]
+fn same_signer_cargo_under_nightly_and_stable_stays_two_choices() {
+    let nightly: &str =
+        r"C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe";
+    let stable: &str =
+        r"C:\Users\user\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin\cargo.exe";
+    let input: LookupInput = LookupInput {
+        refused: vec![signed_refused(nightly, None, 655, Some("Rust Foundation"))],
+        running: vec![signed_program(stable, None, Some("Rust Foundation"))],
+        ..LookupInput::default()
+    };
+    let expected: ResolvedWord = choices(vec![
+        signed_matched(
+            nightly,
+            None,
+            Some("Rust Foundation"),
+            ProgramSource::Refused,
+            655,
+            false,
+        ),
+        signed_matched(
+            stable,
+            None,
+            Some("Rust Foundation"),
+            ProgramSource::Running,
+            0,
+            false,
+        ),
+    ]);
+    assert_eq!(resolve_word(&input, "cargo"), expected);
+}
+
+/// A typed path keeps the signer the caller gave for its existing file.
+#[test]
+fn typed_path_result_carries_signer_from_existing_path() {
+    let signed: &str = r"C:\Apps\signed.exe";
+    let input: LookupInput = LookupInput {
+        existing_paths: vec![signed_existing(signed, ExistingKind::File, Some("Contoso"))],
+        ..LookupInput::default()
+    };
+    let expected: ResolvedWord = program_answer(signed_matched(
+        signed,
+        None,
+        Some("Contoso"),
+        ProgramSource::GivenPath,
+        0,
+        false,
+    ));
+    assert_eq!(resolve_word(&input, signed), expected);
+}
+
+/// A file in several sources fills a missing signer from a later source.
+#[test]
+fn same_file_from_several_sources_fills_signer() {
+    let sharex: &str = r"C:\Program Files\ShareX\ShareX.exe";
+    let input: LookupInput = LookupInput {
+        refused: vec![refused(sharex, None, 12)],
+        running: vec![signed_program(sharex, Some("ShareX"), Some("Contoso"))],
+        ..LookupInput::default()
+    };
+    let expected: ResolvedWord = program_answer(signed_matched(
+        sharex,
+        Some("ShareX"),
+        Some("Contoso"),
+        ProgramSource::Refused,
+        12,
+        false,
+    ));
+    assert_eq!(resolve_word(&input, "sharex"), expected);
 }
 
 /// Vantage is only part of a name,
@@ -468,16 +697,36 @@ fn candidate_order_breaks_equal_ties_by_product_name() {
     let first: Candidate = Candidate {
         path: WindowsPath::new(r"C:\Apps\a.exe"),
         product_name: Some("Alpha".to_string()),
+        signer: None,
         source: ProgramSource::Running,
         refused_count: 0,
     };
     let second: Candidate = Candidate {
         path: WindowsPath::new(r"C:\Apps\a.exe"),
         product_name: Some("Beta".to_string()),
+        signer: None,
         source: ProgramSource::Running,
         refused_count: 0,
     };
     assert_eq!(first.cmp(&second), std::cmp::Ordering::Less);
     assert_eq!(first.partial_cmp(&second), Some(std::cmp::Ordering::Less));
     assert_eq!(first.cmp(&first), std::cmp::Ordering::Equal);
+    let unsigned_same_name: Candidate = Candidate {
+        path: WindowsPath::new(r"C:\Apps\a.exe"),
+        product_name: Some("Alpha".to_string()),
+        signer: None,
+        source: ProgramSource::Running,
+        refused_count: 0,
+    };
+    let signed_same_name: Candidate = Candidate {
+        path: WindowsPath::new(r"C:\Apps\a.exe"),
+        product_name: Some("Alpha".to_string()),
+        signer: Some("Contoso".to_string()),
+        source: ProgramSource::Running,
+        refused_count: 0,
+    };
+    assert_eq!(
+        unsigned_same_name.cmp(&signed_same_name),
+        std::cmp::Ordering::Less
+    );
 }

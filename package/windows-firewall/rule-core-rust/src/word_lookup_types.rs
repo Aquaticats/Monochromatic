@@ -78,7 +78,7 @@ pub enum ProgramSource {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ProgramFile = { path: WindowsPath; product_name?: string };
+/// type ProgramFile = { path: WindowsPath; product_name?: string; signer?: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct ProgramFile {
@@ -87,6 +87,9 @@ pub struct ProgramFile {
     /// The product name the file has,
     /// or `None` when no source gave one.
     pub product_name: Option<String>,
+    /// The valid signing company the caller found for the file,
+    /// or `None` when it is unsigned or no source gave one.
+    pub signer: Option<String>,
 }
 
 /// What:
@@ -99,7 +102,7 @@ pub struct ProgramFile {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RefusedProgram = { path: WindowsPath; product_name?: string; refused_count: number };
+/// type RefusedProgram = { path: WindowsPath; product_name?: string; signer?: string; refused_count: number };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct RefusedProgram {
@@ -108,6 +111,9 @@ pub struct RefusedProgram {
     /// The product name the file has,
     /// or `None` when no source gave one.
     pub product_name: Option<String>,
+    /// The valid signing company the caller found for the file,
+    /// or `None` when it is unsigned or no source gave one.
+    pub signer: Option<String>,
     /// How many refusals this program has;
     /// `u32` holds a count without a sign,
     /// where `usize` would vary with the platform and `u8` would run out too soon.
@@ -143,7 +149,7 @@ pub enum ExistingKind {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ExistingPath = { path: WindowsPath; kind: ExistingKind };
+/// type ExistingPath = { path: WindowsPath; kind: ExistingKind; signer?: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct ExistingPath {
@@ -151,6 +157,11 @@ pub struct ExistingPath {
     pub path: WindowsPath,
     /// Whether that path is a file or a folder.
     pub kind: ExistingKind,
+    /// The valid signing company of the file at the path,
+    /// or `None` when it is a folder,
+    /// unsigned,
+    /// or the caller did not check it.
+    pub signer: Option<String>,
 }
 
 /// What:
@@ -212,6 +223,7 @@ pub struct LookupInput {
 /// type ProgramMatch = {
 ///   path: WindowsPath;
 ///   product_name?: string;
+///   signer?: string;
 ///   source: ProgramSource;
 ///   refused_count: number;
 ///   runs_many_services: boolean;
@@ -224,6 +236,9 @@ pub struct ProgramMatch {
     /// The product name the file has,
     /// or `None` when no source gave one.
     pub product_name: Option<String>,
+    /// The valid signing company of the matched file,
+    /// or `None` when it is unsigned or no source gave one.
+    pub signer: Option<String>,
     /// Where the file was found;
     /// the best source when several sources list the same file.
     pub source: ProgramSource,
@@ -326,6 +341,7 @@ pub enum ResolvedWord {
 /// type Candidate = {
 ///   path: WindowsPath;
 ///   product_name?: string;
+///   signer?: string;
 ///   source: ProgramSource;
 ///   refused_count: number;
 /// };
@@ -336,6 +352,8 @@ pub(crate) struct Candidate {
     pub(crate) path: WindowsPath,
     /// The product name the file has where one is known.
     pub(crate) product_name: Option<String>,
+    /// The valid signing company of the file where one is known.
+    pub(crate) signer: Option<String>,
     /// Where the file was found,
     /// the best source when several sources list it.
     pub(crate) source: ProgramSource,
@@ -364,12 +382,16 @@ impl Ord for Candidate {
             return count_order;
         }
         // Equal counts order by path text,
-        // and the product name breaks a final tie between equal paths.
+        // then the product name and signer break a final tie between equal paths.
         let path_order: std::cmp::Ordering = self.path.cmp(&other.path);
         if path_order != std::cmp::Ordering::Equal {
             return path_order;
         }
-        return self.product_name.cmp(&other.product_name);
+        let product_order: std::cmp::Ordering = self.product_name.cmp(&other.product_name);
+        if product_order != std::cmp::Ordering::Equal {
+            return product_order;
+        }
+        return self.signer.cmp(&other.signer);
     }
 }
 

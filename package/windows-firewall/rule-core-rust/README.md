@@ -139,7 +139,16 @@ or a name:
   running programs,
   App Paths and Start menu shortcuts.
   The same file from several sources is one match that keeps the best source,
-  adds up refusals and fills a missing product name.
+  adds up refusals and fills a missing product name or signer.
+  Program entries and results carry the signer the stored rule needs.
+  Versions of one program signed by the same company merge into one match,
+  keeping the best source by the existing order,
+  adding up refusals,
+  and choosing the path of the newest version by comparing version folders as numbers,
+  so `4327.10` is newer than `4231.2` and `5.10` is newer than `5.9`.
+  Unsigned copies,
+  copies by different companies,
+  and `cargo.exe` under nightly and stable stay separate choices.
 
 One match is `Program`.
 Several matches are `Choices`,

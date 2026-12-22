@@ -249,6 +249,154 @@ fn package_folders_match(
         && old_parts[4] == new_parts[4];
 }
 
+/// What:
+///     `compare_version_paths` orders two paths that follow one another by their version folders compared as numbers.
+/// Why:
+///     Lookup chooses the newest version's path by numeric version order,
+///     so `4327.10` is newer than `4231.2` and `5.10` is newer than `5.9`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function compareVersionPaths(first: WindowsPath, second: WindowsPath): -1 | 0 | 1
+/// ```
+pub(crate) fn compare_version_paths(
+    first: &WindowsPath,
+    second: &WindowsPath,
+) -> std::cmp::Ordering {
+    let first_segments: Vec<String> = first.compared_segments();
+    let second_segments: Vec<String> = second.compared_segments();
+    if first_segments.len() != second_segments.len() || first_segments.is_empty() {
+        return first.cmp(second);
+    }
+    // The final entry is the file name, not a folder;
+    // only the folders before it can hold a version.
+    let folder_count: usize = first_segments.len() - 1;
+    for index in 0..folder_count {
+        let first_name: &String = &first_segments[index];
+        let second_name: &String = &second_segments[index];
+        if first_name == second_name {
+            continue;
+        }
+        // A package folder counts only when the folder before it is WindowsApps;
+        // index zero has no folder before it, so it is never under WindowsApps.
+        let directly_under_windows_apps: bool = index > 0
+            && first_segments[index - 1] == "windowsapps"
+            && second_segments[index - 1] == "windowsapps";
+        let first_version: Option<Vec<&str>> =
+            folder_version_parts(first_name, directly_under_windows_apps);
+        let second_version: Option<Vec<&str>> =
+            folder_version_parts(second_name, directly_under_windows_apps);
+        // `match` on the pair of options extracts both version parts when both parse.
+        match (first_version, second_version) {
+            (Some(first_parts), Some(second_parts)) => {
+                let order: std::cmp::Ordering = compare_version_parts(&first_parts, &second_parts);
+                if order != std::cmp::Ordering::Equal {
+                    return order;
+                }
+            }
+            _ => {
+                // A difference that is not a version folder cannot say which path is newer,
+                // so fall back to comparing the path text.
+                return first.cmp(second);
+            }
+        }
+    }
+    // Equal numeric versions leave the choice to the path text.
+    return first.cmp(second);
+}
+
+/// What:
+///     `folder_version_parts` breaks one folder name into the dot-separated number groups of its version field.
+/// Why:
+///     Plain versions,
+///     `app-` versions and WindowsApps package folders each put the version in a different place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function folderVersionParts(name: string, directlyUnderWindowsApps: boolean): string[] | undefined
+/// ```
+fn folder_version_parts<'a>(
+    name: &'a str,
+    directly_under_windows_apps: bool,
+) -> Option<Vec<&'a str>> {
+    // `strip_prefix` returns the text after the prefix, or `None` when it is absent.
+    if let Some(rest) = name.strip_prefix("app-")
+        && is_plain_version(rest)
+    {
+        // `split('.')` and `.collect()` build the list of dot-separated groups.
+        return Some(rest.split('.').collect());
+    }
+    if is_plain_version(name) {
+        return Some(name.split('.').collect());
+    }
+    if !directly_under_windows_apps {
+        return None;
+    }
+    let parts: Vec<&str> = name.split('_').collect();
+    if parts.len() != 5 || !is_plain_version(parts[1]) {
+        return None;
+    }
+    return Some(parts[1].split('.').collect());
+}
+
+/// What:
+///     `compare_version_parts` compares two version number group lists left to right as numbers.
+/// Why:
+///     A missing trailing group counts as zero,
+///     and each group compares numerically rather than as text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function compareVersionParts(first: string[], second: string[]): -1 | 0 | 1
+/// ```
+fn compare_version_parts(
+    first: &[&str],
+    second: &[&str],
+) -> std::cmp::Ordering {
+    let length: usize = first.len().max(second.len());
+    for index in 0..length {
+        let first_group: &str = if index < first.len() {
+            first[index]
+        } else {
+            "0"
+        };
+        let second_group: &str = if index < second.len() {
+            second[index]
+        } else {
+            "0"
+        };
+        let order: std::cmp::Ordering = compare_version_group(first_group, second_group);
+        if order != std::cmp::Ordering::Equal {
+            return order;
+        }
+    }
+    return std::cmp::Ordering::Equal;
+}
+
+/// What:
+///     `compare_version_group` compares two digit groups as numbers without overflow.
+/// Why:
+///     A short group with more digits is larger,
+///     and leading zeros do not change a number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function compareVersionGroup(first: string, second: string): -1 | 0 | 1
+/// ```
+fn compare_version_group(
+    first: &str,
+    second: &str,
+) -> std::cmp::Ordering {
+    // `.trim_start_matches('0')` drops leading zeros so lengths show the bigger number.
+    let first_trimmed: &str = first.trim_start_matches('0');
+    let second_trimmed: &str = second.trim_start_matches('0');
+    let length_order: std::cmp::Ordering = first_trimmed.len().cmp(&second_trimmed.len());
+    if length_order != std::cmp::Ordering::Equal {
+        return length_order;
+    }
+    return first_trimmed.cmp(second_trimmed);
+}
+
 /// The controls of this file,
 /// compiled only for a test run.
 #[cfg(test)]

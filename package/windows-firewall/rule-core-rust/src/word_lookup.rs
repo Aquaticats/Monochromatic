@@ -16,6 +16,20 @@
 //! ```
 
 /// What:
+///     `crate::update_following` decides whether a program rule follows a moved version
+///     and orders version paths by their version folders.
+/// Why:
+///     Lookup merges sources that are versions of one signed program through these same update rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { compareVersionPaths, followsUpdate } from './update_following.ts';
+/// ```
+use crate::update_following::{
+    compare_version_paths,
+    follows_update,
+};
+/// What:
 ///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
 /// Why:
 ///     Source paths,
@@ -190,7 +204,7 @@ fn resolve_path(
         };
     }
     return ResolvedWord::Program {
-        program: match_for_existing_file(input, &found.path),
+        program: match_for_existing_file(input, found),
     };
 }
 
@@ -209,7 +223,7 @@ fn resolve_name(
     input: &LookupInput,
     name: &str,
 ) -> ResolvedWord {
-    let candidates: Vec<Candidate> = collect_candidates(input);
+    let candidates: Vec<Candidate> = collect_name_candidates(input);
     let lowered_word: String = name.to_lowercase();
     let mut exact: Vec<ProgramMatch> = Vec::new();
     for candidate in &candidates {
@@ -269,6 +283,109 @@ fn collect_candidates(input: &LookupInput) -> Vec<Candidate> {
 }
 
 /// What:
+///     `collect_name_candidates` deduplicates source entries and then merges versions
+///     of one signed program into one candidate.
+/// Why:
+///     Typing one program name must offer one match covering every version of the same company,
+///     while unsigned copies and different companies stay separate choices.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function collectNameCandidates(input: LookupInput): Candidate[]
+/// ```
+fn collect_name_candidates(input: &LookupInput) -> Vec<Candidate> {
+    let candidates: Vec<Candidate> = collect_candidates(input);
+    // `Vec::new()` starts the list of version groups empty.
+    let mut groups: Vec<Vec<Candidate>> = Vec::new();
+    for candidate in candidates {
+        let mut group_index: Option<usize> = None;
+        // `.iter()` lends each group and `.enumerate()` adds its list position.
+        for (index, group) in groups.iter().enumerate() {
+            // The first member stands for the group because following versions are one family.
+            let representative: &Candidate = &group[0];
+            if follows_one_another(representative, &candidate) {
+                // `Some(index)` wraps the group position to append this candidate to.
+                group_index = Some(index);
+                break;
+            }
+        }
+        // `let ... else` starts a new group when no existing group follows this candidate.
+        let Some(index) = group_index else {
+            groups.push(vec![candidate]);
+            continue;
+        };
+        groups[index].push(candidate);
+    }
+    let mut merged: Vec<Candidate> = Vec::new();
+    for group in groups {
+        merged.push(merge_candidate_group(group));
+    }
+    // The merged groups still order best first for choices and suggestions.
+    merged.sort();
+    return merged;
+}
+
+/// What:
+///     `follows_one_another` says whether two candidates are versions of one signed program.
+/// Why:
+///     Only the same valid signer company and version-folder differences make one family.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function followsOneAnother(first: Candidate, second: Candidate): boolean
+/// ```
+fn follows_one_another(
+    first: &Candidate,
+    second: &Candidate,
+) -> bool {
+    // `.as_deref()` lends each owned signer as `Option<&str>` for follows_update.
+    let first_signer: Option<&str> = first.signer.as_deref();
+    let second_signer: Option<&str> = second.signer.as_deref();
+    return follows_update(&first.path, first_signer, &second.path, second_signer);
+}
+
+/// What:
+///     `merge_candidate_group` turns one group of following versions into one candidate:
+///     the best source by the existing order,
+///     refusals added up,
+///     and the newest version's path.
+/// Why:
+///     One answer then covers every version,
+///     and updating across version folders keeps the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mergeCandidateGroup(group: Candidate[]): Candidate
+/// ```
+fn merge_candidate_group(group: Vec<Candidate>) -> Candidate {
+    // The group arrives in best-first order, so its first member keeps the best source.
+    let best: &Candidate = &group[0];
+    let mut total_refusals: u32 = 0;
+    let mut product_name: Option<String> = None;
+    let mut newest_path: WindowsPath = best.path.clone();
+    let mut newest_signer: Option<String> = best.signer.clone();
+    for candidate in &group {
+        total_refusals = total_refusals.saturating_add(candidate.refused_count);
+        if product_name.is_none() && candidate.product_name.is_some() {
+            product_name = candidate.product_name.clone();
+        }
+        // Compare version folders as numbers and take the newer path when one exists.
+        let order: std::cmp::Ordering = compare_version_paths(&candidate.path, &newest_path);
+        if order == std::cmp::Ordering::Greater {
+            newest_path = candidate.path.clone();
+            newest_signer = candidate.signer.clone();
+        }
+    }
+    return Candidate {
+        path: newest_path,
+        product_name,
+        signer: newest_signer,
+        source: best.source,
+        refused_count: total_refusals,
+    };
+}
+
+/// What:
 ///     `candidate_from_refused` builds one candidate from a refused program.
 /// Why:
 ///     Refused rows,
@@ -282,6 +399,7 @@ fn candidate_from_refused(entry: &RefusedProgram) -> Candidate {
     return Candidate {
         path: entry.path.clone(),
         product_name: entry.product_name.clone(),
+        signer: entry.signer.clone(),
         source: ProgramSource::Refused,
         refused_count: entry.refused_count,
     };
@@ -306,6 +424,7 @@ fn add_program_files(
         let candidate: Candidate = Candidate {
             path: entry.path.clone(),
             product_name: entry.product_name.clone(),
+            signer: entry.signer.clone(),
             source,
             refused_count: 0,
         };
@@ -350,6 +469,9 @@ fn insert_candidate(
     if existing.product_name.is_none() && candidate.product_name.is_some() {
         existing.product_name = candidate.product_name;
     }
+    if existing.signer.is_none() && candidate.signer.is_some() {
+        existing.signer = candidate.signer;
+    }
 }
 
 /// What:
@@ -366,6 +488,7 @@ fn into_program_match(candidate: Candidate) -> ProgramMatch {
     return ProgramMatch {
         path: candidate.path,
         product_name: candidate.product_name,
+        signer: candidate.signer,
         source: candidate.source,
         refused_count: candidate.refused_count,
         runs_many_services,
@@ -398,24 +521,29 @@ fn runs_many_services(path: &WindowsPath) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function matchForExistingFile(input: LookupInput, path: WindowsPath): ProgramMatch
+/// function matchForExistingFile(input: LookupInput, found: ExistingPath): ProgramMatch
 /// ```
 fn match_for_existing_file(
     input: &LookupInput,
-    path: &WindowsPath,
+    found: &ExistingPath,
 ) -> ProgramMatch {
     let candidates: Vec<Candidate> = collect_candidates(input);
     for candidate in &candidates {
-        if &candidate.path == path {
-            return into_program_match(candidate.clone());
+        if candidate.path == found.path {
+            let mut program: ProgramMatch = into_program_match(candidate.clone());
+            if program.signer.is_none() {
+                program.signer = found.signer.clone();
+            }
+            return program;
         }
     }
     return ProgramMatch {
-        path: path.clone(),
+        path: found.path.clone(),
         product_name: None,
+        signer: found.signer.clone(),
         source: ProgramSource::GivenPath,
         refused_count: 0,
-        runs_many_services: runs_many_services(path),
+        runs_many_services: runs_many_services(&found.path),
     };
 }
 

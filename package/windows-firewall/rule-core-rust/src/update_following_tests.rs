@@ -245,3 +245,96 @@ fn exact_path_without_signature_and_different_path_do_not_follow() {
         Some("Contoso")
     ));
 }
+
+/// Version paths compare their dot groups as numbers.
+#[test]
+fn version_paths_compare_dot_groups_as_numbers() {
+    let old_junie: WindowsPath =
+        WindowsPath::new(r"C:\Programs\Junie\versions\4231.2\junie\junie.exe");
+    let new_junie: WindowsPath =
+        WindowsPath::new(r"C:\Programs\Junie\versions\4327.10\junie\junie.exe");
+    assert_eq!(
+        compare_version_paths(&old_junie, &new_junie),
+        std::cmp::Ordering::Less
+    );
+    let old_minor: WindowsPath = WindowsPath::new(r"C:\Programs\App\5.9\app.exe");
+    let new_minor: WindowsPath = WindowsPath::new(r"C:\Programs\App\5.10\app.exe");
+    assert_eq!(
+        compare_version_paths(&old_minor, &new_minor),
+        std::cmp::Ordering::Less
+    );
+    let later: WindowsPath = WindowsPath::new(r"C:\Programs\App\5.10\app.exe");
+    let earlier: WindowsPath = WindowsPath::new(r"C:\Programs\App\5.9\app.exe");
+    assert_eq!(
+        compare_version_paths(&later, &earlier),
+        std::cmp::Ordering::Greater
+    );
+}
+
+/// `app-` versions and WindowsApps package folders compare their version fields as numbers too.
+#[test]
+fn version_paths_compare_app_prefix_and_package_folders() {
+    let old_app: WindowsPath = WindowsPath::new(r"C:\Apps\app-5.9\app.exe");
+    let new_app: WindowsPath = WindowsPath::new(r"C:\Apps\app-5.10\app.exe");
+    assert_eq!(
+        compare_version_paths(&old_app, &new_app),
+        std::cmp::Ordering::Less
+    );
+    let old_package: WindowsPath =
+        WindowsPath::new(r"C:\Program Files\WindowsApps\Contoso.App_1.9.0.0_x64__abc\app.exe");
+    let new_package: WindowsPath =
+        WindowsPath::new(r"C:\Program Files\WindowsApps\Contoso.App_1.10.0.0_x64__abc\app.exe");
+    assert_eq!(
+        compare_version_paths(&old_package, &new_package),
+        std::cmp::Ordering::Less
+    );
+}
+
+/// Missing trailing version groups count as zero,
+/// and paths that differ outside version folders fall back to path text.
+#[test]
+fn version_paths_handle_missing_groups_and_fall_back_outside_versions() {
+    let shorter: WindowsPath = WindowsPath::new(r"C:\Apps\1.2\app.exe");
+    let longer: WindowsPath = WindowsPath::new(r"C:\Apps\1.2.0\app.exe");
+    assert_eq!(
+        compare_version_paths(&shorter, &longer),
+        shorter.cmp(&longer)
+    );
+    assert_eq!(
+        compare_version_paths(&longer, &shorter),
+        longer.cmp(&shorter)
+    );
+    let release: WindowsPath = WindowsPath::new(r"C:\Apps\release\app.exe");
+    let beta: WindowsPath = WindowsPath::new(r"C:\Apps\beta\app.exe");
+    assert_eq!(compare_version_paths(&release, &beta), release.cmp(&beta));
+    let app_release: WindowsPath = WindowsPath::new(r"C:\Apps\app-release\app.exe");
+    let app_version: WindowsPath = WindowsPath::new(r"C:\Apps\app-2.0\app.exe");
+    assert_eq!(
+        compare_version_paths(&app_release, &app_version),
+        app_release.cmp(&app_version)
+    );
+    let bad_package: WindowsPath =
+        WindowsPath::new(r"C:\Program Files\WindowsApps\Bad_x64\app.exe");
+    let other_package: WindowsPath =
+        WindowsPath::new(r"C:\Program Files\WindowsApps\Other_x64\app.exe");
+    assert_eq!(
+        compare_version_paths(&bad_package, &other_package),
+        bad_package.cmp(&other_package)
+    );
+    let bad_version_package: WindowsPath =
+        WindowsPath::new(r"C:\Program Files\WindowsApps\Contoso.App_release_x64__abc\app.exe");
+    let good_version_package: WindowsPath =
+        WindowsPath::new(r"C:\Program Files\WindowsApps\Contoso.App_2.0.0.0_x64__abc\app.exe");
+    assert_eq!(
+        compare_version_paths(&bad_version_package, &good_version_package),
+        bad_version_package.cmp(&good_version_package)
+    );
+    let different_length: WindowsPath = WindowsPath::new(r"C:\Apps\1.2\app.exe");
+    let fewer_parts: WindowsPath = WindowsPath::new(r"C:\Apps\app.exe");
+    assert_eq!(
+        compare_version_paths(&different_length, &fewer_parts),
+        different_length.cmp(&fewer_parts)
+    );
+    let empty: WindowsPath = WindowsPath::new("");
+    assert_eq!(compare_version_paths(&empty, &empty), empty.cmp(&empty));
+}
