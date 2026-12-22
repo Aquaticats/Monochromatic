@@ -1,0 +1,66 @@
+{
+  "source": [
+    "package/git-policy/cli/bin/native-perf-statistics.ts"
+  ],
+  "capturedAtRevision": "950d8f712f51c6169a13efc4af46a913f14fc39c",
+  "cases": [
+    {
+      "id": "paired-deltas-failed-sides-pair-later-twins",
+      "operation": "pairedDeltas",
+      "input": {
+        "direct": [
+          {
+            "sample": 0,
+            "elapsed": 10
+          },
+          {
+            "sample": 2,
+            "elapsed": 30
+          },
+          {
+            "sample": 3,
+            "elapsed": 40
+          }
+        ],
+        "wrapped": [
+          {
+            "sample": 0,
+            "elapsed": 17
+          },
+          {
+            "sample": 1,
+            "elapsed": 27
+          },
+          {
+            "sample": 3,
+            "elapsed": 47
+          }
+        ]
+      },
+      "expected": {
+        "value": [
+          7,
+          7
+        ]
+      }
+    },
+    {
+      "id": "paired-delta-summary-median-p95-maximum",
+      "operation": "pairedDeltaSummary",
+      "input": [
+        1,
+        2,
+        3,
+        4,
+        100
+      ],
+      "expected": {
+        "value": {
+          "median": 3,
+          "p95": 100,
+          "maximum": 100
+        }
+      }
+    }
+  ]
+}

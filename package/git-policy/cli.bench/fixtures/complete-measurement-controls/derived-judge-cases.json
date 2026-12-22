@@ -1,0 +1,1581 @@
+{
+  "source": [
+    "package/git-policy/cli/bin/native-perf-measure.ts",
+    "package/git-policy/cli/bin/native-perf-statistics.ts",
+    "package/git-policy/cli/bin/native-perf-judge.ts",
+    "package/git-policy/cli/bin/native-perf-lines.ts"
+  ],
+  "capturedAtRevision": "950d8f712f51c6169a13efc4af46a913f14fc39c",
+  "baselineSource": "package/git-policy/cli.bench/fixtures/complete-measurement-controls/native-latency-2026-10-20.json",
+  "cases": [
+    {
+      "id": "baseline-round-zero-at-bound",
+      "operation": "baselineEdit",
+      "input": {
+        "scenario": "commit-explicit-path",
+        "liftedRound": 0,
+        "offsetMilliseconds": 5000
+      },
+      "expected": {
+        "value": {
+          "report": {
+            "scenario": "commit-explicit-path",
+            "kind": "commit",
+            "direct": {
+              "median": 4.9539145,
+              "p95": 5.784736,
+              "medianAbsoluteDeviation": 0.2005444999999999
+            },
+            "wrapped": {
+              "median": 179.3418555,
+              "p95": 188.694241,
+              "medianAbsoluteDeviation": 4.247577000000007
+            },
+            "addedMedianMilliseconds": 174.387941,
+            "addedP95Milliseconds": 182.909505,
+            "pairedDelta": {
+              "median": 174.47988049999998,
+              "p95": 183.565462,
+              "maximum": 5000
+            },
+            "pairedRounds": [
+              {
+                "round": 0,
+                "direct": 5.479627,
+                "wrapped": 5005.479627
+              },
+              {
+                "round": 1,
+                "direct": 5.097449,
+                "wrapped": 179.52605
+              },
+              {
+                "round": 2,
+                "direct": 5.070109,
+                "wrapped": 186.48398
+              },
+              {
+                "round": 3,
+                "direct": 5.128779,
+                "wrapped": 188.694241
+              },
+              {
+                "round": 4,
+                "direct": 5.298357,
+                "wrapped": 183.211264
+              },
+              {
+                "round": 5,
+                "direct": 4.8192,
+                "wrapped": 179.35036
+              },
+              {
+                "round": 6,
+                "direct": 4.72726,
+                "wrapped": 177.474098
+              },
+              {
+                "round": 7,
+                "direct": 4.76357,
+                "wrapped": 179.333351
+              },
+              {
+                "round": 8,
+                "direct": 4.888019,
+                "wrapped": 180.373226
+              },
+              {
+                "round": 9,
+                "direct": 5.262748,
+                "wrapped": 185.845503
+              },
+              {
+                "round": 10,
+                "direct": 4.416902,
+                "wrapped": 187.475127
+              },
+              {
+                "round": 11,
+                "direct": 4.430551,
+                "wrapped": 180.032057
+              },
+              {
+                "round": 12,
+                "direct": 4.71568,
+                "wrapped": 181.355662
+              },
+              {
+                "round": 13,
+                "direct": 4.95364,
+                "wrapped": 185.161356
+              },
+              {
+                "round": 14,
+                "direct": 5.022239,
+                "wrapped": 178.552614
+              },
+              {
+                "round": 15,
+                "direct": 5.367058,
+                "wrapped": 177.574548
+              },
+              {
+                "round": 16,
+                "direct": 6.025705,
+                "wrapped": 179.23752
+              },
+              {
+                "round": 17,
+                "direct": 4.74317,
+                "wrapped": 166.695263
+              },
+              {
+                "round": 18,
+                "direct": 4.245912,
+                "wrapped": 174.373161
+              },
+              {
+                "round": 19,
+                "direct": 4.954189,
+                "wrapped": 177.487938
+              },
+              {
+                "round": 20,
+                "direct": 4.66211,
+                "wrapped": 174.227582
+              },
+              {
+                "round": 21,
+                "direct": 5.784736,
+                "wrapped": 183.131054
+              },
+              {
+                "round": 22,
+                "direct": 4.84592,
+                "wrapped": 178.060415
+              },
+              {
+                "round": 23,
+                "direct": 5.749256,
+                "wrapped": 185.351695
+              },
+              {
+                "round": 24,
+                "direct": 5.433307,
+                "wrapped": 180.208887
+              },
+              {
+                "round": 25,
+                "direct": 4.924829,
+                "wrapped": 171.384714
+              },
+              {
+                "round": 26,
+                "direct": 4.977579,
+                "wrapped": 174.71611
+              },
+              {
+                "round": 27,
+                "direct": 4.84924,
+                "wrapped": 169.743951
+              },
+              {
+                "round": 28,
+                "direct": 4.926779,
+                "wrapped": 167.34167
+              },
+              {
+                "round": 29,
+                "direct": 5.044158,
+                "wrapped": 167.568319
+              }
+            ],
+            "rawDirect": [
+              5.479627,
+              5.097449,
+              5.070109,
+              5.128779,
+              5.298357,
+              4.8192,
+              4.72726,
+              4.76357,
+              4.888019,
+              5.262748,
+              4.416902,
+              4.430551,
+              4.71568,
+              4.95364,
+              5.022239,
+              5.367058,
+              6.025705,
+              4.74317,
+              4.245912,
+              4.954189,
+              4.66211,
+              5.784736,
+              4.84592,
+              5.749256,
+              5.433307,
+              4.924829,
+              4.977579,
+              4.84924,
+              4.926779,
+              5.044158
+            ],
+            "rawWrapped": [
+              5005.479627,
+              179.52605,
+              186.48398,
+              188.694241,
+              183.211264,
+              179.35036,
+              177.474098,
+              179.333351,
+              180.373226,
+              185.845503,
+              187.475127,
+              180.032057,
+              181.355662,
+              185.161356,
+              178.552614,
+              177.574548,
+              179.23752,
+              166.695263,
+              174.373161,
+              177.487938,
+              174.227582,
+              183.131054,
+              178.060415,
+              185.351695,
+              180.208887,
+              171.384714,
+              174.71611,
+              169.743951,
+              167.34167,
+              167.568319
+            ],
+            "rawPairedDeltas": [
+              5000,
+              174.428601,
+              181.413871,
+              183.565462,
+              177.912907,
+              174.53116,
+              172.746838,
+              174.569781,
+              175.485207,
+              180.58275500000002,
+              183.058225,
+              175.601506,
+              176.639982,
+              180.207716,
+              173.530375,
+              172.20749,
+              173.211815,
+              161.95209300000002,
+              170.127249,
+              172.533749,
+              169.565472,
+              177.346318,
+              173.214495,
+              179.602439,
+              174.77558,
+              166.459885,
+              169.738531,
+              164.894711,
+              162.41489099999998,
+              162.524161
+            ]
+          },
+          "violations": [
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 0,
+              "nativeMilliseconds": 5.479627
+            }
+          ],
+          "reportLine": "commit-explicit-path    direct median 5.0 ms  wrapped median 179.3 ms  added median 174.4 ms  added p95 182.9 ms  paired delta median 174.5 ms  p95 183.6 ms  max 5000.0 ms",
+          "violationLines": [
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 0, native Git 5.5 ms)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "baseline-all-rounds-at-bound",
+      "operation": "baselineEdit",
+      "input": {
+        "scenario": "commit-explicit-path",
+        "liftedRound": null,
+        "offsetMilliseconds": 5000
+      },
+      "expected": {
+        "value": {
+          "report": {
+            "scenario": "commit-explicit-path",
+            "kind": "commit",
+            "direct": {
+              "median": 4.9539145,
+              "p95": 5.784736,
+              "medianAbsoluteDeviation": 0.2005444999999999
+            },
+            "wrapped": {
+              "median": 5004.9539145,
+              "p95": 5005.784736,
+              "medianAbsoluteDeviation": 0.20054449999997814
+            },
+            "addedMedianMilliseconds": 5000,
+            "addedP95Milliseconds": 5000,
+            "pairedDelta": {
+              "median": 5000,
+              "p95": 5000,
+              "maximum": 5000
+            },
+            "pairedRounds": [
+              {
+                "round": 0,
+                "direct": 5.479627,
+                "wrapped": 5005.479627
+              },
+              {
+                "round": 1,
+                "direct": 5.097449,
+                "wrapped": 5005.097449
+              },
+              {
+                "round": 2,
+                "direct": 5.070109,
+                "wrapped": 5005.070109
+              },
+              {
+                "round": 3,
+                "direct": 5.128779,
+                "wrapped": 5005.128779
+              },
+              {
+                "round": 4,
+                "direct": 5.298357,
+                "wrapped": 5005.298357
+              },
+              {
+                "round": 5,
+                "direct": 4.8192,
+                "wrapped": 5004.8192
+              },
+              {
+                "round": 6,
+                "direct": 4.72726,
+                "wrapped": 5004.72726
+              },
+              {
+                "round": 7,
+                "direct": 4.76357,
+                "wrapped": 5004.76357
+              },
+              {
+                "round": 8,
+                "direct": 4.888019,
+                "wrapped": 5004.888019
+              },
+              {
+                "round": 9,
+                "direct": 5.262748,
+                "wrapped": 5005.262748
+              },
+              {
+                "round": 10,
+                "direct": 4.416902,
+                "wrapped": 5004.416902
+              },
+              {
+                "round": 11,
+                "direct": 4.430551,
+                "wrapped": 5004.430551
+              },
+              {
+                "round": 12,
+                "direct": 4.71568,
+                "wrapped": 5004.71568
+              },
+              {
+                "round": 13,
+                "direct": 4.95364,
+                "wrapped": 5004.95364
+              },
+              {
+                "round": 14,
+                "direct": 5.022239,
+                "wrapped": 5005.022239
+              },
+              {
+                "round": 15,
+                "direct": 5.367058,
+                "wrapped": 5005.367058
+              },
+              {
+                "round": 16,
+                "direct": 6.025705,
+                "wrapped": 5006.025705
+              },
+              {
+                "round": 17,
+                "direct": 4.74317,
+                "wrapped": 5004.74317
+              },
+              {
+                "round": 18,
+                "direct": 4.245912,
+                "wrapped": 5004.245912
+              },
+              {
+                "round": 19,
+                "direct": 4.954189,
+                "wrapped": 5004.954189
+              },
+              {
+                "round": 20,
+                "direct": 4.66211,
+                "wrapped": 5004.66211
+              },
+              {
+                "round": 21,
+                "direct": 5.784736,
+                "wrapped": 5005.784736
+              },
+              {
+                "round": 22,
+                "direct": 4.84592,
+                "wrapped": 5004.84592
+              },
+              {
+                "round": 23,
+                "direct": 5.749256,
+                "wrapped": 5005.749256
+              },
+              {
+                "round": 24,
+                "direct": 5.433307,
+                "wrapped": 5005.433307
+              },
+              {
+                "round": 25,
+                "direct": 4.924829,
+                "wrapped": 5004.924829
+              },
+              {
+                "round": 26,
+                "direct": 4.977579,
+                "wrapped": 5004.977579
+              },
+              {
+                "round": 27,
+                "direct": 4.84924,
+                "wrapped": 5004.84924
+              },
+              {
+                "round": 28,
+                "direct": 4.926779,
+                "wrapped": 5004.926779
+              },
+              {
+                "round": 29,
+                "direct": 5.044158,
+                "wrapped": 5005.044158
+              }
+            ],
+            "rawDirect": [
+              5.479627,
+              5.097449,
+              5.070109,
+              5.128779,
+              5.298357,
+              4.8192,
+              4.72726,
+              4.76357,
+              4.888019,
+              5.262748,
+              4.416902,
+              4.430551,
+              4.71568,
+              4.95364,
+              5.022239,
+              5.367058,
+              6.025705,
+              4.74317,
+              4.245912,
+              4.954189,
+              4.66211,
+              5.784736,
+              4.84592,
+              5.749256,
+              5.433307,
+              4.924829,
+              4.977579,
+              4.84924,
+              4.926779,
+              5.044158
+            ],
+            "rawWrapped": [
+              5005.479627,
+              5005.097449,
+              5005.070109,
+              5005.128779,
+              5005.298357,
+              5004.8192,
+              5004.72726,
+              5004.76357,
+              5004.888019,
+              5005.262748,
+              5004.416902,
+              5004.430551,
+              5004.71568,
+              5004.95364,
+              5005.022239,
+              5005.367058,
+              5006.025705,
+              5004.74317,
+              5004.245912,
+              5004.954189,
+              5004.66211,
+              5005.784736,
+              5004.84592,
+              5005.749256,
+              5005.433307,
+              5004.924829,
+              5004.977579,
+              5004.84924,
+              5004.926779,
+              5005.044158
+            ],
+            "rawPairedDeltas": [
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000,
+              5000
+            ]
+          },
+          "violations": [
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 0,
+              "nativeMilliseconds": 5.479627
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 1,
+              "nativeMilliseconds": 5.097449
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 2,
+              "nativeMilliseconds": 5.070109
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 3,
+              "nativeMilliseconds": 5.128779
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 4,
+              "nativeMilliseconds": 5.298357
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 5,
+              "nativeMilliseconds": 4.8192
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 6,
+              "nativeMilliseconds": 4.72726
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 7,
+              "nativeMilliseconds": 4.76357
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 8,
+              "nativeMilliseconds": 4.888019
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 9,
+              "nativeMilliseconds": 5.262748
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 10,
+              "nativeMilliseconds": 4.416902
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 11,
+              "nativeMilliseconds": 4.430551
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 12,
+              "nativeMilliseconds": 4.71568
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 13,
+              "nativeMilliseconds": 4.95364
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 14,
+              "nativeMilliseconds": 5.022239
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 15,
+              "nativeMilliseconds": 5.367058
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 16,
+              "nativeMilliseconds": 6.025705
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 17,
+              "nativeMilliseconds": 4.74317
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 18,
+              "nativeMilliseconds": 4.245912
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 19,
+              "nativeMilliseconds": 4.954189
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 20,
+              "nativeMilliseconds": 4.66211
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 21,
+              "nativeMilliseconds": 5.784736
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 22,
+              "nativeMilliseconds": 4.84592
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 23,
+              "nativeMilliseconds": 5.749256
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 24,
+              "nativeMilliseconds": 5.433307
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 25,
+              "nativeMilliseconds": 4.924829
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 26,
+              "nativeMilliseconds": 4.977579
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 27,
+              "nativeMilliseconds": 4.84924
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 28,
+              "nativeMilliseconds": 4.926779
+            },
+            {
+              "scenario": "commit-explicit-path",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 29,
+              "nativeMilliseconds": 5.044158
+            }
+          ],
+          "reportLine": "commit-explicit-path    direct median 5.0 ms  wrapped median 5005.0 ms  added median 5000.0 ms  added p95 5000.0 ms  paired delta median 5000.0 ms  p95 5000.0 ms  max 5000.0 ms",
+          "violationLines": [
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 0, native Git 5.5 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 1, native Git 5.1 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 2, native Git 5.1 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 3, native Git 5.1 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 4, native Git 5.3 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 5, native Git 4.8 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 6, native Git 4.7 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 7, native Git 4.8 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 8, native Git 4.9 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 9, native Git 5.3 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 10, native Git 4.4 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 11, native Git 4.4 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 12, native Git 4.7 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 13, native Git 5.0 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 14, native Git 5.0 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 15, native Git 5.4 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 16, native Git 6.0 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 17, native Git 4.7 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 18, native Git 4.2 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 19, native Git 5.0 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 20, native Git 4.7 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 21, native Git 5.8 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 22, native Git 4.8 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 23, native Git 5.7 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 24, native Git 5.4 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 25, native Git 4.9 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 26, native Git 5.0 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 27, native Git 4.8 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 28, native Git 4.9 ms)",
+            "OVER BOUND: commit-explicit-path paired commit delta 5000.0 ms >= 5000.0 ms (round 29, native Git 5.0 ms)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "baseline-round-zero-one-millisecond-under-bound",
+      "operation": "baselineEdit",
+      "input": {
+        "scenario": "commit-explicit-path",
+        "liftedRound": 0,
+        "offsetMilliseconds": 4999
+      },
+      "expected": {
+        "value": {
+          "report": {
+            "scenario": "commit-explicit-path",
+            "kind": "commit",
+            "direct": {
+              "median": 4.9539145,
+              "p95": 5.784736,
+              "medianAbsoluteDeviation": 0.2005444999999999
+            },
+            "wrapped": {
+              "median": 179.3418555,
+              "p95": 188.694241,
+              "medianAbsoluteDeviation": 4.247577000000007
+            },
+            "addedMedianMilliseconds": 174.387941,
+            "addedP95Milliseconds": 182.909505,
+            "pairedDelta": {
+              "median": 174.47988049999998,
+              "p95": 183.565462,
+              "maximum": 4999
+            },
+            "pairedRounds": [
+              {
+                "round": 0,
+                "direct": 5.479627,
+                "wrapped": 5004.479627
+              },
+              {
+                "round": 1,
+                "direct": 5.097449,
+                "wrapped": 179.52605
+              },
+              {
+                "round": 2,
+                "direct": 5.070109,
+                "wrapped": 186.48398
+              },
+              {
+                "round": 3,
+                "direct": 5.128779,
+                "wrapped": 188.694241
+              },
+              {
+                "round": 4,
+                "direct": 5.298357,
+                "wrapped": 183.211264
+              },
+              {
+                "round": 5,
+                "direct": 4.8192,
+                "wrapped": 179.35036
+              },
+              {
+                "round": 6,
+                "direct": 4.72726,
+                "wrapped": 177.474098
+              },
+              {
+                "round": 7,
+                "direct": 4.76357,
+                "wrapped": 179.333351
+              },
+              {
+                "round": 8,
+                "direct": 4.888019,
+                "wrapped": 180.373226
+              },
+              {
+                "round": 9,
+                "direct": 5.262748,
+                "wrapped": 185.845503
+              },
+              {
+                "round": 10,
+                "direct": 4.416902,
+                "wrapped": 187.475127
+              },
+              {
+                "round": 11,
+                "direct": 4.430551,
+                "wrapped": 180.032057
+              },
+              {
+                "round": 12,
+                "direct": 4.71568,
+                "wrapped": 181.355662
+              },
+              {
+                "round": 13,
+                "direct": 4.95364,
+                "wrapped": 185.161356
+              },
+              {
+                "round": 14,
+                "direct": 5.022239,
+                "wrapped": 178.552614
+              },
+              {
+                "round": 15,
+                "direct": 5.367058,
+                "wrapped": 177.574548
+              },
+              {
+                "round": 16,
+                "direct": 6.025705,
+                "wrapped": 179.23752
+              },
+              {
+                "round": 17,
+                "direct": 4.74317,
+                "wrapped": 166.695263
+              },
+              {
+                "round": 18,
+                "direct": 4.245912,
+                "wrapped": 174.373161
+              },
+              {
+                "round": 19,
+                "direct": 4.954189,
+                "wrapped": 177.487938
+              },
+              {
+                "round": 20,
+                "direct": 4.66211,
+                "wrapped": 174.227582
+              },
+              {
+                "round": 21,
+                "direct": 5.784736,
+                "wrapped": 183.131054
+              },
+              {
+                "round": 22,
+                "direct": 4.84592,
+                "wrapped": 178.060415
+              },
+              {
+                "round": 23,
+                "direct": 5.749256,
+                "wrapped": 185.351695
+              },
+              {
+                "round": 24,
+                "direct": 5.433307,
+                "wrapped": 180.208887
+              },
+              {
+                "round": 25,
+                "direct": 4.924829,
+                "wrapped": 171.384714
+              },
+              {
+                "round": 26,
+                "direct": 4.977579,
+                "wrapped": 174.71611
+              },
+              {
+                "round": 27,
+                "direct": 4.84924,
+                "wrapped": 169.743951
+              },
+              {
+                "round": 28,
+                "direct": 4.926779,
+                "wrapped": 167.34167
+              },
+              {
+                "round": 29,
+                "direct": 5.044158,
+                "wrapped": 167.568319
+              }
+            ],
+            "rawDirect": [
+              5.479627,
+              5.097449,
+              5.070109,
+              5.128779,
+              5.298357,
+              4.8192,
+              4.72726,
+              4.76357,
+              4.888019,
+              5.262748,
+              4.416902,
+              4.430551,
+              4.71568,
+              4.95364,
+              5.022239,
+              5.367058,
+              6.025705,
+              4.74317,
+              4.245912,
+              4.954189,
+              4.66211,
+              5.784736,
+              4.84592,
+              5.749256,
+              5.433307,
+              4.924829,
+              4.977579,
+              4.84924,
+              4.926779,
+              5.044158
+            ],
+            "rawWrapped": [
+              5004.479627,
+              179.52605,
+              186.48398,
+              188.694241,
+              183.211264,
+              179.35036,
+              177.474098,
+              179.333351,
+              180.373226,
+              185.845503,
+              187.475127,
+              180.032057,
+              181.355662,
+              185.161356,
+              178.552614,
+              177.574548,
+              179.23752,
+              166.695263,
+              174.373161,
+              177.487938,
+              174.227582,
+              183.131054,
+              178.060415,
+              185.351695,
+              180.208887,
+              171.384714,
+              174.71611,
+              169.743951,
+              167.34167,
+              167.568319
+            ],
+            "rawPairedDeltas": [
+              4999,
+              174.428601,
+              181.413871,
+              183.565462,
+              177.912907,
+              174.53116,
+              172.746838,
+              174.569781,
+              175.485207,
+              180.58275500000002,
+              183.058225,
+              175.601506,
+              176.639982,
+              180.207716,
+              173.530375,
+              172.20749,
+              173.211815,
+              161.95209300000002,
+              170.127249,
+              172.533749,
+              169.565472,
+              177.346318,
+              173.214495,
+              179.602439,
+              174.77558,
+              166.459885,
+              169.738531,
+              164.894711,
+              162.41489099999998,
+              162.524161
+            ]
+          },
+          "violations": [],
+          "reportLine": "commit-explicit-path    direct median 5.0 ms  wrapped median 179.3 ms  added median 174.4 ms  added p95 182.9 ms  paired delta median 174.5 ms  p95 183.6 ms  max 4999.0 ms",
+          "violationLines": []
+        }
+      }
+    },
+    {
+      "id": "baseline-all-rounds-one-millisecond-under-bound",
+      "operation": "baselineEdit",
+      "input": {
+        "scenario": "commit-explicit-path",
+        "liftedRound": null,
+        "offsetMilliseconds": 4999
+      },
+      "expected": {
+        "value": {
+          "report": {
+            "scenario": "commit-explicit-path",
+            "kind": "commit",
+            "direct": {
+              "median": 4.9539145,
+              "p95": 5.784736,
+              "medianAbsoluteDeviation": 0.2005444999999999
+            },
+            "wrapped": {
+              "median": 5003.9539145,
+              "p95": 5004.784736,
+              "medianAbsoluteDeviation": 0.20054449999997814
+            },
+            "addedMedianMilliseconds": 4999,
+            "addedP95Milliseconds": 4999,
+            "pairedDelta": {
+              "median": 4999,
+              "p95": 4999,
+              "maximum": 4999
+            },
+            "pairedRounds": [
+              {
+                "round": 0,
+                "direct": 5.479627,
+                "wrapped": 5004.479627
+              },
+              {
+                "round": 1,
+                "direct": 5.097449,
+                "wrapped": 5004.097449
+              },
+              {
+                "round": 2,
+                "direct": 5.070109,
+                "wrapped": 5004.070109
+              },
+              {
+                "round": 3,
+                "direct": 5.128779,
+                "wrapped": 5004.128779
+              },
+              {
+                "round": 4,
+                "direct": 5.298357,
+                "wrapped": 5004.298357
+              },
+              {
+                "round": 5,
+                "direct": 4.8192,
+                "wrapped": 5003.8192
+              },
+              {
+                "round": 6,
+                "direct": 4.72726,
+                "wrapped": 5003.72726
+              },
+              {
+                "round": 7,
+                "direct": 4.76357,
+                "wrapped": 5003.76357
+              },
+              {
+                "round": 8,
+                "direct": 4.888019,
+                "wrapped": 5003.888019
+              },
+              {
+                "round": 9,
+                "direct": 5.262748,
+                "wrapped": 5004.262748
+              },
+              {
+                "round": 10,
+                "direct": 4.416902,
+                "wrapped": 5003.416902
+              },
+              {
+                "round": 11,
+                "direct": 4.430551,
+                "wrapped": 5003.430551
+              },
+              {
+                "round": 12,
+                "direct": 4.71568,
+                "wrapped": 5003.71568
+              },
+              {
+                "round": 13,
+                "direct": 4.95364,
+                "wrapped": 5003.95364
+              },
+              {
+                "round": 14,
+                "direct": 5.022239,
+                "wrapped": 5004.022239
+              },
+              {
+                "round": 15,
+                "direct": 5.367058,
+                "wrapped": 5004.367058
+              },
+              {
+                "round": 16,
+                "direct": 6.025705,
+                "wrapped": 5005.025705
+              },
+              {
+                "round": 17,
+                "direct": 4.74317,
+                "wrapped": 5003.74317
+              },
+              {
+                "round": 18,
+                "direct": 4.245912,
+                "wrapped": 5003.245912
+              },
+              {
+                "round": 19,
+                "direct": 4.954189,
+                "wrapped": 5003.954189
+              },
+              {
+                "round": 20,
+                "direct": 4.66211,
+                "wrapped": 5003.66211
+              },
+              {
+                "round": 21,
+                "direct": 5.784736,
+                "wrapped": 5004.784736
+              },
+              {
+                "round": 22,
+                "direct": 4.84592,
+                "wrapped": 5003.84592
+              },
+              {
+                "round": 23,
+                "direct": 5.749256,
+                "wrapped": 5004.749256
+              },
+              {
+                "round": 24,
+                "direct": 5.433307,
+                "wrapped": 5004.433307
+              },
+              {
+                "round": 25,
+                "direct": 4.924829,
+                "wrapped": 5003.924829
+              },
+              {
+                "round": 26,
+                "direct": 4.977579,
+                "wrapped": 5003.977579
+              },
+              {
+                "round": 27,
+                "direct": 4.84924,
+                "wrapped": 5003.84924
+              },
+              {
+                "round": 28,
+                "direct": 4.926779,
+                "wrapped": 5003.926779
+              },
+              {
+                "round": 29,
+                "direct": 5.044158,
+                "wrapped": 5004.044158
+              }
+            ],
+            "rawDirect": [
+              5.479627,
+              5.097449,
+              5.070109,
+              5.128779,
+              5.298357,
+              4.8192,
+              4.72726,
+              4.76357,
+              4.888019,
+              5.262748,
+              4.416902,
+              4.430551,
+              4.71568,
+              4.95364,
+              5.022239,
+              5.367058,
+              6.025705,
+              4.74317,
+              4.245912,
+              4.954189,
+              4.66211,
+              5.784736,
+              4.84592,
+              5.749256,
+              5.433307,
+              4.924829,
+              4.977579,
+              4.84924,
+              4.926779,
+              5.044158
+            ],
+            "rawWrapped": [
+              5004.479627,
+              5004.097449,
+              5004.070109,
+              5004.128779,
+              5004.298357,
+              5003.8192,
+              5003.72726,
+              5003.76357,
+              5003.888019,
+              5004.262748,
+              5003.416902,
+              5003.430551,
+              5003.71568,
+              5003.95364,
+              5004.022239,
+              5004.367058,
+              5005.025705,
+              5003.74317,
+              5003.245912,
+              5003.954189,
+              5003.66211,
+              5004.784736,
+              5003.84592,
+              5004.749256,
+              5004.433307,
+              5003.924829,
+              5003.977579,
+              5003.84924,
+              5003.926779,
+              5004.044158
+            ],
+            "rawPairedDeltas": [
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999,
+              4999
+            ]
+          },
+          "violations": [],
+          "reportLine": "commit-explicit-path    direct median 5.0 ms  wrapped median 5004.0 ms  added median 4999.0 ms  added p95 4999.0 ms  paired delta median 4999.0 ms  p95 4999.0 ms  max 4999.0 ms",
+          "violationLines": []
+        }
+      }
+    },
+    {
+      "id": "commit-native-3000-added-6001",
+      "operation": "commitArm",
+      "input": {
+        "scenario": "commit-service",
+        "native": [
+          3000
+        ],
+        "added": [
+          6001
+        ]
+      },
+      "expected": {
+        "value": {
+          "report": {
+            "scenario": "commit-service",
+            "kind": "commit",
+            "direct": {
+              "median": 3000,
+              "p95": 3000,
+              "medianAbsoluteDeviation": 0
+            },
+            "wrapped": {
+              "median": 9001,
+              "p95": 9001,
+              "medianAbsoluteDeviation": 0
+            },
+            "addedMedianMilliseconds": 6001,
+            "addedP95Milliseconds": 6001,
+            "pairedDelta": {
+              "median": 6001,
+              "p95": 6001,
+              "maximum": 6001
+            },
+            "pairedRounds": [
+              {
+                "round": 0,
+                "direct": 3000,
+                "wrapped": 9001
+              }
+            ],
+            "rawDirect": [
+              3000
+            ],
+            "rawWrapped": [
+              9001
+            ],
+            "rawPairedDeltas": [
+              6001
+            ]
+          },
+          "violations": [
+            {
+              "scenario": "commit-service",
+              "statistic": "paired commit delta",
+              "value": 6001,
+              "limit": 6000,
+              "round": 0,
+              "nativeMilliseconds": 3000
+            }
+          ],
+          "reportLine": "commit-service          direct median 3000.0 ms  wrapped median 9001.0 ms  added median 6001.0 ms  added p95 6001.0 ms  paired delta median 6001.0 ms  p95 6001.0 ms  max 6001.0 ms",
+          "violationLines": [
+            "OVER BOUND: commit-service paired commit delta 6001.0 ms >= 6000.0 ms (round 0, native Git 3000.0 ms)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "short-second-round-breaks-floor",
+      "operation": "commitArm",
+      "input": {
+        "scenario": "commit-service",
+        "native": [
+          30000,
+          50
+        ],
+        "added": [
+          20000,
+          5000
+        ]
+      },
+      "expected": {
+        "value": {
+          "report": {
+            "scenario": "commit-service",
+            "kind": "commit",
+            "direct": {
+              "median": 15025,
+              "p95": 30000,
+              "medianAbsoluteDeviation": 14975
+            },
+            "wrapped": {
+              "median": 27525,
+              "p95": 50000,
+              "medianAbsoluteDeviation": 22475
+            },
+            "addedMedianMilliseconds": 12500,
+            "addedP95Milliseconds": 20000,
+            "pairedDelta": {
+              "median": 12500,
+              "p95": 20000,
+              "maximum": 20000
+            },
+            "pairedRounds": [
+              {
+                "round": 0,
+                "direct": 30000,
+                "wrapped": 50000
+              },
+              {
+                "round": 1,
+                "direct": 50,
+                "wrapped": 5050
+              }
+            ],
+            "rawDirect": [
+              30000,
+              50
+            ],
+            "rawWrapped": [
+              50000,
+              5050
+            ],
+            "rawPairedDeltas": [
+              20000,
+              5000
+            ]
+          },
+          "violations": [
+            {
+              "scenario": "commit-service",
+              "statistic": "paired commit delta",
+              "value": 5000,
+              "limit": 5000,
+              "round": 1,
+              "nativeMilliseconds": 50
+            }
+          ],
+          "reportLine": "commit-service          direct median 15025.0 ms  wrapped median 27525.0 ms  added median 12500.0 ms  added p95 20000.0 ms  paired delta median 12500.0 ms  p95 20000.0 ms  max 20000.0 ms",
+          "violationLines": [
+            "OVER BOUND: commit-service paired commit delta 5000.0 ms >= 5000.0 ms (round 1, native Git 50.0 ms)"
+          ]
+        }
+      }
+    }
+  ]
+}
