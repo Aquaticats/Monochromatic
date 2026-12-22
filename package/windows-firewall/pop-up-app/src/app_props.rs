@@ -43,22 +43,6 @@ use crate::display_text::{
 /// ```
 use crate::app::shared::Shared;
 
-use crate::app::Theme;
-/// Import Slint's component-handle trait and the generated theme global.
-/// What:
-///     `ComponentHandle::global` reaches the theme global on one window, and
-///     `crate::app::Theme` is the generated global with the `dark` flag.
-/// Why:
-///     Each window owns its theme global, so the publisher sets the flag on both
-///     the main window and the list window.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ComponentHandle } from 'slint';
-/// import { Theme } from './app';
-/// ```
-use slint::ComponentHandle;
-
 /// What:
 ///     `fn publish_initial(shared: &Shared)` sets every display property once
 ///     before the window is shown.
@@ -381,15 +365,14 @@ pub(crate) fn publish_theme(shared: &Shared) {
     // const ui = shared.popup.upgrade(); if (ui) ui.dark = dark;
     // ```
     if let Some(ui) = shared.popup.upgrade() {
-        // What: Set the markup's dark flag on the main window's theme global.
-        // Why: The Theme global reads this flag to choose its colors.
+        // What: Set the markup's dark flag on the main window.
+        // Why: The window picks its light or dark colors from this flag.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // ui.global<Theme>().set_dark(dark);
+        // ui.set_dark(dark);
         // ```
-        ui.global::<Theme>().set_dark(dark);
-        eprintln!("wfwc-popup: theme set dark={dark} read={} bg={:?}", ui.global::<Theme>().get_dark(), ui.global::<Theme>().get_window_bg());
+        ui.set_dark(dark);
     }
     // What: Clone the optional list window handle out of its borrow.
     // Why: The borrow must end before calling into Slint.
@@ -407,13 +390,13 @@ pub(crate) fn publish_theme(shared: &Shared) {
     // if (list) list.set_dark(dark);
     // ```
     if let Some(list) = existing {
-        // What: Apply the dark flag to the list component's theme global.
-        // Why: Its Theme global is independent of the main window's instance.
+        // What: Apply the dark flag to the list component.
+        // Why: The list window uses the same light or dark colors as the main one.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // list.global<Theme>().set_dark(dark);
+        // list.set_dark(dark);
         // ```
-        list.global::<Theme>().set_dark(dark);
+        list.set_dark(dark);
     }
 }

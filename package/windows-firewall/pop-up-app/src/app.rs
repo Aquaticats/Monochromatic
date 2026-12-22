@@ -467,7 +467,7 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
     // ```
     props::publish_initial(&shared);
     // What: Apply the initial light or dark setting to the window.
-    // Why: The markup's Theme global reads this flag before the first paint.
+    // Why: The markup reads this flag before the first paint.
     //
     // In TS you'd write (pseudocode):
     // ```ts

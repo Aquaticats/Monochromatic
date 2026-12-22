@@ -410,11 +410,9 @@ fn ensure_list(shared: &Rc<Shared>) -> Option<Rc<ChoiceList>> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // created.global<Theme>().set_dark(shared.dark.value);
+    // created.set_dark(shared.dark.value);
     // ```
-    created
-        .global::<crate::app::Theme>()
-        .set_dark(shared.dark.get());
+    created.set_dark(shared.dark.get());
     // What: Share the application record with the row click callback.
     // Why: The callback needs the same state machine and answer slot.
     //
