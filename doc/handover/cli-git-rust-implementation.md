@@ -57,7 +57,8 @@ The wrapper has 813 TypeScript files as of `ec6b6c876e6`,
 including the new [concurrent suite checks](https://github.com/Aquaticats/Monochromatic/issues/7161).
 All required TypeScript seeds have passing reference reports.
 The retained commit checks now cover branch reachability and its value at recovery.
-Check the self-contained image and command entry before removing any old consumer.
+The self-contained Rust image passed all three seeds with 37 passing and two skipped in each.
+Check the remaining imports and map each test to its Rust counterpart before retiring the reference.
 Check every other caller against the current graph and both sets of fixtures before its old source goes.
 Keep the separate mutation campaign hold and native platform holds.
 The Rust runners and fixture checks in `747ca53425c` still need the concrete command bindings.
@@ -100,7 +101,8 @@ including the line endings in the recorded manifests.
   The crash control preserved the active child and retired its marker after exit.
   Command limits passed in a disposable guest.
   In the Pi process the controller exceeded the 25 ms added startup target at the 95th percentile.
-  Check service manager latency and the installed runtime before completing activation.
+  The command measurements separate service manager startup from execution.
+  Resolve the pending decisions on a prepared helper and which calls have to meet the target before activation.
   Both cost-dismissal writers remain off after the checks for issues 3583 and 3584.
 - **Verify Git cleanup and commit retries.**
   The [recovery checks][retries] cover the rewound merge,
@@ -121,8 +123,10 @@ including the line endings in the recorded manifests.
   Keep the unregistered branch verification clone and both unmounted registrations for the owner decision.
   Do not infer the absence of edits from the space used.
   The installed writer and service checks are [recorded with the release][repairs].
-  Verify concurrent record retirement in the installed program for issue 7192.
-  Keep the confirmed destruction in the report when a later file operation fails for issue 7196.
+  Check the installed command when an inaccessible record follows a snapshot cleanup for issue 7196.
+  For issue 7162 verify the first concurrent add through a release without test holds.
+  The release retry already protects both drafts.
+  Keep automatic rollback and continue looking for a cheaper proof for issue 7138.
   The conditional include,
   staged LFS input and changed working file controls failed before the repairs
   and passed in `7080bf83995`.

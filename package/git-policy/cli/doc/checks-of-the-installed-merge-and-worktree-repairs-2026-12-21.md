@@ -492,3 +492,48 @@ No owner acceptance of this implementation is recorded here.
 [comparisons]: ../../../../doc/planning/git-wrapper-rust-port-current-work.md
 [prune-fix]: https://github.com/Aquaticats/Monochromatic/issues/7193
 [foreign-fix]: https://github.com/Aquaticats/Monochromatic/issues/7194
+
+## The installed command after an interruption at 2026-12-22T08:18:02-05:00
+
+Codex compared the released `0.6.1-alpha.133` and `0.6.1-alpha.134` in a disposable guest for
+[the disappearing record][retired-name].
+The fixture held the real Git worktree listing at a pipe write.
+The cleanup reader had listed a name but the Git process had yet to return.
+Retiring that record produced a missing file diagnostic on the old release.
+The installed command skipped the retired name,
+retained a concurrent replacement byte for byte,
+read it on the next command and still reported an unrelated corrupt record.
+The commands all returned success.
+Checking their status alone would miss the defect.
+
+Codex changed the guest controls at `114775ec72e` and `64bd4ba807b`.
+Only the first command needs the test switches to stop it at a chosen step.
+After each of 11 interruptions the verified installer copy took over both recovery and the mount handler.
+The two controls for interruptions and a command inside the copied administration passed.
+All six checks of edits and retries passed.
+They cover drafts under both the working tree and the copied Git directory and a same-length overwrite.
+For [the concurrent commit][concurrent-capture] this proves an independently started retry.
+The first command still had test holds for the capture and proof steps.
+No owner acceptance of this revision is recorded here.
+
+### A record that cannot be changed at 2026-12-22T08:08:56-05:00
+
+Pi implemented the [snapshot report correction][retirement-error] merged in `dc9a21cf6de`.
+Codex checked 493 selected tests.
+The release review by Sonnet identified a retry promise after a record update failed.
+Codex verified that a second command also refuses a record whose mode is still wrong.
+Restoring private permissions lets the next command retire it.
+The control counted one snapshot destruction request across those attempts.
+The record writer returns success directly after replacing the name.
+The remover returns success directly after unlinking it.
+
+The warnings failed four checks at `6630bed5956`.
+The fix in `491b662afc4` reports the actual blocker and the need to correct the record or folder first.
+The selection on main passed 411 tests.
+Both Clippy configurations and the repository linter passed after the comment correction at `3f0d8aa3558`.
+Codex dispatched an alpha under the [coordinator's gate decision][gate-choice].
+The changed operations had host tests and guest checks where they require an actual ZFS pool.
+The full container suite was not run for this alpha.
+
+[concurrent-capture]: https://github.com/Aquaticats/Monochromatic/issues/7162
+[gate-choice]: ../../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md#the-coordinating-session-decides-when-an-alpha-skips-its-gate
