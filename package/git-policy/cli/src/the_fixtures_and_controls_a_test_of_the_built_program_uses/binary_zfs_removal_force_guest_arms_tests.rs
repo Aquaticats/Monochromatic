@@ -34,6 +34,7 @@ use super::zfs_sweep_guest::{
     ORIGIN_PREFIX,
     command_ok,
     mount_request,
+    mount_the_clone_where_no_service_has_a_copy,
     zfs,
     zfs_ok,
 };
@@ -132,18 +133,22 @@ fn zfs_removal_force_guest_the_staging_folder_arm() {
     LiveStagingCalls
         .make_private(&bind)
         .expect("the bind is made private");
-    let slot_file: std::fs::File =
-        std::fs::File::open(arm.place.slot.as_path()).expect("the slot opens");
-    // What: the checkout's mount is private while the clone is moved,
+    // What: the checkout's mount is private while the clone is mounted and moved,
     //  and shared again afterwards.
     // Why:  only a release from before the checkout had to be shared leaves a clone on its staging folder,
     //  and the kernel moves no mount whose parent is shared (`man 2 mount`, `MS_MOVE`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // run('mount', ['--make-private', checkout]); moveClone(slot, bind); run('mount', ['--make-shared', checkout]);
+    // mountTheCloneWhereNoServiceHasACopy(checkout, slot, clone); moveClone(slot, bind); run('mount', ['--make-shared', checkout]);
     // ```
-    command_ok("mount", &["--make-private", shown(arm.checkout.as_path())]);
+    mount_the_clone_where_no_service_has_a_copy(
+        arm.checkout.as_path(),
+        arm.place.slot.as_path(),
+        arm.clone.as_str(),
+    );
+    let slot_file: std::fs::File =
+        std::fs::File::open(arm.place.slot.as_path()).expect("the slot opens");
     LiveStagingCalls
         .move_clone(&slot_file, &bind)
         .expect("the clone's mount is moved onto the staging folder");

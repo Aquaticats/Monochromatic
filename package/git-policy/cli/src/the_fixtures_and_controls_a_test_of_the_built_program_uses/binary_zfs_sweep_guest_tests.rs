@@ -474,6 +474,34 @@ pub(super) struct Run {
 }
 
 /// What:
+///  Mount a clone at its slot again where only this mount namespace sees it,
+///  and leave the checkout's mount private.
+/// Why:
+///  The releases that moved a clone onto its staging folder kept the checkout private,
+///  so no service of the machine ever had a copy of the clone.
+///  A clone the handler attaches under the shared checkout has a copy in each service's namespace,
+///  and a move or an unmount under a private one leaves those copies standing.
+///  The first unmount here still reaches them,
+///  because the checkout is shared until after it.
+///  The caller makes the checkout shared again once the clone is moved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// run('umount', [slot]); run('mount', ['--make-private', checkout]); run('mount', ['-t', 'zfs', clone, slot]);
+/// ```
+pub(super) fn mount_the_clone_where_no_service_has_a_copy(
+    checkout: &Path,
+    slot: &Path,
+    clone: &str,
+) {
+    let checkout_text: String = checkout.display().to_string();
+    let slot_text: String = slot.display().to_string();
+    command_ok("umount", &[slot_text.as_str()]);
+    command_ok("mount", &["--make-private", checkout_text.as_str()]);
+    command_ok("mount", &["-t", "zfs", clone, slot_text.as_str()]);
+}
+
+/// What:
 ///  Forget how long the sweeps of this minute have run.
 /// Why:
 ///  The handler holds a sweep back once the sweeps of one window have used their time,

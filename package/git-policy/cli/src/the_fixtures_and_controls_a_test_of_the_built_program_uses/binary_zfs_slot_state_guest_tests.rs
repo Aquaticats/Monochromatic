@@ -1838,10 +1838,13 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
     });
     killed.assert_the_removal_destroyed(&settled);
     assert!(
-        killed_store.slot(SLOT_WITH_KILLED_RECORD_END).is_ok(),
-        "the next command answered from the finished staged unmount and left the record it found"
+        matches!(
+            killed_store.slot(SLOT_WITH_KILLED_RECORD_END),
+            Err(StoreRefusal::NoSlotRecord { .. })
+        ),
+        "the next removal's unmount was answered for the clone already unmounted, and that ended the record"
     );
-    println!("SLOT-STATE killed-record-end settled=removed record=stands");
+    println!("SLOT-STATE killed-record-end settled=removed record=ended");
 
     // A folder the account puts in the recorded one's place after an unmount ended the record is mounted on:
     // root has no record left to compare it against, the walk that follows no link and crosses no mount reaches it

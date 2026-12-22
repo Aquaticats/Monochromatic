@@ -31,6 +31,7 @@ use super::zfs_sweep_guest::{
     make_the_designs_layout,
     make_the_slot,
     mount_request,
+    mount_the_clone_where_no_service_has_a_copy,
     prepare_the_store,
     printed_line_about,
     required,
@@ -888,6 +889,13 @@ fn zfs_unmount_guest_kill_points() {
             .expect("the bind is private");
         drop(bind);
         if label != "bind-over-slot" {
+            // The release that left this state kept the checkout's mount private, and the kernel moves no mount whose
+            // parent is shared (`man 2 mount`, `MS_MOVE`).
+            mount_the_clone_where_no_service_has_a_copy(
+                checkout.as_path(),
+                slot_path.as_path(),
+                clone.as_str(),
+            );
             let clone_at_slot: std::fs::File =
                 std::fs::File::open(slot_path.as_path()).expect("the clone's slot opens");
             let bind_again: std::fs::File = LiveStagingCalls
@@ -896,14 +904,13 @@ fn zfs_unmount_guest_kill_points() {
                     std::ffi::OsStr::new(staging_name(guid.file_name().as_str()).as_str()),
                 )
                 .expect("the bind opens");
-            // The release that left this state kept the checkout's mount private, and the kernel moves no mount whose
-            // parent is shared (`man 2 mount`, `MS_MOVE`).
-            let checkout_mount: String = checkout.display().to_string();
-            command_ok("mount", &["--make-private", checkout_mount.as_str()]);
             LiveStagingCalls
                 .move_clone(&clone_at_slot, &bind_again)
                 .expect("the clone moves onto the bind");
-            command_ok("mount", &["--make-shared", checkout_mount.as_str()]);
+            command_ok(
+                "mount",
+                &["--make-shared", checkout.display().to_string().as_str()],
+            );
             drop(clone_at_slot);
             drop(bind_again);
             if label == "between-unmounts" || label == "none" {
