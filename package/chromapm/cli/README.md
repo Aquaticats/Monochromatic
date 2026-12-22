@@ -1190,6 +1190,12 @@ llama-cpu-cli \
   An expired query reports how long the command waited,
   explains that the parts could not be read and names the command to retry.
 
+  An unanswered compiler lookup can print the following diagnostic.
+
+  ```text
+  chromapm: `rustup which --toolchain nightly-2026-12-22 rustc` gave no answer within 8.0 s of this command starting it, so this command stopped waiting for it, ending it if it was still running, and the toolchain's parts could not be read. That is not an answer that the toolchain holds nothing. This result cannot authorize an installation or removal. The deadline is 8.0 s, at least 10 times the slowest of 128 successful queries measured on one machine, on 2026-12-22. Try this command again. If the same question fails, run `rustup which --toolchain nightly-2026-12-22 rustc` directly and check its output and the installed toolchain folders
+  ```
+
   What each command does when that first question is ended is under its own bullet:
   `list` prints no report and exits 1,
   `install` starts no `rustup` and adds nothing for that row,

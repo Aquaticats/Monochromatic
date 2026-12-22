@@ -187,7 +187,7 @@ pub fn the_deadline_failure(
         "`{}` gave no answer within {:.1} s of this command starting it, so this command stopped waiting for it, \
          ending it if it was still running, and the toolchain's parts could not be read.{stopped} That is not an answer \
          that the toolchain holds nothing. This result cannot authorize an installation or removal. \
-         The deadline is {:.1} s, at least {times} times the slowest of 128 successful queries measured on 2026-12-22. \
+         The deadline is {:.1} s, at least {times} times the slowest of 128 successful queries measured on one machine, on 2026-12-22. \
          Try this command again. If the same question fails, run `{}` directly and check its output and the installed toolchain folders",
         request.line(),
         waited.as_secs_f64(),

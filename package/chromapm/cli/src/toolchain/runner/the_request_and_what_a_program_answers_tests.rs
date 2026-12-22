@@ -54,7 +54,7 @@ fn the_deadline_sentence_says_whether_the_stop_was_answered() {
     // The difference between the two sentences is the one fact the states carry.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const answered = { kind: 'stopped-at-the-deadline', waited: 500 };
+    // const answered = { kind: 'stopped-at-the-deadline', waited: THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS };
     // const unanswered = { kind: 'still-running-after-the-stop', waited: 600, stoppedFor: 100 };
     // ```
     let answered: TheEndOfAProgram =
@@ -103,11 +103,11 @@ fn the_deadline_sentence_says_whether_the_stop_was_answered() {
     // A reader on a slower machine read "a measurement on this machine" as a fact about their own.
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(quiet).toContain('on one machine, on 2026-11-30');
+    // expect(quiet).toContain('on one machine, on 2026-12-22');
     // expect(quiet).not.toContain('a measurement on this machine');
     // ```
     assert!(
-        quiet.contains("on one machine, on 2026-11-30"),
+        quiet.contains("on one machine, on 2026-12-22"),
         "the sentence says whose machine the measurement was taken on: {quiet}"
     );
     assert!(
@@ -133,12 +133,12 @@ fn the_readme_quotes_the_sentence_the_deadline_really_prints() {
     // so a control has to state both.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const request = new RunRequest('rustup', ['which', '--toolchain', 'nightly-2026-11-30', 'rustc'], { deadline: 500 });
+    // const request = new RunRequest('rustup', ['which', '--toolchain', 'nightly-2026-12-22', 'rustc'], { deadline: THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS });
     // const end = { kind: 'stopped-at-the-deadline', waited: 500 };
     // ```
     let request: RunRequest = RunRequest::new(
         "rustup",
-        &["which", "--toolchain", "nightly-2026-11-30", "rustc"],
+        &["which", "--toolchain", "nightly-2026-12-22", "rustc"],
     )
     .with_deadline(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS);
     let end: TheEndOfAProgram =
