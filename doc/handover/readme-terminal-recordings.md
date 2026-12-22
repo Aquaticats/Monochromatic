@@ -14,13 +14,11 @@ their `README.md`,
 `asset/readme/`,
 `package.json` and `tsconfig.json` are being edited there:
 
-- `package/fy/cli`.
+- `package/async-prompt/cli` (one recording again, on the branch `docs/async-prompt-changed-files-recording`).
 - `package/fy/cli-rust`.
 - `package/search-shadow/cli`.
-- `package/pnpm-shadow/cli`.
 - `package/cargo-shadow/cli`.
 - `package/chromapm/cli`.
-- `package/before-enter/cli`.
 - `package/environment/launcher`.
 - `package/env-local-json/core`.
 - `package/git-clone-size/cli`.
@@ -41,7 +39,10 @@ and may change `package/terminal-recording`.
 `package/css/cli`,
 `package/wg/cli-allowedips`,
 `package/page-weight/cli`,
-`package/file-enforcer/cli` and `package/dependency-catalog/cli-tighten`.
+`package/file-enforcer/cli`,
+`package/dependency-catalog/cli-tighten`,
+`package/pnpm-shadow/cli`,
+`package/fy/cli` and `package/before-enter/cli`.
 
 ## When you change the output of a recorded tool
 

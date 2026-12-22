@@ -182,6 +182,30 @@ await describe({
           },
         },),
         it({
+          name: 'accepts the invented home before sentence punctuation and still finds another home',
+          fn: async () => {
+            const findings = scanCastText({
+              text: castWithLines([
+                'warning: workspace at /home/recorder.',
+                'other home is /home/planted-person.',
+                'dotted home is /home/planted.person',
+              ],),
+              options: {
+                allowedHomePaths: ['/home/recorder',],
+              },
+            },);
+            expect(findings.map(function lineOf(finding,) {
+              return finding.line;
+            },),).toEqual([
+              3,
+              4,
+            ],);
+            expect(findings.every(function isHomePath(finding,): boolean {
+              return finding.kind === 'home-path';
+            },),).toBe(true,);
+          },
+        },),
+        it({
           name: 'throws PrivateDataError with a line reference and no matched value',
           fn: async () => {
             const text = castWithLines(['secret PLANTED-VALUE-42',],);

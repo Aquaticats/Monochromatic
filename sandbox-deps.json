@@ -1018,6 +1018,16 @@
         "version": "26.6.12"
       }
     },
+    "package/before-enter/cli": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      }
+    },
     "package/browserslist/core-rust": {
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
@@ -2808,6 +2818,10 @@
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
@@ -5594,6 +5608,16 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
+      }
+    },
+    "package/pnpm-shadow/cli": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       }
     },
     "package/repository-link/check": {

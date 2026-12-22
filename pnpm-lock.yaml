@@ -1307,6 +1307,15 @@ importers:
         specifier: 'catalog:'
         version: 26.6.12
 
+  package/before-enter/cli:
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
+
   package/browserslist/core-rust:
     devDependencies:
       '@monochromatic-dev/caught-value-core':
@@ -2795,6 +2804,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -5060,6 +5072,15 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+
+  package/pnpm-shadow/cli:
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
 
   package/repository-link/check:
     devDependencies:
