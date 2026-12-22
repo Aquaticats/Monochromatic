@@ -926,6 +926,7 @@ pub(crate) mod concurrent_observations_fixture_reads;
 /// ```ts
 /// JSON.parse(await readFile('fixtures/concurrent-leftovers/leftover_cases.json', 'utf8'))
 /// ```
+#[cfg(test)]
 pub mod concurrent_leftovers_fixture;
 
 /// What:
