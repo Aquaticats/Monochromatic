@@ -14,7 +14,7 @@ their `README.md`,
 `asset/readme/`,
 `package.json` and `tsconfig.json` are being edited there:
 
-- `package/dependency-catalog/cli-tighten`.
+None at this moment.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
@@ -31,7 +31,8 @@ and may change `package/terminal-recording`.
 `package/mutation-test/cli-unused-export`,
 `package/css/cli`,
 `package/wg/cli-allowedips`,
-`package/page-weight/cli` and `package/file-enforcer/cli`.
+`package/page-weight/cli`,
+`package/file-enforcer/cli` and `package/dependency-catalog/cli-tighten`.
 
 ## When you change the output of a recorded tool
 
