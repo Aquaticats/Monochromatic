@@ -25,6 +25,14 @@ import {
 const MIN_CPU_STAT_FIELDS = 5;
 
 /**
+ Fields that add up to all of the processor's time: user, nice, system, idle, iowait, irq, softirq and steal.
+
+ The two after them, guest and guest_nice, are left out, because Linux has already added a virtual machine's time to user
+ or nice.
+ */
+const COUNTED_CPU_STAT_FIELDS = 8;
+
+/**
  Index of the idle field in the aggregate cpu line.
  */
 const IDLE_FIELD_INDEX = 3;
@@ -68,11 +76,19 @@ function parseCpuTimes(text: string,): CpuTimes | typeof NOT_A_NUMBER {
   if (cpuLine === undefined)
     return NOT_A_NUMBER;
   /**
-   Numeric fields after the `cpu` word.
+   Words of the line, whose first one, `cpu`, Linux follows with two spaces.
    */
-  const fields = cpuLine.trim()
-    .split(' ',)
-    .slice(1,);
+  const words = cpuLine.split(' ',)
+    .filter(function holdsText(word,) {
+      return word !== '';
+    },);
+  /**
+   Fields after the `cpu` word, up to the ones that count time again.
+   */
+  const fields = words.slice(
+    1,
+    1 + COUNTED_CPU_STAT_FIELDS,
+  );
   if (fields.length < MIN_CPU_STAT_FIELDS)
     return NOT_A_NUMBER;
   /**
