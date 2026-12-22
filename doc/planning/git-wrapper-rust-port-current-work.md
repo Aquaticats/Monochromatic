@@ -38,6 +38,55 @@ A larger set including additional interior seeds exercises more scheduling choic
 The approved set is `0`, `1` and `4294967295`.
 No scenario will be deleted on the strength of an unverified comparison.
 
+## Import order at 2026-12-21T21:51:36-05:00
+
+Codex parsed the [inventory](git-wrapper-port-typescript-imports-2026-12-21.json) at `a7c5042df55`.
+Each entry of `files` has its checkout path,
+line count and an array of zero-based indexes into `files` for the imports in scope.
+`consumerFirst` is an array of groups in which each consumer precedes its dependencies outside its own group.
+Keep each cycle together unless a change has broken that cycle.
+
+The input was `git ls-files` for TypeScript,
+including `.mts` and `.cts`,
+in the wrapper, fuzz and shared mutation packages.
+`parseSync` from `rolldown/utils` found the static imports,
+re-exports and literal dynamic imports.
+The shared engine's `./ts` and `./ts/*` exports resolve to `src/index.ts` and `src/*`.
+All 941 files parsed with no unresolved relative imports or computed dynamic imports.
+The 3,367 edges include 45 through the shared engine's package name.
+Of 276 files with no incoming edge in this set,
+54 are outside the test file names.
+
+Codex computed strongly connected components using walks over the graph and its reverse.
+Checking every edge against the resulting order gave 914 groups with six cycles.
+The largest cycle spans 16 source placement files.
+The search excludes commands in `BUILD` files,
+shell text,
+generated paths and other packages' entry points.
+Check those and rerun the source comparison before removing an implementation.
+
+## Rust checks and controls at 2026-12-21T21:51:16-05:00
+
+Codex added the standalone workspaces and checked their locks and library bindings.
+The initial Cargo checks for the benchmark and concurrent suite each took 115.6 seconds in parallel.
+These are cold observations,
+not a speed comparison.
+The wrapper's lock check and file enforcement passed after the workspace pins were registered.
+Pi supplied the reference inputs and the seeded and latency implementations in `fc6ef8e18fd` and `f87292823fb`.
+The seeded control detected changed hash arithmetic and a lost step position.
+The latency controls detected a changed pair key, a bound error and a changed verdict order.
+These checks cover pure calculations.
+The full scenario and benchmark runners are separate work.
+
+The original release comparison passed the live declarations through `//:test`.
+Codex ran the original again on disposable inputs,
+then forced `disagreements` to return an empty list.
+The second binary and stale list checks failed.
+Forcing the Rust comparison to return no findings after `cdc03e69d7e` failed both fixture suites.
+The active `test.unit` dependency in `3af15d15c18` runs the Rust check against the live declarations too.
+The explicit result handling in `13a3becd6c4` passed Clippy and all four nextest checks with zero skips.
+These results record implementation work and cite no new owner acceptance.
+
 [issue]: https://github.com/Aquaticats/Monochromatic/issues/6360
 [scope]: ../decision/git-wrapper-typescript-port-and-current-scope.md
 [plan]: git-policy-cli-typescript-to-rust.md
