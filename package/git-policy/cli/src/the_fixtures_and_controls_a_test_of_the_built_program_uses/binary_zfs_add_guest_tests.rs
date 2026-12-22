@@ -2022,7 +2022,10 @@ fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
     let slot: PathBuf = fixture.slot(name);
     let tracked: PathBuf = slot.join("plain.txt");
     let original: Vec<u8> = std::fs::read(tracked.as_path()).expect("the fill's file reads");
-    let replacement: Vec<u8> = b"PLAIN\n".to_vec();
+    // A stopped retry can leave this shared fixture at a different commit.
+    // Change the bytes read from that commit without changing the file length.
+    let replacement: Vec<u8> = original.iter().map(|byte| return !*byte).collect();
+    assert_ne!(original, replacement, "a nonempty file must actually change");
     assert_eq!(
         replacement.len(),
         original.len(),
@@ -2831,6 +2834,17 @@ impl Fixture {
         ]);
     }
 
+    /// A failed run can leave both its branch and a committed working file behind.
+    /// Start the next add from its own fixture commit,
+    /// even on a reused guest.
+    fn prepare_repeated_capture(&self, name: &str) {
+        self.clear_the_slot(name);
+        self.delete_branch_when_it_stands(name);
+        if std::fs::read(self.root.join(PROOF_RETRY_FILE)).expect("the fixture file") != PROOF_RETRY_BASE {
+            self.restore_the_proof_retry_file();
+        }
+    }
+
     /// Put `PROOF_RETRY_FILE` back to the bytes every other arm expects,
     /// and commit that.
     fn restore_the_proof_retry_file(&self) {
@@ -2860,7 +2874,7 @@ fn a_write_between_the_capture_and_the_snapshot_still_makes_a_clone() {
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
         std::fs::remove_file(release.with_extension("waiting"));
-    fixture.clear_the_slot("proof-retry-once");
+    fixture.prepare_repeated_capture("proof-retry-once");
     let mut command: Command = fixture.add_command("proof-retry-once", None);
     command
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
@@ -2965,7 +2979,7 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
         std::fs::remove_file(release.with_extension("waiting"));
-    fixture.clear_the_slot("proof-retry-every");
+    fixture.prepare_repeated_capture("proof-retry-every");
     let mut command: Command = fixture.add_command("proof-retry-every", None);
     command
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
@@ -4423,5 +4437,60 @@ fn an_unproved_mount_only_blocks_commands_that_need_that_worktree() {
     assert!(!blocked.status.success() && blocked.stdout.is_empty());
     assert!(fixture.mounted_at(&slot));
     assert_eq!(std::fs::read(&draft).expect("draft survives"), original);
+    fixture.clear_the_slot(name);
+}
+
+/// A delayed mount receipt can leave a real mount and the earlier cloned phase.
+/// Only the wrapper can unmount the managed copy and release its registration.
+#[test]
+fn a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed() {
+    if !guest() {
+        return;
+    }
+    let fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name = "late-mount-receipt";
+    fixture.clear_the_slot(name);
+    let mut command = fixture.add_command(name, Some("mount"));
+    let child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    assert_eq!(output_of_the_started_child(child).status.signal(), Some(libc::SIGKILL));
+    let slot = fixture.slot(name);
+    assert!(fixture.mounted_at(&slot));
+    assert!(slot.join(".git").is_dir());
+    let record = fixture.binding(name).expect("a mounted clone before its phase is written");
+    assert_eq!(record.phase, Phase::Cloned);
+    let registration = record.registration_path().expect("the add registered a worktree");
+    assert!(registration.join("locked").is_file());
+    let file = git_policy_cli::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::fill_tree_name(name);
+    std::fs::remove_file(fixture.home().join(file)).expect("model a missing mount digest");
+    let draft = slot.join("draft.txt");
+    let original = b"save before removal\n";
+    std::fs::write(&draft, original).expect("save a draft");
+    let main = fixture.run_wrapper_at_without_handler(&fixture.root, &["status", "--porcelain"]);
+    assert!(main.status.success(), "{}", String::from_utf8_lossy(&main.stderr));
+    assert_eq!(std::fs::read(&draft).expect("the draft is protected"), original);
+    let refused = fixture.run_wrapper_at_with_handler(
+        &fixture.root,
+        &["worktree", "remove", "--", slot.to_str().expect("the slot path")],
+    );
+    let diagnostic = format!("{}{}", String::from_utf8_lossy(&refused.stdout), String::from_utf8_lossy(&refused.stderr));
+    assert!(!refused.status.success(), "an unforced removal lost the draft: {diagnostic}");
+    assert_eq!(std::fs::read(&draft).expect("the removal also protects the draft"), original);
+    let saved = fixture.home_folder().join("saved-late-mount.txt");
+    std::fs::copy(&draft, &saved).expect("keep the draft on a separate filesystem");
+    assert_eq!(std::fs::read(saved).expect("the saved draft"), original);
+    std::fs::remove_file(&draft).expect("the caller put the draft elsewhere");
+    let mut removal = fixture.remove_command(name);
+    let remove = spawn_owned(&mut removal).expect("the supported removal starts");
+    fixture.serve_the_real_handler_until_end(&remove);
+    let removed = output_of_the_started_child(remove);
+    let out = String::from_utf8_lossy(&removed.stdout);
+    let err = String::from_utf8_lossy(&removed.stderr);
+    assert!(removed.status.success(), "the wrapper owns this removal: {out}{err}");
+    assert!(!fixture.mounted_at(&slot), "{out}{err}");
+    assert!(!fixture.dataset_stands(fixture.clone(name).as_str()), "{out}{err}");
+    assert!(!registration.exists(), "{out}{err}");
+    assert!(fixture.binding(name).is_none(), "{out}{err}");
     fixture.clear_the_slot(name);
 }
