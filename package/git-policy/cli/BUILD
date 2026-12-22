@@ -389,8 +389,8 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="native.gate",
-    command="exec node bin/native-gate-launch.ts \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin gate_scope_launch -- \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
 )
 
@@ -398,9 +398,9 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="native.gate.main-tip",
-    runnable="//:node",
-    args=["bin/native-gate-main-tip.ts"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "gate_scope_main_tip", "--"],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -726,8 +726,8 @@ run_shell_command(
 # Workspace: runs host programs or toolchains from the workspace
 run_shell_command(
     name="native.rented.check",
-    command="exec node bin/native-rented-machine.ts check \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin manage_remote_machine -- check \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
 )
 
@@ -735,8 +735,8 @@ run_shell_command(
 # Workspace: runs host programs or toolchains from the workspace
 run_shell_command(
     name="native.rented.clippy",
-    command="exec node bin/native-rented-machine.ts clippy \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin manage_remote_machine -- clippy \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
 )
 

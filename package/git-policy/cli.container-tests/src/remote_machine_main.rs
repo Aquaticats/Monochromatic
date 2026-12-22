@@ -14,6 +14,13 @@ use crate::guest_options_backend_resolution::{
 use crate::guest_options_bounds::FOLDER_MODE;
 use crate::guest_options_guest_facts::GuestFacts;
 use crate::remote_machine_action_words::RentedAction;
+/// The prefix every rented name begins with.
+use crate::remote_machine_machines_of_a_round::prefix_of_the_machines_name;
+/// The check and Clippy actions run in a rented container where the backend offers one.
+use crate::remote_machine_container_action::{
+    run_the_action_in_a_container,
+    runs_in_a_container,
+};
 use crate::remote_machine_create::{
     RemoteMachineCreateFailure, make_the_machine_when_none_is_listed,
 };
@@ -129,6 +136,36 @@ pub fn main<R: RemoteMachineProgramRunner, H: RemoteMachineHooks>(
         })?,
     };
     push_reason(&source, report);
+    // What: a check or Clippy call that may rent a container ends here with the container's answer.
+    // Why:  it needs no machine of its own, so none is made, prepared or left standing.
+    //  A commit no remote holds cannot be fetched there, so that call keeps the virtual machine.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (action !== undefined && 'fetched' in source && runsInAContainer(action, backend)) return await runTheActionInAContainer(...);
+    // ```
+    if let (Some(action), RentedCommitSource::Fetch { fetched }) = (options.step.action(), &source)
+        && runs_in_a_container(action, &backend)
+    {
+        // What: refuse a name without a round's prefix, as a virtual machine's create does.
+        // Why:  the documentation's sample name has none on purpose, so a pasted example rents nothing here either.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // prefixOfTheMachinesName(chosen.name); // throws for 'sample-r1'
+        // ```
+        prefix_of_the_machines_name(chosen.name.as_str()).map_err(RemoteMachineFailure::Refusal)?;
+        return run_the_action_in_a_container(
+            runner,
+            action,
+            &backend,
+            fetched,
+            root,
+            options.filter_words.as_slice(),
+            report,
+            write,
+        );
+    }
     make_the_machine_when_none_is_listed(runner, &chosen, &backend, None, report)
         .map_err(create_failure)?;
     let token: String = match call_token {
