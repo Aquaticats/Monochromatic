@@ -9,6 +9,57 @@ union(allowed) − union(disallowed)
 
 It does not infer a full-tunnel universe from disallowed entries.
 
+## What it does
+
+Give it an allowed file and a disallowed file:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/subtract-disallowed.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/subtract-disallowed-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/subtract-disallowed-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/subtract-disallowed-still-light.svg">
+<img src="asset/readme/subtract-disallowed-animated-light.svg" width="924" height="156" alt="Terminal recording: wg-allowedips subtracts disallowed ranges from the allowed set.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+**Known issue**:
+the line that starts with `logger file sink:` is an internal notice
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
+When the disallowed file does not cover all of loopback,
+the command warns on standard error and still prints the value:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/uncovered-loopback.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/uncovered-loopback-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/uncovered-loopback-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/uncovered-loopback-still-light.svg">
+<img src="asset/readme/uncovered-loopback-animated-light.svg" width="1124" height="200" alt="Terminal recording: wg-allowedips warns that disallowed input leaves loopback uncovered and still prints the value.">
+</picture>
+</a>
+
+The same `logger file sink:` notice appears in this recording
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
+A mistyped address is refused before any DNS lookup:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/mistyped-address.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/mistyped-address-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/mistyped-address-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/mistyped-address-still-light.svg">
+<img src="asset/readme/mistyped-address-animated-light.svg" width="1124" height="684" alt="Terminal recording: wg-allowedips refuses the mistyped address 192.0.2.256 after printing part of its minified source and a stack trace.">
+</picture>
+</a>
+
+**Known issue**:
+the minified source before the message and the stack trace are
+[issue 7204](https://github.com/Aquaticats/Monochromatic/issues/7204).
+
+The recordings use documentation addresses only.
+
 ## Usage
 
 ```console
@@ -56,6 +107,8 @@ Example disallowed file:
 ```text
 10.0.0.0/9
 2001:db8::/127
+127.0.0.0/8
+::1/128
 ```
 
 ## Domains
