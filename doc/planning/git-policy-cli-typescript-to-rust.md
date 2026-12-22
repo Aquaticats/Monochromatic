@@ -1,10 +1,11 @@
-# Porting the TypeScript of the Git wrapper package to Rust, proposal for the owner
+# Porting the TypeScript of the Git wrapper package to Rust
 
-Status:
-proposal only.
-No port code is written,
-no TypeScript file is deleted,
-no mise task is changed.
+The [accepted decisions](../decision/git-wrapper-typescript-port-and-current-scope.md) include all the options ranked first.
+The owner accepted them at 2026-11-07T22:23:31-05:00 for work after the layout move.
+The layout was declared finished on 2026-12-10.
+The owner confirmed the entire current package on 2026-12-21.
+See [current work](git-wrapper-rust-port-current-work.md) for counts, holds and proof.
+The November plan records the tools and file names at proposal time.
 First drafted 2026-11-07T17:06:00-05:00 and revised after two cross-vendor review runs at 2026-11-07T17:40:00-05:00,
 on a worktree of `6e8521c8fa` (the merge that put the wrapper on tokio).
 Every count and run time in this proposal was measured on that tree on 2026-11-07,
@@ -3853,12 +3854,9 @@ smallest and most independent first:
 
 ## Choices for the owner
 
-Each choice is a decision only the owner can make;
-the ranking is mine.
-Two things are not choices and are answered apart:
-whether the pause on the port is lifted
-(accepting this plan does not lift it),
-and the name and place of any crate the plan adds.
+The owner accepted the recommended options and the layout condition together.
+The names in the sidecar option follow the package path of `cli.fuzz`.
+The following rankings give the reasoning at the time of the decision.
 
 ### The shared mutation engine
 
