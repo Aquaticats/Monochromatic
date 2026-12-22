@@ -140,3 +140,12 @@ run_shell_command(
     workdir=".",
     tags=["manual"],
 )
+
+# Keep the destination in the wrapper package so both consumers read the committed trace.
+run_shell_command(
+    name="mine",
+    command="exec target/debug/mine_commit_shapes --repository ../../.. --output ../cli/e2e/commit-shape-trace.json \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", ":build"],
+    workdir=".",
+    tags=["manual"],
+)

@@ -70,6 +70,7 @@ Regenerate the committed trace with real Git on the host.
 It mines this checkout by default;
 `--repository <path>` selects another checkout of the same history,
 and `--limit` and `--revision` adjust the window.
+Use `--output <file>` to inspect a new trace without replacing the committed one.
 
 ```sh
 # package/git-policy/cli: bypasses the wrapper through /usr/bin/git
@@ -291,7 +292,7 @@ that layer no longer exists).
 
 ### Commit-shape trace
 
-`commit-shape-trace-generator.ts` runs `/usr/bin/git log --raw --numstat -M` over the newest 4000 non-merge commits
+`mine_commit_shapes` runs `/usr/bin/git log --raw --numstat -M` over the newest 4000 non-merge commits
 and writes `commit-shape-trace.json`.
 The trace keeps shapes only:
 files per commit,

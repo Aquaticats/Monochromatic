@@ -1096,8 +1096,9 @@ adhoc_tool(
 # Workspace: reads host session variables or host state from the workspace
 run_shell_command(
     name="e2e.concurrent.trace",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W3sibmFtZSI6InJlcG9zaXRvcnkiLCJraW5kIjoidmFsdWUifSx7Im5hbWUiOiJyZXZpc2lvbiIsImtpbmQiOiJ2YWx1ZSIsImRlZmF1bHQiOiJIRUFEIn0seyJuYW1lIjoibGltaXQiLCJraW5kIjoidmFsdWUiLCJkZWZhdWx0IjoiNDAwMCJ9XSwicG9zaXRpb25hbHMiOltdLCJlbnZpcm9ubWVudCI6eyJ1c2FnZV9saW1pdCI6IjQwMDAiLCJ1c2FnZV9yZXZpc2lvbiI6IkhFQUQifX0= WyJub2RlIiwgIi0taW5wdXQtdHlwZT1tb2R1bGUtdHlwZXNjcmlwdCIsICItZSIsICJcblxuXG5jb25zdCB7IHNwYXduIH0gPSBhd2FpdCBpbXBvcnQoJ25vZGU6Y2hpbGRfcHJvY2VzcycpXG5jb25zdCB7IG9uY2UgfSA9IGF3YWl0IGltcG9ydCgnbm9kZTpldmVudHMnKVxuY29uc3QgYXJncyA9IFtcbiAgLi4uKHByb2Nlc3MuZW52LnVzYWdlX3JlcG9zaXRvcnkgPyBbJy0tcmVwb3NpdG9yeScsIHByb2Nlc3MuZW52LnVzYWdlX3JlcG9zaXRvcnldIDogW10pLFxuICAnLS1yZXZpc2lvbicsIHByb2Nlc3MuZW52LnVzYWdlX3JldmlzaW9uID8/ICdIRUFEJyxcbiAgJy0tbGltaXQnLCBwcm9jZXNzLmVudi51c2FnZV9saW1pdCA/PyAnNDAwMCcsXG5dXG5jb25zdCBjaGlsZCA9IHNwYXduKCdub2RlJywgWydlMmUvY29tbWl0LXNoYXBlLXRyYWNlLWdlbmVyYXRvci50cycsIC4uLmFyZ3NdLCB7IHN0ZGlvOiAnaW5oZXJpdCcgfSlcbmNvbnN0IFtjb2RlXSA9IGF3YWl0IG9uY2UoY2hpbGQsICdleGl0JylcbmlmIChjb2RlICE9PSAwKSB0aHJvdyBuZXcgRXJyb3IoYGNvbW1pdC1zaGFwZSB0cmFjZSBnZW5lcmF0b3IgZXhpdGVkIHdpdGggJHtTdHJpbmcoY29kZSl9YCkiXQ== \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore"],
+    # Resolve paths from this checkout even if a worktree inherited a compiled program.
+    command="exec ../cli.e2e/target/debug/mine_commit_shapes --repository ../../.. --output e2e/commit-shape-trace.json \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.e2e:build"],
     workdir=".",
     tags=["manual"],
 )
