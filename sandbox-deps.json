@@ -6184,6 +6184,36 @@
         "version": "26.6.12"
       }
     },
+    "package/terminal-recording/recorder": {
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/container-limit-core": {
+        "kind": "workspace",
+        "path": "package/container-limit/core"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      },
+      "node-pty": {
+        "kind": "store",
+        "version": "1.1.0"
+      }
+    },
     "package/test-fixture/css-importing": {
       "@monochromatic-dev/test-fixture-css-imported": {
         "kind": "workspace",

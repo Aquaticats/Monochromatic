@@ -5,7 +5,7 @@ accepted by the owner on 2026-12-21,
 who chose "Yes,
 start the pilot (Recommended)".
 The pilot is being built.
-Last updated 2026-12-21T23:50:08-05:00.
+Last updated 2026-12-22T02:16:45-05:00.
 
 ## Goal
 
@@ -137,7 +137,10 @@ without installing it.
 - **The still image** is made from one chosen screen of the recording,
   with the `--at` option of `asg`.
 - **Typing waits for expected output**,
-  never for a fixed delay.
+  never for a fixed delay to decide readiness;
+  a separate viewing pace types one character at a time and pauses for reading.
+- **A rebuilt image's digest** does not count as changed output,
+  because a fresh replay machine rebuilds the recording image.
 - **An own color theme**,
   one for light and one for dark,
   each checked for contrast.

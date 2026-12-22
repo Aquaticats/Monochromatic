@@ -1,0 +1,395 @@
+/**
+ Starting Podman commands and staging the recording inputs.
+
+ The system temporary directory is banned by repository lint rule
+ `no-restricted-syntax/no-system-tmpdir`, so staging lives under the cache
+ directory under `XDG_CACHE_HOME` or `~/.cache`, on the home mount that a
+ rootless Podman service sees.
+ */
+
+import {
+  spawn,
+} from 'node:child_process';
+import {
+  chmod,
+  copyFile,
+  mkdir,
+  mkdtemp,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  homedir,
+} from 'node:os';
+import {
+  join,
+} from 'node:path';
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
+import {
+  stageCliDependencies,
+} from './cli-dependencies.ts';
+import {
+  INVENTED_PROMPT,
+  isSafeCommandName,
+  STAGED_COMMAND_MODE,
+  type EnvironmentRecordingRequest,
+} from './environment-arguments.ts';
+import {
+  RecordingEnvironmentError,
+} from './errors.ts';
+import {
+  resolveScenarioSampleFiles,
+  writeSampleFilesManifest,
+} from './sample-files.ts';
+
+/**
+ Hexadecimal digits in a SHA-256 image digest.
+ */
+const SHA256_HEX_LENGTH = 64;
+
+/**
+ Process result of one Podman command.
+ */
+export type ProcessResult = {
+  readonly code: number;
+  readonly signal: string;
+  readonly stdout: string;
+  readonly stderr: string;
+};
+
+/**
+ Runs one Podman command and collects its streams.
+
+ @param args - arguments after the `podman` program name
+ 
+ @param podmanProgram - program name to run
+
+ @returns exit status, signal and both output streams
+
+ @throws RecordingEnvironmentError when the program cannot start
+
+ @example
+ ```ts
+ const result = await runPodman({ args: ['image', 'inspect', image] });
+ ```
+ */
+export async function runPodman({
+  args,
+  podmanProgram = 'podman',
+}: {
+  readonly args: readonly string[];
+  readonly podmanProgram?: string;
+},): Promise<ProcessResult> {
+  /**
+   Output chunks collected from both streams.
+   */
+  const chunks = {
+    stdout: [] as string[],
+    stderr: [] as string[],
+  };
+  /**
+   Deferred outcome of the spawned command.
+   */
+  const outcome = Promise.withResolvers<{
+    readonly code: number;
+    readonly signal: string;
+  }>();
+  /**
+   Spawned podman child process.
+   */
+  const child = spawn(
+    podmanProgram,
+    [...args,],
+    { stdio: [
+      'ignore',
+      'pipe',
+      'pipe',
+    ], },
+  );
+  child.stdout
+    .setEncoding('utf8',);
+  child.stderr
+    .setEncoding('utf8',);
+  child.stdout
+    .on(
+    'data',
+    function onStdout(chunk: string,): void {
+      chunks.stdout
+        .push(chunk,);
+    },
+    );
+  child.stderr
+    .on(
+    'data',
+    function onStderr(chunk: string,): void {
+      chunks.stderr
+        .push(chunk,);
+    },
+    );
+  child.once(
+    'error',
+    function onError(error: unknown,): void {
+      outcome.reject(
+        new RecordingEnvironmentError(
+          `cannot start ${podmanProgram}: ${caughtValueText(error,)}`,
+        ),
+      );
+    },
+  );
+  child.once(
+    'close',
+    function onClose(
+      code,
+      signal,
+    ): void {
+      if ((code === null) && (signal === null)) {
+        outcome.reject(
+          new RecordingEnvironmentError(`${podmanProgram} ended without a status`,),
+        );
+        return;
+      }
+      outcome.resolve({
+        code: code ?? (-1),
+        signal: signal ?? '',
+      },);
+    },
+  );
+  /**
+   Exit status and signal of the podman child.
+   */
+  const finished = await outcome.promise;
+  return {
+    ...finished,
+    stdout: chunks.stdout
+      .join('',),
+    stderr: chunks.stderr
+      .join('',),
+  };
+}
+
+/**
+ Resolves the image's digest-qualified reference for the cast header.
+
+ @param image - image name or reference
+
+ @returns `<image>@sha256:<digest>`
+
+ @throws RecordingEnvironmentError when the image is missing or not inspectable
+
+ @example
+ ```ts
+ const reference = await resolveImageReference(DEFAULT_RECORDING_IMAGE);
+ ```
+ */
+export async function resolveImageReference(image: string,): Promise<string> {
+  /**
+   Result of inspecting the image.
+   */
+  const result = await runPodman({
+    args: [
+      'image',
+      'inspect',
+      '--format',
+      '{{.Id}}',
+      image,
+    ],
+  },);
+  if (result.code !== 0) {
+    /**
+     Diagnostic text from the failed image inspection.
+     */
+    const detail = result.stderr
+      .trim()
+      || result.stdout
+        .trim();
+    throw new RecordingEnvironmentError(
+      `cannot inspect recording image ${image}: ${detail}. Build it with pants --no-pantsd export-codegen //package/terminal-recording/recorder:image.build`,
+    );
+  }
+  /**
+   Raw image id reported by Podman, with or without the sha256 prefix.
+   */
+  const rawDigest = result.stdout
+    .trim();
+  /**
+   Hexadecimal digest portion of the image id.
+   */
+  const hexDigest = rawDigest.startsWith('sha256:',)
+    ? rawDigest.slice('sha256:'.length,)
+    : rawDigest;
+  /**
+   Whether the digest is exactly one lowercase hexadecimal SHA-256 value.
+   */
+  const isHexDigest = (hexDigest.length === SHA256_HEX_LENGTH)
+    && hexDigest.split('',)
+      .every(function isHex(character,): boolean {
+        return ((character >= '0') && (character <= '9'))
+          || ((character >= 'a') && (character <= 'f'));
+      },);
+  if (!isHexDigest) {
+    throw new RecordingEnvironmentError(
+      `recording image ${image} reported an unexpected image id: ${rawDigest}`,
+    );
+  }
+  return `${image}@sha256:${hexDigest}`;
+}
+
+/**
+ Cache base the recorder stages files under.
+
+ The cache directory under `XDG_CACHE_HOME` or `~/.cache` is on the home
+ mount that a rootless Podman service sees, unlike a private worktree mount.
+
+ @returns cache base folder path
+ */
+function recordingCacheBase(): string {
+  /**
+   Configured cache home, when set to a non-empty value.
+   */
+  const xdgCache = process.env
+    .XDG_CACHE_HOME;
+  if ((xdgCache !== undefined) && (xdgCache.length > 0))
+    return xdgCache;
+  return join(
+    homedir(),
+    '.cache',
+  );
+}
+
+/**
+ Creates the per-recording staging folder.
+
+ @returns absolute path of a fresh folder under the recording cache base
+
+ @example
+ ```ts
+ const staging = await createStagingDirectory();
+ ```
+ */
+export async function createStagingDirectory(): Promise<string> {
+  /**
+   Parent folder holding the terminal recording cache.
+   */
+  const base = join(
+    recordingCacheBase(),
+    'monochromatic-dev',
+    'terminal-recording',
+  );
+  await mkdir(
+    base,
+    { recursive: true, },
+  );
+  return mkdtemp(join(
+    base,
+    'staging-',
+  ),);
+}
+
+/**
+ Stages the scenario, recorder bundle and built CLI for one recording.
+
+ @param request - recording request with host paths and the staging folder
+
+ @returns input and output directory paths
+
+ @example
+ ```ts
+ const dirs = await stageInputs(request);
+ ```
+ */
+export async function stageInputs(request: EnvironmentRecordingRequest,): Promise<{
+  readonly inputDirectory: string;
+  readonly outputDirectory: string;
+}> {
+  if (!isSafeCommandName(request.commandName,)) {
+    throw new RecordingEnvironmentError(
+      `command name "${request.commandName}" must be one plain file name, not a path`,
+    );
+  }
+  /**
+   Host input folder mounted read-only inside the container.
+   */
+  const inputDirectory = join(
+    request.stagingDirectory,
+    'input',
+  );
+  /**
+   Host output folder mounted writable inside the container.
+   */
+  const outputDirectory = join(
+    request.stagingDirectory,
+    'output',
+  );
+  /**
+   Input folder holding the staged command binary.
+   */
+  const binDirectory = join(
+    inputDirectory,
+    'bin',
+  );
+  await mkdir(
+    binDirectory,
+    { recursive: true, },
+  );
+  await mkdir(
+    outputDirectory,
+    { recursive: true, },
+  );
+  await copyFile(
+    request.scenarioFilePath,
+    join(
+      inputDirectory,
+      'scenario.ts',
+    ),
+  );
+  await copyFile(
+    request.recorderBundlePath,
+    join(
+      inputDirectory,
+      'recorder.mjs',
+    ),
+  );
+  await writeFile(
+    join(
+      inputDirectory,
+      'recording-bashrc',
+    ),
+    `# Invented shell start-up for the recording: sets the invented prompt and\n# keeps shell history out of the throwaway home.\nPS1='${INVENTED_PROMPT}'\nHISTFILE=\n`,
+    'utf8',
+  );
+  /**
+   Staged CLI file made executable for the recorded command name.
+   */
+  const stagedCli = join(
+    binDirectory,
+    request.commandName,
+  );
+  await copyFile(
+    request.cliExecutablePath,
+    stagedCli,
+  );
+  await chmod(
+    stagedCli,
+    STAGED_COMMAND_MODE,
+  );
+  await stageCliDependencies({
+    cliExecutablePath: request.cliExecutablePath,
+    binDirectory,
+  },);
+  /**
+   Sample files resolved on the host and staged for the in-container run.
+   */
+  const sampleFiles = await resolveScenarioSampleFiles({
+    scenario: request.scenario,
+    scenarioFilePath: request.scenarioFilePath,
+  },);
+  await writeSampleFilesManifest({
+    inputDirectory,
+    files: sampleFiles,
+  },);
+  return {
+    inputDirectory,
+    outputDirectory,
+  };
+}

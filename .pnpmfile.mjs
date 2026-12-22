@@ -136,6 +136,39 @@ function warnOnce(params,) {
 }
 
 /**
+ Packages whose published manifests claim no platform but are approved on one.
+ node-pty ships macOS and Windows prebuilt binaries the repository's vet did
+ not approve (doc/audit/tech-node-pty-vet-2026-12-21.md, "Result and
+ conditions"), so its manifest is restricted to Linux x64 before pnpm filters
+ it; macOS and Windows installs then skip the optional dependency instead of
+ consuming its prebuilt payload.
+
+ @type {Readonly<Record<string, { readonly os: readonly string[]; readonly cpu: readonly string[] }>>}
+ */
+const PLATFORM_RESTRICTIONS = Object.freeze({
+  'node-pty': {
+    os: ['linux',],
+    cpu: ['x64',],
+  },
+},);
+
+/**
+ Apply the platform restrictions to a package manifest.
+
+ @param {{ readonly pkg: PnpmPackage }} params
+ @returns {PnpmPackage}
+ */
+function applyPlatformRestrictions(params,) {
+  const { pkg, } = params;
+  const restriction = PLATFORM_RESTRICTIONS[pkg.name ?? ''];
+  if (restriction !== undefined) {
+    pkg.os = [...restriction.os,];
+    pkg.cpu = [...restriction.cpu,];
+  }
+  return pkg;
+}
+
+/**
  Walk every dependency field on the manifest. For each entry that matches a
  POLICY key (and is not allowlisted for this dependent), warn once and rewrite
  the version specifier to the matching workspace stub. Returns the mutated
@@ -188,6 +221,7 @@ export const hooks = {
    @returns {PnpmPackage}
    */
   readPackage(pkg,) {
-    return applyBlocklist({ pkg, },);
+    applyBlocklist({ pkg, },);
+    return applyPlatformRestrictions({ pkg, },);
   },
 };
