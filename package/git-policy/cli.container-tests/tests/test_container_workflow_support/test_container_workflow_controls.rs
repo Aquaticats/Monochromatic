@@ -60,21 +60,62 @@ const OVERFLOW_BYTES: u64 = 67_108_864 + 8_192;
 /// The production capture limit the refusal sentence names.
 const CAPTURE_LIMIT: usize = 67_108_864;
 
+/// Build one JSON object from ordered key-value pairs without panicking macros.
+fn object_value(entries: Vec<(&str, Value)>) -> Value {
+    let mut map: serde_json::Map<String, Value> = serde_json::Map::new();
+    for (key, value) in entries {
+        map.insert(key.to_string(), value);
+    }
+    return Value::Object(map);
+}
+
 /// Build one accepted baseline scenario with cached base and no seccomp filter.
 fn base_scenario() -> Value {
-    return serde_json::json!({
-        "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
-        "cachyosImageIdDigits": "c".repeat(64),
-        "baseIdDigits": "b".repeat(64),
-        "baseCached": true,
-        "seccomp": "disabled",
-        "images": [{"stdout": ""}, {"stdout": ""}],
-        "testImageId": "fixture-test-image-id",
-        "suiteId": "fixture-suite-id",
-        "clippyId": "fixture-clippy-id",
-        "suite": {"exit": 0, "stdout": "", "stderr": ""},
-        "clippy": {"exit": 0, "stdout": "", "stderr": ""}
-    });
+    return object_value(vec![
+        (
+            "cachyosImage",
+            Value::String(String::from("docker.io/cachyos/cachyos-v4:latest")),
+        ),
+        (
+            "cachyosImageIdDigits",
+            Value::String("c".repeat(64)),
+        ),
+        ("baseIdDigits", Value::String("b".repeat(64))),
+        ("baseCached", Value::Bool(true)),
+        ("seccomp", Value::String(String::from("disabled"))),
+        (
+            "images",
+            Value::Array(vec![
+                object_value(vec![("stdout", Value::String(String::new()))]),
+                object_value(vec![("stdout", Value::String(String::new()))]),
+            ]),
+        ),
+        (
+            "testImageId",
+            Value::String(String::from("fixture-test-image-id")),
+        ),
+        ("suiteId", Value::String(String::from("fixture-suite-id"))),
+        (
+            "clippyId",
+            Value::String(String::from("fixture-clippy-id")),
+        ),
+        (
+            "suite",
+            object_value(vec![
+                ("exit", Value::from(0)),
+                ("stdout", Value::String(String::new())),
+                ("stderr", Value::String(String::new())),
+            ]),
+        ),
+        (
+            "clippy",
+            object_value(vec![
+                ("exit", Value::from(0)),
+                ("stdout", Value::String(String::new())),
+                ("stderr", Value::String(String::new())),
+            ]),
+        ),
+    ]);
 }
 
 /// Create one disposable materialized repository root.
@@ -204,15 +245,20 @@ fn write_probe_configuration(
         .iter()
         .map(|(name, value)| return (name.clone(), Value::String(value.clone())))
         .collect();
-    let configuration = serde_json::json!({
-        "environment": Value::Object(environment_object),
-        "arguments": Value::Array(Vec::new()),
-        "deadlineMilliseconds": deadline_milliseconds,
-        "stopGraceMilliseconds": stop_grace_milliseconds
-    });
+    let mut configuration: serde_json::Map<String, Value> = serde_json::Map::new();
+    configuration.insert("environment".to_string(), Value::Object(environment_object));
+    configuration.insert("arguments".to_string(), Value::Array(Vec::new()));
+    configuration.insert(
+        "deadlineMilliseconds".to_string(),
+        Value::from(deadline_milliseconds),
+    );
+    configuration.insert(
+        "stopGraceMilliseconds".to_string(),
+        Value::from(stop_grace_milliseconds),
+    );
     fs::write(
         root.join("state/library-probe.json"),
-        serde_json::to_string(&configuration).expect("probe configuration serializes"),
+        serde_json::to_string(&Value::Object(configuration)).expect("probe configuration serializes"),
     )
     .expect("probe configuration writes");
 }
@@ -421,17 +467,17 @@ fn suite_output_streams_live_to_its_stdout_and_stderr_destinations() {
     let root: &Path = root_directory.path();
     let release_file: PathBuf = root.join("state/live-release");
     let mut scenario: Value = base_scenario();
-    scenario["suiteLive"] = serde_json::json!({
-        "stdout": "LIVE SUITE OUT\n",
-        "stderr": "LIVE SUITE ERR\n"
-    });
+    scenario["suiteLive"] = object_value(vec![
+        ("stdout", Value::String(String::from("LIVE SUITE OUT\n"))),
+        ("stderr", Value::String(String::from("LIVE SUITE ERR\n"))),
+    ]);
     scenario["suiteLiveReleaseFile"] =
         Value::String(release_file.to_string_lossy().into_owned());
-    scenario["clippy"] = serde_json::json!({
-        "exit": 0,
-        "stdout": "CLIPPY HIDDEN\n",
-        "stderr": ""
-    });
+    scenario["clippy"] = object_value(vec![
+        ("exit", Value::from(0)),
+        ("stdout", Value::String(String::from("CLIPPY HIDDEN\n"))),
+        ("stderr", Value::String(String::new())),
+    ]);
     write_scenario(root, &scenario);
     let environment: BTreeMap<String, String> = local_environment(root, false);
     let working_directory: PathBuf = root.join("package/git-policy/cli");
@@ -590,12 +636,15 @@ fn workflow_caps_image_listing_output_and_stops_the_writer() {
     let root: &Path = root_directory.path();
     let marker_file: PathBuf = root.join("state/images-overflow-marker");
     let mut scenario: Value = base_scenario();
-    scenario["imagesOverflow"] = serde_json::json!({
-        "bytes": OVERFLOW_BYTES,
-        "sleepMilliseconds": OVERFLOW_SLEEP_MILLISECONDS,
-        "markerFile": marker_file.to_string_lossy(),
-        "status": 0
-    });
+    scenario["imagesOverflow"] = object_value(vec![
+        ("bytes", Value::from(OVERFLOW_BYTES)),
+        ("sleepMilliseconds", Value::from(OVERFLOW_SLEEP_MILLISECONDS)),
+        (
+            "markerFile",
+            Value::String(marker_file.to_string_lossy().into_owned()),
+        ),
+        ("status", Value::from(0)),
+    ]);
     write_scenario(root, &scenario);
     let environment: BTreeMap<String, String> = local_environment(root, false);
     let output = run_workflow_binary(root, &environment);
@@ -621,12 +670,15 @@ fn workflow_caps_security_report_output_and_stops_the_writer() {
     let root: &Path = root_directory.path();
     let marker_file: PathBuf = root.join("state/info-overflow-marker");
     let mut scenario: Value = base_scenario();
-    scenario["infoOverflow"] = serde_json::json!({
-        "bytes": OVERFLOW_BYTES,
-        "sleepMilliseconds": OVERFLOW_SLEEP_MILLISECONDS,
-        "markerFile": marker_file.to_string_lossy(),
-        "status": 0
-    });
+    scenario["infoOverflow"] = object_value(vec![
+        ("bytes", Value::from(OVERFLOW_BYTES)),
+        ("sleepMilliseconds", Value::from(OVERFLOW_SLEEP_MILLISECONDS)),
+        (
+            "markerFile",
+            Value::String(marker_file.to_string_lossy().into_owned()),
+        ),
+        ("status", Value::from(0)),
+    ]);
     write_scenario(root, &scenario);
     let environment: BTreeMap<String, String> = local_environment(root, false);
     let output = run_workflow_binary(root, &environment);

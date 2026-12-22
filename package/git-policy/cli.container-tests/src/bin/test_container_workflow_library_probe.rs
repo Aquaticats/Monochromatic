@@ -51,8 +51,8 @@ fn environment_of(value: Option<&serde_json::Value>) -> BTreeMap<String, String>
     let Some(serde_json::Value::Object(members)) = value else {
         return environment;
     };
-    for (name, value) in members {
-        if let Some(text) = value.as_str() {
+    for (name, item) in members {
+        if let Some(text) = item.as_str() {
             environment.insert(name.clone(), text.to_string());
         }
     }
