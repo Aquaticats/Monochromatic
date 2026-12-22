@@ -19,7 +19,9 @@ The capture reads these TypeScript files at commit
 The capture ran with Node v26.15.1 under an isolated home,
 runtime directory and cache directory,
 with no session bus and an inert search path holding no programs.
-No service, Git repository, network or child program was used.
+No service,
+Git repository,
+network or child program was used.
 
 ## Files and covered behavior
 
@@ -39,7 +41,10 @@ No service, Git repository, network or child program was used.
   `runInStagingOrder` order and caught error when the first command throws.
 
 Every input and expected output is stored without normalization.
-No timing, temporary path, runtime version, user or machine identifier enters the fixture.
+No timing,
+temporary path,
+runtime version,
+user or machine identifier enters the fixture.
 
 ## Reproduction
 

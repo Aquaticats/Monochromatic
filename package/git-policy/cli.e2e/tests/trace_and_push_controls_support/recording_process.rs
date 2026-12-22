@@ -355,7 +355,8 @@ impl StagingOrderProcess {
     /// What:
     ///  Copy the recorded event lines in occurrence order.
     /// Why:
-    ///  The test asserts ordering, lock refusal absence and event counts.
+    ///  The test asserts ordering,
+    ///  lock refusal absence and event counts.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
