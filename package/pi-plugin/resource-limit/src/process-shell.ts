@@ -111,8 +111,13 @@ async function runLimited({
     },),);
     return await direct(command,);
   }
-  if (state.result.diagnostic.length > 0) terminalWarning(state.result.diagnostic,);
-  return state.result.exitCode;
+  if (state.result
+    .diagnostic
+    .length
+    > 0) terminalWarning(state.result
+      .diagnostic,);
+  return state.result
+    .exitCode;
 }
 
 /**

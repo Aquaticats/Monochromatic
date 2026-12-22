@@ -180,7 +180,8 @@ async function waitForExit(state: LaunchState,): Promise<number> {
     [Symbol.dispose](): void {
       if (!state.reply
         .approved()) state.startup
-          .abort(new ResourceSetupError(`systemd-run exited with status ${String(exitStatus(state.child,),)} before the Pi monitor approved ${state.launch.unit}.`,),);
+          .abort(new ResourceSetupError(`systemd-run exited with status ${String(exitStatus(state.child,),)} before the Pi monitor approved ${state.launch
+            .unit}.`,),);
     },
   };
   await once(
@@ -340,8 +341,12 @@ async function runController({
       ?.throwIfAborted();
     if (exit.status === 'rejected') throw exit.reason;
     if (acknowledgement.status === 'rejected') {
-      if (Error.isError(acknowledgement.reason,) && (acknowledgement.reason.name === 'AbortError'))
-        state.startup.signal.throwIfAborted();
+      if (Error.isError(acknowledgement.reason,) && (acknowledgement.reason
+        .name
+        === 'AbortError'))
+        state.startup
+          .signal
+          .throwIfAborted();
       throw acknowledgement.reason;
     }
     throw new ResourceSetupError(`The Pi monitor did not approve ${launch.unit} before the launcher exited.`,);
