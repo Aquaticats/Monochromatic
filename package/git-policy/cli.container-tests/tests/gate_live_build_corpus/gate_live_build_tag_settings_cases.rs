@@ -1,4 +1,5 @@
-//! Replays the captured tag, settings-file and replaced-image cleanup cases.
+//! Replays the captured tag,
+//! settings-file and replaced-image cleanup cases.
 
 use std::fs;
 use std::path::PathBuf;

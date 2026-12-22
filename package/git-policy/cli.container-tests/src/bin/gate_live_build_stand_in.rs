@@ -32,11 +32,14 @@ struct CallRecord {
 /// One scripted response template.
 #[derive(Deserialize)]
 struct ResponseTemplate {
-    /// Exit status the stand-in answers, zero when absent.
+    /// Exit status the stand-in answers,
+    /// zero when absent.
     status: Option<i32>,
-    /// Standard output text with placeholders, empty when absent.
+    /// Standard output text with placeholders,
+    /// empty when absent.
     stdout: Option<String>,
-    /// Standard error text, empty when absent.
+    /// Standard error text,
+    /// empty when absent.
     stderr: Option<String>,
     /// Remove this executable after answering so the next call fails to start.
     #[serde(rename = "unlinkProgram")]

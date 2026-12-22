@@ -1,7 +1,9 @@
-//! Shared readers, disposable folders and value helpers for the gate live build corpus.
+//! Shared readers,
+//! disposable folders and value helpers for the gate live build corpus.
 //!
 //! What:
-//!  Loads the committed fixtures, creates scratch folders under the package target,
+//!  Loads the committed fixtures,
+//!  creates scratch folders under the package target,
 //!  installs native stand-ins and normalizes recorded paths.
 //! Why:
 //!  Every replay test uses the same disposable setup and never touches real Podman or Cargo.

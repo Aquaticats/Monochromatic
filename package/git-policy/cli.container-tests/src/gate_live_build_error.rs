@@ -1,7 +1,10 @@
 //! Typed refusals of the gate live test image build path.
 //!
 //! What:
-//!  Unifies the snapshot, Cargo, Podman command, image listing and local file refusals
+//!  Unifies the snapshot,
+//!  Cargo,
+//!  Podman command,
+//!  image listing and local file refusals
 //!  into one error with the captured TypeScript class name and sentence.
 //! Why:
 //!  The recorded corpus compares error names and messages across every failure branch,
@@ -42,9 +45,12 @@ impl GateLiveBuildIoStep {
 /// One refusal from the gate live build path.
 #[derive(Debug)]
 pub enum GateLiveBuildError {
-    /// A source snapshot, dependency stand-in or vendoring failure.
+    /// A source snapshot,
+    /// dependency stand-in or vendoring failure.
     SourceSnapshot(SourceSnapshotError),
-    /// A bounded Podman build, inspect, listing or removal command failure.
+    /// A bounded Podman build,
+    /// inspect,
+    /// listing or removal command failure.
     PodmanCommand(BaseImageCommandError),
     /// A local filesystem step refused with its operating-system message.
     Io {

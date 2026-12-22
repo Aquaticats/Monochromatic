@@ -1,8 +1,10 @@
 //! Build context preparation for the gate live test image.
 //!
 //! What:
-//!  Creates the disposable context, copies the wrapper snapshot,
-//!  writes the dependency stand-ins, vendors locked dependencies
+//!  Creates the disposable context,
+//!  copies the wrapper snapshot,
+//!  writes the dependency stand-ins,
+//!  vendors locked dependencies
 //!  and writes the generated Containerfile.
 //! Why:
 //!  The recorded TypeScript leaves exactly these files for the image build
@@ -70,7 +72,8 @@ pub struct GateLiveBuildContextInput<'input> {
 /// What:
 ///  Creates the context under the caller's parent,
 ///  copies the wrapper snapshot and repository root files,
-///  writes the dependency stand-ins, vendors the locked dependencies,
+///  writes the dependency stand-ins,
+///  vendors the locked dependencies,
 ///  and writes the Containerfile with the derived base ID.
 /// Why:
 ///  Dropping the returned guard removes the context whether the later build succeeds or fails.

@@ -64,7 +64,8 @@ pub fn local_gate_live_image_names(
 pub struct GateLiveBuildCleanup<'cleanup> {
     /// Podman program word or absolute stand-in path.
     pub podman_program: &'cleanup str,
-    /// Complete environment for the Podman commands, or inherited when absent.
+    /// Complete environment for the Podman commands,
+    /// or inherited when absent.
     pub environment: Option<&'cleanup BTreeMap<String, String>>,
     /// Ceiling in milliseconds for the removal command.
     pub command_deadline_milliseconds: u64,

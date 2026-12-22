@@ -1,8 +1,11 @@
-//! Assembled gate live test image build, inspection and replaced-image cleanup.
+//! Assembled gate live test image build,
+//! inspection and replaced-image cleanup.
 //!
 //! What:
-//!  Selects the image tag, reads the image store before the build,
-//!  prepares the build context, runs `podman build`,
+//!  Selects the image tag,
+//!  reads the image store before the build,
+//!  prepares the build context,
+//!  runs `podman build`,
 //!  inspects the built image and removes the replaced untagged image.
 //! Why:
 //!  This is the callable Rust equivalent of the image build path in
@@ -86,7 +89,8 @@ fn podman_inspect_arguments(test_image: &str) -> Vec<String> {
 ///  Selects the tag from the caller's tag environment,
 ///  lists the local store before building,
 ///  prepares and observes the disposable context,
-///  runs `podman build`, inspects the image ID,
+///  runs `podman build`,
+///  inspects the image ID,
 ///  and removes the replaced image while printing its removal or kept sentence.
 /// Why:
 ///  Every external effect is injected through typed paths and programs,
