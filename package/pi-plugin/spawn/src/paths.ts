@@ -141,7 +141,8 @@ function spawnStatePath(
   return spawnFiles({
     directory: spawnsDir(env,),
     spawnId,
-  },).active;
+  },)
+    .active;
 }
 
 /**
@@ -170,7 +171,8 @@ function reportedStatePath(
   return spawnFiles({
     directory: spawnsDir(env,),
     spawnId,
-  },).reported;
+  },)
+    .reported;
 }
 
 //endregion Path helpers
