@@ -19,7 +19,7 @@ import { join } from 'node:path';
  Identity of the runner and judge: the digest of the sources in {@link plantedHarnessFiles} (see
  {@link plantedHarnessDigest}). After changing one of them, replace this literal with the digest the unit test prints.
  */
-export const plantedHarnessId = '626d814b858c86958e94eed31c572bfc0042fe14fa9d15b34ad06e9dfd83e12c';
+export const plantedHarnessId = '8eb81311d127ec19eadde3b57ab1b23d9cef9e0d4747398dfba9859edfecb825';
 
 /**
  Sources, relative to this file, that run the controls (`native-planted-controls.ts`: containers, nextest invocation,

@@ -151,7 +151,7 @@ A file whose only commands read the store or the registry starts nothing:
 `podman rmi`.
 The ledger lists it as a reader,
 and its comment names the commands it runs.
-`package/git-policy/cli/bin/native-fuzz-base-image.ts` is one:
+`package/test-container/core/src/native-fuzz-base-image.ts` is one:
 it pulls the tag its resolver chose,
 inspects the copy the host holds,
 and returns the `--build-arg` a bounded `podman build` needs.

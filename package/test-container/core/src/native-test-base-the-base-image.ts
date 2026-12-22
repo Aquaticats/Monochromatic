@@ -30,7 +30,7 @@ const resolverPath = resolve(
 const resolverImageName = 'git-policy-cli-native-test-base';
 
 /**
- Containerfile of the gate's base image, beside the package manifest.
+ Containerfile of the gate's base image, in the Git wrapper package.
  */
 export const gateContainerfilePath: string = resolve(
   import.meta.dirname,

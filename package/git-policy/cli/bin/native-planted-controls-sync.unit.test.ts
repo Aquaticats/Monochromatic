@@ -122,7 +122,7 @@ await describe({
           function deadline(error: unknown) {
             expect(error).toBeInstanceOf(NativeVerificationError);
             expect(String(error)).toContain(target);
-            // The real verification runner builds this text in native-verification-process.ts, in runCommand.
+            // The real verification runner builds this text in package/test-container/core/src/native-verification-process.ts, in runCommand.
             expect(String(error)).toContain(`still running after ${String(testDeadlineMilliseconds)} ms`);
             return true;
           },

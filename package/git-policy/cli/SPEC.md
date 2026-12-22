@@ -30480,7 +30480,7 @@ Before release readiness:
   which compiles with the Rust toolchain `chromapm.lock.json` records:
   the container image installs `.tools.rust.version` through pacman's `rustup`
   (`native-test-base.Containerfile`),
-  `bin/native-test-base.ts` passes that name as the build argument `RUST_TOOLCHAIN`,
+  `package/test-container/core/src/native-test-base.ts` passes that name as the build argument `RUST_TOOLCHAIN`,
   `pants --no-pantsd run //package/git-policy/cli:test.git-image` prints the compiler's own version line,
   and the image tag covers the name,
   so a lock that moves the date builds a new base;

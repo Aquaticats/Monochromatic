@@ -23,7 +23,7 @@
       "native-planted-controls-outcome.ts",
       "../../../test-container/core/src/native-verification-process.ts"
     ],
-    "plantedHarnessId": "626d814b858c86958e94eed31c572bfc0042fe14fa9d15b34ad06e9dfd83e12c"
+    "plantedHarnessId": "8eb81311d127ec19eadde3b57ab1b23d9cef9e0d4747398dfba9859edfecb825"
   },
   "cases": [
     {

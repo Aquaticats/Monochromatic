@@ -208,7 +208,7 @@ export function gateTestFilterOf({ options }: { readonly options: readonly strin
  `bin/native-test-containerfile.ts` declares the image's `CMD` from {@link runArguments}, so the words here are that same
  list: a filtered run compiles and runs what the whole gate runs, narrowed to the tests nextest's name filter matches.
  The filter is inserted as one element of the array `podman run` receives, and nothing between this task and nextest
- re-reads it: `bin/native-verification-process.ts` starts the container engine from an argument array with no shell, the
+ re-reads it: `package/test-container/core/src/native-verification-process.ts` starts the container engine from an argument array with no shell, the
  image declares a `CMD` array with no `ENTRYPOINT` and no `SHELL`, and the engine execs the container's command array as
  it stands. So a quote, a space, a semicolon or a dollar sign is one byte sequence inside one word: there is no line to
  quote it for, and quoting it would hand nextest the quotes instead of the characters they name.

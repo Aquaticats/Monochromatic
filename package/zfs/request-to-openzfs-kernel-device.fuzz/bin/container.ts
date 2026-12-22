@@ -8,8 +8,8 @@
  because the repository forbids mounting the host's sysroot into a container
  (that mix produced Clippy's E0514 on this host). Test runs then use
  `--network none`; only this image build may reach the network.
- Its base is the wrapper's gate base image, resolved by that wrapper's own
- module from the newest CachyOS `latest` and its Containerfile, so no base tag
+ Its base is the wrapper's gate base image, resolved by the shared test
+ container module from the newest CachyOS `latest` and its Containerfile, so no base tag
  is typed here (rule `BXD`,
  `doc/decision/container-base-distro.md`).
  */
@@ -92,7 +92,7 @@ function run(command, args) {
  */
 const containerfile = [
   "# Built from the wrapper's gate base image, resolved by",
-  '# package/git-policy/cli/bin/native-test-base.ts from the CachyOS image this',
+  '# package/test-container/core/src/native-test-base.ts from the CachyOS image this',
   '# host runs and that gate\'s Containerfile. Rust and cargo-nextest are pacman',
   '# current packages there, exactly as the gate image has them. No base tag is',
   '# typed here, so a CachyOS update or a Containerfile change moves this base',

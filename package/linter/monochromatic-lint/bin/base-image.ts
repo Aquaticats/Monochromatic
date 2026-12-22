@@ -4,7 +4,7 @@
         image the building host's CPU runs, always on the `latest` tag, and each Containerfile names that base through a
         build argument, so the resolver in `package/test-harness/core-matrix` picks the image and the file stays
         CPU-neutral. The rule that reads a Containerfile is the one the fuzz sidecars wrote
-        (`package/git-policy/cli/bin/native-fuzz-base-image.ts`), imported rather than written a second time, so one
+        (`package/test-container/core/src/native-fuzz-base-image.ts`), imported rather than written a second time, so one
         implementation decides the shape for every container of this repository that names a CachyOS base.
  */
 import { resolve } from 'node:path';
@@ -136,7 +136,7 @@ export function refusePinnedBase({
 
  A registry that cannot be reached is not a verdict on the copy this host already holds, so the build continues on that
  copy and says so; only a host that holds no copy at all is refused, which is the answer the Git wrapper's gate base
- (`package/git-policy/cli/bin/native-test-base.ts`) gives for the same question.
+ (`package/test-container/core/src/native-test-base.ts`) gives for the same question.
 
  @returns the reference, the ID of this host's copy, and the `podman build` arguments that pass it to a Containerfile
 
