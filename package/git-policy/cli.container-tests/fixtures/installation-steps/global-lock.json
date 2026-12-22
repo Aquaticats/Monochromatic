@@ -1,0 +1,748 @@
+{
+  "about": "The machine-global lock path, row reader and repair planner, captured from the live TypeScript with disposable roots.",
+  "captureRevision": "f87292823fbc2cbcbb2b0bcd235f6ab8b445d324",
+  "sources": [
+    "package/git-policy/cli/bin/native-install-steps.ts",
+    "package/git-policy/cli/bin/native-install-steps-the-release-version.ts",
+    "package/git-policy/cli/bin/native-install-global-lock.ts",
+    "package/git-policy/cli/bin/native-gate-error.ts"
+  ],
+  "normalizedFields": [
+    "disposable fixture root is written as <root> in inputs and outputs",
+    "the runtime error detail after \"is not JSON this install can read: \" is written as <JSON.parse error>",
+    "the runtime error detail after \"could not be read: \" is written as <os error>"
+  ],
+  "cases": [
+    {
+      "name": "config home preferred over home",
+      "operation": "global-lock-path",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "/x/config",
+          "HOME": "/x/home"
+        }
+      },
+      "expected": {
+        "value": "/x/config/monochromatic-dev/toolchain/chromapm.lock.json"
+      }
+    },
+    {
+      "name": "home fallback when config home absent",
+      "operation": "global-lock-path",
+      "input": {
+        "environment": {
+          "HOME": "/x/home"
+        }
+      },
+      "expected": {
+        "value": "/x/home/.config/monochromatic-dev/toolchain/chromapm.lock.json"
+      }
+    },
+    {
+      "name": "empty config home falls back to home",
+      "operation": "global-lock-path",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "",
+          "HOME": "/x/home"
+        }
+      },
+      "expected": {
+        "value": "/x/home/.config/monochromatic-dev/toolchain/chromapm.lock.json"
+      }
+    },
+    {
+      "name": "config home alone",
+      "operation": "global-lock-path",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "/x/config"
+        }
+      },
+      "expected": {
+        "value": "/x/config/monochromatic-dev/toolchain/chromapm.lock.json"
+      }
+    },
+    {
+      "name": "empty config home and empty home refused",
+      "operation": "global-lock-path",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "",
+          "HOME": ""
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeGateError",
+          "message": "neither XDG_CONFIG_HOME nor HOME names the machine-global toolchain folder, so this install cannot read its lock."
+        }
+      }
+    },
+    {
+      "name": "neither folder named refused",
+      "operation": "global-lock-path",
+      "input": {
+        "environment": {}
+      },
+      "expected": {
+        "error": {
+          "name": "NativeGateError",
+          "message": "neither XDG_CONFIG_HOME nor HOME names the machine-global toolchain folder, so this install cannot read its lock."
+        }
+      }
+    },
+    {
+      "name": "relative config home kept",
+      "operation": "global-lock-path",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "relative/config",
+          "HOME": "/x/home"
+        }
+      },
+      "expected": {
+        "value": "relative/config/monochromatic-dev/toolchain/chromapm.lock.json"
+      }
+    },
+    {
+      "name": "trailing slash in config home normalised",
+      "operation": "global-lock-path",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "/x/config/",
+          "HOME": "/x/home"
+        }
+      },
+      "expected": {
+        "value": "/x/config/monochromatic-dev/toolchain/chromapm.lock.json"
+      }
+    },
+    {
+      "name": "double slash in config home normalised",
+      "operation": "global-lock-path",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "/x//config",
+          "HOME": "/x/home"
+        }
+      },
+      "expected": {
+        "value": "/x/config/monochromatic-dev/toolchain/chromapm.lock.json"
+      }
+    },
+    {
+      "name": "empty text has no row",
+      "operation": "global-lock-version",
+      "input": {
+        "lockPath": "/global/chromapm.lock.json",
+        "lockText": "",
+        "toolName": "cargo:monochromatic-git-policy-cli"
+      },
+      "expected": {
+        "value": null
+      }
+    },
+    {
+      "name": "whitespace only text has no row",
+      "operation": "global-lock-version",
+      "input": {
+        "lockPath": "/global/chromapm.lock.json",
+        "lockText": "  \n\t ",
+        "toolName": "cargo:monochromatic-git-policy-cli"
+      },
+      "expected": {
+        "value": null
+      }
+    },
+    {
+      "name": "row version read",
+      "operation": "global-lock-version",
+      "input": {
+        "lockPath": "/global/chromapm.lock.json",
+        "lockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":{\"version\":\"0.6.1-alpha.9\"}}}\n",
+        "toolName": "cargo:monochromatic-git-policy-cli"
+      },
+      "expected": {
+        "value": "0.6.1-alpha.9"
+      }
+    },
+    {
+      "name": "empty tools has no row",
+      "operation": "global-lock-version",
+      "input": {
+        "lockPath": "/global/chromapm.lock.json",
+        "lockText": "{\"tools\":{}}\n",
+        "toolName": "cargo:monochromatic-git-policy-cli"
+      },
+      "expected": {
+        "value": null
+      }
+    },
+    {
+      "name": "null tools has no row",
+      "operation": "global-lock-version",
+      "input": {
+        "lockPath": "/global/chromapm.lock.json",
+        "lockText": "{\"tools\":null}",
+        "toolName": "cargo:monochromatic-git-policy-cli"
+      },
+      "expected": {
+        "value": null
+      }
+    },
+    {
+      "name": "top-level null has no row",
+      "operation": "global-lock-version",
+      "input": {
+        "lockPath": "/global/chromapm.lock.json",
+        "lockText": "null",
+        "toolName": "cargo:monochromatic-git-policy-cli"
+      },
+      "expected": {
+        "value": null
+      }
+    },
+    {
+      "name": "top-level array has no row",
+      "operation": "global-lock-version",
+      "input": {
+        "lockPath": "/global/chromapm.lock.json",
+        "lockText": "[]",
+        "toolName": "cargo:monochromatic-git-policy-cli"
+      },
+      "expected": {
+        "value": null
+      }
+    },
+    {
+      "name": "top-level string has no row",
+      "operation": "global-lock-version",
+      "input": {
+        "lockPath": "/global/chromapm.lock.json",
+        "lockText": "\"text\"",
+        "toolName": "cargo:monochromatic-git-policy-cli"
+      },
+      "expected": {
+        "value": null
+      }
+    },
+    {
+      "name": "null row has no row",
+      "operation": "global-lock-version",
+      "input": {
+        "lockPath": "/global/chromapm.lock.json",
+        "lockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":null}}",
+        "toolName": "cargo:monochromatic-git-policy-cli"
+      },
+      "expected": {
+        "value": null
+      }
+    },
+    {
+      "name": "number version has no row",
+      "operation": "global-lock-version",
+      "input": {
+        "lockPath": "/global/chromapm.lock.json",
+        "lockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":{\"version\":5}}}",
+        "toolName": "cargo:monochromatic-git-policy-cli"
+      },
+      "expected": {
+        "value": null
+      }
+    },
+    {
+      "name": "empty string version is a row",
+      "operation": "global-lock-version",
+      "input": {
+        "lockPath": "/global/chromapm.lock.json",
+        "lockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":{\"version\":\"\"}}}",
+        "toolName": "cargo:monochromatic-git-policy-cli"
+      },
+      "expected": {
+        "value": ""
+      }
+    },
+    {
+      "name": "another tool name has no row",
+      "operation": "global-lock-version",
+      "input": {
+        "lockPath": "/global/chromapm.lock.json",
+        "lockText": "{\"tools\":{\"cargo:other\":{\"version\":\"1.0.0\"}}}",
+        "toolName": "cargo:monochromatic-git-policy-cli"
+      },
+      "expected": {
+        "value": null
+      }
+    },
+    {
+      "name": "malformed brace refused",
+      "operation": "global-lock-version",
+      "input": {
+        "lockPath": "/global/chromapm.lock.json",
+        "lockText": "{",
+        "toolName": "cargo:monochromatic-git-policy-cli"
+      },
+      "expected": {
+        "error": {
+          "name": "NativeGateError",
+          "message": "the machine-global lock /global/chromapm.lock.json is not JSON this install can read: <JSON.parse error>"
+        }
+      }
+    },
+    {
+      "name": "malformed text refused",
+      "operation": "global-lock-version",
+      "input": {
+        "lockPath": "/global/chromapm.lock.json",
+        "lockText": "not json",
+        "toolName": "cargo:monochromatic-git-policy-cli"
+      },
+      "expected": {
+        "error": {
+          "name": "NativeGateError",
+          "message": "the machine-global lock /global/chromapm.lock.json is not JSON this install can read: <JSON.parse error>"
+        }
+      }
+    },
+    {
+      "name": "byte order mark text refused",
+      "operation": "global-lock-version",
+      "input": {
+        "lockPath": "/global/chromapm.lock.json",
+        "lockText": "﻿{\"tools\":{}}",
+        "toolName": "cargo:monochromatic-git-policy-cli"
+      },
+      "expected": {
+        "error": {
+          "name": "NativeGateError",
+          "message": "the machine-global lock /global/chromapm.lock.json is not JSON this install can read: <JSON.parse error>"
+        }
+      }
+    },
+    {
+      "name": "missing lock needs no repair",
+      "operation": "machine-global-lock-repair",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "<root>/config",
+          "HOME": "<root>/home"
+        },
+        "repository": "/repo",
+        "version": "0.6.1-alpha.46",
+        "lockState": {
+          "kind": "missing"
+        }
+      },
+      "expected": {
+        "value": {
+          "kind": "no-repair"
+        }
+      }
+    },
+    {
+      "name": "empty lock needs no repair",
+      "operation": "machine-global-lock-repair",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "<root>/config",
+          "HOME": "<root>/home"
+        },
+        "repository": "/repo",
+        "version": "0.6.1-alpha.46",
+        "lockState": {
+          "kind": "file",
+          "text": ""
+        }
+      },
+      "expected": {
+        "value": {
+          "kind": "no-repair"
+        }
+      }
+    },
+    {
+      "name": "older row plans one-row chromapm update",
+      "operation": "machine-global-lock-repair",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "<root>/config",
+          "HOME": "<root>/home"
+        },
+        "repository": "/repo",
+        "version": "0.6.1-alpha.46",
+        "lockState": {
+          "kind": "file",
+          "text": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":{\"version\":\"0.6.1-alpha.9\"}}}\n"
+        }
+      },
+      "expected": {
+        "value": {
+          "kind": "repair",
+          "lockedVersion": "0.6.1-alpha.9",
+          "step": {
+            "program": "chromapm",
+            "args": [
+              "update",
+              "--global",
+              "cargo:monochromatic-git-policy-cli"
+            ],
+            "repository": "/repo",
+            "markers": [
+              "moved",
+              "wrote"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "equal row needs no repair",
+      "operation": "machine-global-lock-repair",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "<root>/config",
+          "HOME": "<root>/home"
+        },
+        "repository": "/repo",
+        "version": "0.6.1-alpha.46",
+        "lockState": {
+          "kind": "file",
+          "text": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":{\"version\":\"0.6.1-alpha.46\"}}}\n"
+        }
+      },
+      "expected": {
+        "value": {
+          "kind": "no-repair"
+        }
+      }
+    },
+    {
+      "name": "newer prerelease row needs no repair",
+      "operation": "machine-global-lock-repair",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "<root>/config",
+          "HOME": "<root>/home"
+        },
+        "repository": "/repo",
+        "version": "0.6.1-alpha.46",
+        "lockState": {
+          "kind": "file",
+          "text": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":{\"version\":\"0.6.1-alpha.47\"}}}\n"
+        }
+      },
+      "expected": {
+        "value": {
+          "kind": "no-repair"
+        }
+      }
+    },
+    {
+      "name": "newer core row needs no repair",
+      "operation": "machine-global-lock-repair",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "<root>/config",
+          "HOME": "<root>/home"
+        },
+        "repository": "/repo",
+        "version": "0.6.1-alpha.46",
+        "lockState": {
+          "kind": "file",
+          "text": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":{\"version\":\"0.7.0\"}}}\n"
+        }
+      },
+      "expected": {
+        "value": {
+          "kind": "no-repair"
+        }
+      }
+    },
+    {
+      "name": "older core row plans a repair",
+      "operation": "machine-global-lock-repair",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "<root>/config",
+          "HOME": "<root>/home"
+        },
+        "repository": "/repo",
+        "version": "0.6.1-alpha.46",
+        "lockState": {
+          "kind": "file",
+          "text": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":{\"version\":\"0.6.0\"}}}\n"
+        }
+      },
+      "expected": {
+        "value": {
+          "kind": "repair",
+          "lockedVersion": "0.6.0",
+          "step": {
+            "program": "chromapm",
+            "args": [
+              "update",
+              "--global",
+              "cargo:monochromatic-git-policy-cli"
+            ],
+            "repository": "/repo",
+            "markers": [
+              "moved",
+              "wrote"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "malformed locked release is refused",
+      "operation": "machine-global-lock-repair",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "<root>/config",
+          "HOME": "<root>/home"
+        },
+        "repository": "/repo",
+        "version": "0.6.1-alpha.46",
+        "lockState": {
+          "kind": "file",
+          "text": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":{\"version\":\"latest\"}}}\n"
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeGateError",
+          "message": "\"latest\" is not a release this install can order: give the release as major.minor.patch, such as 0.6.1 or 0.6.1-alpha.46, so an install can tell one release from another."
+        }
+      }
+    },
+    {
+      "name": "malformed lock JSON is refused",
+      "operation": "machine-global-lock-repair",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "<root>/config",
+          "HOME": "<root>/home"
+        },
+        "repository": "/repo",
+        "version": "0.6.1-alpha.46",
+        "lockState": {
+          "kind": "file",
+          "text": "{"
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeGateError",
+          "message": "the machine-global lock <root>/config/monochromatic-dev/toolchain/chromapm.lock.json is not JSON this install can read: <JSON.parse error>"
+        }
+      }
+    },
+    {
+      "name": "directory lock is refused",
+      "operation": "machine-global-lock-repair",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "<root>/config",
+          "HOME": "<root>/home"
+        },
+        "repository": "/repo",
+        "version": "0.6.1-alpha.46",
+        "lockState": {
+          "kind": "directory"
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeGateError",
+          "message": "the file <root>/config/monochromatic-dev/toolchain/chromapm.lock.json is there and could not be read: <os error>"
+        }
+      }
+    },
+    {
+      "name": "empty config home uses home lock and plans repair",
+      "operation": "machine-global-lock-repair",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "",
+          "HOME": "<root>/home"
+        },
+        "repository": "/repo",
+        "version": "0.6.1-alpha.46",
+        "lockState": {
+          "kind": "file",
+          "text": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":{\"version\":\"0.6.1-alpha.9\"}}}\n"
+        }
+      },
+      "expected": {
+        "value": {
+          "kind": "repair",
+          "lockedVersion": "0.6.1-alpha.9",
+          "step": {
+            "program": "chromapm",
+            "args": [
+              "update",
+              "--global",
+              "cargo:monochromatic-git-policy-cli"
+            ],
+            "repository": "/repo",
+            "markers": [
+              "moved",
+              "wrote"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "config home alone plans repair",
+      "operation": "machine-global-lock-repair",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "<root>/config"
+        },
+        "repository": "/repo",
+        "version": "0.6.1-alpha.46",
+        "lockState": {
+          "kind": "file",
+          "text": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":{\"version\":\"0.6.1-alpha.9\"}}}\n"
+        }
+      },
+      "expected": {
+        "value": {
+          "kind": "repair",
+          "lockedVersion": "0.6.1-alpha.9",
+          "step": {
+            "program": "chromapm",
+            "args": [
+              "update",
+              "--global",
+              "cargo:monochromatic-git-policy-cli"
+            ],
+            "repository": "/repo",
+            "markers": [
+              "moved",
+              "wrote"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "empty environment refused",
+      "operation": "machine-global-lock-repair",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "",
+          "HOME": ""
+        },
+        "repository": "/repo",
+        "version": "0.6.1-alpha.46",
+        "lockState": {
+          "kind": "missing"
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeGateError",
+          "message": "neither XDG_CONFIG_HOME nor HOME names the machine-global toolchain folder, so this install cannot read its lock."
+        }
+      }
+    },
+    {
+      "name": "missing environment refused",
+      "operation": "machine-global-lock-repair",
+      "input": {
+        "environment": {},
+        "repository": "/repo",
+        "version": "0.6.1-alpha.46",
+        "lockState": {
+          "kind": "missing"
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeGateError",
+          "message": "neither XDG_CONFIG_HOME nor HOME names the machine-global toolchain folder, so this install cannot read its lock."
+        }
+      }
+    },
+    {
+      "name": "non-string row version needs no repair",
+      "operation": "machine-global-lock-repair",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "<root>/config",
+          "HOME": "<root>/home"
+        },
+        "repository": "/repo",
+        "version": "0.6.1-alpha.46",
+        "lockState": {
+          "kind": "file",
+          "text": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":{\"version\":7}}}\n"
+        }
+      },
+      "expected": {
+        "value": {
+          "kind": "no-repair"
+        }
+      }
+    },
+    {
+      "name": "whitespace lock needs no repair",
+      "operation": "machine-global-lock-repair",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "<root>/config",
+          "HOME": "<root>/home"
+        },
+        "repository": "/repo",
+        "version": "0.6.1-alpha.46",
+        "lockState": {
+          "kind": "file",
+          "text": "  \n"
+        }
+      },
+      "expected": {
+        "value": {
+          "kind": "no-repair"
+        }
+      }
+    },
+    {
+      "name": "repair keeps repository words whole",
+      "operation": "machine-global-lock-repair",
+      "input": {
+        "environment": {
+          "XDG_CONFIG_HOME": "<root>/config",
+          "HOME": "<root>/home"
+        },
+        "repository": "/repo with space/é",
+        "version": "0.6.1-alpha.46",
+        "lockState": {
+          "kind": "file",
+          "text": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":{\"version\":\"0.6.1-alpha.9\"}}}\n"
+        }
+      },
+      "expected": {
+        "value": {
+          "kind": "repair",
+          "lockedVersion": "0.6.1-alpha.9",
+          "step": {
+            "program": "chromapm",
+            "args": [
+              "update",
+              "--global",
+              "cargo:monochromatic-git-policy-cli"
+            ],
+            "repository": "/repo with space/é",
+            "markers": [
+              "moved",
+              "wrote"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

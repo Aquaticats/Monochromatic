@@ -1,0 +1,102 @@
+{
+  "about": "Reading one file or asking Git for the common directory, captured from the live TypeScript with disposable roots.",
+  "captureRevision": "f87292823fbc2cbcbb2b0bcd235f6ab8b445d324",
+  "sources": [
+    "package/git-policy/cli/bin/native-install-steps.ts",
+    "package/git-policy/cli/bin/native-install-steps-the-release-version.ts",
+    "package/git-policy/cli/bin/native-install-global-lock.ts",
+    "package/git-policy/cli/bin/native-gate-error.ts"
+  ],
+  "normalizedFields": [
+    "disposable fixture root is written as <root> in inputs and outputs",
+    "the runtime error detail after \"could not be read: \" is written as <os error>"
+  ],
+  "cases": [
+    {
+      "name": "missing file is empty text",
+      "operation": "read-or-empty",
+      "input": {
+        "state": {
+          "kind": "missing"
+        }
+      },
+      "expected": {
+        "value": ""
+      }
+    },
+    {
+      "name": "empty file is empty text",
+      "operation": "read-or-empty",
+      "input": {
+        "state": {
+          "kind": "file",
+          "text": ""
+        }
+      },
+      "expected": {
+        "value": ""
+      }
+    },
+    {
+      "name": "present text is returned whole",
+      "operation": "read-or-empty",
+      "input": {
+        "state": {
+          "kind": "file",
+          "text": "{\"tools\":{}}\nline two\r\né\n"
+        }
+      },
+      "expected": {
+        "value": "{\"tools\":{}}\nline two\r\né\n"
+      }
+    },
+    {
+      "name": "directory is refused",
+      "operation": "read-or-empty",
+      "input": {
+        "state": {
+          "kind": "directory"
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeGateError",
+          "message": "the file <root>/subject is there and could not be read: <os error>"
+        }
+      }
+    },
+    {
+      "name": "main repository",
+      "operation": "git-common-directory",
+      "input": {
+        "repositoryKind": "main repository"
+      },
+      "expected": {
+        "value": "<root>/git-fixture/repo/.git"
+      }
+    },
+    {
+      "name": "linked worktree",
+      "operation": "git-common-directory",
+      "input": {
+        "repositoryKind": "linked worktree"
+      },
+      "expected": {
+        "value": "<root>/git-fixture/repo/.git"
+      }
+    },
+    {
+      "name": "not a repository",
+      "operation": "git-common-directory",
+      "input": {
+        "repositoryKind": "not a repository"
+      },
+      "expected": {
+        "error": {
+          "name": "NativeGateError",
+          "message": "git -C failed with status 128 and said: fatal: not a git repository (or any parent up to mount point /) | Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set)."
+        }
+      }
+    }
+  ]
+}
