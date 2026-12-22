@@ -104,7 +104,8 @@ fn strings_of(value: &Value) -> Vec<String> {
 /// What:
 ///  Materializes one CLI case's tree and stand-in cargo program.
 /// Why:
-///  Each run checks a fresh disposable checkout, stand-in PATH and invocation log.
+///  Each run checks a fresh disposable checkout,
+///  stand-in PATH and invocation log.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -2,7 +2,9 @@
 //!  An inert cargo stand-in for the tool lock check fixture tests.
 //!  It reads recorded outcomes from a directory named by environment,
 //!  records each call's directory and arguments,
-//!  and writes the recorded streams, status, signal or delay.
+//!  and writes the recorded streams,
+//!  status,
+//!  signal or delay.
 //! Why:
 //!  The fixture tests must prove the exact cargo arguments,
 //!  working directories and report lines without running real cargo,

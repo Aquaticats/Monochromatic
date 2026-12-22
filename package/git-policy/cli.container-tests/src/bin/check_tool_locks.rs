@@ -19,7 +19,8 @@
 ///  one standard-error sentence and exit status one;
 ///  its sibling letting the error escape would print a Rust panic backtrace.
 /// Why:
-///  A refused option is a sentence a person acts on, not a package defect.
+///  A refused option is a sentence a person acts on,
+///  not a package defect.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

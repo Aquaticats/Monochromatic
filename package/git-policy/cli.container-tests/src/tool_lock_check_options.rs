@@ -65,7 +65,8 @@ pub const ERROR_PREFIX: &str = "error";
 ///  `&str` names the option that holds the checkout path;
 ///  its sibling `String` would allocate a copy.
 /// Why:
-///  The option parser, refusal list and value reader share one spelling.
+///  The option parser,
+///  refusal list and value reader share one spelling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
