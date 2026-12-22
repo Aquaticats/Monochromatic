@@ -47,8 +47,7 @@ Without root,
 naming neither the lock file nor the required capabilities
 ([issue 7235](https://github.com/Aquaticats/Monochromatic/issues/7235)).
 
-The recordings use invented process IDs,
-cgroup names and program paths.
+The process IDs and cgroup names in the recordings are invented.
 
 ## Why
 
