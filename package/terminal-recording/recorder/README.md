@@ -402,6 +402,9 @@ starts the image with `--network=none`,
 a read-only root,
 a read-only input mount and a writable output mount,
 and runs the recorder's own Node process inside the container.
+The relative chunks the built CLI's entry imports are copied at the same
+relative path beside the staged command,
+so a split build such as `css/cli` runs its generated entry.
 The built CLI's bare imports are scanned and the installed packages they
 reach,
 with their runtime dependencies,

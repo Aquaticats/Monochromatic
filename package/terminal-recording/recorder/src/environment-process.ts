@@ -33,6 +33,9 @@ import {
   stageCliDependencies,
 } from './cli-dependencies.ts';
 import {
+  stageCliModules,
+} from './cli-modules.ts';
+import {
   INVENTED_PROMPT,
   INVENTED_RUNTIME_DIRECTORY,
   isSafeCommandName,
@@ -380,6 +383,10 @@ export async function stageInputs(request: EnvironmentRecordingRequest,): Promis
     stagedCli,
     STAGED_COMMAND_MODE,
   );
+  await stageCliModules({
+    cliExecutablePath: request.cliExecutablePath,
+    binDirectory,
+  },);
   await stageCliDependencies({
     cliExecutablePath: request.cliExecutablePath,
     binDirectory,

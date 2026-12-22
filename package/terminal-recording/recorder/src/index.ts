@@ -89,6 +89,9 @@ export {
   stageCliDependencies,
 } from './cli-dependencies.ts';
 export {
+  stageCliModules,
+} from './cli-modules.ts';
+export {
   CAPTURED_ENVIRONMENT_VARIABLES,
   ASCIINEMA_PROGRAM,
   buildAsciinemaArguments,

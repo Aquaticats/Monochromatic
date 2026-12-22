@@ -24,33 +24,11 @@ import {
 } from 'node:path';
 
 import { RecordingEnvironmentError, } from './errors.ts';
+import {
+  importSpecifiersOf,
+  isBareSpecifier,
+} from './generated-module-imports.ts';
 import { runtimeDependencyNames, } from './package-manifest-dependencies.ts';
-
-/**
- Pattern matching an import specifier inside generated `.mjs` output.
-
- Fixed import syntax over the bundled file, scanned once per line; no
- backtracking beyond a quoted string.
- */
-// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed import declaration shape over generated bundle text; linear scan.
-const IMPORT_SPECIFIER_PATTERN = /(?:^|[;}\n])\s*(?:import|export)\s*(?:(?:[\w$*{},\s]+)\s*from\s*)?["'](?<specifier>[^"']+)["']/gmu;
-
-/**
- Whether a module specifier names an installed package rather than a
- relative file or a Node built-in.
-
- @param specifier - import specifier from built output
-
- @returns whether it is a bare package specifier
- */
-function isBareSpecifier(specifier: string,): boolean {
-  return (specifier.length > 0)
-    && (!specifier.startsWith('.',))
-    && (!specifier.startsWith('/',))
-    && (!specifier.startsWith('node:',))
-    && (!specifier.startsWith('file:',))
-    && (!specifier.startsWith('data:',));
-}
 
 /**
  Package name part of a bare specifier, including a scope.
@@ -230,12 +208,8 @@ async function importedPackageNames(
       ),
       'utf8',
     );
-    for (const match of text.matchAll(IMPORT_SPECIFIER_PATTERN,)) {
-      /**
-       Captured import specifier.
-       */
-      const { specifier, } = match.groups ?? {};
-      if ((specifier === undefined) || (!isBareSpecifier(specifier,)))
+    for (const specifier of importSpecifiersOf(text,)) {
+      if (!isBareSpecifier(specifier,))
         continue;
       /**
        Package name the specifier imports.
