@@ -275,9 +275,9 @@ impl CleanupFolder {
     }
 
     /// What:
-    ///  Publish a record only while the name holds the file this look acquired or holds nothing.
+    ///  Update a blocked record only while the name holds the file this look acquired.
     /// Why:
-    ///  Rewriting a blocked record must not replace a newer record another command published under the same name.
+    ///  Another command may have finished the cleanup or published a new record under the same name.
     ///
     /// # Throws
     /// The record cannot encode or publish,
@@ -302,7 +302,7 @@ impl CleanupFolder {
         }
         let path: PathBuf = self.path.join(name.as_str());
         match std::fs::symlink_metadata(path.as_path()) {
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
             Err(error) => return Err(the_file_could_not_be_used(error)),
             Ok(found) => {
                 if file_identity_of(&found) != identity {
