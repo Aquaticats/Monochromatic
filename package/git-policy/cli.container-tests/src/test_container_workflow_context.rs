@@ -1,10 +1,13 @@
 //! What:
 //!  Filling the gate's disposable build context with the wrapper snapshot,
-//!  dependency stand-ins, vendored sources and generated Containerfile.
+//!  dependency stand-ins,
+//!  vendored sources and generated Containerfile.
 //! Why:
 //!  The TypeScript creates the context before the derived base is ensured but
-//!  copies the snapshot after it; this module owns that later copy stage and
-//!  reuses the already ported snapshot, layered-build and Containerfile helpers.
+//!  copies the snapshot after it;
+//!  this module owns that later copy stage and
+//!  reuses the already ported snapshot,
+//!  layered-build and Containerfile helpers.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,7 +17,8 @@
 /// Import borrowed path type for the caller's directories.
 use std::path::Path;
 
-/// Import the generated Containerfile builder, crate list and image path.
+/// Import the generated Containerfile builder,
+/// crate list and image path.
 use crate::container_image_containerfile::{
     IMAGE_ROOT_DIRECTORY,
     TestContainerfileInput,
@@ -44,7 +48,9 @@ use crate::source_snapshot_vendor::{
 use crate::test_container_workflow_error::TestContainerWorkflowError;
 
 /// What:
-///  The caller paths, base ID, limits and Cargo program for one context fill.
+///  The caller paths,
+///  base ID,
+///  limits and Cargo program for one context fill.
 /// Why:
 ///  Every input of the three copy stages and Containerfile write stays in one
 ///  typed record instead of loose arguments.
@@ -54,7 +60,8 @@ use crate::test_container_workflow_error::TestContainerWorkflowError;
 /// type ContextFill = { repositoryRoot; packageRoot; workingDirectory; cargoProgram; baseImageId; limits };
 /// ```
 pub struct TestContainerWorkflowContextInput<'a> {
-    /// Repository root holding `clippy.toml`, the settings file and planning data.
+    /// Repository root holding `clippy.toml`,
+    /// the settings file and planning data.
     pub repository_root: &'a Path,
     /// Package directory holding the wrapper and linked path crates.
     pub package_root: &'a Path,
@@ -77,7 +84,8 @@ pub struct TestContainerWorkflowContextInput<'a> {
 ///  reads the repository settings file name,
 ///  and writes the generated `Containerfile`.
 /// Why:
-///  The image build reads only this context, and a failure leaves the context
+///  The image build reads only this context,
+///  and a failure leaves the context
 ///  guard to remove the partial tree.
 ///
 /// In TS you'd write (pseudocode):

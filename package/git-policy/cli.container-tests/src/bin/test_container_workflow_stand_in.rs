@@ -1,9 +1,12 @@
 //! What:
 //!  The runnable inert stand-in for the gate test-container workflow controls.
 //! Why:
-//!  One executable linked under the names podman, cargo, rustup and node
+//!  One executable linked under the names podman,
+//!  cargo,
+//!  rustup and node
 //!  records calls and answers from a scenario without touching real tools,
-//!  containers, network or host services.
+//!  containers,
+//!  network or host services.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

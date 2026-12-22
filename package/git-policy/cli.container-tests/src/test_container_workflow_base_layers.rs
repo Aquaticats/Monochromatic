@@ -4,7 +4,8 @@
 //! Why:
 //!  The shared LiveBase inherits the process environment for pull and inspect,
 //!  while the workflow tests hand a local environment whose `PATH` holds only
-//!  inert stand-ins; this layer passes that environment to every base command
+//!  inert stand-ins;
+//!  this layer passes that environment to every base command
 //!  and delegates build-context creation to the shared LiveBase.
 //!
 //! In TS you'd write (pseudocode):
@@ -25,7 +26,8 @@ use crate::base_image_command_process::{
 };
 /// Import the verification refusal the test base layer returns.
 use crate::gate_checks_error::NativeVerificationError;
-/// Import the test base layer trait, input and answer records.
+/// Import the test base layer trait,
+/// input and answer records.
 use crate::gate_checks_test_base_layers::{
     BuildContext,
     TestBaseCommandOutcome,
@@ -42,8 +44,10 @@ const TMPDIR_VARIABLE: &str = "TMPDIR";
 ///  The base image command layer bound to one workflow environment and scratch
 ///  base.
 /// Why:
-///  Pull, inspect and build commands must resolve their programs in the
-///  workflow's own `PATH`, and build contexts belong under the package scratch
+///  Pull,
+///  inspect and build commands must resolve their programs in the
+///  workflow's own `PATH`,
+///  and build contexts belong under the package scratch
 ///  directory the TypeScript uses.
 ///
 /// In TS you'd write (pseudocode):

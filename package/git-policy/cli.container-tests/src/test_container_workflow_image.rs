@@ -1,8 +1,10 @@
 //! What:
-//!  Building, inspecting and cleaning up the gate's test image from one
+//!  Building,
+//!  inspecting and cleaning up the gate's test image from one
 //!  prepared context.
 //! Why:
-//!  The TypeScript runs `podman build`, reads the image ID from
+//!  The TypeScript runs `podman build`,
+//!  reads the image ID from
 //!  `podman image inspect` and removes the untagged image the build replaced;
 //!  these steps share the already ported bounded command runner and retention
 //!  cleanup.
@@ -43,9 +45,13 @@ use crate::rented_options_javascript_text::trim_javascript_whitespace;
 use crate::test_container_workflow_error::TestContainerWorkflowError;
 
 /// What:
-///  The inputs of one test image build, inspect and cleanup pass.
+///  The inputs of one test image build,
+///  inspect and cleanup pass.
 /// Why:
-///  Every program, path, tag, limit and prior image listing stays in one
+///  Every program,
+///  path,
+///  tag,
+///  limit and prior image listing stays in one
 ///  borrowed record.
 ///
 /// In TS you'd write (pseudocode):
@@ -59,7 +65,8 @@ pub struct TestContainerWorkflowImageInput<'a> {
     pub context_path: &'a Path,
     /// Bounds the image build runs under.
     pub build_limits: &'a ContainerLimits,
-    /// Image names read before the build, for replaced-image cleanup.
+    /// Image names read before the build,
+    /// for replaced-image cleanup.
     pub before_images: &'a [ImageName],
     /// Podman program word or absolute inert stand-in path.
     pub podman_program: &'a str,
@@ -70,7 +77,8 @@ pub struct TestContainerWorkflowImageInput<'a> {
 /// What:
 ///  The built image ID and the cleanup line the build printed.
 /// Why:
-///  The manifest and checks use the exact inspected image ID, and the cleanup
+///  The manifest and checks use the exact inspected image ID,
+///  and the cleanup
 ///  sentence belongs in the workflow stdout order.
 ///
 /// In TS you'd write (pseudocode):
@@ -80,19 +88,21 @@ pub struct TestContainerWorkflowImageInput<'a> {
 pub struct TestContainerWorkflowImageOutcome {
     /// Trimmed standard output of the image ID inspection.
     pub image: String,
-    /// Lines the replaced-image cleanup printed, in order.
+    /// Lines the replaced-image cleanup printed,
+    /// in order.
     pub printed_lines: Vec<String>,
 }
 
-/// Build the gate test image, inspect its ID and remove the image it replaced.
+/// Build the gate test image,
+/// inspect its ID and remove the image it replaced.
 ///
 /// What:
 ///  runs `podman build` with no network and the build limits,
 ///  inspects the image for its ID,
 ///  then runs the shared bounded replaced-image cleanup.
 /// Why:
-///  The suite and Clippy steps must start from the exact built image ID, and
-///  the replaced untagged image must not accumulate on the disk.
+///  The suite and Clippy steps must start from the exact built image ID,
+///  and the replaced untagged image must not accumulate on the disk.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

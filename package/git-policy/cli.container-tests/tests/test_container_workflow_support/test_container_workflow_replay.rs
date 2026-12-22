@@ -3,7 +3,10 @@
 //!  disposable repository template and native inert stand-ins.
 //! Why:
 //!  Each captured TypeScript result is the oracle for the Rust binary's status,
-//!  stdout, stderr, recorded calls, evidence files and context cleanup.
+//!  stdout,
+//!  stderr,
+//!  recorded calls,
+//!  evidence files and context cleanup.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

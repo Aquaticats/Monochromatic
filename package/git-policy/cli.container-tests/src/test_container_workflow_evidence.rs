@@ -2,8 +2,9 @@
 //!  Creating one gate run's evidence directory and writing its manifest and
 //!  passed records.
 //! Why:
-//!  The manifest carries the image ID, limits and both container IDs, and is
-//!  rewritten when each ID arrives and when the run ends;
+//!  The manifest carries the image ID,
+//!  limits and both container IDs,
+//!  and is rewritten when each ID arrives and when the run ends;
 //!  the passed record is written only after both checks exit zero.
 //!
 //! In TS you'd write (pseudocode):
@@ -82,7 +83,9 @@ pub fn create_test_container_workflow_evidence(
 /// What:
 ///  The run manifest inputs the workflow has after building the test image.
 /// Why:
-///  One record joins the base identity, image ID, bounds and manifest run.
+///  One record joins the base identity,
+///  image ID,
+///  bounds and manifest run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -106,7 +109,8 @@ pub struct TestContainerWorkflowManifestInput<'a> {
 /// Build one run manifest from the workflow fields.
 ///
 /// What:
-///  fills the fixed fixture root, user and base fields around the caller's run
+///  fills the fixed fixture root,
+///  user and base fields around the caller's run
 ///  containers through the existing manifest builder.
 /// Why:
 ///  Manifest writes keep the captured key order and record IDs as they arrive.

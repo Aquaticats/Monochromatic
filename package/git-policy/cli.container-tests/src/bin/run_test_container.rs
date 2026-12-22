@@ -3,8 +3,10 @@
 //!  `package/git-policy/cli/bin/test-native-container.ts`.
 //! Why:
 //!  It runs the complete gate test-container workflow from the process
-//!  working directory and environment, prints each line to standard output or
-//!  standard error, and exits one with the stage's TypeScript class name and
+//!  working directory and environment,
+//!  prints each line to standard output or
+//!  standard error,
+//!  and exits one with the stage's TypeScript class name and
 //!  sentence on refusal.
 //!
 //! In TS you'd write (pseudocode):

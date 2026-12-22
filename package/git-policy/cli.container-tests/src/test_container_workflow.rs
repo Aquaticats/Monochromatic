@@ -2,10 +2,18 @@
 //!  The complete gate test-container workflow equivalent of
 //!  `package/git-policy/cli/bin/test-native-container.ts`.
 //! Why:
-//!  One call parses the options, checks sidecar locks, derives the seccomp
-//!  profile, ensures the base image, prepares the source image context, builds
-//!  and inspects the test image, writes the manifest, looks up the Clippy
-//!  toolchain, runs the suite and Clippy together, and writes `passed.json`.
+//!  One call parses the options,
+//!  checks sidecar locks,
+//!  derives the seccomp
+//!  profile,
+//!  ensures the base image,
+//!  prepares the source image context,
+//!  builds and inspects the test image,
+//!  writes the manifest,
+//!  looks up the Clippy
+//!  toolchain,
+//!  runs the suite and Clippy together,
+//!  and writes `passed.json`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -34,7 +42,8 @@ use crate::gate_child_run_containers::{
 use crate::gate_checks_test_base::ensure_test_base;
 /// Import the test base location record.
 use crate::gate_checks_test_base_layers::TestBaseLocations;
-/// Import the gate live build context prefix, error and image name listing.
+/// Import the gate live build context prefix,
+/// error and image name listing.
 use crate::gate_live_build_image_cleanup::local_gate_live_image_names;
 use crate::gate_live_build_types::GATE_LIVE_BUILD_CONTEXT_PREFIX;
 /// Import the manifest run container builder.
@@ -100,7 +109,8 @@ use crate::test_container_workflow_image::{
 pub struct TestContainerWorkflowInput<'a> {
     /// Command-line arguments after the script path.
     pub arguments: &'a [String],
-    /// Complete child environment, including the `PATH` used for programs.
+    /// Complete child environment,
+    /// including the `PATH` used for programs.
     pub environment: &'a BTreeMap<String, String>,
     /// Working directory resolving `target/verification` and snapshot root files.
     pub working_directory: &'a Path,
@@ -108,7 +118,8 @@ pub struct TestContainerWorkflowInput<'a> {
     pub subject_directory: &'a Path,
     /// Directory holding the wrapper crates below `package`.
     pub package_root: &'a Path,
-    /// Repository root holding the lock, settings and planning files.
+    /// Repository root holding the lock,
+    /// settings and planning files.
     pub repository_root: &'a Path,
     /// Shared scratch parent where disposable contexts are created.
     pub context_parent: &'a Path,
@@ -123,7 +134,9 @@ pub struct TestContainerWorkflowInput<'a> {
 /// What:
 ///  The values one completed workflow observed and recorded.
 /// Why:
-///  Callers can name the tested image, derived base, evidence directory and
+///  Callers can name the tested image,
+///  derived base,
+///  evidence directory and
 ///  run id without parsing their printed lines back.
 ///
 /// In TS you'd write (pseudocode):

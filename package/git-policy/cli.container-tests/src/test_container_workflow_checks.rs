@@ -3,7 +3,8 @@
 //!  manifest and complete bounds.
 //! Why:
 //!  The workflow computes one pair of bounds for both the manifest and the
-//!  containers, so it binds the existing pair layers itself instead of letting
+//!  containers,
+//!  so it binds the existing pair layers itself instead of letting
 //!  a second bounds computation probe the disk weight again.
 //!
 //! In TS you'd write (pseudocode):
@@ -33,7 +34,9 @@ use crate::container_image_gate_limits::{
 };
 /// Import the syscall profile arguments record.
 use crate::gate_profile_records::GateSyscallProfile;
-/// Import the live pair input record, layers, naming and memory adapters.
+/// Import the live pair input record,
+/// layers,
+/// naming and memory adapters.
 use crate::gate_live_pair_inputs::GateLivePairInputs;
 use crate::gate_live_pair_layers::GateLivePairLayers;
 use crate::gate_live_pair_memory::GateLivePairMemoryMeter;
@@ -46,7 +49,9 @@ use crate::test_container_workflow_error::TestContainerWorkflowError;
 /// What:
 ///  The shared Podman flags both gate containers take before their own limits.
 /// Why:
-///  The suite and Clippy bounds both start with removal, init, no network and
+///  The suite and Clippy bounds both start with removal,
+///  init,
+///  no network and
 ///  the seccomp profile arguments.
 ///
 /// In TS you'd write (pseudocode):
@@ -85,8 +90,13 @@ pub fn test_container_workflow_bounds(
 /// What:
 ///  Every input one workflow check pair run needs.
 /// Why:
-///  One borrowed record joins the built image, toolchain, filter, limits, run
-///  containers, manifest, bounds and output sink.
+///  One borrowed record joins the built image,
+///  toolchain,
+///  filter,
+///  limits,
+///  run containers,
+///  manifest,
+///  bounds and output sink.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -126,7 +136,8 @@ pub struct TestContainerWorkflowChecksInput<'a> {
 ///  and forwards its refusals as workflow errors.
 /// Why:
 ///  Both checks must run beside each other and record IDs before their
-///  callbacks return, without probing the disk weight twice.
+///  callbacks return,
+///  without probing the disk weight twice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

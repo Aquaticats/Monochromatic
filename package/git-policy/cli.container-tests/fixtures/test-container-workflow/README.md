@@ -12,28 +12,43 @@ its byte count and SHA-256 digest.
 
 The corpus freezes one complete CLI run with offline local inert stand-ins:
 
-- argument parsing, limit defaults, raised process bound and memory line;
+- argument parsing,
+  limit defaults,
+  raised process bound and memory line;
 - sidecar lock checking through Cargo;
 - image tag selection and the pre-build image listing;
 - disposable context creation and removal;
 - seccomp profile reporting and derivation;
-- derived base image resolution, pull, cache lookup and build;
-- source snapshot, dependency stand-ins, vendoring and Containerfile writing;
-- test image build, inspect and replaced-image cleanup;
-- manifest writes, Clippy toolchain lookup, suite and Clippy starts;
+- derived base image resolution,
+  pull,
+  cache lookup and build;
+- source snapshot,
+  dependency stand-ins,
+  vendoring and Containerfile writing;
+- test image build,
+  inspect and replaced-image cleanup;
+- manifest writes,
+  Clippy toolchain lookup,
+  suite and Clippy starts;
 - `passed.json` on success and the manifest on failure;
-- unknown option, invalid limit, empty filter, stale sidecar,
-  missing toolchain, suite failure and Clippy failure rejections.
+- unknown option,
+  invalid limit,
+  empty filter,
+  stale sidecar,
+  missing toolchain,
+  suite failure and Clippy failure rejections.
 
 The committed `inputs/repository/` template holds the minimal repository-shaped
-tree the workflow reads. Sample Rust and manifest sources keep the
+tree the workflow reads.
+Sample Rust and manifest sources keep the
 `.rs.fixture` and `.toml.fixture` suffixes so their bytes stay unchanged
 and are materialized only in a disposable folder.
 
 ## Fixture cases
 
 - `accepted-default-build-removes-replaced-image`:
-  a fresh build removes the untagged image it replaced, starts both checks,
+  a fresh build removes the untagged image it replaced,
+  starts both checks,
   records both container IDs and writes `passed.json`.
 - `accepted-filter-limits-seccomp-derived-cached-base`:
   explicit memory,
@@ -50,7 +65,8 @@ and are materialized only in a disposable folder.
 - `rejected-missing-toolchain`:
   the manifest written before the Clippy toolchain refusal.
 - `rejected-suite-failure` and `rejected-clippy-failure`:
-  both checks started and removed, the final manifest written,
+  both checks started and removed,
+  the final manifest written,
   and no `passed.json`.
 
 ## Normalizations and limits
@@ -61,7 +77,8 @@ and are materialized only in a disposable folder.
 - Concurrent `cargo metadata --no-deps` calls are ordered by the wrapper crate list.
 - Node uncaught error stacks and source snippets are removed,
   keeping warning lines and the error name and message.
-- `CONTAINER_LIMIT_DISK_WEIGHT` is `off`, so no host cgroup probe enters the bounds.
+- `CONTAINER_LIMIT_DISK_WEIGHT` is `off`,
+  so no host cgroup probe enters the bounds.
 - No timing,
   host path outside `<ROOT>`,
   live container,
@@ -71,7 +88,9 @@ and are materialized only in a disposable folder.
 ## Limitations
 
 - Every stand-in is inert and answers configured fixture data;
-  no real Podman, Cargo, rustup or image build ran.
+  no real Podman,
+  Cargo,
+  rustup or image build ran.
 - The capture generator was kept in scratch and is not committed.
 - The Rust replay exercises the binary with the same fixture template and
   a native stand-in;

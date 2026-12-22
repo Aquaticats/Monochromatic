@@ -1,9 +1,15 @@
 //! What:
-//!  The one refusal type of the gate test-container workflow, preserving the
-//!  TypeScript error class name and sentence of every stage it combines.
+//!  The one refusal type of the gate test-container workflow,
+//!  preserving the TypeScript error class name and sentence of every stage it combines.
 //! Why:
-//!  The workflow calls the already ported argument, sidecar, profile, base,
-//!  build, manifest, toolchain and check modules, and each of those has its own
+//!  The workflow calls the already ported argument,
+//!  sidecar,
+//!  profile,
+//!  base,
+//!  build,
+//!  manifest,
+//!  toolchain and check modules,
+//!  and each of those has its own
 //!  error type with a TypeScript class name.
 //!
 //! In TS you'd write (pseudocode):
@@ -38,7 +44,8 @@ use crate::source_snapshot_error::SourceSnapshotError;
 use std::fmt;
 
 /// What:
-///  One refusal of the test-container workflow, keeping the stage's own class
+///  One refusal of the test-container workflow,
+///  keeping the stage's own class
 ///  name and sentence.
 /// Why:
 ///  The binary and callers report one error shape while each stage stays
@@ -56,13 +63,15 @@ pub enum TestContainerWorkflowError {
     Arguments(GateArgumentsError),
     /// A sidecar lock check failure.
     Sidecar(SidecarLockError),
-    /// A seccomp profile read, parse or write failure.
+    /// A seccomp profile read,
+    /// parse or write failure.
     Profile(GateProfileError),
     /// A base image lookup or build failure.
     Base(TestBaseError),
     /// A gate live build image listing or cleanup failure.
     Build(GateLiveBuildError),
-    /// A source snapshot, stand-in or vendor failure.
+    /// A source snapshot,
+    /// stand-in or vendor failure.
     Snapshot(SourceSnapshotError),
     /// A direct Podman build or inspect command failure.
     Command(BaseImageCommandError),

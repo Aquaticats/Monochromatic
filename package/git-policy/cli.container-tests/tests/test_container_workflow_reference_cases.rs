@@ -2,7 +2,8 @@
 //!  Nextest controls replaying the committed test-container workflow corpus.
 //! Why:
 //!  The TypeScript capture is the durable oracle for every accepted and
-//!  rejected CLI path of test-native-container.ts, replayed through the real
+//!  rejected CLI path of test-native-container.ts,
+//!  replayed through the real
 //!  Rust binary with only local inert stand-ins.
 //!
 //! In TS you'd write (pseudocode):

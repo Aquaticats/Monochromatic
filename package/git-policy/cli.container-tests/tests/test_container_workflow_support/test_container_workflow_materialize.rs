@@ -2,8 +2,9 @@
 //!  Materializing the committed repository template and installing the native
 //!  stand-in links for one disposable replay.
 //! Why:
-//!  Tests must never read or write the real checkout's image store, Cargo cache
-//!  or scratch directories, and only `.fixture` files carry sample source bytes.
+//!  Tests must never read or write the real checkout's image store,
+//!  Cargo cache or scratch directories,
+//!  and only `.fixture` files carry sample source bytes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -34,7 +35,8 @@ pub const TOOLCHAIN_PROGRAMS: [&str; 5] = [
     "rustdoc",
 ];
 
-/// Recursively materialize the template, stripping one `.fixture` suffix.
+/// Recursively materialize the template,
+/// stripping one `.fixture` suffix.
 pub fn copy_template_directory(
     source: &Path,
     target: &Path,

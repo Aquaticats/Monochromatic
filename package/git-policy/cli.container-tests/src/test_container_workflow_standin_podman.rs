@@ -1,8 +1,13 @@
 //! What:
 //!  The inert Podman stand-in role for the gate test-container workflow.
 //! Why:
-//!  It answers image listing, security info, pull, inspect, build, run and
-//!  removal calls, writes container ID files and sequences the suite and
+//!  It answers image listing,
+//!  security info,
+//!  pull,
+//!  inspect,
+//!  build,
+//!  run and removal calls,
+//!  writes container ID files and sequences the suite and
 //!  Clippy starts through manifest and marker waits.
 //!
 //! In TS you'd write (pseudocode):
@@ -49,7 +54,8 @@ struct SecurityReport {
     seccomp_profile_path: Option<String>,
 }
 
-/// Emit one role's configured stdout, stderr and exit status.
+/// Emit one role's configured stdout,
+/// stderr and exit status.
 fn emit_role(
     role_scenario: &serde_json::Value,
     role_name: &str,

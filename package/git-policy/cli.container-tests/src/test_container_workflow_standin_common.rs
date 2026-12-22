@@ -1,16 +1,22 @@
 //! What:
-//!  Shared environment, logging, state and answer helpers of the inert gate
+//!  Shared environment,
+//!  logging,
+//!  state and answer helpers of the inert gate
 //!  test-container workflow stand-in.
 //! Why:
-//!  The Podman, Cargo, rustup and resolver stand-in roles share one call log,
-//!  scenario reader, state directory and answer emitter.
+//!  The Podman,
+//!  Cargo,
+//!  rustup and resolver stand-in roles share one call log,
+//!  scenario reader,
+//!  state directory and answer emitter.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // const scenario = JSON.parse(readFileSync(process.env.WORKFLOW_STANDIN_SCENARIO, 'utf8'));
 //! ```
 
-/// Import filesystem operations for logs, state and markers.
+/// Import filesystem operations for logs,
+/// state and markers.
 use std::fs;
 use std::fs::OpenOptions;
 /// Import `Write` for log lines and child streams.
@@ -95,7 +101,8 @@ pub fn emit(
     return ExitCode::from(u8::try_from(status).unwrap_or(1));
 }
 
-/// Emit one configured answer object with status, stdout and stderr fields.
+/// Emit one configured answer object with status,
+/// stdout and stderr fields.
 pub fn emit_answer(answer: Option<&serde_json::Value>) -> ExitCode {
     return emit(
         text_of(answer.and_then(|value| return value.get("stdout"))).as_str(),
@@ -141,7 +148,8 @@ pub fn state_path(name: &str) -> PathBuf {
     return Path::new(directory.as_str()).join(name);
 }
 
-/// Read, answer and advance one numeric state counter.
+/// Read,
+/// answer and advance one numeric state counter.
 pub fn next_count(name: &str) -> u64 {
     let path: PathBuf = state_path(name);
     let current: u64 = fs::read_to_string(path.as_path())

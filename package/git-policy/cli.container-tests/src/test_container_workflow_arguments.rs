@@ -1,9 +1,12 @@
 //! What:
-//!  The command-line decisions of the gate test-container workflow, read before
-//!  any sidecar check, context or image work starts.
+//!  The command-line decisions of the gate test-container workflow,
+//!  read before any sidecar check,
+//!  context or image work starts.
 //! Why:
 //!  The TypeScript parses the gate's own CPU default and the person's limit and
-//!  test-filter options, refuses unknown options early, then prints the raised
+//!  test-filter options,
+//!  refuses unknown options early,
+//!  then prints the raised
 //!  process bound and memory line that the rest of the log depends on.
 //!
 //! In TS you'd write (pseudocode):
@@ -16,7 +19,8 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limit_optio
     ParseContainerLimitOptionsInput,
     parse_container_limit_options,
 };
-/// Import the checked gate limits builder, record and memory line.
+/// Import the checked gate limits builder,
+/// record and memory line.
 use crate::container_image_gate_limits::{
     GATE_CONTAINER_LIMIT_OPTIONS,
     GateLimits,
@@ -33,7 +37,8 @@ use crate::gate_arguments_test_filter::{
 use crate::test_container_workflow_error::TestContainerWorkflowError;
 
 /// What:
-///  The limits, test filter and initial printed lines of one gate invocation.
+///  The limits,
+///  test filter and initial printed lines of one gate invocation.
 /// Why:
 ///  The workflow needs the parsed decisions before it can build any image or
 ///  print the first memory lines.
@@ -44,11 +49,14 @@ use crate::test_container_workflow_error::TestContainerWorkflowError;
 /// ```
 #[derive(Debug, Clone, PartialEq)]
 pub struct TestContainerWorkflowArguments {
-    /// The suite, Clippy and build limits after the person's options.
+    /// The suite,
+    /// Clippy and build limits after the person's options.
     pub limits: GateLimits,
-    /// The nextest name filter, absent when no option was given.
+    /// The nextest name filter,
+    /// absent when no option was given.
     pub filter: Option<String>,
-    /// The raised process bound line and the memory bound line, in print order.
+    /// The raised process bound line and the memory bound line,
+    /// in print order.
     pub printed_lines: Vec<String>,
 }
 

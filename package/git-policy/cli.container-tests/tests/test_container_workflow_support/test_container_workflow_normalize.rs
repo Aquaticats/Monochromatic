@@ -1,7 +1,9 @@
 //! What:
 //!  Path and run-id normalization shared by every replay comparison.
 //! Why:
-//!  The disposable root, random context names, evidence directory and run id
+//!  The disposable root,
+//!  random context names,
+//!  evidence directory and run id
 //!  vary between runs while every other captured byte must match.
 //!
 //! In TS you'd write (pseudocode):

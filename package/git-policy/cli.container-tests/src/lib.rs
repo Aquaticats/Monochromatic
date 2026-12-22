@@ -3524,22 +3524,27 @@ pub mod test_container_workflow_arguments;
 ///  Every base image command receives the workflow's local child environment.
 pub mod test_container_workflow_base_layers;
 
-/// Building context fill, image build, manifest and check stages of the workflow.
+/// Building context fill,
+/// image build,
+/// manifest and check stages of the workflow.
 /// Why:
 ///  Each stage stays a flat module while the main workflow keeps one step order.
 pub mod test_container_workflow_context;
 
-/// Test image build, inspect and replaced-image cleanup.
+/// Test image build,
+/// inspect and replaced-image cleanup.
 /// Why:
 ///  The built image ID and cleanup lines feed the manifest and stdout order.
 pub mod test_container_workflow_image;
 
-/// Evidence directory, manifest and passed record writes.
+/// Evidence directory,
+/// manifest and passed record writes.
 /// Why:
 ///  Manifest writes carry container IDs as they arrive and passed.json only on success.
 pub mod test_container_workflow_evidence;
 
-/// The gate checks pair bound to the workflow's bounds, run and manifest.
+/// The gate checks pair bound to the workflow's bounds,
+/// run and manifest.
 /// Why:
 ///  One bounds computation serves both the manifest and the two containers.
 pub mod test_container_workflow_checks;
@@ -3554,17 +3559,24 @@ pub mod test_container_workflow;
 ///  The runnable binary and callers share one tested entry body.
 pub mod test_container_workflow_driver;
 
-/// Shared logging, state and answer helpers of the inert workflow stand-in.
+/// Shared logging,
+/// state and answer helpers of the inert workflow stand-in.
 /// Why:
-///  The stand-in roles share one call log, scenario reader and wait bound.
+///  The stand-in roles share one call log,
+/// scenario reader and wait bound.
 pub mod test_container_workflow_standin_common;
 
 /// The inert Podman stand-in role of the workflow controls.
 /// Why:
-///  Image, container and manifest sequencing replay without a container engine.
+///  Image,
+/// container and manifest sequencing replay without a container engine.
 pub mod test_container_workflow_standin_podman;
 
-/// The Cargo, rustup, Node resolver and dispatch roles of the workflow stand-in.
+/// The Cargo,
+/// rustup,
+/// Node resolver and dispatch roles of the workflow stand-in.
 /// Why:
-///  Sidecar locks, vendoring, resolver and toolchain answers stay offline.
+///  Sidecar locks,
+/// vendoring,
+/// resolver and toolchain answers stay offline.
 pub mod test_container_workflow_standin_other_roles;

@@ -1,9 +1,11 @@
 //! What:
 //!  The production binding of the gate test-container workflow to one
-//!  checkout, working directory and process environment.
+//!  checkout,
+//!  working directory and process environment.
 //! Why:
 //!  The runnable `run_test_container` binary is a thin wrapper over this
-//!  callable body, and tests drive the same body through the binary with a
+//!  callable body,
+//!  and tests drive the same body through the binary with a
 //!  local environment and disposable repository roots.
 //!
 //! In TS you'd write (pseudocode):
@@ -36,8 +38,8 @@ use crate::test_container_workflow_error::TestContainerWorkflowError;
 ///  uses the working directory when it holds the gate base Containerfile,
 ///  otherwise locates the checkout from this crate's compile-time directory.
 /// Why:
-///  A production call from any directory reaches the checkout's package, and
-///  a replay call from a disposable package directory uses that fixture tree.
+///  A production call from any directory reaches the checkout's package,
+///  and a replay call from a disposable package directory uses that fixture tree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,7 +61,8 @@ fn subject_directory_of(working_directory: &Path) -> PathBuf {
 ///
 /// What:
 ///  reads this process's environment,
-///  derives the subject package, package and repository roots from the
+///  derives the subject package,
+///  package and repository roots from the
 ///  working directory or checkout,
 ///  and calls the public workflow with the production program words and
 ///  default check bounds.

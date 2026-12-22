@@ -1,8 +1,13 @@
 //! What:
-//!  The Cargo, rustup, Node resolver and dispatch side of the inert gate
+//!  The Cargo,
+//!  rustup,
+//!  Node resolver and dispatch side of the inert gate
 //!  test-container workflow stand-in.
 //! Why:
-//!  Sidecar locks, dependency stand-ins, vendoring, the CachyOS resolver and
+//!  Sidecar locks,
+//!  dependency stand-ins,
+//!  vendoring,
+//!  the CachyOS resolver and
 //!  the Clippy toolchain query need scripted offline answers without real
 //!  tools or network access.
 //!
@@ -62,7 +67,8 @@ struct Target {
     src_path: String,
 }
 
-/// Answer one Cargo tree, metadata or vendor command from the scenario.
+/// Answer one Cargo tree,
+/// metadata or vendor command from the scenario.
 fn handle_cargo(
     scenario_value: &serde_json::Value,
     arguments: &[String],
