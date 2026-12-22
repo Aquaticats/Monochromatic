@@ -35,11 +35,17 @@ This page says in what order, and how each piece is shown to work.
 
 ## State
 
-- Pieces 1 and 2 are written, on branch `feat/windows-firewall-rule-core`: 94 tests pass on Linux.
+- Pieces 1, 2 and 3 are written, on branch `feat/windows-firewall-rule-core`: 128 tests pass on Linux.
+  The 94 tests of pieces 1 and 2 also passed on Windows Server 2025; the screens were not run there yet.
   Both were sent back once: piece 1 for six faults, among them blocks that went missing,
   piece 2 because a short answer erased a lasting one and three versions of Junie were three choices.
-- Piece 3 is being written on the same branch.
+- Piece 3 differs from the approved recording in two places, so that every question shows the full path:
+  blocking a folder names the folder, and undoing an answer shows the program's path.
   Screens the recording does not show have their words in the crate's `testdata/further-screens.txt`.
+- Piece 4 is written on branch `feat/windows-firewall-windows-access`: 69 of its tests passed on Windows Server 2025.
+  It was sent back: a change that fails halfway was not taken back, rules for programs behind a folder link would do nothing,
+  and its speed was measured only with few rules.
+- For piece 5: a failed change says "nothing was changed", so a change that fails halfway has to be taken back first.
 - "Until the PC restarts" is recognised by the number Windows gives each start.
   Measured on Windows Server 2025 on 2026-12-22:
   `BootId` under `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters`

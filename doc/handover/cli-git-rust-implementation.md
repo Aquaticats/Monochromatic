@@ -63,10 +63,14 @@ Six guest checks passed in Rust on real guests,
 and the repairs the others need are on `test/git-policy-cli-repair-the-zfs-doctor-guest-tests`
 ([results](../planning/git-wrapper-rust-port-current-work.md)).
 Switch a check's `e2e.*` task when its Rust run has passed.
+The rented check and Clippy,
+the gate launch and the main tip gate run through Rust on main as of `2fad234dbfc`.
+One whole gate has to pass through the Rust launch before its TypeScript goes.
 Still started as TypeScript:
-the gate launch and main tip,
 release host controls,
-the rented machine commands,
+the rented test,
+gate,
+branch and destroy commands,
 the guest checks and the mutation commands.
 `test-native-container.ts` stays until the rented gate moves,
 because a test compares their steps.
@@ -198,9 +202,7 @@ which records `package/git-policy/cli` only after that.
   `local-beam-gcloud` picks a container unless the call names `--needs-vm`.
   The ZFS guest checks need `kernel-modules`,
   and a whole gate needs `nested-podman`.
-  `native.rented.check` and `native.rented.clippy` run in containers
-  on `feat/git-policy-cli-run-the-guest-checks-in-rust`:
-  merge it when its package checks pass.
+  `native.rented.check` and `native.rented.clippy` run in containers.
 - **Three network gateways are left from rented guest runs.**
   mvm made a Cloud Router with NAT on Google Cloud in `us-west3`,
   `us-south1` and `northamerica-northeast2`.

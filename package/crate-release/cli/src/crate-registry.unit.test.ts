@@ -405,7 +405,8 @@ await describe({
             const repositoryRoot = resolve(import.meta.dirname, '..', '..', '..', '..');
             const taskFiles = await Array.fromAsync(glob('package/**/BUILD', {
               cwd: repositoryRoot,
-              exclude: ['**/node_modules/**'],
+              // Fixtures hold build files of invented packages, and one is a folder of that name.
+              exclude: ['**/node_modules/**', '**/fixtures/**'],
             }));
             const named = (await Promise.all(taskFiles.map(async function releaseTaskCrates(path) {
               const text = await readFile(join(repositoryRoot, path), 'utf8');

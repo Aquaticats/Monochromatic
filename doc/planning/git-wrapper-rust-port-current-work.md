@@ -669,8 +669,8 @@ This record cites no owner acceptance of these changes.
 
 Claude Code moved `native.rented.check` and `native.rented.clippy` to `manage_remote_machine`,
 which runs them in a container,
-on the branch `feat/git-policy-cli-run-the-guest-checks-in-rust`.
-At `e378f046d74` both passed on Cloud Run with 4 vCPUs and 16 GiB:
+in `e378f046d74`.
+There both passed on Cloud Run with 4 vCPUs and 16 GiB:
 Clippy in 392 seconds and the check in 649.
 With 8 GiB the compiler was killed.
 All 15 compared refusals had the same exit status and streams as the TypeScript.
@@ -699,9 +699,21 @@ which `test/git-policy-cli-repair-the-zfs-doctor-guest-tests` repairs and which 
 - The doctor's fixtures lost their shared mount after a remount
   ([issue 7211](https://github.com/Aquaticats/Monochromatic/issues/7211)).
 
+Two tests described rules the wrapper no longer has.
+The step 21 and 22 layouts made the checkout's mount private,
+and the wrapper has required a shared one since 2026-12-16.
+The slot state test expected no proof for a mounted clone that its record already identifies,
+which [issue 7170](https://github.com/Aquaticats/Monochromatic/issues/7170) made the wrapper's own.
+
+Claude Code then switched the gate launch and the main tip gate in `842be1dd9f8`.
+Both languages gave the same exit status and output in 32 refusals,
+and asked systemd for the same units in six starts with stand-ins.
+The branch reached `main` in `2fad234dbfc` after the package checks and the repository-wide suite passed.
+
 The real runs also exposed defects in `mvm`,
 which are fixed on `main`:
 it stopped at a full Google Cloud quota,
 showed nothing a Cloud Run command had printed,
-and deleted the record of a machine made while it listed the others.
+deleted the record of a machine made while it listed the others,
+and never read the processor load.
 This record cites no owner acceptance of these changes.
