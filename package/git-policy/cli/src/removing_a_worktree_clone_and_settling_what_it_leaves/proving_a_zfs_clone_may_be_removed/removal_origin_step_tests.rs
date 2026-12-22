@@ -16,10 +16,12 @@ use super::{
     a_refused_record_after_the_destroy,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::{
     ClearingDevice,
     EpochProbe,
     LivePool,
+    NOW,
     ORIGIN_OWN_NAME,
     ScriptedHead,
     ScriptedHolders,
@@ -27,13 +29,29 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     TheCompletion,
     a_clear_scan,
     a_fixture,
+    complete,
     complete_with_the_moment,
     the_budget,
     the_checks_pool,
+    the_origin_full_name,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::RemovalFixture;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
+    ORIGIN_DATASET,
+    RemovalFixture,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::OriginCleanupDone;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_fixtures::an_owed_record;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::{
+    CleanupBlock,
+    OriginCleanupRecord,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::BlockReason;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::Pool;
+use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -195,4 +213,342 @@ fn every_refusal_the_attempt_builds_is_the_stop_that_says_the_clone_went() {
         !attempt.contains("a_refused_record("),
         "and none of them is the stop the write before the first destroy builds"
     );
+}
+
+/// What:
+///  A removal's origin cleanup that finishes keeps a record another writer published during its attempt.
+/// Why:
+///  The removal read one record file,
+///  and a writer that does not take its per-inode lock can replace that file before the removal's unlink.
+///  The replacement is not the file this removal acquired,
+///  so the removal must not delete it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pending = complete(withWriter({ action: replaceRecord, healthyOrigin: true }));
+/// expect(pending.origin.kind).toBe('finished');
+/// expect(read(record)).toEqual(replacementBytes);
+/// ```
+#[test]
+fn a_removal_does_not_remove_a_replacement_published_during_a_finished_origin_attempt() {
+    let fixture: RemovalFixture = a_fixture("origin-removal-replacement-finished");
+    let folder: CleanupFolder =
+        CleanupFolder::open_or_create(fixture.common()).expect("the cleanup folder opens");
+    let path: PathBuf = folder
+        .publish(&an_owed_record())
+        .expect("the origin cleanup record stands");
+    let replacement: OriginCleanupRecord = an_owed_record().blocked(
+        CleanupBlock {
+            reason: BlockReason::Dependency,
+            errno: 0,
+            clones: 2,
+            holds: 0,
+        },
+        NOW,
+    );
+    let replacement_bytes: Vec<u8> = replacement.encode().expect("the replacement encodes");
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let check: Pool = the_checks_pool();
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let writer = || {
+        folder
+            .remove(ORIGIN_OWN_NAME)
+            .expect("the concurrent writer retires the old record");
+        folder
+            .publish(&replacement)
+            .expect("the concurrent writer publishes its replacement");
+    };
+    let reads = AWriterDuringTheOriginAttempt {
+        inner: &pool,
+        hidden: Rc::clone(&hidden),
+        action: &writer,
+        pinned: false,
+        fired: Cell::new(false),
+    };
+    let done = complete(&TheCompletion {
+        fixture: &fixture,
+        pool: &reads,
+        check: &probe,
+        probe: &probe,
+        device: &device,
+        head: &head,
+        holders: &holders,
+        settle: &settle,
+        cancelling: None,
+        budget: the_budget(),
+    })
+    .expect("the removal finishes");
+    assert!(
+        matches!(done.origin, OriginCleanupDone::Finished { .. }),
+        "the current slot's origin cleanup still reports its own finished choice: {:?}",
+        done.origin
+    );
+    assert!(
+        reads.fired.get(),
+        "the concurrent writer ran during the origin attempt"
+    );
+    assert_eq!(
+        std::fs::read(path.as_path()).expect("the replacement stands"),
+        replacement_bytes,
+        "the removal left the replacement it did not acquire"
+    );
+}
+
+/// What:
+///  A removal's blocked origin cleanup leaves a retired or replaced record alone.
+/// Why:
+///  An attempt that read an older file must neither recreate a record another cleanup retired
+///  nor overwrite a newer record published under the same name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const kind of ['retired', 'replaced']) {
+///   const done = complete(withWriter({ action: retireOrReplace, pinnedOrigin: true }));
+///   expect(done.origin.kind).toBe('blocked');
+///   expect(recordIsAbsentOrReplacement(kind)).toBe(true);
+/// }
+/// ```
+#[test]
+fn a_removal_keeps_a_retired_or_replaced_record_after_a_blocked_origin_attempt() {
+    for (case, replacement) in [
+        ("retired", None),
+        (
+            "replaced",
+            Some(an_owed_record().blocked(
+                CleanupBlock {
+                    reason: BlockReason::Deferred,
+                    errno: 0,
+                    clones: 2,
+                    holds: 1,
+                },
+                NOW,
+            )),
+        ),
+    ] {
+        let fixture: RemovalFixture = a_fixture(format!("origin-removal-blocked-{case}").as_str());
+        let folder: CleanupFolder =
+            CleanupFolder::open_or_create(fixture.common()).expect("the cleanup folder opens");
+        let path: PathBuf = folder
+            .publish(&an_owed_record())
+            .expect("the origin cleanup record stands");
+        let replacement_bytes: Option<Vec<u8>> = replacement
+            .as_ref()
+            .map(|held| return held.encode().expect("the replacement encodes"));
+        let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+        let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+        let check: Pool = the_checks_pool();
+        let probe: EpochProbe = EpochProbe {
+            pool: check,
+            hidden: Rc::clone(&hidden),
+        };
+        let device: ClearingDevice = ClearingDevice::over(&pool);
+        let head: ScriptedHead = ScriptedHead::succeeding(
+            fixture.plan_folder(),
+            fixture.recorded().clone_guid,
+            Rc::clone(&hidden),
+        );
+        let holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+        let settle: ScriptedSettle = ScriptedSettle::succeeding();
+        let writer = || {
+            folder
+                .remove(ORIGIN_OWN_NAME)
+                .expect("the concurrent writer retires the old record");
+            if let Some(next) = replacement.as_ref() {
+                folder
+                    .publish(next)
+                    .expect("the concurrent writer publishes its replacement");
+            }
+        };
+        let reads = AWriterDuringTheOriginAttempt {
+            inner: &pool,
+            hidden: Rc::clone(&hidden),
+            action: &writer,
+            pinned: true,
+            fired: Cell::new(false),
+        };
+        let done = complete(&TheCompletion {
+            fixture: &fixture,
+            pool: &reads,
+            check: &probe,
+            probe: &probe,
+            device: &device,
+            head: &head,
+            holders: &holders,
+            settle: &settle,
+            cancelling: None,
+            budget: the_budget(),
+        })
+        .expect("the removal finishes");
+        assert!(
+            matches!(done.origin, OriginCleanupDone::Blocked { .. }),
+            "{case}: the current slot's origin cleanup still reports its own blocked choice: {:?}",
+            done.origin
+        );
+        assert!(
+            reads.fired.get(),
+            "{case}: the concurrent writer ran during the origin attempt"
+        );
+        match replacement_bytes {
+            Some(bytes) => assert_eq!(
+                std::fs::read(path.as_path()).expect("{case}: the replacement stands"),
+                bytes,
+                "{case}: the removal left the replacement it did not acquire"
+            ),
+            None => assert!(
+                std::fs::symlink_metadata(path.as_path()).is_err(),
+                "{case}: the removal left the retired record absent"
+            ),
+        }
+    }
+}
+
+/// What:
+///  A pending lookup that holds the record's per-inode claim keeps the removal from attempting it.
+/// Why:
+///  An ordinary worktree command's look claims the record file before its own attempt,
+///  and the removal must not wait on that claim,
+///  remove the claimed record,
+///  or destroy its snapshot from a record it does not own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holder = open(record); holder.tryLock();
+/// const done = complete(withHealthyPool);
+/// expect(done.origin.kind).toBe('no-record');
+/// expect(read(record)).toEqual(recordBytes);
+/// expect(device.sent).toHaveLength(1);
+/// ```
+#[test]
+fn a_pending_lookup_holding_the_record_keeps_the_removal_from_attempting_it() {
+    let fixture: RemovalFixture = a_fixture("origin-removal-locked-by-lookup");
+    let folder: CleanupFolder =
+        CleanupFolder::open_or_create(fixture.common()).expect("the cleanup folder opens");
+    let path: PathBuf = folder
+        .publish(&an_owed_record())
+        .expect("the origin cleanup record stands");
+    let record_bytes: Vec<u8> = std::fs::read(path.as_path()).expect("the record reads");
+    let holder: std::fs::File =
+        std::fs::File::open(path.as_path()).expect("the lookup opens the record");
+    holder
+        .try_lock()
+        .expect("the pending lookup holds this record's inode");
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let check: Pool = the_checks_pool();
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let done = complete(&TheCompletion {
+        fixture: &fixture,
+        pool: &pool,
+        check: &probe,
+        probe: &probe,
+        device: &device,
+        head: &head,
+        holders: &holders,
+        settle: &settle,
+        cancelling: None,
+        budget: the_budget(),
+    })
+    .expect("the removal finishes");
+    assert!(
+        matches!(done.origin, OriginCleanupDone::NoRecord { .. }),
+        "the removal leaves the claimed record to its own writer: {:?}",
+        done.origin
+    );
+    assert_eq!(
+        std::fs::read(path.as_path()).expect("the claimed record stands"),
+        record_bytes,
+        "the removal did not remove the record another lookup holds"
+    );
+    assert_eq!(
+        device.sent.borrow().len(),
+        1,
+        "only the clone's own snapshots were requested, not the claimed origin snapshot"
+    );
+    drop(holder);
+}
+
+/// What:
+///  One pool reader that lets another record writer act during the removal's origin attempt.
+/// Why:
+///  The attempt's first read after the head goes is its origin dataset identity read,
+///  so a control can place a concurrent writer exactly between the removal's record read and its update.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class WriterDuringAttempt { identity(name) { if (hidden && name === originDataset && !fired) action(); return inner.identity(name); } }
+/// ```
+struct AWriterDuringTheOriginAttempt<'a> {
+    /// The pool whose answers the removal reads.
+    inner: &'a LivePool,
+    /// Whether the head destroy has finished.
+    hidden: Rc<Cell<bool>>,
+    /// What another record writer does during the origin attempt.
+    action: &'a dyn Fn(),
+    /// Whether the origin snapshot reports one clone and blocks the cleanup.
+    pinned: bool,
+    /// Whether the action ran.
+    fired: Cell<bool>,
+}
+
+impl RemovalPoolReads for AWriterDuringTheOriginAttempt<'_> {
+    fn pool_guid(
+        &self,
+        pool: &str,
+    ) -> Result<DatasetGuid, String> {
+        return self.inner.pool_guid(pool);
+    }
+
+    fn identity(
+        &self,
+        name: &str,
+    ) -> Result<DatasetIdentity, String> {
+        if self.hidden.get() && !self.fired.get() && name == ORIGIN_DATASET {
+            self.fired.set(true);
+            (self.action)();
+        }
+        let mut answer: DatasetIdentity = self.inner.identity(name)?;
+        if self.pinned && self.hidden.get() && name == the_origin_full_name().as_str() {
+            answer.stats.dds_num_clones = 1;
+        }
+        return Ok(answer);
+    }
+
+    fn snapshots_of(
+        &self,
+        dataset: &str,
+        dataset_guid: DatasetGuid,
+    ) -> Result<Vec<LiveObject>, String> {
+        return self.inner.snapshots_of(dataset, dataset_guid);
+    }
+
+    fn bookmarks_of(
+        &self,
+        dataset: &str,
+        dataset_guid: DatasetGuid,
+    ) -> Result<Vec<LiveObject>, String> {
+        return self.inner.bookmarks_of(dataset, dataset_guid);
+    }
 }
