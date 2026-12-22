@@ -434,7 +434,8 @@ fn a_tool_id_alone_does_not_keep_a_dropped_command_in_the_farm() {
 /// What:
 /// A rebuild whose first declared name holds a directory leaves that directory and still links the next row.
 /// Why:
-/// Issue 7181: a directory at the first destination stopped the whole pass,
+/// Issue 7181:
+/// a directory at the first destination stopped the whole pass,
 /// so every independent link after it stayed missing.
 ///
 /// In TS you'd write (pseudocode):

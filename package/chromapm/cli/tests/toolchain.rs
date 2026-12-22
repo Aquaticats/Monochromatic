@@ -389,7 +389,8 @@ fn text(bytes: &[u8]) -> String {
 /// Every case here that drives `store prune` names a table through `CHROMAPM_TEST_PROCESS_TABLE`,
 /// and a test build without the feature ignores that variable and reads `/proc` again,
 /// so the line it says counts whichever processes this account happens to be running (issue 7030).
-/// The package's `BUILD` test tasks pass `test-seams`, and a bare `cargo test` or `cargo nextest` builds without it;
+/// The package's `BUILD` test tasks pass `test-seams`,
+/// and a bare `cargo test` or `cargo nextest` builds without it;
 /// this control fails with the flag to pass,
 /// before a machine with an unreadable process turns a control of the prune red.
 #[test]
@@ -3780,7 +3781,8 @@ fn outdated_with_a_version_reports_and_writes_nothing() {
 /// two archive rows with one inert executable each,
 /// already installed at the version the lock pins.
 /// Why:
-/// Issue 7181: a rebuild with two valid executable exposures must link the next row after a directory at the first.
+/// Issue 7181:
+/// a rebuild with two valid executable exposures must link the next row after a directory at the first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3825,7 +3827,8 @@ const THE_EXPOSURE_COLLISION_LOCK: &str = r#"{
 /// What:
 /// A disposable checkout with the two exposure collision rows installed as inert programs.
 /// Why:
-/// The real binary reads the plan and lock, finds both programs at their locked versions,
+/// The real binary reads the plan and lock,
+/// finds both programs at their locked versions,
 /// and rebuilds the exposure farm without downloading or starting anything.
 ///
 /// In TS you'd write (pseudocode):
@@ -3859,7 +3862,8 @@ fn an_installed_exposure_collision_fixture() -> (Fixture, chromapm::toolchain::s
 /// What:
 /// A real binary install with a directory at the first row's exposure name still links the second row.
 /// Why:
-/// Issue 7181: a directory at the first destination stopped the whole rebuild,
+/// Issue 7181:
+/// a directory at the first destination stopped the whole rebuild,
 /// so the second valid executable exposure was never linked;
 /// the collision must stay a directory and the run must still fail.
 ///

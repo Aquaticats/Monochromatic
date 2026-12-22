@@ -252,7 +252,9 @@ pub fn rebuild_exposure(
 /// never linked to nothing,
 /// and one failed link does not stop the independent links after it,
 /// because each name in the farm is its own entry and one destination a person owns blocks only itself.
-/// Every failure is reported with the bin, tool, destination and target it was for.
+/// Every failure is reported with the bin,
+/// tool,
+/// destination and target it was for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
