@@ -41,12 +41,12 @@ const SHARED_LINES = 60;
 /**
  Lines each agent rewrites.
  */
-const HUNK_LINES = 3;
+export const HUNK_LINES = 3;
 
 /**
  Range of the first agent's hunk start.
  */
-const FIRST_HUNK = {
+export const FIRST_HUNK = {
   min: 2,
   max: 8,
 } as const;
@@ -63,6 +63,22 @@ const FAR_HUNK = {
  Second agent's overlapping hunk start, inside every first hunk.
  */
 const OVERLAPPING_HUNK = 4;
+
+/**
+ The second agent's overlapping hunk start for the first agent's hunk start.
+
+ @param _firstFrom - first line the first agent rewrites
+
+ @returns first line the second agent rewrites
+
+ @example
+ ```ts
+ overlappingSecondStart(6); // => 4
+ ```
+ */
+export function overlappingSecondStart(_firstFrom: number,): number {
+  return OVERLAPPING_HUNK;
+}
 
 /**
  Largest seed-line suffix.
@@ -136,9 +152,11 @@ async function editSharedLines({
  */
 async function runSharedFilePair({
   context,
+  firstFrom,
   secondFrom,
 }: Readonly<{
   context: ScenarioContext;
+  firstFrom: number;
   secondFrom: number;
 }>,): Promise<Readonly<{
   attempts: readonly AttemptRecord[];
@@ -146,8 +164,7 @@ async function runSharedFilePair({
 }>> {
   await editSharedLines({
     context,
-    from: context.random
-      .integer(FIRST_HUNK,),
+    from: firstFrom,
     label: 'first',
   },);
   context.repository
@@ -237,13 +254,23 @@ const sharedNonOverlapping: ScenarioDefinition = {
     /**
      Finished attempts and queue facts.
      */
+    /**
+     First agent's hunk start.
+     */
+    const firstFrom = context.random
+      .integer(FIRST_HUNK,);
+    /**
+     Second agent's far-apart hunk start.
+     */
+    const secondFrom = context.random
+      .integer(FAR_HUNK,);
     const {
       attempts,
       queued,
     } = await runSharedFilePair({
       context,
-      secondFrom: context.random
-        .integer(FAR_HUNK,),
+      firstFrom,
+      secondFrom,
     },);
     return [
       queuedExpectation(queued,),
@@ -267,12 +294,18 @@ const sharedOverlapping: ScenarioDefinition = {
     /**
      Finished attempts and queue facts.
      */
+    /**
+     First agent's hunk start.
+     */
+    const firstFrom = context.random
+      .integer(FIRST_HUNK,);
     const {
       attempts,
       queued,
     } = await runSharedFilePair({
       context,
-      secondFrom: OVERLAPPING_HUNK,
+      firstFrom,
+      secondFrom: overlappingSecondStart(firstFrom,),
     },);
     /**
      Attempts that failed.
