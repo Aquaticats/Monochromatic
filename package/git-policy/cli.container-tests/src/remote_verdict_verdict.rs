@@ -1,0 +1,175 @@
+//! What one rented gate's call answers: the whole gate's status and one line
+//! for each of the three checks, read from the checks' own log marks.
+
+use crate::remote_verdict_script_constants::{
+    CHECK_END_MARK,
+    CHECK_TASK_PACKAGE_PREFIX,
+    RENTED_GATE_CHECK_TASKS,
+};
+use crate::rented_options_javascript_text::{
+    javascript_number_to_string,
+    trim_javascript_whitespace,
+};
+use crate::rented_options_log_lines::timed_lines_of;
+
+/// One check's answer as its mark spells it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct CheckMark {
+    name: String,
+    status: Option<String>,
+}
+
+/// One check's printed line and whether the gate counts it as passed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct AnswerLine {
+    line: String,
+    passed: bool,
+}
+
+/// The status `timeout` gives a command it stopped at its own bound.
+const STATUS_OF_A_COMMAND_TIMEOUT_STOPPED: &str = "124";
+
+/// The sentence every red check line ends with.
+const NOT_GREEN_SUFFIX: &str = ", so this gate is not green";
+
+/// Whether a word holds at least one ASCII decimal digit and nothing else.
+fn is_status_word(word: &str) -> bool {
+    if word.is_empty() {
+        return false;
+    }
+    for character in word.chars() {
+        if !character.is_ascii_digit() {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// The name one check's mark carries: the task without its package prefix.
+fn check_source_name_of(task: &str) -> String {
+    return task.replace(CHECK_TASK_PACKAGE_PREFIX, "");
+}
+
+/// Every answer one run's checks left, in machine order.
+fn check_marks_of(checks_text: &str) -> Vec<CheckMark> {
+    let mut marks: Vec<CheckMark> = Vec::new();
+    for line in timed_lines_of(checks_text) {
+        if !line.text.contains(CHECK_END_MARK) {
+            continue;
+        }
+        let Some(mark_at) = line.text.find(CHECK_END_MARK) else {
+            continue;
+        };
+        let after_mark: &str = &line.text[mark_at + CHECK_END_MARK.len()..];
+        let trimmed: &str = trim_javascript_whitespace(after_mark);
+        let words: Vec<&str> = trimmed.split(' ').collect();
+        let name: String = words.first().copied().unwrap_or("").to_string();
+        let status: Option<String> = words.get(1).map(|word| return (*word).to_string());
+        if name.is_empty() {
+            continue;
+        }
+        marks.push(CheckMark {
+            name,
+            status,
+        });
+    }
+    return marks;
+}
+
+/// One check's line and pass answer.
+fn answer_line_of(
+    name: &str,
+    status: Option<&str>,
+    checks_deadline_seconds: f64,
+) -> AnswerLine {
+    let Some(status_word) = status else {
+        return AnswerLine {
+            line: format!(
+                "check {name}: left no answer in the checks' log{NOT_GREEN_SUFFIX}"
+            ),
+            passed: false,
+        };
+    };
+    if !is_status_word(status_word) {
+        return AnswerLine {
+            line: format!(
+                "check {name}: the checks' log names no status for it (\"{status_word}\"){NOT_GREEN_SUFFIX}"
+            ),
+            passed: false,
+        };
+    }
+    if status_word == "0" {
+        return AnswerLine {
+            line: format!("check {name}: exit 0"),
+            passed: true,
+        };
+    }
+    if status_word == STATUS_OF_A_COMMAND_TIMEOUT_STOPPED {
+        return AnswerLine {
+            line: format!(
+                "check {name}: exit {status_word}, the status timeout gives a check it stopped at its {} s deadline{NOT_GREEN_SUFFIX}",
+                javascript_number_to_string(checks_deadline_seconds)
+            ),
+            passed: false,
+        };
+    }
+    return AnswerLine {
+        line: format!("check {name}: exit {status_word}{NOT_GREEN_SUFFIX}"),
+        passed: false,
+    };
+}
+
+/// The answer lines of all three checks and whether every one passed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChecksAnswerLines {
+    /// The lines to print, in script order.
+    pub lines: Vec<String>,
+    /// Whether every check answered zero.
+    pub every_check_passed: bool,
+}
+
+/// Every check's answer as the call prints it, in the order the script starts them.
+pub fn checks_answer_lines_of(
+    checks_text: &str,
+    checks_deadline_seconds: f64,
+) -> ChecksAnswerLines {
+    let marks: Vec<CheckMark> = check_marks_of(checks_text);
+    let mut lines: Vec<String> = Vec::new();
+    let mut every_check_passed: bool = true;
+    for task in RENTED_GATE_CHECK_TASKS {
+        let name: String = check_source_name_of(task);
+        let last_mark: Option<&CheckMark> =
+            marks.iter().rev().find(|mark| return mark.name == name);
+        let answer: AnswerLine = answer_line_of(
+            name.as_str(),
+            last_mark.and_then(|mark| return mark.status.as_deref()),
+            checks_deadline_seconds,
+        );
+        if !answer.passed {
+            every_check_passed = false;
+        }
+        lines.push(answer.line);
+    }
+    return ChecksAnswerLines {
+        lines,
+        every_check_passed,
+    };
+}
+
+/// The status one whole gate's call ends with: zero only when every part passed.
+pub fn gate_verdict_of(
+    gate_run_status: i32,
+    controls_ran: bool,
+    checks_passed: bool,
+) -> i32 {
+    if gate_run_status != 0 {
+        return 1;
+    }
+    if !controls_ran {
+        return 1;
+    }
+    if !checks_passed {
+        return 1;
+    }
+    return 0;
+}
