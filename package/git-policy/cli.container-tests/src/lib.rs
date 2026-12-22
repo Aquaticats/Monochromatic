@@ -36,6 +36,119 @@ pub mod container_image_containerfile;
 /// Repository settings-file name lookup for the gate image.
 pub mod container_image_settings_file;
 
+/// What:
+///  The typed errors of the base image command group with their captured class names.
+/// Why:
+///  Callers branch on a deadline ending while tests compare the exact name and sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeVerificationError, CommandStoppedAtItsDeadlineError } from './native-verification-process.ts';
+/// ```
+pub mod base_image_command_error;
+
+/// What:
+///  One command run through the shared program watch library with optional capture and deadline.
+/// Why:
+///  Every Podman query and build of the base image group runs through one process path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCommand } from './native-verification-process.ts';
+/// ```
+pub mod base_image_command_process;
+
+/// What:
+///  Host CachyOS image resolution by glibc loader report with injectable inputs.
+/// Why:
+///  No shared Rust resolver exists yet,
+///  and the fuzz base image and base lookup need one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolveBaseImage } from '@monochromatic-dev/test-harness-core-matrix/ts/cachyos-image.ts';
+/// ```
+pub mod base_image_command_resolver;
+
+/// What:
+///  Local image lookup,
+///  the CachyOS pull and the shared container limit arguments.
+/// Why:
+///  This is the store part of `native-test-base-the-base-image.ts` and its reuse by the gate base.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { localImageIds, pullCachyosLatest } from './native-test-base-the-base-image.ts';
+/// ```
+pub mod base_image_command_store;
+
+/// What:
+///  Locked toolchain reading,
+///  derived image builds and the gate and end-to-end lookups.
+/// Why:
+///  This is the build part of `native-test-base.ts`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ensureTestBase, ensureEndToEndBase } from './native-test-base.ts';
+/// ```
+pub mod base_image_command_derived;
+
+/// What:
+///  Re-exports the reusable records and functions of the base image command group.
+/// Why:
+///  Callers import one facade while the implementation stays in two sibling files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ensureTestBase, ensureEndToEndBase } from './native-test-base.ts';
+/// ```
+pub mod base_image_command;
+
+/// What:
+///  The fuzz sidecars' base image resolution and pull under measured deadlines.
+/// Why:
+///  This is the runtime behavior of `native-fuzz-base-image.ts`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fuzzBaseImage } from './native-fuzz-base-image.ts';
+/// ```
+pub mod base_image_command_fuzz;
+
+/// What:
+///  Clap grammars and limit validation for the base image CLI commands.
+/// Why:
+///  Option parsing and refusal sentences stay one implementation for both commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseContainerLimitOptions } from './container-limits.ts';
+/// ```
+pub mod base_image_command_cli_arguments;
+
+/// What:
+///  The `build-git-test-image` command body and evidence record.
+/// Why:
+///  The runnable base-test-image CLI wraps this reusable body.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // build-git-test-image.ts body
+/// ```
+pub mod base_image_command_build_test_image;
+
+/// What:
+///  The `native-test-base-download-control` command body.
+/// Why:
+///  The runnable download control CLI wraps this reusable body.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // native-test-base-download-control.ts body
+/// ```
+pub mod base_image_command_download_control;
+
 /// Memory size validation and byte conversion used by gate limit comparison.
 pub(crate) mod gate_proof_memory_size;
 
