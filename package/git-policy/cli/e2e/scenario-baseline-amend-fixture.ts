@@ -16,8 +16,8 @@ import {
   allSucceeded,
   type ScenarioDefinition,
 } from './scenario-model-fixture.ts';
+import { amendLandedSafely, } from './scenario-expectation-fixture.ts';
 import {
-  amendReplacedBase,
   commitAmendBase,
   stagePartially,
 } from './scenario-setup-fixture.ts';
@@ -54,9 +54,9 @@ const amend: ScenarioDefinition = {
   },
   async run(context,) {
     /**
-     Parent of the setup commit.
+     Commit the amend asks to replace.
      */
-    const { parent, } = await commitAmendBase({
+    const requestedBase = await commitAmendBase({
       context,
       path: 'amend.txt',
     },);
@@ -83,10 +83,10 @@ const amend: ScenarioDefinition = {
         name: 'all-commits-succeed',
         attempts: [attempt,],
       },),
-      await amendReplacedBase({
-        context,
+      await amendLandedSafely({
+        repository: context.repository,
         amend: attempt,
-        parent,
+        requestedBase,
       },),
     ];
   },

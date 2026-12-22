@@ -111,6 +111,25 @@ export async function observeAttempt({
    */
   const landings = await Promise.all(carrying.map(async function observeLanding(commit,): Promise<LandingObservation> {
     /**
+     Whether this amend landed as a new commit on a branch that moved past the requested base.
+     */
+    const amendMoved = (attempt.mode === 'amend')
+      && (commit.parent !== undefined)
+      && (commit.parent !== attempt.headBefore)
+      && (await isAncestor({
+        repository,
+        oid: attempt.headBefore,
+        ref: commit.parent,
+      },));
+    /**
+     Parent whose tree an amendment's acceptable contents are measured on:
+     the replaced commit itself for an in-place amend,
+     or the moved parent for one that landed as a new commit.
+     */
+    const acceptableParent = attempt.mode === 'amend'
+      ? (amendMoved ? commit.parent : attempt.headBefore)
+      : commit.parent;
+    /**
      Per-path landed and acceptable contents.
      */
     const paths = await Promise.all(attempt.captured
@@ -126,8 +145,9 @@ export async function observeAttempt({
             ...await acceptableContents({
               repository,
               captured,
-            // An amend replaces the commit HEAD named at invocation, so its captured bytes are the only acceptable content.
-              ...(attempt.mode === 'amend' ? { parent: attempt.headBefore, } : (commit.parent === undefined ? {} : { parent: commit.parent, })),
+              ...(acceptableParent === undefined ? {} : { parent: acceptableParent, }),
+              // A moved amend merges from only the commit it asked to replace; an in-place amend keeps its captured bytes.
+              ...(amendMoved ? { onlyBase: attempt.headBefore, } : {}),
               headBefore: attempt.headBefore,
             },),
             ...await laterCaptureContents({
@@ -162,10 +182,11 @@ export async function observeAttempt({
         oid: commit.oid,
         ref: `refs/heads/${attempt.expectedBranch}`,
       },),
-      // An amend's scope is measured against the commit it replaced, not against that commit's parent.
+      // An amend in place is measured against the commit it replaced;
+      // a moved amend against the parent it landed on.
       changedPaths: await changedPaths({
         repository,
-        commit: attempt.mode === 'amend' ? {
+        commit: ((attempt.mode === 'amend') && (!amendMoved)) ? {
           ...commit,
           parent: attempt.headBefore,
         } : commit,

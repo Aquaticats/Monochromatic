@@ -410,9 +410,12 @@ Design scenarios exercise the accepted concurrent-commit design:
   the lint-staged hook while 3 explicit-path agents and 1 partially staged index commit run,
   in a linked worktree.
 - `amend-during-commits`:
-  an amend races 3 commits;
-  it may land only on the parent it saw.
-  When it lands,
+  an amend races 3 commits.
+  It either replaces the commit it named or,
+  when the branch moved first,
+  lands as a new commit whose parent is the branch as it is now,
+  changing only its selected path with the amendment's own bytes
+  (`SPEC.md` "The amend a moved branch makes");
   the others replay onto the amended history,
   which auto-push merges into the remote branch when the two histories do not conflict
   (see `push-rejection-surfaced` for the conflicting case).

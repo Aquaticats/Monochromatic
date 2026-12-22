@@ -6,9 +6,21 @@
  @module
  */
 
+import {
+  changedPaths,
+  isAncestor,
+  treeBytes,
+} from './git-read-fixture.ts';
 import type { RunObservation, } from './invariant-model-fixture.ts';
 import type { AttemptRecord, } from './ledger-fixture.ts';
-import { isBranchKeptChanging, } from './scenario-outcome-fixture.ts';
+import {
+  type ScenarioRepository,
+  realGit,
+} from './repository-fixture.ts';
+import {
+  amendLandingVerdict,
+  isBranchKeptChanging,
+} from './scenario-outcome-fixture.ts';
 
 /**
  One expectation of a run.
@@ -158,6 +170,229 @@ export function landedOrConflicted({
       },);
     },),
   },);
+}
+
+/**
+ Whether one selected path's landed bytes equal the bytes the amend captured.
+
+ @param captured - captured path bytes, absent for a deletion
+
+ @param landed - landed tree bytes, absent when the tree lacks the path
+
+ @returns whether the landed bytes are exactly the captured bytes
+ */
+function capturedBytesMatch({
+  captured,
+  landed,
+}: Readonly<{
+  captured: Readonly<{ bytes?: Buffer; }>;
+  landed: Buffer | 'absent';
+}>,): boolean {
+  if (captured.bytes === undefined)
+    return landed === 'absent';
+  return (landed !== 'absent') && landed.equals(captured.bytes,);
+}
+
+/**
+ Expectation that a successful amend landed as the specification makes it:
+ replacing its requested base,
+ or as a new commit whose parent descends from it when the branch moved,
+ changing only its selected paths and keeping its captured bytes.
+
+ @param repository - scenario repository
+
+ @param amend - finished amend attempt
+
+ @param requestedBase - commit the scenario asked the amend to replace
+
+ @returns expectation record
+
+ @example
+ ```ts
+ await amendLandedSafely({ repository, amend, requestedBase });
+ ```
+ */
+export async function amendLandedSafely({
+  repository,
+  amend,
+  requestedBase,
+}: Readonly<{
+  repository: ScenarioRepository;
+  amend: AttemptRecord;
+  requestedBase: string;
+}>,): Promise<Expectations[number]> {
+  if (amend.outcome
+    .exitCode
+    !== 0)
+    return {
+      name: 'amend-safe',
+      holds: true,
+      detail: '',
+    };
+  /**
+   Commits whose message carries the amend token, with their parents.
+   */
+  const listed = await realGit({
+    repository,
+    args: [
+      'log',
+      '--branches',
+      '--format=%H %P',
+      '--fixed-strings',
+      `--grep=[${amend.token}]`,
+    ],
+  },);
+  /**
+   Commits whose message carries the amend token, each with its parents.
+   */
+  const commits = listed.split('\n',)
+    .map(function trimLine(line,) {
+      return line.trim();
+    },)
+    .filter(function nonEmpty(line,) {
+      return line !== '';
+    },)
+    .map(function parseCommit(line,) {
+      /**
+       Commit ID and parent IDs of one log line.
+       */
+      const [oid = '', ...parents] = line.split(' ',);
+      return {
+        oid,
+        parents,
+      };
+    },);
+  /**
+   The one landed commit carrying the amend token.
+   */
+  const [landed,] = commits;
+  if ((commits.length !== 1) || (landed === undefined)) {
+    return {
+      name: 'amend-safe',
+      holds: false,
+      detail: `amend token [${amend.token}] names ${String(commits.length,)} commits on local branches`,
+    };
+  }
+  /**
+   Parents of the commit `HEAD` named when the amend was invoked, empty for a root commit.
+   */
+  const requestedBaseLine = (await realGit({
+    repository,
+    args: [
+      'rev-list',
+      '--parents',
+      '--max-count=1',
+      requestedBase,
+    ],
+  },)).trim();
+  /**
+   Parents of the commit `HEAD` named when the amend was invoked.
+   */
+  const requestedBaseParents = (requestedBaseLine.split('\n',)[0] ?? '')
+    .split(' ',)
+    .slice(1,)
+    .filter(function nonEmpty(parent,) {
+      return parent !== '';
+    },);
+  /**
+   Parents of the landed commit.
+   */
+  const observedParents = landed.parents;
+  /**
+   First parent of the landed commit, absent for a root commit.
+   */
+  const [observedParent,] = observedParents;
+  /**
+   Whether the landed commit has one observed parent.
+   */
+  const hasSingleParent = (observedParents.length === 1)
+    && (observedParent !== undefined);
+  /**
+   Whether the requested base is an ancestor of the single observed parent.
+   */
+  const requestedBaseIsAncestorOfParent = hasSingleParent
+    ? await isAncestor({
+      repository,
+      oid: requestedBase,
+      ref: observedParent,
+    },)
+    : false;
+  /**
+   Paths the landed commit changes against its observed parent.
+   */
+  const changedAgainstParent = observedParent === undefined
+    ? []
+    : await changedPaths({
+      repository,
+      commit: {
+        oid: landed.oid,
+        parent: observedParent,
+        message: '',
+      },
+    },);
+  /**
+   Paths the landed commit changes against the commit `HEAD` named at invocation.
+   */
+  const changedAgainstRequestedBase = await changedPaths({
+    repository,
+    commit: {
+      oid: landed.oid,
+      parent: requestedBase,
+      message: '',
+    },
+  },);
+  /**
+   Landed bytes of each selected path, compared with its captured bytes.
+   */
+  const selectedPathBytes = await Promise.all(amend.selectedPaths
+    .map(async function selectedBytes(path,) {
+      /**
+       Captured entry for this selected path.
+       */
+      const captured = amend.captured
+        .find(function samePath(entry,) {
+          return entry.path === path;
+        },);
+      if (captured === undefined)
+        return {
+          path,
+          matchesCaptured: false,
+        };
+      /**
+       Landed tree bytes of this selected path.
+       */
+      const landedBytes = await treeBytes({
+        repository,
+        commit: landed.oid,
+        path,
+      },);
+      return {
+        path,
+        matchesCaptured: capturedBytesMatch({
+          captured,
+          landed: landedBytes,
+        },),
+      };
+    },),);
+  /**
+   Verdict on the observed landing.
+   */
+  const verdict = amendLandingVerdict({
+    requestedBase,
+    observedBase: amend.headBefore,
+    requestedBaseParents,
+    observedParents: landed.parents,
+    selectedPaths: amend.selectedPaths,
+    changedAgainstParent,
+    changedAgainstRequestedBase,
+    requestedBaseIsAncestorOfParent,
+    selectedPathBytes,
+  },);
+  return {
+    name: 'amend-safe',
+    holds: verdict.holds,
+    detail: verdict.detail,
+  };
 }
 
 //endregion Expectation helpers

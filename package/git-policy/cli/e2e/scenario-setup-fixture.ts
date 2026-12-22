@@ -15,12 +15,8 @@ import {
   hookDisableArguments,
   type HookEvent,
 } from './hook-program-fixture.ts';
-import type { AttemptRecord, } from './ledger-fixture.ts';
 import { realGit, } from './repository-fixture.ts';
-import type {
-  Expectations,
-  ScenarioContext,
-} from './scenario-model-fixture.ts';
+import type { ScenarioContext, } from './scenario-model-fixture.ts';
 import type { planTraceOperations, } from './trace-replay-fixture.ts';
 import {
   runWrapper,
@@ -43,11 +39,6 @@ export const ALL_HOOK_EVENTS: readonly HookEvent[] = [
  Per-commit change cap for trace replay.
  */
 export const TRACE_MAX_CHANGES = 16;
-
-/**
- Commit ID prefix length in diagnostics.
- */
-const SHORT_OID = 12;
 
 //endregion Constants
 
@@ -125,7 +116,7 @@ export async function seedTracePaths({
 
  @param path - path the setup commit changes
 
- @returns parent of the setup commit
+ @returns commit ID of the setup commit an amend may replace
 
  @example
  ```ts
@@ -138,7 +129,7 @@ export async function commitAmendBase({
 }: Readonly<{
   context: ScenarioContext;
   path: string;
-}>,): Promise<Readonly<{ parent: string; }>> {
+}>,): Promise<string> {
   await writeWorktree({
     ...context,
     path,
@@ -168,72 +159,13 @@ export async function commitAmendBase({
       '--quiet',
     ],
   },);
-  return { parent: (await realGit({
+  return (await realGit({
     repository: context.repository,
     args: [
       'rev-parse',
-      'HEAD^',
-    ],
-  },)).trim(), };
-}
-
-/**
- Expectation that a successful amend replaced exactly the commit `HEAD` named at invocation.
-
- @param context - scenario context
-
- @param amend - finished amend attempt
-
- @param parent - parent of the commit being amended
-
- @returns expectation record
-
- @example
- ```ts
- await amendReplacedBase({ context, amend, parent });
- ```
- */
-export async function amendReplacedBase({
-  context,
-  amend,
-  parent,
-}: Readonly<{
-  context: ScenarioContext;
-  amend: AttemptRecord;
-  parent: string;
-}>,): Promise<Expectations[number]> {
-  if (amend.outcome
-    .exitCode
-    !== 0)
-    return {
-      name: 'amend-safe',
-      holds: true,
-      detail: '',
-    };
-  /**
-   Parent of the commit carrying the amend token.
-   */
-  const landedParent = (await realGit({
-    repository: context.repository,
-    args: [
-      'log',
-      '--branches',
-      '--format=%P',
-      '--fixed-strings',
-      `--grep=[${amend.token}]`,
+      'HEAD',
     ],
   },)).trim();
-  return {
-    name: 'amend-safe',
-    holds: landedParent === parent,
-    detail: `amend landed on parent ${landedParent.slice(
-      0,
-      SHORT_OID,
-    )}, expected ${parent.slice(
-      0,
-      SHORT_OID,
-    )}`,
-  };
 }
 
 /**

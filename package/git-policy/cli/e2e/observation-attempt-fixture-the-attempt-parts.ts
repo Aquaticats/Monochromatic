@@ -77,6 +77,8 @@ const SETTLED_STATES: readonly string[] = [
 
  @param headBefore - `HEAD` read before invocation
 
+ @param onlyBase - single merge base required by the caller, such as a moved amend's requested base
+
  @returns acceptable contents
 
  @example
@@ -89,11 +91,13 @@ export async function acceptableContents({
   captured,
   parent,
   headBefore,
+  onlyBase,
 }: Readonly<{
   repository: ScenarioRepository;
   captured: CapturedPath;
   parent?: string;
   headBefore: string;
+  onlyBase?: string;
 }>,): Promise<readonly ContentState[]> {
   /**
    Captured content, always acceptable.
@@ -117,15 +121,17 @@ export async function acceptableContents({
   if (current === 'absent')
     return [direct,];
   /**
-   Candidate bases, excluding the parent itself whose merge is the captured bytes.
+   Candidate bases: one the caller requires, or every first-parent base excluding the parent itself whose merge is the captured bytes.
    */
-  const bases = (await firstParentChain({
-    repository,
-    newest: parent,
-    oldest: headBefore,
-  },)).filter(function notParent(oid,) {
-    return oid !== parent;
-  },);
+  const bases = onlyBase === undefined
+    ? (await firstParentChain({
+      repository,
+      newest: parent,
+      oldest: headBefore,
+    },)).filter(function notParent(oid,) {
+      return oid !== parent;
+    },)
+    : [onlyBase,];
   /**
    Merge results per base.
    */

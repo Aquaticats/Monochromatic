@@ -28,10 +28,8 @@ import {
   allSucceeded,
   type ScenarioDefinition,
 } from './scenario-model-fixture.ts';
-import {
-  amendReplacedBase,
-  commitAmendBase,
-} from './scenario-setup-fixture.ts';
+import { amendLandedSafely, } from './scenario-expectation-fixture.ts';
+import { commitAmendBase, } from './scenario-setup-fixture.ts';
 import {
   runWrapper,
   startAttempt,
@@ -60,7 +58,7 @@ const FILE_BYTES = 300;
 const amendDuringCommits: ScenarioDefinition = {
   name: 'amend-during-commits',
   group: 'concurrency',
-  summary: 'one agent amends while 3 agents commit; the amend may land only if HEAD did not move',
+  summary: 'one agent amends while 3 agents commit; the amend replaces its base or lands as a new commit on the moved branch',
   repository(random,) {
     return repositoryOptions({ seedFiles: seedTexts({
       random,
@@ -75,9 +73,9 @@ const amendDuringCommits: ScenarioDefinition = {
   },
   async run(context,) {
     /**
-     Parent of the token-free setup commit the amend targets.
+     Commit the amend asks to replace.
      */
-    const { parent, } = await commitAmendBase({
+    const requestedBase = await commitAmendBase({
       context,
       path: 'amend.txt',
     },);
@@ -123,10 +121,10 @@ const amendDuringCommits: ScenarioDefinition = {
         name: 'bystanders-succeed',
         attempts: finished,
       },),
-      await amendReplacedBase({
-        context,
+      await amendLandedSafely({
+        repository: context.repository,
         amend: await amend.finished,
-        parent,
+        requestedBase,
       },),
     ];
   },
