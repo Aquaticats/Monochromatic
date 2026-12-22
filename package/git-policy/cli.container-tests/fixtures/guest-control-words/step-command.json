@@ -1,0 +1,807 @@
+{
+  "about": "Guest step command text, failure refusals and kept failed logs",
+  "captureRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "sources": [
+    "package/git-policy/cli/bin/mvm-guest-script.ts",
+    "package/git-policy/cli/bin/mvm-guest-detached-script.ts",
+    "package/git-policy/cli/bin/mvm-guest-detached-script-the-guest-log-files.ts",
+    "package/git-policy/cli/bin/mvm-guest-step-command.ts",
+    "package/git-policy/cli/bin/mvm-guest-step-command-the-step-ending.ts",
+    "package/git-policy/cli/bin/mvm-guest-arm-log.ts",
+    "package/git-policy/cli/bin/mvm-guest-shared-folder.ts"
+  ],
+  "cases": [
+    {
+      "name": "step-text-single-word",
+      "operation": "stepTextOf",
+      "input": {
+        "name": "single-word",
+        "program": "mvm",
+        "argumentWords": [
+          "list"
+        ]
+      },
+      "expected": "mvm list"
+    },
+    {
+      "name": "step-text-no-arguments",
+      "operation": "stepTextOf",
+      "input": {
+        "name": "no-arguments",
+        "program": "mvm",
+        "argumentWords": []
+      },
+      "expected": "mvm "
+    },
+    {
+      "name": "step-text-spaces-in-args",
+      "operation": "stepTextOf",
+      "input": {
+        "name": "spaces-in-args",
+        "program": "mvm",
+        "argumentWords": [
+          "push",
+          "guest a",
+          "/logs/a b"
+        ]
+      },
+      "expected": "mvm push guest a /logs/a b"
+    },
+    {
+      "name": "step-text-quotes-and-newlines",
+      "operation": "stepTextOf",
+      "input": {
+        "name": "quotes-and-newlines",
+        "program": "pro'gram name",
+        "argumentWords": [
+          "o'brien",
+          "line1\nline2",
+          "",
+          "$HOME `id`"
+        ]
+      },
+      "expected": "pro'gram name o'brien line1\nline2  $HOME `id`"
+    },
+    {
+      "name": "step-text-unicode-arguments",
+      "operation": "stepTextOf",
+      "input": {
+        "name": "unicode-arguments",
+        "program": "mövm",
+        "argumentWords": [
+          "é",
+          "漢字",
+          "🚀"
+        ]
+      },
+      "expected": "mövm é 漢字 🚀"
+    },
+    {
+      "name": "failed-refusal-empty-tail",
+      "operation": "failedStepRefusal",
+      "input": {
+        "name": "empty-tail",
+        "step": "mvm push",
+        "status": 1,
+        "log": "guest-push.log",
+        "failed": {
+          "kept": "/logs/guest-push.log.failed",
+          "tail": []
+        }
+      },
+      "expected": "mvm push exited 1 and wrote nothing; what it wrote is kept in /logs/guest-push.log.failed"
+    },
+    {
+      "name": "failed-refusal-one-line-tail",
+      "operation": "failedStepRefusal",
+      "input": {
+        "name": "one-line-tail",
+        "step": "mvm push",
+        "status": 255,
+        "log": "guest-push.log",
+        "failed": {
+          "kept": "/logs/guest-push.log.failed",
+          "tail": [
+            "mvm: provider answered 500"
+          ]
+        }
+      },
+      "expected": "mvm push exited 255, and the last lines it wrote are:\nmvm: provider answered 500\nits whole output is kept in /logs/guest-push.log.failed, which a later call cannot write over;\nguest-push.log holds this call's output alone, and the next call of this task opens it again"
+    },
+    {
+      "name": "failed-refusal-multi-line-tail",
+      "operation": "failedStepRefusal",
+      "input": {
+        "name": "multi-line-tail",
+        "step": "mvm push guest a 'x'",
+        "status": 2,
+        "log": "a b.log",
+        "failed": {
+          "kept": "/logs/a b.log.failed",
+          "tail": [
+            "line one",
+            "  line two  ",
+            "DONE=3"
+          ]
+        }
+      },
+      "expected": "mvm push guest a 'x' exited 2, and the last lines it wrote are:\nline one\n  line two  \nDONE=3\nits whole output is kept in /logs/a b.log.failed, which a later call cannot write over;\na b.log holds this call's output alone, and the next call of this task opens it again"
+    },
+    {
+      "name": "failed-refusal-negative-status",
+      "operation": "failedStepRefusal",
+      "input": {
+        "name": "negative-status",
+        "step": "mvm exec",
+        "status": -1,
+        "log": "x.log",
+        "failed": {
+          "kept": "logs/x.log.failed",
+          "tail": [
+            "signal"
+          ]
+        }
+      },
+      "expected": "mvm exec exited -1, and the last lines it wrote are:\nsignal\nits whole output is kept in logs/x.log.failed, which a later call cannot write over;\nx.log holds this call's output alone, and the next call of this task opens it again"
+    },
+    {
+      "name": "failed-refusal-zero-status-still-renders",
+      "operation": "failedStepRefusal",
+      "input": {
+        "name": "zero-status-still-renders",
+        "step": "mvm",
+        "status": 0,
+        "log": "",
+        "failed": {
+          "kept": "",
+          "tail": []
+        }
+      },
+      "expected": "mvm exited 0 and wrote nothing; what it wrote is kept in "
+    },
+    {
+      "name": "failed-refusal-step-with-newline",
+      "operation": "failedStepRefusal",
+      "input": {
+        "name": "step-with-newline",
+        "step": "mvm push line1\nline2",
+        "status": 1,
+        "log": "log",
+        "failed": {
+          "kept": "kept",
+          "tail": [
+            "a\nb"
+          ]
+        }
+      },
+      "expected": "mvm push line1\nline2 exited 1, and the last lines it wrote are:\na\nb\nits whole output is kept in kept, which a later call cannot write over;\nlog holds this call's output alone, and the next call of this task opens it again"
+    },
+    {
+      "name": "keep-two-lines",
+      "operation": "keepTheFailedStepsOutput",
+      "input": {
+        "logDirectory": "<case>/logs",
+        "log": "step.log",
+        "written": "line1\nline2\n"
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": {
+            "kept": "<case>/logs/step.log.failed",
+            "tail": [
+              "line1",
+              "line2"
+            ]
+          }
+        },
+        "kept": {
+          "exists": true,
+          "mode": 384,
+          "content": "line1\nline2\n"
+        }
+      }
+    },
+    {
+      "name": "keep-provider-line",
+      "operation": "keepTheFailedStepsOutput",
+      "input": {
+        "logDirectory": "<case>/logs",
+        "log": "guest-push.log",
+        "written": "mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error\n"
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": {
+            "kept": "<case>/logs/guest-push.log.failed",
+            "tail": [
+              "mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error"
+            ]
+          }
+        },
+        "kept": {
+          "exists": true,
+          "mode": 384,
+          "content": "mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error\n"
+        }
+      }
+    },
+    {
+      "name": "keep-empty",
+      "operation": "keepTheFailedStepsOutput",
+      "input": {
+        "logDirectory": "<case>/logs",
+        "log": "empty.log",
+        "written": ""
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": {
+            "kept": "<case>/logs/empty.log.failed",
+            "tail": []
+          }
+        },
+        "kept": {
+          "exists": true,
+          "mode": 384,
+          "content": ""
+        }
+      }
+    },
+    {
+      "name": "keep-whitespace-only",
+      "operation": "keepTheFailedStepsOutput",
+      "input": {
+        "logDirectory": "<case>/logs",
+        "log": "whitespace.log",
+        "written": " \n\t\n \n"
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": {
+            "kept": "<case>/logs/whitespace.log.failed",
+            "tail": []
+          }
+        },
+        "kept": {
+          "exists": true,
+          "mode": 384,
+          "content": " \n\t\n \n"
+        }
+      }
+    },
+    {
+      "name": "keep-nel-and-bom-trim-boundary",
+      "operation": "keepTheFailedStepsOutput",
+      "input": {
+        "logDirectory": "<case>/logs",
+        "log": "trim.log",
+        "written": "\n﻿x﻿\n x​y \n"
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": {
+            "kept": "<case>/logs/trim.log.failed",
+            "tail": [
+              "",
+              "x",
+              "x​y"
+            ]
+          }
+        },
+        "kept": {
+          "exists": true,
+          "mode": 384,
+          "content": "\n﻿x﻿\n x​y \n"
+        }
+      }
+    },
+    {
+      "name": "keep-twelve-lines-keeps-last-ten",
+      "operation": "keepTheFailedStepsOutput",
+      "input": {
+        "logDirectory": "<case>/logs",
+        "log": "many.log",
+        "written": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n"
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": {
+            "kept": "<case>/logs/many.log.failed",
+            "tail": [
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12"
+            ]
+          }
+        },
+        "kept": {
+          "exists": true,
+          "mode": 384,
+          "content": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n"
+        }
+      }
+    },
+    {
+      "name": "keep-blank-lines-between",
+      "operation": "keepTheFailedStepsOutput",
+      "input": {
+        "logDirectory": "<case>/logs",
+        "log": "blank.log",
+        "written": "a\n\nb\n \n c \n"
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": {
+            "kept": "<case>/logs/blank.log.failed",
+            "tail": [
+              "a",
+              "b",
+              "c"
+            ]
+          }
+        },
+        "kept": {
+          "exists": true,
+          "mode": 384,
+          "content": "a\n\nb\n \n c \n"
+        }
+      }
+    },
+    {
+      "name": "keep-crlf-lines",
+      "operation": "keepTheFailedStepsOutput",
+      "input": {
+        "logDirectory": "<case>/logs",
+        "log": "crlf.log",
+        "written": "  a  \r\nb\r\n"
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": {
+            "kept": "<case>/logs/crlf.log.failed",
+            "tail": [
+              "a",
+              "b"
+            ]
+          }
+        },
+        "kept": {
+          "exists": true,
+          "mode": 384,
+          "content": "  a  \r\nb\r\n"
+        }
+      }
+    },
+    {
+      "name": "keep-weird-name",
+      "operation": "keepTheFailedStepsOutput",
+      "input": {
+        "logDirectory": "<case>/logs",
+        "log": "a b'c.log",
+        "written": "said\n"
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": {
+            "kept": "<case>/logs/a b'c.log.failed",
+            "tail": [
+              "said"
+            ]
+          }
+        },
+        "kept": {
+          "exists": true,
+          "mode": 384,
+          "content": "said\n"
+        }
+      }
+    },
+    {
+      "name": "keep-normalized-log-directory",
+      "operation": "keepTheFailedStepsOutput",
+      "input": {
+        "logDirectory": "<case>/logs/../logs",
+        "log": "n.log",
+        "written": "x\n"
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": {
+            "kept": "<case>/logs/n.log.failed",
+            "tail": [
+              "x"
+            ]
+          }
+        },
+        "kept": {
+          "exists": true,
+          "mode": 384,
+          "content": "x\n"
+        }
+      }
+    },
+    {
+      "name": "required-provider500-then-success",
+      "operation": "runRequiredStepCommand",
+      "input": {
+        "logDirectory": "<case>/logs",
+        "program": "mvm",
+        "argumentWords": [
+          "--backend",
+          "ovh",
+          "push",
+          "zh-r1",
+          "/logs/rented-action.log.step.sh",
+          "/mnt/shared/rented-action.log.step.sh"
+        ],
+        "log": "guest-push-rented-action.log.log",
+        "timeoutMilliseconds": 7200000,
+        "answers": [
+          {
+            "status": 1,
+            "stderr": "mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error\n"
+          },
+          {
+            "status": 0,
+            "stdout": "pushed /logs/rented-action.log.step.sh -> /mnt/shared/rented-action.log.step.sh in VM mvm-zh-r1\n"
+          }
+        ]
+      },
+      "expected": {
+        "frames": [
+          {
+            "outcome": {
+              "ok": false,
+              "error": {
+                "name": "GuestDriverError",
+                "message": "mvm --backend ovh push zh-r1 /logs/rented-action.log.step.sh /mnt/shared/rented-action.log.step.sh exited 1, and the last lines it wrote are:\nmvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error\nits whole output is kept in <case>/logs/guest-push-rented-action.log.log.failed, which a later call cannot write over;\nguest-push-rented-action.log.log holds this call's output alone, and the next call of this task opens it again"
+              }
+            },
+            "logFile": {
+              "path": "<case>/logs/guest-push-rented-action.log.log",
+              "exists": true,
+              "mode": 384,
+              "content": "mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error\n"
+            },
+            "failedFile": {
+              "path": "<case>/logs/guest-push-rented-action.log.log.failed",
+              "exists": true,
+              "mode": 384,
+              "content": "mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error\n"
+            }
+          },
+          {
+            "outcome": {
+              "ok": true
+            },
+            "logFile": {
+              "path": "<case>/logs/guest-push-rented-action.log.log",
+              "exists": true,
+              "mode": 384,
+              "content": "pushed /logs/rented-action.log.step.sh -> /mnt/shared/rented-action.log.step.sh in VM mvm-zh-r1\n"
+            },
+            "failedFile": {
+              "path": "<case>/logs/guest-push-rented-action.log.log.failed",
+              "exists": true,
+              "mode": 384,
+              "content": "mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error\n"
+            }
+          }
+        ],
+        "calls": [
+          [
+            "--backend",
+            "ovh",
+            "push",
+            "zh-r1",
+            "/logs/rented-action.log.step.sh",
+            "/mnt/shared/rented-action.log.step.sh"
+          ],
+          [
+            "--backend",
+            "ovh",
+            "push",
+            "zh-r1",
+            "/logs/rented-action.log.step.sh",
+            "/mnt/shared/rented-action.log.step.sh"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "required-two-empty-failures",
+      "operation": "runRequiredStepCommand",
+      "input": {
+        "logDirectory": "<case>/logs",
+        "program": "mvm",
+        "argumentWords": [
+          "--backend",
+          "ovh",
+          "push",
+          "zh-r1",
+          "/logs/rented-action.log.step.sh",
+          "/mnt/shared/rented-action.log.step.sh"
+        ],
+        "log": "guest-push-rented-action.log.log",
+        "timeoutMilliseconds": 7200000,
+        "answers": [
+          {
+            "status": 1
+          },
+          {
+            "status": 1
+          }
+        ]
+      },
+      "expected": {
+        "frames": [
+          {
+            "outcome": {
+              "ok": false,
+              "error": {
+                "name": "GuestDriverError",
+                "message": "mvm --backend ovh push zh-r1 /logs/rented-action.log.step.sh /mnt/shared/rented-action.log.step.sh exited 1 and wrote nothing; what it wrote is kept in <case>/logs/guest-push-rented-action.log.log.failed"
+              }
+            },
+            "logFile": {
+              "path": "<case>/logs/guest-push-rented-action.log.log",
+              "exists": true,
+              "mode": 384,
+              "content": ""
+            },
+            "failedFile": {
+              "path": "<case>/logs/guest-push-rented-action.log.log.failed",
+              "exists": true,
+              "mode": 384,
+              "content": ""
+            }
+          },
+          {
+            "outcome": {
+              "ok": false,
+              "error": {
+                "name": "GuestDriverError",
+                "message": "mvm --backend ovh push zh-r1 /logs/rented-action.log.step.sh /mnt/shared/rented-action.log.step.sh exited 1 and wrote nothing; what it wrote is kept in <case>/logs/guest-push-rented-action.log.log.failed"
+              }
+            },
+            "logFile": {
+              "path": "<case>/logs/guest-push-rented-action.log.log",
+              "exists": true,
+              "mode": 384,
+              "content": ""
+            },
+            "failedFile": {
+              "path": "<case>/logs/guest-push-rented-action.log.log.failed",
+              "exists": true,
+              "mode": 384,
+              "content": ""
+            }
+          }
+        ],
+        "calls": [
+          [
+            "--backend",
+            "ovh",
+            "push",
+            "zh-r1",
+            "/logs/rented-action.log.step.sh",
+            "/mnt/shared/rented-action.log.step.sh"
+          ],
+          [
+            "--backend",
+            "ovh",
+            "push",
+            "zh-r1",
+            "/logs/rented-action.log.step.sh",
+            "/mnt/shared/rented-action.log.step.sh"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "required-many-lines-then-success",
+      "operation": "runRequiredStepCommand",
+      "input": {
+        "logDirectory": "<case>/logs",
+        "program": "mvm",
+        "argumentWords": [
+          "push",
+          "guest-a",
+          "from",
+          "to"
+        ],
+        "log": "guest-push-build.log.log",
+        "timeoutMilliseconds": 120000,
+        "answers": [
+          {
+            "status": 2,
+            "stdout": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n trimmed \n"
+          },
+          {
+            "status": 0,
+            "stdout": "ok\n"
+          }
+        ]
+      },
+      "expected": {
+        "frames": [
+          {
+            "outcome": {
+              "ok": false,
+              "error": {
+                "name": "GuestDriverError",
+                "message": "mvm push guest-a from to exited 2, and the last lines it wrote are:\n4\n5\n6\n7\n8\n9\n10\n11\n12\ntrimmed\nits whole output is kept in <case>/logs/guest-push-build.log.log.failed, which a later call cannot write over;\nguest-push-build.log.log holds this call's output alone, and the next call of this task opens it again"
+              }
+            },
+            "logFile": {
+              "path": "<case>/logs/guest-push-build.log.log",
+              "exists": true,
+              "mode": 384,
+              "content": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n trimmed \n"
+            },
+            "failedFile": {
+              "path": "<case>/logs/guest-push-build.log.log.failed",
+              "exists": true,
+              "mode": 384,
+              "content": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n trimmed \n"
+            }
+          },
+          {
+            "outcome": {
+              "ok": true
+            },
+            "logFile": {
+              "path": "<case>/logs/guest-push-build.log.log",
+              "exists": true,
+              "mode": 384,
+              "content": "ok\n"
+            },
+            "failedFile": {
+              "path": "<case>/logs/guest-push-build.log.log.failed",
+              "exists": true,
+              "mode": 384,
+              "content": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n trimmed \n"
+            }
+          }
+        ],
+        "calls": [
+          [
+            "push",
+            "guest-a",
+            "from",
+            "to"
+          ],
+          [
+            "push",
+            "guest-a",
+            "from",
+            "to"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "required-argument-boundaries",
+      "operation": "runRequiredStepCommand",
+      "input": {
+        "logDirectory": "<case>/logs",
+        "program": "mvm",
+        "argumentWords": [
+          "push",
+          "guest a",
+          "o'brien",
+          "line1\nline2",
+          ""
+        ],
+        "log": "a b'c.log",
+        "timeoutMilliseconds": 120000,
+        "answers": [
+          {
+            "status": 255,
+            "stdout": "only stdout\n"
+          }
+        ]
+      },
+      "expected": {
+        "frames": [
+          {
+            "outcome": {
+              "ok": false,
+              "error": {
+                "name": "GuestDriverError",
+                "message": "mvm push guest a o'brien line1\nline2  exited 255, and the last lines it wrote are:\nonly stdout\nits whole output is kept in <case>/logs/a b'c.log.failed, which a later call cannot write over;\na b'c.log holds this call's output alone, and the next call of this task opens it again"
+              }
+            },
+            "logFile": {
+              "path": "<case>/logs/a b'c.log",
+              "exists": true,
+              "mode": 384,
+              "content": "only stdout\n"
+            },
+            "failedFile": {
+              "path": "<case>/logs/a b'c.log.failed",
+              "exists": true,
+              "mode": 384,
+              "content": "only stdout\n"
+            }
+          }
+        ],
+        "calls": [
+          [
+            "push",
+            "guest a",
+            "o'brien",
+            "line1\nline2",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "name": "required-whitespace-only-output-failure",
+      "operation": "runRequiredStepCommand",
+      "input": {
+        "logDirectory": "<case>/logs",
+        "program": "mvm",
+        "argumentWords": [
+          "list"
+        ],
+        "log": "blank.log",
+        "timeoutMilliseconds": 120000,
+        "answers": [
+          {
+            "status": 1,
+            "stdout": " \n\t\n\n"
+          }
+        ]
+      },
+      "expected": {
+        "frames": [
+          {
+            "outcome": {
+              "ok": false,
+              "error": {
+                "name": "GuestDriverError",
+                "message": "mvm list exited 1, and the last lines it wrote are:\n\nits whole output is kept in <case>/logs/blank.log.failed, which a later call cannot write over;\nblank.log holds this call's output alone, and the next call of this task opens it again"
+              }
+            },
+            "logFile": {
+              "path": "<case>/logs/blank.log",
+              "exists": true,
+              "mode": 384,
+              "content": " \n\t\n\n"
+            },
+            "failedFile": {
+              "path": "<case>/logs/blank.log.failed",
+              "exists": true,
+              "mode": 384,
+              "content": " \n\t\n\n"
+            }
+          }
+        ],
+        "calls": [
+          [
+            "list"
+          ]
+        ]
+      }
+    }
+  ]
+}

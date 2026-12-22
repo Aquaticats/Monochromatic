@@ -1,0 +1,1237 @@
+{
+  "about": "One guest script run through mvm exec: argument words, output and refusals",
+  "captureRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "sources": [
+    "package/git-policy/cli/bin/mvm-guest-script.ts",
+    "package/git-policy/cli/bin/mvm-guest-detached-script.ts",
+    "package/git-policy/cli/bin/mvm-guest-detached-script-the-guest-log-files.ts",
+    "package/git-policy/cli/bin/mvm-guest-step-command.ts",
+    "package/git-policy/cli/bin/mvm-guest-step-command-the-step-ending.ts",
+    "package/git-policy/cli/bin/mvm-guest-arm-log.ts",
+    "package/git-policy/cli/bin/mvm-guest-shared-folder.ts"
+  ],
+  "cases": [
+    {
+      "name": "libvirt-success",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "zpool list",
+        "log": "guest-pool.log",
+        "timeoutMilliseconds": 1800000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "GUEST OUTPUT\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "GUEST OUTPUT\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "test \"$(hostname)\" = guest-a && timeout 1740 sh -ec 'zpool list'"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/guest-pool.log",
+          "exists": true,
+          "mode": 384,
+          "content": "GUEST OUTPUT\n"
+        }
+      }
+    },
+    {
+      "name": "libvirt-nonzero",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "zpool list",
+        "log": "guest-pool.log",
+        "timeoutMilliseconds": 1800000,
+        "answers": [
+          {
+            "status": 1,
+            "stderr": "mvm: refused\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "mvm exec exited 1; see guest-pool.log"
+          }
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "test \"$(hostname)\" = guest-a && timeout 1740 sh -ec 'zpool list'"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/guest-pool.log",
+          "exists": true,
+          "mode": 384,
+          "content": "mvm: refused\n"
+        }
+      }
+    },
+    {
+      "name": "ovh-quoted-script",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "ovh",
+          "mvmArgumentWords": [
+            "--backend",
+            "ovh"
+          ],
+          "rootWords": [
+            "sudo",
+            "--non-interactive",
+            "--"
+          ],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": [
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          "pushDestinationPrefix": "/mnt/shared/",
+          "hostnameRule": "prefixed-with-mvm",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "issue-6612-guest",
+          "logDir": "<case>/logs"
+        },
+        "script": "echo 'a b'\nprintf '%s' '$HOME `id`' a\\b",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "ok\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "ok\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "ovh",
+            "exec",
+            "issue-6612-guest",
+            "--",
+            "test \"$(hostname)\" = mvm-issue-6612-guest && sudo --non-interactive -- timeout 840 sh -ec 'echo '\\''a b'\\''\nprintf '\\''%s'\\'' '\\''$HOME `id`'\\'' a\\b'"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/arm.log",
+          "exists": true,
+          "mode": 384,
+          "content": "ok\n"
+        }
+      }
+    },
+    {
+      "name": "timeout-0",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "true.log",
+        "timeoutMilliseconds": 0,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "done\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "mvm exec exited -1; see true.log"
+          }
+        },
+        "calls": [],
+        "logFile": {
+          "path": "<case>/logs/true.log",
+          "exists": true,
+          "mode": 384,
+          "content": ""
+        }
+      }
+    },
+    {
+      "name": "timeout-999",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "true.log",
+        "timeoutMilliseconds": 999,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "done\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "done\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "test \"$(hostname)\" = guest-a && timeout -60 sh -ec 'true'"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/true.log",
+          "exists": true,
+          "mode": 384,
+          "content": "done\n"
+        }
+      }
+    },
+    {
+      "name": "timeout-30000",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "true.log",
+        "timeoutMilliseconds": 30000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "done\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "done\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "test \"$(hostname)\" = guest-a && timeout -30 sh -ec 'true'"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/true.log",
+          "exists": true,
+          "mode": 384,
+          "content": "done\n"
+        }
+      }
+    },
+    {
+      "name": "timeout-60000",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "true.log",
+        "timeoutMilliseconds": 60000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "done\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "done\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "test \"$(hostname)\" = guest-a && timeout 0 sh -ec 'true'"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/true.log",
+          "exists": true,
+          "mode": 384,
+          "content": "done\n"
+        }
+      }
+    },
+    {
+      "name": "timeout-60001",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "true.log",
+        "timeoutMilliseconds": 60001,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "done\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "done\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "test \"$(hostname)\" = guest-a && timeout 0 sh -ec 'true'"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/true.log",
+          "exists": true,
+          "mode": 384,
+          "content": "done\n"
+        }
+      }
+    },
+    {
+      "name": "timeout-70000",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "true.log",
+        "timeoutMilliseconds": 70000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "done\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "done\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "test \"$(hostname)\" = guest-a && timeout 10 sh -ec 'true'"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/true.log",
+          "exists": true,
+          "mode": 384,
+          "content": "done\n"
+        }
+      }
+    },
+    {
+      "name": "timeout-900999",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "true.log",
+        "timeoutMilliseconds": 900999,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "done\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "done\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "test \"$(hostname)\" = guest-a && timeout 840 sh -ec 'true'"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/true.log",
+          "exists": true,
+          "mode": 384,
+          "content": "done\n"
+        }
+      }
+    },
+    {
+      "name": "empty-script",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "issue-6612-guest",
+          "logDir": "<case>/logs"
+        },
+        "script": "",
+        "log": "empty.log",
+        "timeoutMilliseconds": 900000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "answered\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "answered\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "issue-6612-guest",
+            "--",
+            "test \"$(hostname)\" = issue-6612-guest && timeout 840 sh -ec ''"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/empty.log",
+          "exists": true,
+          "mode": 384,
+          "content": "answered\n"
+        }
+      }
+    },
+    {
+      "name": "single-quote",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "issue-6612-guest",
+          "logDir": "<case>/logs"
+        },
+        "script": "echo 'hi'",
+        "log": "quote.log",
+        "timeoutMilliseconds": 900000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "answered\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "answered\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "issue-6612-guest",
+            "--",
+            "test \"$(hostname)\" = issue-6612-guest && timeout 840 sh -ec 'echo '\\''hi'\\'''"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/quote.log",
+          "exists": true,
+          "mode": 384,
+          "content": "answered\n"
+        }
+      }
+    },
+    {
+      "name": "dollar-backtick-backslash",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "issue-6612-guest",
+          "logDir": "<case>/logs"
+        },
+        "script": "echo $HOME `id` a\\b",
+        "log": "shell.log",
+        "timeoutMilliseconds": 900000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "answered\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "answered\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "issue-6612-guest",
+            "--",
+            "test \"$(hostname)\" = issue-6612-guest && timeout 840 sh -ec 'echo $HOME `id` a\\b'"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/shell.log",
+          "exists": true,
+          "mode": 384,
+          "content": "answered\n"
+        }
+      }
+    },
+    {
+      "name": "newline",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "issue-6612-guest",
+          "logDir": "<case>/logs"
+        },
+        "script": "set -eu\ntrue",
+        "log": "newline.log",
+        "timeoutMilliseconds": 900000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "answered\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "answered\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "issue-6612-guest",
+            "--",
+            "test \"$(hostname)\" = issue-6612-guest && timeout 840 sh -ec 'set -eu\ntrue'"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/newline.log",
+          "exists": true,
+          "mode": 384,
+          "content": "answered\n"
+        }
+      }
+    },
+    {
+      "name": "unicode-tabs",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "issue-6612-guest",
+          "logDir": "<case>/logs"
+        },
+        "script": "printf '%s' 'é 漢字 🚀'\n\t\ttrue",
+        "log": "unicode.log",
+        "timeoutMilliseconds": 900000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "answered\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "answered\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "issue-6612-guest",
+            "--",
+            "test \"$(hostname)\" = issue-6612-guest && timeout 840 sh -ec 'printf '\\''%s'\\'' '\\''é 漢字 🚀'\\''\n\t\ttrue'"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/unicode.log",
+          "exists": true,
+          "mode": 384,
+          "content": "answered\n"
+        }
+      }
+    },
+    {
+      "name": "name-space-unquoted",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "name.log",
+        "timeoutMilliseconds": 900000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "ok\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "ok\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest a",
+            "--",
+            "test \"$(hostname)\" = guest a && timeout 840 sh -ec 'true'"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/name.log",
+          "exists": true,
+          "mode": 384,
+          "content": "ok\n"
+        }
+      }
+    },
+    {
+      "name": "name-quote-unquoted",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "ovh",
+          "mvmArgumentWords": [
+            "--backend",
+            "ovh"
+          ],
+          "rootWords": [
+            "sudo",
+            "--non-interactive",
+            "--"
+          ],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": [
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          "pushDestinationPrefix": "/mnt/shared/",
+          "hostnameRule": "prefixed-with-mvm",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest's",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "name.log",
+        "timeoutMilliseconds": 900000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "ok\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "ok\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "ovh",
+            "exec",
+            "guest's",
+            "--",
+            "test \"$(hostname)\" = mvm-guest's && sudo --non-interactive -- timeout 840 sh -ec 'true'"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/name.log",
+          "exists": true,
+          "mode": 384,
+          "content": "ok\n"
+        }
+      }
+    },
+    {
+      "name": "log-dir-normalized",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs/./../logs/"
+        },
+        "script": "true",
+        "log": "normalized.log",
+        "timeoutMilliseconds": 900000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "normalized\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "normalized\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "test \"$(hostname)\" = guest-a && timeout 840 sh -ec 'true'"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/normalized.log",
+          "exists": true,
+          "mode": 384,
+          "content": "normalized\n"
+        }
+      }
+    },
+    {
+      "name": "local-beam-gcloud-provider-libvirt",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "local-beam-gcloud",
+          "mvmArgumentWords": [
+            "--backend",
+            "local-beam-gcloud"
+          ],
+          "rootWords": [
+            "sudo",
+            "--non-interactive",
+            "--"
+          ],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": [
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          "pushDestinationPrefix": "/mnt/shared/",
+          "hostnameRule": "from-provider",
+          "recordedProvider": "libvirt"
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "local.log",
+        "timeoutMilliseconds": 900000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "ok\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "ok\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "local-beam-gcloud",
+            "exec",
+            "guest-a",
+            "--",
+            "test \"$(hostname)\" = guest-a && sudo --non-interactive -- timeout 840 sh -ec 'true'"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/local.log",
+          "exists": true,
+          "mode": 384,
+          "content": "ok\n"
+        }
+      }
+    },
+    {
+      "name": "local-beam-gcloud-provider-beam",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "local-beam-gcloud",
+          "mvmArgumentWords": [
+            "--backend",
+            "local-beam-gcloud"
+          ],
+          "rootWords": [
+            "sudo",
+            "--non-interactive",
+            "--"
+          ],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": [
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          "pushDestinationPrefix": "/mnt/shared/",
+          "hostnameRule": "from-provider",
+          "recordedProvider": "beam"
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "local.log",
+        "timeoutMilliseconds": 900000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "ok\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "ok\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "local-beam-gcloud",
+            "exec",
+            "guest-a",
+            "--",
+            "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 840 sh -ec 'true'"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/local.log",
+          "exists": true,
+          "mode": 384,
+          "content": "ok\n"
+        }
+      }
+    },
+    {
+      "name": "local-beam-gcloud-no-record",
+      "operation": "guest",
+      "input": {
+        "backend": {
+          "kind": "local-beam-gcloud",
+          "mvmArgumentWords": [
+            "--backend",
+            "local-beam-gcloud"
+          ],
+          "rootWords": [
+            "sudo",
+            "--non-interactive",
+            "--"
+          ],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": [
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          "pushDestinationPrefix": "/mnt/shared/",
+          "hostnameRule": "from-provider",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "local.log",
+        "timeoutMilliseconds": 900000,
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "ok\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "ok\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "local-beam-gcloud",
+            "exec",
+            "guest-a",
+            "--",
+            "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 840 sh -ec 'true'"
+          ]
+        ],
+        "logFile": {
+          "path": "<case>/logs/local.log",
+          "exists": true,
+          "mode": 384,
+          "content": "ok\n"
+        }
+      }
+    }
+  ]
+}

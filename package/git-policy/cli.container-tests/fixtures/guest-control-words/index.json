@@ -1,0 +1,98 @@
+{
+  "about": "Deterministic reference corpus captured from the live TypeScript before the Rust port",
+  "captureRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "sources": [
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-script.ts",
+      "sha256": "2048e6c0c859ef12fa70af0b052efca2d534593954b46b233a062fd2f0751210"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-detached-script.ts",
+      "sha256": "d5c5c8a95ab3dac6233f67d07ea8143dba5cbf7694e5ef93e0bd72d3ae01bc6a"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-detached-script-the-guest-log-files.ts",
+      "sha256": "68cef975658a911aa9307df9877c7d095d696e06aced4dfad7e283c232a9d0e3"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-step-command.ts",
+      "sha256": "0639789e5689ca9d1d9998abd28ab66ea20d21140e4c3100b4764b65a05b753d"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-step-command-the-step-ending.ts",
+      "sha256": "2c2e6ae75fa2d9ceb8113e026073d7a3322e4d279d65e713cf7dd9027f5d9f46"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-arm-log.ts",
+      "sha256": "0f9391aed872a7db6f873b74abae07e41892abfe5f855d04528415976c393415"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-shared-folder.ts",
+      "sha256": "256378b206f57b47b0f0c7590f661f887dbd4afb8080786fd63901d7433075e3"
+    }
+  ],
+  "dependencyInputs": [
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-backend.ts",
+      "role": "test-input facts and constants only; its own API is outside this corpus",
+      "sha256": "af973996c77444af495e4442b62598a42af3398b57de4eb5cb46907e683a524d"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-bounds.ts",
+      "role": "test-input facts and constants only; its own API is outside this corpus",
+      "sha256": "5bbcba92ee0761bf2d01067f5e230584b69559b5756519e573f067b15cbb0e9a"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-command-line.ts",
+      "role": "test-input facts and constants only; its own API is outside this corpus",
+      "sha256": "013b8457114c2331f0c3f56283796c386ca8fdceee8cb321294e2eeb8469a620"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-error.ts",
+      "role": "test-input facts and constants only; its own API is outside this corpus",
+      "sha256": "5cb355e69485d208be4fcc28ec2eddc86e8d41e4d7469cc76f00d1d3a3ff2a6c"
+    }
+  ],
+  "fixtures": [
+    {
+      "path": "arm-log.json",
+      "sha256": "dfd068bebe0658a2c608f6acdda80840c04b48dda049ae01e95e874c17358ecc",
+      "bytes": 9865
+    },
+    {
+      "path": "detached-await.json",
+      "sha256": "6e1e8aad3b41eb15aaf062772442d630f3a15215d1c7af81caf4c20ac0394c48",
+      "bytes": 22131
+    },
+    {
+      "path": "detached-start.json",
+      "sha256": "69f67c4d20c82f7fb65d0850089b6882258a48e8eb1cc69febde48d7094f3d05",
+      "bytes": 77982
+    },
+    {
+      "path": "guest-log-files.json",
+      "sha256": "c821359d6e9393eadd5c365c51b4c0229528d5021bfea7b6621d276835c5f287",
+      "bytes": 24863
+    },
+    {
+      "path": "guest-script.json",
+      "sha256": "c2a72e951c99d5710d08ffdfa226092c6c4dac03e9c33f0005377553c4ebd596",
+      "bytes": 30683
+    },
+    {
+      "path": "host-path-helpers.json",
+      "sha256": "a782b0bf356f77bee8bf1bc432d21ba2089f2d5e55f648885a69ea1834a10ad0",
+      "bytes": 5314
+    },
+    {
+      "path": "shared-folder.json",
+      "sha256": "b24343693c4a7b0f662c4aa029bc79c41556847f56ec7c3ff31240a2ee84850a",
+      "bytes": 23255
+    },
+    {
+      "path": "step-command.json",
+      "sha256": "df269c439597aef54a4715a80c7ba4fcd605f9771e09279dfc75813b79da5901",
+      "bytes": 23237
+    }
+  ]
+}

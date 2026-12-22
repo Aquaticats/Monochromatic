@@ -1,0 +1,1026 @@
+{
+  "about": "Detached guest log last-line, pull, probe and discard behavior",
+  "captureRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "sources": [
+    "package/git-policy/cli/bin/mvm-guest-script.ts",
+    "package/git-policy/cli/bin/mvm-guest-detached-script.ts",
+    "package/git-policy/cli/bin/mvm-guest-detached-script-the-guest-log-files.ts",
+    "package/git-policy/cli/bin/mvm-guest-step-command.ts",
+    "package/git-policy/cli/bin/mvm-guest-step-command-the-step-ending.ts",
+    "package/git-policy/cli/bin/mvm-guest-arm-log.ts",
+    "package/git-policy/cli/bin/mvm-guest-shared-folder.ts"
+  ],
+  "cases": [
+    {
+      "name": "last-line-libvirt-done",
+      "operation": "lastLineFromTheGuest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "file": "build.log",
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "DONE=0\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "DONE=0\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "tail",
+            "--lines=1",
+            "/mnt/shared/build.log"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "last-line-libvirt-nonzero-still-returns-stdout",
+      "operation": "lastLineFromTheGuest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "file": "build.log",
+        "answers": [
+          {
+            "status": 1,
+            "stdout": "partial line\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "partial line\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "tail",
+            "--lines=1",
+            "/mnt/shared/build.log"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "last-line-libvirt-empty-output",
+      "operation": "lastLineFromTheGuest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "file": "build.log",
+        "answers": [
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": ""
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "tail",
+            "--lines=1",
+            "/mnt/shared/build.log"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "last-line-ovh-args",
+      "operation": "lastLineFromTheGuest",
+      "input": {
+        "backend": {
+          "kind": "ovh",
+          "mvmArgumentWords": [
+            "--backend",
+            "ovh"
+          ],
+          "rootWords": [
+            "sudo",
+            "--non-interactive",
+            "--"
+          ],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": [
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          "pushDestinationPrefix": "/mnt/shared/",
+          "hostnameRule": "prefixed-with-mvm",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "file": "build.log",
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "DONE=1\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "DONE=1\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "ovh",
+            "exec",
+            "guest-a",
+            "--",
+            "tail",
+            "--lines=1",
+            "/mnt/shared/build.log"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "last-line-file-quotes-spaces",
+      "operation": "lastLineFromTheGuest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest a",
+          "logDir": "<case>/logs"
+        },
+        "file": "a b'c.log",
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "DONE=0"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "DONE=0"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest a",
+            "--",
+            "tail",
+            "--lines=1",
+            "/mnt/shared/a b'c.log"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "last-line-file-parent-path",
+      "operation": "lastLineFromTheGuest",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "file": "../up.log",
+        "answers": [
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": ""
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "tail",
+            "--lines=1",
+            "/mnt/shared/../up.log"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "pull-copied",
+      "operation": "pullGuestLog",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "file": "build.log",
+        "log": "host-pull-build.log",
+        "answers": [
+          {
+            "status": 0,
+            "copy_to_last": "DONE=0\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "DONE=0\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "pull",
+            "guest-a",
+            "/mnt/shared/build.log",
+            "<case>/logs/build.log"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "pull-copied-empty-file",
+      "operation": "pullGuestLog",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "file": "build.log",
+        "log": "host-pull-build.log",
+        "answers": [
+          {
+            "status": 0,
+            "copy_to_last": ""
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": ""
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "pull",
+            "guest-a",
+            "/mnt/shared/build.log",
+            "<case>/logs/build.log"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "pull-absent",
+      "operation": "pullGuestLog",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "file": "build.log",
+        "log": "host-pull-build.log",
+        "answers": [
+          {
+            "status": 1
+          },
+          {
+            "status": 1
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": ""
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "pull",
+            "guest-a",
+            "/mnt/shared/build.log",
+            "<case>/logs/build.log"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "test",
+            "-e",
+            "/mnt/shared/build.log"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "pull-held",
+      "operation": "pullGuestLog",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "file": "build.log",
+        "log": "host-pull-build.log",
+        "answers": [
+          {
+            "status": 1
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "mvm --backend libvirt pull guest-a /mnt/shared/build.log <case>/logs/build.log exited 1 although the guest holds /mnt/shared/build.log, so the copy itself failed; see host-pull-build.log"
+          }
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "pull",
+            "guest-a",
+            "/mnt/shared/build.log",
+            "<case>/logs/build.log"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "test",
+            "-e",
+            "/mnt/shared/build.log"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "pull-unaskable-255",
+      "operation": "pullGuestLog",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "file": "build.log",
+        "log": "host-pull-build.log",
+        "answers": [
+          {
+            "status": 1
+          },
+          {
+            "status": 255
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "mvm --backend libvirt pull guest-a /mnt/shared/build.log <case>/logs/build.log exited 1 and the guest could not be asked whether it holds /mnt/shared/build.log; see host-pull-build.log"
+          }
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "pull",
+            "guest-a",
+            "/mnt/shared/build.log",
+            "<case>/logs/build.log"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "test",
+            "-e",
+            "/mnt/shared/build.log"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "pull-unknown-2",
+      "operation": "pullGuestLog",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "file": "build.log",
+        "log": "host-pull-build.log",
+        "answers": [
+          {
+            "status": 2
+          },
+          {
+            "status": 2
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "mvm --backend libvirt pull guest-a /mnt/shared/build.log <case>/logs/build.log exited 2 and the guest could not be asked whether it holds /mnt/shared/build.log; see host-pull-build.log"
+          }
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "pull",
+            "guest-a",
+            "/mnt/shared/build.log",
+            "<case>/logs/build.log"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "test",
+            "-e",
+            "/mnt/shared/build.log"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "pull-ovh-held",
+      "operation": "pullGuestLog",
+      "input": {
+        "backend": {
+          "kind": "ovh",
+          "mvmArgumentWords": [
+            "--backend",
+            "ovh"
+          ],
+          "rootWords": [
+            "sudo",
+            "--non-interactive",
+            "--"
+          ],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": [
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          "pushDestinationPrefix": "/mnt/shared/",
+          "hostnameRule": "prefixed-with-mvm",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "file": "build.log",
+        "log": "pull'log",
+        "answers": [
+          {
+            "status": 1
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "mvm --backend ovh pull guest-a /mnt/shared/build.log <case>/logs/build.log exited 1 although the guest holds /mnt/shared/build.log, so the copy itself failed; see pull'log"
+          }
+        },
+        "calls": [
+          [
+            "--backend",
+            "ovh",
+            "pull",
+            "guest-a",
+            "/mnt/shared/build.log",
+            "<case>/logs/build.log"
+          ],
+          [
+            "--backend",
+            "ovh",
+            "exec",
+            "guest-a",
+            "--",
+            "sudo",
+            "--non-interactive",
+            "--",
+            "test",
+            "-e",
+            "/mnt/shared/build.log"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "pull-weird-paths",
+      "operation": "pullGuestLog",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest a",
+          "logDir": "<case>/logs/./../logs/"
+        },
+        "file": "a b'c.log",
+        "log": "host-pull.log",
+        "answers": [
+          {
+            "status": 0,
+            "copy_to_last": "content\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "content\n"
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "pull",
+            "guest a",
+            "/mnt/shared/a b'c.log",
+            "<case>/logs/a b'c.log"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "discard-libvirt-success",
+      "operation": "discardGuestLog",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "file": "build.log",
+        "answers": [
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "rm",
+            "--force",
+            "/mnt/shared/build.log"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "discard-ovh-success",
+      "operation": "discardGuestLog",
+      "input": {
+        "backend": {
+          "kind": "ovh",
+          "mvmArgumentWords": [
+            "--backend",
+            "ovh"
+          ],
+          "rootWords": [
+            "sudo",
+            "--non-interactive",
+            "--"
+          ],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": [
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          "pushDestinationPrefix": "/mnt/shared/",
+          "hostnameRule": "prefixed-with-mvm",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "file": "build.log",
+        "answers": [
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "ovh",
+            "exec",
+            "guest-a",
+            "--",
+            "sudo",
+            "--non-interactive",
+            "--",
+            "rm",
+            "--force",
+            "/mnt/shared/build.log"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "discard-libvirt-failure",
+      "operation": "discardGuestLog",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "file": "build.log",
+        "answers": [
+          {
+            "status": 1
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "mvm --backend libvirt exec guest-a -- rm --force /mnt/shared/build.log exited 1: the previous attempt's log still ends with its own status line, so this wait could read it as this script's end"
+          }
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "rm",
+            "--force",
+            "/mnt/shared/build.log"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "discard-ovh-failure-weird-file",
+      "operation": "discardGuestLog",
+      "input": {
+        "backend": {
+          "kind": "ovh",
+          "mvmArgumentWords": [
+            "--backend",
+            "ovh"
+          ],
+          "rootWords": [
+            "sudo",
+            "--non-interactive",
+            "--"
+          ],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": [
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          "pushDestinationPrefix": "/mnt/shared/",
+          "hostnameRule": "prefixed-with-mvm",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest a",
+          "logDir": "<case>/logs"
+        },
+        "file": "a'b.log",
+        "answers": [
+          {
+            "status": 255
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "mvm --backend ovh exec guest a -- rm --force /mnt/shared/a'b.log exited 255: the previous attempt's log still ends with its own status line, so this wait could read it as this script's end"
+          }
+        },
+        "calls": [
+          [
+            "--backend",
+            "ovh",
+            "exec",
+            "guest a",
+            "--",
+            "sudo",
+            "--non-interactive",
+            "--",
+            "rm",
+            "--force",
+            "/mnt/shared/a'b.log"
+          ]
+        ]
+      }
+    }
+  ]
+}
