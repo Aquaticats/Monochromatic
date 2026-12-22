@@ -1,0 +1,267 @@
+{
+  "schemaVersion": 1,
+  "about": "Recorded behavior of runGateCommand and runGateCommandOrThrow in package/git-policy/cli/bin/native-gate-run.ts, the TypeScript behind GateCommandLayer::run.",
+  "normalizations": [
+    "The fixture node executable is a symlink in a disposable bin folder, recorded as programKind fixture-node or node-on-path.",
+    "The disposable explicit working directory is recorded as <working-directory>.",
+    "Inherited process working directories are recorded as <inherited-cwd>.",
+    "A refused start replaces the operating-system spawn message with <spawn-error>."
+  ],
+  "cases": [
+    {
+      "name": "accepted-command-success",
+      "operation": "run",
+      "input": {
+        "programKind": "node-on-path",
+        "args": [
+          "-e",
+          "process.stdout.write(\"answered\")"
+        ],
+        "deadlineMilliseconds": 10000,
+        "environment": {
+          "PATH": "<standin-bin>"
+        },
+        "workingDirectory": null
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "status": 0,
+          "stdout": "answered",
+          "stderr": "",
+          "timedOut": false,
+          "problem": null
+        }
+      }
+    },
+    {
+      "name": "accepted-command-nonzero-outcome",
+      "operation": "run",
+      "input": {
+        "programKind": "node-on-path",
+        "args": [
+          "-e",
+          "process.stdout.write(\"out\\n\"); process.stderr.write(\"err\\n\"); process.exit(3)"
+        ],
+        "deadlineMilliseconds": 10000,
+        "environment": {
+          "PATH": "<standin-bin>"
+        },
+        "workingDirectory": null
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "status": 3,
+          "stdout": "out\n",
+          "stderr": "err\n",
+          "timedOut": false,
+          "problem": null
+        }
+      }
+    },
+    {
+      "name": "rejected-command-or-throw-nonzero",
+      "operation": "runOrThrow",
+      "input": {
+        "programKind": "node-on-path",
+        "args": [
+          "-e",
+          "process.stdout.write(\"out\\n\"); process.stderr.write(\"err\\n\"); process.exit(3)"
+        ],
+        "deadlineMilliseconds": 10000,
+        "environment": {
+          "PATH": "<standin-bin>"
+        },
+        "workingDirectory": null
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "node -e failed with status 3 and said: err | out"
+      }
+    },
+    {
+      "name": "accepted-command-timeout-outcome",
+      "operation": "run",
+      "input": {
+        "programKind": "node-on-path",
+        "args": [
+          "-e",
+          "setTimeout(() => {}, 60000)"
+        ],
+        "deadlineMilliseconds": 100,
+        "environment": {
+          "PATH": "<standin-bin>"
+        },
+        "workingDirectory": null
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "status": -1,
+          "stdout": "",
+          "stderr": "",
+          "timedOut": true,
+          "problem": null
+        }
+      }
+    },
+    {
+      "name": "rejected-command-timeout",
+      "operation": "runOrThrow",
+      "input": {
+        "programKind": "node-on-path",
+        "args": [
+          "-e",
+          "setTimeout(() => {}, 60000)"
+        ],
+        "deadlineMilliseconds": 100,
+        "environment": {
+          "PATH": "<standin-bin>"
+        },
+        "workingDirectory": null
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "node -e was still running after 100 ms, the bound it is given, so it was stopped and told nothing."
+      }
+    },
+    {
+      "name": "rejected-command-missing-program",
+      "operation": "run",
+      "input": {
+        "programKind": "missing",
+        "args": [],
+        "deadlineMilliseconds": 10000,
+        "environment": null,
+        "workingDirectory": null
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "status": -1,
+          "stdout": "",
+          "stderr": "",
+          "timedOut": false,
+          "problem": "<spawn-error>"
+        }
+      }
+    },
+    {
+      "name": "rejected-command-or-throw-missing-program",
+      "operation": "runOrThrow",
+      "input": {
+        "programKind": "missing",
+        "args": [],
+        "deadlineMilliseconds": 10000,
+        "environment": null,
+        "workingDirectory": null
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "definitely-no-such-program-gate-live-base-fixture could not be run: <spawn-error>"
+      }
+    },
+    {
+      "name": "accepted-command-environment-and-working-directory",
+      "operation": "run",
+      "input": {
+        "programKind": "node-on-path",
+        "args": [
+          "-e",
+          "process.stdout.write((process.env.LIVE_BASE_MARKER ?? \"<unset>\") + \"|\" + process.cwd())"
+        ],
+        "deadlineMilliseconds": 10000,
+        "environment": {
+          "PATH": "<standin-bin>",
+          "LIVE_BASE_MARKER": "gate-explicit"
+        },
+        "workingDirectory": "<working-directory>"
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "status": 0,
+          "stdout": "gate-explicit|<working-directory>",
+          "stderr": "",
+          "timedOut": false,
+          "problem": null
+        }
+      }
+    },
+    {
+      "name": "accepted-command-inherited-directory",
+      "operation": "run",
+      "input": {
+        "programKind": "fixture-node",
+        "args": [
+          "-e",
+          "process.stdout.write(process.cwd())"
+        ],
+        "deadlineMilliseconds": 10000,
+        "environment": null,
+        "workingDirectory": null
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "status": 0,
+          "stdout": "<inherited-cwd>",
+          "stderr": "",
+          "timedOut": false,
+          "problem": null
+        }
+      }
+    },
+    {
+      "name": "accepted-command-signal-outcome",
+      "operation": "run",
+      "input": {
+        "programKind": "node-on-path",
+        "args": [
+          "-e",
+          "process.kill(process.pid, \"SIGTERM\")"
+        ],
+        "deadlineMilliseconds": 10000,
+        "environment": {
+          "PATH": "<standin-bin>"
+        },
+        "workingDirectory": null
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "status": -1,
+          "stdout": "",
+          "stderr": "",
+          "timedOut": false,
+          "problem": "Command failed: node -e process.kill(process.pid, \"SIGTERM\")\n"
+        }
+      }
+    },
+    {
+      "name": "rejected-command-or-throw-signal",
+      "operation": "runOrThrow",
+      "input": {
+        "programKind": "node-on-path",
+        "args": [
+          "-e",
+          "process.kill(process.pid, \"SIGTERM\")"
+        ],
+        "deadlineMilliseconds": 10000,
+        "environment": {
+          "PATH": "<standin-bin>"
+        },
+        "workingDirectory": null
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "NativeGateError",
+        "message": "node -e could not be run: Command failed: node -e process.kill(process.pid, \"SIGTERM\")\n"
+      }
+    }
+  ]
+}

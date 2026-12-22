@@ -1,0 +1,545 @@
+{
+  "schemaVersion": 1,
+  "about": "Recorded behavior of selectTestsArguments in package/mutation-test/cli-cargo-mutants/src/campaign-files.ts and passOneFor in package/git-policy/cli/bin/native-pass-one.ts, the TypeScript behind TestSelectionArguments.",
+  "normalizations": [],
+  "constants": {
+    "slowTestTargets": [
+      "native_binary"
+    ]
+  },
+  "crateInputs": {
+    "Cargo.toml": "inputs/gate-live-base-crate/Cargo.toml.fixture",
+    "src/lib.rs": "inputs/gate-live-base-crate/src/lib.rs.fixture",
+    "src/helper.rs": "inputs/gate-live-base-crate/src/helper.rs.fixture",
+    "src/lead.rs": "inputs/gate-live-base-crate/src/lead.rs.fixture",
+    "src/lonely.rs": "inputs/gate-live-base-crate/src/lonely.rs.fixture",
+    "tests/fast_lead.rs": "inputs/gate-live-base-crate/tests/fast_lead.rs.fixture",
+    "tests/native_binary.rs": "inputs/gate-live-base-crate/tests/native_binary.rs.fixture"
+  },
+  "directCases": [
+    {
+      "name": "accepted-insert-before-first-bare-dashes",
+      "input": {
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ],
+        "filterset": "kind(lib)"
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=kind(lib)",
+            "--cargo-test-arg=--no-tests=pass",
+            "--",
+            "--",
+            "--skip",
+            "x"
+          ]
+        }
+      }
+    },
+    {
+      "name": "accepted-append-without-bare-dashes",
+      "input": {
+        "command": [
+          "cargo",
+          "mutants",
+          "--in-place"
+        ],
+        "filterset": "kind(lib) & test(/^a::/)"
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--in-place",
+            "--cargo-test-arg=--filterset=kind(lib) & test(/^a::/)",
+            "--cargo-test-arg=--no-tests=pass"
+          ]
+        }
+      }
+    },
+    {
+      "name": "accepted-first-of-two-bare-dashes",
+      "input": {
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "x"
+        ],
+        "filterset": "binary(=fast)"
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=binary(=fast)",
+            "--cargo-test-arg=--no-tests=pass",
+            "--",
+            "--",
+            "x"
+          ]
+        }
+      }
+    },
+    {
+      "name": "accepted-next-line-character-is-not-trimmed",
+      "input": {
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "filterset": ""
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=",
+            "--cargo-test-arg=--no-tests=pass"
+          ]
+        }
+      }
+    },
+    {
+      "name": "rejected-empty-filterset",
+      "input": {
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "filterset": ""
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "A test selection needs a nextest filterset expression, but it is empty."
+      }
+    },
+    {
+      "name": "rejected-space-filterset",
+      "input": {
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "filterset": "   "
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "A test selection needs a nextest filterset expression, but it is empty."
+      }
+    },
+    {
+      "name": "rejected-tab-newline-filterset",
+      "input": {
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "filterset": "\t\n"
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "A test selection needs a nextest filterset expression, but it is empty."
+      }
+    },
+    {
+      "name": "rejected-byte-order-mark-filterset",
+      "input": {
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "filterset": "﻿"
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "A test selection needs a nextest filterset expression, but it is empty."
+      }
+    }
+  ],
+  "passOneCases": [
+    {
+      "name": "accepted-mutated-module-and-reaching-test",
+      "input": {
+        "scopes": [
+          "src/lead.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:lead)::/)) | binary(=fast_lead)",
+            "--cargo-test-arg=--no-tests=pass",
+            "--",
+            "--",
+            "--skip",
+            "x"
+          ],
+          "scope": {
+            "libraryModules": [
+              "lead"
+            ],
+            "libraryModuleCount": 3,
+            "testTargets": [
+              "fast_lead"
+            ],
+            "mutatedModules": [
+              "lead"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:lead)::/)) | binary(=fast_lead)"
+        }
+      }
+    },
+    {
+      "name": "accepted-mutated-module-its-importer-and-test",
+      "input": {
+        "scopes": [
+          "src/helper.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:helper|lead)::/)) | binary(=fast_lead)",
+            "--cargo-test-arg=--no-tests=pass",
+            "--",
+            "--",
+            "--skip",
+            "x"
+          ],
+          "scope": {
+            "libraryModules": [
+              "helper",
+              "lead"
+            ],
+            "libraryModuleCount": 3,
+            "testTargets": [
+              "fast_lead"
+            ],
+            "mutatedModules": [
+              "helper"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:helper|lead)::/)) | binary(=fast_lead)"
+        }
+      }
+    },
+    {
+      "name": "accepted-mutated-module-with-no-test-target",
+      "input": {
+        "scopes": [
+          "src/lonely.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:lonely)::/))",
+            "--cargo-test-arg=--no-tests=pass",
+            "--",
+            "--",
+            "--skip",
+            "x"
+          ],
+          "scope": {
+            "libraryModules": [
+              "lonely"
+            ],
+            "libraryModuleCount": 3,
+            "testTargets": [],
+            "mutatedModules": [
+              "lonely"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:lonely)::/))"
+        }
+      }
+    },
+    {
+      "name": "accepted-command-without-bare-dashes",
+      "input": {
+        "scopes": [
+          "src/lead.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--in-place"
+        ]
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--in-place",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:lead)::/)) | binary(=fast_lead)",
+            "--cargo-test-arg=--no-tests=pass"
+          ],
+          "scope": {
+            "libraryModules": [
+              "lead"
+            ],
+            "libraryModuleCount": 3,
+            "testTargets": [
+              "fast_lead"
+            ],
+            "mutatedModules": [
+              "lead"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:lead)::/)) | binary(=fast_lead)"
+        }
+      }
+    },
+    {
+      "name": "accepted-two-scopes-union",
+      "input": {
+        "scopes": [
+          "src/lead.rs",
+          "src/lonely.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "kind": "value",
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:lead|lonely)::/)) | binary(=fast_lead)",
+            "--cargo-test-arg=--no-tests=pass",
+            "--",
+            "--",
+            "--skip",
+            "x"
+          ],
+          "scope": {
+            "libraryModules": [
+              "lead",
+              "lonely"
+            ],
+            "libraryModuleCount": 3,
+            "testTargets": [
+              "fast_lead"
+            ],
+            "mutatedModules": [
+              "lead",
+              "lonely"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:lead|lonely)::/)) | binary(=fast_lead)"
+        }
+      }
+    },
+    {
+      "name": "rejected-empty-scopes",
+      "input": {
+        "scopes": [],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes 2 needs at least one --file scope, because the tests that reach a file are found from the file."
+      }
+    },
+    {
+      "name": "rejected-star-glob",
+      "input": {
+        "scopes": [
+          "src/lead*.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes 2 needs literal --file paths, but src/lead*.rs is a glob; name each file, or run one pass."
+      }
+    },
+    {
+      "name": "rejected-question-glob",
+      "input": {
+        "scopes": [
+          "src/lead?.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes 2 needs literal --file paths, but src/lead?.rs is a glob; name each file, or run one pass."
+      }
+    },
+    {
+      "name": "rejected-bracket-glob",
+      "input": {
+        "scopes": [
+          "src/[l]ead.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes 2 needs literal --file paths, but src/[l]ead.rs is a glob; name each file, or run one pass."
+      }
+    },
+    {
+      "name": "rejected-brace-glob",
+      "input": {
+        "scopes": [
+          "src/{lead,lonely}.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes 2 needs literal --file paths, but src/{lead,lonely}.rs is a glob; name each file, or run one pass."
+      }
+    },
+    {
+      "name": "rejected-file-not-in-library",
+      "input": {
+        "scopes": [
+          "src/no_such_module.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes 2 found no library module for src/no_such_module.rs; the file is not declared by the library, so run one pass."
+      }
+    },
+    {
+      "name": "rejected-two-files-not-in-library",
+      "input": {
+        "scopes": [
+          "src/no_one.rs",
+          "src/no_two.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "kind": "error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes 2 found no library module for src/no_one.rs, src/no_two.rs; the file is not declared by the library, so run one pass."
+      }
+    }
+  ]
+}

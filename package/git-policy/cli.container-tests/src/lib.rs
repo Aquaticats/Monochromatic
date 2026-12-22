@@ -2699,6 +2699,10 @@ pub mod gate_checks_wrapper_unbound;
 /// Parse and dispatch adapter for the ported gate checks operations.
 pub mod gate_checks_wrapper;
 
+/// Live execution layers for the test base,
+/// pass one test selection and gate commands.
+pub mod gate_live_base;
+
 /// Shared readers and scratch folders for the gate checks fixture tests.
 #[cfg(test)]
 pub(crate) mod gate_checks_fixture_support;
