@@ -27,11 +27,11 @@ function standinSetup(): string {
   return [
     '# Stand-in setup for the recording: writes the invented PNGs, makes fresh',
     '# placeholder keys, starts the labelled local service and routes the paid API hosts to it.',
-    'node "$HOME/standin/make-images.cjs" "$HOME"',
+    'node "$HOME/standin/make-images.ts" "$HOME"',
     'export IMAGE_DIFF_VOYAGE_API_KEY="$(openssl rand -hex 16)"',
     'export IMAGE_DIFF_GEMINI_API_KEY="$(openssl rand -hex 16)"',
-    'export NODE_OPTIONS="--require=$HOME/standin/route.cjs"',
-    '(node "$HOME/standin/server.cjs" >>"$HOME/standin/server.log" 2>&1 &)',
+    'export NODE_OPTIONS="--import=$HOME/standin/route.ts"',
+    '(node "$HOME/standin/server.ts" >>"$HOME/standin/server.log" 2>&1 &)',
     'until curl --silent --output /dev/null --max-time 2 http://127.0.0.1:8787/health; do sleep 0.05; done',
     '',
   ].join('\n',);
@@ -47,16 +47,16 @@ const scenario: Scenario = {
   rows: 29,
   sampleFiles: [
     {
-      path: 'standin/route.cjs',
-      from: 'files/standin-fetch-route.txt',
+      path: 'standin/route.ts',
+      from: 'files/standin-fetch-route.ts',
     },
     {
-      path: 'standin/server.cjs',
-      from: 'files/standin-embedding-service.txt',
+      path: 'standin/server.ts',
+      from: 'files/standin-embedding-service.ts',
     },
     {
-      path: 'standin/make-images.cjs',
-      from: 'files/make-sample-images.txt',
+      path: 'standin/make-images.ts',
+      from: 'files/make-sample-images.ts',
     },
     {
       path: '.bashrc',
