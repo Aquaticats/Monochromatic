@@ -1533,6 +1533,771 @@
       }
     },
     {
+      "name": "run-pulled-log-empty",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "lock-guest-empty",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {
+          "MVM_BACKEND": "ovh"
+        },
+        "standins": {
+          "tar": [
+            {
+              "status": 0
+            }
+          ],
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "build ok\n"
+            },
+            {
+              "status": 0,
+              "stdout": "git-policy-cli-store\n"
+            },
+            {
+              "status": 0,
+              "stdout": "arm summary\n"
+            },
+            {
+              "status": 0,
+              "copy_to_last": ""
+            }
+          ],
+          "node": []
+        },
+        "inspect": [
+          "logs",
+          "logs/lock-arm.log",
+          "logs/host-pull-lock-arm.log"
+        ]
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: the pulled arm log lacks LOCK mounted slot-identity-answers=no; the guest ran the arm without performing it\n",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "lock-guest-empty",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "lock-guest-empty",
+              "--",
+              "test \"$(hostname)\" = mvm-lock-guest-empty && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-lock\nmkdir --parents /opt/git-policy-cli-lock\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-lock\ncd /opt/git-policy-cli-lock/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nif cargo build --release --test native_binary --locked --features test-only-switches --jobs 1 > /root/lock-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/lock-build.log | tail --lines=80 || true\ntail --lines=5 /root/lock-build.log\nexit $status'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "lock-guest-empty",
+              "--",
+              "test \"$(hostname)\" = mvm-lock-guest-empty && sudo --non-interactive -- timeout 1740 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nmkdir --parents \"$(dirname /var/lib/git-policy-cli-lock-fixture/lock.img)\"\nif ! zpool list -H -o name | grep --quiet '\\''^git-policy-cli-store$'\\''; then truncate --size 2G /var/lib/git-policy-cli-lock-fixture/lock.img; zpool create -f -O mountpoint=none git-policy-cli-store /var/lib/git-policy-cli-lock-fixture/lock.img; fi\nzpool list -H -o name git-policy-cli-store'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "lock-guest-empty",
+              "--",
+              "test \"$(hostname)\" = mvm-lock-guest-empty && sudo --non-interactive -- timeout 1740 sh -ec 'set -eu\ncd /opt/git-policy-cli-lock/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_LOCK_GUEST=mvm-lock-guest-empty\nexport CLI_GIT_ZFS_SWEEP_POOL=git-policy-cli-store\nexport CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_SWEEP_CHECKOUT=/root/lock-checkout\nif cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level all --filterset \"test(zfs_managed_lock_guest)\" > /root/lock-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=60 /root/lock-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIP'\\'' /root/lock-arm.log; then echo '\\''the lock arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''LOCK mounted slot-identity-answers=no'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted classified managed=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted clone-guid-answers=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted cloned-again refused=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted restored-clone managed=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK classified managed-nonce=1 pointer=absent'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK prune-kept-the-locked-registration=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK operator class=an-operators-lock'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK operator git-removal-refused=yes single-force-refused=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK put-back wrote=yes line=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK installed-lock-kept-the-registration=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK release refused-with-another-clones-proof=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK released=yes registration-still-stands=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK unlock-control-lost-the-registration=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK done'\\'' /root/lock-arm.log\ncp /root/lock-arm.log /mnt/shared/lock-arm.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "lock-guest-empty",
+              "/mnt/shared/lock-arm.log",
+              "<case>/logs/lock-arm.log"
+            ]
+          }
+        ],
+        "files": [
+          {
+            "path": "<case>/logs",
+            "exists": true,
+            "directory": true,
+            "mode": 448
+          },
+          {
+            "path": "<case>/logs/lock-arm.log",
+            "exists": true,
+            "mode": 420,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-pull-lock-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "run-pull-failed-guest-absent",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "lock-guest-absent",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {
+          "MVM_BACKEND": "ovh"
+        },
+        "standins": {
+          "tar": [
+            {
+              "status": 0
+            }
+          ],
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "build ok\n"
+            },
+            {
+              "status": 0,
+              "stdout": "git-policy-cli-store\n"
+            },
+            {
+              "status": 0,
+              "stdout": "arm summary\n"
+            },
+            {
+              "status": 1
+            },
+            {
+              "status": 1
+            }
+          ],
+          "node": []
+        },
+        "inspect": [
+          "logs",
+          "logs/lock-arm.log",
+          "logs/host-pull-lock-arm.log"
+        ]
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: the pulled arm log lacks LOCK mounted slot-identity-answers=no; the guest ran the arm without performing it\n",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "lock-guest-absent",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "lock-guest-absent",
+              "--",
+              "test \"$(hostname)\" = mvm-lock-guest-absent && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-lock\nmkdir --parents /opt/git-policy-cli-lock\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-lock\ncd /opt/git-policy-cli-lock/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nif cargo build --release --test native_binary --locked --features test-only-switches --jobs 1 > /root/lock-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/lock-build.log | tail --lines=80 || true\ntail --lines=5 /root/lock-build.log\nexit $status'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "lock-guest-absent",
+              "--",
+              "test \"$(hostname)\" = mvm-lock-guest-absent && sudo --non-interactive -- timeout 1740 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nmkdir --parents \"$(dirname /var/lib/git-policy-cli-lock-fixture/lock.img)\"\nif ! zpool list -H -o name | grep --quiet '\\''^git-policy-cli-store$'\\''; then truncate --size 2G /var/lib/git-policy-cli-lock-fixture/lock.img; zpool create -f -O mountpoint=none git-policy-cli-store /var/lib/git-policy-cli-lock-fixture/lock.img; fi\nzpool list -H -o name git-policy-cli-store'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "lock-guest-absent",
+              "--",
+              "test \"$(hostname)\" = mvm-lock-guest-absent && sudo --non-interactive -- timeout 1740 sh -ec 'set -eu\ncd /opt/git-policy-cli-lock/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_LOCK_GUEST=mvm-lock-guest-absent\nexport CLI_GIT_ZFS_SWEEP_POOL=git-policy-cli-store\nexport CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_SWEEP_CHECKOUT=/root/lock-checkout\nif cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level all --filterset \"test(zfs_managed_lock_guest)\" > /root/lock-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=60 /root/lock-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIP'\\'' /root/lock-arm.log; then echo '\\''the lock arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''LOCK mounted slot-identity-answers=no'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted classified managed=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted clone-guid-answers=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted cloned-again refused=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted restored-clone managed=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK classified managed-nonce=1 pointer=absent'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK prune-kept-the-locked-registration=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK operator class=an-operators-lock'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK operator git-removal-refused=yes single-force-refused=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK put-back wrote=yes line=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK installed-lock-kept-the-registration=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK release refused-with-another-clones-proof=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK released=yes registration-still-stands=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK unlock-control-lost-the-registration=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK done'\\'' /root/lock-arm.log\ncp /root/lock-arm.log /mnt/shared/lock-arm.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "lock-guest-absent",
+              "/mnt/shared/lock-arm.log",
+              "<case>/logs/lock-arm.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "lock-guest-absent",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "test",
+              "-e",
+              "/mnt/shared/lock-arm.log"
+            ]
+          }
+        ],
+        "files": [
+          {
+            "path": "<case>/logs",
+            "exists": true,
+            "directory": true,
+            "mode": 448
+          },
+          {
+            "path": "<case>/logs/lock-arm.log",
+            "exists": false
+          },
+          {
+            "path": "<case>/logs/host-pull-lock-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "run-pull-failed-guest-held",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "lock-guest-held",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {
+          "MVM_BACKEND": "ovh"
+        },
+        "standins": {
+          "tar": [
+            {
+              "status": 0
+            }
+          ],
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "build ok\n"
+            },
+            {
+              "status": 0,
+              "stdout": "git-policy-cli-store\n"
+            },
+            {
+              "status": 0,
+              "stdout": "arm summary\n"
+            },
+            {
+              "status": 1
+            },
+            {
+              "status": 0
+            }
+          ],
+          "node": []
+        },
+        "inspect": [
+          "logs",
+          "logs/lock-arm.log",
+          "logs/host-pull-lock-arm.log"
+        ]
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: mvm --backend ovh pull lock-guest-held /mnt/shared/lock-arm.log <case>/logs/lock-arm.log exited 1 although the guest holds /mnt/shared/lock-arm.log, so the copy itself failed; see host-pull-lock-arm.log\n",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "lock-guest-held",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "lock-guest-held",
+              "--",
+              "test \"$(hostname)\" = mvm-lock-guest-held && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-lock\nmkdir --parents /opt/git-policy-cli-lock\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-lock\ncd /opt/git-policy-cli-lock/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nif cargo build --release --test native_binary --locked --features test-only-switches --jobs 1 > /root/lock-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/lock-build.log | tail --lines=80 || true\ntail --lines=5 /root/lock-build.log\nexit $status'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "lock-guest-held",
+              "--",
+              "test \"$(hostname)\" = mvm-lock-guest-held && sudo --non-interactive -- timeout 1740 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nmkdir --parents \"$(dirname /var/lib/git-policy-cli-lock-fixture/lock.img)\"\nif ! zpool list -H -o name | grep --quiet '\\''^git-policy-cli-store$'\\''; then truncate --size 2G /var/lib/git-policy-cli-lock-fixture/lock.img; zpool create -f -O mountpoint=none git-policy-cli-store /var/lib/git-policy-cli-lock-fixture/lock.img; fi\nzpool list -H -o name git-policy-cli-store'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "lock-guest-held",
+              "--",
+              "test \"$(hostname)\" = mvm-lock-guest-held && sudo --non-interactive -- timeout 1740 sh -ec 'set -eu\ncd /opt/git-policy-cli-lock/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_LOCK_GUEST=mvm-lock-guest-held\nexport CLI_GIT_ZFS_SWEEP_POOL=git-policy-cli-store\nexport CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_SWEEP_CHECKOUT=/root/lock-checkout\nif cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level all --filterset \"test(zfs_managed_lock_guest)\" > /root/lock-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=60 /root/lock-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIP'\\'' /root/lock-arm.log; then echo '\\''the lock arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''LOCK mounted slot-identity-answers=no'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted classified managed=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted clone-guid-answers=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted cloned-again refused=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted restored-clone managed=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK classified managed-nonce=1 pointer=absent'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK prune-kept-the-locked-registration=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK operator class=an-operators-lock'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK operator git-removal-refused=yes single-force-refused=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK put-back wrote=yes line=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK installed-lock-kept-the-registration=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK release refused-with-another-clones-proof=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK released=yes registration-still-stands=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK unlock-control-lost-the-registration=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK done'\\'' /root/lock-arm.log\ncp /root/lock-arm.log /mnt/shared/lock-arm.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "lock-guest-held",
+              "/mnt/shared/lock-arm.log",
+              "<case>/logs/lock-arm.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "lock-guest-held",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "test",
+              "-e",
+              "/mnt/shared/lock-arm.log"
+            ]
+          }
+        ],
+        "files": [
+          {
+            "path": "<case>/logs",
+            "exists": true,
+            "directory": true,
+            "mode": 448
+          },
+          {
+            "path": "<case>/logs/lock-arm.log",
+            "exists": false
+          },
+          {
+            "path": "<case>/logs/host-pull-lock-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "run-pull-failed-guest-unknown",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "lock-guest-unknown",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {
+          "MVM_BACKEND": "ovh"
+        },
+        "standins": {
+          "tar": [
+            {
+              "status": 0
+            }
+          ],
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "build ok\n"
+            },
+            {
+              "status": 0,
+              "stdout": "git-policy-cli-store\n"
+            },
+            {
+              "status": 0,
+              "stdout": "arm summary\n"
+            },
+            {
+              "status": 1
+            },
+            {
+              "status": 2
+            }
+          ],
+          "node": []
+        },
+        "inspect": [
+          "logs",
+          "logs/lock-arm.log",
+          "logs/host-pull-lock-arm.log"
+        ]
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: mvm --backend ovh pull lock-guest-unknown /mnt/shared/lock-arm.log <case>/logs/lock-arm.log exited 1 and the guest could not be asked whether it holds /mnt/shared/lock-arm.log; see host-pull-lock-arm.log\n",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "lock-guest-unknown",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "lock-guest-unknown",
+              "--",
+              "test \"$(hostname)\" = mvm-lock-guest-unknown && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-lock\nmkdir --parents /opt/git-policy-cli-lock\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-lock\ncd /opt/git-policy-cli-lock/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nif cargo build --release --test native_binary --locked --features test-only-switches --jobs 1 > /root/lock-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/lock-build.log | tail --lines=80 || true\ntail --lines=5 /root/lock-build.log\nexit $status'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "lock-guest-unknown",
+              "--",
+              "test \"$(hostname)\" = mvm-lock-guest-unknown && sudo --non-interactive -- timeout 1740 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nmkdir --parents \"$(dirname /var/lib/git-policy-cli-lock-fixture/lock.img)\"\nif ! zpool list -H -o name | grep --quiet '\\''^git-policy-cli-store$'\\''; then truncate --size 2G /var/lib/git-policy-cli-lock-fixture/lock.img; zpool create -f -O mountpoint=none git-policy-cli-store /var/lib/git-policy-cli-lock-fixture/lock.img; fi\nzpool list -H -o name git-policy-cli-store'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "lock-guest-unknown",
+              "--",
+              "test \"$(hostname)\" = mvm-lock-guest-unknown && sudo --non-interactive -- timeout 1740 sh -ec 'set -eu\ncd /opt/git-policy-cli-lock/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_LOCK_GUEST=mvm-lock-guest-unknown\nexport CLI_GIT_ZFS_SWEEP_POOL=git-policy-cli-store\nexport CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_SWEEP_CHECKOUT=/root/lock-checkout\nif cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level all --filterset \"test(zfs_managed_lock_guest)\" > /root/lock-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=60 /root/lock-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIP'\\'' /root/lock-arm.log; then echo '\\''the lock arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''LOCK mounted slot-identity-answers=no'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted classified managed=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted clone-guid-answers=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted cloned-again refused=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted restored-clone managed=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK classified managed-nonce=1 pointer=absent'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK prune-kept-the-locked-registration=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK operator class=an-operators-lock'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK operator git-removal-refused=yes single-force-refused=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK put-back wrote=yes line=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK installed-lock-kept-the-registration=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK release refused-with-another-clones-proof=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK released=yes registration-still-stands=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK unlock-control-lost-the-registration=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK done'\\'' /root/lock-arm.log\ncp /root/lock-arm.log /mnt/shared/lock-arm.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "lock-guest-unknown",
+              "/mnt/shared/lock-arm.log",
+              "<case>/logs/lock-arm.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "lock-guest-unknown",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "test",
+              "-e",
+              "/mnt/shared/lock-arm.log"
+            ]
+          }
+        ],
+        "files": [
+          {
+            "path": "<case>/logs",
+            "exists": true,
+            "directory": true,
+            "mode": 448
+          },
+          {
+            "path": "<case>/logs/lock-arm.log",
+            "exists": false
+          },
+          {
+            "path": "<case>/logs/host-pull-lock-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "run-local-beam-provider-record",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "lock-guest-local",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {
+          "MVM_BACKEND": "local-beam-gcloud",
+          "MVM_PROVIDER_RECORDS_DIR": "<case>/provider-records"
+        },
+        "providerRecords": {
+          "lock-guest-local.json": "{\"provider\":\"libvirt\"}\n"
+        },
+        "standins": {
+          "tar": [
+            {
+              "status": 0
+            }
+          ],
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "build ok\n"
+            },
+            {
+              "status": 0,
+              "stdout": "git-policy-cli-store\n"
+            },
+            {
+              "status": 0,
+              "stdout": "arm summary\n"
+            },
+            {
+              "status": 0,
+              "copy_to_last": "arm output line\nLOCK mounted slot-identity-answers=no\nLOCK mounted classified managed=yes\nLOCK mounted clone-guid-answers=yes\nLOCK mounted cloned-again refused=yes\nLOCK mounted restored-clone managed=yes\nLOCK classified managed-nonce=1 pointer=absent\nLOCK prune-kept-the-locked-registration=true\nLOCK operator class=an-operators-lock\nLOCK operator git-removal-refused=yes single-force-refused=yes\nLOCK put-back wrote=yes line=yes\nLOCK installed-lock-kept-the-registration=true\nLOCK release refused-with-another-clones-proof=yes\nLOCK released=yes registration-still-stands=true\nLOCK unlock-control-lost-the-registration=true\nLOCK done\n"
+            }
+          ],
+          "node": []
+        },
+        "inspect": [
+          "logs",
+          "logs/lock-arm.log"
+        ]
+      },
+      "expected": {
+        "exitCode": 0,
+        "stdout": "git-policy lock guest: step 'run' finished; logs in <case>/logs\n",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "push",
+              "lock-guest-local",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "lock-guest-local",
+              "--",
+              "test \"$(hostname)\" = lock-guest-local && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-lock\nmkdir --parents /opt/git-policy-cli-lock\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-lock\ncd /opt/git-policy-cli-lock/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nif cargo build --release --test native_binary --locked --features test-only-switches --jobs 1 > /root/lock-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/lock-build.log | tail --lines=80 || true\ntail --lines=5 /root/lock-build.log\nexit $status'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "lock-guest-local",
+              "--",
+              "test \"$(hostname)\" = lock-guest-local && sudo --non-interactive -- timeout 1740 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nmkdir --parents \"$(dirname /var/lib/git-policy-cli-lock-fixture/lock.img)\"\nif ! zpool list -H -o name | grep --quiet '\\''^git-policy-cli-store$'\\''; then truncate --size 2G /var/lib/git-policy-cli-lock-fixture/lock.img; zpool create -f -O mountpoint=none git-policy-cli-store /var/lib/git-policy-cli-lock-fixture/lock.img; fi\nzpool list -H -o name git-policy-cli-store'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "lock-guest-local",
+              "--",
+              "test \"$(hostname)\" = lock-guest-local && sudo --non-interactive -- timeout 1740 sh -ec 'set -eu\ncd /opt/git-policy-cli-lock/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_LOCK_GUEST=lock-guest-local\nexport CLI_GIT_ZFS_SWEEP_POOL=git-policy-cli-store\nexport CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_SWEEP_CHECKOUT=/root/lock-checkout\nif cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level all --filterset \"test(zfs_managed_lock_guest)\" > /root/lock-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=60 /root/lock-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIP'\\'' /root/lock-arm.log; then echo '\\''the lock arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''LOCK mounted slot-identity-answers=no'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted classified managed=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted clone-guid-answers=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted cloned-again refused=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK mounted restored-clone managed=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK classified managed-nonce=1 pointer=absent'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK prune-kept-the-locked-registration=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK operator class=an-operators-lock'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK operator git-removal-refused=yes single-force-refused=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK put-back wrote=yes line=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK installed-lock-kept-the-registration=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK release refused-with-another-clones-proof=yes'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK released=yes registration-still-stands=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK unlock-control-lost-the-registration=true'\\'' /root/lock-arm.log\ngrep --quiet --fixed-strings '\\''LOCK done'\\'' /root/lock-arm.log\ncp /root/lock-arm.log /mnt/shared/lock-arm.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "pull",
+              "lock-guest-local",
+              "/mnt/shared/lock-arm.log",
+              "<case>/logs/lock-arm.log"
+            ]
+          }
+        ],
+        "files": [
+          {
+            "path": "<case>/logs",
+            "exists": true,
+            "directory": true,
+            "mode": 448
+          },
+          {
+            "path": "<case>/logs/lock-arm.log",
+            "exists": true,
+            "mode": 420,
+            "content": "arm output line\nLOCK mounted slot-identity-answers=no\nLOCK mounted classified managed=yes\nLOCK mounted clone-guid-answers=yes\nLOCK mounted cloned-again refused=yes\nLOCK mounted restored-clone managed=yes\nLOCK classified managed-nonce=1 pointer=absent\nLOCK prune-kept-the-locked-registration=true\nLOCK operator class=an-operators-lock\nLOCK operator git-removal-refused=yes single-force-refused=yes\nLOCK put-back wrote=yes line=yes\nLOCK installed-lock-kept-the-registration=true\nLOCK release refused-with-another-clones-proof=yes\nLOCK released=yes registration-still-stands=true\nLOCK unlock-control-lost-the-registration=true\nLOCK done\n"
+          }
+        ]
+      }
+    },
+    {
       "name": "all-success",
       "input": {
         "argv": [
@@ -1751,6 +2516,169 @@
             "exists": true,
             "mode": 420,
             "content": "source\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "all-pool-refused",
+      "input": {
+        "argv": [
+          "all",
+          "--name",
+          "lock-guest-all-pool",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {
+          "MVM_BACKEND": "ovh"
+        },
+        "standins": {
+          "tar": [
+            {
+              "status": 0
+            }
+          ],
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "build ok\n"
+            },
+            {
+              "status": 2,
+              "stdout": "pool error\n"
+            }
+          ],
+          "node": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            }
+          ]
+        },
+        "inspect": [
+          "logs",
+          "logs/guest-pool.log",
+          "logs/guest-lock-arm.log"
+        ]
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: mvm exec exited 2; see guest-pool.log\n",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "lock-guest-all-pool",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "ovh",
+              "--name",
+              "lock-guest-all-pool",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "lock-guest-all-pool",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "lock-guest-all-pool",
+              "--",
+              "test \"$(hostname)\" = mvm-lock-guest-all-pool && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-lock\nmkdir --parents /opt/git-policy-cli-lock\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-lock\ncd /opt/git-policy-cli-lock/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nif cargo build --release --test native_binary --locked --features test-only-switches --jobs 1 > /root/lock-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/lock-build.log | tail --lines=80 || true\ntail --lines=5 /root/lock-build.log\nexit $status'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "lock-guest-all-pool",
+              "--",
+              "test \"$(hostname)\" = mvm-lock-guest-all-pool && sudo --non-interactive -- timeout 1740 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nmkdir --parents \"$(dirname /var/lib/git-policy-cli-lock-fixture/lock.img)\"\nif ! zpool list -H -o name | grep --quiet '\\''^git-policy-cli-store$'\\''; then truncate --size 2G /var/lib/git-policy-cli-lock-fixture/lock.img; zpool create -f -O mountpoint=none git-policy-cli-store /var/lib/git-policy-cli-lock-fixture/lock.img; fi\nzpool list -H -o name git-policy-cli-store'"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "ovh",
+              "--name",
+              "lock-guest-all-pool",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "files": [
+          {
+            "path": "<case>/logs",
+            "exists": true,
+            "directory": true,
+            "mode": 448
+          },
+          {
+            "path": "<case>/logs/guest-pool.log",
+            "exists": true,
+            "mode": 384,
+            "content": "pool error\n"
+          },
+          {
+            "path": "<case>/logs/guest-lock-arm.log",
+            "exists": false
           }
         ]
       }
@@ -2372,6 +3300,62 @@
             "exists": true,
             "mode": 420,
             "content": "arm output line\nLOCK mounted slot-identity-answers=no\nLOCK mounted classified managed=yes\nLOCK mounted clone-guid-answers=yes\nLOCK mounted cloned-again refused=yes\nLOCK mounted restored-clone managed=yes\nLOCK classified managed-nonce=1 pointer=absent\nLOCK prune-kept-the-locked-registration=true\nLOCK operator class=an-operators-lock\nLOCK operator git-removal-refused=yes single-force-refused=yes\nLOCK put-back wrote=yes line=yes\nLOCK installed-lock-kept-the-registration=true\nLOCK release refused-with-another-clones-proof=yes\nLOCK released=yes registration-still-stands=true\nLOCK unlock-control-lost-the-registration=true\nLOCK done\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "all-keep-guest-create-refused",
+      "input": {
+        "argv": [
+          "all",
+          "--name",
+          "lock-guest-all-keepcreate",
+          "--log-dir",
+          "<case>/logs",
+          "--keep-guest"
+        ],
+        "env": {
+          "MVM_BACKEND": "ovh"
+        },
+        "standins": {
+          "node": [
+            {
+              "status": 3
+            }
+          ]
+        },
+        "inspect": [
+          "logs"
+        ]
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "git-policy lock guest: no guest was destroyed, because this run did not create 'lock-guest-all-keepcreate'\nGuestDriverError: the guest recipe's create step exited 3\n",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "lock-guest-all-keepcreate",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "files": [
+          {
+            "path": "<case>/logs",
+            "exists": true,
+            "directory": true,
+            "mode": 448
           }
         ]
       }

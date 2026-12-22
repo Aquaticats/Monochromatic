@@ -44,7 +44,7 @@ this corpus covers what the driver itself chooses and outputs.
 
 ## Cases
 
-The corpus holds twenty-nine cases:
+The corpus holds thirty-six cases:
 
 - validation:
   missing backend,
@@ -69,14 +69,21 @@ The corpus holds twenty-nine cases:
   a refused arm,
   a pulled log missing a marker,
   a pulled log holding a `SKIP` line,
-  and a pulled log whose `SKIP` line precedes its missing marker;
+  a pulled log whose `SKIP` line precedes its missing marker,
+  an empty pulled log,
+  a failed pull whose guest probe reports the log absent,
+  a failed pull whose guest probe reports the log held,
+  a failed pull whose guest probe reports an unknown answer,
+  and a virtual-provider machine whose hostname comes from its provider record;
 - all:
   success,
   a refused create,
   a refused prepare followed by destruction,
+  a refused pool after a successful crate build,
   refused work followed by successful destruction,
   refused work and refused destruction reported together,
   a refused destruction after successful work,
+  kept guest after a refused create,
   kept guest after success,
   and kept guest after refused work.
 
