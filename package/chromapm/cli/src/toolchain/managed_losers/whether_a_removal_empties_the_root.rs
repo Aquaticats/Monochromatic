@@ -6,6 +6,8 @@
 //! and that root then owns its `current` link;
 //! a forward written on the older answer would overwrite a link that is now the newer copy's own,
 //! so the question is asked a second time rather than trusted from the plan.
+//! A planned older version a running process keeps is still one of the planned versions,
+//! so it lets the root's `current` forward to the winner while the active file stays.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -33,6 +35,7 @@ use super::the_shapes_a_plan_is_made_of::LoserPlan;
 /// Another tree can install a newer version into the root between the plan and its application;
 /// that root then owns its `current`,
 /// and a forward would overwrite it.
+/// A planned older version kept for a running process does not stop the forward.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

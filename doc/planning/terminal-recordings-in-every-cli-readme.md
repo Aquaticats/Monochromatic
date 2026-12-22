@@ -5,7 +5,7 @@ accepted by the owner on 2026-12-21,
 who chose "Yes,
 start the pilot (Recommended)".
 The pilot is being built.
-Last updated 2026-12-21T23:50:08-05:00.
+Last updated 2026-12-22T02:16:45-05:00.
 
 ## Goal
 
@@ -47,6 +47,18 @@ without installing it.
 - **Other README edits**:
   fix each command or output that recording proves wrong,
   and add a short opening on what the tool does and how to run it where that is missing.
+- **Known defects are shown as they are**.
+  The owner on 2026-12-22:
+  "Many clis today have known bugs/issues;
+  we present them honestly and you open gh issues or refine/update/commentOn existing ones as you go."
+  A recording is never staged or cut to hide a defect,
+  the README names the defect beside it with a link to its issue,
+  and the defect gets a GitHub issue in this repository,
+  or an update of the issue that already covers it.
+  Asked for both kinds,
+  "known and unknown":
+  the open issues of a package are read before it is recorded,
+  and what recording turns up is added to them.
 - **Outdated recordings**:
   a scheduled GitHub Actions workflow replays the scenarios and reports those whose output changed.
   A person or agent then remakes and reviews them.
@@ -69,7 +81,8 @@ without installing it.
   accepting only files of this repository.
 - **Order of work**:
   a pilot of `watch-restart` (simple),
-  `async-prompt` (key presses) and `wg-quicker` (likely its own virtual machine).
+  `async-prompt` (key presses) and `wg-quicker` (network rights,
+  see "What the pilot programs need").
   The owner looks at those READMEs on GitHub,
   and the rest follow only after the owner's yes.
   `wfwc` comes last,
@@ -124,7 +137,10 @@ without installing it.
 - **The still image** is made from one chosen screen of the recording,
   with the `--at` option of `asg`.
 - **Typing waits for expected output**,
-  never for a fixed delay.
+  never for a fixed delay to decide readiness;
+  a separate viewing pace types one character at a time and pauses for reading.
+- **A rebuilt image's digest** does not count as changed output,
+  because a fresh replay machine rebuilds the recording image.
 - **An own color theme**,
   one for light and one for dark,
   each checked for contrast.
@@ -170,6 +186,45 @@ Images made from pixels were made with a frame cap of 15 per second.
 - **Not tested**:
   a live README page on GitHub,
   and browsers other than Chromium.
+
+### What the pilot programs need
+
+Probed on 2026-12-22.
+
+- `wg-quicker`:
+  a rootless Podman container with `--cap-add NET_ADMIN` could add a WireGuard interface,
+  bring it up,
+  set a policy rule and add an `nft` table.
+  Without that capability the interface was refused.
+  The program itself then ran there with invented keys:
+  `up wg0` made the interface and its two policy rules,
+  `down wg0` removed them,
+  and both exited 0.
+  So it needs a container and no virtual machine.
+  The container needs `--sysctl net.ipv4.conf.all.src_valid_mark=1`,
+  the `flock` of util-linux (the one of BusyBox lacks an option it uses),
+  and the package `string-dedent`,
+  which the built file imports.
+- **AppArmor on the workstation** reaches into containers,
+  because its profiles match a program by path.
+  Its `wg` profile reads only `/etc/wireguard`,
+  and `ip` was refused a file there,
+  so `up` failed with "Permission denied" while `wg` and `ip` stood at `/usr/bin`.
+  With copies of the programs in the container's `/usr/local/bin` it worked.
+  That was a diagnosis;
+  the recording needs either such an image or a wider local profile,
+  which is to be settled when `wg-quicker` is recorded.
+  Whether a GitHub runner has these profiles was not checked.
+- `watch-restart`:
+  one restart followed a changed file,
+  none followed a touched file or a write of the same bytes,
+  and with `--ext .js` a new `.txt` file caused none.
+  Its output also holds a line that starts with `logger file sink:`,
+  which the recording shows
+  ([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174),
+  met in `wg-quicker` too).
+- Errors of `wg-quicker` print their minified source before the message
+  ([issue 7173](https://github.com/Aquaticats/Monochromatic/issues/7173)).
 
 ## Limits
 

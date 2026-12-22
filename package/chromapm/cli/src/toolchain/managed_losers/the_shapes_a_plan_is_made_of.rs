@@ -70,7 +70,8 @@ pub struct LoserPlan {
     /// or `None` when they are removed once the links moved.
     pub kept: Option<String>,
     /// The `current` link of the root and the winner's `current` link it will forward to,
-    /// used when removing the older copies leaves the root with no finished version of the tool
+    /// used when no finished version outside the planned older copies remains,
+    /// whether those copies are removed now or kept only for a running process
     /// (`emptied_by` asks again when the plan is applied).
     pub forward: Option<(PathBuf, PathBuf)>,
     /// Whether the tool is a release archive (its downloads go with its versions).

@@ -32,7 +32,9 @@ No permission or dataset setting changed.
 
 Drop the routine scans.
 When an add stops with a mounted clone before the exchange is ready,
-preserve the clone, snapshot, registration and records.
+preserve the clone,
+snapshot,
+registration and records.
 Refuse Git in that worktree and print how to save files and remove it explicitly.
 Let commands in other working folders proceed with a warning.
 An untouched clone would also need explicit cleanup in this case.
@@ -86,18 +88,25 @@ These counts describe the checkout at measurement time.
 
 All 14 selected Rust tests passed through `native.test.host` and nextest.
 The trial's control compared the old record with a direct lookup of a directory,
-nested file, executable, dangling link and named pipe.
+nested file,
+executable,
+dangling link and named pipe.
 An edit changed the result.
 This check did not run the interruption suite in a ZFS guest.
 
-The real ZFS adds alternated the existing recovery build, the trial, then the existing build.
+The real ZFS adds alternated the existing recovery build,
+the trial,
+then the existing build.
 The same installed root handler served them.
 Every add returned a mounted clone with a pointer to the registration and the requested revision.
 Wall times and the wrapper's mount and fill timings in seconds were as follows.
 
-- Existing at `3659e075e3d` took 54.246 overall, 26.653 mounting and 19.419 filling.
-- Direct at the same revision took 134.585 overall, 35.049 mounting and 79.210 filling.
-- Existing at `0df7a33db53` took 293.790 overall, 86.601 mounting and 115.971 filling across attempts.
+- Existing at `3659e075e3d` took 54.246 overall,
+  26.653 mounting and 19.419 filling.
+- Direct at the same revision took 134.585 overall,
+  35.049 mounting and 79.210 filling.
+- Existing at `0df7a33db53` took 293.790 overall,
+  86.601 mounting and 115.971 filling across attempts.
 
 The direct run took 2.48 times the first control and 0.46 times the last.
 The last control retried after a concurrent edit to `doc/handover/bash-prompt-to-replace-starship.md`.
@@ -113,13 +122,23 @@ The fixture was the copied Git administration set aside by a disposable ZFS add.
 The first attempt passed a path containing parent components and the folder check rejected it.
 The test resolved the fixture path before starting the timer and kept the check.
 
-Each nextest run alternated original, direct, original, direct, original.
+Each nextest run alternated original,
+direct,
+original,
+direct,
+original.
 The test required every result within a run to match the first digest.
 Both runs passed.
 
-- The first run took 17.846, 4.274, 4.363, 3.469 and 4.342 seconds respectively.
+- The first run took 17.846,
+  4.274,
+  4.363,
+  3.469 and 4.342 seconds respectively.
   The direct walker took 0.24 to 0.98 times its adjacent controls.
-- Reusing that binary on the same tree took 7.084, 18.706, 17.124, 8.035 and 6.833 seconds respectively.
+- Reusing that binary on the same tree took 7.084,
+  18.706,
+  17.124,
+  8.035 and 6.833 seconds respectively.
   The direct walker took 0.47 to 2.64 times its adjacent controls.
 
 The measurements do not support adopting that lookup for speed.
@@ -275,11 +294,31 @@ change,
 control.
 The wrapper step records gave these elapsed seconds in that order.
 
-- Complete adds took 78.554, 74.363, 19.407, 23.535, 22.880 and 65.555.
-- `zfsMount` took 23.482, 47.676, 11.033, 10.767, 11.737 and 23.354.
-- `zfsFill` took 40.407, 12.284, 3.609, 8.298, 5.326 and 27.380.
-  That includes `zfsLeaveOuts` at 7.045, 6.779, 0.802, 0.831, 0.868 and 7.289.
-  The corresponding `zfsRestore` times were 0.474, 0.320, 0.308, 0.304, 0.322 and 0.331.
+- Complete adds took 78.554,
+  74.363,
+  19.407,
+  23.535,
+  22.880 and 65.555.
+- `zfsMount` took 23.482,
+  47.676,
+  11.033,
+  10.767,
+  11.737 and 23.354.
+- `zfsFill` took 40.407,
+  12.284,
+  3.609,
+  8.298,
+  5.326 and 27.380.
+  That includes `zfsLeaveOuts` at 7.045,
+  6.779,
+  0.802,
+  0.831,
+  0.868 and 7.289.
+  The corresponding `zfsRestore` times were 0.474,
+  0.320,
+  0.308,
+  0.304,
+  0.322 and 0.331.
 
 The changed adds took 0.26 to 0.97 times each adjacent control.
 Their fill times were 0.19 to 0.64 times the adjacent fill times.
@@ -333,7 +372,8 @@ The encrypted guest stopped with "the fill tree record for draft-after-pointer i
 After restoring the check,
 the same case finished the exchange and retained the changed tracked file.
 All nine selected guest cases passed on kernel `7.3.5-1-cachyos` with OpenZFS `2.4.4`.
-This included both draft locations, equal-size overwrites and the phase-by-phase interruptions.
+This included both draft locations,
+equal-size overwrites and the phase-by-phase interruptions.
 Codex checked the pool and mounts were gone before destroying the guest.
 
 For [the retry issue](https://github.com/Aquaticats/Monochromatic/issues/6387),
@@ -357,9 +397,68 @@ The selected ZFS-host run skipped its Btrfs-only arms.
 Codex repeated the disposable ignored-draft measurement with the landing check in place.
 The debug test used a real merge and alternated an empty process table with the live one.
 The empty controls took 19.253 and 17.710 ms.
-Live, empty, live, empty, live and empty took 42.783, 17.937, 42.125, 18.323, 44.893 and 18.600 ms.
+Live,
+empty,
+live,
+empty,
+live and empty took 42.783,
+17.937,
+42.125,
+18.323,
+44.893 and 18.600 ms.
 The process count ranged from 987 to 988.
 A live retry took 2.30 to 2.45 times the adjacent empty control,
 adding 23.802 to 26.570 ms.
 The ignored draft stayed byte-identical throughout.
 These measurements do not estimate the cost of a complete production merge.
+
+## Keep the original proof and isolate failures at 2026-12-22T01:47:13-05:00
+
+Codex reproduced [loss of a draft on a retry][draft7162] in the encrypted guest.
+The controlled add waited after capture,
+a commit changed the source checkout before its snapshot,
+and the test wrote a draft to the mounted working folder and the copied Git folder.
+At `01c5096cb7e` the first read after retry returned `None`.
+The retry had recorded the edited tree as its own evidence.
+In `986d6e351f1` the retry carries forward the proof taken at first mount.
+It compares against that proof before a held or ordinary retry and before fallback.
+An additional old record is checked before rollback.
+The corrected guest preserved both drafts.
+Checking the existing proof also removes the need to capture a new digest on the ordinary refusal path.
+
+The owner chose “Keep automatic rollback of untouched clones.
+Retain the current scans and their cost while looking for a cheaper way to prove no files changed.”
+A prepared exchange can still publish its pointer.
+If proof is missing,
+the wrapper keeps the clone.
+Commands in a healthy checkout can continue,
+including when they share the repository.
+A direct target in the copied tree or its unfinished registration needs the recovery and stays protected.
+See [the installed checks][installed131] for the release and [the rationale][faults131] for the rule.
+
+## Removal after the mount arrives late at 2026-12-22T01:47:13-05:00
+
+A real Pi add exceeded its wait for the mount.
+The handler mounted the correct dataset while the binding still read `phase=cloned`.
+On [issue 7170][late7170] the advised removal reached Git,
+which refused to remove the wrapper's own locked registration.
+Codex reproduced the refusal in `3438e629c89` after saving an untracked draft elsewhere.
+In `7a36012cbec` the slot classifier accepts the exact mount for the recorded clone.
+The managed removal still checks lineage and reads the mount again.
+An unforced removal must keep the draft.
+One force can pass the cleanliness check,
+so first copy any wanted files elsewhere and verify the copy.
+
+Codex checked all 79 selected slot and removal tests.
+On a reused guest,
+a branch left behind still named the commit of a different run and the tracked file held 30 bytes.
+The retry tests recreate their own branches and start at the fixture commit.
+The overwrite test now changes the actual bytes without changing length.
+The guest passed both repeated capture cases,
+the unforced refusal followed by a single forced removal and the same-length overwrite.
+The correction has no recorded owner acceptance.
+
+[draft7162]: https://github.com/Aquaticats/Monochromatic/issues/7162
+[installed131]: ../../package/git-policy/cli/doc/checks-of-the-installed-merge-and-worktree-repairs-2026-12-21.md
+[faults131]: ../philosophy/agents.md#what-a-fault-can-affect
+[late7170]: https://github.com/Aquaticats/Monochromatic/issues/7170

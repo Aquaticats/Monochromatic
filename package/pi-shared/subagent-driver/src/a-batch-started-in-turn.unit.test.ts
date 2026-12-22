@@ -3,7 +3,7 @@
 
  Every program the command runs is a stand-in the test writes on a `PATH` of its own: `ps`, `systemctl`, `mise` and `systemd-run`. The
  stand-in `systemd-run` plays what a start leaves behind, which is a run folder for a round that started and a start-failure log for
- one that failed. No test starts a batch, a unit or a run.
+ one that failed, or both in the order a failed start after allocating its folder leaves. No test starts a batch, a unit or a run.
 
  @module
  */
@@ -15,6 +15,7 @@ import {
   mkdtemp,
   readdir,
   rm,
+  utimes,
   writeFile,
 } from 'node:fs/promises';
 import { delimiter, dirname, join, } from 'node:path';
@@ -49,7 +50,7 @@ const execFileAsync = promisifyExecFile(execFile,);
 /**
  What the stand-in `systemd-run` leaves behind for one round.
  */
-const ROUND_FATES = ['starts', 'fails',] as const;
+const ROUND_FATES = ['starts', 'fails', 'failsAfterAllocatingAFolder',] as const;
 
 /**
  One round's fate in a test.
@@ -182,9 +183,16 @@ async function makeFolder({
    */
   const leaves = Object.entries(rounds,)
     .map(function lineOf([name, fate,],) {
-      return (fate === 'starts')
-        ? `mkdir --parents '${join(runs, `${name}-1`,)}'`
-        : `printf 'the launcher could not start it\\n' > '${join(runs, `${name}-start-failure.log`,)}'`;
+      if (fate === 'starts') {
+        return `mkdir --parents '${join(runs, `${name}-1`,)}'`;
+      }
+      if (fate === 'fails') {
+        return `printf 'the launcher could not start it\\n' > '${join(runs, `${name}-start-failure.log`,)}'`;
+      }
+      return [
+        `mkdir --parents '${join(runs, `${name}-1`,)}'`,
+        `printf 'the launcher could not start it\\n' > '${join(runs, `${name}-start-failure.log`,)}'`,
+      ].join('\n',);
     },)
     .join('\n',);
   await writeProgram({
@@ -373,10 +381,12 @@ await describe({
       name: standingOfRound.name,
       children: [
         it({
-          name: 'reads a round as started by its unit or by one more run folder, as failed by its own log, and as neither otherwise',
+          name: 'reads an active unit as started, a failure log written since the start as failed even after a new folder, a new folder without that log as started, and neither otherwise',
           fn: async () => {
             expect(standingOfRound({ name: 'a', unitActive: true, foldersBefore: 0, foldersNow: 0, failedAfterTheStartBegan: false, },),).toBe('started',);
+            expect(standingOfRound({ name: 'a', unitActive: true, foldersBefore: 0, foldersNow: 0, failedAfterTheStartBegan: true, },),).toBe('started',);
             expect(standingOfRound({ name: 'a', unitActive: false, foldersBefore: 1, foldersNow: 2, failedAfterTheStartBegan: false, },),).toBe('started',);
+            expect(standingOfRound({ name: 'a', unitActive: false, foldersBefore: 1, foldersNow: 2, failedAfterTheStartBegan: true, },),).toBe('failed',);
             expect(standingOfRound({ name: 'a', unitActive: false, foldersBefore: 1, foldersNow: 1, failedAfterTheStartBegan: true, },),).toBe('failed',);
             expect(standingOfRound({ name: 'a', unitActive: false, foldersBefore: 1, foldersNow: 1, failedAfterTheStartBegan: false, },),).toBe(ROUND_NOT_STARTED,);
           },
@@ -843,6 +853,86 @@ await describe({
             expect(ran.stdout,).toContain('a-batch: 0 of 2 rounds not yet started, 1 failed to start; 1 rounds running',);
             // The stand-in systemd-run is what left the two rounds where they are, so the run folder and the log are the test's
             // own reading of what a start leaves.
+            expect(await readdir(folder.runs,),).toContain('a-round-1',);
+          },
+        },),
+        it({
+          name: 'reports every failed start, including one that allocated its run folder before it failed',
+          fn: async () => {
+            await using folder = await makeFolder({
+              batch: 'four-failed-starts',
+              rounds: {
+                'a-round': 'fails',
+                'b-round': 'fails',
+                'c-round': 'fails',
+                'd-round': 'failsAfterAllocatingAFolder',
+              },
+            },);
+            /**
+             What the launcher printed for four starts that failed, one of them after its run folder stood.
+             */
+            const ran = await runTheLauncher({
+              folder,
+              batch: 'four-failed-starts',
+            },);
+            expect(ran.status,).toBe(0,);
+            for (const name of ['a-round', 'b-round', 'c-round', 'd-round',]) {
+              expect(ran.stdout,).toContain(`FAILED TO START: ${name} (see ${name}-start-failure.log)`,);
+            }
+            expect(ran.stdout,).toContain('four-failed-starts: 0 of 4 rounds not yet started, 4 failed to start; 1 rounds running',);
+            expect(await readdir(folder.runs,),).toContain('d-round-1',);
+          },
+        },),
+        it({
+          name: 'keeps an active run and a working start apart from failure logs written before this start began',
+          fn: async () => {
+            await using activeFolder = await makeFolder({
+              batch: 'active-with-stale-failure',
+              rounds: { 'a-round': 'starts', },
+              startsTheUnit: false,
+              batchUnitState: 'active',
+              roundsAreRunning: true,
+            },);
+            /**
+             The failure log the active round left before this start.
+             */
+            const activeFailure = join(activeFolder.runs, 'a-round-start-failure.log',);
+            await writeFile(activeFailure, 'an earlier start failed\n',);
+            await utimes(activeFailure, new Date(1_000_000,), new Date(1_000_000,),);
+            /**
+             What the launcher printed for a round whose unit is active despite an older failure log.
+             */
+            const active = await runTheLauncher({
+              folder: activeFolder,
+              batch: 'active-with-stale-failure',
+            },);
+            expect(active.status,).toBe(0,);
+            expect(active.stdout,).not.toContain('FAILED TO START: a-round',);
+            expect(active.stdout,).toContain('active-with-stale-failure: 0 of 1 rounds not yet started, 0 failed to start; 1 rounds running',);
+            await using folder = await makeFolder({
+              batch: 'working-start-with-stale-failure',
+              rounds: {
+                'a-round': 'starts',
+                'b-round': 'fails',
+              },
+            },);
+            /**
+             The failure log standing before the working round gained its run folder.
+             */
+            const staleFailure = join(folder.runs, 'a-round-start-failure.log',);
+            await writeFile(staleFailure, 'an earlier start failed\n',);
+            await utimes(staleFailure, new Date(1_000_000,), new Date(1_000_000,),);
+            /**
+             What the launcher printed for a working start beside a failed start.
+             */
+            const ran = await runTheLauncher({
+              folder,
+              batch: 'working-start-with-stale-failure',
+            },);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).not.toContain('FAILED TO START: a-round',);
+            expect(ran.stdout).toContain('FAILED TO START: b-round (see b-round-start-failure.log)',);
+            expect(ran.stdout).toContain('working-start-with-stale-failure: 0 of 2 rounds not yet started, 1 failed to start; 1 rounds running',);
             expect(await readdir(folder.runs,),).toContain('a-round-1',);
           },
         },),

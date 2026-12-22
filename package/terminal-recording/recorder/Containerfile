@@ -1,0 +1,96 @@
+# Throwaway recording environment for terminal-readme recordings.
+#
+# It carries the exact versions the repository's technology vets approve:
+#   node 26.15.1 from the chromapm lock,
+#   asciinema 3.2.1 from the GitHub release archive with its lock checksum
+#     (doc/audit/tech-asciinema-vet-2026-12-21.md, "Result and conditions"),
+#   node-pty 1.1.0 compiled from the npm tarball whose integrity the pnpm lock
+#     holds (doc/audit/tech-node-pty-vet-2026-12-21.md, "Result and conditions").
+# The base is the CachyOS image doc/decision/container-base-distro.md names;
+# the build task passes the host CPU level through CACHYOS_IMAGE.
+ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest
+FROM ${CACHYOS_IMAGE}
+
+ARG NODE_ARCHIVE_URL
+ARG NODE_ARCHIVE_SHA256
+ARG ASCIINEMA_URL
+ARG ASCIINEMA_SHA256
+ARG NODE_PTY_URL
+ARG NODE_PTY_INTEGRITY
+ARG NODE_ADDON_API_URL
+ARG NODE_ADDON_API_INTEGRITY
+
+# Every input is required; an empty argument stops the build instead of
+# producing an image whose tools cannot be verified.
+RUN test -n "${NODE_ARCHIVE_URL}" && test -n "${NODE_ARCHIVE_SHA256}" \
+      && test -n "${ASCIINEMA_URL}" && test -n "${ASCIINEMA_SHA256}" \
+      && test -n "${NODE_PTY_URL}" && test -n "${NODE_PTY_INTEGRITY}" \
+      && test -n "${NODE_ADDON_API_URL}" && test -n "${NODE_ADDON_API_INTEGRITY}" \
+    || { echo "one of the locked tool arguments is empty; build this image through pants --no-pantsd export-codegen //package/terminal-recording/recorder:image.build" >&2; exit 1; }
+
+# Node 26.15.1 from the official release tarball, checksum verified against
+# the chromapm lock. Its headers stay in /opt/node/include/node, which node-gyp
+# reads with --nodedir, so no network fetch is needed while compiling node-pty.
+RUN curl --fail --location --show-error "${NODE_ARCHIVE_URL}" --output /tmp/node.tar.gz \
+    && printf '%s  %s\n' "${NODE_ARCHIVE_SHA256}" /tmp/node.tar.gz | sha256sum --check --strict \
+    && mkdir --parents /opt/node \
+    && tar --extract --file /tmp/node.tar.gz --directory /opt/node --strip-components=1 \
+    && ln --symbolic /opt/node/bin/node /usr/local/bin/node \
+    && ln --symbolic /opt/node/bin/npm /usr/local/bin/npm \
+    && ln --symbolic /opt/node/bin/npx /usr/local/bin/npx \
+    && rm /tmp/node.tar.gz \
+    && node --version
+
+# asciinema 3.2.1 release binary, checksum verified against the chromapm lock.
+# The GPL binary is built into this local image and is never committed.
+RUN curl --fail --location --show-error "${ASCIINEMA_URL}" --output /usr/local/bin/asciinema \
+    && printf '%s  %s\n' "${ASCIINEMA_SHA256}" /usr/local/bin/asciinema | sha256sum --check --strict \
+    && chmod 0755 /usr/local/bin/asciinema \
+    && asciinema --version
+
+# node-pty 1.1.0 and node-addon-api 7.1.1 from the registry tarballs, each
+# verified with the integrity the pnpm lock holds. They live at /recording/node_modules,
+# where the recorder bundle under /recording/input finds them and a recorded program in the home
+# folder does not: a node_modules at / made such a program say its project folder was read-only,
+# which no person who runs it sees.
+RUN curl --fail --location --show-error "${NODE_PTY_URL}" --output /tmp/node-pty.tgz \
+    && actual="$(openssl dgst -sha512 -binary /tmp/node-pty.tgz | base64 --wrap=0)" \
+    && test "sha512-${actual}" = "${NODE_PTY_INTEGRITY}" \
+    && mkdir --parents /recording/node_modules/node-pty \
+    && tar --extract --file /tmp/node-pty.tgz --directory /recording/node_modules/node-pty --strip-components=1 \
+    && rm /tmp/node-pty.tgz
+
+RUN curl --fail --location --show-error "${NODE_ADDON_API_URL}" --output /tmp/node-addon-api.tgz \
+    && actual="$(openssl dgst -sha512 -binary /tmp/node-addon-api.tgz | base64 --wrap=0)" \
+    && test "sha512-${actual}" = "${NODE_ADDON_API_INTEGRITY}" \
+    && mkdir --parents /recording/node_modules/node-addon-api \
+    && tar --extract --file /tmp/node-addon-api.tgz --directory /recording/node_modules/node-addon-api --strip-components=1 \
+    && rm /tmp/node-addon-api.tgz \
+    && mkdir --parents /recording/node_modules/node-pty/node_modules \
+    && cp --recursive /recording/node_modules/node-addon-api /recording/node_modules/node-pty/node_modules/node-addon-api
+
+# Compile pty.node from the published C++ source with the bundled npm's
+# node-gyp and the downloaded Node headers; this is the Linux x64 path the
+# node-pty vet approved (no prebuilt binary is consumed).
+RUN cd /recording/node_modules/node-pty \
+    && node /opt/node/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js rebuild --nodedir=/opt/node \
+    && test -f /recording/node_modules/node-pty/build/Release/pty.node \
+    && node --input-type=module -e "import { createRequire } from 'node:module'; const require = createRequire('/recording/node_modules/node-pty/'); const pty = require('/recording/node_modules/node-pty/lib/index.js'); if (typeof pty.spawn !== 'function') process.exit(1);"
+
+# Invented account, home folder and shell for the recording. The container
+# runs as uid/gid 1000 through --userns=keep-id so it owns the staging output.
+# The passwd lines are appended directly because useradd refuses to write
+# /etc/passwd inside this rootless image build.
+RUN printf '%s\n' 'recorder:x:1000:1000:recorder:/home/recorder:/bin/bash' >> /etc/passwd \
+    && printf '%s\n' 'recorder:x:1000:' >> /etc/group \
+    && mkdir --parents /home/recorder \
+    && chown 1000:1000 /home/recorder
+
+ENV HOME=/home/recorder
+ENV USER=recorder
+ENV LOGNAME=recorder
+ENV SHELL=/bin/bash
+ENV LANG=C.UTF-8
+ENV TERM=xterm-256color
+ENV PATH=/usr/local/bin:/usr/bin:/bin
+WORKDIR /home/recorder

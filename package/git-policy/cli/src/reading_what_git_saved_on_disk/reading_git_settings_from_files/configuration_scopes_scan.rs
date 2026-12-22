@@ -20,6 +20,10 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::turning_t
     parse_config_text,
 };
 use std::ffi::OsString;
+use std::os::unix::fs::{
+    FileTypeExt,
+    MetadataExt,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -67,6 +71,19 @@ const CONTENT_KEYS: &[&str] = &[
 /// const text = await readFile(path, { limit: CONFIG_TEXT_LIMIT }).catch(notFoundIsUndefined); // other failures: ask Git
 /// ```
 pub fn read_following(path: &Path) -> Option<Option<Vec<u8>>> {
+    // Git reads a deliberately disabled configuration as empty. Match the Linux
+    // null device (Documentation/admin-guide/devices.txt, character device 1:3),
+    // never an arbitrary device or a pipe. A file at that path still needs parsing.
+    if path == Path::new("/dev/null") {
+        const MEMORY_MAJOR: u32 = 1;
+        const NULL_MINOR: u32 = 3;
+        let metadata = std::fs::symlink_metadata(path).ok()?;
+        if metadata.file_type().is_char_device()
+            && metadata.rdev() == rustix::fs::makedev(MEMORY_MAJOR, NULL_MINOR)
+        {
+            return Some(Some(Vec::new()));
+        }
+    }
     return match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file_through_links(
         path,
         CONFIG_TEXT_LIMIT as u64,

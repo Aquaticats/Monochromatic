@@ -260,3 +260,75 @@ LFS and the ordinary installed path remain to check.
 [foreign129]: ../../../../doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md
 [log129]: https://github.com/Aquaticats/Monochromatic/issues/7159
 [push129]: https://github.com/Aquaticats/Monochromatic/issues/7160
+
+## Service backup while removing the checkout at 2026-12-22T01:46:26-05:00
+
+Codex verified the [release][publish130] of `0.6.1-alpha.130` from signed commit `b48190232f2`.
+The published Linux archive passed its checksum and workflow attestation.
+The system handler and the executable reached from the global launcher matched.
+The repository lock changed in `11744a4c279`.
+
+For [the linked backup][push129],
+Codex installed the release and held a disposable server's receive hook.
+While the hook waited,
+ordinary removal released the checkout and registration.
+The server received the expected commit and file contents after the hook resumed.
+That pass used a missing file as the explicit global configuration.
+With `GIT_CONFIG_GLOBAL=/dev/null` the same removal still reported a holder.
+The missing file control does not establish that the device case works.
+The previously captured suite includes conditional configuration,
+index-only LFS configuration,
+relative paths and a change to the main checkout during delivery.
+Codex checked the release and the recipient.
+No acceptance of the implementation is recorded.
+
+## Git outside an interrupted add at 2026-12-22T01:35:43-05:00
+
+A failed Pi start for [the Rust port][port131] left a mounted clone with a copied `.git` directory.
+The record lacked the first tree digest.
+Release `0.6.1-alpha.130` stopped Git across the checkout,
+including the daily update and Pi starts.
+The checkout remained mounted during the verification of [issue 7165][local131].
+The user directed that faults affect only work on which they can have a bearing.
+[The rule][agents131] and [the rationale][why131] are in `25674d551e7`.
+
+Codex reproduced the failure in an encrypted guest in `73746c2cfdc`.
+A second control reached the separate registration selected by `--git-dir`.
+At `14b8c224b43` the six guest controls passed,
+including direct and environment selection,
+changed clone identity,
+drafts in both directories and a prepared exchange.
+A Sonnet review considered the initial refusal and retry changes.
+Codex added the registration check and verified it in the guest.
+The merge is `4b814645c72`.
+
+The [release][release131] and [publication][publish131] succeeded.
+GitHub verified the signature of `f20aa56e4c0`.
+Codex checked the published archive against the checksum and the attestation for that commit.
+The repository lock is `9f34c2218c4`.
+The first installation updated the repository launcher but found the older global launcher first.
+Selecting the repository launcher for the installation updated the global lock.
+Running `pants --no-pantsd run //:chromapm.install -- --global --frozen-lockfile`
+then updated the ordinary Git command.
+The root handler was replaced atomically with the byte-checked release under the standing authorization.
+No extra backup was retained.
+
+Both launchers and the root handler reported `0.6.1-alpha.131`.
+With the same unproved clone still mounted,
+`git status`,
+`git log`,
+`git rev-parse --show-toplevel`,
+branch lookup in both healthy trees and `gh issue view 7165` all worked.
+The active wrapper still reported the affected tree.
+Codex restarted the Pi investigators through the driver and checked the session records.
+The [removal of the late mount][late131] is a separate failure.
+No acceptance of the implementation is recorded.
+
+[publish130]: https://github.com/Aquaticats/Monochromatic/actions/runs/50977350335
+[release131]: https://github.com/Aquaticats/Monochromatic/actions/runs/50989548724
+[publish131]: https://github.com/Aquaticats/Monochromatic/actions/runs/50989828080
+[local131]: https://github.com/Aquaticats/Monochromatic/issues/7165
+[late131]: https://github.com/Aquaticats/Monochromatic/issues/7170
+[port131]: https://github.com/Aquaticats/Monochromatic/issues/6360
+[agents131]: ../../../../AGENTS.md#architecture-decisions
+[why131]: ../../../../doc/philosophy/agents.md#what-a-fault-can-affect

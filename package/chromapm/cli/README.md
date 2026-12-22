@@ -3055,14 +3055,15 @@ every `install` removes the older managed copies of this repository's tools:
   the global farm and every checkout's `.cache/*-bin`) move to the copy that runs first,
   with the same atomic replacement as for old copies in the shared cargo bin directory,
   and the places are searched again before the removal.
-- The emptied root keeps its `current` link,
-  which now forwards to the other root's `current`:
-  a launcher record or a link that names the emptied root's `current` keeps running the newest copy and never dangles.
+- The root whose finished versions are all the planned older ones keeps its `current` link,
+  which now forwards to the other root's `current`,
+  whether those older copies go now or stay only for a running process:
+  a launcher record or a link that names that root's `current` keeps running the newest copy and never dangles.
   The forward is made before the versions go,
-  and only if the root still holds no finished version outside the ones being removed when the plan is applied
+  and only if the root still holds no finished version outside the planned older ones when the plan is applied
   (another tree may have installed a newer one meanwhile,
   and it owns its `current`).
-- When the emptied root's scope installs a newer version,
+- When that root's scope installs a newer version,
   its `current` becomes a real link again and the other root forwards instead.
 - `store prune` leaves a crate directory that holds only such a forward,
   and never removes a cargo version that the other root's `current` forwards to (it reads only this scope's locks).
@@ -3073,8 +3074,8 @@ every `install` removes the older managed copies of this repository's tools:
 - A version a running process of this account executes or maps is kept,
   with one warning line naming its directory and how many processes hold it,
   while the other older copies still go and a later install removes it once no process uses it.
-  The root is then not emptied,
-  so its `current` link stays as it is instead of forwarding.
+  The kept file stays on disk for the process already running it,
+  while the root's `current` still forwards to the winner so later starts find the newest copy.
 - The older copy is never the only working one:
   it is kept when the tool's own install failed in this run,
   or when the newest copy's program for a bin is missing or not executable.
