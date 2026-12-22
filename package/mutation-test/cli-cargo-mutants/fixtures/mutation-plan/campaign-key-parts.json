@@ -130,6 +130,11 @@
     {
       "id": "refuses-identity-belonging-to-other-conditions",
       "operation": "openCampaign",
+      "setup": {
+        "files": {
+          "evidence/native-mutation-18b7c1d68878/campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"keyParts\": [\n    \"controls-a\",\n    \"harness-z\"\n  ]\n}\n"
+        }
+      },
       "input": {
         "evidenceRoot": "<root>/evidence",
         "evidencePrefix": "native-mutation-",
@@ -155,6 +160,11 @@
     {
       "id": "refuses-one-pass-identity-in-two-pass-run",
       "operation": "openCampaign",
+      "setup": {
+        "files": {
+          "evidence/native-mutation-18b7c1d68878/campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"keyParts\": [\n    \"controls-a\",\n    \"harness-a\"\n  ]\n}\n"
+        }
+      },
       "input": {
         "evidenceRoot": "<root>/evidence",
         "evidencePrefix": "native-mutation-",
@@ -181,6 +191,11 @@
     {
       "id": "refuses-two-pass-identity-in-one-pass-run",
       "operation": "openCampaign",
+      "setup": {
+        "files": {
+          "evidence/native-mutation-18b7c1d68878/campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"keyParts\": [\n    \"controls-a\",\n    \"harness-a\"\n  ],\n  \"passes\": 2\n}\n"
+        }
+      },
       "input": {
         "evidenceRoot": "<root>/evidence",
         "evidencePrefix": "native-mutation-",

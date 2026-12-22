@@ -66,6 +66,7 @@ and the Rust definition structs carry those fields.
 Every case has an `id`,
 an `operation`,
 its `input` and its `expected` outcome.
+A case may also have a `setup` whose `files` are written under `<root>` before the operation runs.
 Inputs name the full argument vector,
 environment,
 home and package directory where launcher options are parsed.
