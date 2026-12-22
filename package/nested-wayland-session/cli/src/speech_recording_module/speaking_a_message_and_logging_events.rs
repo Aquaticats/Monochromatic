@@ -76,6 +76,20 @@ use super::module_protocol_lines_and_replies::{
 /// Returns the current wall-clock time in Unix milliseconds.
 ///
 /// What:
+/// The module's one voice,
+///  as the reply to `LIST VOICES`.
+///
+/// What:
+///      `const VOICE_LIST_REPLY: &str`.
+/// Why:
+///       The request is answered both between messages and while one is being held.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const VOICE_LIST_REPLY = '200-recorder\ten-US\tnone\n200 OK VOICE LIST SENT\n';
+/// ```
+const VOICE_LIST_REPLY: &str = "200-recorder\ten-US\tnone\n200 OK VOICE LIST SENT\n";
+
 ///      `fn current_unix_milliseconds() -> u64`.
 /// Why:
 ///       The module and the reader compare event times to know how long speech has been quiet,
@@ -267,6 +281,8 @@ fn handle_speak(
                     emit_protocol("210 OK QUIT\n")?;
                     return Ok(HoldResult::Quit);
                 }
+                // speech-dispatcher asks for voices at any time and waits for the answer.
+                other if other.starts_with("LIST VOICES") => emit_protocol(VOICE_LIST_REPLY)?,
                 _other => {}
             },
             Ok(Err(error)) => {
@@ -377,7 +393,7 @@ pub(super) fn run_module(configuration: &RecordingModuleConfiguration) -> Result
             read_parameter_block(&receiver)?;
             emit_protocol("203 OK LOGLEVEL SET\n")?;
         } else if word.starts_with("LIST VOICES") {
-            emit_protocol("200-recorder\ten-US\tnone\n200 OK VOICE LIST SENT\n")?;
+            emit_protocol(VOICE_LIST_REPLY)?;
         } else if word == "SPEAK" || word == "CHAR" || word == "KEY" || word == "SOUND_ICON" {
             if matches!(
                 handle_speak(configuration, &mut log, &receiver, &mut next_sequence, &mut audible)?,
