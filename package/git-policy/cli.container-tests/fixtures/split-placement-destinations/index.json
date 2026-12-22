@@ -1,0 +1,56 @@
+{
+  "about": "Deterministic reference corpus for split placement destinations captured from the TypeScript implementation.",
+  "captureRevision": "01d55b912ae30d722a780a88bb96adcc417120cd",
+  "caseCount": 89,
+  "fixtures": [
+    {
+      "bytes": 203387,
+      "path": "cases.json",
+      "sha256": "1466c26ad2324200d11f30c6991a8f7f0008ec9bb0df8dbcf36fb18c9df93386"
+    }
+  ],
+  "normalization": [
+    "Object keys are sorted; arrays preserve TypeScript order.",
+    "Absent optional fields are omitted rather than set to null.",
+    "No Markdown file is hashed; no timings or host paths are recorded."
+  ],
+  "sources": [
+    {
+      "bytes": 7072,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-placement-rules-the-folder-a-row-names.ts",
+      "sha256": "d182f7660af633dbc61fb6105b3e51c1fe2f937fcd496d0370350e3cbba94d87"
+    },
+    {
+      "bytes": 9608,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-placement-rules-the-placement-index.ts",
+      "sha256": "9a0a7b88bf4ae557940909d99716994b91a4df6ffc66c781194b12bbd1d9b93d"
+    },
+    {
+      "bytes": 8280,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-placement-rules.ts",
+      "sha256": "d3d5bbfae48e2d552d4814e6e3b6523cb0de19f471e333ecf372e93b2853a74e"
+    },
+    {
+      "bytes": 3699,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-placements-where-a-row-puts-a-file.ts",
+      "sha256": "5907e49372e4e7138f546f0dc38ec9b29c0f1007a4bbec814eebfe8e637166d4"
+    },
+    {
+      "bytes": 6817,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-placement-faults.ts",
+      "sha256": "297c1749768dc386e3a8b2599f6765754a7ed790100d6590a819dbd7af500200"
+    }
+  ],
+  "testSources": [
+    {
+      "bytes": 19075,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-placements-of-a-file-one-level-up.unit.test.ts",
+      "sha256": "e05b85eed3a2e55ff2e10c4c57f7e9bc9bcf2ec41eb54399df1d716bf14d40e3"
+    },
+    {
+      "bytes": 28490,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-placements-of-a-moved-file-a-split-file-and-a-sidecar.unit.test.ts",
+      "sha256": "f29be16f1d2867bea62df20de54f9c20faa137c10c8cdbc68ead7245e057568c"
+    }
+  ]
+}
