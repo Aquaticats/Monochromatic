@@ -344,3 +344,47 @@ pub mod planted_guards_run_control;
 /// // await runPlantedControls({ base, limits, context, evidence });
 /// ```
 pub mod planted_guards_run_controls;
+
+/// What:
+///  Systemd unit state and exact invocation check of the planted controls unit.
+/// Why:
+///  It binds the shared unit verdict reader and planted evidence invocation check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { inspectUnit, isInvocationRunning } from './native-planted-controls-unit.ts';
+/// ```
+pub mod planted_units_control_unit;
+
+/// What:
+///  The planted controls unit coordination variable and its JSON list entries.
+/// Why:
+///  Campaign units read which running controls unit holds the proof for their image.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { plantedUnitFor, plantedUnitsEnvironmentVariable, plantedUnitsText } from './native-planted-controls-units.ts';
+/// ```
+pub mod planted_units_control_units;
+
+/// What:
+///  The planted task and controls unit plan of a parallel launch.
+/// Why:
+///  It names the planted task and builds the capped unit that runs it over one image ID.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { imageOptionOf, planControlsUnit } from './native-planted-parallel.ts';
+/// ```
+pub mod planted_units_parallel_plan;
+
+/// What:
+///  The planted controls decision and start of a parallel launch.
+/// Why:
+///  It uses a proving record or starts one controls unit per distinct unproved image.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { startPlantedControls } from './native-planted-parallel.ts';
+/// ```
+pub mod planted_units_parallel_start;
