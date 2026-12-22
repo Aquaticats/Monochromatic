@@ -4265,3 +4265,67 @@ fn a_flushed_write_is_read_back_after_the_guest_loses_power() {
 mod grants;
 
 //endregion The grant split, as the delegated account
+
+/// Both files are written after the mount has recorded its untouched tree.
+/// A concurrent commit before the snapshot made the captured index stale.
+/// Retrying must leave both files available before doing anything to this clone.
+#[test]
+fn a_persons_draft_after_mount_is_not_an_input_to_a_fresh_retry() {
+    if !guest() {
+        return;
+    }
+    let fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name = "proof-draft-before-settle";
+    let release = PathBuf::from(KEPT_FOLDER).join(name);
+    std::fs::create_dir_all(KEPT_FOLDER).expect("guest control folder");
+    let _previous = std::fs::remove_file(&release);
+    let _previous_wait = std::fs::remove_file(release.with_extension("waiting"));
+    fixture.clear_the_slot(name);
+    let mut command = fixture.add_command(name, None);
+    command
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture,proof")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", &release)
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME", "1");
+    let child = spawn_owned(&mut command).expect("add with holds");
+    let captured = fixture.serve_the_real_handler_until_the_next_hold(&child, &release, "");
+    fixture.save_and_commit_the_proof_retry_file(
+        b"main changed while the snapshot was pending\n",
+        "change main before the snapshot",
+    );
+    std::fs::write(&release, b"release\n").expect("release the capture");
+    let mut last = fixture.serve_the_real_handler_until_the_next_hold(&child, &release, &captured);
+    let slot = fixture.slot(name);
+    assert!(fixture.mounted_at(&slot));
+    let copied = slot.join(".git");
+    assert!(copied.is_dir());
+    let draft = b"a draft written after mount\n";
+    let working_draft = slot.join(PROOF_RETRY_PERSON_FILE);
+    let admin_draft = copied.join(PROOF_RETRY_PERSON_FILE);
+    std::fs::write(&working_draft, draft).expect("working draft");
+    std::fs::write(&admin_draft, draft).expect("copied Git draft");
+    std::fs::write(&release, b"release\n").expect("release the first proof");
+    // A broken implementation may go on to a new attempt. Let it finish to see what survived.
+    while let Some(held) =
+        fixture.serve_the_real_handler_until_the_next_hold_or_end(&child, &release, &last)
+    {
+        last = held;
+        std::fs::write(&release, b"release\n").expect("let a mistaken retry finish");
+    }
+    let output = output_of_the_started_child(child);
+    let message = String::from_utf8_lossy(&output.stderr);
+    let working = std::fs::read(&working_draft).ok();
+    let admin = std::fs::read(&admin_draft).ok();
+    let still_mounted = fixture.mounted_at(&slot);
+    let kept = fixture.binding(name).map(|binding| binding.phase);
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+    fixture.write_the_cache_pin();
+    assert!(message.contains("the frozen proof refused attempt"), "{message}");
+    assert_eq!(working.as_deref(), Some(draft.as_slice()), "working draft: {message}");
+    assert_eq!(admin.as_deref(), Some(draft.as_slice()), "copied draft: {message}");
+    assert!(!output.status.success(), "a modified clone was accepted: {message}");
+    assert!(message.contains("are kept"), "{message}");
+    assert!(still_mounted);
+    assert_eq!(kept, Some(Phase::Settling));
+}
