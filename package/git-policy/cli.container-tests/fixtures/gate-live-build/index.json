@@ -75,8 +75,8 @@
   "fixtures": [
     {
       "path": "README.md",
-      "bytes": 4544,
-      "sha256": "041e53c426221c9c8abcc58f1f71b5a919a0382a610d6acaf01c7eaeea55de62"
+      "bytes": 4563,
+      "sha256": "8de699df1b8055435aa64a5046f5127127044fa40d2048a5fce8cd17b3199248"
     },
     {
       "path": "live-path.json",

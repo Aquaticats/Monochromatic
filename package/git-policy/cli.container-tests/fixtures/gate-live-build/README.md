@@ -76,8 +76,8 @@ and disposable folders under `$HOME/temp/agent`:
 
 1. Create two independent scratch roots and two independent output folders.
 2. For each run, install inert `cargo` and `podman` stand-ins in a disposable
-   `fake-bin` folder and give the child only an isolated `PATH`, `HOME` and
-   `TMPDIR`.
+   `fake-bin` folder, set `PATH` to that folder and set only
+   `GIT_POLICY_NATIVE_IMAGE_TAG` per tag case.
 3. Replay the tag, settings, replaced-image, step and assembled path cases with
    the TypeScript functions.
 4. Compare both output folders with `diff -r`.
