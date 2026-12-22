@@ -247,19 +247,19 @@ const THE_FILES_NAME: &str = "a.txt";
 const THE_ENDING_CLAUSE: &str = "so this removal ended process ";
 
 /// What:
-///  The clause the weighing's refusal carries its reason with,
-///  for a namespace whose tasks hold nothing.
+///  The clause the root handler's refusal opens its list of holders with.
 /// Why:
-///  The arm asserts the refusal the act prints and not a summary of it,
-///  and the clause is copied from the sentence's producer
-///  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`,
-///  the `cannot_end` call in `the_tasks_the_act_weighs`).
+///  The handler scans every mount namespace before it unmounts,
+///  and a clone another namespace holds is refused there,
+///  so the arm asserts the sentence that refusal prints and not a summary of it.
+///  The clause is copied from the sentence's producer
+///  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/fresh_holder_scan.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_REFUSALS_REASON = 'no task of that namespace is shown to hold it';
+/// const THE_REFUSALS_REASON = 'reported the following holders of the clone';
 /// ```
-const THE_REFUSALS_REASON: &str = "no task of that namespace is shown to hold it";
+const THE_REFUSALS_REASON: &str = "reported the following holders of the clone";
 
 /// What:
 ///  The kind the refusal names a shell the command was started from as.
@@ -1430,7 +1430,7 @@ fn zfs_removal_force_guest_a_holders_namespaces_arm() {
     );
     assert!(
         reading.said.contains(THE_REFUSALS_REASON),
-        "the command printed the weighing's own refusal for a namespace no task of which holds the clone: {}",
+        "the command printed the handler's own refusal for a clone another namespace holds: {}",
         reading.line
     );
     assert!(

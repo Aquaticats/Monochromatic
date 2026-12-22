@@ -130,9 +130,20 @@ fn zfs_removal_force_guest_the_staging_folder_arm() {
         .expect("the bind is made private");
     let slot_file: std::fs::File =
         std::fs::File::open(arm.place.slot.as_path()).expect("the slot opens");
+    // What: the checkout's mount is private while the clone is moved,
+    //  and shared again afterwards.
+    // Why:  only a release from before the checkout had to be shared leaves a clone on its staging folder,
+    //  and the kernel moves no mount whose parent is shared (`man 2 mount`, `MS_MOVE`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // run('mount', ['--make-private', checkout]); moveClone(slot, bind); run('mount', ['--make-shared', checkout]);
+    // ```
+    command_ok("mount", &["--make-private", shown(arm.checkout.as_path())]);
     LiveStagingCalls
         .move_clone(&slot_file, &bind)
         .expect("the clone's mount is moved onto the staging folder");
+    command_ok("mount", &["--make-shared", shown(arm.checkout.as_path())]);
     // Every descriptor this arm holds is released, because a descriptor on a mount holds that mount busy and the
     // handler's own unmount is what this arm is about.
     drop(slot_file);

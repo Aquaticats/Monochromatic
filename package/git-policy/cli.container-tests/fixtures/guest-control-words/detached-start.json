@@ -1,5 +1,5 @@
 {
-  "about": "Detached guest script files, pushes, launcher and refusals",
+  "about": "Detached guest script files, pushes, launcher and refusals. The call that makes the shared folder was taken out of local-beam-gcloud-provider-libvirt on 2026-12-22, because it changed the owner of the host folder; the recorded TypeScript makes it",
   "captureRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
   "sources": [
     "package/git-policy/cli/bin/mvm-guest-script.ts",
@@ -681,25 +681,6 @@
           "ok": true
         },
         "calls": [
-          [
-            "--backend",
-            "local-beam-gcloud",
-            "exec",
-            "guest-a",
-            "--",
-            "sudo",
-            "--non-interactive",
-            "--",
-            "install",
-            "--directory",
-            "--owner",
-            "ubuntu",
-            "--group",
-            "ubuntu",
-            "--mode",
-            "0755",
-            "/mnt/shared"
-          ],
           [
             "--backend",
             "local-beam-gcloud",
