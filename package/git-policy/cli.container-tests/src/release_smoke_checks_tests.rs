@@ -1,5 +1,6 @@
 //! Sidecar tests for the captured pure release smoke check cases.
-//! Each case replays one TypeScript control over line matching, constants,
+//! Each case replays one TypeScript control over line matching,
+//! constants,
 //! route construction and finding text.
 
 use super::*;

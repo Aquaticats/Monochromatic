@@ -1,4 +1,5 @@
-//! Sidecar tests for the three-route release smoke verdict, source guards and
+//! Sidecar tests for the three-route release smoke verdict,
+//! source guards and
 //! a real archive holding a stand-in executable.
 
 use super::*;

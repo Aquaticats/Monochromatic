@@ -1,6 +1,7 @@
 # Release smoke command reference fixtures
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 Captured from the live TypeScript release smoke command;
 open:
 the Rust implementation and its test binding.

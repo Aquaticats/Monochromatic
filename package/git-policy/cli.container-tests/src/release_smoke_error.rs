@@ -4,7 +4,8 @@
 //!  and a call the command was given wrongly.
 //! Why:
 //!  A release log tells the reader whether to rebuild the wrapper or to fix the
-//!  command line, and the TypeScript classes keep those two cases apart.
+//!  command line,
+//!  and the TypeScript classes keep those two cases apart.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,11 +15,14 @@
 
 /// What:
 ///  `use std::fmt;` imports the formatting module so this type can implement
-///  `Display`, which is how Rust text spells a caught error for a person.
+///  `Display`,
+///  which is how Rust text spells a caught error for a person.
 ///  The siblings a reader might expect are `std::io::Error` and
-///  `std::error::Error`; neither is the formatter itself.
+///  `std::error::Error`;
+///  neither is the formatter itself.
 /// Why:
-///  The command prints the message carried by a refusal, and a `Display`
+///  The command prints the message carried by a refusal,
+///  and a `Display`
 ///  implementation gives `format!` and `to_string` that exact text.
 ///
 /// In TS you'd write (pseudocode):
@@ -53,11 +57,12 @@ pub enum ReleaseSmokeErrorKind {
 ///  `ReleaseSmokeError` carries the refusal kind and the exact user-facing
 ///  message.
 ///  Its sibling shape in TypeScript is an `Error` subclass with a `name` and
-///  `message`, while `&str` is a borrowed message and `String` is the owned one
+///  `message`,
+///  while `&str` is a borrowed message and `String` is the owned one
 ///  kept here because the message outlives the call that built it.
 /// Why:
-///  The message is returned to the release step's log unchanged, and keeping
-///  it as one owned string lets the error own the text it prints.
+///  The message is returned to the release step's log unchanged,
+///  and keeping it as one owned string lets the error own the text it prints.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,14 +76,16 @@ pub enum ReleaseSmokeErrorKind {
 pub struct ReleaseSmokeError {
     /// Which refusal class this value stands for.
     kind: ReleaseSmokeErrorKind,
-    /// The complete sentence a person reads, without a stack trace.
+    /// The complete sentence a person reads,
+    /// without a stack trace.
     message: String,
 }
 
 impl ReleaseSmokeError {
     /// What:
     ///  `ReleaseSmokeError::refused_build` makes a refusal about the build or
-    ///  archive, which is the TypeScript `NativeReleaseSmokeError` case.
+    ///  archive,
+    ///  which is the TypeScript `NativeReleaseSmokeError` case.
     /// Why:
     ///  Archive and route failures share one constructor so every refused build
     ///  carries the same kind and only its sentence differs.
@@ -98,7 +105,8 @@ impl ReleaseSmokeError {
     }
 
     /// What:
-    ///  `ReleaseSmokeError::misuse` makes a command-line refusal, which is the
+    ///  `ReleaseSmokeError::misuse` makes a command-line refusal,
+    ///  which is the
     ///  TypeScript `NativeReleaseSmokeUsageError` case.
     /// Why:
     ///  Option parsing reports every misuse here so no build path mistakes it
@@ -170,7 +178,8 @@ impl ReleaseSmokeError {
 ///  `impl fmt::Display for ReleaseSmokeError` lets `format!` and `println!`
 ///  print the refusal sentence exactly as stored.
 /// Why:
-///  The release step reads this text, and Rust's error reporting asks an error
+///  The release step reads this text,
+///  and Rust's error reporting asks an error
 ///  type for `Display` rather than exposing a `message` field directly.
 ///
 /// In TS you'd write (pseudocode):
@@ -192,7 +201,8 @@ impl fmt::Display for ReleaseSmokeError {
 ///  error with no inner cause.
 /// Why:
 ///  Callers can return it through `?` into error chains or print it through the
-///  standard error trait, matching the TypeScript Error subclass.
+///  standard error trait,
+///  matching the TypeScript Error subclass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -201,7 +211,8 @@ impl fmt::Display for ReleaseSmokeError {
 impl std::error::Error for ReleaseSmokeError {}
 
 /// What:
-///  Declares the sibling tests for the error kind, message and display text.
+///  Declares the sibling tests for the error kind,
+///  message and display text.
 /// Why:
 ///  The tests hold the TypeScript names and the user-facing sentence contract.
 ///

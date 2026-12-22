@@ -4,7 +4,8 @@
 use super::*;
 use std::time::Duration;
 
-/// A failed start, stdout and stderr are joined with a bar in that order.
+/// A failed start,
+/// stdout and stderr are joined with a bar in that order.
 #[test]
 fn the_answer_summary_orders_problem_then_trimmed_streams() {
     let outcome: CommandOutcome = CommandOutcome {

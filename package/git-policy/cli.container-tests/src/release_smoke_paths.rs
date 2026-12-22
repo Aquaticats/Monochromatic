@@ -3,8 +3,11 @@
 //!  extraction share.
 //! Why:
 //!  Both modules must resolve a caller's path against the current directory
-//!  without following symlinks, as Node's `path.resolve` does, so a relative
-//!  input names the same file in link targets, tar arguments and messages.
+//!  without following symlinks,
+//!  as Node's `path.resolve` does,
+//!  so a relative
+//!  input names the same file in link targets,
+//!  tar arguments and messages.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -13,7 +16,8 @@
 
 /// What:
 ///  Imports path pieces for lexical normalization.
-///  `Component` names the path's pieces; the siblings `Path` and `PathBuf`
+///  `Component` names the path's pieces;
+///  the siblings `Path` and `PathBuf`
 ///  borrow and own the whole path.
 /// Why:
 ///  Resolving `..` without touching the filesystem needs each component kind
@@ -32,10 +36,12 @@ use std::path::{
 /// What:
 ///  `resolve_path` makes a path absolute against the current directory and
 ///  removes `.` and resolvable `..` components lexically.
-///  `PathBuf` owns the resolved path; the input is borrowed as `&Path`.
+///  `PathBuf` owns the resolved path;
+///  the input is borrowed as `&Path`.
 /// Why:
 ///  `std::fs::canonicalize` would also require the path to exist and would
-///  follow symlinks, while Node's `path.resolve` does neither.
+///  follow symlinks,
+///  while Node's `path.resolve` does neither.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -86,7 +92,8 @@ pub fn resolve_path(path: &Path) -> std::io::Result<PathBuf> {
 /// What:
 ///  Declares the sibling tests for path resolution.
 /// Why:
-///  Relative, parent-component and absolute paths are compared against the
+///  Relative,
+///  parent-component and absolute paths are compared against the
 ///  captured Node behavior.
 ///
 /// In TS you'd write (pseudocode):

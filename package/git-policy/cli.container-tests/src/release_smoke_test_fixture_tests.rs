@@ -18,8 +18,10 @@ use std::sync::atomic::{
 use std::time::Duration;
 
 /// What:
-///  A disposable folder under this crate's build directory, removed on drop.
-///  `PathBuf` owns the folder path; the sibling `&Path` cannot be stored by a
+///  A disposable folder under this crate's build directory,
+///  removed on drop.
+///  `PathBuf` owns the folder path;
+///  the sibling `&Path` cannot be stored by a
 ///  value that outlives one test statement.
 /// Why:
 ///  Every control needs its own fixture folder and must leave none behind.
@@ -39,7 +41,8 @@ impl ScratchFolder {
     ///  `new` makes a uniquely named folder under the crate's build directory.
     /// Why:
     ///  Fixtures belong in the build directory and never in the system
-    ///  temporary directory, and two concurrent tests must not share one.
+    ///  temporary directory,
+    ///  and two concurrent tests must not share one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -96,9 +99,13 @@ static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(0);
 
 /// What:
 ///  `FixtureEntryKind` is the kind of one staged archive entry.
-///  Its variants are the executable, text, symlink and directory shapes the
-///  captured archive cases stage; the sibling shape would be a raw tar header
-///  written by the test, which would hand-code an archive format.
+///  Its variants are the executable,
+///  text,
+///  symlink and directory shapes the
+///  captured archive cases stage;
+///  the sibling shape would be a raw tar header
+///  written by the test,
+///  which would hand-code an archive format.
 /// Why:
 ///  One staging function can create each fixture entry safely from these typed
 ///  branches.
@@ -108,7 +115,8 @@ static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(0);
 /// type ArchiveEntry = { kind: 'executable' | 'text'; relativePath: string; text: string; target?: string } | { kind: 'symlink' | 'directory'; relativePath: string; target?: string };
 /// ```
 pub(crate) enum FixtureEntryKind {
-    /// A regular file with owner, group and other execute bits.
+    /// A regular file with owner,
+    /// group and other execute bits.
     Executable,
     /// A regular text file with the current creation mode.
     Text,
@@ -120,10 +128,12 @@ pub(crate) enum FixtureEntryKind {
 
 /// What:
 ///  `FixtureEntry` is one entry a test stages inside the archive's top folder.
-///  `String` owns the relative path and content; the sibling `&str` would tie
+///  `String` owns the relative path and content;
+///  the sibling `&str` would tie
 ///  the entry list to a caller's transient JSON value.
 /// Why:
-///  The archive cases are read from a JSON fixture at run time, so their strings
+///  The archive cases are read from a JSON fixture at run time,
+///  so their strings
 ///  must outlive the JSON value's borrow.
 ///
 /// In TS you'd write (pseudocode):
@@ -144,10 +154,11 @@ pub(crate) struct FixtureEntry {
 /// What:
 ///  `make_release_archive` stages entries under one top folder named after the
 ///  archive and packs them with GNU tar into a real gzip archive.
-///  Returns the archive path; a tar failure panics with tar's own answer.
+///  Returns the archive path;
+///  a tar failure panics with tar's own answer.
 /// Why:
-///  The controls must exercise real gzip archives and real tar extraction, not
-///  a description of one.
+///  The controls must exercise real gzip archives and real tar extraction,
+///  not a description of one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
