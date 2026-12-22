@@ -1,4 +1,5 @@
-//! Git wrapper release checks, test images and gate evidence.
+//! Git wrapper release checks,
+//! test images and gate evidence.
 //!
 //! Uses the same process supervisor as the Git wrapper to run verification commands.
 //! See the accepted comparison and removal protocol in
@@ -27,7 +28,8 @@ pub mod installation_gate_error;
 pub mod installation_javascript_text;
 
 /// What:
-///  Release metadata, version lines and semantic release precedence.
+///  Release metadata,
+///  version lines and semantic release precedence.
 /// Why:
 ///  An install names releases and decides root-mode answers from this metadata.
 ///
@@ -38,7 +40,8 @@ pub mod installation_javascript_text;
 pub mod installation_release_version;
 
 /// What:
-///  Install step planning, summary filtering and timing text.
+///  Install step planning,
+///  summary filtering and timing text.
 /// Why:
 ///  The captured install steps and report lines are decided without running an installer.
 ///
@@ -60,7 +63,8 @@ pub mod installation_steps;
 pub mod installation_journal_since;
 
 /// What:
-///  Machine-global toolchain lock paths, row reading and repair planning.
+///  Machine-global toolchain lock paths,
+///  row reading and repair planning.
 /// Why:
 ///  An install moves an older wrapper lock row through this planned command.
 ///

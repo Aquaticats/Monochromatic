@@ -201,7 +201,9 @@ fn normalized_message(
 /// What:
 ///  `replay_read_case` materializes and checks one captured `readOrEmpty` case.
 /// Why:
-///  The captured cases cover missing files, empty files, UTF-8 text and directories.
+///  The captured cases cover missing files,
+///  empty files,
+///  UTF-8 text and directories.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -461,7 +463,8 @@ fn run_plain_git(
 /// What:
 ///  `prepare_fixture_git` creates one disposable repository with a linked worktree.
 /// Why:
-///  The captured Git common-directory cases use a main repository, a linked worktree and a plain folder.
+///  The captured Git common-directory cases use a main repository,
+///  a linked worktree and a plain folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

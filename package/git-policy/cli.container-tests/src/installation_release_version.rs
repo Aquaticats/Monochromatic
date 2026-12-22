@@ -1,5 +1,6 @@
 //! What:
-//!  The release metadata, version text and release precedence of one installation.
+//!  The release metadata,
+//!  version text and release precedence of one installation.
 //! Why:
 //!  An install names the wrapper tool and lock file,
 //!  checks the release text printed by the installed wrapper and its root modes,
@@ -18,7 +19,8 @@
 /// import { NativeGateError } from './native-gate-error.ts';
 /// ```
 use crate::installation_gate_error::InstallationGateError;
-/// Import `Ordering` so release comparisons return a typed less, equal or greater answer.
+/// Import `Ordering` so release comparisons return a typed less,
+/// equal or greater answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,7 +97,8 @@ pub const ROOT_MODE_WORDS: [&str; 2] = ["monochromatic-git-policy-cli", "zfs-roo
 /// What:
 ///  `ROOT_MODES_FIRST_RELEASE` is the first release whose build answers the root modes' words.
 /// Why:
-///  Releases before it skip the words check, and releases from it must answer.
+///  Releases before it skip the words check,
+///  and releases from it must answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -104,7 +107,8 @@ pub const ROOT_MODE_WORDS: [&str; 2] = ["monochromatic-git-policy-cli", "zfs-roo
 pub const ROOT_MODES_FIRST_RELEASE: &str = "0.6.1-alpha.46";
 
 /// What:
-///  `ROOT_MODES_RELEASES` lists releases whose builds answer the root modes' words, oldest first.
+///  `ROOT_MODES_RELEASES` lists releases whose builds answer the root modes' words,
+///  oldest first.
 /// Why:
 ///  The floor is kept in step with this release list by the captured controls.
 ///
@@ -139,7 +143,9 @@ const RELEASE_CORE_LENGTH: usize = 3;
 /// type ParsedRelease = { readonly core: readonly [number, number, number]; readonly prerelease: readonly string[] };
 /// ```
 struct ParsedRelease {
-    /// What: `core` holds major, minor and patch in that order as floating-point values.
+    /// What:
+    /// `core` holds major,
+    /// minor and patch in that order as floating-point values.
     /// Why:
     ///  JavaScript `Number` turns digit runs into numbers before they are compared.
     ///
@@ -148,7 +154,8 @@ struct ParsedRelease {
     /// readonly core: readonly [number, number, number];
     /// ```
     core: [f64; RELEASE_CORE_LENGTH],
-    /// What: `prerelease` holds the dot-separated identifiers after the first hyphen.
+    /// What:
+    /// `prerelease` holds the dot-separated identifiers after the first hyphen.
     /// Why:
     ///  Semantic precedence compares these identifier by identifier.
     ///
@@ -211,7 +218,8 @@ pub fn root_modes_version_line(version: &str) -> String {
 /// What:
 ///  `is_count` tells whether one release part is one or more ASCII digits.
 /// Why:
-///  Only a digit run compares as a number; Unicode digits and empty text refuse.
+///  Only a digit run compares as a number;
+///  Unicode digits and empty text refuse.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

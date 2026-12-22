@@ -1,5 +1,6 @@
 //! What:
-//!  Replays the committed install-step, timing and journal cases against the Rust port.
+//!  Replays the committed install-step,
+//!  timing and journal cases against the Rust port.
 //! Why:
 //!  The captured summary filters,
 //!  timing reports,
@@ -120,7 +121,8 @@ fn string_list(value: &Value) -> Vec<String> {
 /// What:
 ///  `replay_step_case` runs one captured step operation and compares its result.
 /// Why:
-///  All step, timing and journal cases share one fixture dispatch.
+///  All step,
+///  timing and journal cases share one fixture dispatch.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -619,8 +621,7 @@ fn reads_the_newest_line_of_a_timing_record_and_says_so_when_it_holds_none() {
 }
 
 /// What:
-///  `writes_the_moment_the_journal_is_read_from_as_journalctl_reads_it`
-///  checks every captured UTC timestamp.
+///  `writes_the_moment_the_journal_is_read_from_as_journalctl_reads_it` checks every captured UTC timestamp.
 /// Why:
 ///  This replaces the TypeScript journal timestamp control.
 ///

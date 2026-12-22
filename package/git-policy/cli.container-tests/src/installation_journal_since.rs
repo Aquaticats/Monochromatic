@@ -67,7 +67,8 @@ const SECONDS_PER_MINUTE: i64 = 60;
 /// What:
 ///  `MINIMUM_YEAR` and `MAXIMUM_YEAR` bound the four-digit year the captured format prints.
 /// Why:
-///  JavaScript `toISOString` changes width outside this range, while the captured slice keeps 19 characters.
+///  JavaScript `toISOString` changes width outside this range,
+///  while the captured slice keeps 19 characters.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,7 +89,8 @@ const MINIMUM_YEAR: i64 = 0;
 const MAXIMUM_YEAR: i64 = 9_999;
 
 /// What:
-///  `civil_date_from_days_since_epoch` converts a day count since 1970-01-01 into year, month and day.
+///  `civil_date_from_days_since_epoch` converts a day count since 1970-01-01 into year,
+///  month and day.
 /// Why:
 ///  The captured UTC formatting needs the Gregorian calendar date of any day in the supported range.
 ///

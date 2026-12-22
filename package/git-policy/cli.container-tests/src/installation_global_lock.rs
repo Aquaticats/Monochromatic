@@ -70,7 +70,8 @@ use std::cmp::Ordering;
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MachineGlobalEnvironment {
-    /// What: `XDG_CONFIG_HOME` is the config folder when the environment names one.
+    /// What:
+    /// `XDG_CONFIG_HOME` is the config folder when the environment names one.
     /// Why:
     ///  It takes precedence over the home folder in the captured path rule.
     ///
@@ -80,7 +81,8 @@ pub struct MachineGlobalEnvironment {
     /// ```
     #[serde(rename = "XDG_CONFIG_HOME")]
     pub xdg_config_home: Option<String>,
-    /// What: `HOME` is the home folder when the environment names one.
+    /// What:
+    /// `HOME` is the home folder when the environment names one.
     /// Why:
     ///  Its `.config` folder is the fallback lock location.
     ///
@@ -103,16 +105,20 @@ pub struct MachineGlobalEnvironment {
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MachineGlobalLockRepair {
-    /// What: `step` is the captured one-row `chromapm update --global` command.
-    /// Why:  The install runs and prints this planned step.
+    /// What:
+    /// `step` is the captured one-row `chromapm update --global` command.
+    /// Why:
+    ///  The install runs and prints this planned step.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// readonly step: InstallStep;
     /// ```
     pub step: InstallStep,
-    /// What: `locked_version` is the release the lock row named before the repair.
-    /// Why:  The install's report names both the old and new release.
+    /// What:
+    /// `locked_version` is the release the lock row named before the repair.
+    /// Why:
+    ///  The install's report names both the old and new release.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -258,9 +264,10 @@ fn join_path_parts(parts: &[&str]) -> String {
     // ```ts
     // const absolute = parts[0].startsWith('/');
     // ```
-    let absolute: bool = parts
-        .first()
-        .is_some_and(|part| return part.starts_with('/'));
+    let absolute: bool = match parts.first() {
+        Some(part) => part.starts_with('/'),
+        None => false,
+    };
     // What:
     //  `for` visits each original part in order.
     // Why:
@@ -424,9 +431,10 @@ pub fn global_lock_version(
     // ```ts
     // const tools = parsed?.tools;
     // ```
-    let tools: Option<&serde_json::Map<String, serde_json::Value>> = parsed.as_object().and_then(|object| {
-        return object.get("tools").and_then(serde_json::Value::as_object);
-    });
+    let tools: Option<&serde_json::Map<String, serde_json::Value>> = match parsed.as_object() {
+        Some(object) => object.get("tools").and_then(serde_json::Value::as_object),
+        None => None,
+    };
     // What:
     //  An absent or non-object tools map has no row.
     // Why:

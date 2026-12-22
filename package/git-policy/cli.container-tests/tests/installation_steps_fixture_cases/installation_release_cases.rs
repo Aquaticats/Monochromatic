@@ -60,7 +60,9 @@ use serde_json::Value;
 /// What:
 ///  `sign_of` converts a typed ordering into the captured comparator sign.
 /// Why:
-///  The TypeScript returns negative, zero or positive, and the fixture records `Math.sign`.
+///  The TypeScript returns negative,
+///  zero or positive,
+///  and the fixture records `Math.sign`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -340,7 +342,9 @@ fn replay_case(item: &Value) {
 /// What:
 ///  `captured_release_version_cases_match_the_typescript_oracle` replays every captured case.
 /// Why:
-///  The fixture corpus covers comparisons, version lines, root-mode answers and refusals.
+///  The fixture corpus covers comparisons,
+///  version lines,
+///  root-mode answers and refusals.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -51,7 +51,8 @@ use crate::installation_release_version::{
 
 /// What:
 ///  `InstallStep` is one planned command with its checkout and summary markers.
-///       `program`, `repository` and `markers` own `String`/`Vec<String>` (siblings `&str`
+///       `program`,
+///  `repository` and `markers` own `String`/`Vec<String>` (siblings `&str`
 ///  and `&[String]`) because a planned step outlives the caller's borrowed text;
 ///  `args` owns each argument whole so no later splitting can alter it.
 /// Why:
@@ -63,7 +64,8 @@ use crate::installation_release_version::{
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InstallStep {
-    /// What: `program` is the executable to start.
+    /// What:
+    /// `program` is the executable to start.
     /// Why:
     ///  A refusal names it as part of the whole step.
     ///
@@ -72,7 +74,8 @@ pub struct InstallStep {
     /// readonly program: string;
     /// ```
     pub program: String,
-    /// What: `args` holds each argument as its own owned `String` (sibling `Vec<&str>` borrows).
+    /// What:
+    /// `args` holds each argument as its own owned `String` (sibling `Vec<&str>` borrows).
     /// Why:
     ///  Starting a command passes each element without a shell.
     ///
@@ -81,7 +84,8 @@ pub struct InstallStep {
     /// readonly args: readonly string[];
     /// ```
     pub args: Vec<String>,
-    /// What: `repository` is the checkout the step runs in.
+    /// What:
+    /// `repository` is the checkout the step runs in.
     /// Why:
     ///  The dry run prints where the steps run and tools use it as working directory.
     ///
@@ -90,7 +94,8 @@ pub struct InstallStep {
     /// readonly repository: string;
     /// ```
     pub repository: String,
-    /// What: `markers` are the words summary lines carry for this step.
+    /// What:
+    /// `markers` are the words summary lines carry for this step.
     /// Why:
     ///  The printed report keeps only lines holding one of them.
     ///
@@ -114,7 +119,9 @@ pub struct InstallStep {
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TimingRecord {
-    /// What: `line` is the newest non-whitespace line, unchanged.
+    /// What:
+    /// `line` is the newest non-whitespace line,
+    /// unchanged.
     /// Why:
     ///  The report prints it verbatim under its heading.
     ///
@@ -123,9 +130,11 @@ pub struct TimingRecord {
     /// readonly line: string;
     /// ```
     pub line: String,
-    /// What: `count` is how many non-whitespace lines the record holds.
+    /// What:
+    /// `count` is how many non-whitespace lines the record holds.
     /// Why:
-    ///  The report names the count, and zero selects its empty-record sentence.
+    ///  The report names the count,
+    /// and zero selects its empty-record sentence.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -135,9 +144,11 @@ pub struct TimingRecord {
 }
 
 /// What:
-///  `summary_lines_of` keeps lines of `output` holding one of `markers`, at most `SUMMARY_LINE_LIMIT`.
+///  `summary_lines_of` keeps lines of `output` holding one of `markers`,
+///  at most `SUMMARY_LINE_LIMIT`.
 /// Why:
-///  The install report shows moved, wrote and installed lines rather than a whole download log.
+///  The install report shows moved,
+///  wrote and installed lines rather than a whole download log.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -432,9 +443,11 @@ pub fn step_name_of(step: &InstallStep) -> String {
 }
 
 /// What:
-///  `install_steps` plans the update, install and lock commit steps in run order.
+///  `install_steps` plans the update,
+///  install and lock commit steps in run order.
 /// Why:
-///  An install prints and runs exactly this order, with the wrapper tool and lock file named.
+///  An install prints and runs exactly this order,
+///  with the wrapper tool and lock file named.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

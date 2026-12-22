@@ -1,5 +1,6 @@
 //! What:
-//!  Replays the committed machine-global lock path, row and repair cases.
+//!  Replays the committed machine-global lock path,
+//!  row and repair cases.
 //! Why:
 //!  The captured TypeScript decides which lock path,
 //!  which row and whether a one-row repair is planned,
@@ -238,7 +239,8 @@ fn replace_detail_after(
 /// What:
 ///  `normalized_message` applies the fixture's documented normalizations to a refusal.
 /// Why:
-///  The fixture cannot hold Node's JSON or OS wording, but the prefix and class stay exact.
+///  The fixture cannot hold Node's JSON or OS wording,
+///  but the prefix and class stay exact.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -340,7 +342,8 @@ fn assert_captured_error(
 }
 
 /// What:
-///  `replay_global_lock_case` runs one captured lock path, row or repair case.
+///  `replay_global_lock_case` runs one captured lock path,
+///  row or repair case.
 /// Why:
 ///  All captured machine-global lock behavior shares one fixture dispatch.
 ///

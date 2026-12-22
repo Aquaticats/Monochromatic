@@ -3,8 +3,7 @@
 //! Why:
 //!  The captured TypeScript uses `String.prototype.trim` for timing lines,
 //!  lock text emptiness and Git output,
-//!  and its whitespace set differs from Rust's `str::trim` on code points such as
-//!  U+0085 and U+FEFF.
+//!  and its whitespace set differs from Rust's `str::trim` on code points such as U+0085 and U+FEFF.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -52,11 +51,10 @@ fn is_javascript_whitespace(character: char) -> bool {
 }
 
 /// What:
-///  `javascript_trimmed` returns the slice of `text` without leading or trailing
-///  ECMAScript whitespace.
+///  `javascript_trimmed` returns the slice of `text` without leading or trailing ECMAScript whitespace.
 /// Why:
-///  The timing record filter, lock emptiness check and Git output trim need one
-///  shared definition that matches the captured TypeScript.
+///  The timing record filter,
+///  lock emptiness check and Git output trim need one shared definition that matches the captured TypeScript.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

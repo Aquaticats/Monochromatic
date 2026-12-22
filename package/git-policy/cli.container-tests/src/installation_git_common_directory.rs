@@ -61,7 +61,8 @@ pub const GIT_DEADLINE_MILLISECONDS: u64 = 600_000;
 /// What:
 ///  `GIT_PROGRAM` is the Git program name found on `PATH`.
 /// Why:
-///  The captured rule names plain `git`, never an absolute binary path.
+///  The captured rule names plain `git`,
+///  never an absolute binary path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -72,7 +73,8 @@ pub const GIT_PROGRAM: &str = "git";
 /// What:
 ///  `STEP_NAME` is the captured first-argument step name for a refusal from this query.
 /// Why:
-///  `runGateCommandOrThrow` names a command by its program and first argument, here `git -C`.
+///  `runGateCommandOrThrow` names a command by its program and first argument,
+///  here `git -C`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -92,7 +94,8 @@ const STEP_NAME: &str = "git -C";
 const PROMPTLESS_GIT_SETTINGS: [(&str, &str); 2] = [("GIT_ASKPASS", ""), ("GIT_TERMINAL_PROMPT", "0")];
 
 /// What:
-///  `last_lines` returns the last ten non-blank lines of a failed command's output, trimmed.
+///  `last_lines` returns the last ten non-blank lines of a failed command's output,
+///  trimmed.
 /// Why:
 ///  The captured refusal quotes the command's last lines in one sentence.
 ///
@@ -178,7 +181,8 @@ fn last_lines(output: &str) -> Vec<String> {
 /// What:
 ///  `refusal_for_status` builds the captured refusal when Git exited fresh with a nonzero status.
 /// Why:
-///  The install reports the step, its status and the last lines it printed.
+///  The install reports the step,
+///  its status and the last lines it printed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
