@@ -30,6 +30,53 @@ before a commit exists.
 All three use the one rule in the `monochromatic-catalog-specifier` crate,
 so they cannot disagree about what is allowed.
 
+## What it does
+
+The recordings link the built `pnpm-shadow` binary at `~/bin/pnpm`,
+as [Modes](#modes) describes,
+and put a stand-in `pnpm` behind it on `PATH`;
+the stand-in's answers are sample data.
+
+A `pnpm install` in a workspace whose manifest names a literal version warns on standard error,
+then runs pnpm with the arguments unchanged:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pnpm-shadow/cli/asset/readme/warn-before-install.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/warn-before-install-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/warn-before-install-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/warn-before-install-still-light.svg">
+<img src="asset/readme/warn-before-install-animated-light.svg" width="1124" height="640" alt="Terminal recording: pnpm-shadow shows the workspace manifest with a literal zod version, warns on stderr that it is not catalog:, and then runs pnpm install unchanged through a labelled stand-in.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+Manifests that use `catalog:` and `workspace:*` pass without a warning:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pnpm-shadow/cli/asset/readme/clean-workspace-stays-silent.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/clean-workspace-stays-silent-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/clean-workspace-stays-silent-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/clean-workspace-stays-silent-still-light.svg">
+<img src="asset/readme/clean-workspace-stays-silent-animated-light.svg" width="1124" height="508" alt="Terminal recording: pnpm-shadow shows manifests that use catalog: and workspace:*, then runs pnpm install through a labelled stand-in with no warning.">
+</picture>
+</a>
+
+A command that neither resolves nor changes dependencies,
+such as `pnpm run`,
+goes straight to pnpm with no scan;
+a lone `pnpm --version` ends with the wrapper's own line on standard error:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pnpm-shadow/cli/asset/readme/other-commands-go-straight-to-pnpm.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/other-commands-go-straight-to-pnpm-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/other-commands-go-straight-to-pnpm-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/other-commands-go-straight-to-pnpm-still-light.svg">
+<img src="asset/readme/other-commands-go-straight-to-pnpm-animated-light.svg" width="1124" height="508" alt="Terminal recording: pnpm-shadow shows a manifest with a literal version, runs pnpm run build with no warning, and prints its version line after pnpm --version.">
+</picture>
+</a>
+
 ## The C library the Linux archive needs
 
 The two GNU Linux archives of this tool (`linux-x64` and `linux-arm64`)

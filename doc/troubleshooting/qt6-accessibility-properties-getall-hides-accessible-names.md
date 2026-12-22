@@ -219,7 +219,7 @@ The six-constraint check:
    and no maintainer statement was found.
 6. **Have we prototyped a minimal fix?**
    No upstream patch was drafted;
-   the verified consumer-side workaround is the `CacheProperties::No` change above.
+   the verified consumer-side workaround is the `CacheProperties::No` change in "Verified workarounds".
 
 No GitHub issue or comment is drafted,
 and no filing is recommended.

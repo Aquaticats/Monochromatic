@@ -100,7 +100,7 @@ match on `Flag::Rescan` and trigger an immediate sweep.
 That shortens post-overflow recovery from one sweep interval
 (five minutes) to seconds.
 It does **not** remove the need for the periodic sweep,
-for the reasons listed above.
+for the reasons in "Why this is fine here".
 
 Do not pin a git revision to get this early.
 The gain is a latency improvement on a path that is already correct,

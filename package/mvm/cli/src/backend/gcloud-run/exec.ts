@@ -3,7 +3,7 @@
 
  A Cloud Run job has no running container between calls: each `exec` starts one
  execution with the shell line as the job's one argument, waits for it to end,
- and reads its logs when the execution succeeded.
+ and reads what the command printed and its exit code from Cloud Logging.
 
  @module
  */
@@ -15,25 +15,21 @@ import {
   readContainerRouteRecord,
 } from '../container-routes/route-store.ts';
 import { runGcloud, } from '../gcloud/runner.ts';
-import { isRecord, } from '../gcloud/record-fields.ts';
 import { maskGcloudText, } from '../gcloud/masking.ts';
 import {
   gcloudRunJobName,
   validateGcloudRunName,
 } from './config.ts';
 import { EXEC_TIMEOUT_MS, } from './create.ts';
+import { readExecutionOutput, } from './what-an-execution-printed.ts';
 
 //region Constants
 
 /**
- Milliseconds one `gcloud beta run jobs logs read` may take.
+ Words `gcloud run jobs execute --wait` prints when the execution started and ended badly. Without them the execution
+ never started, so no log holds its output.
  */
-const LOG_READ_TIMEOUT_MS: number = 60_000;
-
-/**
- Log entries read for one execution.
- */
-const LOG_ENTRY_LIMIT: string = '1000';
+const EXECUTION_FAILED_WORDS: string = 'The execution failed';
 
 //endregion Constants
 
@@ -71,79 +67,6 @@ export async function gcloudRunRegionOf(name: string,): Promise<string> {
 }
 
 //endregion Record
-
-//region Logs
-
-/**
- Reads the text a successful job execution wrote from Cloud Run's logs.
-
- @param name - machine name without mvm's prefix
-
- @param region - region the job stands in
-
- @returns joined log text, or empty text when no log read answered
-
- @example
- ```ts
- const text = await gcloudRunLogsOf('dev-01', 'us-central1');
- ```
- */
-async function gcloudRunLogsOf({
-  name,
-  region,
-}: {
-  readonly name: string;
-  readonly region: string;
-},): Promise<string> {
-  /**
-   What `gcloud beta run jobs logs read` answered.
-   */
-  const answer = await runGcloud({
-    args: [
-      'beta',
-      'run',
-      'jobs',
-      'logs',
-      'read',
-      gcloudRunJobName(name,),
-      `--region=${region}`,
-      '--freshness=1m',
-      '--order=asc',
-      `--limit=${LOG_ENTRY_LIMIT}`,
-    ],
-    deadlineMs: LOG_READ_TIMEOUT_MS,
-  },);
-  if (answer.timedOut || (answer.status !== 0))
-    return '';
-  try {
-    /**
-     Parsed log entries.
-     */
-    const parsed: unknown = JSON.parse(answer.stdout,);
-    if (!Array.isArray(parsed,))
-      return '';
-    /**
-     Text lines read from the entries.
-     */
-    const lines: string[] = [];
-    for (const entry of parsed) {
-      if (!isRecord(entry,))
-        continue;
-      /**
-       Plain text payload of one entry.
-       */
-      const payload = entry.textPayload;
-      if ((typeof payload) === 'string')
-        lines.push(payload,);
-    }
-    return lines.join('',);
-  }
-  catch (error: unknown) {
-    return '';
-  }
-}
-
-//endregion Logs
 
 //region Exec
 
@@ -196,6 +119,10 @@ export async function gcloudRunExec({
     );
   }
   /**
+   Moment just before the execution was asked for, which its log entries follow.
+   */
+  const since = new Date();
+  /**
    What `gcloud run jobs execute --wait` answered.
    */
   const executed = await runGcloud({
@@ -216,22 +143,53 @@ export async function gcloudRunExec({
       `gcloud run jobs execute ${name} did not finish before its deadline`,
     );
   }
-  if ((executed.status !== undefined) && (executed.status !== 0)) {
+  /**
+   What gcloud itself said, without the account's identifiers.
+   */
+  const gcloudSaid = maskGcloudText({
+    text: `${executed.stderr}${executed.stdout}`.trim(),
+  },);
+  /**
+   gcloud's own status and error output.
+   */
+  const {
+    status,
+    stderr: gcloudError,
+  } = executed;
+  /**
+   Whether the command ran and ended badly, which is when a log holds what it printed.
+   */
+  const ranAndFailed = gcloudError.includes(EXECUTION_FAILED_WORDS,);
+  if ((status !== 0) && (!ranAndFailed)) {
     return {
-      exitCode: executed.status,
-      stderr: maskGcloudText({
-        text: `${executed.stderr}${executed.stdout}`.trim(),
-      },),
+      exitCode: status ?? 1,
+      stderr: gcloudSaid,
       stdout: '',
     };
   }
+  /**
+   What the command printed.
+   */
+  const output = await readExecutionOutput({
+    name,
+    region,
+    since,
+  },);
+  if (status === 0) {
+    return {
+      exitCode: 0,
+      stderr: output.stderr,
+      stdout: output.stdout,
+    };
+  }
   return {
-    exitCode: 0,
-    stderr: '',
-    stdout: await gcloudRunLogsOf({
-      name,
-      region,
-    },),
+    exitCode: output
+      .exitCode
+      ?? status
+      ?? 1,
+    // Cloud Run names no exit code when it stopped the container itself, and gcloud's words are then the only answer.
+    stderr: (output.exitCode === undefined) ? `${output.stderr}${gcloudSaid}` : output.stderr,
+    stdout: output.stdout,
   };
 }
 

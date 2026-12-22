@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "generatedFrom": "chromapm.plan.jsonc",
+  "tools": {
+    "trimly": {
+      "request": "github:invented/trimly@1.4.0",
+      "version": "1.4.0",
+      "route": "archive",
+      "bins": [
+        "trimly"
+      ],
+      "env": {},
+      "options": {},
+      "artifacts": {
+        "linux-x64": {
+          "url": "https://127.0.0.1:8443/downloads/trimly-1.4.0-linux-x64",
+          "sha256": "e86f9460bd6fe0341d3953b9c8659147128c42571049a6f685be165248e1a07e"
+        }
+      }
+    }
+  },
+  "digest": "sha256:a81254b93c3bed6a66f9dd4abb3bbea8c5ab9e00cc9c0508e7c7785d4e41086d"
+}

@@ -46,15 +46,15 @@ const scenario: Scenario = {
     },
     {
       path: 'pnpm-workspace.yaml',
-      from: 'files/workspace/pnpm-workspace.yaml',
+      from: 'files/workspace-pnpm-catalog.yaml',
     },
     {
       path: 'package.json',
-      from: 'files/workspace/package.json',
+      from: 'files/workspace-root-package.json',
     },
     {
       path: 'package/grp/app/package.json',
-      from: 'files/workspace/package/grp/app/package.json',
+      from: 'files/workspace-app-package.json',
     },
     {
       path: 'node_modules/picomatch/package.json',

@@ -56,6 +56,48 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
 
 ## What it does
 
+A wide recursive search from a repository root is refused with status `2`,
+and the same tool runs when given a narrower path:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-shadow/cli/asset/readme/refuse-wide-walks.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-wide-walks-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-wide-walks-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-wide-walks-still-light.svg">
+<img src="asset/readme/refuse-wide-walks-animated-light.svg" width="824" height="552" alt="Terminal recording: search-shadow refuses recursive grep and find at a repository root with exit status 2, then grep finds needle in the narrower src folder.">
+</picture>
+</a>
+
+Each picture opens a recording in a player where you can pause,
+seek and copy the text.
+The recording's `ls -A Projects/demo` shows the `.git` folder
+that makes `Projects/demo` a repository root,
+and `cat` shows the file the narrower search finds.
+Each recording's invented home has a `.bashrc` that puts `.cache/search-shadow-bin` first on `PATH` before the first prompt,
+and in the refusal and link-following recordings also runs `search-shadow link .cache/search-shadow-bin` there
+with its output discarded,
+while the link-following one also creates its two links.
+The shell shows each refusal's status with `echo "exit status: $?"`.
+
+A `grep -R` search over a directory with a link circle ends instead of looping,
+and a file reached only through a link is still searched:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-shadow/cli/asset/readme/follow-links.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/follow-links-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/follow-links-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/follow-links-still-light.svg">
+<img src="asset/readme/follow-links-animated-light.svg" width="774" height="420" alt="Terminal recording: search-shadow rewrites grep -R over a tree with a loop to a self link and a link to shared/extra.txt, prints its notice, and searches each file once.">
+</picture>
+</a>
+
+`head` shows both files the search reads,
+and `ls -F tree` marks the links with `@`.
+`tree/loop` points at `.` and would send a link-following walk round forever;
+`tree/outside-link` points at `../shared`,
+outside the walked folder,
+so the shadow adds that one link path and leaves the loop unfollowed.
+
 - Runs the real tool at best-effort level 7.
   The class is honored under the BFQ and mq-deadline schedulers,
   which `/etc/udev/rules.d/61-nvme-bfq.rules` sets on `nvme0n1`.
@@ -1431,6 +1473,23 @@ and `search-shadow --help` opens by saying it is a shadow and not a tool of its 
 # Link every shadowed tool whose real binary is on PATH, then put the directory first on PATH.
 search-shadow link .cache/search-shadow-bin
 ```
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-shadow/cli/asset/readme/link-tools.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/link-tools-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/link-tools-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/link-tools-still-light.svg">
+<img src="asset/readme/link-tools-animated-light.svg" width="984" height="376" alt="Terminal recording: search-shadow links the installed tools into .cache/search-shadow-bin, then a shadowed grep prints its shadow version line and finds needle in project/app/notes.txt.">
+</picture>
+</a>
+
+The recording's container carries GNU `grep`,
+`find` and `du`,
+so `link` links those names and lists the rest as skipped.
+Its staged copy of `search-shadow` sits at `/recording/input/bin/search-shadow`,
+so the links name that path.
+The command `grep --version > /dev/null` discards GNU grep's version text
+and leaves the shadow's line alone on standard error.
 
 `link` links a name only when a real tool of that name is found on PATH,
 where a candidate that carries the identity text is not counted (see "Never starts a shadow"),

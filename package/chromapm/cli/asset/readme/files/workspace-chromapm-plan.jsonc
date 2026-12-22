@@ -1,0 +1,12 @@
+// chromapm.plan.jsonc
+{
+  "schemaVersion": 1,
+  "tools": {
+    // A formatting tool, invented for the recording.
+    "trimly": {
+      "request": "github:invented/trimly@1.4.0",
+      "route": "archive",
+      "bins": ["trimly"],
+    },
+  },
+}

@@ -1,0 +1,17 @@
+{
+  "command": "search-shadow",
+  "entry": "target/release/search-shadow",
+  "build": [
+    {
+      "program": "node",
+      "arguments": [
+        "package/linter/monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "package/search-shadow/cli/Cargo.toml"
+      ]
+    }
+  ]
+}

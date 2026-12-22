@@ -1,0 +1,60 @@
+# Building wfwc to design G
+
+[Design G](windows-firewall-wfwc-design-round-2026-12-22/design-g.md) is what gets built.
+The owner accepted it on 2026-12-22.
+This page says in what order, and how each piece is shown to work.
+
+## How it differs from the two builds that failed
+
+- One small piece at a time. The next one starts when the last one was run, not only compiled.
+- What the person sees is written first, as the exact screens of design G, and tests compare against them.
+- Everything that is not Windows itself lives in a crate that is tested on Linux.
+- The program on the owner's PC is replaced only when the owner says so.
+
+## Pieces, in order
+
+1.  **The rule.** A new crate, `package/windows-firewall/rule-core-rust`, without any Windows code.
+    One kind of rule for a program, a folder or a port. Which rule wins, exceptions in a folder,
+    answers that end, following an update, and which Windows rules must exist for a set of rules.
+    Shown by: tests on Linux.
+2.  **Finding what a word means.** Numbers, file names, paths and folders to exact files,
+    from refused programs, running programs, App Paths and Start menu shortcuts. Same crate, with the sources passed in.
+    Shown by: tests with the names measured on the owner's PC.
+3.  **The screens.** One place that writes all text, in the same crate.
+    Shown by: every screen of the recording as a test.
+4.  **Windows.** Reading and changing rules, signatures, the refusal log and listening programs,
+    taken from `core-rust` where it works today.
+    Shown by: tests on a real Windows.
+5.  **The commands and the service.** The service keeps folders and updates covered, removes answers that ended,
+    and gives the signed-in person the list without a permission window.
+    Shown by: the situations of the second brief on a real Windows.
+6.  **The pop-up**, in Slint.
+    Shown by: the fake click test of design G, on Windows 11 too.
+7.  **Taking over.** Existing folder rules are read once and kept. Then the old code goes.
+    Shown by: a copy of the owner's rules, before anything touches the PC.
+
+## State
+
+- Pieces 1 and 2 are written, on branch `feat/windows-firewall-rule-core`: 94 tests pass on Linux.
+  Both were sent back once: piece 1 for six faults, among them blocks that went missing,
+  piece 2 because a short answer erased a lasting one and three versions of Junie were three choices.
+- Piece 3 is being written on the same branch.
+  Screens the recording does not show have their words in the crate's `testdata/further-screens.txt`.
+- "Until the PC restarts" is recognised by the number Windows gives each start.
+  Measured on Windows Server 2025 on 2026-12-22:
+  `BootId` under `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters`
+  was 4, then 5, then 6 over two restarts, and stayed the same when the clock was moved by an hour.
+  The start time worked out from the clock moved with it.
+  Not tried: Windows 11, and a shutdown with fast startup, which Windows does not treat as a full restart.
+- A refused program is known to a listener about a second later:
+  twelve tries took between 1005 and 1364 ms from the attempt to the event, on the same machine.
+  That is soon enough for the pop-up, and it needs no repeated reading of the log.
+
+## Testing on Windows
+
+The throwaway Windows machine may be started whenever a piece needs it, for `wfwc` only.
+The owner said so on 2026-12-22: "Yes, for wfwc (Recommended)".
+`mvm --backend libvirt create --image windows <name>` starts one in about ten seconds.
+Its firewall is off at first and has to be switched on: `Set-NetFirewallProfile -All -Enabled True`.
+It has no ordinary user either; the pop-up test made one and signed it in.
+Programs for it are built in a CachyOS container with `mingw-w64-gcc` for `x86_64-pc-windows-gnu`.

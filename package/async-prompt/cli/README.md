@@ -69,21 +69,18 @@ when a slow result arrives just as the next prompt appears,
 the earlier prompt's result can replace the old prompt row and leave one fewer prompt row on screen
 ([issue 7186](https://github.com/Aquaticats/Monochromatic/issues/7186)).
 
-Moving into a Git repository with a merge in progress shows the branch and the operation read from its Git folder:
+Moving into a Git repository under `~/Projects` with a merge in progress shows its folder,
+branch `main`,
+the unfinished merge and real Git's `[=?]` status marks for the conflicted and untracked files:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/git-repository-with-merge.cast">
 <picture>
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/git-repository-with-merge-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/git-repository-with-merge-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/git-repository-with-merge-still-light.svg">
-<img src="asset/readme/git-repository-with-merge-animated-light.svg" width="824" height="156" alt="Terminal recording: moving into a Git repository shows its folder, branch main and a merge operation in progress in the prompt.">
+<img src="asset/readme/git-repository-with-merge-animated-light.svg" width="824" height="376" alt="Terminal recording: moving into a Git repository under ~/Projects with a merge in progress shows its folder, branch main, MERGING and the late [=?] status marks for the conflicted and untracked files.">
 </picture>
 </a>
-
-**Known issue**:
-the mark for changed files is missing from this picture because Git was refused inside the recording's own container;
-your own prompt shows that mark
-([issue 7187](https://github.com/Aquaticats/Monochromatic/issues/7187)).
 
 A failed command shows the red prompt character;
 the Up and Backspace keys recall the command and correct it to a successful one:

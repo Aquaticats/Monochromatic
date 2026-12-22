@@ -8,5 +8,6 @@
 export * from './chain-types.ts';
 export * from './chain-listings.ts';
 export * from './chain-records.ts';
+export * from './leftover-records.ts';
 export * from './chain-routing.ts';
 export * from './chain-local.ts';

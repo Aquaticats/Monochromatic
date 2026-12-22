@@ -186,8 +186,17 @@ which records `package/git-policy/cli` only after that.
   the starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
 - **mvm's Google Cloud rounds are all on `main`**.
   Left:
-  issue 7038 closes after the next real-ZFS guest run at Beam from `main` passes,
-  and no Beam run is started only to close it.
+  issue 7038 closes after the next real-ZFS guest run at Beam from `main` passes.
+  `local-beam-gcloud` takes the cheapest machine,
+  so work only Beam can do names `beam` itself (owner, 2026-12-22).
+  Prefer containers,
+  and use a virtual machine only for what only one can do (owner, 2026-12-22):
+  `local-beam-gcloud` picks a container unless the call names `--needs-vm`.
+  The ZFS guest checks need `kernel-modules`,
+  and a whole gate needs `nested-podman`.
+  `native.rented.check` and `native.rented.clippy` only compile,
+  yet both still rent a virtual machine:
+  move them to containers when they move to Rust.
 - **A rented machine outlived its round:**
   a Beam machine whose name began `fg-` (8 vCPUs,
   16 GiB) stood paused from 2026-12-18 at the latest,

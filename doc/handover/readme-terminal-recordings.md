@@ -14,7 +14,8 @@ their `README.md`,
 `asset/readme/`,
 `package.json` and `tsconfig.json` are being edited there:
 
-None at this moment.
+- `package/cargo-shadow/cli`.
+- `package/env-local-json/core`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
@@ -32,7 +33,15 @@ and may change `package/terminal-recording`.
 `package/css/cli`,
 `package/wg/cli-allowedips`,
 `package/page-weight/cli`,
-`package/file-enforcer/cli` and `package/dependency-catalog/cli-tighten`.
+`package/file-enforcer/cli`,
+`package/dependency-catalog/cli-tighten`,
+`package/pnpm-shadow/cli`,
+`package/fy/cli`,
+`package/before-enter/cli`,
+`package/search-shadow/cli`,
+`package/environment/launcher`,
+`package/git-clone-size/cli`,
+`package/chromapm/cli` and `package/fy/cli-rust`.
 
 ## When you change the output of a recorded tool
 
@@ -57,16 +66,16 @@ These start once the packages under "Held now" are merged and reviewed.
 If you are changing the commands of one,
 write it under "Coming later" and it moves back:
 
-- `package/fy/cli`.
-- `package/fy/cli-rust`.
-- `package/search-shadow/cli`.
-- `package/pnpm-shadow/cli`.
-- `package/cargo-shadow/cli`.
-- `package/chromapm/cli`.
-- `package/before-enter/cli`.
-- `package/environment/launcher`.
-- `package/env-local-json/core`.
-- `package/git-clone-size/cli`.
+- `package/deps-update/cli`.
+- `package/dependency-catalog/cli-cube`.
+- `package/llm/image-diff`.
+- `package/llm/token-count`.
+- `package/open-code-review-issue/cli`.
+- `package/rgffplay/cli`.
+- `package/search-fetch/cli`.
+- `package/terminal-exec/cli`.
+- `package/repository-link/check`.
+- `package/claude-code-plugin/session-transcript`.
 
 ## Coming later
 

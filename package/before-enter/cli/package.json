@@ -1,0 +1,18 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/before-enter-cli",
+  "description": "Terminal recording scenarios for before-enter, a shell hook that checks typed command lines against rules.",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/terminal-recording-recorder": "workspace:*"
+  },
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/before-enter/cli"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/before-enter/cli"
+}

@@ -88,8 +88,11 @@ Given 2026-12-22, after the recordings were shown.
 - "If you need to pick a GUI toolkit, it has to be Slint.
   I know we only need to support Windows; but it's the most used and popular toolkit around this repo."
 
-[Design G](design-g.md) is the one put to the owner after the second round.
-No design is chosen by these answers.
+## The chosen design
+
+[Design G](design-g.md), accepted by the owner on 2026-12-22: "Build it (Recommended)".
+On the pop-up: "Follow OpenSnitch semantics."
+The first round's designs and their recordings are kept as records only.
 
 ### What the recordings show that cannot be built under these decisions
 
