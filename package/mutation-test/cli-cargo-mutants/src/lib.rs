@@ -654,3 +654,121 @@ pub mod claim_identity_claim_liveness;
 /// import { nearestPidsLimit, ownPidsLimit, casesWithin, casesWithinRun, processLimitMessage, mentionsProcessLimit } from './process-limits.ts';
 /// ```
 pub mod claim_identity_process_limits;
+
+/// What:
+///  Builds the quoted shell body of one campaign unit.
+/// Why:
+///  Every forwarded argument must stay one literal shell word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildShellBody } from './shell-body.ts';
+/// ```
+pub mod mutation_plan_shell_body;
+
+/// What:
+///  Builds the ordered environment entries every unit of one launch runs with.
+/// Why:
+///  The tag comes first and the launcher's TMPDIR,
+///  PATH and HOME win at the end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildUnitEnvironment } from './unit-environment.ts';
+/// ```
+pub mod mutation_plan_unit_environment;
+
+/// What:
+///  Plans one capped systemd unit per file without starting anything.
+/// Why:
+///  Names,
+///  logs,
+///  tags and forwarded arguments are checked before a launch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { planUnits } from './plan.ts';
+/// ```
+pub mod mutation_plan_unit_plan;
+
+/// What:
+///  Typed campaign definitions,
+///  manifest facts,
+///  build context and hook traits.
+/// Why:
+///  Products supply names,
+///  limits and hooks through one shared shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CampaignDefinition, ManifestFacts, BeforeBuildContext } from './campaign-definition.ts';
+/// ```
+pub mod mutation_plan_campaign_definition;
+
+/// What:
+///  Pure command rewrites that select tests and skip a baseline run.
+/// Why:
+///  Both passes and baseline proofs use the same captured command rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { selectTestsArguments, skipBaselineArguments } from './campaign-files.ts';
+/// ```
+pub mod mutation_plan_campaign_pass_commands;
+
+/// What:
+///  Finds and opens a campaign evidence directory with an injected lock.
+/// Why:
+///  Key parts and pass modes bind kept outcomes to the conditions that scored them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openCampaign, prepareAttempt } from './campaign-attempt.ts';
+/// ```
+pub mod mutation_plan_campaign_key_parts;
+
+/// What:
+///  Runs pass one of a two-pass campaign and records its exit status.
+/// Why:
+///  Pass two starts only when pass one scored every mutant it listed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runPassOne } from './campaign-pass-one.ts';
+/// ```
+pub mod mutation_plan_campaign_pass_one;
+
+/// What:
+///  Builds pass survivor lists,
+///  two-pass exit records and failure text.
+/// Why:
+///  Two-pass orchestration and its captured results share these pure record helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // survivorsOf, unscoredSurvivors, writeTwoPassExitRecord, campaignFailureMessage
+/// ```
+pub mod mutation_plan_campaign_pass_records;
+
+/// What:
+///  Runs both passes of a two-pass campaign and keeps one report.
+/// Why:
+///  Pass two sees only pass one's missed and timed-out survivors.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runTwoPasses } from './campaign-passes.ts';
+/// ```
+pub mod mutation_plan_campaign_passes;
+
+/// What:
+///  Applies an async operation to each item in order,
+///  one after another.
+/// Why:
+///  Host work that must not overlap keeps a deterministic start order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mapInSequence } from './in-sequence.ts';
+/// ```
+pub mod mutation_plan_in_sequence;
