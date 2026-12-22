@@ -1,0 +1,8 @@
+{
+  "native/controls/a_test_target_tests.rs": {
+    "crate": "cli",
+    "folder": "the_controls_of_a_test_target",
+    "file": "a_test_target_tests",
+    "why": "The fixture puts its test target under a shelf of the program."
+  }
+}

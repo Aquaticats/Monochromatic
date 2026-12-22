@@ -1,0 +1,4 @@
+//! A module of the fixture tree.
+
+#[path = "the_subject_of_a_sidecar_tests.rs"]
+pub const ONE: u8 = 1;

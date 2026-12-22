@@ -1,0 +1,8 @@
+{
+  "native/lib.rs": {
+    "crate": "cli",
+    "folder": "",
+    "file": "lib",
+    "why": "The fixture's crate root module keeps the row it was written with, level and all."
+  }
+}

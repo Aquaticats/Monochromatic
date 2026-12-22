@@ -1,0 +1,4 @@
+//! A subject no source places.
+
+#[path = "orphan_subject_tests.rs"]
+mod orphan_subject_tests;

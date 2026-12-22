@@ -1,0 +1,8 @@
+{
+  "native/where_the_moved_file_came_from/the_old_name_of_a_moved_file.rs": {
+    "crate": "cli",
+    "folder": "the_folder_a_file_already_stands_in",
+    "file": "the_new_name_of_a_moved_file",
+    "why": "The fixture decides this row, and no case reads the sentence."
+  }
+}

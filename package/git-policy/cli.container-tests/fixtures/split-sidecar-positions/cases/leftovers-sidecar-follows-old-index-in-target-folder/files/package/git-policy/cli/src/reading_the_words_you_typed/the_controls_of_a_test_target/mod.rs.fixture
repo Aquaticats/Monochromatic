@@ -1,0 +1,3 @@
+//! The old index of a target folder.
+
+mod index_sidecar_tests;

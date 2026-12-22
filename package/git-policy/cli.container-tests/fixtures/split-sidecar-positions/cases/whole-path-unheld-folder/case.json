@@ -1,0 +1,23 @@
+{
+  "name": "whole-path-unheld-folder",
+  "base": "whole-path",
+  "operations": [
+    "roundSeven"
+  ],
+  "remove": [],
+  "expected": {
+    "roundSeven": {
+      "ok": true,
+      "value": {
+        "done": false,
+        "number": 7,
+        "read": {
+          "count": 6,
+          "noun": "files"
+        },
+        "reason": "1 of 6 release files have a target folder the file that names each shelf holds no row for, and every one of the others stands at the whole path its placement names; 3 sidecars were read: 0 name no subject a file of their folder names, 0 follow a subject whose own place the reading cannot follow, 0 stand at another folder than the one their placement names, and 0 have no row that places them and stand where the program manifest names them; 1 old index files were read, and none stands in a folder the move has emptied; 1 target folders a row names have no row in package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json: cli/a_folder_no_shelf_names; no release file stands under the level native/ the plan's data spells its paths with",
+        "round": "split-group-into-folders"
+      }
+    }
+  }
+}

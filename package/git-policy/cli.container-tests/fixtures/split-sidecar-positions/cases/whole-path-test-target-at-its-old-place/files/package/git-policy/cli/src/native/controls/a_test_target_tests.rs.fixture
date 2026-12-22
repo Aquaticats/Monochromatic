@@ -1,0 +1,4 @@
+//! The program's test target, which a decided row places under a shelf of the program.
+
+#[path = "a_test_target_control_tests.rs"]
+mod a_test_target_control_tests;

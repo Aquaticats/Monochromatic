@@ -1,0 +1,501 @@
+{
+  "about": "Deterministic reference corpus for the split sidecar, old-index, target-folder and round-seven readings, captured from the TypeScript implementation.",
+  "sourceCommit": "dd1ed45fcae67083bfa38884487ccf4a7385bdee",
+  "sources": [
+    "package/git-policy/cli/bin/the-crate-split-rounds-left-sidecars-and-old-index-files.ts",
+    "package/git-policy/cli/bin/the-crate-split-rounds-left-sidecars-and-old-index-files-the-folders-the-rows-name.ts",
+    "package/git-policy/cli/bin/the-crate-split-rounds-left-round-seven.ts",
+    "package/git-policy/cli/bin/the-crate-split-rounds-left-placements-of-a-file-one-level-up.unit.test.ts",
+    "package/git-policy/cli/bin/the-crate-split-rounds-left-round-seven-reads-the-whole-path-from-the-group-file.unit.test.ts"
+  ],
+  "normalization": [
+    "The disposable fixture root is written as <root>.",
+    "The JSON parser detail after \"is not valid JSON: \" is written as <json-parse-error>.",
+    "The operating system detail after \"could not be read: \" is written as <os-error>.",
+    "Sets are written as sorted string arrays; map keys are sorted in the JSON text; other arrays keep TypeScript order.",
+    "Absent optional fields are omitted rather than written as null.",
+    "No Markdown file is hashed; no timings or host paths are recorded."
+  ],
+  "caseCount": 23,
+  "caseNames": [
+    "leftovers-old-index-in-shelf-parent",
+    "leftovers-sidecar-chain-circle",
+    "leftovers-sidecar-chain-too-long",
+    "leftovers-sidecar-chain-without-subject",
+    "leftovers-sidecar-follows-old-index-in-target-folder",
+    "leftovers-sidecar-follows-old-index-left-behind-folder",
+    "leftovers-sidecar-follows-test-target-root",
+    "leftovers-sidecar-subject-unplaced",
+    "leftovers-sidecar-without-subject",
+    "leftovers-stale-old-index-left-behind",
+    "one-level-up-round-seven-twice",
+    "target-folders-folder-targets-and-malformed",
+    "whole-path-baseline",
+    "whole-path-folded-library-under-its-name",
+    "whole-path-group-file-broken",
+    "whole-path-group-file-missing",
+    "whole-path-lifted-library-without-spelled-folder",
+    "whole-path-one-file-moved-back",
+    "whole-path-program-file-another-shelf",
+    "whole-path-program-file-directly-under-src",
+    "whole-path-root-file-under-the-level",
+    "whole-path-test-target-at-its-old-place",
+    "whole-path-unheld-folder"
+  ],
+  "bases": [
+    "one-level-up",
+    "whole-path"
+  ],
+  "fixtures": [
+    {
+      "path": "bases/one-level-up/doc/planning/cli-git-source-layout-groups.json.fixture",
+      "bytes": 361,
+      "sha256": "789a02839a950dda12052c9d493682d5c0813ca5a26bf8e7d89c46a6f1722609"
+    },
+    {
+      "path": "bases/one-level-up/package/git-policy/cli/Cargo.toml.fixture",
+      "bytes": 202,
+      "sha256": "1ead3769f5aec7c4dd6c7f49b1653fc0e7c6c8e3869ec77b3aa0bc7cb7ed2def"
+    },
+    {
+      "path": "bases/one-level-up/package/git-policy/cli/layout-placement/decided/native__a_folder_a_file_stands_in_twice.json.fixture",
+      "bytes": 257,
+      "sha256": "7dd81c761c69e0693bd62b48f16a81fd7367a0c832395ee4ebac308467d90551"
+    },
+    {
+      "path": "bases/one-level-up/package/git-policy/cli/layout-placement/decided/native__a_folder_a_row_names.json.fixture",
+      "bytes": 241,
+      "sha256": "644eaf2fb962ea37de1f75cec91d758876cdfeb837dcc34857c15983c68add17"
+    },
+    {
+      "path": "bases/one-level-up/package/git-policy/cli/layout-placement/decided/native__a_folder_with_a_sidecar.json.fixture",
+      "bytes": 248,
+      "sha256": "6c7a2a27694b3592b202533280cb604ad8f0c69a344b61e4c9f43d9c9dfcbcda"
+    },
+    {
+      "path": "bases/one-level-up/package/git-policy/cli/layout-placement/decided/native__where_the_moved_file_came_from.json.fixture",
+      "bytes": 276,
+      "sha256": "4290e5618a4833f0174bfb20d26c0dda32b573bade406b68e535e64b6e755be5"
+    },
+    {
+      "path": "bases/one-level-up/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json.fixture",
+      "bytes": 147,
+      "sha256": "73ca32ee7c161b9607678fa67768fc63854a0470c73baab5da89b536a2659139"
+    },
+    {
+      "path": "bases/one-level-up/package/git-policy/cli/src/a_folder_a_file_stands_in_twice/a_file_that_stands_twice.rs.fixture",
+      "bytes": 58,
+      "sha256": "d987096a80428a558aaac4c77fddc0163492dfbfadf14ccbcf94e1fe0f5d7ef8"
+    },
+    {
+      "path": "bases/one-level-up/package/git-policy/cli/src/a_folder_a_row_names/a_file_a_row_names.rs.fixture",
+      "bytes": 58,
+      "sha256": "d987096a80428a558aaac4c77fddc0163492dfbfadf14ccbcf94e1fe0f5d7ef8"
+    },
+    {
+      "path": "bases/one-level-up/package/git-policy/cli/src/a_folder_whose_module_split/a_placed_module.rs.fixture",
+      "bytes": 58,
+      "sha256": "d987096a80428a558aaac4c77fddc0163492dfbfadf14ccbcf94e1fe0f5d7ef8"
+    },
+    {
+      "path": "bases/one-level-up/package/git-policy/cli/src/a_folder_whose_module_split/a_placed_module_the_words.rs.fixture",
+      "bytes": 58,
+      "sha256": "d987096a80428a558aaac4c77fddc0163492dfbfadf14ccbcf94e1fe0f5d7ef8"
+    },
+    {
+      "path": "bases/one-level-up/package/git-policy/cli/src/a_folder_with_a_sidecar/the_subject_of_a_sidecar.rs.fixture",
+      "bytes": 104,
+      "sha256": "562f24ecfa43999fc297ef83a6664491b86b1f67de736ef2b1fb26d9450532c1"
+    },
+    {
+      "path": "bases/one-level-up/package/git-policy/cli/src/a_folder_with_a_sidecar/the_subject_of_a_sidecar_tests.rs.fixture",
+      "bytes": 58,
+      "sha256": "d987096a80428a558aaac4c77fddc0163492dfbfadf14ccbcf94e1fe0f5d7ef8"
+    },
+    {
+      "path": "bases/one-level-up/package/git-policy/cli/src/a_folder_with_one_target/a_file_of_a_folder_with_one_target.rs.fixture",
+      "bytes": 58,
+      "sha256": "d987096a80428a558aaac4c77fddc0163492dfbfadf14ccbcf94e1fe0f5d7ef8"
+    },
+    {
+      "path": "bases/one-level-up/package/git-policy/cli/src/native/a_folder_a_file_stands_in_twice/a_file_that_stands_twice.rs.fixture",
+      "bytes": 58,
+      "sha256": "d987096a80428a558aaac4c77fddc0163492dfbfadf14ccbcf94e1fe0f5d7ef8"
+    },
+    {
+      "path": "bases/one-level-up/package/git-policy/cli/src/the_folder_a_file_already_stands_in/the_new_name_of_a_moved_file.rs.fixture",
+      "bytes": 58,
+      "sha256": "d987096a80428a558aaac4c77fddc0163492dfbfadf14ccbcf94e1fe0f5d7ef8"
+    },
+    {
+      "path": "bases/whole-path/doc/planning/cli-git-source-layout-groups.json.fixture",
+      "bytes": 774,
+      "sha256": "fcf78848cae774a3b4e65501d0d9b54fa9197959d93905cecf9d8bf07ffa2a94"
+    },
+    {
+      "path": "bases/whole-path/package/git-policy/cli/Cargo.toml.fixture",
+      "bytes": 179,
+      "sha256": "1f8942a44d0fdefa7c38c22056e01f0a635a87257f0a8bd2bec866b2794c20c9"
+    },
+    {
+      "path": "bases/whole-path/package/git-policy/cli/layout-placement/decided/native__controls.json.fixture",
+      "bytes": 232,
+      "sha256": "4ad433e3045c23f72f33167dac522aa42b7e1345cd08f15e7c0d075af4f5f95f"
+    },
+    {
+      "path": "bases/whole-path/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json.fixture",
+      "bytes": 3142,
+      "sha256": "085ae37ba145cce66e3e8da22b0e05be01aa279bbbde55d2eb6695d0727e8ed9"
+    },
+    {
+      "path": "bases/whole-path/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json.fixture",
+      "bytes": 174,
+      "sha256": "93a63f38b28f92f39aea9eea35753989d9b5943be8aacfc9169e2bc874ec11ed"
+    },
+    {
+      "path": "bases/whole-path/package/git-policy/cli/src/a_lifted_library/running_jobs_side_by_side/shared_jobs.rs.fixture",
+      "bytes": 64,
+      "sha256": "bb923fbfd0fc5741466a8b46c57747cbad94369fb4ebbe65a6dd5234f6952cba"
+    },
+    {
+      "path": "bases/whole-path/package/git-policy/cli/src/reading_the_words_you_typed/reading_a_command/mod.rs.fixture",
+      "bytes": 83,
+      "sha256": "20dab257ba6883c4963d106904d9c217ada1067e45e370e9ceb67c7fd531588a"
+    },
+    {
+      "path": "bases/whole-path/package/git-policy/cli/src/reading_the_words_you_typed/reading_a_command/one_module.rs.fixture",
+      "bytes": 177,
+      "sha256": "9b3a7d1813d3403685a985fc901f1aab14871f5e1bf4df206be33f15281c3e46"
+    },
+    {
+      "path": "bases/whole-path/package/git-policy/cli/src/reading_the_words_you_typed/reading_a_command/one_module_tests.rs.fixture",
+      "bytes": 101,
+      "sha256": "e74162376330c0938111cf6cd70105fdda9d621921d0f15ae8373ab9f1f56d3a"
+    },
+    {
+      "path": "bases/whole-path/package/git-policy/cli/src/reading_the_words_you_typed/the_controls_of_a_test_target/a_test_target_control_tests.rs.fixture",
+      "bytes": 99,
+      "sha256": "9587b32e690e90fc6f2704babdafcdda7b12cee3181afc1d3c931de175378fb2"
+    },
+    {
+      "path": "bases/whole-path/package/git-policy/cli/src/reading_the_words_you_typed/the_controls_of_a_test_target/a_test_target_tests.rs.fixture",
+      "bytes": 165,
+      "sha256": "96b678001f8c65d927a7632726067044697deb827dc2035a447636ad7920ab90"
+    },
+    {
+      "path": "bases/whole-path/package/git-policy/cli/src/running_the_git_program/saving_files_so_a_crash_leaves_no_half_file/saving_private_files.rs.fixture",
+      "bytes": 73,
+      "sha256": "db688738f2c7936fa73e315827d719155f2ebd6b30d87db567e6e10026ff9864"
+    },
+    {
+      "path": "bases/whole-path/package/git-policy/cli/src/running_the_git_program/starting_a_program/another_module.rs.fixture",
+      "bytes": 60,
+      "sha256": "a6634ee26c55e197c0f7f85e7e3de31bf686c9fb71c3f8b6e859e8a5333027d1"
+    },
+    {
+      "path": "bases/whole-path/package/git-policy/cli/src/saving_a_file/an_entry_module.rs.fixture",
+      "bytes": 58,
+      "sha256": "f03bb07600fabdddbd2597deaca22adb78d5eec10cd2ebe132ad0cc54b33d811"
+    },
+    {
+      "path": "cases/leftovers-old-index-in-shelf-parent/case.json",
+      "bytes": 1917,
+      "sha256": "c2e710d69b45beff9d9d1d79e83b9da342a73e1e5ee0f7e876cf782bc5b5b7af"
+    },
+    {
+      "path": "cases/leftovers-old-index-in-shelf-parent/files/package/git-policy/cli/src/reading_the_words_you_typed/mod.rs.fixture",
+      "bytes": 64,
+      "sha256": "7f53f738a437533104eb394154df0d0dc61833b11274d6cf5558c7f5f300a78e"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-circle/case.json",
+      "bytes": 1464,
+      "sha256": "3b34f3a658dd1ad997364a8257c02b252e007a4403964b567a874b882692e9cf"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-circle/files/package/git-policy/cli/src/circle_folder/a_tests.rs.fixture",
+      "bytes": 61,
+      "sha256": "5b2283f2611f186b52ef3b8a98b4be25ab37d29a23d79204b247de09bcf70409"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-circle/files/package/git-policy/cli/src/circle_folder/b_tests.rs.fixture",
+      "bytes": 61,
+      "sha256": "f50bd01168a345b4566c92200e66c06650e6a379e982dd39cbc691f8e01ce48b"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long/case.json",
+      "bytes": 1787,
+      "sha256": "dd0923e51b5a2381055576eb474ac74998651fe1cf01b2103d1890d9e92073a5"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long/files/package/git-policy/cli/src/chain_folder/chain_0_tests.rs.fixture",
+      "bytes": 54,
+      "sha256": "0846bbaa2c1a160ae5d89074b3f5a155bb5f3163ed2b8bd7d75ad033eb6fe887"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long/files/package/git-policy/cli/src/chain_folder/chain_1_tests.rs.fixture",
+      "bytes": 102,
+      "sha256": "4377363ac8f8756b52c5facd38c884e7fb099b15488ae5507961d1fcae5eb498"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long/files/package/git-policy/cli/src/chain_folder/chain_2_tests.rs.fixture",
+      "bytes": 102,
+      "sha256": "07296059f3c8f85b053af5ef37f4ac1e15001002282a59f59d8fa8f67748235c"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long/files/package/git-policy/cli/src/chain_folder/chain_3_tests.rs.fixture",
+      "bytes": 102,
+      "sha256": "451a8d696b59a869d0ef4f4ea5ac069b4ef643385edac20472b57836ddc8e944"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long/files/package/git-policy/cli/src/chain_folder/chain_4_tests.rs.fixture",
+      "bytes": 102,
+      "sha256": "290e322362094f36c47cb307259fe57365ee22786bddd92520e69b5c3b9c038e"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long/files/package/git-policy/cli/src/chain_folder/chain_5_tests.rs.fixture",
+      "bytes": 102,
+      "sha256": "4b43154acafc76054eb5477100fd47851d14f400e15370634cd4f53b0b957626"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long/files/package/git-policy/cli/src/chain_folder/chain_6_tests.rs.fixture",
+      "bytes": 102,
+      "sha256": "ff48001b000c0d3ff8b5e68462b07ebc470e5b0b6cc8d3524665c604f6d557eb"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long/files/package/git-policy/cli/src/chain_folder/chain_7_tests.rs.fixture",
+      "bytes": 102,
+      "sha256": "20265b5430504ca4d02bb65fb233d66036d65f16e6a9e5420b516ecd40eceece"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-too-long/files/package/git-policy/cli/src/chain_folder/chain_8_tests.rs.fixture",
+      "bytes": 102,
+      "sha256": "a796531ba87e88c78a13a27beb685b1deb68b2cab4fddf7d38bbe10c66cd2d3c"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-without-subject/case.json",
+      "bytes": 1496,
+      "sha256": "3aade25ae1b269708d8b09a129e278da58eff9db0d3e14eb9ea1bac96e589877"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-without-subject/files/package/git-policy/cli/src/no_subject_chain/first_tests.rs.fixture",
+      "bytes": 30,
+      "sha256": "2364b82d9d8a360b7343dcfce99147f24683b164bffcaf5527716adcbc13d9f4"
+    },
+    {
+      "path": "cases/leftovers-sidecar-chain-without-subject/files/package/git-policy/cli/src/no_subject_chain/second_tests.rs.fixture",
+      "bytes": 78,
+      "sha256": "1b749313294987504ba958257ee54cdf4b4c66c18241b981a7bcd1c11e2226e7"
+    },
+    {
+      "path": "cases/leftovers-sidecar-follows-old-index-in-target-folder/case.json",
+      "bytes": 1401,
+      "sha256": "f227974539cf1cbb59389493ae11a7f3499b8fba9c3d751c05ef84cb7846f9ba"
+    },
+    {
+      "path": "cases/leftovers-sidecar-follows-old-index-in-target-folder/files/package/git-policy/cli/src/reading_the_words_you_typed/the_controls_of_a_test_target/index_sidecar_tests.rs.fixture",
+      "bytes": 37,
+      "sha256": "b149e318dfd5caa2a87e7fa664ece6293a95a1743a6b0a6e9158560169baa642"
+    },
+    {
+      "path": "cases/leftovers-sidecar-follows-old-index-in-target-folder/files/package/git-policy/cli/src/reading_the_words_you_typed/the_controls_of_a_test_target/mod.rs.fixture",
+      "bytes": 64,
+      "sha256": "b2c0a335e0cecd0686fcb0da471c1b2679c0c7e086f4d700af541b81e72ab84f"
+    },
+    {
+      "path": "cases/leftovers-sidecar-follows-old-index-left-behind-folder/case.json",
+      "bytes": 1527,
+      "sha256": "ce88914b8bf99d32289b4a273654caa6b20fb8349b7a093a6fa731b3616cb185"
+    },
+    {
+      "path": "cases/leftovers-sidecar-follows-old-index-left-behind-folder/files/package/git-policy/cli/src/old_index_folder/mod.rs.fixture",
+      "bytes": 69,
+      "sha256": "33883608e1d771897b9fb23445b245110ef5b60932576df6ee93af3e7dd61838"
+    },
+    {
+      "path": "cases/leftovers-sidecar-follows-old-index-left-behind-folder/files/package/git-policy/cli/src/old_index_folder/old_index_sidecar_tests.rs.fixture",
+      "bytes": 37,
+      "sha256": "b149e318dfd5caa2a87e7fa664ece6293a95a1743a6b0a6e9158560169baa642"
+    },
+    {
+      "path": "cases/leftovers-sidecar-follows-test-target-root/case.json",
+      "bytes": 1391,
+      "sha256": "20e0ecdf08a000acaf3c6229af65f7582b57a2318fb2ae4613fa5d1648320732"
+    },
+    {
+      "path": "cases/leftovers-sidecar-follows-test-target-root/files/package/git-policy/cli/Cargo.toml.fixture",
+      "bytes": 264,
+      "sha256": "b2b74a4a71eeb301e6f8f3e2c4d64295fbc07e09416e05f99267ccef7175f96f"
+    },
+    {
+      "path": "cases/leftovers-sidecar-follows-test-target-root/files/package/git-policy/cli/src/placed_target_folder/a_target_control_tests.rs.fixture",
+      "bytes": 39,
+      "sha256": "fd8ecc23f25280b4d3f632837fd191d479ef0688e01d2da592a6a2b966919cd8"
+    },
+    {
+      "path": "cases/leftovers-sidecar-follows-test-target-root/files/package/git-policy/cli/src/placed_target_folder/a_target_tests.rs.fixture",
+      "bytes": 98,
+      "sha256": "a49b15f9814d6b68f685425d630ff993e8adc1d089a30bd0bd175d91506b1364"
+    },
+    {
+      "path": "cases/leftovers-sidecar-subject-unplaced/case.json",
+      "bytes": 1488,
+      "sha256": "951e826c5597cc1408e56c84ab0e8d5c7f44a935a367f2bd1dae4aceeaf57073"
+    },
+    {
+      "path": "cases/leftovers-sidecar-subject-unplaced/files/package/git-policy/cli/src/orphan_folder/orphan_subject.rs.fixture",
+      "bytes": 95,
+      "sha256": "0b3e347cb07b01eee9a2a0ea7bc6f77eb7b5962907bff09c323259bd1fda216c"
+    },
+    {
+      "path": "cases/leftovers-sidecar-subject-unplaced/files/package/git-policy/cli/src/orphan_folder/orphan_subject_tests.rs.fixture",
+      "bytes": 40,
+      "sha256": "11dd1e2f3f205dfa1a43879b34bd0f0e9f1a0b86bb046172f31a15744c309d83"
+    },
+    {
+      "path": "cases/leftovers-sidecar-without-subject/case.json",
+      "bytes": 1434,
+      "sha256": "aa24f8e2ec302d763db46060a9ae901b8190836c98f1fd1a36f8c88502bf34a1"
+    },
+    {
+      "path": "cases/leftovers-sidecar-without-subject/files/package/git-policy/cli/src/lonely_folder/lonely_tests.rs.fixture",
+      "bytes": 29,
+      "sha256": "186939ca611596e03811475b94415350bc073dd094065b21fef6dfe21ac077f0"
+    },
+    {
+      "path": "cases/leftovers-stale-old-index-left-behind/case.json",
+      "bytes": 1455,
+      "sha256": "db68c15116385a041c8a19af675616ac8e91767aa4e4af8fb7857bd6b62db988"
+    },
+    {
+      "path": "cases/leftovers-stale-old-index-left-behind/files/package/git-policy/cli/src/emptied_source_folder/mod.rs.fixture",
+      "bytes": 52,
+      "sha256": "c41c8dd6a95a876206e2b5e962e3dc6fbd4d26ff6145bd0fc6f96ab2019dfa4a"
+    },
+    {
+      "path": "cases/one-level-up-round-seven-twice/case.json",
+      "bytes": 864,
+      "sha256": "4de9577558a903e8c2b37c106267a6478414904b5e2b7d06a68281c2f8a4e002"
+    },
+    {
+      "path": "cases/target-folders-folder-targets-and-malformed/case.json",
+      "bytes": 2074,
+      "sha256": "d29227d2d7b3c4ef1f7b46f0f349de937453ff0de6166986ef6f49693bc4ebac"
+    },
+    {
+      "path": "cases/target-folders-folder-targets-and-malformed/files/doc/planning/cli-git-source-layout-groups.json.fixture",
+      "bytes": 1431,
+      "sha256": "72c5cc99e7cb20c05113f6b2d2b9bcec0262444d50f764b9bcb7c047e7f96d95"
+    },
+    {
+      "path": "cases/target-folders-folder-targets-and-malformed/files/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json.fixture",
+      "bytes": 3747,
+      "sha256": "84dd38c93761ece5cbef6247580b35748689536042cec3fff534613c640ea2f3"
+    },
+    {
+      "path": "cases/whole-path-baseline/case.json",
+      "bytes": 1901,
+      "sha256": "b2ed47254a49525539679438e937d5772e51fbc8e1ca23c261649d33d2a8185e"
+    },
+    {
+      "path": "cases/whole-path-folded-library-under-its-name/case.json",
+      "bytes": 1305,
+      "sha256": "2deb442a94ed481dace72b97e1a9ee0c75c2158d6071edfdf251932d6583e1de"
+    },
+    {
+      "path": "cases/whole-path-folded-library-under-its-name/files/package/git-policy/cli/src/a_folded_library/saving_files_so_a_crash_leaves_no_half_file/saving_private_files.rs.fixture",
+      "bytes": 73,
+      "sha256": "db688738f2c7936fa73e315827d719155f2ebd6b30d87db567e6e10026ff9864"
+    },
+    {
+      "path": "cases/whole-path-group-file-broken/case.json",
+      "bytes": 605,
+      "sha256": "0757ffb34e628afdee4cde26ab9fcd4e23a0e309ac8142737ca0d2e2295817cd"
+    },
+    {
+      "path": "cases/whole-path-group-file-broken/files/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json.fixture",
+      "bytes": 22,
+      "sha256": "668584dd9eedde9f87df8a7141693a307b56d5eedcb6438f24cadc32ef801591"
+    },
+    {
+      "path": "cases/whole-path-group-file-missing/case.json",
+      "bytes": 703,
+      "sha256": "2fc590fe784c95bebf08d3c3818a1b1316d4f11a38bc59d8362a89ff6d3b43a9"
+    },
+    {
+      "path": "cases/whole-path-lifted-library-without-spelled-folder/case.json",
+      "bytes": 1235,
+      "sha256": "42fa683d708e968fe5d52c55ef43ccdf35333fcd4ee8e66519b0905b95ec872d"
+    },
+    {
+      "path": "cases/whole-path-lifted-library-without-spelled-folder/files/package/git-policy/cli/src/running_jobs_side_by_side/shared_jobs.rs.fixture",
+      "bytes": 64,
+      "sha256": "bb923fbfd0fc5741466a8b46c57747cbad94369fb4ebbe65a6dd5234f6952cba"
+    },
+    {
+      "path": "cases/whole-path-one-file-moved-back/case.json",
+      "bytes": 1249,
+      "sha256": "e056d5aa876cab81c139a6063d75dac639ca968c8a8d1fa523038a3465d3ec7b"
+    },
+    {
+      "path": "cases/whole-path-one-file-moved-back/files/package/git-policy/cli/src/native/start/another_module.rs.fixture",
+      "bytes": 60,
+      "sha256": "a6634ee26c55e197c0f7f85e7e3de31bf686c9fb71c3f8b6e859e8a5333027d1"
+    },
+    {
+      "path": "cases/whole-path-program-file-another-shelf/case.json",
+      "bytes": 1246,
+      "sha256": "3aba69e10ca7fe4fe8e38dd97a81d2bf8d948dc392b7ef15fd2da52f618734d9"
+    },
+    {
+      "path": "cases/whole-path-program-file-another-shelf/files/package/git-policy/cli/src/running_every_check_in_order/reading_a_command/one_module.rs.fixture",
+      "bytes": 177,
+      "sha256": "9b3a7d1813d3403685a985fc901f1aab14871f5e1bf4df206be33f15281c3e46"
+    },
+    {
+      "path": "cases/whole-path-program-file-directly-under-src/case.json",
+      "bytes": 1222,
+      "sha256": "049e1548b70cfaa46009bf9b7a68d223d13c76d3fa87ef417b9f6c5518ed2dc1"
+    },
+    {
+      "path": "cases/whole-path-program-file-directly-under-src/files/package/git-policy/cli/src/reading_a_command/one_module.rs.fixture",
+      "bytes": 177,
+      "sha256": "9b3a7d1813d3403685a985fc901f1aab14871f5e1bf4df206be33f15281c3e46"
+    },
+    {
+      "path": "cases/whole-path-root-file-under-the-level/case.json",
+      "bytes": 1141,
+      "sha256": "8e8881d4d8ef98dbdef5e91bc0a4c65f468aefd9a39a119ecf758d168764e889"
+    },
+    {
+      "path": "cases/whole-path-root-file-under-the-level/files/package/git-policy/cli/layout-placement/decided/native__root.json.fixture",
+      "bytes": 181,
+      "sha256": "e6a28ac63a9ee67b65f33cfc4ad23af5790db6bb04f38122626afa2e666b171d"
+    },
+    {
+      "path": "cases/whole-path-root-file-under-the-level/files/package/git-policy/cli/src/native/lib.rs.fixture",
+      "bytes": 89,
+      "sha256": "bf8accc73e605bd61c98ba7d4d0dda32029f8ffcf4465ed2d3f8dc5307c71346"
+    },
+    {
+      "path": "cases/whole-path-test-target-at-its-old-place/case.json",
+      "bytes": 1676,
+      "sha256": "a4a7b2170ced5b6f87ab875d3939bcc3d6e069c24de68f547b4581dc2aeeb1dc"
+    },
+    {
+      "path": "cases/whole-path-test-target-at-its-old-place/files/package/git-policy/cli/src/native/controls/a_test_target_tests.rs.fixture",
+      "bytes": 165,
+      "sha256": "96b678001f8c65d927a7632726067044697deb827dc2035a447636ad7920ab90"
+    },
+    {
+      "path": "cases/whole-path-unheld-folder/case.json",
+      "bytes": 1155,
+      "sha256": "42895ced686765c0d1f9c124297dc0781341a04eb0fe0e80a7db0f307aed6db4"
+    },
+    {
+      "path": "cases/whole-path-unheld-folder/files/package/git-policy/cli/src/a_stray_module.rs.fixture",
+      "bytes": 58,
+      "sha256": "fba621801e0c00f41821f08185e382b64fa775ab284c156566b51bc39f0fc9d2"
+    }
+  ]
+}

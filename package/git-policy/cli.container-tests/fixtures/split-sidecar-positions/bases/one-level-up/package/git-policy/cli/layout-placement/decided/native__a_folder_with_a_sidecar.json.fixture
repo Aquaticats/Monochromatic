@@ -1,0 +1,8 @@
+{
+  "native/a_folder_with_a_sidecar/the_subject_of_a_sidecar.rs": {
+    "crate": "cli",
+    "folder": "where_the_subject_goes",
+    "file": "the_subject_of_a_sidecar",
+    "why": "The fixture decides this row, and no case reads the sentence."
+  }
+}

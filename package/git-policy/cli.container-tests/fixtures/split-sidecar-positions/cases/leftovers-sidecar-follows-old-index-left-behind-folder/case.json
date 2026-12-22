@@ -1,0 +1,40 @@
+{
+  "name": "leftovers-sidecar-follows-old-index-left-behind-folder",
+  "base": "whole-path",
+  "operations": [
+    "roundSeven",
+    "leftovers"
+  ],
+  "remove": [],
+  "expected": {
+    "roundSeven": {
+      "ok": true,
+      "value": {
+        "done": false,
+        "number": 7,
+        "read": {
+          "count": 5,
+          "noun": "files"
+        },
+        "reason": "every one of the 5 release files stands at the whole path its placement names; 4 sidecars were read: 0 name no subject a file of their folder names, 0 follow a subject whose own place the reading cannot follow, 1 stand at another folder than the one their placement names, and 0 have no row that places them and stand where the program manifest names them; 1 of the 2 old index files stand in a folder the move has emptied: old_index_folder/mod.rs; every target folder a row names has its shelf in package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json, which holds 6 of them; no release file stands under the level native/ the plan's data spells its paths with",
+        "round": "split-group-into-folders"
+      }
+    },
+    "leftovers": {
+      "ok": true,
+      "value": {
+        "oldIndexFiles": 2,
+        "oldIndexFilesLeftBehind": [
+          "old_index_folder/mod.rs"
+        ],
+        "sidecars": 4,
+        "sidecarsElsewhere": [
+          "old_index_folder/old_index_sidecar_tests.rs"
+        ],
+        "sidecarsUnfollowed": [],
+        "sidecarsWithoutSubject": [],
+        "testTargets": 0
+      }
+    }
+  }
+}

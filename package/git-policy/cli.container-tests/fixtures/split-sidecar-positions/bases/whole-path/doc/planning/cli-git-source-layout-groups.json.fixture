@@ -1,0 +1,37 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "one_module": [
+        "cli",
+        "reading_a_command",
+        "one_module"
+      ],
+      "another_module": [
+        "cli",
+        "starting_a_program",
+        "another_module"
+      ],
+      "an_entry_module": [
+        "cli",
+        "saving_a_file",
+        "an_entry_module"
+      ],
+      "shared_jobs": [
+        "a-lifted-library",
+        "running_jobs_side_by_side",
+        "shared_jobs"
+      ],
+      "saving_private_files": [
+        "a-folded-library",
+        "saving_files_so_a_crash_leaves_no_half_file",
+        "saving_private_files"
+      ],
+      "a_stray_module": [
+        "cli",
+        "a_folder_no_shelf_names",
+        "a_stray_module"
+      ]
+    },
+    "folder_placement": {}
+  }
+}
