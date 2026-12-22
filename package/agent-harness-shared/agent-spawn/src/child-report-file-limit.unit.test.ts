@@ -3,7 +3,7 @@
  Only the disposable child process receives the limit.
  */
 
-import { execFile, } from 'node:child_process';
+import { spawnSync, } from 'node:child_process';
 import {
   mkdir,
   mkdtempDisposable,
@@ -11,8 +11,6 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { fileURLToPath, } from 'node:url';
-import { promisify, } from 'node:util';
 
 import {
   describe,
@@ -35,7 +33,6 @@ const OPEN_FILES = 48;
 const CHILDREN = OPEN_FILES * 2;
 const PARENT_SESSION_ID = 'file-limit-parent';
 const CHILD_MODE = '--check-child-report-descriptors';
-const runProgram = promisify(execFile,);
 
 /**
  Inspect and consume the real records in the disposable working directory.
@@ -44,7 +41,7 @@ async function exerciseDelivery(): Promise<void> {
   const directory = process.cwd();
   await Array.fromAsync([false, true,], async function checkReports(consume,) {
     const reports = await completedChildren({ directory, parentSessionId: PARENT_SESSION_ID, consume, },);
-    if (typeof reports !== 'string')
+    if ((typeof reports) !== 'string')
       throw new Error('No child result reached the parent.',);
     for (let index = 0; index < CHILDREN; index += 1) {
       if (!reports.includes(`result[${index}]`,))
@@ -86,20 +83,23 @@ else if (process.platform === 'linux') {
             const { active, } = spawnFiles({ directory, spawnId: record.spawnId, },);
             await writeFile(active, JSON.stringify(record,),);
           },);
-          const { stderr, } = await runProgram(
+          const child = spawnSync(
             'prlimit',
             [
               `--nofile=${OPEN_FILES}:${OPEN_FILES}`,
               process.execPath,
-              fileURLToPath(import.meta.url,),
+              import.meta.filename,
               CHILD_MODE,
             ],
             {
               cwd: directory,
+              encoding: 'utf8',
               env: { HOME: fixture.path, TMPDIR: fixture.path, XDG_RUNTIME_DIR: fixture.path, },
             },
           );
-          expect(stderr,).toBe('',);
+          expect(child.error,).toBeUndefined();
+          expect(child.stderr,).toBe('',);
+          expect(child.status,).toBe(0,);
           const expected = records.map(function reportedName(record,) {
             return `${record.spawnId}.reported`;
           },);
