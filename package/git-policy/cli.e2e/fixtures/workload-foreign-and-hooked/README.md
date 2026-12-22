@@ -185,8 +185,9 @@ Normalization applied before writing:
 ## Live comparison
 
 The first 12 hexadecimal characters of `workloadDigest` in each normal case equal the
-`workload` field of the matching scenario row in the existing TypeScript suite reports in
-[`package/git-policy/cli.e2e/fixtures/concurrent-commit-suite/current-service`](../concurrent-commit-suite/current-service/README.md)
+`workload` field of the matching scenario row in the existing TypeScript suite reports
+under `package/git-policy/cli.e2e/fixtures/concurrent-commit-suite/current-service`,
+whose [README](../concurrent-commit-suite/current-service/README.md) describes them,
 for the same seed and Git version `2.56.1`.
 The fixture stores the full digest and the reports store its prefix.
 
