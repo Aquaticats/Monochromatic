@@ -1,0 +1,93 @@
+{
+  "about": "Release floor answers and machine-global lock rows captured from the live TypeScript install checks and installer with disposable stand-in programs and checkouts.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "capturedAtCommit": "0b697af5a5f776069bcaab1e25d8bbf6fbbafc9d",
+  "rootModeFloor": {
+    "floor": "0.6.1-alpha.46",
+    "releases": [
+      "0.6.1-alpha.46",
+      "0.6.1-alpha.47"
+    ],
+    "answers": [
+      {
+        "version": "0.6.1-alpha.44",
+        "listed": false,
+        "answers": false
+      },
+      {
+        "version": "0.6.1-alpha.45",
+        "listed": false,
+        "answers": false
+      },
+      {
+        "version": "0.6.1-alpha.46",
+        "listed": true,
+        "answers": true
+      },
+      {
+        "version": "0.6.1-alpha.47",
+        "listed": true,
+        "answers": true
+      },
+      {
+        "version": "0.6.1-alpha.99",
+        "listed": false,
+        "answers": true
+      }
+    ]
+  },
+  "installCases": [
+    {
+      "name": "equal-machine-global-lock-row-left-alone",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {
+          "globalLockVersion": "0.6.1-alpha.46"
+        },
+        "args": [
+          "0.6.1-alpha.46"
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "stderr": "",
+        "stdoutEndsWith": "installed 0.6.1-alpha.46 and committed the lock\n",
+        "commitSubjects": [
+          "chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46",
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": "{\"schemaVersion\":1,\"tools\":{\"cargo:monochromatic-git-policy-cli\":{\"version\":\"0.6.1-alpha.46\"}}}\n",
+        "chromapmCalls": []
+      }
+    },
+    {
+      "name": "newer-machine-global-lock-row-left-alone",
+      "input": {
+        "version": "0.6.1-alpha.46",
+        "options": {
+          "globalLockVersion": "0.6.1-alpha.47"
+        },
+        "args": [
+          "0.6.1-alpha.46"
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "stderr": "",
+        "stdoutEndsWith": "installed 0.6.1-alpha.46 and committed the lock\n",
+        "commitSubjects": [
+          "chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.46",
+          "first"
+        ],
+        "lockFileText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "committedLockText": "{\"tools\":{\"cargo:monochromatic-git-policy-cli\":\"0.6.1-alpha.46\"}}\n",
+        "stagedPathNames": [],
+        "globalLockText": "{\"schemaVersion\":1,\"tools\":{\"cargo:monochromatic-git-policy-cli\":{\"version\":\"0.6.1-alpha.47\"}}}\n",
+        "chromapmCalls": []
+      }
+    }
+  ]
+}
