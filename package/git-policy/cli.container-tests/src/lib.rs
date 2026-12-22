@@ -2308,3 +2308,51 @@ pub mod remote_prepare_gate_images;
 
 /// The fuzz sidecar compile lines the check action runs.
 pub mod remote_prepare_sidecar_check;
+
+/// The rented gate refusal type with its stable class name.
+pub mod remote_verdict_error;
+
+/// Constant names from the gate script module this group reads.
+pub mod remote_verdict_script_constants;
+
+/// The terminal and clock seam of a rented gate call.
+pub mod remote_verdict_console;
+
+/// Step reports and stage lines of a rented gate run.
+pub mod remote_verdict_step;
+
+/// Gate evidence paths and file-size lines.
+pub mod remote_verdict_evidence;
+
+/// Check answer lines and whole-gate verdict.
+pub mod remote_verdict_verdict;
+
+/// Typed machine and preparation operations for the gate run module.
+pub mod remote_verdict_machine_operations;
+
+/// Typed podman, image and toolchain operations for the gate program.
+pub mod remote_verdict_program_operations;
+
+/// Gate preparation, script run and machine file reads.
+pub mod remote_verdict_run;
+
+/// Container bounds and argument helpers of the gate program.
+pub mod remote_verdict_program_bounds;
+
+/// The gate program lifecycle on a rented machine.
+pub mod remote_verdict_program;
+
+/// Reading a gate call's files, printing its report and verdict.
+pub mod remote_verdict_gate_report;
+
+/// One whole rented gate call and its verdict.
+pub mod remote_verdict_gate;
+
+/// Process and random-token helpers of the production integrations.
+pub mod remote_verdict_production_process;
+
+/// Production machine operations of the rented gate command.
+pub mod remote_verdict_production_machine;
+
+/// Production gate program operations.
+pub mod remote_verdict_production_program;
