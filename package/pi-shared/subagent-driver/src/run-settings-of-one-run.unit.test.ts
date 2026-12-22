@@ -863,11 +863,11 @@ await describe({
           },
         },),
         it({
-          name: 'leaves a worktree that is already there alone, asking git nothing',
+          name: 'refuses a folder whose .git is a directory without asking git inside it',
           fn: async () => {
             await using folder = await makeFolder();
             /**
-             A folder that is already a worktree.
+             A folder holding a copied .git directory.
              */
             const worktree = join(folder.path, 'pi-a',);
             await mkdir(join(worktree, '.git',), { recursive: true, },);
@@ -875,14 +875,22 @@ await describe({
              A git nobody should reach.
              */
             const git = standInGit([answered(0, ''),],);
-            expect(await makeWorktree({
-              git: git.git,
-              checkoutFolder: folder.path,
-              worktree,
-              branch: 'feat/a',
-              base: BASE_OF_A_RUN_NAMING_NONE,
-            },),).toBe('worktree: already there',);
-            expect(git.asked,).toEqual([],);
+            try {
+              await makeWorktree({
+                git: git.git,
+                checkoutFolder: folder.path,
+                worktree,
+                branch: 'feat/a',
+                base: BASE_OF_A_RUN_NAMING_NONE,
+              },);
+            }
+            catch (error) {
+              expect(error,).toBeInstanceOf(WorktreeFolderOccupiedError,);
+              expect(String(error,),).toContain('.git',);
+              expect(git.asked,).toEqual([],);
+              return;
+            }
+            throw new Error('a folder holding a copied .git directory was taken for a ready worktree',);
           },
         },),
         it({
