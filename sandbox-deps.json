@@ -582,6 +582,32 @@
         "version": "26.6.12"
       }
     },
+    "package/agent-harness-shared/agent-spawn": {
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/type-guard-core": {
+        "kind": "workspace",
+        "path": "package/type-guard/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/agent-harness-shared/config-file": {
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -1181,6 +1207,10 @@
       }
     },
     "package/claude-code-plugin/source": {
+      "@monochromatic-dev/agent-harness-shared-agent-spawn": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/agent-spawn"
+      },
       "@monochromatic-dev/agent-harness-shared-current-time-context": {
         "kind": "workspace",
         "path": "package/agent-harness-shared/current-time-context"
@@ -5018,6 +5048,10 @@
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
         "version": "1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+      },
+      "@monochromatic-dev/agent-harness-shared-agent-spawn": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/agent-spawn"
       },
       "@monochromatic-dev/agent-harness-shared-session-discovery": {
         "kind": "workspace",
