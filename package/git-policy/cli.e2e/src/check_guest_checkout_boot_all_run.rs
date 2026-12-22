@@ -3,11 +3,14 @@
 //! Why:
 //!  The `all` step runs create,
 //!  prepare,
-//!  the layout and every arm,
+//!  the layout,
+//!  the wrapper's build and every arm,
 //!  then destroy,
 //!  destroying even after a refused work step.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
+/// The step that builds the pushed wrapper in the guest and installs it.
+use crate::check_guest_checkout_boot_build::build_and_install;
 use crate::check_guest_checkout_boot_constants::DRIVER_LABEL;
 use crate::check_guest_checkout_boot_options::CheckoutBootDriverConfig;
 use crate::check_guest_checkout_boot_guest_ops::CheckoutBootGuest;
@@ -161,6 +164,15 @@ impl<Runner: ProgramRunner, Reporter: CheckoutBootReporter> GuestRunStepSet
             reporter: &mut line_reporter,
         };
         let _laid: String = guest_layout(&mut guest)?;
+        // What:  Build the wrapper in the guest and install it there.
+        // Why:   Every arm after this one starts in the pushed source or runs the installed program,
+        //  and a fresh guest has neither.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // await buildAndInstall({ chosen });
+        // ```
+        build_and_install(&mut guest)?;
         return every_arm(
             &mut guest,
             self.doctor_fault.as_deref(),

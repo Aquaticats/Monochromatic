@@ -371,10 +371,10 @@ fn install_layout() {
         std::fs::set_permissions(folder.as_str(), std::fs::Permissions::from_mode(0o700))
             .expect("the account's mode");
     }
-    // The design's route needs a checkout no other namespace receives, and the
-    // boot unit sets it; a mount made under the guest's shared root is shared
-    // until this runs.
-    run("mount", &["--make-rprivate", CHECKOUT]);
+    // The route refuses a checkout whose mount is not shared, and the boot unit
+    // shares it. The driver runs this arm in a private mount namespace, where
+    // every new mount starts private, so the arm shares the checkout itself.
+    run("mount", &["--make-shared", CHECKOUT]);
     record_the_store();
     install_the_handlers();
     enable_zed();
@@ -1951,6 +1951,9 @@ fn breaks_nested_row() {
     zfs(&["unmount", output.as_str()]);
     zfs(&["destroy", "-r", "-f", output.as_str()]);
     zfs(&["mount", checkout_dataset().as_str()]);
+    // A new mount starts private in this arm's namespace, and every slot read
+    // after this one refuses a checkout that is not shared.
+    run("mount", &["--make-shared", CHECKOUT]);
 }
 
 /// A slot record filed under another name is a finding naming both.
