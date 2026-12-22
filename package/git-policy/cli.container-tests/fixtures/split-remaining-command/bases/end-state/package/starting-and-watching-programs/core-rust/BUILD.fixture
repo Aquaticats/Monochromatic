@@ -1,0 +1,3 @@
+[tasks.lint]
+description = "cargo check the monochromatic-starting-and-watching-programs crate (no codegen)"
+run = "cargo check"

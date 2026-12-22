@@ -1,0 +1,21 @@
+//! The one file of the program that declares the byte tests every caller shares.
+
+/// Whether a byte ends a record.
+pub fn is_nul_byte(byte: &u8) -> bool {
+    return *byte == 0;
+}
+
+/// Whether a byte ends a line.
+pub fn is_line_feed_byte(byte: &u8) -> bool {
+    return *byte == b'\n';
+}
+
+/// Whether a byte separates a path.
+pub fn is_slash(byte: &u8) -> bool {
+    return *byte == b'/';
+}
+
+/// Whether a byte separates two words.
+pub fn is_space(byte: &u8) -> bool {
+    return *byte == b' ';
+}

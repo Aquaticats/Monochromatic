@@ -1,0 +1,6 @@
+[package]
+name = "monochromatic-dependent-version-bump-check"
+version = "0.0.0"
+
+[dependencies]
+monochromatic-parallel-work-within-a-budget = { path = "../../parallel-work-within-a-budget/core-rust", version = "=0.0.0" }

@@ -1,0 +1,4 @@
+//! A file the plan folds into the program, whose folder the data sends under a group.
+
+/// One number this file names.
+pub const FREE: u8 = 1;

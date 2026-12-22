@@ -1,0 +1,8 @@
+//! The module the test-folders library's package holds.
+
+use crate::LIFTED;
+
+/// One folder a test throws away.
+pub fn a_folder_a_test_throws_away() -> u8 {
+    return LIFTED;
+}

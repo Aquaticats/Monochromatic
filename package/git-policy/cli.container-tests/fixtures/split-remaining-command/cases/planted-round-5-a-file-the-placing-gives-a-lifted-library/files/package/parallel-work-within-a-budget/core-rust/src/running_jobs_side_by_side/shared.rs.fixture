@@ -1,0 +1,11 @@
+//! The module the parallel-work library's package holds.
+
+use sysinfo::System;
+
+use monochromatic_git_policy_cli::understanding_the_git_command_you_typed::reading_the_command::one_module::ONE;
+
+/// How much memory the machine has.
+pub fn total_memory() -> u64 {
+    let system = System::new();
+    return system.total_memory();
+}

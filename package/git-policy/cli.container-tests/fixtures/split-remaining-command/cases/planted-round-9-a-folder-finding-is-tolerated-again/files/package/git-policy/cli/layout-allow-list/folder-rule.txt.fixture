@@ -1,0 +1,3 @@
+# The folder, link and file-list findings the program's allow list tolerates.
+# The plan's end state leaves no finding of this rule tolerated, so this list holds no entry.
+missing-link understanding_the_git_command_you_typed/reading_the_command -> reading_the_command

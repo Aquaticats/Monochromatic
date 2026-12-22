@@ -1,0 +1,8 @@
+//! The module the version-bump library's package holds.
+
+use monochromatic_fix_packages_after_copying_a_folder::relinking_a_package::relinking_a_package::relinking_a_package;
+
+/// One version this module reads.
+pub fn version_of_a_dependency() -> u8 {
+    return relinking_a_package();
+}

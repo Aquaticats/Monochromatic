@@ -1,0 +1,8 @@
+//! The module the packages library's package holds.
+
+use crate::LIFTED;
+
+/// One package this module relinks.
+pub fn relinking_a_package() -> u8 {
+    return LIFTED;
+}

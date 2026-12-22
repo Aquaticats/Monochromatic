@@ -1,0 +1,4 @@
+//! The controls of the test target.
+
+/// One control of the target.
+pub fn it_runs_a_command() {}

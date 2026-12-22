@@ -1,0 +1,56 @@
+//! The shapes a command hands on, which step 2's named changes and step 4's call changes stand in.
+
+/// What a command that only finishes hands back.
+pub struct Finished {
+    pub code: u8,
+}
+
+/// The command a step hands the top level to run next.
+pub struct NextCommand {
+    pub arguments: Vec<String>,
+}
+
+/// The step record this run is inside.
+pub struct CurrentStepRecord {
+    pub step: String,
+}
+
+/// The environment a scope is built from, which the call changes round 4 built.
+pub struct ConversionEnvironment {
+    pub step_record: CurrentStepRecord,
+}
+
+/// The settings and attributes files a scope is built from.
+pub fn from_variables(
+    system_default: Option<String>,
+    system_attributes: Option<String>,
+) -> ConversionEnvironment {
+    return ConversionEnvironment {
+        step_record: CurrentStepRecord { step: system_default.unwrap_or_default() },
+    };
+}
+
+/// The copy of a file that never overwrites one, which step 2 gives the error type the plan names.
+pub fn copy_file_exclusive() -> Result<(), std::io::Error> {
+    return Ok(());
+}
+
+/// The rename that refuses to replace what stands at the destination.
+pub fn rename_noreplace() {}
+
+/// The hint a failing engine gets.
+pub fn engine_failure_hint() {}
+
+/// The hint a push carries.
+pub fn push_hint_field() {}
+
+/// The facts a worktree command states.
+// worktree_command_facts is not declared here any more: this line only spells the name.
+
+/// The action a caller builds to run after a stopped step, which is step 4's fifth call change.
+pub trait AfterTheStop {
+    fn after_the_stop(&self);
+}
+
+/// The watcher of a stopped step, which takes the action its caller builds.
+pub fn watch(waiting_for: String, after_the_stop: Option<&dyn AfterTheStop>) {}

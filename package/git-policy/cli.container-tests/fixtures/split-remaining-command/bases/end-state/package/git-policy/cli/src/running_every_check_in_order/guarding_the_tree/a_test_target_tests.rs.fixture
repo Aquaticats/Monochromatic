@@ -1,0 +1,5 @@
+//! The program's test target, which the manifest names by its path.
+
+/// The controls of the test target itself.
+#[path = "a_test_target_control_tests.rs"]
+mod a_test_target_control_tests;

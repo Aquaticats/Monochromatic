@@ -1,0 +1,3 @@
+//! The index file of this folder, which the move wrote here.
+
+pub mod one_module;

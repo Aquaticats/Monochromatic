@@ -1,0 +1,4 @@
+//! A second module the plan places in the check folder.
+
+/// One number this module names.
+pub const ANOTHER: u8 = 1;

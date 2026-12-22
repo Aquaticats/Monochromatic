@@ -1,0 +1,22 @@
+[package]
+name = "monochromatic-git-policy-cli"
+version = "0.0.0"
+
+[[bin]]
+name = "monochromatic-git-policy-cli"
+path = "src/main.rs"
+
+[[test]]
+name = "test_target_0"
+path = "src/running_every_check_in_order/guarding_the_tree/a_test_target_tests.rs"
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-{ target }-v{ version }.tar.gz"
+
+[dependencies]
+sysinfo = "0.30"
+serde = "1"
+monochromatic-dependent-version-bump-check = "=0.0.0"
+
+[profile.release]
+opt-level = 3

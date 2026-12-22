@@ -1,0 +1,8 @@
+//! The module the packages library's package holds.
+
+use crate::understanding_the_git_command_you_typed::reading_the_command::one_module::ONE;
+
+/// One package this module relinks.
+pub fn relinking_a_package() -> u8 {
+    return ONE;
+}
