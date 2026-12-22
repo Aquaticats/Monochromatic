@@ -124,6 +124,20 @@ adhoc_tool(
     log_output=True,
 )
 
+# The wrapper's unit gate checks the live manifest, release job and both registries.
+adhoc_tool(
+    name="test.release-bins",
+    runnable="//:cargo",
+    args=["nextest", "run", "--locked", "--offline", "--test", "the_release_lists_name_the_same_executables"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    log_output=True,
+)
+
 # Forward nextest filters to a single package when running focused checks.
 run_shell_command(
     name="test.selected",
