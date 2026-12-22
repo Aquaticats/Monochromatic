@@ -11,15 +11,14 @@ sudo setMaxCpuTemp off
 
 ## What it does
 
-Before the first prompt,
-the recordings place invented target,
-sensor and CPUFreq files in the home folder
-and mount them at `/run/set-max-cpu-temp`,
+The recordings use invented files in place of `/run/set-max-cpu-temp`,
 `/sys/class/hwmon`,
 `/sys/devices/system/cpu/cpufreq` and `/proc/stat`;
-every target,
+before the first prompt,
+the scenario's shell start-up mounts the sample files its recording reads.
+Every target,
 temperature reading and frequency limit in them is invented.
-They run without `sudo` because the sample runtime folder is writable.
+The commands run without `sudo` because the sample runtime folder is writable.
 
 Read the target,
 set it to 80 °C,
