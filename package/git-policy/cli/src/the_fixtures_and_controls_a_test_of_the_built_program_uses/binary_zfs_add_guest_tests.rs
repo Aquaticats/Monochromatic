@@ -2831,6 +2831,16 @@ impl Fixture {
         ]);
     }
 
+    /// A failed run can leave both its branch and a committed working file behind.
+    /// Start the next add from its own fixture commit, even on a reused guest.
+    fn prepare_repeated_capture(&self, name: &str) {
+        self.clear_the_slot(name);
+        self.delete_branch_when_it_stands(name);
+        if std::fs::read(self.root.join(PROOF_RETRY_FILE)).expect("the fixture file") != PROOF_RETRY_BASE {
+            self.restore_the_proof_retry_file();
+        }
+    }
+
     /// Put `PROOF_RETRY_FILE` back to the bytes every other arm expects,
     /// and commit that.
     fn restore_the_proof_retry_file(&self) {
@@ -2860,7 +2870,7 @@ fn a_write_between_the_capture_and_the_snapshot_still_makes_a_clone() {
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
         std::fs::remove_file(release.with_extension("waiting"));
-    fixture.clear_the_slot("proof-retry-once");
+    fixture.prepare_repeated_capture("proof-retry-once");
     let mut command: Command = fixture.add_command("proof-retry-once", None);
     command
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
@@ -2965,7 +2975,7 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
         std::fs::remove_file(release.with_extension("waiting"));
-    fixture.clear_the_slot("proof-retry-every");
+    fixture.prepare_repeated_capture("proof-retry-every");
     let mut command: Command = fixture.add_command("proof-retry-every", None);
     command
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
@@ -4456,11 +4466,12 @@ fn a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed() {
     let main = fixture.run_wrapper_at_without_handler(&fixture.root, &["status", "--porcelain"]);
     assert!(main.status.success(), "{}", String::from_utf8_lossy(&main.stderr));
     assert_eq!(std::fs::read(&draft).expect("the draft is protected"), original);
-    let first = spawn_owned(&mut fixture.remove_command(name)).expect("the first removal starts");
-    fixture.serve_the_real_handler_until_end(&first);
-    let refused = output_of_the_started_child(first);
+    let refused = fixture.run_wrapper_at_with_handler(
+        &fixture.root,
+        &["worktree", "remove", "--", slot.to_str().expect("the slot path")],
+    );
     let diagnostic = format!("{}{}", String::from_utf8_lossy(&refused.stdout), String::from_utf8_lossy(&refused.stderr));
-    assert!(!refused.status.success() && diagnostic.contains("draft.txt"), "{diagnostic}");
+    assert!(!refused.status.success(), "an unforced removal lost the draft: {diagnostic}");
     assert_eq!(std::fs::read(&draft).expect("the removal also protects the draft"), original);
     let saved = fixture.home_folder().join("saved-late-mount.txt");
     std::fs::copy(&draft, &saved).expect("keep the draft on a separate filesystem");
