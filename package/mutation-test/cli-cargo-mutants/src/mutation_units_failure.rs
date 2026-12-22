@@ -55,7 +55,8 @@ pub enum MutationUnitsError {
     /// new RangeError(message)
     /// ```
     Unexpected {
-        /// The JavaScript-style error class name, such as `Error` or `RangeError`.
+        /// The JavaScript-style error class name,
+        /// such as `Error` or `RangeError`.
         name: String,
         /// The exact diagnostic message.
         message: String,

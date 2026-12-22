@@ -83,7 +83,8 @@ pub struct ScopeListing {
 /// { value?: string; present: boolean; rest: string[] }
 /// ```
 struct TakenOption {
-    /// Value after the option, if one stood there.
+    /// Value after the option,
+    /// if one stood there.
     value: Option<String>,
     /// Whether the option appeared at all.
     present: bool,
@@ -317,17 +318,21 @@ pub fn take_mutant_regex(
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CoverageSummary {
-    /// Number of lines in the unscoped listing, including repeats.
+    /// Number of lines in the unscoped listing,
+    /// including repeats.
     pub unscoped: usize,
     /// Number of distinct names in the unscoped listing.
     pub unscoped_distinct: usize,
     /// Number of distinct names some scope lists.
     pub union: usize,
-    /// Count per scope option, in first option order.
+    /// Count per scope option,
+    /// in first option order.
     pub per_scope: Vec<(String, usize)>,
-    /// Unscoped names no scope lists, in unscoped order and with repeats.
+    /// Unscoped names no scope lists,
+    /// in unscoped order and with repeats.
     pub outside: Vec<String>,
-    /// Names some scope lists that the unscoped listing lacks, in first scope order.
+    /// Names some scope lists that the unscoped listing lacks,
+    /// in first scope order.
     pub unknown: Vec<String>,
 }
 

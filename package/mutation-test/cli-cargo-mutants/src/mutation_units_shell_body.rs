@@ -100,7 +100,8 @@ const MAXIMUM_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShellBodyRequest {
-    /// Log path prefix; attempt `n` writes `<logBase>.n`.
+    /// Log path prefix;
+    /// attempt `n` writes `<logBase>.n`.
     pub log_base: String,
     /// Runs before giving up.
     pub attempts: u64,

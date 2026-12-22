@@ -14,7 +14,8 @@ use crate::mutation_units_text::javascript_trim;
 
 /// What:
 ///  Describe how starting one transient unit ended.
-///  `status` uses `i32`, the signed width of process exit codes and signals,
+///  `status` uses `i32`,
+///  the signed width of process exit codes and signals,
 ///  and `stderr` is borrowed because the line is built in one pass.
 /// Why:
 ///  The launcher prints `<unit>: started` or the trimmed systemd-run error,

@@ -180,7 +180,8 @@ pub async fn list_mutants_with_shared_runner(
 /// What:
 ///  Write one evidence text file and turn an operating-system write failure into an unexpected error.
 /// Why:
-///  Evidence files are small local writes whose failure is a host problem, not a person's option.
+///  Evidence files are small local writes whose failure is a host problem,
+///  not a person's option.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

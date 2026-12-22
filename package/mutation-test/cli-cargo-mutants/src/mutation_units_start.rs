@@ -42,7 +42,8 @@ pub struct StartedUnit {
     pub unit: String,
     /// True when systemd-run exited with status zero.
     pub started: bool,
-    /// The printed line, either started or the trimmed error text.
+    /// The printed line,
+    /// either started or the trimmed error text.
     pub line: String,
 }
 

@@ -56,7 +56,8 @@ const SIGNAL_EXIT_STATUS: i32 = 1;
 /// What:
 ///  `CapturedResult` is what one finished program call left behind.
 ///  `String` owns the signal name and captured streams because they outlive the call;
-///  status is `i32`, the signed width of process exit codes and signals.
+///  status is `i32`,
+///  the signed width of process exit codes and signals.
 /// Why:
 ///  Podman,
 ///  image inspection and cargo listing inspect the same result shape.
@@ -67,13 +68,17 @@ const SIGNAL_EXIT_STATUS: i32 = 1;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CapturedResult {
-    /// Exit code, or one when a signal ended the call.
+    /// Exit code,
+    /// or one when a signal ended the call.
     pub status: i32,
-    /// Signal name such as `SIGKILL`, or empty when the call exited normally.
+    /// Signal name such as `SIGKILL`,
+    /// or empty when the call exited normally.
     pub signal: String,
-    /// Captured standard output, empty when streams were inherited.
+    /// Captured standard output,
+    /// empty when streams were inherited.
     pub stdout: String,
-    /// Captured standard error, empty when streams were inherited.
+    /// Captured standard error,
+    /// empty when streams were inherited.
     pub stderr: String,
 }
 
@@ -102,7 +107,8 @@ pub struct CommandCall {
     /// True to capture stdout and stderr,
     /// false to inherit the caller's streams.
     pub capture: bool,
-    /// Whole replacement environment, or absent to inherit the parent's.
+    /// Whole replacement environment,
+    /// or absent to inherit the parent's.
     pub environment: Option<BTreeMap<String, String>>,
 }
 

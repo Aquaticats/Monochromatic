@@ -114,7 +114,8 @@ cargo and shell executions used inert stand-ins in the disposable capture folder
   The `later tag entry overrides the first value` row pins that precedence.
 - `shell-body.json` execution rows record the attempt count and the first call's arguments.
   Temporary log directories and stand-in program locations are not recorded.
-  The Rust tests use native `grep`, `true` and `printf` stand-ins in place of the capture's shell stand-ins,
+  The Rust tests use native `grep`,
+  `true` and `printf` stand-ins in place of the capture's shell stand-ins,
   and compare the same count and delivered argument lists.
 - `podman.json` rows include the raw result obtained through `runPodman` with `allowFailure: true`.
   The Rust tests feed that inert response through a stand-in command runner rather than starting Podman.

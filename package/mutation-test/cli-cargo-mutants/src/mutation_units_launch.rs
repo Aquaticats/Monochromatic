@@ -155,13 +155,18 @@ pub struct FailedUnit {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LaunchOutcome {
-    /// One line per unit, then a summary, then the wait hint when any started.
+    /// One line per unit,
+    /// then a summary,
+    /// then the wait hint when any started.
     pub lines: Vec<String>,
-    /// Names of units that started, in file order.
+    /// Names of units that started,
+    /// in file order.
     pub started: Vec<String>,
-    /// Units that did not start, in file order.
+    /// Units that did not start,
+    /// in file order.
     pub failed: Vec<FailedUnit>,
-    /// Zero when every unit started, one when any did not.
+    /// Zero when every unit started,
+    /// one when any did not.
     pub exit_code: i32,
 }
 
