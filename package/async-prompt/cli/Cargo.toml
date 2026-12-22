@@ -144,7 +144,7 @@ alacritty_terminal = { version = ">=0.26.0", default-features = false }
 clap = ">=4.6.10"
 jiff = { version = ">=1.1.1", default-features = false }
 portable-pty = { git = "https://github.com/wezterm/wezterm", rev = "f78f72f2f18bf459561e3681f016365273d3e281" }
-quick-xml = ">=0.42.0"
+quick-xml = ">=0.43.0"
 regex = ">=1.13.2"
 rust-ini = ">=0.21.3"
 rustix = ">=1.1.6"

@@ -60,9 +60,9 @@ catalog:
   '@deepseek-ai/schemastery': '3.20.1'
   '@deepseek-ai/dsh-llm-pi-ai': '0.3.0-rc.4'
   '@deepseek-ai/dsh-settings': '0.3.0-rc.4'
-  '@earendil-works/pi-ai': '>=1.10.0'
-  '@earendil-works/pi-coding-agent': '>=1.10.0'
-  '@earendil-works/pi-tui': '>=1.10.0'
+  '@earendil-works/pi-ai': '>=1.11.0'
+  '@earendil-works/pi-coding-agent': '>=1.11.0'
+  '@earendil-works/pi-tui': '>=1.11.0'
   '@electron/packager': '>=20.3.1'
   # The Fastly mirror's three packages, pinned exactly rather than with a caret: the technology vetting approved exactly
   # these versions and the design's step 11 control compares them to what pnpm installs
@@ -118,7 +118,7 @@ catalog:
   'atomically': '>=2.1.1'
   'aws4fetch': '>=1.0.20'
   'better-auth': '>=1.6.9'
-  'browserslist': '>=4.29.6'
+  'browserslist': '>=4.30.0'
   'chai': '>=6.3.0'
   'chai-as-promised': '>=8.0.2'
   'chokidar': '>=6.0.1'
