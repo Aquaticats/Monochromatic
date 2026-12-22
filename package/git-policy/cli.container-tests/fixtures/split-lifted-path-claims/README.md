@@ -84,8 +84,13 @@ the lower-level path cases cover:
   from a folder index `mod` line,
   from package declarations,
   and when a shelf row is missing or the shelf file is unreadable;
-- `libraryTargetPathOf` for grouped, lifted, crate-root, missing-shelf,
-  planning-key, decided-key, deep-key and old-index-key rows;
+- `libraryTargetPathOf` for grouped,
+  lifted,
+  crate-root,
+  missing-shelf,
+  planning-key,
+  decided-key,
+  deep-key and old-index-key rows;
 - every branch of `unplacedFilesSentenceOf`,
   including the three-name limit and the ellipsis after four names;
 - `pathsNoFileStandsAtOf` treating a directory as no file.
@@ -139,7 +144,8 @@ exports that the TypeScript unit suites reach only through the round lines.
 The merged tree already covers the shared inputs and helpers this group binds to:
 
 - `split_placement_tree` covers placement data and tree facts;
-- `split_file_placement` covers the file placing, target path and level;
+- `split_file_placement` covers the file placing,
+  target path and level;
 - `split_lifted_crate_names` covers the lifted libraries list and package names;
 - `split_placement_inputs` covers the reading context,
   source walk,
