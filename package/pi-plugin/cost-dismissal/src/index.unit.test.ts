@@ -319,6 +319,9 @@ const SCRATCH = scratchDirectory.path;
  */
 const FIXTURE_EVENT = 'tool_call' as const;
 
+/** Hit replay fixtures exercise the same session unless a test opts out. */
+const WRITER_SESSION = 'writer-rule';
+
 /**
  Short raw line sentinel for the privacy check, copied from the canary in
  `doc/troubleshooting/node-json-error-privacy-canary.md`, where Node quotes a
@@ -512,7 +515,7 @@ function hitKey(
  */
 function writerRecord({ hits, }: { readonly hits: readonly DismissalHit[]; },): ShadowRecord {
   return {
-    sessionId: 'writer-rule',
+    sessionId: WRITER_SESSION,
     time: '2026-12-04T00:00:00.000Z',
     hookEvent: FIXTURE_EVENT,
     textBlocks: 1,
@@ -556,7 +559,7 @@ async function plantLogToBytes(
    Record the case names as the newest planted hit, written last.
    */
   const newest = plantedLine({
-    sessionId: 'planted-newest',
+    sessionId: WRITER_SESSION,
     time: '2026-12-04T00:00:00.000Z',
     hookEvent: FIXTURE_EVENT,
     textBlocks: 1,
@@ -973,7 +976,7 @@ await describe({
              Record carrying the hit that must fall outside the window.
              */
             const beforeWindow = plantedLine({
-              sessionId: 'planted-before-the-window',
+              sessionId: WRITER_SESSION,
               time: '2026-12-04T00:00:00.000Z',
               hookEvent: FIXTURE_EVENT,
               textBlocks: 1,
@@ -999,7 +1002,7 @@ await describe({
              Record carrying the hit that must fall inside the window.
              */
             const insideWindow = plantedLine({
-              sessionId: 'planted-inside-the-window',
+              sessionId: WRITER_SESSION,
               time: '2026-12-04T00:00:00.000Z',
               hookEvent: FIXTURE_EVENT,
               textBlocks: 1,
@@ -1024,7 +1027,7 @@ await describe({
               logPath,
               run: async () => {
                 const host = createStandInHost();
-                const ctx = createStandInContext({ sessionId: 'inside-and-before-the-window', },);
+                const ctx = createStandInContext({ sessionId: WRITER_SESSION, },);
                 built.recordCostDismissals(host.api,);
                 await fire({
                   host,
@@ -1128,6 +1131,84 @@ await describe({
       name: 'the shadow writer',
       children: [
         it({
+          name: 'counts the same hit once per session and event across writers',
+          fn: async () => {
+            /**
+             All writers share a real log in this disposable directory.
+             */
+            const logPath = join(
+              SCRATCH,
+              'sessions-and-events',
+              'shadow.jsonl',
+            );
+            /**
+             One session repeats a hit on the same event.
+             */
+            const first = writerRecord({ hits: [onlyHit(INSIDE_SENTENCE,),], },);
+            /**
+             A different session has the identical text and event.
+             */
+            const next = { ...first, sessionId: 'next-session', };
+            /**
+             The same text on another hook is a separate observation.
+             */
+            const turn = { ...next, hookEvent: 'turn_end', };
+            /**
+             Both in-memory checks and replay must agree on the hit identity.
+             */
+            const writer = requireWriter(built,)(logPath,);
+            await writer.append(first,);
+            await writer.append(first,);
+            await writer.append(next,);
+            await writer.append(turn,);
+            /**
+             A fresh process has only the persisted records.
+             */
+            const restarted = requireWriter(built,)(logPath,);
+            await restarted.append(next,);
+            await restarted.append(first,);
+            await restarted.append(turn,);
+            expect(await readWholeRecords(logPath,),).toEqual([first, next, turn,],);
+          },
+        },),
+        it({
+          name: 'retains the hit in each session when writers start together',
+          fn: async () => {
+            /**
+             The lock still prevents a duplicate from the same session.
+             */
+            const logPath = join(
+              SCRATCH,
+              'concurrent-sessions',
+              'shadow.jsonl',
+            );
+            /**
+             Only the session differs.
+             */
+            const original = writerRecord({ hits: [onlyHit(OUTSIDE_SENTENCE,),], },);
+            /**
+             A distinct session must also survive replay of the shared log.
+             */
+            const other = { ...original, sessionId: 'other-session', };
+            /**
+             Real independent writers, each with its own set of known hits.
+             */
+            const makeWriter = requireWriter(built,);
+            await Promise.all([
+              makeWriter(logPath,).append(original,),
+              makeWriter(logPath,).append(other,),
+              makeWriter(logPath,).append(other,),
+            ],);
+            /**
+             Order depends on which caller obtained the lock first.
+             */
+            const records = await readWholeRecords(logPath,);
+            expect(records,).toHaveLength([original, other,].length,);
+            expect(records,).toContainEqual(original,);
+            expect(records,).toContainEqual(other,);
+          },
+        },),
+        it({
           name: 'writes no bytes when every hit is already on record',
           timeout: 60_000,
           fn: async () => {
@@ -1200,7 +1281,7 @@ await describe({
              Valid record carrying one good hit beside invalid hit entries.
              */
             const mixedRecord = JSON.stringify({
-              sessionId: 'planted-mixed-hits',
+              sessionId: WRITER_SESSION,
               time: '2026-12-04T00:00:00.000Z',
               hookEvent: FIXTURE_EVENT,
               textBlocks: 1,
@@ -1216,7 +1297,7 @@ await describe({
              Good record after every invalid line, carrying the second hit.
              */
             const laterRecord = plantedLine({
-              sessionId: 'planted-later',
+              sessionId: WRITER_SESSION,
               time: '2026-12-04T00:00:00.000Z',
               hookEvent: FIXTURE_EVENT,
               textBlocks: 1,
