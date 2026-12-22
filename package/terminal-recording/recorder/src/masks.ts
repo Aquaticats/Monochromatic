@@ -4,10 +4,8 @@
  The comparison applies every mask to both casts before it compares them.
  Each mask states what it covers so a reader can tell which differences a
  match ignores: clocks, generated logger file paths, durations, versions,
- process numbers, filesystem identities, the host CPU level's CachyOS base
- image choice and a local image's content-derived tag. The cast header's
- wall-clock timestamp is handled beside the header comparison in
- `compare.ts`.
+ process numbers and filesystem identities. The cast header's wall-clock
+ timestamp is handled beside the header comparison in `compare.ts`.
  */
 
 /**
@@ -168,54 +166,6 @@ export const FS_ID_MASK: TextMask = {
 };
 
 /**
- CachyOS base image choice by host CPU level, with the loader reason beside it.
-
- Hosts at different x86-64 levels choose different CachyOS images and print
- different loader reasons, while the recorded CLI behaviour is unchanged.
- */
-// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed base-image line syntax over one recorded session; linear scan.
-const CACHYOS_BASE_IMAGE_PATTERN = /docker\.io\/cachyos\/cachyos(?:-v[34])?:latest: (?:the loader|no glibc loader)[^\r\n]*/gu;
-
-/**
- Declared mask for the CachyOS base image chosen from host CPU level.
- */
-export const CACHYOS_BASE_IMAGE_MASK: TextMask = {
-  name: 'cachyos-base-image',
-  description:
-    'the CachyOS base image chosen by host CPU level and the loader reason that chose it',
-  apply: function applyCachyosBaseImageMask(text,): string {
-    return text.replaceAll(
-      CACHYOS_BASE_IMAGE_PATTERN,
-      '<cachyos-base-image>',
-    );
-  },
-};
-
-/**
- Local image reference with a twelve-hex content-derived tag.
-
- The tag hashes the inputs of a local image build, among them the host's
- CachyOS base image, so it differs on another host with unchanged code.
- */
-// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed local image tag syntax over one recorded session; linear scan.
-const LOCAL_IMAGE_TAG_PATTERN = /\b(?<image>localhost\/[A-Za-z0-9._/-]+):(?<tag>[0-9a-f]{12})\b/gu;
-
-/**
- Declared mask for a local image reference's content-derived tag.
- */
-export const LOCAL_IMAGE_TAG_MASK: TextMask = {
-  name: 'local-image-tag',
-  description:
-    'a twelve-hex content-derived tag on a localhost image reference, keeping the image name',
-  apply: function applyLocalImageTagMask(text,): string {
-    return text.replaceAll(
-      LOCAL_IMAGE_TAG_PATTERN,
-      '$<image>:<image-tag>',
-    );
-  },
-};
-
-/**
  Name of the mask for positions inside the staged command file.
  */
 const STAGED_COMMAND_POSITION_MASK_NAME = 'staged-command-position';
@@ -348,7 +298,7 @@ export function stagedCommandPositionMask({
  @example
  ```ts
  COMPARISON_MASKS.map(mask => mask.name);
- // ['clock', 'log-file', 'duration', 'version', 'process', 'fs-id', 'cachyos-base-image', 'local-image-tag']
+ // ['clock', 'log-file', 'duration', 'version', 'process', 'fs-id']
  ```
  */
 export const COMPARISON_MASKS: readonly TextMask[] = [
@@ -358,8 +308,6 @@ export const COMPARISON_MASKS: readonly TextMask[] = [
   VERSION_MASK,
   PROCESS_MASK,
   FS_ID_MASK,
-  CACHYOS_BASE_IMAGE_MASK,
-  LOCAL_IMAGE_TAG_MASK,
 ];
 
 /**
