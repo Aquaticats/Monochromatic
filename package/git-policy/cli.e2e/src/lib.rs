@@ -1522,3 +1522,49 @@ pub(crate) mod scenario_file_hunks_test_support;
 /// import { claimsAtKill } from './scenario-claim-recovery-fixture.ts';
 /// ```
 pub mod scenario_claim_settlement;
+
+/// What:
+///  Preparation-phase barrier that creates marker directories,
+///  starts held commits and releases them.
+/// Why:
+///  Shared-file and adjacent-edit scenarios prepare two agents against one base before either lands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startPreparedAttempt, releasePreparedAttempt } from './prepared-commit-barrier-fixture.ts';
+/// ```
+pub mod scenario_arrival_barrier_prepared_commit;
+
+/// What:
+///  Expectations that agents reached the preparation marker and captured their intended bytes.
+/// Why:
+///  Scenario workloads judge preparation independence and compared captures with these records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { preparedAttemptsExpectation, capturedTextExpectation } from './prepared-commit-barrier-fixture.ts';
+/// ```
+pub mod scenario_arrival_barrier_expectations;
+
+/// What:
+///  Kill of a committing agent at the instant its commit landed.
+/// Why:
+///  The sigkill-after-landing scenario freezes the service on a branch move and kills the still-alive agent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { killWhenLanded } from './landing-kill-fixture.ts';
+/// ```
+pub mod scenario_arrival_barrier_landing_kill;
+
+/// What:
+///  Test-only typed readers for the scenario arrival barrier reference fixtures.
+/// Why:
+///  Prepared barrier and landing kill tests compare typed records against the captured TypeScript corpus.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(await readFile('fixtures/scenario-arrival-barrier/prepared_commit_barrier_cases.json', 'utf8'))
+/// ```
+#[cfg(test)]
+pub(crate) mod scenario_arrival_barrier_reference_fixtures;
