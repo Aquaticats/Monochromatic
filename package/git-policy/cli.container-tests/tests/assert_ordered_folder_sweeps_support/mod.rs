@@ -4,7 +4,8 @@
 //!  The suite replays captured TypeScript command cases through the real Rust binary
 //!  with an inert Git stand-in and also reads the live repository placement data.
 
-/// Fixture loading, materialization and overlay helpers.
+/// Fixture loading,
+/// materialization and overlay helpers.
 mod assert_ordered_folder_sweeps_fixture;
 /// Tree snapshots and disposable-root normalization.
 mod assert_ordered_folder_sweeps_snapshot;
