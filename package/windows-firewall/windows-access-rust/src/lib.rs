@@ -525,6 +525,18 @@ mod firewall_address;
 #[cfg(windows)]
 mod firewall_interfaces_com;
 /// What:
+///     `mod firewall_netsh_windows` declares the file `src/firewall_netsh_windows.rs`,
+///     which runs one netsh delete script with its full path and no window.
+/// Why:
+///     Fast removal through netsh keeps its process and script handling in one module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./firewall_netsh_windows`
+/// ```
+#[cfg(windows)]
+mod firewall_netsh_windows;
+/// What:
 ///     `mod firewall_properties_com` declares the file `src/firewall_properties_com.rs`,
 ///     which reads and writes every property of one COM firewall rule object.
 /// Why:
@@ -547,6 +559,32 @@ mod firewall_properties_com;
 /// // internal module `./firewall_protocol`
 /// ```
 mod firewall_protocol;
+/// What:
+///     `mod firewall_removal_plan` declares the file `src/firewall_removal_plan.rs`,
+///     which chooses name,
+///     exact netsh or exact COM removal for each rule.
+/// Why:
+///     The choice is pure and tested on Linux without Windows calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./firewall_removal_plan`
+/// ```
+#[cfg(any(windows, test))]
+mod firewall_removal_criteria;
+/// What:
+///     `mod firewall_removal_plan` declares the file `src/firewall_removal_plan.rs`,
+///     which chooses name,
+///     exact netsh or exact COM removal for each rule.
+/// Why:
+///     The choice is pure and tested on Linux without Windows calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./firewall_removal_plan`
+/// ```
+#[cfg(any(windows, test))]
+mod firewall_removal_plan;
 /// What:
 ///     `mod firewall_rollback` declares the file `src/firewall_rollback.rs`,
 ///     which builds the error a failed firewall batch returns when taking back fails.

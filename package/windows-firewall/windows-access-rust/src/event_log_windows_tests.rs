@@ -109,7 +109,9 @@ fn refused_connection_is_read_recently_and_from_a_watch() {
     set_refused_connections_recorded(true).expect("switching refusal recording on");
     let executable = std::env::current_exe().expect("this test's executable path");
     let executable_text = plain_path_text(&executable.to_string_lossy());
+    let name = format!("wfwc-build4-refusal-{}", crate::com::next_counter());
     let wanted: WindowsRule = WindowsRule {
+        name: name.clone(),
         direction: Direction::Outgoing,
         program: Some(WindowsPath::new(&executable_text)),
         action: Action::Block,
@@ -119,8 +121,7 @@ fn refused_connection_is_read_recently_and_from_a_watch() {
         address: None,
         networks: Networks::ALL,
     };
-    let name = format!("wfwc-build4-refusal-{}", crate::com::next_counter());
-    let rule = firewall_rule_from_windows_rule(&wanted, &name, "");
+    let rule = firewall_rule_from_windows_rule(&wanted, "");
     add_firewall_rule(&rule).expect("adding the block rule");
     let _cleanup = RuleCleanup {
         rule,

@@ -17,9 +17,20 @@ the functions that call Windows are tested on a throwaway Windows virtual machin
 even when another rule has the same display name,
 by renaming it to a unique temporary name before removal.
 `apply_firewall_changes` adds before it removes,
-so an old block still exists while a replacement allow is added,
-and a failure takes back the completed steps and returns the first error.
-If taking back also fails,
+so an old block still exists while a replacement allow is added.
+Removal groups existing rules by display name compared without letter case:
+when every rule of a name is wfwc's own and all of them go,
+one netsh call removes them all;
+when only some go,
+the cheaper of exact netsh lines and exact COM deletion is used;
+when a rule of someone else has the name,
+that name is never used and the selected rules are deleted exactly.
+Old rules that each have a name of their own form a name group of one and are removed exactly the same way.
+netsh starts from its full path in the system folder with no window,
+its exit code is checked,
+and the rules are read again afterwards to see that exactly the intended ones are gone.
+Any failure takes back the completed steps exactly and returns the first error;
+if taking back also fails,
 the error names the rules left added or removed.
 `firewall_rule_from_windows_rule`,
 `windows_rule_from_firewall_rule` and `firewall_rule_matches_windows_rule`

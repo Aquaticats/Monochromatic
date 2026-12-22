@@ -190,9 +190,13 @@ pub(crate) fn read_rule_object(rule: &INetFwRule) -> Result<FirewallRule, Access
     let local_addresses: String = read_text_property("INetFwRule::LocalAddresses", unsafe {
         rule.LocalAddresses()
     })?;
-    let remote_addresses: String = read_text_property("INetFwRule::RemoteAddresses", unsafe {
-        rule.RemoteAddresses()
-    })?;
+    // Windows may return an address in another spelling; `canonical_address` gives the spelling written.
+    let remote_addresses: String = crate::firewall_address::canonical_address(
+        read_text_property("INetFwRule::RemoteAddresses", unsafe {
+            rule.RemoteAddresses()
+        })?
+        .as_str(),
+    );
     let icmp_types_and_codes: String =
         read_text_property("INetFwRule::IcmpTypesAndCodes", unsafe {
             rule.IcmpTypesAndCodes()

@@ -7,6 +7,7 @@ use super::*;
 /// Build one exact outgoing Windows rule for a program file with a port limit.
 fn outgoing_rule() -> WindowsRule {
     return WindowsRule {
+        name: "wfwc 1 block app.exe".to_string(),
         direction: Direction::Outgoing,
         program: Some(WindowsPath::new(r"C:\Apps\app.exe")),
         action: Action::Block,
@@ -20,7 +21,7 @@ fn outgoing_rule() -> WindowsRule {
 
 /// Build the firewall rule translation makes for `outgoing_rule`.
 fn translated_rule() -> FirewallRule {
-    return firewall_rule_from_windows_rule(&outgoing_rule(), "wfwc 1 app BLOCK", "");
+    return firewall_rule_from_windows_rule(&outgoing_rule(), "");
 }
 
 /// An outgoing program rule translates both ways with every exact field preserved.
@@ -49,6 +50,7 @@ fn outgoing_rule_round_trips() {
 #[test]
 fn incoming_visitors_rule_round_trips() {
     let wanted: WindowsRule = WindowsRule {
+        name: "wfwc 2 allow port 25565 udp".to_string(),
         direction: Direction::Incoming,
         program: None,
         action: Action::Allow,
@@ -58,7 +60,7 @@ fn incoming_visitors_rule_round_trips() {
         address: Some("LocalSubnet".to_string()),
         networks: Networks::HOME,
     };
-    let translated: FirewallRule = firewall_rule_from_windows_rule(&wanted, "visitors", "");
+    let translated: FirewallRule = firewall_rule_from_windows_rule(&wanted, "");
     assert_eq!(translated.local_ports, "25565");
     assert_eq!(translated.remote_addresses, "LocalSubnet");
     assert_eq!(translated.application_name, "");

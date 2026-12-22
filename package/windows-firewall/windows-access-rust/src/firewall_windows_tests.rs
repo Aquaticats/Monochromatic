@@ -131,6 +131,7 @@ fn block_rule(
     remote_port: Option<u16>,
 ) -> FirewallRule {
     let wanted: WindowsRule = WindowsRule {
+        name: name.to_string(),
         direction: Direction::Outgoing,
         program: Some(WindowsPath::new(program)),
         action: Action::Block,
@@ -140,7 +141,7 @@ fn block_rule(
         address: None,
         networks: Networks::ALL,
     };
-    return firewall_rule_from_windows_rule(&wanted, name, "");
+    return firewall_rule_from_windows_rule(&wanted, "");
 }
 
 /// Reads the first network adapter's friendly name from Windows.
@@ -200,6 +201,7 @@ fn firewall_rules_distinguish_group_and_round_trip() {
     assert!(is_wfwc_rule(found));
     assert_eq!(found, &rule);
     let expected: WindowsRule = WindowsRule {
+        name: name.clone(),
         direction: Direction::Outgoing,
         program: Some(WindowsPath::new(program)),
         action: Action::Block,
@@ -246,6 +248,7 @@ fn named_adapter_rule_survives_delete_and_restore() {
     let adapter = first_adapter_name().expect("this PC has a network adapter");
     let name = unique_rule_name("interfaces");
     let wanted: WindowsRule = WindowsRule {
+        name: name.clone(),
         direction: Direction::Outgoing,
         program: Some(WindowsPath::new(r"C:\Apps\wfwc-build4-adapter.exe")),
         action: Action::Block,
@@ -255,7 +258,7 @@ fn named_adapter_rule_survives_delete_and_restore() {
         address: None,
         networks: Networks::ALL,
     };
-    let mut rule = firewall_rule_from_windows_rule(&wanted, &name, "");
+    let mut rule = firewall_rule_from_windows_rule(&wanted, "");
     rule.interfaces = vec![adapter.clone()];
     add_firewall_rule(&rule).expect("adding the adapter rule");
     let _cleanup = RuleCleanup::one(rule.clone());
@@ -329,6 +332,7 @@ fn address_round_trips_through_windows() {
     for (port, address) in cases {
         let name = unique_rule_name("address");
         let wanted: WindowsRule = WindowsRule {
+            name: name.clone(),
             direction: Direction::Incoming,
             program: None,
             action: Action::Allow,
@@ -338,7 +342,7 @@ fn address_round_trips_through_windows() {
             address: Some(address.to_string()),
             networks: Networks::HOME,
         };
-        let rule = firewall_rule_from_windows_rule(&wanted, &name, "");
+        let rule = firewall_rule_from_windows_rule(&wanted, "");
         add_firewall_rule(&rule).expect("adding the address rule");
         let _cleanup = RuleCleanup::one(rule);
         let all = firewall_rules().expect("reading every firewall rule");
@@ -367,6 +371,7 @@ fn foreign_environment_variable_path_expands_to_a_matching_path() {
         .expect("the variable-path rule is listed");
     assert_ne!(found.application_name, r"%SystemRoot%\System32\notepad.exe");
     let desired: WindowsRule = WindowsRule {
+        name: name.clone(),
         direction: Direction::Outgoing,
         program: Some(WindowsPath::new(r"C:\Windows\System32\notepad.exe")),
         action: Action::Block,
@@ -454,23 +459,17 @@ fn apply_firewall_changes_adds_before_removing() {
 fn junction_probe_child() {
     use std::net::TcpStream;
     use std::time::Duration;
-    let port: u16 = std::env::var("WFWC_BUILD4_PROBE_PORT")
-        .expect("the probe port variable is set")
+    let address: std::net::SocketAddr = std::env::var("WFWC_BUILD4_PROBE_ADDRESS")
+        .expect("the probe address variable is set")
         .parse()
-        .expect("the probe port is a number");
+        .expect("the probe address is a socket address");
     let expect: String =
         std::env::var("WFWC_BUILD4_PROBE_EXPECT").expect("the probe expect variable is set");
-    let address = std::net::SocketAddr::from(([192, 0, 2, 1], port));
-    let result = TcpStream::connect_timeout(&address, Duration::from_secs(2));
-    if expect == "allowed" {
-        let blocked = result
-            .as_ref()
-            .err()
-            .and_then(|error| return error.raw_os_error());
-        assert_ne!(
-            blocked,
-            Some(10013),
-            "the probe was blocked before the rule was added"
+    let result = TcpStream::connect_timeout(&address, Duration::from_secs(3));
+    if expect == "connected" {
+        assert!(
+            result.is_ok(),
+            "the probe should connect when the rule does not block: {result:?}"
         );
     } else {
         let error = result.expect_err("the firewall should refuse the connection");
@@ -486,7 +485,7 @@ fn junction_probe_child() {
 #[cfg(windows)]
 fn run_junction_probe(
     executable: &std::path::Path,
-    port: u16,
+    address: std::net::SocketAddr,
     expect: &str,
 ) {
     let output = std::process::Command::new(executable)
@@ -496,7 +495,7 @@ fn run_junction_probe(
             "firewall_windows::tests::junction_probe_child",
             "--nocapture",
         ])
-        .env("WFWC_BUILD4_PROBE_PORT", port.to_string())
+        .env("WFWC_BUILD4_PROBE_ADDRESS", address.to_string())
         .env("WFWC_BUILD4_PROBE_EXPECT", expect)
         .output()
         .expect("the probe executable starts");
@@ -554,177 +553,35 @@ fn junction_program_rule_blocks_executable_started_through_junction() {
         "mklink failed: {}",
         String::from_utf8_lossy(&made.stderr)
     );
-    let port: u16 = 81;
+    // A reachable external TCP endpoint proves an allowed connection really connects;
+    // connections to this PC's own address are not filtered by Windows Firewall.
+    let listener_address = std::net::SocketAddr::from(([1, 1, 1, 1], 80));
+    let port: u16 = listener_address.port();
     let through_junction = junction.join("junction-probe.exe");
-    run_junction_probe(&through_junction, port, "allowed");
     let found = crate::folder_walk::program_files_in_folder(junction.as_path())
         .expect("the junction folder is walked");
     let discovered = found
         .first()
         .expect("the copied probe is found under the junction");
     assert_ne!(discovered.found_path, discovered.real_path);
+    let found_text = discovered.found_path.to_string_lossy();
+    let found_rule = block_rule(
+        &unique_rule_name("junction-found"),
+        found_text.as_ref(),
+        Some(port),
+    );
+    add_firewall_rule(&found_rule).expect("the junction-path block rule is added");
+    let _found_cleanup = RuleCleanup::one(found_rule.clone());
+    run_junction_probe(&through_junction, listener_address, "connected");
+    apply_firewall_changes(&[], std::slice::from_ref(&found_rule))
+        .expect("the junction-path block rule is removed");
     let real_text = discovered.real_path.to_string_lossy();
-    let rule = block_rule(
-        &unique_rule_name("junction"),
+    let real_rule = block_rule(
+        &unique_rule_name("junction-real"),
         real_text.as_ref(),
         Some(port),
     );
-    add_firewall_rule(&rule).expect("the block rule is added");
-    let _rule_cleanup = RuleCleanup::one(rule);
-    run_junction_probe(&through_junction, port, "blocked");
-}
-
-/// Measures reading,
-/// adding,
-/// removing and checking 2000 wfwc rules and prints each time in milliseconds.
-#[test]
-#[ignore]
-fn measure_two_thousand_rule_operations() {
-    let _guard = system_lock();
-    let initial: Vec<FirewallRule> = (0..2000)
-        .map(|index| {
-            let name = unique_rule_name("bench");
-            let program = format!(r"C:\Apps\wfwc-build4-bench-{index}.exe");
-            return block_rule(&name, program.as_str(), None);
-        })
-        .collect();
-    apply_firewall_changes(&initial, &[]).expect("adding 2000 benchmark rules");
-    let _cleanup = RuleCleanup::many(initial.clone());
-    let started_read = std::time::Instant::now();
-    let all = firewall_rules().expect("reading every rule");
-    let read_ms = started_read.elapsed().as_secs_f64() * 1000.0;
-    println!(
-        "measure_two_thousand_rule_operations read_all count={} ms={:.3}",
-        all.len(),
-        read_ms
-    );
-    let extra: Vec<FirewallRule> = (0..300)
-        .map(|index| {
-            let name = unique_rule_name("bench-add");
-            let program = format!(r"C:\Apps\wfwc-build4-bench-add-{index}.exe");
-            return block_rule(&name, program.as_str(), None);
-        })
-        .collect();
-    let started_add = std::time::Instant::now();
-    apply_firewall_changes(&extra, &[]).expect("adding 300 benchmark rules");
-    let add_ms = started_add.elapsed().as_secs_f64() * 1000.0;
-    println!(
-        "measure_two_thousand_rule_operations add_300 total_ms={:.3} per_rule_ms={:.3}",
-        add_ms,
-        add_ms / 300.0
-    );
-    let started_remove = std::time::Instant::now();
-    apply_firewall_changes(&[], &extra).expect("removing 300 benchmark rules");
-    let remove_ms = started_remove.elapsed().as_secs_f64() * 1000.0;
-    println!(
-        "measure_two_thousand_rule_operations remove_300 total_ms={:.3} per_rule_ms={:.3}",
-        remove_ms,
-        remove_ms / 300.0
-    );
-    let started_check = std::time::Instant::now();
-    let present = firewall_rules().expect("reading rules for the no-change check");
-    let mut existing: Vec<WindowsRule> = Vec::new();
-    for rule in &present {
-        if !crate::firewall_rule::is_wfwc_rule(rule) {
-            continue;
-        }
-        if let Ok(windows_rule) = windows_rule_from_firewall_rule(rule) {
-            existing.push(windows_rule);
-        }
-    }
-    let desired: Vec<WindowsRule> = existing.clone();
-    let changes = wfwc_rule_core::plan_changes(desired.as_slice(), existing.as_slice());
-    let check_ms = started_check.elapsed().as_secs_f64() * 1000.0;
-    assert!(changes.additions.is_empty());
-    assert!(changes.removals.is_empty());
-    println!(
-        "measure_two_thousand_rule_operations no_change wfwc_rules={} total_ms={:.3}",
-        existing.len(),
-        check_ms
-    );
-}
-
-/// Measures the individual calls of one batch removal with 2000 wfwc rules present.
-#[test]
-#[ignore]
-fn measure_remove_call_breakdown() {
-    let _guard = system_lock();
-    let initial: Vec<FirewallRule> = (0..2000)
-        .map(|index| {
-            let name = unique_rule_name("breakdown");
-            let program = format!(r"C:\Apps\wfwc-build4-breakdown-{index}.exe");
-            return block_rule(&name, program.as_str(), None);
-        })
-        .collect();
-    apply_firewall_changes(&initial, &[]).expect("adding 2000 breakdown rules");
-    let _com: ComApartment = ComApartment::new().expect("entering a COM apartment");
-    let policy: INetFwPolicy2 =
-        create_in_process(&NetFwPolicy2, "CoCreateInstance(NetFwPolicy2)").expect("policy");
-    let rules: INetFwRules = policy_rules(&policy).expect("rules collection");
-    let started_enum = std::time::Instant::now();
-    let objects = enumerate_objects(&policy).expect("enumerating all rules once");
-    println!(
-        "measure_remove_call_breakdown enumerate count={} ms={:.3}",
-        objects.len(),
-        started_enum.elapsed().as_secs_f64() * 1000.0
-    );
-    let started_unique = std::time::Instant::now();
-    for _ in 0..5 {
-        let _name = unique_deleting_name(&rules).expect("a unique deleting name");
-    }
-    println!(
-        "measure_remove_call_breakdown unique_deleting_name_5 ms={:.3}",
-        started_unique.elapsed().as_secs_f64() * 1000.0
-    );
-    let existing_name = initial[0].name.as_str();
-    let existing_bstr: BSTR = BSTR::from(existing_name);
-    let started_item = std::time::Instant::now();
-    for _ in 0..5 {
-        let _ = unsafe { rules.Item(&existing_bstr) };
-    }
-    println!(
-        "measure_remove_call_breakdown item_5 ms={:.3}",
-        started_item.elapsed().as_secs_f64() * 1000.0
-    );
-    let extra: Vec<FirewallRule> = (0..5)
-        .map(|index| {
-            let name = unique_rule_name("breakdown-extra");
-            let program = format!(r"C:\Apps\wfwc-build4-breakdown-extra-{index}.exe");
-            return block_rule(&name, program.as_str(), None);
-        })
-        .collect();
-    apply_firewall_changes(&extra, &[]).expect("adding extra rules");
-    let started_select = std::time::Instant::now();
-    let compiled = select_removals(&policy, &extra).expect("selecting extra removals");
-    println!(
-        "measure_remove_call_breakdown select_5 ms={:.3}",
-        started_select.elapsed().as_secs_f64() * 1000.0
-    );
-    let mut temp_names: Vec<BSTR> = Vec::new();
-    let started_setname = std::time::Instant::now();
-    for (index, (object, _)) in compiled.iter().enumerate() {
-        let temp = format!("wfwc-breakdown-deleting-{}-{index}", std::process::id());
-        let bstr = BSTR::from(temp.as_str());
-        unsafe { object.SetName(&bstr) }.expect("renaming temp");
-        temp_names.push(bstr);
-    }
-    println!(
-        "measure_remove_call_breakdown set_name_5 ms={:.3}",
-        started_setname.elapsed().as_secs_f64() * 1000.0
-    );
-    let started_remove = std::time::Instant::now();
-    for bstr in &temp_names {
-        unsafe { rules.Remove(bstr) }.expect("removing temp");
-    }
-    println!(
-        "measure_remove_call_breakdown remove_5 ms={:.3}",
-        started_remove.elapsed().as_secs_f64() * 1000.0
-    );
-    let script =
-        "Get-NetFirewallRule | Where-Object { $_.Group -eq 'wfwc' } | Remove-NetFirewallRule";
-    let output = std::process::Command::new("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-Command", script])
-        .output()
-        .expect("PowerShell cleanup starts");
-    assert!(output.status.success(), "cleanup failed");
+    add_firewall_rule(&real_rule).expect("the real-path block rule is added");
+    let _real_cleanup = RuleCleanup::one(real_rule);
+    run_junction_probe(&through_junction, listener_address, "blocked");
 }

@@ -506,18 +506,17 @@ fn single_address(text: &str) -> Result<Option<String>, RuleNotExpressible> {
 ///     `firewall_rule_from_windows_rule` builds the plain firewall rule for one exact `WindowsRule`,
 ///     ready to add to Windows,
 ///     with every property Windows must hold for wfwc's rule.
-///     It takes the name and description from the caller because `WindowsRule` has neither.
+///     Its name is the answer name the exact Windows rule carries.
 /// Why:
 ///     The Windows side adds only exact rules the rule core decided,
 ///     and translation fills every property Windows requires.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function firewallRuleFromWindowsRule(rule: WindowsRule, name: string, description: string): FirewallRule
+/// function firewallRuleFromWindowsRule(rule: WindowsRule, description: string): FirewallRule
 /// ```
 pub fn firewall_rule_from_windows_rule(
     rule: &WindowsRule,
-    name: &str,
     description: &str,
 ) -> FirewallRule {
     // A port chooses its text; no port leaves the field empty as a fresh rule has it.
@@ -538,7 +537,7 @@ pub fn firewall_rule_from_windows_rule(
         None => DEFAULT_REMOTE_ADDRESSES.to_string(),
     };
     return FirewallRule {
-        name: name.to_string(),
+        name: rule.name.clone(),
         description: description.to_string(),
         grouping: WFWC_GROUP.to_string(),
         application_name,
@@ -659,6 +658,7 @@ pub fn windows_rule_from_firewall_rule(
         Some(WindowsPath::new(rule.application_name.as_str()))
     };
     return Ok(WindowsRule {
+        name: rule.name.clone(),
         direction: rule.direction,
         program,
         action: rule.action,
