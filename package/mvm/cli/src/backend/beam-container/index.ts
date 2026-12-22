@@ -27,6 +27,7 @@ import {
   beamContainerRun,
   beamContainerSizes,
 } from './lifecycle.ts';
+import { streamBeamContainerCommand, } from './stream-exec.ts';
 
 /**
  Beam container route implementing the container part of the {@link Backend}
@@ -58,6 +59,7 @@ export const beamContainerBackend: Backend = {
   sizes: function sizes(args,) {
     return beamContainerSizes(args,);
   },
+  streamExec: streamBeamContainerCommand,
   update: function noUpdate(): Promise<void> {
     return Promise.resolve();
   },
@@ -88,3 +90,4 @@ export {
   beamContainerSizes,
   parseContainerListing,
 } from './lifecycle.ts';
+export { streamBeamContainerCommand, } from './stream-exec.ts';

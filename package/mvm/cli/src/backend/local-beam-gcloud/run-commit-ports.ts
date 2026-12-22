@@ -1,11 +1,15 @@
 /**
  The default `run-commit` ports of the virtual provider: this workstation's
  libvirt qcow2-template port, Beam's template port, Google Cloud's kept-disk
- port, and this workstation's Podman container route.
+ port, this workstation's Podman container route, and Beam's container sandbox
+ route.
 
- The Podman route has no kept template, so each run starts a fresh Ubuntu
+ Neither container route has a kept template, so each run starts a fresh
  container, the same Debian-family image the Beam and Google Cloud templates
  prepare for `run-commit` (`apt-get`, `/root`, and the pinned toolchain).
+ Podman names an Ubuntu image, while Beam's container CLI takes no image
+ reference and starts its own default Ubuntu sandbox image, so no image is
+ passed there.
 
  @module
  */
@@ -68,6 +72,14 @@ export function defaultRunCommitPorts(
         image: RUN_COMMIT_PODMAN_IMAGE,
         kind: 'podman',
         provider: 'podman',
+      },),
+    ],
+    [
+      'beam-container',
+      containerRunCommitPort({
+        backend: providers['beam-container'],
+        kind: 'beam-container',
+        provider: 'beam-container',
       },),
     ],
   ],);

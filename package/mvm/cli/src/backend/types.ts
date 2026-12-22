@@ -454,6 +454,18 @@ export type Backend = {
   },) => Promise<ExecResult>;
 
   /**
+   Runs a command inside a named VM and passes its standard output and error
+   onward as they arrive, on a backend whose route can stream them live.
+
+   @param args - Words to run, target VM name, and abort signal stopping the command when the run is interrupted
+   */
+  readonly streamExec?: (args: {
+    readonly name: string;
+    readonly signal?: AbortSignal;
+    readonly words: readonly string[];
+  },) => Promise<number>;
+
+  /**
    Runs one command line on an ephemeral machine in a checkout of the caller's
    pushed commit, streaming its output and returning its exit code. The Beam,
    Google Cloud, libvirt and virtual backends implement it.

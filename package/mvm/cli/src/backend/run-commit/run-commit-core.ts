@@ -19,6 +19,10 @@ import {
   prepareRunCommitPlan,
   type RunCommitArguments,
 } from './run-commit-plan.ts';
+import {
+  runCommitExhaustedMessage,
+  runCommitNoOfferMessage,
+} from './run-commit-refusal-message.ts';
 import { bringBackRunCommitResults, } from './run-commit-results.ts';
 import type {
   RunCommitAttempt,
@@ -60,6 +64,10 @@ export type RunCommitOutcome = {
  Inputs that produce the ordered provider attempts for one preflight.
  */
 export type RunCommitAttemptsInput = {
+  /**
+   Records one offer that cannot run the job, with why it was passed over.
+   */
+  readonly notePassover: (reason: string,) => void;
   readonly plan: {
     readonly machineName: string;
     readonly templateName: string;
@@ -135,27 +143,30 @@ export async function runCommitWithPorts({
     name: plan.templateName,
   },);
   /**
+   Offers passed over before any create, with why each could not run the job.
+   */
+  const passovers: string[] = [];
+  /**
    Provider attempts in the order they are tried.
    */
   const attempts = await attemptsFor({
     args,
+    notePassover: (reason: string,) => { passovers.push(reason,); },
     plan: {
       machineName: plan.machineName,
       root: plan.root,
       templateName: plan.templateName,
     },
   },);
-  if (attempts.length === 0) {
-    throw new Error(
-      `mvm run-commit: no provider offer can run this job for ${plan.machineName}; declare a need only a virtual machine meets with --needs-vm when the job needs one`,
-    );
-  }
+  if (attempts.length === 0)
+    throw new Error(runCommitNoOfferMessage({ machineName: plan.machineName, passovers, },),);
   /**
    The provider attempt that took the machine, with what the core learned.
    */
   const chosen = await chooseAttempt({
     attempts,
     machineName: plan.machineName,
+    passovers,
     rl,
     templateName: plan.templateName,
   },);
@@ -194,6 +205,8 @@ export async function runCommitWithPorts({
 
  @param machineName - ephemeral machine name without mvm's prefix
 
+ @param passovers - offers passed over before any create, with why each could not run
+
  @param rl - logger
 
  @param templateName - worktree template name
@@ -205,11 +218,13 @@ export async function runCommitWithPorts({
 async function chooseAttempt({
   attempts,
   machineName,
+  passovers,
   rl,
   templateName,
 }: {
   readonly attempts: readonly RunCommitAttempt[];
   readonly machineName: string;
+  readonly passovers: readonly string[];
   readonly rl: { readonly info: (message: string,) => void; };
   readonly templateName: string;
 },): Promise<{
@@ -258,24 +273,30 @@ async function chooseAttempt({
     }
     catch (error: unknown) {
       /**
+       What this refusal said, in words a person reads.
+       */
+      const reason = caughtValueText(error,);
+      /**
        Whether another priced attempt follows this one.
        */
       const hasNext = attempts.indexOf(attempt,) < (attempts.length - 1);
       if (hasNext
         && attempt.port
           .isRecoverableCreateFailure(error,)) {
-        refusals.push(`${attempt.provider}: ${caughtValueText(error,)}`,);
+        refusals.push(`${attempt.provider}: ${reason}`,);
         rl.info(
-          `the ${attempt.provider} create did not take ${fullName}: ${caughtValueText(error,)}; trying the next offer`,
+          `the ${attempt.provider} create did not take ${fullName}: ${reason}; trying the next offer`,
         );
         continue;
       }
-      if (refusals.length === 0)
+      if ((refusals.length === 0) && (passovers.length === 0))
         throw error;
       throw new Error(
-        `mvm run-commit could not create ${fullName} on any provider: ${
-          refusals.join('; ',)
-        }; last refusal from ${attempt.provider}: ${caughtValueText(error,)}`,
+        runCommitExhaustedMessage({
+          fullName,
+          passovers,
+          refusals: [...refusals, `${attempt.provider}: ${reason}`,],
+        },),
         { cause: error, },
       );
     }
