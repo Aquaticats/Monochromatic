@@ -9,8 +9,8 @@ it keeps only the small manifest writer and checker that Pants sandbox tasks sti
 
 ## What it does
 
-The recordings use an invented workspace at `~/Projects/sandbox-demo` with the invented package `@invented/widget`,
-and type `pants-build`,
+The recordings use an invented workspace at `~/Projects/sandbox-demo` with the invented package `@invented/widget`.
+The command typed in these recordings is `pants-build`,
 the package's bin for `dist/final/node/generate.mjs`.
 
 Rewrite `sandbox-deps.json` from `pnpm-lock.yaml`:
