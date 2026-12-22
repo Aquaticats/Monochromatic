@@ -300,7 +300,7 @@ function installStandIn(): Disposable & { readonly calls: Call[]; } {
         id: SERVER_ID,
         name: body.name,
         status: 'running',
-        labels: {},
+        labels: { mvm: 'true', },
         public_net: { ipv4: null, },
         server_type: SERVER_TYPES.find(function sameName(type,) {
           return type.name === body.server_type;

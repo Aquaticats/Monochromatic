@@ -70,7 +70,9 @@ async function readWorld(): Promise<World> {
         'utf8',
       ),
     );
-    if (((typeof parsed) === 'object') && (parsed !== null) && ('servers' in parsed)
+    if (((typeof parsed) === 'object')
+      && (parsed !== null)
+      && ('servers' in parsed)
       && Array.isArray(parsed.servers)) {
       return { servers: parsed.servers, };
     }
@@ -150,6 +152,9 @@ globalThis.fetch = async function standInFetch(
    Path and query, which choose the answer below.
    */
   const address = new URL(url,);
+  /**
+   Request path and query, without the host.
+   */
   const path = address.pathname + address.search;
   /**
    Method in the upper case the branches compare against.
@@ -188,9 +193,13 @@ globalThis.fetch = async function standInFetch(
   }
   if ((method === 'GET') && path.startsWith('/v1/actions/',)) {
     /**
+     Action identifier text the path carries.
+     */
+    const idText = decodeURIComponent(path.slice('/v1/actions/'.length,),);
+    /**
      Action id the path names, which the delete below answers first.
      */
-    const id = Number(decodeURIComponent(path.slice('/v1/actions/'.length,),),);
+    const id = Number(idText,);
     return json({
       body: {
         action: {
@@ -202,9 +211,13 @@ globalThis.fetch = async function standInFetch(
   }
   if ((method === 'DELETE') && path.startsWith('/v1/servers/',)) {
     /**
+     Server identifier text the path carries.
+     */
+    const idText = decodeURIComponent(path.slice('/v1/servers/'.length,),);
+    /**
      Server id the path names.
      */
-    const id = Number(decodeURIComponent(path.slice('/v1/servers/'.length,),),);
+    const id = Number(idText,);
     return json({
       body: {
         action: {

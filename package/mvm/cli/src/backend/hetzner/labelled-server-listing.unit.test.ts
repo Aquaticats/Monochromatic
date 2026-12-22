@@ -18,6 +18,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   describe,
   expect,
@@ -320,22 +321,6 @@ async function thrownBy(run: () => Promise<unknown>,): Promise<unknown> {
 }
 
 /**
- What a caught refusal said.
-
- @param caught - thrown value
-
- @returns the message text
-
- @example
- ```ts
- const text = messageOf(error);
- ```
- */
-function messageOf(caught: unknown,): string {
-  return (caught instanceof Error) ? caught.message : String(caught,);
-}
-
-/**
  Environment the stand-in child process reads.
 
  @param state - state directory of this case's world
@@ -556,8 +541,8 @@ await describe({
         );
         const caught = await thrownBy(() => backend.list(),);
         expect(caught,).not.toBeInstanceOf(IncompleteListingError,);
-        expect(messageOf(caught,),).toContain(PROVIDER_MESSAGE,);
-        expect(messageOf(caught,),).not.toContain('VM listing incomplete',);
+        expect(caughtValueText(caught,),).toContain(PROVIDER_MESSAGE,);
+        expect(caughtValueText(caught,),).not.toContain('VM listing incomplete',);
       },
     },),
     it({
@@ -617,7 +602,7 @@ await describe({
           ],)
         );
         const caught = await thrownBy(() => getMvmServerByName({ name: READABLE_NAME, },),);
-        expect(messageOf(caught,),).toContain('no mvm-managed Hetzner server named',);
+        expect(caughtValueText(caught,),).toContain('no mvm-managed Hetzner server named',);
       },
     },),
     it({
@@ -627,7 +612,7 @@ await describe({
         const backend = await BACKENDS.hetzner.load();
         using _mock = installFetch((call,) => {
           /**
-           * Whether this request named one server exactly.
+           Whether this request named one server exactly.
            */
           const named = new URL(call.url,).searchParams.has('name',);
           return serversPage(named
@@ -813,7 +798,8 @@ await describe({
         expect((await recordedCalls({ state, },)).some(function isDelete(line,) {
           return line.startsWith('DELETE ',);
         },),).toBe(false,);
-        expect(await readdir(join(keptFolder, 'shared',),),).toStrictEqual([],);
+        const sharedEntries = await readdir(join(keptFolder, 'shared',),);
+        expect(sharedEntries,).toStrictEqual([],);
       },
     },),
     it({
