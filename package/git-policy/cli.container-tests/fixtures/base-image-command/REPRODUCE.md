@@ -2,13 +2,17 @@
 
 Run the command from the repository root at the captured source revision
 `392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`.
-It reads the repository's TypeScript sources, lock, Containerfiles and this fixture directory,
+It reads the repository's TypeScript sources,
+lock,
+Containerfiles and this fixture directory,
 writes disposable fixtures and the inert `podman` stand-in under `${HOME}/temp/agent`,
 and removes that folder when it finishes.
 It exits zero only when every recorded case matches the TypeScript.
 
-No networked image pull, image build or container run is performed,
-and no real service, user state or desktop is touched.
+No networked image pull,
+image build or container run is performed,
+and no real service,
+user state or desktop is touched.
 
 ```sh
 # package/git-policy/cli.container-tests/fixtures/base-image-command/REPRODUCE.md

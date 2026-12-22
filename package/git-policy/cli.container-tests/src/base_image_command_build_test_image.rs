@@ -164,7 +164,8 @@ use serde::Serialize;
 /// What:
 ///  `REPORTED_PACKAGES` are the pacman packages the base reports.
 /// Why:
-///  these are the tools the tests run; the count check uses this list's length.
+///  these are the tools the tests run;
+///  the count check uses this list's length.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -173,7 +173,8 @@ const BASE_IMAGE_OPTION_NAME: &str = "--base-image";
 /// What:
 ///  `CONTROL_DEADLINE_MILLISECONDS` is how long the control container may run.
 /// Why:
-///  the three slow cases and the container's start need room, and no probe waits forever.
+///  the three slow cases and the container's start need room,
+///  and no probe waits forever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

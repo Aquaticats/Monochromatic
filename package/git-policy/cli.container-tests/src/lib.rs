@@ -61,7 +61,8 @@ pub mod base_image_command_process;
 /// What:
 ///  Host CachyOS image resolution by glibc loader report with injectable inputs.
 /// Why:
-///  No shared Rust resolver exists yet, and the fuzz base image and base lookup need one.
+///  No shared Rust resolver exists yet,
+///  and the fuzz base image and base lookup need one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,7 +71,8 @@ pub mod base_image_command_process;
 pub mod base_image_command_resolver;
 
 /// What:
-///  Local image lookup, the CachyOS pull and the shared container limit arguments.
+///  Local image lookup,
+///  the CachyOS pull and the shared container limit arguments.
 /// Why:
 ///  This is the store part of `native-test-base-the-base-image.ts` and its reuse by the gate base.
 ///
@@ -81,7 +83,8 @@ pub mod base_image_command_resolver;
 pub mod base_image_command_store;
 
 /// What:
-///  Locked toolchain reading, derived image builds and the gate and end-to-end lookups.
+///  Locked toolchain reading,
+///  derived image builds and the gate and end-to-end lookups.
 /// Why:
 ///  This is the build part of `native-test-base.ts`.
 ///

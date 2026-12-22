@@ -59,7 +59,9 @@ use crate::container_image_base_image::{
 /// Import the store's base image records and pull entry.
 ///
 /// What:
-///     `EnsureBaseInput`, `PulledCachyos`, `TestBase` and `pull_cachyos_latest_writing` carry the shared result and source records;
+///     `EnsureBaseInput`,
+///     `PulledCachyos`,
+///     `TestBase` and `pull_cachyos_latest_writing` carry the shared result and source records;
 ///     their siblings duplicating the structures would let field order drift.
 /// Why:
 ///     the derived lookup consumes the store module's records.

@@ -1,8 +1,10 @@
 # Base image command reference fixtures
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 Captured from the live TypeScript before the Rust port.
-Open: the Rust implementation and its nextest controls.
+Open:
+the Rust implementation and its nextest controls.
 
 ## Boundary and revision
 
@@ -30,7 +32,9 @@ and `chromapm.lock.json`.
 
 - `package/git-policy/cli/bin/native-test-base.unit.test.ts`:
   image tags and naming rules covered here are reused from
-  `fixtures/container-image` (`testBaseTag`, lock parsing, base image name rules).
+  `fixtures/container-image` (`testBaseTag`,
+  lock parsing,
+  base image name rules).
   This corpus adds the operations those tests leave to integration:
   `ensureTestBase` and `ensureEndToEndBase` building or reusing a derived base,
   pull fallback with and without a local copy,
@@ -40,17 +44,22 @@ and `chromapm.lock.json`.
   the package count and Git version checks,
   the nightly compiler check,
   structured `result.json` evidence and final status line,
-  and the download control's options, build and run calls and exit status.
+  and the download control's options,
+  build and run calls and exit status.
 - `package/git-policy/cli/bin/native-fuzz-base-image-deadline.unit.test.ts`:
-  pull success, refused pull with and without a local copy,
+  pull success,
+  refused pull with and without a local copy,
   missing ID after a successful pull,
   a pull ended by its deadline with and without a local copy,
   and an ID read ended by its deadline.
   The child process table checks of that test are covered by the Rust controls
   with the stand-in's own process-group cleanup.
 - `package/git-policy/cli/bin/native-fuzz-base-image.ts` naming rules
-  (`baseImageInstructions`, `isABareImageId`, `holdsABareImageId`,
-  `baseImageNameProblem`, `containerfileBaseProblem`,
+  (`baseImageInstructions`,
+  `isABareImageId`,
+  `holdsABareImageId`,
+  `baseImageNameProblem`,
+  `containerfileBaseProblem`,
   `refusePinnedContainerfile`) are already frozen in
   `fixtures/container-image/base/base-name-validation.json`
   and are reused rather than duplicated.
@@ -59,8 +68,10 @@ and `chromapm.lock.json`.
 
 - `cases/build-test-image.json`:
   the `build-git-test-image.ts` CLI run with an inert `podman` stand-in.
-  Cases cover extra argument refusal, building an absent derived image with
-  `--memory`, `--cpus` and `--pids-limit`,
+  Cases cover extra argument refusal,
+  building an absent derived image with
+  `--memory`,
+  `--cpus` and `--pids-limit`,
   reusing a cached derived image,
   continuing after a failed pull when a local copy exists,
   refusing a failed pull with no local copy,
@@ -71,20 +82,30 @@ and `chromapm.lock.json`.
   a non-nightly compiler and an empty compiler answer,
   and the exact evidence JSON and final line for built and cached runs.
 - `cases/base-image.json`:
-  `ensureTestBase`, `ensureEndToEndBase`, `pullCachyosLatest` and
-  `localImageIds` called directly with the stand-in.
+  `ensureTestBase`,
+  `ensureEndToEndBase`,
+  `pullCachyosLatest` and `localImageIds` called directly with the stand-in.
 - `cases/download-control.json`:
   the `native-test-base-download-control.ts` CLI run with the stand-in.
   Cases cover rejected extra arguments and missing or empty `--base-image`,
   an explicit base image with chosen limits,
   and a cached gate base whose control container exits nonzero.
 - `cases/fuzz-base-image.json`:
-  `fuzzBaseImage` with the stand-in, covering the success, pull fallback,
-  missing copy, missing ID and deadline branches.
+  `fuzzBaseImage` with the stand-in,
+  covering the success,
+  pull fallback,
+  missing copy,
+  missing ID and deadline branches.
 
-Each case records its inputs, stand-in configuration, status,
-standard output, standard error, returned value or refusal,
-recorded stand-in calls and, where applicable, the evidence JSON text.
+Each case records its inputs,
+stand-in configuration,
+status,
+standard output,
+standard error,
+returned value or refusal,
+recorded stand-in calls and,
+where applicable,
+the evidence JSON text.
 
 ## Normalizations
 
@@ -93,7 +114,9 @@ and byte compared the two outputs with no differences.
 
 Only these normalizations were applied:
 
-- Disposable absolute paths are written as `<repo>`, `<case-root>`, `<cwd>`,
+- Disposable absolute paths are written as `<repo>`,
+  `<case-root>`,
+  `<cwd>`,
   `<evidence>` and `<build-context>`.
 - The host-resolved CachyOS image is written as `<cachyos-image>`
   and the resolver's CPU-level reason as `<resolver-reason>`,
@@ -106,26 +129,37 @@ Only these normalizations were applied:
   message in `error`.
   The download control's own nonzero exit keeps its standard error text as its
   own contract.
-- The capture sets `CONTAINER_LIMIT_DISK_WEIGHT=off`, as the existing
+- The capture sets `CONTAINER_LIMIT_DISK_WEIGHT=off`,
+  as the existing
   `container-image` fixture does,
   so the shared disk-weight arguments depend on no host cgroup.
-- Timestamped TypeScript logger lines (`[info] ...`, `[warn] ...` and
+- Timestamped TypeScript logger lines (`[info] ...`,
+  `[warn] ...` and
   `logger notice: ...`) are omitted because their timestamps vary.
 - Fuzz deadline cases compress Node timers to one hundredth of their bound.
   The refusal sentences still name the production `120000 ms` and `60000 ms`
-  bounds, and no elapsed time is recorded.
+  bounds,
+  and no elapsed time is recorded.
 
-No clock, random source, host name, address, process identifier or machine
+No clock,
+random source,
+host name,
+address,
+process identifier or machine
 identifier appears in the fixtures.
 
 ## Limitations and gaps
 
-- No live image pull, build, container run or real image comparison was run.
+- No live image pull,
+  build,
+  container run or real image comparison was run.
   Those comparisons belong to the coordinating session.
 - The stand-in is inert and its answers are synthetic except for the image ID
-  shape; no claim about real Podman behavior rests on it.
+  shape;
+  no claim about real Podman behavior rests on it.
 - `build-git-test-image.ts` writes its temporary build context under the
-  repository package; only its normalized `<build-context>` argument is
+  repository package;
+  only its normalized `<build-context>` argument is
   recorded.
 - The 64 MiB command capture overflow path is not captured.
 - The TypeScript tests that inspect the text of the Containerfiles and of

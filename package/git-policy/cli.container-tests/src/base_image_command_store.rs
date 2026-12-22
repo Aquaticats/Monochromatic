@@ -2,7 +2,8 @@
 //!  Local image lookup and the CachyOS latest pull for the test base images.
 //! Why:
 //!  These are the pull and lookup parts of `native-test-base-the-base-image.ts`,
-//!  reused by `native-test-base.ts`, `build-git-test-image.ts` and the download control.
+//!  reused by `native-test-base.ts`,
+//!  `build-git-test-image.ts` and the download control.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -67,7 +68,8 @@ use crate::base_image_command_resolver::resolve_base_image;
 /// Import shared container limits and argument builders.
 ///
 /// What:
-///     `ContainerLimits`, `run_limit_arguments` and `DiskWeightOptions` are the shared mutation engine's container options;
+///     `ContainerLimits`,
+///     `run_limit_arguments` and `DiskWeightOptions` are the shared mutation engine's container options;
 ///     their siblings local builders would duplicate the gate's argument spellings.
 /// Why:
 ///     started containers use the shared container bounds.
