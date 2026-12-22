@@ -14,6 +14,36 @@
 //! console.error(theRemovalWasFinished(plan, slot, files));
 //! ```
 
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::{
+    OriginCleanupDone,
+    the_record_failure_lines,
+};
+
+/// What:
+///  The lines the finish pass prints for an owed plan's origin cleanup outcome.
+/// Why:
+///  A record update failure keeps its true outcome and failure lines,
+///  a normal block prints its changed reason line,
+///  and every other outcome prints nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = theOwedOriginLines(origin);
+/// ```
+pub(crate) fn the_owed_origin_lines(origin: &OriginCleanupDone) -> Vec<String> {
+    let failure_lines: Vec<String> = the_record_failure_lines(origin);
+    if !failure_lines.is_empty() {
+        return failure_lines;
+    }
+    return match origin {
+        OriginCleanupDone::Blocked {
+            line: Some(line),
+            ..
+        } => vec![line.clone()],
+        _ => Vec::new(),
+    };
+}
+
 /// What:
 ///  The line for a removal this pass finished:
 ///  the registration the settle answered for,

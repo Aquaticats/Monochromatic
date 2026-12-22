@@ -108,11 +108,24 @@ pub(super) fn the_words_of_what_force_did(stop: &RemovalStop) -> Option<String> 
         RemovalStop::TheActsOfForceBeforeTheStop {
             lines,
             then,
-        } => Some(format!(
-            "what force did before this removal stopped, in the order it did it:\n  {}\nthen this removal stopped:\n{}",
-            lines.join("\n  "),
-            then.message()
-        )),
+        } => {
+            if let RemovalStop::TheOriginCleanupsRecordCouldNotGoAfterTheDestroy {
+                path,
+                said,
+            } = then.as_ref()
+            {
+                return Some(format!(
+                    "the origin cleanup reported this before the removal stopped:\n  {}\nthen this removal stopped: the origin cleanup record at {} could not be updated after that attempt ({said}), and the clone was already destroyed when that attempt ran: this run destroyed the clone's own snapshots and its head, so nothing of the clone stands. The plan keeps every line this run wrote, and the record stands as it stood. Ways forward: fix what refused the record update and run the removal again, which adopts the plan and finishes the cleanup without destroying anything twice; the plan's own lines are the record of what this run destroyed.",
+                    lines.join("\n  "),
+                    path.display()
+                ));
+            }
+            Some(format!(
+                "what force did before this removal stopped, in the order it did it:\n  {}\nthen this removal stopped:\n{}",
+                lines.join("\n  "),
+                then.message()
+            ))
+        }
         _ => None,
     };
 }

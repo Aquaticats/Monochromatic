@@ -46,6 +46,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::OriginCleanupDone;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_fixtures::an_owed_record;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_lines::line_of_a_destruction;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::{
     CleanupBlock,
@@ -56,8 +57,14 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fi
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN;
 use std::cell::Cell;
+use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::rc::Rc;
+
+/// A record mode the cleanup reader refuses because another account may write it.
+const A_RECORD_MODE_THE_READER_REFUSES: u32 = 0o664;
+/// The private mode the cleanup folder has.
+const THE_PRIVATE_FOLDER_MODE: u32 = 0o700;
 
 /// What:
 ///  A removal whose record its own reader refuses stops with a sentence that names
@@ -167,6 +174,7 @@ fn a_refused_attempt_after_the_head_went_says_the_clone_was_destroyed() {
     let after: String = a_refused_record_after_the_destroy(
         PathBuf::from("/records/one"),
         String::from("the folder refused the write"),
+        Vec::new(),
     )
     .message();
     assert!(
@@ -616,4 +624,222 @@ fn the_first_origin_write_keeps_a_different_clone_published_during_staging() {
     );
     assert!(!hidden.get(), "the clone head still stands");
     assert_eq!(std::fs::read(path).expect("the winning record stands"), expected);
+}
+
+/// A direct removal whose destroyed origin loses its record keeps the destruction line.
+#[test]
+fn a_destroyed_origin_whose_record_removal_fails_keeps_the_destruction_line() {
+    let fixture: RemovalFixture = a_fixture("origin-removal-destroyed-record-fails");
+    let folder: CleanupFolder =
+        CleanupFolder::open_or_create(fixture.common()).expect("the cleanup folder opens");
+    let path: PathBuf = folder
+        .publish(&an_owed_record())
+        .expect("the origin cleanup record stands");
+    let record_bytes: Vec<u8> = std::fs::read(path.as_path()).expect("the record reads");
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let check: Pool = the_checks_pool();
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let change: PathBuf = path.clone();
+    let writer = || {
+        std::fs::set_permissions(
+            change.as_path(),
+            std::fs::Permissions::from_mode(A_RECORD_MODE_THE_READER_REFUSES),
+        )
+        .expect("the record's mode changes during the origin attempt");
+    };
+    let reads = AWriterDuringTheOriginAttempt {
+        inner: &pool,
+        hidden: Rc::clone(&hidden),
+        action: &writer,
+        pinned: false,
+        fired: Cell::new(false),
+    };
+    let stop: RemovalStop = complete(&TheCompletion {
+        fixture: &fixture,
+        pool: &reads,
+        check: &probe,
+        probe: &probe,
+        device: &device,
+        head: &head,
+        holders: &holders,
+        settle: &settle,
+        cancelling: None,
+        budget: the_budget(),
+    })
+    .expect_err("the record removal refuses the removal");
+    assert!(reads.fired.get(), "the action ran during the origin attempt");
+    let message: String = stop.message();
+    let full_name: String = the_origin_full_name();
+    let destruction: String = line_of_a_destruction(full_name.as_str());
+    assert!(message.contains(destruction.as_str()), "{message}");
+    assert!(message.contains("could not be updated"), "{message}");
+    assert!(message.contains(path.display().to_string().as_str()), "{message}");
+    let refusal: String = format!(
+        "not-this-accounts on `file`: mode {:04o}",
+        A_RECORD_MODE_THE_READER_REFUSES
+    );
+    assert!(message.contains(refusal.as_str()), "{message}");
+    assert!(!message.to_ascii_lowercase().contains("nothing was destroyed"), "{message}");
+    assert!(!message.contains("snapshot stays until a person acts"), "{message}");
+    assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
+}
+
+/// A direct removal with an absent origin reports its absence without a destruction line.
+#[test]
+fn an_absent_origin_whose_record_removal_fails_reports_absence_without_a_destruction_line() {
+    let fixture: RemovalFixture = a_fixture("origin-removal-absent-record-fails");
+    let folder: CleanupFolder =
+        CleanupFolder::open_or_create(fixture.common()).expect("the cleanup folder opens");
+    let path: PathBuf = folder
+        .publish(&an_owed_record())
+        .expect("the origin cleanup record stands");
+    let record_bytes: Vec<u8> = std::fs::read(path.as_path()).expect("the record reads");
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let check: Pool = the_checks_pool();
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let change: PathBuf = path.clone();
+    let writer = || {
+        std::fs::set_permissions(
+            change.as_path(),
+            std::fs::Permissions::from_mode(A_RECORD_MODE_THE_READER_REFUSES),
+        )
+        .expect("the record's mode changes during the origin attempt");
+        for pair in pool.lists.borrow_mut().iter_mut() {
+            if pair.0 == ORIGIN_DATASET {
+                pair.1.clear();
+            }
+        }
+    };
+    let reads = AWriterDuringTheOriginAttempt {
+        inner: &pool,
+        hidden: Rc::clone(&hidden),
+        action: &writer,
+        pinned: false,
+        fired: Cell::new(false),
+    };
+    let stop: RemovalStop = complete(&TheCompletion {
+        fixture: &fixture,
+        pool: &reads,
+        check: &probe,
+        probe: &probe,
+        device: &device,
+        head: &head,
+        holders: &holders,
+        settle: &settle,
+        cancelling: None,
+        budget: the_budget(),
+    })
+    .expect_err("the record removal refuses the removal");
+    assert!(reads.fired.get(), "the action ran during the origin attempt");
+    let message: String = stop.message();
+    let full_name: String = the_origin_full_name();
+    let destruction: String = line_of_a_destruction(full_name.as_str());
+    assert!(message.contains("already absent"), "{message}");
+    assert!(message.contains("could not be updated"), "{message}");
+    assert!(message.contains(path.display().to_string().as_str()), "{message}");
+    let refusal: String = format!(
+        "not-this-accounts on `file`: mode {:04o}",
+        A_RECORD_MODE_THE_READER_REFUSES
+    );
+    assert!(message.contains(refusal.as_str()), "{message}");
+    assert!(!message.contains(destruction.as_str()), "{message}");
+    assert!(!message.to_ascii_lowercase().contains("nothing was destroyed"), "{message}");
+    assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
+}
+
+/// A direct removal whose blocked origin cannot be written back keeps the blocked outcome.
+#[test]
+fn a_blocked_origin_whose_record_write_fails_keeps_the_blocked_outcome() {
+    let fixture: RemovalFixture = a_fixture("origin-removal-blocked-record-fails");
+    let folder: CleanupFolder =
+        CleanupFolder::open_or_create(fixture.common()).expect("the cleanup folder opens");
+    let path: PathBuf = folder
+        .publish(&an_owed_record())
+        .expect("the origin cleanup record stands");
+    let record_bytes: Vec<u8> = std::fs::read(path.as_path()).expect("the record reads");
+    let folder_path: PathBuf = folder.path().to_path_buf();
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let check: Pool = the_checks_pool();
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let change: PathBuf = folder_path.clone();
+    let writer = || {
+        std::fs::set_permissions(
+            change.as_path(),
+            std::fs::Permissions::from_mode(0o500),
+        )
+        .expect("the cleanup folder refuses new files during the origin attempt");
+    };
+    let reads = AWriterDuringTheOriginAttempt {
+        inner: &pool,
+        hidden: Rc::clone(&hidden),
+        action: &writer,
+        pinned: true,
+        fired: Cell::new(false),
+    };
+    let stop: RemovalStop = complete(&TheCompletion {
+        fixture: &fixture,
+        pool: &reads,
+        check: &probe,
+        probe: &probe,
+        device: &device,
+        head: &head,
+        holders: &holders,
+        settle: &settle,
+        cancelling: None,
+        budget: the_budget(),
+    })
+    .expect_err("the record write refuses the removal");
+    std::fs::set_permissions(
+        folder_path.as_path(),
+        std::fs::Permissions::from_mode(THE_PRIVATE_FOLDER_MODE),
+    )
+    .expect("the cleanup folder's private mode is restored");
+    assert!(reads.fired.get(), "the action ran during the origin attempt");
+    let message: String = stop.message();
+    assert!(message.contains("still pinned"), "{message}");
+    assert!(
+        message.contains("1 clone(s) and 0 hold(s) pin the snapshot"),
+        "{message}"
+    );
+    assert!(message.contains("could not be updated"), "{message}");
+    assert!(message.contains(path.display().to_string().as_str()), "{message}");
+    assert!(message.contains("unreadable on `file`"), "{message}");
+    assert!(!message.to_ascii_lowercase().contains("nothing was destroyed"), "{message}");
+    assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
 }
