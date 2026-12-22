@@ -1,0 +1,128 @@
+{
+  "about": "Removal-force guest build and arm scripts, constants and shell quoting",
+  "captureRevision": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+  "sources": [
+    "package/git-policy/cli/e2e/removal-force-guest-arm-scripts.ts",
+    "package/git-policy/cli/bin/mvm-guest-bounds.ts",
+    "package/git-policy/cli/bin/mvm-guest-command-line.ts"
+  ],
+  "constants": {
+    "CRATE_DIR": "/opt/removal-force-guest",
+    "ARM_LOG": "removal-force-arm.log",
+    "SKIP_WORD": "SKIPPED",
+    "THE_POOLS": [
+      {
+        "pool": "removalforce1",
+        "root": "removal-force-arm-1"
+      },
+      {
+        "pool": "removalforce2",
+        "root": "removal-force-arm-2"
+      },
+      {
+        "pool": "removalforce3",
+        "root": "removal-force-arm-3"
+      },
+      {
+        "pool": "removalforce4",
+        "root": "removal-force-arm-4"
+      },
+      {
+        "pool": "removalforce5",
+        "root": "removal-force-arm-5"
+      },
+      {
+        "pool": "removalforce6",
+        "root": "removal-force-arm-6"
+      },
+      {
+        "pool": "removalforce7",
+        "root": "removal-force-arm-7"
+      },
+      {
+        "pool": "removalforce8",
+        "root": "removal-force-arm-8"
+      },
+      {
+        "pool": "removalforce9",
+        "root": "removal-force-arm-9"
+      },
+      {
+        "pool": "removalforce10",
+        "root": "removal-force-arm-10"
+      },
+      {
+        "pool": "removalforce11",
+        "root": "removal-force-arm-11"
+      },
+      {
+        "pool": "removalforce12",
+        "root": "removal-force-arm-12"
+      },
+      {
+        "pool": "removalforce13",
+        "root": "removal-force-arm-13"
+      },
+      {
+        "pool": "removalforce14",
+        "root": "removal-force-arm-14"
+      },
+      {
+        "pool": "removalforce15",
+        "root": "removal-force-arm-15"
+      },
+      {
+        "pool": "removalforce16",
+        "root": "removal-force-arm-16"
+      },
+      {
+        "pool": "removalforce17",
+        "root": "removal-force-arm-17"
+      },
+      {
+        "pool": "removalforce18",
+        "root": "removal-force-arm-18"
+      }
+    ]
+  },
+  "buildScripts": {
+    "fresh-false": "set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nmkdir --parents /opt/removal-force-guest\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/removal-force-guest\ncd /opt/removal-force-guest/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\ncargo build --release --locked --features test-only-switches --jobs 1 --test native_binary",
+    "fresh-true": "set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nrm --recursive --force /opt/removal-force-guest\nmkdir --parents /opt/removal-force-guest\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/removal-force-guest\ncd /opt/removal-force-guest/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\ncargo build --release --locked --features test-only-switches --jobs 1 --test native_binary"
+  },
+  "armScriptCases": [
+    {
+      "name": "two-arms-default-name",
+      "input": {
+        "name": "removal-force-guest",
+        "filterset": "test(the_staging_folder_arm) | test(a_modified_file_arm)",
+        "markers": [
+          "REMOVAL-FORCE arm=1 one-force=unmounted-there-then-destroyed receipt=done staging=gone",
+          "REMOVAL-FORCE arm=6a modified=refused-without-force removed-with-one"
+        ]
+      },
+      "expected": "set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_REMOVAL_FORCE_GUEST=removal-force-guest\nexport CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin\ncd /opt/removal-force-guest/package/git-policy/cli\numount --recursive --force /root/.cache 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-1 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-2 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-3 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-4 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-5 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-6 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-7 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-8 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-9 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-10 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-11 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-12 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-13 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-14 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-15 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-16 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-17 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-18 2>/dev/null || true\nif cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --no-fail-fast --status-level fail --filterset 'test(the_staging_folder_arm) | test(a_modified_file_arm)' > /root/removal-force-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/removal-force-arm.log /mnt/shared/removal-force-arm.log || true\ntail --lines=200 /root/removal-force-arm.log\ntest \"$status\" = 0\nif grep --quiet '^SKIPPED' /root/removal-force-arm.log; then echo 'an arm returned without running'; exit 1; fi\ngrep --quiet --fixed-strings 'REMOVAL-FORCE arm=1 one-force=unmounted-there-then-destroyed receipt=done staging=gone' /root/removal-force-arm.log\ngrep --quiet --fixed-strings 'REMOVAL-FORCE arm=6a modified=refused-without-force removed-with-one' /root/removal-force-arm.log\ncp /root/removal-force-arm.log /mnt/shared/removal-force-arm.log\nzpool destroy -f removalforce1 2>/dev/null || true\nzpool destroy -f removalforce2 2>/dev/null || true\nzpool destroy -f removalforce3 2>/dev/null || true\nzpool destroy -f removalforce4 2>/dev/null || true\nzpool destroy -f removalforce5 2>/dev/null || true\nzpool destroy -f removalforce6 2>/dev/null || true\nzpool destroy -f removalforce7 2>/dev/null || true\nzpool destroy -f removalforce8 2>/dev/null || true\nzpool destroy -f removalforce9 2>/dev/null || true\nzpool destroy -f removalforce10 2>/dev/null || true\nzpool destroy -f removalforce11 2>/dev/null || true\nzpool destroy -f removalforce12 2>/dev/null || true\nzpool destroy -f removalforce13 2>/dev/null || true\nzpool destroy -f removalforce14 2>/dev/null || true\nzpool destroy -f removalforce15 2>/dev/null || true\nzpool destroy -f removalforce16 2>/dev/null || true\nzpool destroy -f removalforce17 2>/dev/null || true\nzpool destroy -f removalforce18 2>/dev/null || true\nrm --force /root/removal-force-arm-1/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-2/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-3/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-4/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-5/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-6/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-7/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-8/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-9/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-10/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-11/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-12/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-13/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-14/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-15/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-16/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-17/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-18/pool.img 2>/dev/null || true"
+    },
+    {
+      "name": "quotes-and-empty-marker",
+      "input": {
+        "name": "a b'c",
+        "filterset": "test(a) | test(b)",
+        "markers": [
+          "quote'here",
+          "line with spaces",
+          ""
+        ]
+      },
+      "expected": "set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_REMOVAL_FORCE_GUEST=a b'c\nexport CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin\ncd /opt/removal-force-guest/package/git-policy/cli\numount --recursive --force /root/.cache 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-1 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-2 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-3 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-4 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-5 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-6 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-7 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-8 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-9 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-10 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-11 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-12 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-13 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-14 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-15 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-16 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-17 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-18 2>/dev/null || true\nif cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --no-fail-fast --status-level fail --filterset 'test(a) | test(b)' > /root/removal-force-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/removal-force-arm.log /mnt/shared/removal-force-arm.log || true\ntail --lines=200 /root/removal-force-arm.log\ntest \"$status\" = 0\nif grep --quiet '^SKIPPED' /root/removal-force-arm.log; then echo 'an arm returned without running'; exit 1; fi\ngrep --quiet --fixed-strings 'quote'\\''here' /root/removal-force-arm.log\ngrep --quiet --fixed-strings 'line with spaces' /root/removal-force-arm.log\ngrep --quiet --fixed-strings '' /root/removal-force-arm.log\ncp /root/removal-force-arm.log /mnt/shared/removal-force-arm.log\nzpool destroy -f removalforce1 2>/dev/null || true\nzpool destroy -f removalforce2 2>/dev/null || true\nzpool destroy -f removalforce3 2>/dev/null || true\nzpool destroy -f removalforce4 2>/dev/null || true\nzpool destroy -f removalforce5 2>/dev/null || true\nzpool destroy -f removalforce6 2>/dev/null || true\nzpool destroy -f removalforce7 2>/dev/null || true\nzpool destroy -f removalforce8 2>/dev/null || true\nzpool destroy -f removalforce9 2>/dev/null || true\nzpool destroy -f removalforce10 2>/dev/null || true\nzpool destroy -f removalforce11 2>/dev/null || true\nzpool destroy -f removalforce12 2>/dev/null || true\nzpool destroy -f removalforce13 2>/dev/null || true\nzpool destroy -f removalforce14 2>/dev/null || true\nzpool destroy -f removalforce15 2>/dev/null || true\nzpool destroy -f removalforce16 2>/dev/null || true\nzpool destroy -f removalforce17 2>/dev/null || true\nzpool destroy -f removalforce18 2>/dev/null || true\nrm --force /root/removal-force-arm-1/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-2/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-3/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-4/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-5/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-6/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-7/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-8/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-9/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-10/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-11/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-12/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-13/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-14/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-15/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-16/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-17/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-18/pool.img 2>/dev/null || true"
+    },
+    {
+      "name": "no-markers",
+      "input": {
+        "name": "mvm-guest-a",
+        "filterset": "test(the_staging_folder_arm)",
+        "markers": []
+      },
+      "expected": "set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_REMOVAL_FORCE_GUEST=mvm-guest-a\nexport CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin\ncd /opt/removal-force-guest/package/git-policy/cli\numount --recursive --force /root/.cache 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-1 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-2 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-3 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-4 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-5 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-6 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-7 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-8 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-9 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-10 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-11 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-12 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-13 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-14 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-15 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-16 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-17 2>/dev/null || true\numount --recursive --force /root/removal-force-arm-18 2>/dev/null || true\nif cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --no-fail-fast --status-level fail --filterset 'test(the_staging_folder_arm)' > /root/removal-force-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/removal-force-arm.log /mnt/shared/removal-force-arm.log || true\ntail --lines=200 /root/removal-force-arm.log\ntest \"$status\" = 0\nif grep --quiet '^SKIPPED' /root/removal-force-arm.log; then echo 'an arm returned without running'; exit 1; fi\ncp /root/removal-force-arm.log /mnt/shared/removal-force-arm.log\nzpool destroy -f removalforce1 2>/dev/null || true\nzpool destroy -f removalforce2 2>/dev/null || true\nzpool destroy -f removalforce3 2>/dev/null || true\nzpool destroy -f removalforce4 2>/dev/null || true\nzpool destroy -f removalforce5 2>/dev/null || true\nzpool destroy -f removalforce6 2>/dev/null || true\nzpool destroy -f removalforce7 2>/dev/null || true\nzpool destroy -f removalforce8 2>/dev/null || true\nzpool destroy -f removalforce9 2>/dev/null || true\nzpool destroy -f removalforce10 2>/dev/null || true\nzpool destroy -f removalforce11 2>/dev/null || true\nzpool destroy -f removalforce12 2>/dev/null || true\nzpool destroy -f removalforce13 2>/dev/null || true\nzpool destroy -f removalforce14 2>/dev/null || true\nzpool destroy -f removalforce15 2>/dev/null || true\nzpool destroy -f removalforce16 2>/dev/null || true\nzpool destroy -f removalforce17 2>/dev/null || true\nzpool destroy -f removalforce18 2>/dev/null || true\nrm --force /root/removal-force-arm-1/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-2/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-3/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-4/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-5/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-6/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-7/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-8/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-9/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-10/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-11/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-12/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-13/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-14/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-15/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-16/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-17/pool.img 2>/dev/null || true\nrm --force /root/removal-force-arm-18/pool.img 2>/dev/null || true"
+    }
+  ]
+}
