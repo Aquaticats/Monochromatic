@@ -1,0 +1,81 @@
+{
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": {
+    "copies": [
+      "snapshot-tree-with-relative-outside-and-broken-links",
+      "single-executable-file",
+      "overwrites-existing-file-and-merges-existing-directory",
+      "two-missing-sources-refusal",
+      "file-onto-existing-directory-refusal",
+      "wrapper-snapshot-with-additional-entry",
+      "wrapper-snapshot-missing-additional-entry-refusal",
+      "wrapper-snapshot-missing-wrapper-entry-refusal",
+      "end-to-end-snapshot-copies-wrapper-tree",
+      "source-snapshot-current-settings-and-planning-data",
+      "source-snapshot-earlier-settings",
+      "source-snapshot-missing-settings-refusal"
+    ],
+    "entries": [
+      "entries-for-a-synthetic-context"
+    ],
+    "layered": [
+      "dependency-stubs-success",
+      "target-outside-crate-refusal",
+      "unsupported-target-kind-refusal",
+      "metadata-null-refusal",
+      "metadata-array-without-packages-refusal",
+      "metadata-missing-packages-refusal",
+      "metadata-package-not-object-refusal",
+      "metadata-package-without-targets-refusal",
+      "metadata-target-without-kind-and-source-refusal",
+      "metadata-target-kind-not-string-list-refusal",
+      "cargo-metadata-nonzero-refusal",
+      "cargo-metadata-start-refusal"
+    ],
+    "nextest": [
+      "download-status-refusal",
+      "checksum-mismatch-refusal",
+      "wrong-cached-archive-redownload-status-refusal",
+      "fetch-throws-refusal"
+    ],
+    "scanner": [
+      "vendor-default-names-rewrites-mapping",
+      "vendor-custom-manifest-vendor-and-config-names",
+      "vendor-missing-expected-mapping-refusal",
+      "vendor-cargo-nonzero-refusal",
+      "vendor-cargo-start-refusal"
+    ]
+  },
+  "fixtures": [
+    {
+      "bytes": 83619,
+      "path": "copies.json",
+      "sha256": "3ee220715ffd1af45d67ba043bc0140b619d016f63852679e18949ac07e41df9"
+    },
+    {
+      "bytes": 9845,
+      "path": "entries.json",
+      "sha256": "00632f0f2e02f4440446541b4616a86335c3e423fd974a58b1dfa4dfa4ef5912"
+    },
+    {
+      "bytes": 9083,
+      "path": "layered.json",
+      "sha256": "2f99d0518a8a9c27b7cd34f43883a36349281efe25a0ed69785ac4ba94214252"
+    },
+    {
+      "bytes": 2847,
+      "path": "nextest.json",
+      "sha256": "4279933567733ab88d52a3c32f2c96166d4c110044414991aa5c48dbc74594fa"
+    },
+    {
+      "bytes": 3188,
+      "path": "scanner.json",
+      "sha256": "10e977b5b441b189ea8dc5128e58ae303bc3770e4109eb6af60dd91006015ce2"
+    },
+    {
+      "bytes": 2347,
+      "path": "source.json",
+      "sha256": "5d15198e98dd4603f8a3e21cb2b157df872d95febc6a3f78bf800bffd70abcc3"
+    }
+  ]
+}

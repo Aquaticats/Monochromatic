@@ -1,0 +1,2581 @@
+{
+  "cases": [
+    {
+      "contextTree": [
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "folder"
+        },
+        {
+          "kind": "symlink",
+          "path": "folder/broken-link",
+          "target": "missing-target"
+        },
+        {
+          "kind": "symlink",
+          "path": "folder/outside-link",
+          "target": "../../outside"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "folder/plain.txt",
+          "text": "plain\n"
+        },
+        {
+          "kind": "file",
+          "mode": "755",
+          "path": "folder/run.sh",
+          "text": "#!/bin/sh\nexit 0\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "folder/target"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "folder/target/file.rs",
+          "text": "// a source file\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "folder/uses"
+        },
+        {
+          "kind": "symlink",
+          "path": "folder/uses/target",
+          "target": "../target"
+        }
+      ],
+      "linkResolvesInside": true,
+      "name": "snapshot-tree-with-relative-outside-and-broken-links",
+      "outcome": {
+        "ok": true
+      },
+      "outsideTargetCopied": false,
+      "suite": "copySnapshotEntries"
+    },
+    {
+      "contextTree": [
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "bin"
+        },
+        {
+          "kind": "file",
+          "mode": "755",
+          "path": "bin/run.sh",
+          "text": "#!/bin/sh\nexit 0\n"
+        }
+      ],
+      "name": "single-executable-file",
+      "outcome": {
+        "ok": true
+      },
+      "suite": "copySnapshotEntries"
+    },
+    {
+      "contextTree": [
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "a",
+          "text": "new\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "d"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "d/new.txt",
+          "text": "new-dir\n"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "d/old.txt",
+          "text": "old-dir\n"
+        }
+      ],
+      "name": "overwrites-existing-file-and-merges-existing-directory",
+      "outcome": {
+        "ok": true
+      },
+      "suite": "copySnapshotEntries"
+    },
+    {
+      "contextTree": null,
+      "name": "two-missing-sources-refusal",
+      "outcome": {
+        "error": {
+          "message": "Copying 2 snapshot entries into <root>/context failed.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "suite": "copySnapshotEntries"
+    },
+    {
+      "contextTree": [
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "a"
+        }
+      ],
+      "name": "file-onto-existing-directory-refusal",
+      "outcome": {
+        "error": {
+          "message": "Copying 1 snapshot entries into <root>/context failed.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "suite": "copySnapshotEntries"
+    },
+    {
+      "contextTree": [
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "extra-marker.txt",
+          "text": "extra marker\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/catalog-specifier"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/catalog-specifier/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/catalog-specifier/core-rust/Cargo.lock",
+          "text": "# lock catalog-specifier/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/catalog-specifier/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-catalog-specifier-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/catalog-specifier/core-rust/fixtures"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/catalog-specifier/core-rust/fixtures/inside.txt",
+          "text": "inside catalog-specifier/core-rust/fixtures\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/catalog-specifier/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/catalog-specifier/core-rust/src/inside.txt",
+          "text": "inside catalog-specifier/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/dependent-version-bump-check"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/dependent-version-bump-check/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/dependent-version-bump-check/core-rust/Cargo.lock",
+          "text": "# lock dependent-version-bump-check/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/dependent-version-bump-check/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-dependent-version-bump-check-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/dependent-version-bump-check/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/dependent-version-bump-check/core-rust/src/inside.txt",
+          "text": "inside dependent-version-bump-check/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/disposable-test-folders"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/disposable-test-folders/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/disposable-test-folders/core-rust/Cargo.lock",
+          "text": "# lock disposable-test-folders/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/disposable-test-folders/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-disposable-test-folders-core-rust\"\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/disposable-test-folders/core-rust/README.md",
+          "text": "fixture disposable-test-folders/core-rust/README.md\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/disposable-test-folders/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/disposable-test-folders/core-rust/src/inside.txt",
+          "text": "inside disposable-test-folders/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/fix-packages-after-copying-a-folder"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust/Cargo.lock",
+          "text": "# lock fix-packages-after-copying-a-folder/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-fix-packages-after-copying-a-folder-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust/src/inside.txt",
+          "text": "inside fix-packages-after-copying-a-folder/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/cli"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/forbidden-strings/cli/Cargo.lock",
+          "text": "# lock forbidden-strings/cli\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/cli/Cargo.toml",
+          "text": "[package]\nname = \"fixture-forbidden-strings-cli\"\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/cli/build.rs",
+          "text": "fn main() {}\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/cli/data"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/cli/data/inside.txt",
+          "text": "inside forbidden-strings/cli/data\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/cli/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/cli/src/inside.txt",
+          "text": "inside forbidden-strings/cli/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/core"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/forbidden-strings/core/Cargo.lock",
+          "text": "# lock forbidden-strings/core\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/core/Cargo.toml",
+          "text": "[package]\nname = \"fixture-forbidden-strings-core\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/core/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/core/src/inside.txt",
+          "text": "inside forbidden-strings/core/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/.config"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/.config/inside.txt",
+          "text": "inside git-policy/cli/.config\n"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/git-policy/cli/Cargo.lock",
+          "text": "# lock git-policy/cli\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/Cargo.toml",
+          "text": "[package]\nname = \"fixture-git-policy-cli\"\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/README.md",
+          "text": "fixture git-policy/cli/README.md\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/SPEC.md",
+          "text": "fixture git-policy/cli/SPEC.md\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/clippy.toml",
+          "text": "fixture git-policy/cli/clippy.toml\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/e2e"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/e2e/inside.txt",
+          "text": "inside git-policy/cli/e2e\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/layout-allow-list"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/layout-allow-list/inside.txt",
+          "text": "inside git-policy/cli/layout-allow-list\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/layout-placement"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/layout-placement/inside.txt",
+          "text": "inside git-policy/cli/layout-placement\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/src/inside.txt",
+          "text": "inside git-policy/cli/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/jsonc-edit"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/jsonc-edit/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/jsonc-edit/core-rust/Cargo.lock",
+          "text": "# lock jsonc-edit/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/jsonc-edit/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-jsonc-edit-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/jsonc-edit/core-rust/fixtures"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/jsonc-edit/core-rust/fixtures/inside.txt",
+          "text": "inside jsonc-edit/core-rust/fixtures\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/jsonc-edit/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/jsonc-edit/core-rust/src/inside.txt",
+          "text": "inside jsonc-edit/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/linter"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/linter/monochromatic-lint"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/linter/monochromatic-lint/Cargo.lock",
+          "text": "# lock linter/monochromatic-lint\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/linter/monochromatic-lint/Cargo.toml",
+          "text": "[package]\nname = \"fixture-linter-monochromatic-lint\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/linter/monochromatic-lint/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/linter/monochromatic-lint/src/inside.txt",
+          "text": "inside linter/monochromatic-lint/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/parallel-work-within-a-budget"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/parallel-work-within-a-budget/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/parallel-work-within-a-budget/core-rust/Cargo.lock",
+          "text": "# lock parallel-work-within-a-budget/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-parallel-work-within-a-budget-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/parallel-work-within-a-budget/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/parallel-work-within-a-budget/core-rust/src/inside.txt",
+          "text": "inside parallel-work-within-a-budget/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/starting-and-watching-programs"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/starting-and-watching-programs/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/starting-and-watching-programs/core-rust/Cargo.lock",
+          "text": "# lock starting-and-watching-programs/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/starting-and-watching-programs/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-starting-and-watching-programs-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/starting-and-watching-programs/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/starting-and-watching-programs/core-rust/src/inside.txt",
+          "text": "inside starting-and-watching-programs/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/zfs"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/zfs/request-to-openzfs-kernel-device"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/zfs/request-to-openzfs-kernel-device/Cargo.lock",
+          "text": "# lock zfs/request-to-openzfs-kernel-device\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/zfs/request-to-openzfs-kernel-device/Cargo.toml",
+          "text": "[package]\nname = \"fixture-zfs-request-to-openzfs-kernel-device\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/zfs/request-to-openzfs-kernel-device/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/zfs/request-to-openzfs-kernel-device/src/inside.txt",
+          "text": "inside zfs/request-to-openzfs-kernel-device/src\n"
+        }
+      ],
+      "name": "wrapper-snapshot-with-additional-entry",
+      "outcome": {
+        "ok": true
+      },
+      "suite": "copyWrapperSnapshot"
+    },
+    {
+      "copiedPaths": [
+        "package",
+        "package/catalog-specifier",
+        "package/catalog-specifier/core-rust",
+        "package/catalog-specifier/core-rust/Cargo.lock",
+        "package/catalog-specifier/core-rust/Cargo.toml",
+        "package/catalog-specifier/core-rust/fixtures",
+        "package/catalog-specifier/core-rust/fixtures/inside.txt",
+        "package/catalog-specifier/core-rust/src",
+        "package/catalog-specifier/core-rust/src/inside.txt",
+        "package/dependent-version-bump-check",
+        "package/dependent-version-bump-check/core-rust",
+        "package/dependent-version-bump-check/core-rust/Cargo.lock",
+        "package/dependent-version-bump-check/core-rust/Cargo.toml",
+        "package/dependent-version-bump-check/core-rust/src",
+        "package/dependent-version-bump-check/core-rust/src/inside.txt",
+        "package/disposable-test-folders",
+        "package/disposable-test-folders/core-rust",
+        "package/disposable-test-folders/core-rust/Cargo.lock",
+        "package/disposable-test-folders/core-rust/Cargo.toml",
+        "package/disposable-test-folders/core-rust/README.md",
+        "package/disposable-test-folders/core-rust/src",
+        "package/disposable-test-folders/core-rust/src/inside.txt",
+        "package/fix-packages-after-copying-a-folder",
+        "package/fix-packages-after-copying-a-folder/core-rust",
+        "package/fix-packages-after-copying-a-folder/core-rust/Cargo.lock",
+        "package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml",
+        "package/fix-packages-after-copying-a-folder/core-rust/src",
+        "package/fix-packages-after-copying-a-folder/core-rust/src/inside.txt",
+        "package/forbidden-strings",
+        "package/forbidden-strings/cli",
+        "package/forbidden-strings/cli/Cargo.lock",
+        "package/forbidden-strings/cli/Cargo.toml",
+        "package/forbidden-strings/cli/build.rs",
+        "package/forbidden-strings/cli/data",
+        "package/forbidden-strings/cli/data/inside.txt",
+        "package/forbidden-strings/cli/src",
+        "package/forbidden-strings/cli/src/inside.txt",
+        "package/forbidden-strings/core",
+        "package/forbidden-strings/core/Cargo.lock",
+        "package/forbidden-strings/core/Cargo.toml",
+        "package/forbidden-strings/core/src",
+        "package/forbidden-strings/core/src/inside.txt",
+        "package/git-policy",
+        "package/git-policy/cli",
+        "package/git-policy/cli/.config",
+        "package/git-policy/cli/.config/inside.txt",
+        "package/git-policy/cli/Cargo.lock",
+        "package/git-policy/cli/Cargo.toml",
+        "package/git-policy/cli/README.md",
+        "package/git-policy/cli/SPEC.md",
+        "package/git-policy/cli/clippy.toml",
+        "package/git-policy/cli/e2e",
+        "package/git-policy/cli/e2e/inside.txt",
+        "package/git-policy/cli/layout-allow-list",
+        "package/git-policy/cli/layout-allow-list/inside.txt",
+        "package/git-policy/cli/layout-placement",
+        "package/git-policy/cli/layout-placement/inside.txt",
+        "package/git-policy/cli/src",
+        "package/git-policy/cli/src/inside.txt",
+        "package/jsonc-edit",
+        "package/jsonc-edit/core-rust",
+        "package/jsonc-edit/core-rust/Cargo.lock",
+        "package/jsonc-edit/core-rust/Cargo.toml",
+        "package/jsonc-edit/core-rust/fixtures",
+        "package/jsonc-edit/core-rust/fixtures/inside.txt",
+        "package/jsonc-edit/core-rust/src",
+        "package/jsonc-edit/core-rust/src/inside.txt",
+        "package/linter",
+        "package/linter/monochromatic-lint",
+        "package/linter/monochromatic-lint/Cargo.lock",
+        "package/linter/monochromatic-lint/Cargo.toml",
+        "package/linter/monochromatic-lint/src",
+        "package/linter/monochromatic-lint/src/inside.txt",
+        "package/parallel-work-within-a-budget",
+        "package/parallel-work-within-a-budget/core-rust",
+        "package/parallel-work-within-a-budget/core-rust/Cargo.lock",
+        "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+        "package/parallel-work-within-a-budget/core-rust/src",
+        "package/parallel-work-within-a-budget/core-rust/src/inside.txt",
+        "package/starting-and-watching-programs",
+        "package/starting-and-watching-programs/core-rust",
+        "package/starting-and-watching-programs/core-rust/Cargo.lock",
+        "package/starting-and-watching-programs/core-rust/Cargo.toml",
+        "package/starting-and-watching-programs/core-rust/src",
+        "package/starting-and-watching-programs/core-rust/src/inside.txt",
+        "package/zfs",
+        "package/zfs/request-to-openzfs-kernel-device",
+        "package/zfs/request-to-openzfs-kernel-device/Cargo.lock",
+        "package/zfs/request-to-openzfs-kernel-device/Cargo.toml",
+        "package/zfs/request-to-openzfs-kernel-device/src",
+        "package/zfs/request-to-openzfs-kernel-device/src/inside.txt"
+      ],
+      "name": "wrapper-snapshot-missing-additional-entry-refusal",
+      "outcome": {
+        "error": {
+          "message": "Copying 1 snapshot entries into <root>/context failed.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "suite": "copyWrapperSnapshot"
+    },
+    {
+      "copiedPaths": [
+        "package",
+        "package/catalog-specifier",
+        "package/catalog-specifier/core-rust",
+        "package/catalog-specifier/core-rust/Cargo.lock",
+        "package/catalog-specifier/core-rust/Cargo.toml",
+        "package/catalog-specifier/core-rust/fixtures",
+        "package/catalog-specifier/core-rust/fixtures/inside.txt",
+        "package/catalog-specifier/core-rust/src",
+        "package/catalog-specifier/core-rust/src/inside.txt",
+        "package/dependent-version-bump-check",
+        "package/dependent-version-bump-check/core-rust",
+        "package/dependent-version-bump-check/core-rust/Cargo.lock",
+        "package/dependent-version-bump-check/core-rust/Cargo.toml",
+        "package/dependent-version-bump-check/core-rust/src",
+        "package/dependent-version-bump-check/core-rust/src/inside.txt",
+        "package/disposable-test-folders",
+        "package/disposable-test-folders/core-rust",
+        "package/disposable-test-folders/core-rust/Cargo.lock",
+        "package/disposable-test-folders/core-rust/Cargo.toml",
+        "package/disposable-test-folders/core-rust/README.md",
+        "package/disposable-test-folders/core-rust/src",
+        "package/disposable-test-folders/core-rust/src/inside.txt",
+        "package/fix-packages-after-copying-a-folder",
+        "package/fix-packages-after-copying-a-folder/core-rust",
+        "package/fix-packages-after-copying-a-folder/core-rust/Cargo.lock",
+        "package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml",
+        "package/fix-packages-after-copying-a-folder/core-rust/src",
+        "package/fix-packages-after-copying-a-folder/core-rust/src/inside.txt",
+        "package/forbidden-strings",
+        "package/forbidden-strings/cli",
+        "package/forbidden-strings/cli/Cargo.lock",
+        "package/forbidden-strings/cli/Cargo.toml",
+        "package/forbidden-strings/cli/build.rs",
+        "package/forbidden-strings/cli/data",
+        "package/forbidden-strings/cli/data/inside.txt",
+        "package/forbidden-strings/cli/src",
+        "package/forbidden-strings/cli/src/inside.txt",
+        "package/forbidden-strings/core",
+        "package/forbidden-strings/core/Cargo.lock",
+        "package/forbidden-strings/core/Cargo.toml",
+        "package/forbidden-strings/core/src",
+        "package/forbidden-strings/core/src/inside.txt",
+        "package/git-policy",
+        "package/git-policy/cli",
+        "package/git-policy/cli/.config",
+        "package/git-policy/cli/.config/inside.txt",
+        "package/git-policy/cli/Cargo.toml",
+        "package/git-policy/cli/README.md",
+        "package/git-policy/cli/SPEC.md",
+        "package/git-policy/cli/clippy.toml",
+        "package/git-policy/cli/e2e",
+        "package/git-policy/cli/e2e/inside.txt",
+        "package/git-policy/cli/layout-allow-list",
+        "package/git-policy/cli/layout-allow-list/inside.txt",
+        "package/git-policy/cli/layout-placement",
+        "package/git-policy/cli/layout-placement/inside.txt",
+        "package/git-policy/cli/src",
+        "package/git-policy/cli/src/inside.txt",
+        "package/jsonc-edit",
+        "package/jsonc-edit/core-rust",
+        "package/jsonc-edit/core-rust/Cargo.lock",
+        "package/jsonc-edit/core-rust/Cargo.toml",
+        "package/jsonc-edit/core-rust/fixtures",
+        "package/jsonc-edit/core-rust/fixtures/inside.txt",
+        "package/jsonc-edit/core-rust/src",
+        "package/jsonc-edit/core-rust/src/inside.txt",
+        "package/linter",
+        "package/linter/monochromatic-lint",
+        "package/linter/monochromatic-lint/Cargo.lock",
+        "package/linter/monochromatic-lint/Cargo.toml",
+        "package/linter/monochromatic-lint/src",
+        "package/linter/monochromatic-lint/src/inside.txt",
+        "package/parallel-work-within-a-budget",
+        "package/parallel-work-within-a-budget/core-rust",
+        "package/parallel-work-within-a-budget/core-rust/Cargo.lock",
+        "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+        "package/parallel-work-within-a-budget/core-rust/src",
+        "package/parallel-work-within-a-budget/core-rust/src/inside.txt",
+        "package/starting-and-watching-programs",
+        "package/starting-and-watching-programs/core-rust",
+        "package/starting-and-watching-programs/core-rust/Cargo.lock",
+        "package/starting-and-watching-programs/core-rust/Cargo.toml",
+        "package/starting-and-watching-programs/core-rust/src",
+        "package/starting-and-watching-programs/core-rust/src/inside.txt",
+        "package/zfs",
+        "package/zfs/request-to-openzfs-kernel-device",
+        "package/zfs/request-to-openzfs-kernel-device/Cargo.lock",
+        "package/zfs/request-to-openzfs-kernel-device/Cargo.toml",
+        "package/zfs/request-to-openzfs-kernel-device/src",
+        "package/zfs/request-to-openzfs-kernel-device/src/inside.txt"
+      ],
+      "name": "wrapper-snapshot-missing-wrapper-entry-refusal",
+      "outcome": {
+        "error": {
+          "message": "Copying 1 snapshot entries into <root>/context failed.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "suite": "copyWrapperSnapshot"
+    },
+    {
+      "contextTree": [
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/catalog-specifier"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/catalog-specifier/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/catalog-specifier/core-rust/Cargo.lock",
+          "text": "# lock catalog-specifier/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/catalog-specifier/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-catalog-specifier-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/catalog-specifier/core-rust/fixtures"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/catalog-specifier/core-rust/fixtures/inside.txt",
+          "text": "inside catalog-specifier/core-rust/fixtures\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/catalog-specifier/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/catalog-specifier/core-rust/src/inside.txt",
+          "text": "inside catalog-specifier/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/dependent-version-bump-check"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/dependent-version-bump-check/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/dependent-version-bump-check/core-rust/Cargo.lock",
+          "text": "# lock dependent-version-bump-check/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/dependent-version-bump-check/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-dependent-version-bump-check-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/dependent-version-bump-check/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/dependent-version-bump-check/core-rust/src/inside.txt",
+          "text": "inside dependent-version-bump-check/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/disposable-test-folders"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/disposable-test-folders/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/disposable-test-folders/core-rust/Cargo.lock",
+          "text": "# lock disposable-test-folders/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/disposable-test-folders/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-disposable-test-folders-core-rust\"\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/disposable-test-folders/core-rust/README.md",
+          "text": "fixture disposable-test-folders/core-rust/README.md\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/disposable-test-folders/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/disposable-test-folders/core-rust/src/inside.txt",
+          "text": "inside disposable-test-folders/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/fix-packages-after-copying-a-folder"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust/Cargo.lock",
+          "text": "# lock fix-packages-after-copying-a-folder/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-fix-packages-after-copying-a-folder-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust/src/inside.txt",
+          "text": "inside fix-packages-after-copying-a-folder/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/cli"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/forbidden-strings/cli/Cargo.lock",
+          "text": "# lock forbidden-strings/cli\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/cli/Cargo.toml",
+          "text": "[package]\nname = \"fixture-forbidden-strings-cli\"\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/cli/build.rs",
+          "text": "fn main() {}\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/cli/data"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/cli/data/inside.txt",
+          "text": "inside forbidden-strings/cli/data\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/cli/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/cli/src/inside.txt",
+          "text": "inside forbidden-strings/cli/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/core"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/forbidden-strings/core/Cargo.lock",
+          "text": "# lock forbidden-strings/core\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/core/Cargo.toml",
+          "text": "[package]\nname = \"fixture-forbidden-strings-core\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/core/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/core/src/inside.txt",
+          "text": "inside forbidden-strings/core/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/.config"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/.config/inside.txt",
+          "text": "inside git-policy/cli/.config\n"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/git-policy/cli/Cargo.lock",
+          "text": "# lock git-policy/cli\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/Cargo.toml",
+          "text": "[package]\nname = \"fixture-git-policy-cli\"\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/README.md",
+          "text": "fixture git-policy/cli/README.md\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/SPEC.md",
+          "text": "fixture git-policy/cli/SPEC.md\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/clippy.toml",
+          "text": "fixture git-policy/cli/clippy.toml\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/e2e"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/e2e/inside.txt",
+          "text": "inside git-policy/cli/e2e\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/layout-allow-list"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/layout-allow-list/inside.txt",
+          "text": "inside git-policy/cli/layout-allow-list\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/layout-placement"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/layout-placement/inside.txt",
+          "text": "inside git-policy/cli/layout-placement\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/src/inside.txt",
+          "text": "inside git-policy/cli/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/jsonc-edit"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/jsonc-edit/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/jsonc-edit/core-rust/Cargo.lock",
+          "text": "# lock jsonc-edit/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/jsonc-edit/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-jsonc-edit-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/jsonc-edit/core-rust/fixtures"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/jsonc-edit/core-rust/fixtures/inside.txt",
+          "text": "inside jsonc-edit/core-rust/fixtures\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/jsonc-edit/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/jsonc-edit/core-rust/src/inside.txt",
+          "text": "inside jsonc-edit/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/linter"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/linter/monochromatic-lint"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/linter/monochromatic-lint/Cargo.lock",
+          "text": "# lock linter/monochromatic-lint\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/linter/monochromatic-lint/Cargo.toml",
+          "text": "[package]\nname = \"fixture-linter-monochromatic-lint\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/linter/monochromatic-lint/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/linter/monochromatic-lint/src/inside.txt",
+          "text": "inside linter/monochromatic-lint/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/parallel-work-within-a-budget"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/parallel-work-within-a-budget/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/parallel-work-within-a-budget/core-rust/Cargo.lock",
+          "text": "# lock parallel-work-within-a-budget/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-parallel-work-within-a-budget-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/parallel-work-within-a-budget/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/parallel-work-within-a-budget/core-rust/src/inside.txt",
+          "text": "inside parallel-work-within-a-budget/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/starting-and-watching-programs"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/starting-and-watching-programs/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/starting-and-watching-programs/core-rust/Cargo.lock",
+          "text": "# lock starting-and-watching-programs/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/starting-and-watching-programs/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-starting-and-watching-programs-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/starting-and-watching-programs/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/starting-and-watching-programs/core-rust/src/inside.txt",
+          "text": "inside starting-and-watching-programs/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/zfs"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/zfs/request-to-openzfs-kernel-device"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/zfs/request-to-openzfs-kernel-device/Cargo.lock",
+          "text": "# lock zfs/request-to-openzfs-kernel-device\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/zfs/request-to-openzfs-kernel-device/Cargo.toml",
+          "text": "[package]\nname = \"fixture-zfs-request-to-openzfs-kernel-device\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/zfs/request-to-openzfs-kernel-device/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/zfs/request-to-openzfs-kernel-device/src/inside.txt",
+          "text": "inside zfs/request-to-openzfs-kernel-device/src\n"
+        }
+      ],
+      "name": "end-to-end-snapshot-copies-wrapper-tree",
+      "outcome": {
+        "ok": true
+      },
+      "suite": "copyEndToEndSnapshot"
+    },
+    {
+      "contextTree": [
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "clippy.toml",
+          "text": "# root clippy\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/doc"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/doc/planning"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "image-root/doc/planning/cli-git-source-layout-groups.json",
+          "text": "{ \"groups\": [] }\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "monochromatic-git-policy-cli.config.jsonc",
+          "text": "{ \"settings\": \"current\" }\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/catalog-specifier"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/catalog-specifier/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/catalog-specifier/core-rust/Cargo.lock",
+          "text": "# lock catalog-specifier/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/catalog-specifier/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-catalog-specifier-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/catalog-specifier/core-rust/fixtures"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/catalog-specifier/core-rust/fixtures/inside.txt",
+          "text": "inside catalog-specifier/core-rust/fixtures\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/catalog-specifier/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/catalog-specifier/core-rust/src/inside.txt",
+          "text": "inside catalog-specifier/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/dependent-version-bump-check"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/dependent-version-bump-check/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/dependent-version-bump-check/core-rust/Cargo.lock",
+          "text": "# lock dependent-version-bump-check/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/dependent-version-bump-check/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-dependent-version-bump-check-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/dependent-version-bump-check/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/dependent-version-bump-check/core-rust/src/inside.txt",
+          "text": "inside dependent-version-bump-check/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/disposable-test-folders"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/disposable-test-folders/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/disposable-test-folders/core-rust/Cargo.lock",
+          "text": "# lock disposable-test-folders/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/disposable-test-folders/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-disposable-test-folders-core-rust\"\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/disposable-test-folders/core-rust/README.md",
+          "text": "fixture disposable-test-folders/core-rust/README.md\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/disposable-test-folders/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/disposable-test-folders/core-rust/src/inside.txt",
+          "text": "inside disposable-test-folders/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/fix-packages-after-copying-a-folder"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust/Cargo.lock",
+          "text": "# lock fix-packages-after-copying-a-folder/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-fix-packages-after-copying-a-folder-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust/src/inside.txt",
+          "text": "inside fix-packages-after-copying-a-folder/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/cli"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/forbidden-strings/cli/Cargo.lock",
+          "text": "# lock forbidden-strings/cli\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/cli/Cargo.toml",
+          "text": "[package]\nname = \"fixture-forbidden-strings-cli\"\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/cli/build.rs",
+          "text": "fn main() {}\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/cli/data"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/cli/data/inside.txt",
+          "text": "inside forbidden-strings/cli/data\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/cli/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/cli/src/inside.txt",
+          "text": "inside forbidden-strings/cli/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/core"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/forbidden-strings/core/Cargo.lock",
+          "text": "# lock forbidden-strings/core\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/core/Cargo.toml",
+          "text": "[package]\nname = \"fixture-forbidden-strings-core\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/core/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/core/src/inside.txt",
+          "text": "inside forbidden-strings/core/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/.config"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/.config/inside.txt",
+          "text": "inside git-policy/cli/.config\n"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/git-policy/cli/Cargo.lock",
+          "text": "# lock git-policy/cli\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/Cargo.toml",
+          "text": "[package]\nname = \"fixture-git-policy-cli\"\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/README.md",
+          "text": "fixture git-policy/cli/README.md\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/SPEC.md",
+          "text": "fixture git-policy/cli/SPEC.md\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/clippy.toml",
+          "text": "fixture git-policy/cli/clippy.toml\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/e2e"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/e2e/inside.txt",
+          "text": "inside git-policy/cli/e2e\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/layout-allow-list"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/layout-allow-list/inside.txt",
+          "text": "inside git-policy/cli/layout-allow-list\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/layout-placement"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/layout-placement/inside.txt",
+          "text": "inside git-policy/cli/layout-placement\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/src/inside.txt",
+          "text": "inside git-policy/cli/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/jsonc-edit"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/jsonc-edit/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/jsonc-edit/core-rust/Cargo.lock",
+          "text": "# lock jsonc-edit/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/jsonc-edit/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-jsonc-edit-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/jsonc-edit/core-rust/fixtures"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/jsonc-edit/core-rust/fixtures/inside.txt",
+          "text": "inside jsonc-edit/core-rust/fixtures\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/jsonc-edit/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/jsonc-edit/core-rust/src/inside.txt",
+          "text": "inside jsonc-edit/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/linter"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/linter/monochromatic-lint"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/linter/monochromatic-lint/Cargo.lock",
+          "text": "# lock linter/monochromatic-lint\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/linter/monochromatic-lint/Cargo.toml",
+          "text": "[package]\nname = \"fixture-linter-monochromatic-lint\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/linter/monochromatic-lint/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/linter/monochromatic-lint/src/inside.txt",
+          "text": "inside linter/monochromatic-lint/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/parallel-work-within-a-budget"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/parallel-work-within-a-budget/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/parallel-work-within-a-budget/core-rust/Cargo.lock",
+          "text": "# lock parallel-work-within-a-budget/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-parallel-work-within-a-budget-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/parallel-work-within-a-budget/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/parallel-work-within-a-budget/core-rust/src/inside.txt",
+          "text": "inside parallel-work-within-a-budget/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/starting-and-watching-programs"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/starting-and-watching-programs/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/starting-and-watching-programs/core-rust/Cargo.lock",
+          "text": "# lock starting-and-watching-programs/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/starting-and-watching-programs/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-starting-and-watching-programs-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/starting-and-watching-programs/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/starting-and-watching-programs/core-rust/src/inside.txt",
+          "text": "inside starting-and-watching-programs/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/zfs"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/zfs/request-to-openzfs-kernel-device"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/zfs/request-to-openzfs-kernel-device/Cargo.lock",
+          "text": "# lock zfs/request-to-openzfs-kernel-device\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/zfs/request-to-openzfs-kernel-device/Cargo.toml",
+          "text": "[package]\nname = \"fixture-zfs-request-to-openzfs-kernel-device\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/zfs/request-to-openzfs-kernel-device/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/zfs/request-to-openzfs-kernel-device/src/inside.txt",
+          "text": "inside zfs/request-to-openzfs-kernel-device/src\n"
+        }
+      ],
+      "name": "source-snapshot-current-settings-and-planning-data",
+      "outcome": {
+        "ok": true
+      },
+      "suite": "copySourceSnapshot"
+    },
+    {
+      "contextTree": [
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "cli-git.config.jsonc",
+          "text": "{ \"settings\": \"earlier\" }\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "clippy.toml",
+          "text": "# root clippy\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/doc"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/doc/planning"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "image-root/doc/planning/cli-git-source-layout-groups.json",
+          "text": "{ \"groups\": [] }\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/catalog-specifier"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/catalog-specifier/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/catalog-specifier/core-rust/Cargo.lock",
+          "text": "# lock catalog-specifier/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/catalog-specifier/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-catalog-specifier-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/catalog-specifier/core-rust/fixtures"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/catalog-specifier/core-rust/fixtures/inside.txt",
+          "text": "inside catalog-specifier/core-rust/fixtures\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/catalog-specifier/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/catalog-specifier/core-rust/src/inside.txt",
+          "text": "inside catalog-specifier/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/dependent-version-bump-check"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/dependent-version-bump-check/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/dependent-version-bump-check/core-rust/Cargo.lock",
+          "text": "# lock dependent-version-bump-check/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/dependent-version-bump-check/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-dependent-version-bump-check-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/dependent-version-bump-check/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/dependent-version-bump-check/core-rust/src/inside.txt",
+          "text": "inside dependent-version-bump-check/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/disposable-test-folders"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/disposable-test-folders/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/disposable-test-folders/core-rust/Cargo.lock",
+          "text": "# lock disposable-test-folders/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/disposable-test-folders/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-disposable-test-folders-core-rust\"\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/disposable-test-folders/core-rust/README.md",
+          "text": "fixture disposable-test-folders/core-rust/README.md\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/disposable-test-folders/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/disposable-test-folders/core-rust/src/inside.txt",
+          "text": "inside disposable-test-folders/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/fix-packages-after-copying-a-folder"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust/Cargo.lock",
+          "text": "# lock fix-packages-after-copying-a-folder/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-fix-packages-after-copying-a-folder-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/fix-packages-after-copying-a-folder/core-rust/src/inside.txt",
+          "text": "inside fix-packages-after-copying-a-folder/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/cli"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/forbidden-strings/cli/Cargo.lock",
+          "text": "# lock forbidden-strings/cli\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/cli/Cargo.toml",
+          "text": "[package]\nname = \"fixture-forbidden-strings-cli\"\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/cli/build.rs",
+          "text": "fn main() {}\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/cli/data"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/cli/data/inside.txt",
+          "text": "inside forbidden-strings/cli/data\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/cli/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/cli/src/inside.txt",
+          "text": "inside forbidden-strings/cli/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/core"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/forbidden-strings/core/Cargo.lock",
+          "text": "# lock forbidden-strings/core\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/core/Cargo.toml",
+          "text": "[package]\nname = \"fixture-forbidden-strings-core\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/forbidden-strings/core/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/forbidden-strings/core/src/inside.txt",
+          "text": "inside forbidden-strings/core/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/.config"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/.config/inside.txt",
+          "text": "inside git-policy/cli/.config\n"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/git-policy/cli/Cargo.lock",
+          "text": "# lock git-policy/cli\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/Cargo.toml",
+          "text": "[package]\nname = \"fixture-git-policy-cli\"\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/README.md",
+          "text": "fixture git-policy/cli/README.md\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/SPEC.md",
+          "text": "fixture git-policy/cli/SPEC.md\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/clippy.toml",
+          "text": "fixture git-policy/cli/clippy.toml\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/e2e"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/e2e/inside.txt",
+          "text": "inside git-policy/cli/e2e\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/layout-allow-list"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/layout-allow-list/inside.txt",
+          "text": "inside git-policy/cli/layout-allow-list\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/layout-placement"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/layout-placement/inside.txt",
+          "text": "inside git-policy/cli/layout-placement\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/git-policy/cli/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/git-policy/cli/src/inside.txt",
+          "text": "inside git-policy/cli/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/jsonc-edit"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/jsonc-edit/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/jsonc-edit/core-rust/Cargo.lock",
+          "text": "# lock jsonc-edit/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/jsonc-edit/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-jsonc-edit-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/jsonc-edit/core-rust/fixtures"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/jsonc-edit/core-rust/fixtures/inside.txt",
+          "text": "inside jsonc-edit/core-rust/fixtures\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/jsonc-edit/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/jsonc-edit/core-rust/src/inside.txt",
+          "text": "inside jsonc-edit/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/linter"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/linter/monochromatic-lint"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/linter/monochromatic-lint/Cargo.lock",
+          "text": "# lock linter/monochromatic-lint\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/linter/monochromatic-lint/Cargo.toml",
+          "text": "[package]\nname = \"fixture-linter-monochromatic-lint\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/linter/monochromatic-lint/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/linter/monochromatic-lint/src/inside.txt",
+          "text": "inside linter/monochromatic-lint/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/parallel-work-within-a-budget"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/parallel-work-within-a-budget/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/parallel-work-within-a-budget/core-rust/Cargo.lock",
+          "text": "# lock parallel-work-within-a-budget/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-parallel-work-within-a-budget-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/parallel-work-within-a-budget/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/parallel-work-within-a-budget/core-rust/src/inside.txt",
+          "text": "inside parallel-work-within-a-budget/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/starting-and-watching-programs"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/starting-and-watching-programs/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/starting-and-watching-programs/core-rust/Cargo.lock",
+          "text": "# lock starting-and-watching-programs/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/starting-and-watching-programs/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-starting-and-watching-programs-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/starting-and-watching-programs/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/starting-and-watching-programs/core-rust/src/inside.txt",
+          "text": "inside starting-and-watching-programs/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/zfs"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/zfs/request-to-openzfs-kernel-device"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/zfs/request-to-openzfs-kernel-device/Cargo.lock",
+          "text": "# lock zfs/request-to-openzfs-kernel-device\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/zfs/request-to-openzfs-kernel-device/Cargo.toml",
+          "text": "[package]\nname = \"fixture-zfs-request-to-openzfs-kernel-device\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/zfs/request-to-openzfs-kernel-device/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/zfs/request-to-openzfs-kernel-device/src/inside.txt",
+          "text": "inside zfs/request-to-openzfs-kernel-device/src\n"
+        }
+      ],
+      "name": "source-snapshot-earlier-settings",
+      "outcome": {
+        "ok": true
+      },
+      "suite": "copySourceSnapshot"
+    },
+    {
+      "copiedPaths": [
+        "clippy.toml",
+        "image-root",
+        "image-root/doc",
+        "image-root/doc/planning",
+        "image-root/doc/planning/cli-git-source-layout-groups.json",
+        "package",
+        "package/catalog-specifier",
+        "package/catalog-specifier/core-rust",
+        "package/catalog-specifier/core-rust/Cargo.lock",
+        "package/catalog-specifier/core-rust/Cargo.toml",
+        "package/catalog-specifier/core-rust/fixtures",
+        "package/catalog-specifier/core-rust/fixtures/inside.txt",
+        "package/catalog-specifier/core-rust/src",
+        "package/catalog-specifier/core-rust/src/inside.txt",
+        "package/dependent-version-bump-check",
+        "package/dependent-version-bump-check/core-rust",
+        "package/dependent-version-bump-check/core-rust/Cargo.lock",
+        "package/dependent-version-bump-check/core-rust/Cargo.toml",
+        "package/dependent-version-bump-check/core-rust/src",
+        "package/dependent-version-bump-check/core-rust/src/inside.txt",
+        "package/disposable-test-folders",
+        "package/disposable-test-folders/core-rust",
+        "package/disposable-test-folders/core-rust/Cargo.lock",
+        "package/disposable-test-folders/core-rust/Cargo.toml",
+        "package/disposable-test-folders/core-rust/README.md",
+        "package/disposable-test-folders/core-rust/src",
+        "package/disposable-test-folders/core-rust/src/inside.txt",
+        "package/fix-packages-after-copying-a-folder",
+        "package/fix-packages-after-copying-a-folder/core-rust",
+        "package/fix-packages-after-copying-a-folder/core-rust/Cargo.lock",
+        "package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml",
+        "package/fix-packages-after-copying-a-folder/core-rust/src",
+        "package/fix-packages-after-copying-a-folder/core-rust/src/inside.txt",
+        "package/forbidden-strings",
+        "package/forbidden-strings/cli",
+        "package/forbidden-strings/cli/Cargo.lock",
+        "package/forbidden-strings/cli/Cargo.toml",
+        "package/forbidden-strings/cli/build.rs",
+        "package/forbidden-strings/cli/data",
+        "package/forbidden-strings/cli/data/inside.txt",
+        "package/forbidden-strings/cli/src",
+        "package/forbidden-strings/cli/src/inside.txt",
+        "package/forbidden-strings/core",
+        "package/forbidden-strings/core/Cargo.lock",
+        "package/forbidden-strings/core/Cargo.toml",
+        "package/forbidden-strings/core/src",
+        "package/forbidden-strings/core/src/inside.txt",
+        "package/git-policy",
+        "package/git-policy/cli",
+        "package/git-policy/cli/.config",
+        "package/git-policy/cli/.config/inside.txt",
+        "package/git-policy/cli/Cargo.lock",
+        "package/git-policy/cli/Cargo.toml",
+        "package/git-policy/cli/README.md",
+        "package/git-policy/cli/SPEC.md",
+        "package/git-policy/cli/clippy.toml",
+        "package/git-policy/cli/e2e",
+        "package/git-policy/cli/e2e/inside.txt",
+        "package/git-policy/cli/layout-allow-list",
+        "package/git-policy/cli/layout-allow-list/inside.txt",
+        "package/git-policy/cli/layout-placement",
+        "package/git-policy/cli/layout-placement/inside.txt",
+        "package/git-policy/cli/src",
+        "package/git-policy/cli/src/inside.txt",
+        "package/jsonc-edit",
+        "package/jsonc-edit/core-rust",
+        "package/jsonc-edit/core-rust/Cargo.lock",
+        "package/jsonc-edit/core-rust/Cargo.toml",
+        "package/jsonc-edit/core-rust/fixtures",
+        "package/jsonc-edit/core-rust/fixtures/inside.txt",
+        "package/jsonc-edit/core-rust/src",
+        "package/jsonc-edit/core-rust/src/inside.txt",
+        "package/linter",
+        "package/linter/monochromatic-lint",
+        "package/linter/monochromatic-lint/Cargo.lock",
+        "package/linter/monochromatic-lint/Cargo.toml",
+        "package/linter/monochromatic-lint/src",
+        "package/linter/monochromatic-lint/src/inside.txt",
+        "package/parallel-work-within-a-budget",
+        "package/parallel-work-within-a-budget/core-rust",
+        "package/parallel-work-within-a-budget/core-rust/Cargo.lock",
+        "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+        "package/parallel-work-within-a-budget/core-rust/src",
+        "package/parallel-work-within-a-budget/core-rust/src/inside.txt",
+        "package/starting-and-watching-programs",
+        "package/starting-and-watching-programs/core-rust",
+        "package/starting-and-watching-programs/core-rust/Cargo.lock",
+        "package/starting-and-watching-programs/core-rust/Cargo.toml",
+        "package/starting-and-watching-programs/core-rust/src",
+        "package/starting-and-watching-programs/core-rust/src/inside.txt",
+        "package/zfs",
+        "package/zfs/request-to-openzfs-kernel-device",
+        "package/zfs/request-to-openzfs-kernel-device/Cargo.lock",
+        "package/zfs/request-to-openzfs-kernel-device/Cargo.toml",
+        "package/zfs/request-to-openzfs-kernel-device/src",
+        "package/zfs/request-to-openzfs-kernel-device/src/inside.txt"
+      ],
+      "name": "source-snapshot-missing-settings-refusal",
+      "outcome": {
+        "error": {
+          "message": "Copying 1 snapshot entries into <root>/context failed.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "suite": "copySourceSnapshot"
+    }
+  ]
+}
