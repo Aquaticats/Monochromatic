@@ -1,0 +1,18 @@
+{
+  "command": "search-fetch",
+  "entry": "dist/readme-cli.mjs",
+  "build": [
+    {
+      "program": "./node_modules/.bin/rolldown",
+      "arguments": [
+        "package/search-fetch/cli/src/index.ts",
+        "--platform",
+        "node",
+        "--format",
+        "esm",
+        "--file",
+        "package/search-fetch/cli/dist/readme-cli.mjs"
+      ]
+    }
+  ]
+}
