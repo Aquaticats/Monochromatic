@@ -302,7 +302,8 @@ fn pair_section_lines(reading: &LoopsReading) -> Vec<String> {
 // Keep the type names reachable for callers of the shapes.
 const _LOOP_TYPES: (fn(&FileLoop), fn(&FolderLoop)) = (|_| {}, |_| {});
 
-/// Every line the command prints, in the order a reader takes them.
+/// Every line the command prints,
+/// in the order a reader takes them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -22,7 +22,10 @@ The boundary covers the complete `the-crate-split-loops-*` group:
   `the-crate-split-loops-use-declaration.ts`,
   `the-crate-split-loops-written-in-one-file.ts`,
   `the-crate-split-loops-written-in-one-file-the-names-and-paths.ts`
-- module declarations, locations, manifests, module trees and path resolution:
+- module declarations,
+  locations,
+  manifests,
+  module trees and path resolution:
   `the-crate-split-loops-module-declarations.ts`,
   `the-crate-split-loops-module-file-location.ts`,
   `the-crate-split-loops-crate-manifest.ts`,
@@ -30,10 +33,14 @@ The boundary covers the complete `the-crate-split-loops-*` group:
   `the-crate-split-loops-path-resolution.ts`,
   `the-crate-split-loops-defining-file.ts`,
   `the-crate-split-loops-uses.ts`
-- graph construction, strongly connected sets, loops and mutual pairs:
+- graph construction,
+  strongly connected sets,
+  loops and mutual pairs:
   `the-crate-split-loops-graph-sets.ts`,
   `the-crate-split-loops-graphs.ts`
-- folders, cuts between folders, mutual folder pairs and reading steps:
+- folders,
+  cuts between folders,
+  mutual folder pairs and reading steps:
   `the-crate-split-loops-folders.ts`,
   `the-crate-split-loops-folders-cut.ts`,
   `the-crate-split-loops-folder-pairs.ts`,
@@ -90,9 +97,16 @@ and no decided rows or moved-tree rows.
   and the sorted mutual pair records for the `CODE` and `ROW` endings.
 - `cases/direct-resolution.json`:
   direct `reachedByPath`,
-  `usesOfPath` and `definingFilesOf` outcomes covering module, item, outside,
-  missing module, nothing, glob re-export, macro export, duplicate macro export,
-  re-export cycle, private `use` alias and a context without a root file.
+  `usesOfPath` and `definingFilesOf` outcomes covering module,
+  item,
+  outside,
+  missing module,
+  nothing,
+  glob re-export,
+  macro export,
+  duplicate macro export,
+  re-export cycle,
+  private `use` alias and a context without a root file.
 - `cases/direct-steps.json`:
   direct `readFolders`,
   `countUses`,
@@ -103,7 +117,10 @@ and no decided rows or moved-tree rows.
   disposable fixture trees with their manifest,
   lifted-libraries record,
   placements rows and source texts.
-  `baseline`, `one-folder`, `cut`, `edge` and `group-shelf` are the inputs.
+  `baseline`,
+  `one-folder`,
+  `cut`,
+  `edge` and `group-shelf` are the inputs.
 - `cases/readings/*.json`:
   full `readLoops` results and `linesOf` output for each fixture:
   `baseline` has one file loop,
@@ -127,7 +144,8 @@ and no decided rows or moved-tree rows.
   group data absent,
   group data with loops and ungrouped folders,
   `CODE` for a file loop and for every file of one folder,
-  `ROW` with zero, one and several moved files,
+  `ROW` with zero,
+  one and several moved files,
   and singular and plural use counts.
 - `cases/cli.json`:
   the live TypeScript command on the baseline fixture,
@@ -147,7 +165,8 @@ and no decided rows or moved-tree rows.
 - The capture replaces the disposable work base path with `<WORK_BASE>`
   and the repository root with `<ROOT>` in command stdout and stderr.
   The `--json` final line carries `<WORK_BASE>` because the option resolves its
-  output path; the JSON text written to the file has no path.
+  output path;
+  the JSON text written to the file has no path.
 - Nothing else is normalized.
   The pure inputs and readings contain no timings,
   host names,
@@ -164,11 +183,15 @@ and no decided rows or moved-tree rows.
 - The TypeScript generator is kept only in the run's scratch `keep/` folder
   and is not committed here.
 - The loops reading calls placement and source-reading modules outside the
-  loops group; only their simple fixture path is captured.
-  Sidecar placement, decided rows, old-index splitting and lifted-library
+  loops group;
+  only their simple fixture path is captured.
+  Sidecar placement,
+  decided rows,
+  old-index splitting and lifted-library
   targets outside these fixtures are not covered by this corpus.
 - `fewestFilesToMove` returning `found: false` was not reached by the captured
-  inputs; all captured cuts return `found: true`.
+  inputs;
+  all captured cuts return `found: true`.
 - The TypeScript command is a script and the Rust port is library code;
   no release executable is added by this workspace.
 - No real source tree,

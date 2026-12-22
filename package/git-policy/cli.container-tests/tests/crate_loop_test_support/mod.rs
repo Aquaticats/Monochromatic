@@ -60,7 +60,8 @@ pub fn read_fixture_json(relative: &str) -> Value {
     return serde_json::from_str(&text).expect("fixture file is valid JSON");
 }
 
-/// Write one fixture file, creating its parent folders first.
+/// Write one fixture file,
+/// creating its parent folders first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -155,8 +156,8 @@ pub fn write_tree(
     return (temporary, root);
 }
 
-/// Read one fixture case with its tree and optional group data, returning its
-/// root so the caller can run both the reading and the command.
+/// Read one fixture case with its tree and optional group data,
+/// returning its root so the caller can run both the reading and the command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

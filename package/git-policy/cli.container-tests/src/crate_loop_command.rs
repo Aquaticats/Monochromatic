@@ -195,7 +195,8 @@ fn refusal_of_clap(error: &clap::Error) -> CommandRefusal {
     }
 }
 
-/// Parse the command line of the loops command, refusing what the TS command
+/// Parse the command line of the loops command,
+/// refusing what the TS command
 /// refuses.
 ///
 /// In TS you'd write (pseudocode):

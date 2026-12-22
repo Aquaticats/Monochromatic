@@ -23,7 +23,8 @@ use serde::ser::{Serialize, SerializeMap, Serializer};
 /// Import the unfollowed reason type.
 use crate::crate_loop_use_shapes::UnfollowedKind;
 
-/// The defining files of one item, or the reason the walk stopped.
+/// The defining files of one item,
+/// or the reason the walk stopped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

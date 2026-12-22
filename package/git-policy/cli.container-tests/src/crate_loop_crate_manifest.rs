@@ -2,8 +2,8 @@
 //!  The two facts a crate manifest gives the loop reading:
 //!  the files its targets start from and the name of its library.
 //! Why:
-//!  A target's `path` under `src` is a compilation root and a test, bench or
-//!  example target is built only when testing,
+//!  A target's `path` under `src` is a compilation root and a test,
+//!  bench or example target is built only when testing,
 //!  while a use in an executable target reaches the library by its own name.
 //!
 //! In TS you'd write (pseudocode):
@@ -24,7 +24,8 @@ const BENCH_SECTION: &str = "[[bench]]";
 // The section that starts one example target.
 const EXAMPLE_SECTION: &str = "[[example]]";
 
-/// One file the compiler starts a target from, relative to `src`.
+/// One file the compiler starts a target from,
+/// relative to `src`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -52,7 +53,8 @@ pub(crate) fn value_of(line: &str, name: &str) -> Option<String> {
     return Some(rest[1..rest.len() - 1].to_string());
 }
 
-/// Read the crate roots a manifest names, in manifest order.
+/// Read the crate roots a manifest names,
+/// in manifest order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

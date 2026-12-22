@@ -151,7 +151,8 @@ fn leading_attributes(line: &str) -> (Vec<String>, String) {
     return (attributes, rest);
 }
 
-/// The name a module declaration line declares, and nothing when not one.
+/// The name a module declaration line declares,
+/// and nothing when not one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

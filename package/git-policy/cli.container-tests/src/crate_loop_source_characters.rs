@@ -67,7 +67,8 @@ pub(crate) fn characters_of(text: &str) -> Vec<char> {
     return text.chars().collect();
 }
 
-/// Code point at one character index, and zero past either end.
+/// Code point at one character index,
+/// and zero past either end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -119,7 +120,8 @@ pub fn starts_a_name(code: u32) -> bool {
         || (code == UNDERSCORE);
 }
 
-/// Whether a code point is a space, a tab or a line ending.
+/// Whether a code point is a space,
+/// a tab or a line ending.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -141,7 +143,8 @@ pub(crate) fn after_line_comment_chars(chars: &[char], at: usize) -> usize {
     return index;
 }
 
-/// The place after one line comment, or the text's length.
+/// The place after one line comment,
+/// or the text's length.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -179,7 +182,8 @@ pub(crate) fn after_block_comment_chars(chars: &[char], at: usize) -> usize {
     return chars.len();
 }
 
-/// The place after one block comment, or the text's length when unclosed.
+/// The place after one block comment,
+/// or the text's length when unclosed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -236,7 +240,8 @@ pub(crate) fn name_at_chars(chars: &[char], at: usize) -> (Option<String>, usize
     return (Some(text), cursor);
 }
 
-/// The name that begins at one place, and the place after it.
+/// The name that begins at one place,
+/// and the place after it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -309,7 +314,8 @@ pub struct ChainAfter {
     pub after: usize,
 }
 
-/// A path's segments from one place, its first segment already read.
+/// A path's segments from one place,
+/// its first segment already read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -30,7 +30,9 @@ use crate::crate_loop_use_shapes::Use;
 /// Import ordered collections for deterministic results.
 use std::collections::{BTreeMap, BTreeSet};
 
-/// One placement row: crate, target folder and new file name.
+/// One placement row:
+/// crate,
+/// target folder and new file name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -46,7 +48,8 @@ pub struct PlacementRow {
     pub file: String,
 }
 
-/// Where each release file stands after the move, and the unplaced files.
+/// Where each release file stands after the move,
+/// and the unplaced files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,7 +62,8 @@ pub struct ReadFoldersResult {
     pub unplaced: Vec<String>,
 }
 
-/// The uses that count and the uses left out, each counted by reason.
+/// The uses that count and the uses left out,
+/// each counted by reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -107,7 +111,8 @@ pub fn read_folders(
     };
 }
 
-/// The uses that count, leaving out unplaced and test-only targets.
+/// The uses that count,
+/// leaving out unplaced and test-only targets.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,7 +144,8 @@ pub fn count_uses(
     };
 }
 
-/// The loops between files, each with its inside-use count.
+/// The loops between files,
+/// each with its inside-use count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -171,7 +177,8 @@ pub fn file_loops_of(uses: &[Use]) -> Vec<FileLoop> {
     return loops;
 }
 
-/// The folder graph of the move, one node per placed folder and one edge per cross-folder use.
+/// The folder graph of the move,
+/// one node per placed folder and one edge per cross-folder use.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -202,7 +209,8 @@ pub fn folder_graph_of(
     return graph_of(&edges);
 }
 
-/// The loops between target folders, each with its crates.
+/// The loops between target folders,
+/// each with its crates.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

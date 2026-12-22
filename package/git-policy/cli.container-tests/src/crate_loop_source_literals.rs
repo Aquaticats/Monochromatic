@@ -57,7 +57,8 @@ pub(crate) fn after_quoted_chars(chars: &[char], at: usize) -> usize {
     return chars.len();
 }
 
-/// The place after one quoted literal, or the text's length when unclosed.
+/// The place after one quoted literal,
+/// or the text's length when unclosed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,7 +100,8 @@ pub(crate) fn after_raw_string_chars(chars: &[char], at: usize) -> Option<usize>
     return Some(chars.len());
 }
 
-/// The place after one raw string, and nothing when the r starts no raw string.
+/// The place after one raw string,
+/// and nothing when the r starts no raw string.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -121,7 +123,8 @@ pub(crate) fn after_quote_chars(chars: &[char], at: usize) -> usize {
     return at + 1;
 }
 
-/// The place after one character literal, or after a lifetime's quote.
+/// The place after one character literal,
+/// or after a lifetime's quote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -160,7 +163,8 @@ pub(crate) fn after_literal_chars(chars: &[char], at: usize) -> Option<usize> {
     return None;
 }
 
-/// The place after a literal that begins at one place, and nothing when none begins.
+/// The place after a literal that begins at one place,
+/// and nothing when none begins.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

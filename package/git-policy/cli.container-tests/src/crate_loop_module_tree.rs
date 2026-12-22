@@ -39,7 +39,8 @@ pub struct TreePosition {
     pub test_only: bool,
 }
 
-/// The crate's module tree, as uses are resolved against it.
+/// The crate's module tree,
+/// as uses are resolved against it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,7 +65,8 @@ pub struct ModuleTree {
 }
 
 impl ModuleTree {
-    /// The position of one file, when the tree reaches it.
+    /// The position of one file,
+    /// when the tree reaches it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -31,7 +31,8 @@ pub const GROUPS_FILE: &str = "package/git-policy/cli/layout-placement/the-group
 /// The decided rows folder.
 const DECIDED_FOLDER: &str = "package/git-policy/cli/layout-placement/decided";
 
-/// Where each target folder stands after the move, when the group file holds
+/// Where each target folder stands after the move,
+/// when the group file holds
 /// both its target-folder and library maps.
 ///
 /// In TS you'd write (pseudocode):

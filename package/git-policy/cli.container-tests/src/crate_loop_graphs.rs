@@ -18,7 +18,8 @@ use crate::crate_loop_graph_sets::{Graph, strongly_connected_sets_of};
 /// Import ordered maps for deterministic lookup.
 use std::collections::BTreeMap;
 
-/// The loops of a graph, largest first.
+/// The loops of a graph,
+/// largest first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -38,7 +39,8 @@ pub fn loops_of(graph: &Graph) -> Vec<Vec<String>> {
     return loops;
 }
 
-/// Each loop member's own loop, in first-seen loop order.
+/// Each loop member's own loop,
+/// in first-seen loop order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,7 +55,8 @@ pub struct LoopMembers {
 }
 
 impl LoopMembers {
-    /// The loop one node stands in, when it is in one.
+    /// The loop one node stands in,
+    /// when it is in one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -82,7 +85,8 @@ pub fn loop_member_of(loops: &[Vec<String>]) -> LoopMembers {
     return LoopMembers { order, by_node };
 }
 
-/// Every pair of nodes that use each other, each pair once with its smaller node first.
+/// Every pair of nodes that use each other,
+/// each pair once with its smaller node first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

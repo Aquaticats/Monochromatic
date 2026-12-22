@@ -1,6 +1,11 @@
 //! What:
-//!  Direct vectors for the character, literal, use-tree, scan, declaration,
-//!  manifest, location and module-tree readers.
+//!  Direct vectors for the character,
+//!  literal,
+//!  use-tree,
+//!  scan,
+//!  declaration,
+//!  manifest,
+//!  location and module-tree readers.
 //! Why:
 //!  Every fixture branch is compared against the captured TypeScript result so a
 //!  changed character decision or module lookup fails a named test.

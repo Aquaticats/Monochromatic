@@ -1,8 +1,10 @@
 //! What:
-//!  The path, target-folder and destination-key helpers the placement row
+//!  The path,
+//!  target-folder and destination-key helpers the placement row
 //!  reader stands on.
 //! Why:
-//!  Module names, old-index and sidecar names,
+//!  Module names,
+//!  old-index and sidecar names,
 //!  standing keys and the shelf lookup are shared arithmetic,
 //!  kept out of the row-order reader so each file stays small and readable.
 //!
@@ -38,7 +40,8 @@ pub fn module_of(path_under_source: &str) -> String {
     };
 }
 
-/// The folder a file sits in, as a path under the crate's `src`.
+/// The folder a file sits in,
+/// as a path under the crate's `src`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,7 +143,8 @@ pub fn test_targets_of(manifest_text: &str) -> BTreeSet<String> {
     return targets;
 }
 
-/// Hold one row at the place its file stands, forgetting a doubled place.
+/// Hold one row at the place its file stands,
+/// forgetting a doubled place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -205,7 +209,8 @@ fn target_folder_under_source(stands: &TargetStands, row: &PlacementRow) -> Opti
     return Some(standing);
 }
 
-/// The whole source folders that one target covers, keyed by the target path.
+/// The whole source folders that one target covers,
+/// keyed by the target path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -45,7 +45,8 @@ pub struct UsesOfPath {
     pub unfollowed: Option<Unfollowed>,
 }
 
-/// What one tree's sources use, and the paths the walk could not follow.
+/// What one tree's sources use,
+/// and the paths the walk could not follow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

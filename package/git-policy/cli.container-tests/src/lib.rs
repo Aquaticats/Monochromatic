@@ -53,19 +53,26 @@ pub mod container_image_settings_file;
 /// Order-preserving JSON tree for the crate-loop fixture readers.
 pub mod crate_loop_json_order;
 
-/// Characters, comments, names and path chains of one Rust source text.
+/// Characters,
+/// comments,
+/// names and path chains of one Rust source text.
 pub mod crate_loop_source_characters;
 
-/// String, raw string, byte string and character literal readers.
+/// String,
+/// raw string,
+/// byte string and character literal readers.
 pub mod crate_loop_source_literals;
 
-/// Use-tree entries, aliases and globs.
+/// Use-tree entries,
+/// aliases and globs.
 pub mod crate_loop_use_declaration;
 
-/// One-file scan of declared names, use paths and crate-rooted paths.
+/// One-file scan of declared names,
+/// use paths and crate-rooted paths.
 pub mod crate_loop_file_scan;
 
-/// Rust `mod` declarations, path attributes and test gates.
+/// Rust `mod` declarations,
+/// path attributes and test gates.
 pub mod crate_loop_module_declarations;
 
 /// Compiler-style file lookup for one module declaration.
@@ -80,7 +87,8 @@ pub mod crate_loop_module_tree;
 /// Directed graphs and their strongly connected sets.
 pub mod crate_loop_graph_sets;
 
-/// Graph loops, loop membership and mutual pairs.
+/// Graph loops,
+/// loop membership and mutual pairs.
 pub mod crate_loop_graphs;
 
 /// Use and unfollowed-use records.
@@ -95,25 +103,30 @@ pub mod crate_loop_defining_file;
 /// All uses one tree's release files write.
 pub mod crate_loop_uses;
 
-/// Folder ids, group data parsing and uses between folders.
+/// Folder ids,
+/// group data parsing and uses between folders.
 pub mod crate_loop_folders;
 
 /// Least-move cut of a mutual folder pair.
 pub mod crate_loop_folders_cut;
 
-/// Reading record shapes for loops, pairs and counts.
+/// Reading record shapes for loops,
+/// pairs and counts.
 pub mod crate_loop_reading_shapes;
 
-/// Placement, counting and graph steps of one reading.
+/// Placement,
+/// counting and graph steps of one reading.
 pub mod crate_loop_reading_steps;
 
-/// Placement data, group shelf and decided-row reading.
+/// Placement data,
+/// group shelf and decided-row reading.
 pub mod crate_loop_placement_data;
 
 /// One file's placement in the plan's order.
 pub mod crate_loop_placement_rows;
 
-/// Path, key and shelf helpers of the placement row reader.
+/// Path,
+/// key and shelf helpers of the placement row reader.
 pub(crate) mod crate_loop_placement_rows_helpers;
 
 /// Mutual folder pairs and what ends each.

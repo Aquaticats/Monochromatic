@@ -24,7 +24,8 @@ const TARGET_FOLDERS_MEMBER: &str = "target_folders";
 // The member of one target folder that names the shelf it stands under.
 const THE_SHELF_MEMBER: &str = "stands_under";
 
-/// The folder of one file after the move, written `crate/folder`.
+/// The folder of one file after the move,
+/// written `crate/folder`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -37,7 +38,8 @@ pub fn folder_id_of(crate_name: &str, folder: &str) -> String {
     return format!("{crate_name}/{folder}");
 }
 
-/// The crate a folder id names, which is its first segment.
+/// The crate a folder id names,
+/// which is its first segment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,7 +119,8 @@ pub fn groups_in(written: &OrderedJson) -> Vec<(String, String)> {
     return groups;
 }
 
-/// The group one folder id stands in, under any accepted spelling.
+/// The group one folder id stands in,
+/// under any accepted spelling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

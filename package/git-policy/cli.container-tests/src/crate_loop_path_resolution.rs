@@ -249,7 +249,8 @@ fn walk_the_chain(chain: &[String], rest: &[String], context: &ResolutionContext
     };
 }
 
-/// What one written path reaches, without following re-exports.
+/// What one written path reaches,
+/// without following re-exports.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

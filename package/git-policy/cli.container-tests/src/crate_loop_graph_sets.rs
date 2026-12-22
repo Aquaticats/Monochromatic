@@ -29,7 +29,8 @@ pub struct Edge {
     pub to: String,
 }
 
-/// The graph an edge list builds, with every target node included.
+/// The graph an edge list builds,
+/// with every target node included.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -60,7 +61,8 @@ impl Graph {
     }
 }
 
-/// The graph a list of edges makes, with every node named once.
+/// The graph a list of edges makes,
+/// with every node named once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -128,7 +130,8 @@ fn begin_node(
     });
 }
 
-/// Every strongly connected set of a graph, each set in code-unit order.
+/// Every strongly connected set of a graph,
+/// each set in code-unit order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

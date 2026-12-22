@@ -45,7 +45,8 @@ fn stem_of(file: &str) -> String {
     return name.to_string();
 }
 
-/// Join a folder and a path inside it, folding `.` and `..` away.
+/// Join a folder and a path inside it,
+/// folding `.` and `..` away.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

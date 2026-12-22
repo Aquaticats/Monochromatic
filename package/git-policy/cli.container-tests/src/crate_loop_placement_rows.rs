@@ -249,7 +249,8 @@ impl Placements {
         return found.into_iter().collect();
     }
 
-    /// Where one file goes, in the plan's order.
+    /// Where one file goes,
+    /// in the plan's order.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

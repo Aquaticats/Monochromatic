@@ -19,7 +19,8 @@ use crate::crate_loop_use_shapes::{Unfollowed, Use};
 use serde::ser::{Serialize, Serializer};
 use serde::de::{Deserialize, Deserializer, Error};
 
-/// One loop between files, with how many of its own uses stand inside.
+/// One loop between files,
+/// with how many of its own uses stand inside.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -36,7 +37,8 @@ pub struct FileLoop {
     pub uses_inside: usize,
 }
 
-/// One loop between target folders, each with the crates it spans.
+/// One loop between target folders,
+/// each with the crates it spans.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

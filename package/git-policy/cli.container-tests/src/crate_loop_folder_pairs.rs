@@ -72,7 +72,8 @@ fn edge_of_use(use_item: &Use) -> Edge {
     };
 }
 
-/// The fewest files whose move ends a pair, whichever direction it empties.
+/// The fewest files whose move ends a pair,
+/// whichever direction it empties.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -157,7 +158,8 @@ fn sort_pairs(pairs: &mut [FolderPair]) {
     });
 }
 
-/// The pairs of target folders that use each other, with what ends each.
+/// The pairs of target folders that use each other,
+/// with what ends each.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

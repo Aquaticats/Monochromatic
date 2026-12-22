@@ -1,8 +1,13 @@
 //! What:
-//!  Graph, cyclic-component, loop and mutual-pair vectors.
+//!  Graph,
+//!  cyclic-component,
+//!  loop and mutual-pair vectors.
 //! Why:
 //!  The captured TypeScript vectors pin every branch of this part of the crate-loop
-//!  reading, so a changed graph, folder, pair or resolution answer fails a named test.
+//!  reading,
+//!  so a changed graph,
+//!  folder,
+//!  pair or resolution answer fails a named test.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

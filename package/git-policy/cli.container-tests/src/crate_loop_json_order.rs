@@ -40,7 +40,8 @@ pub enum OrderedJson {
 }
 
 impl OrderedJson {
-    /// The members of one object, and an empty list for a non-object.
+    /// The members of one object,
+    /// and an empty list for a non-object.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -53,7 +54,8 @@ impl OrderedJson {
         };
     }
 
-    /// The entries `Object.entries` yields, including array indices as text keys.
+    /// The entries `Object.entries` yields,
+    /// including array indices as text keys.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -71,7 +73,8 @@ impl OrderedJson {
         };
     }
 
-    /// One member's value, when this is an object holding that name.
+    /// One member's value,
+    /// when this is an object holding that name.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -86,7 +89,8 @@ impl OrderedJson {
         return None;
     }
 
-    /// This value as text, when it is a JSON string.
+    /// This value as text,
+    /// when it is a JSON string.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -99,7 +103,8 @@ impl OrderedJson {
         };
     }
 
-    /// This value's array items, and an empty slice for a non-array.
+    /// This value's array items,
+    /// and an empty slice for a non-array.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

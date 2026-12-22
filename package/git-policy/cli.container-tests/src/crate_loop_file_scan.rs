@@ -87,7 +87,8 @@ pub struct PathWritten {
     pub glob: bool,
 }
 
-/// One path a `use` declaration writes, with the name it binds.
+/// One path a `use` declaration writes,
+/// with the name it binds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
