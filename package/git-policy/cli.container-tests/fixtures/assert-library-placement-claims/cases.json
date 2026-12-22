@@ -1,0 +1,142 @@
+{
+  "about": "Round 10, 11 and 13 readings captured from the live TypeScript implementation over the exact split lifted path claims fixture trees.",
+  "capturedFromRevision": "4a41056d5f0927d0543cc1a8cdb0cb0249f04242",
+  "treeCorpus": "../split-lifted-path-claims",
+  "cases": {
+    "readings-all-lifted": {
+      "treeCase": "readings-all-lifted",
+      "rounds": {
+        "roundEleven": {
+          "number": 11,
+          "round": "split-lift-<library>",
+          "done": true,
+          "read": {
+            "count": 3,
+            "noun": "entries"
+          },
+          "reason": "every one of the 3 libraries reads lifted: each holds a manifest under package/<job>/core-rust with a README.md and a BUILD beside it, source of its own that names no crate of the program and holds a path dependency pinned to one version for each library crate its files name, none of the files the placing gives them stands in package/git-policy/cli/src, and package/git-policy/cli/Cargo.toml names every library a file of the program names; files the placing gives each library: disposable-test-folders: places 1, standing 0; parallel-work-within-a-budget: places 1, standing 0; dependent-version-bump-check: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+        },
+        "roundThirteen": {
+          "number": 13,
+          "round": "split-program-leftovers",
+          "done": true,
+          "read": {
+            "count": 4,
+            "noun": "entries"
+          },
+          "reason": "package/git-policy/cli/Cargo.toml keeps its binary, its test target, the binstall metadata and its release profile, holds a line for every library one of the 1 files the placing gives the program names, and holds no line for a crate one of the 6 files the lifted packages hold names; it does not read that the test target it finds is the one the built program's tests run in, nor what the sections it finds hold"
+        }
+      }
+    },
+    "readings-path-apart": {
+      "treeCase": "readings-path-apart",
+      "rounds": {
+        "roundEleven": {
+          "number": 11,
+          "round": "split-lift-<library>",
+          "done": false,
+          "read": {
+            "count": 4,
+            "noun": "entries"
+          },
+          "reason": "2 of 4 libraries do not read lifted: disposable-test-folders (no file stands at 1 of the 1 paths the placing names for disposable-test-folders inside its package, first package/disposable-test-folders/core-rust/src/running_a_child/a_test_folders_module.rs); parallel-work-within-a-budget (files the placing gives it that still stand in package/git-policy/cli/src: 1, first parallel-work-within-a-budget/running_jobs_side_by_side/a_jobs_module.rs); files the placing gives each library: disposable-test-folders: places 1, standing 0; parallel-work-within-a-budget: places 1, standing 1; a-library-whose-planning-row-names-no-file: places 1, standing 0; a-library-whose-decided-row-names-no-file: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+        }
+      }
+    },
+    "readings-path-no-row": {
+      "treeCase": "readings-path-no-row",
+      "rounds": {
+        "roundEleven": {
+          "number": 11,
+          "round": "split-lift-<library>",
+          "done": false,
+          "read": {
+            "count": 5,
+            "noun": "entries"
+          },
+          "reason": "1 of 5 libraries do not read lifted: a-library-the-plan-gives-no-row (no row of doc/planning/cli-git-source-layout-groups.json names it, so the plan gives it no file); files the placing gives each library: disposable-test-folders: places 1, standing 0; parallel-work-within-a-budget: places 1, standing 0; a-library-whose-planning-row-names-no-file: places 1, standing 0; a-library-whose-decided-row-names-no-file: places 1, standing 0; a-library-the-plan-gives-no-row: places 0, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+        }
+      }
+    },
+    "readings-path-key-named": {
+      "treeCase": "readings-path-key-named",
+      "rounds": {
+        "roundEleven": {
+          "number": 11,
+          "round": "split-lift-<library>",
+          "done": false,
+          "read": {
+            "count": 4,
+            "noun": "entries"
+          },
+          "reason": "1 of 4 libraries do not read lifted: a-library-whose-planning-row-names-no-file (no file stands at 1 of the 1 paths the placing names for a-library-whose-planning-row-names-no-file inside its package, first package/a-library-whose-planning-row-names-no-file/core-rust/src/reading_a_version/a_row_named_by_its_key.rs); files the placing gives each library: disposable-test-folders: places 1, standing 0; parallel-work-within-a-budget: places 1, standing 0; a-library-whose-planning-row-names-no-file: places 1, standing 0; a-library-whose-decided-row-names-no-file: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+        }
+      }
+    },
+    "readings-path-sidecar-lost": {
+      "treeCase": "readings-path-sidecar-lost",
+      "rounds": {
+        "roundTen": {
+          "number": 10,
+          "round": "split-test-folders-library",
+          "done": false,
+          "read": {
+            "count": 1,
+            "noun": "entry"
+          },
+          "reason": "disposable-test-folders does not read lifted: no file stands at 1 of the 2 paths the placing names for disposable-test-folders inside its package, first package/disposable-test-folders/core-rust/src/running_a_child/a_test_folders_module_tests.rs; files the placing gives it: disposable-test-folders: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+        },
+        "roundEleven": {
+          "number": 11,
+          "round": "split-lift-<library>",
+          "done": false,
+          "read": {
+            "count": 4,
+            "noun": "entries"
+          },
+          "reason": "1 of 4 libraries do not read lifted: disposable-test-folders (no file stands at 1 of the 2 paths the placing names for disposable-test-folders inside its package, first package/disposable-test-folders/core-rust/src/running_a_child/a_test_folders_module_tests.rs); files the placing gives each library: disposable-test-folders: places 1, standing 0; parallel-work-within-a-budget: places 1, standing 0; a-library-whose-planning-row-names-no-file: places 1, standing 0; a-library-whose-decided-row-names-no-file: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+        }
+      }
+    },
+    "readings-path-sidecar-elsewhere": {
+      "treeCase": "readings-path-sidecar-elsewhere",
+      "rounds": {
+        "roundTen": {
+          "number": 10,
+          "round": "split-test-folders-library",
+          "done": false,
+          "read": {
+            "count": 1,
+            "noun": "entry"
+          },
+          "reason": "disposable-test-folders does not read lifted: no file stands at 1 of the 2 paths the placing names for disposable-test-folders inside its package, first package/disposable-test-folders/core-rust/src/running_a_child/a_test_folders_module_tests.rs; files the placing gives it: disposable-test-folders: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+        },
+        "roundEleven": {
+          "number": 11,
+          "round": "split-lift-<library>",
+          "done": false,
+          "read": {
+            "count": 4,
+            "noun": "entries"
+          },
+          "reason": "1 of 4 libraries do not read lifted: disposable-test-folders (no file stands at 1 of the 2 paths the placing names for disposable-test-folders inside its package, first package/disposable-test-folders/core-rust/src/running_a_child/a_test_folders_module_tests.rs); files the placing gives each library: disposable-test-folders: places 1, standing 0; parallel-work-within-a-budget: places 1, standing 0; a-library-whose-planning-row-names-no-file: places 1, standing 0; a-library-whose-decided-row-names-no-file: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+        }
+      }
+    },
+    "readings-path-split-lost": {
+      "treeCase": "readings-path-split-lost",
+      "rounds": {
+        "roundEleven": {
+          "number": 11,
+          "round": "split-lift-<library>",
+          "done": false,
+          "read": {
+            "count": 4,
+            "noun": "entries"
+          },
+          "reason": "1 of 4 libraries do not read lifted: parallel-work-within-a-budget (no file stands at 1 of the 2 paths the placing names for parallel-work-within-a-budget inside its package, first package/parallel-work-within-a-budget/core-rust/src/running_jobs_side_by_side/a_jobs_module_step.rs); files the placing gives each library: disposable-test-folders: places 1, standing 0; parallel-work-within-a-budget: places 1, standing 0; a-library-whose-planning-row-names-no-file: places 1, standing 0; a-library-whose-decided-row-names-no-file: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+        }
+      }
+    }
+  }
+}
