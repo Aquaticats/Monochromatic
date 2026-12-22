@@ -19,9 +19,12 @@
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { outputOfWithinBound } from '@monochromatic-dev/starting-and-watching-programs';
+// import { Capture, STEP_OUTPUT_LIMIT } from '@monochromatic-dev/starting-and-watching-programs';
 // ```
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::{
+    Capture,
+    STEP_OUTPUT_LIMIT,
+};
 
 // Import the retrying start so a refused start is retried by the supervisor.
 // Why: Starting a step through the supervisor keeps the `EAGAIN` retry contract.
@@ -42,12 +45,14 @@ use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_an
 // ```
 
 // Import how a finished child ended.
-// Why: A signaled child answers minus one, as Node's close event did.
+// Why: A signaled child answers minus one, as Node's close event did,
+// while an exit keeps its status and a deadline keeps its refusal.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // child.once('close', (status, signal) => status ?? -1);
 // ```
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
 
 // Import the live-step holds so a signal stops a running group.
 // Why: A step that is bounded at minutes must not outlive an interrupted driver.
@@ -75,6 +80,7 @@ use crate::guest_script_step_ending::{
     GuestQuietCommandRequest,
     GuestStepCommandRequest,
     step_text_of,
+    timeout_refusal,
 };
 
 // Import the refusal used by every guest step helper.
@@ -144,26 +150,8 @@ use std::os::unix::fs::OpenOptionsExt;
 // ```
 use std::fs::OpenOptions;
 
-// Import the process calls that kill a timed-out process group.
-// Why: At its bound the whole group ends, not only its leader.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// process.kill(-pid, 'SIGKILL');
-// ```
-
-// Import the duration type for the ceiling.
-// Why: The supervisor takes a `Duration`, not raw milliseconds.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const timeout = new AbortController();
-// ```
-use std::time::Duration;
-
 use crate::guest_execution_program_runner_wait::{
     StepEnd,
-    status_of_step_end,
     wait_for_a_grouped_child,
 };
 
@@ -370,6 +358,66 @@ impl SupervisorProgramRunner {
     }
 }
 
+/// What:
+///  One host command that could not be prepared or started, in the outcome shape.
+/// Why:
+///  `answerOfHostCommand` reports a refused start as a problem rather than a refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// ({ status: -1, stdout: '', stderr: '', timedOut: false, problem });
+/// ```
+fn host_problem_outcome(problem: String) -> GuestHostCommandOutcome {
+    // Fill the answer with no streams and the start problem sentence.
+    // Why: A caller telling a failed start from a timeout reads `problem`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { status: -1, stdout: '', stderr: '', timedOut: false, problem };
+    // ```
+    return GuestHostCommandOutcome {
+        status: -1,
+        stdout: String::new(),
+        stderr: String::new(),
+        timed_out: false,
+        problem: Some(problem),
+    };
+}
+
+/// What:
+///  The status or refusal of one grouped step wait.
+/// Why:
+///  A signal answers minus one, an exit keeps its status, a refused start is a
+///  plain refusal and an expired deadline is a `GuestDriverError` naming the bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (outcome.kind === 'stopped') throw new GuestDriverError(deadline.refusal);
+/// return outcome.status;
+/// ```
+fn status_of_grouped_wait(
+    waited: Result<StepEnd, std::io::Error>,
+    step: &str,
+    timeout_milliseconds: i64,
+) -> Result<i32, GuestScriptRefusal> {
+    // Match the wait's ending into the caller's status or refusal.
+    // Why: A timeout must say the deadline expired instead of sharing signal minus one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return waited === 'timed-out' ? throwDeadline() : waited.status;
+    // ```
+    return match waited {
+        Ok(StepEnd::Ended(ChildOutcome::Exited(code))) => Ok(code),
+        Ok(StepEnd::Ended(ChildOutcome::Signaled(_signal))) => Ok(-1),
+        Ok(StepEnd::TimedOut) => Err(GuestScriptRefusal::guest_driver(timeout_refusal(
+            step,
+            timeout_milliseconds,
+        ))),
+        Err(error) => Err(GuestScriptRefusal::plain(error.to_string())),
+    };
+}
+
 impl ProgramRunner for SupervisorProgramRunner {
     /// Run one step with both streams appended to one owner-only log.
     ///
@@ -423,15 +471,16 @@ impl ProgramRunner for SupervisorProgramRunner {
             }
         };
         let step_text: String = step_text_of(&request.program, request.argument_words.as_slice());
-        let held = hold_the_live_step(child.id(), step_text);
+        let held = hold_the_live_step(child.id(), step_text.clone());
         let waited: Result<StepEnd, std::io::Error> =
             wait_for_a_grouped_child(child, request.timeout_milliseconds);
         drop(held);
         drop(watching);
-        return match waited {
-            Ok(ending) => Ok(status_of_step_end(ending)),
-            Err(error) => Err(GuestScriptRefusal::plain(error.to_string())),
-        };
+        return status_of_grouped_wait(
+            waited,
+            step_text.as_str(),
+            request.timeout_milliseconds,
+        );
     }
 
     /// Run one step with its output discarded.
@@ -467,15 +516,16 @@ impl ProgramRunner for SupervisorProgramRunner {
             }
         };
         let step_text: String = step_text_of(&request.program, request.argument_words.as_slice());
-        let held = hold_the_live_step(child.id(), step_text);
+        let held = hold_the_live_step(child.id(), step_text.clone());
         let waited: Result<StepEnd, std::io::Error> =
             wait_for_a_grouped_child(child, request.timeout_milliseconds);
         drop(held);
         drop(watching);
-        return match waited {
-            Ok(ending) => Ok(status_of_step_end(ending)),
-            Err(error) => Err(GuestScriptRefusal::plain(error.to_string())),
-        };
+        return status_of_grouped_wait(
+            waited,
+            step_text.as_str(),
+            request.timeout_milliseconds,
+        );
     }
 
     /// Run one step with its output on the caller's own terminal.
@@ -511,18 +561,19 @@ impl ProgramRunner for SupervisorProgramRunner {
             }
         };
         let step_text: String = step_text_of(&request.program, request.argument_words.as_slice());
-        let held = hold_the_live_step(child.id(), step_text);
+        let held = hold_the_live_step(child.id(), step_text.clone());
         let waited: Result<StepEnd, std::io::Error> =
             wait_for_a_grouped_child(child, request.timeout_milliseconds);
         drop(held);
         drop(watching);
-        return match waited {
-            Ok(ending) => Ok(status_of_step_end(ending)),
-            Err(error) => Err(GuestScriptRefusal::plain(error.to_string())),
-        };
+        return status_of_grouped_wait(
+            waited,
+            step_text.as_str(),
+            request.timeout_milliseconds,
+        );
     }
 
-    /// Run one host query through the supervisor's captured bounded run.
+    /// Run one host query through the shared capture and grouped bounded wait.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -532,42 +583,81 @@ impl ProgramRunner for SupervisorProgramRunner {
         &mut self,
         request: &GuestHostCommandRequest,
     ) -> Result<GuestHostCommandOutcome, GuestScriptRefusal> {
-        // Start with captured streams and map a timeout or failed start to the answer.
-        // Why: A caller telling an answer from a failure reads status, both streams and problem.
+        // Start with captured streams in anonymous files and a process group.
+        // Why: A host timeout must keep partial output and stop every helper it started.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const done = await execFile(program, args, { timeout, killSignal: 'SIGKILL' });
+        // const capture = new Capture();
+        // spawn(program, args, { detached: true, stdio: ['null', capture.out, capture.err] });
         // ```
         let mut command: Command = self.command_of(request.program.as_str(), request.args.as_slice());
         command.stdin(Stdio::null());
-        let limit: Duration =
-            Duration::from_millis(u64::try_from(request.timeout_milliseconds).unwrap_or(0));
-        let watched = output_of_within_bound(&mut command, limit);
-        return match watched {
-            Ok(done) => Ok(GuestHostCommandOutcome {
-                status: done.status.code().unwrap_or(-1),
-                stdout: String::from_utf8_lossy(done.stdout.as_slice()).into_owned(),
-                stderr: String::from_utf8_lossy(done.stderr.as_slice()).into_owned(),
-                timed_out: false,
-                problem: None,
-            }),
-            Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {
-                Ok(GuestHostCommandOutcome {
-                    status: -1,
-                    stdout: String::new(),
-                    stderr: String::new(),
-                    timed_out: true,
-                    problem: None,
-                })
+        let capture: Capture = match Capture::new() {
+            Ok(created) => created,
+            Err(error) => return Ok(host_problem_outcome(error.to_string())),
+        };
+        let streams: (Stdio, Stdio) = match capture.stdio() {
+            Ok(opened) => opened,
+            Err(error) => return Ok(host_problem_outcome(error.to_string())),
+        };
+        command.stdout(streams.0);
+        command.stderr(streams.1);
+        SupervisorProgramRunner::put_in_its_own_group(&mut command);
+        let watching = keep_the_watch_while_a_step_starts();
+        let spawned = command.spawn_retrying();
+        let child: Child = match spawned {
+            Ok(started) => started,
+            Err(error) => {
+                drop(watching);
+                return Ok(host_problem_outcome(error.to_string()));
             }
-            Err(error) => Ok(GuestHostCommandOutcome {
-                status: -1,
-                stdout: String::new(),
-                stderr: String::new(),
-                timed_out: false,
-                problem: Some(error.to_string()),
-            }),
+        };
+        let step_text: String = step_text_of(&request.program, request.args.as_slice());
+        let held = hold_the_live_step(child.id(), step_text);
+        let waited: Result<StepEnd, std::io::Error> =
+            wait_for_a_grouped_child(child, request.timeout_milliseconds);
+        drop(held);
+        drop(watching);
+        return match waited {
+            Ok(ending) => {
+                // Snapshot the anonymous files after the wait, including after expiry.
+                // Why: TypeScript's timeout outcome keeps what the command printed before it was stopped.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const { stdout, stderr } = capture.snapshot(STEP_OUTPUT_LIMIT);
+                // ```
+                let captured = capture.snapshot(STEP_OUTPUT_LIMIT);
+                let stdout: String =
+                    String::from_utf8_lossy(captured.stdout.as_slice()).into_owned();
+                let stderr: String =
+                    String::from_utf8_lossy(captured.stderr.as_slice()).into_owned();
+                match ending {
+                    StepEnd::Ended(ChildOutcome::Exited(code)) => Ok(GuestHostCommandOutcome {
+                        status: code,
+                        stdout,
+                        stderr,
+                        timed_out: false,
+                        problem: None,
+                    }),
+                    StepEnd::Ended(ChildOutcome::Signaled(_signal)) => Ok(GuestHostCommandOutcome {
+                        status: -1,
+                        stdout,
+                        stderr,
+                        timed_out: false,
+                        problem: None,
+                    }),
+                    StepEnd::TimedOut => Ok(GuestHostCommandOutcome {
+                        status: -1,
+                        stdout,
+                        stderr,
+                        timed_out: true,
+                        problem: None,
+                    }),
+                }
+            }
+            Err(error) => Ok(host_problem_outcome(error.to_string())),
         };
     }
 }

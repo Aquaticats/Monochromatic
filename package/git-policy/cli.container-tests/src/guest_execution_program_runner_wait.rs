@@ -1,9 +1,10 @@
 //! What:
-//!  Bounded waits for a grouped child through the shared pidfd adoption and
-//!  the process-group stop at its ceiling.
+//!  Bounded waits for a grouped child through the shared pidfd adoption,
+//!  the process-group stop at its ceiling and the shared whole-tree reap.
 //! Why:
 //!  A step may be bounded at minutes and its helpers share the group, so the
-//!  wait ends the whole group and keeps the runner file under its line bound.
+//!  wait ends the whole group, reports expiry apart from a signal, and keeps
+//!  the runner file under its line bound.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -89,12 +90,15 @@ fn wait_on_a_runtime(
             Ok(Ok(status)) => Ok(Some(status)),
             Ok(Err(error)) => Err(error),
             Err(_elapsed) => {
-                // Kill the whole group and the child, then give the reap a short bound.
-                // Why: A signal to the group reaches the helpers the step started.
+                // Kill the whole group, then let the shared supervisor stop the
+                // process tree and reap the child within its own grace.
+                // Why: A signal to the group reaches helpers the step started,
+                // and the shared whole-tree stop also handles an escaped helper
+                // without waiting forever for a child the kernel still holds.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // stopProcessGroup({ child }); await race(child.exited, stopGrace);
+                // stopProcessGroup({ child }); owned.endWithTheProcessesItStarted();
                 // ```
                 if let Ok(raw_pid) = i32::try_from(child_pid)
                     && let Some(process_id) = Pid::from_raw(raw_pid)
@@ -102,8 +106,7 @@ fn wait_on_a_runtime(
                     let _killed_group: Result<(), rustix::io::Errno> =
                         kill_process_group(process_id, Signal::KILL);
                 }
-                let _killed_child: std::io::Result<()> = owned.kill();
-                let _reaped = tokio::time::timeout(Duration::from_secs(5), owned.wait()).await;
+                let _left_running: bool = owned.end_with_the_processes_it_started();
                 return Ok(None);
             }
         };
@@ -147,25 +150,4 @@ pub(crate) fn wait_for_a_grouped_child(
         };
     }
     return wait_on_a_runtime(child, timeout_milliseconds);
-}
-
-/// Map one bounded wait to the status the step command answers with.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// return ending.kind === 'stopped' ? -1 : ending.status;
-/// ```
-pub(crate) fn status_of_step_end(ending: StepEnd) -> i32 {
-    // Copy an exit code, or minus one for a signal or a timeout.
-    // Why: Node's close event reports null for a signaled child, as minus one here.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return outcome.exited ?? -1;
-    // ```
-    return match ending {
-        StepEnd::Ended(ChildOutcome::Exited(code)) => code,
-        StepEnd::Ended(ChildOutcome::Signaled(_signal)) => -1,
-        StepEnd::TimedOut => -1,
-    };
 }

@@ -592,12 +592,12 @@ fn host_timeout_reports_expiry_preserves_partial_output_and_stops_the_group() {
 #[test]
 fn status_and_capture_host_callers_preserve_their_own_timeout_outcomes() {
     // Ask one timeout question through statusOf and captureHostCommand.
-    // Why: These callers keep their smaller answers (minus one and empty output).
+    // Why: These callers keep their smaller answers (minus one and partial stdout).
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // expect(await statusOf({ ..., timeoutMilliseconds: 2000 })).toBe(-1);
-    // expect(await captureHostCommand({ ..., timeoutMilliseconds: 2000 })).toBe('');
+    // expect(await captureHostCommand({ ..., timeoutMilliseconds: 2000 })).toBe('partial\n');
     // ```
     let scratch: tempfile::TempDir = support::fresh_case("host-callers");
     let case_dir: &Path = scratch.path();
@@ -620,8 +620,8 @@ fn status_and_capture_host_callers_preserve_their_own_timeout_outcomes() {
     let status: i32 = status_of(&mut runner, &request).expect("statusOf answers minus one");
     assert_eq!(status, -1);
     let captured: String =
-        capture_host_command(&mut runner, &request).expect("captureHostCommand answers empty text");
-    assert_eq!(captured, "");
+        capture_host_command(&mut runner, &request).expect("captureHostCommand answers its stdout");
+    assert_eq!(captured, "partial\n");
 }
 
 #[test]
