@@ -14,7 +14,6 @@ their `README.md`,
 `asset/readme/`,
 `package.json` and `tsconfig.json` are being edited there:
 
-- `package/page-weight/cli`.
 - `package/file-enforcer/cli`.
 - `package/dependency-catalog/cli-tighten`.
 
@@ -31,7 +30,8 @@ and may change `package/terminal-recording`.
 `package/backup-path/cli`,
 `package/linter/monochromatic-lint`,
 `package/mutation-test/cli-unused-export`,
-`package/css/cli` and `package/wg/cli-allowedips`.
+`package/css/cli`,
+`package/wg/cli-allowedips` and `package/page-weight/cli`.
 
 ## When you change the output of a recorded tool
 
