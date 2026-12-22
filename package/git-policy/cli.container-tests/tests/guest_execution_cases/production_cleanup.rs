@@ -1,4 +1,5 @@
-//! Negative controls for the production runner's timeouts, descendants,
+//! Negative controls for the production runner's timeouts,
+//! descendants,
 //! capture limit and backend refusals.
 
 use crate::support;
@@ -167,7 +168,8 @@ fn process_is_alive(pid: u32) -> bool {
     return test_kill_process(process_id).is_ok();
 }
 
-/// Wait until one path exists, or panic after a bounded wait.
+/// Wait until one path exists,
+/// or panic after a bounded wait.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

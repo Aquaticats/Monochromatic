@@ -2,9 +2,10 @@
 //!  Bounded waits for a grouped child through the shared pidfd adoption,
 //!  the process-group stop at its ceiling and the shared whole-tree reap.
 //! Why:
-//!  A step may be bounded at minutes and its helpers share the group, so the
-//!  wait ends the whole group, reports expiry apart from a signal, and keeps
-//!  the runner file under its line bound.
+//!  A step may be bounded at minutes and its helpers share the group,
+//!  so the wait ends the whole group,
+//!  reports expiry apart from a signal,
+//!  and keeps the runner file under its line bound.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,13 +38,15 @@ use std::time::Duration;
 /// type StepEnd = { kind: 'ended'; outcome: ChildOutcome } | { kind: 'timed-out' };
 /// ```
 pub(crate) enum StepEnd {
-    /// The child ended by itself, with an exit code or a signal.
+    /// The child ended by itself,
+    /// with an exit code or a signal.
     Ended(ChildOutcome),
     /// The bound stopped its group.
     TimedOut,
 }
 
-/// What one wait on the runtime returned, for the synchronous caller.
+/// What one wait on the runtime returned,
+/// for the synchronous caller.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -118,7 +121,8 @@ fn wait_on_a_runtime(
     };
 }
 
-/// Wait for a grouped child, using a helper thread when already on a runtime.
+/// Wait for a grouped child,
+/// using a helper thread when already on a runtime.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

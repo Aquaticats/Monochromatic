@@ -27,7 +27,9 @@ Captured sources:
 Test-input facts and constants come from sibling modules whose own API is
 outside this corpus.
 `index.json` lists them as `dependencyInputs`:
-`mvm-guest-options.ts`, `mvm-guest-backend.ts`, `mvm-guest-command-line.ts`,
+`mvm-guest-options.ts`,
+`mvm-guest-backend.ts`,
+`mvm-guest-command-line.ts`,
 `mvm-guest-bounds.ts` and `mvm-guest-error.ts`.
 
 ## Fixtures
@@ -40,14 +42,24 @@ outside this corpus.
 - `host-command.json`:
   `host` logs and refusals,
   `recipe` argument words,
-  `pushWorktreeSnapshot` removal of an old snapshot, the `tar` and `mvm push` arrays and the two logs.
+  `pushWorktreeSnapshot` removal of an old snapshot,
+  the `tar` and `mvm push` arrays and the two logs.
 - `step-executor.json`:
-  `runStepCommand`, `runRequiredStepCommand`, `runQuietStepCommand`, `runVisibleStepCommand`,
-  `statusOf`, `answerOfHostCommand`, `captureHostCommand` and `readLog`,
-  including nonzero exits, signals, timeouts, start refusals and kept failed logs.
+  `runStepCommand`,
+  `runRequiredStepCommand`,
+  `runQuietStepCommand`,
+  `runVisibleStepCommand`,
+  `statusOf`,
+  `answerOfHostCommand`,
+  `captureHostCommand` and `readLog`,
+  including nonzero exits,
+  signals,
+  timeouts,
+  start refusals and kept failed logs.
 - `live-steps.json`:
   watch listener counts while a step starts and while it is held,
-  SIGHUP, SIGINT and SIGTERM driving the process exit as the signal would,
+  SIGHUP,
+  SIGINT and SIGTERM driving the process exit as the signal would,
   the stop line naming each group,
   stopping every live step,
   and silence after a step ended.
@@ -60,7 +72,8 @@ outside this corpus.
 ## Normalizations and limits
 
 Each capture ran twice in separate disposable directories
-(`run1b`, `run2`) and `diff -rq` reported no differences.
+(`run1b`,
+`run2`) and `diff -rq` reported no differences.
 Only these normalizations were applied:
 
 - Every disposable case directory appears as `<case>` in inputs and expected values.
@@ -74,11 +87,15 @@ Only these normalizations were applied:
   `spawn no-such-program-for-guest-execution ENOENT` and a timed-out
   `answerOfHostCommand` ends with `timedOut: true`.
   The Rust port produces its own OS-text spelling and reports the same
-  outcome record; those tests normalize only the OS-text sentence.
-- Signals, timeouts and the one poll in completion use real short waits;
+  outcome record;
+  those tests normalize only the OS-text sentence.
+- Signals,
+  timeouts and the one poll in completion use real short waits;
   no clock value or host process identifier appears in the expected record.
-- Failed copies, permission errors and snapshots with `tar` failure are not
-  captured; `pushWorktreeSnapshot`'s snapshot copy is covered by
+- Failed copies,
+  permission errors and snapshots with `tar` failure are not
+  captured;
+  `pushWorktreeSnapshot`'s snapshot copy is covered by
   existence checks alone.
 
 No guest,
@@ -94,7 +111,8 @@ inside disposable folders under the capture scratch folder.
 The capture probe was a disposable TypeScript program run with Node's type
 stripping under the scratch folder of the run that produced these files.
 Its kept copy is in the run report (`keep/capture.ts` would exceed the
-fixture set, so the fixture list and normalization above are the durable
+fixture set,
+so the fixture list and normalization above are the durable
 record).
 Run it twice from the repository root with two output directories and compare
 the output directories with `diff -rq`.
@@ -104,17 +122,23 @@ the output directories with `diff -rq`.
 - Process execution in Rust cannot reproduce Node's `spawn ... ENOENT` text:
   the Rust tests compare the typed outcome and normalize that OS sentence.
 - The live-step tests in Rust use the shared supervisor's signal relay and
-  process group stop; the TypeScript fixture records only the externally
-  observable stderr, ending signal, stopped groups and log files.
+  process group stop;
+  the TypeScript fixture records only the externally
+  observable stderr,
+  ending signal,
+  stopped groups and log files.
 - A missing program's `answerOfHostCommand` in TypeScript sets `problem`
-  with Node's sentence; Rust records the OS error text in the same field.
+  with Node's sentence;
+  Rust records the OS error text in the same field.
 - `pushWorktreeSnapshot` fixture cases cover the successful command arrays,
-  removal of the stale snapshot entry and both logs; the copy of every
+  removal of the stale snapshot entry and both logs;
+  the copy of every
   wrapper crate file is checked by the existing wrapper snapshot tests.
 - `step-timeout` corrects the captured value after a disposable TypeScript
   run with a closed inert `PATH` returned `-1` in 206 ms.
   `awaitStepCommand`'s stopped branch throws `GuestDriverError` with the
-  deadline sentence, but its `endedOrRefused` race lets the killed child's
+  deadline sentence,
+  but its `endedOrRefused` race lets the killed child's
   close event win before the five-second grace sentinel resolves.
-  The port reports the deadline sentence the TypeScript branch names; the
-  correction and the observed race are open findings in the run report.
+  The port reports the deadline sentence the TypeScript branch names;
+  the correction and the observed race are open findings in the run report.

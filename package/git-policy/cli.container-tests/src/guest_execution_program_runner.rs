@@ -156,11 +156,14 @@ use crate::guest_execution_program_runner_wait::{
 };
 
 /// What:
-///  What one host query printed, how it ended and whether its bound stopped it.
+///  What one host query printed,
+///  how it ended and whether its bound stopped it.
 ///  `String` owns the two stream texts because the command's files are gone
-///  after the wait, and `Option<String>` keeps the absent start problem distinct.
+///  after the wait,
+///  and `Option<String>` keeps the absent start problem distinct.
 /// Why:
-///  `answerOfHostCommand` tells a failed start, a failed exit and a timeout apart.
+///  `answerOfHostCommand` tells a failed start,
+///  a failed exit and a timeout apart.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -168,7 +171,9 @@ use crate::guest_execution_program_runner_wait::{
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GuestHostCommandOutcome {
-    /// The exit code, or minus one when signaled, timed out or never started.
+    /// The exit code,
+    /// or minus one when signaled,
+    /// timed out or never started.
     pub status: i32,
     /// What the command wrote to standard output.
     pub stdout: String,
@@ -206,8 +211,12 @@ impl GuestHostCommandOutcome {
 ///  The four program-running operations every guest step needs.
 ///  Each method takes its existing typed request record.
 /// Why:
-///  Host commands, required steps, quiet steps, visible steps and host queries
-///  share one seam, so the production supervisor and test fakes replace each
+///  Host commands,
+///  required steps,
+///  quiet steps,
+///  visible steps and host queries
+///  share one seam,
+///  so the production supervisor and test fakes replace each
 ///  other.
 ///
 /// In TS you'd write (pseudocode):
@@ -242,10 +251,11 @@ pub trait ProgramRunner {
 
 /// What:
 ///  The production runner that starts commands through the shared supervisor.
-///  `environment` replaces the child's environment when present, for fixtures
-///  that inject stand-in programs without changing this process's variables.
+///  `environment` replaces the child's environment when present,
+///  for fixtures that inject stand-in programs without changing this process's variables.
 /// Why:
-///  Real runs inherit the caller's environment; tests give a child a disposable
+///  Real runs inherit the caller's environment;
+///  tests give a child a disposable
 ///  PATH and stand-in folder.
 ///
 /// In TS you'd write (pseudocode):
@@ -254,12 +264,14 @@ pub trait ProgramRunner {
 /// ```
 #[derive(Clone, Debug, Default)]
 pub struct SupervisorProgramRunner {
-    /// The complete child environment, or absent to inherit this process's.
+    /// The complete child environment,
+    /// or absent to inherit this process's.
     environment: Option<Vec<(String, String)>>,
 }
 
 impl SupervisorProgramRunner {
-    /// Build the production runner, which inherits this process's environment.
+    /// Build the production runner,
+    /// which inherits this process's environment.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -359,7 +371,8 @@ impl SupervisorProgramRunner {
 }
 
 /// What:
-///  One host command that could not be prepared or started, in the outcome shape.
+///  One host command that could not be prepared or started,
+///  in the outcome shape.
 /// Why:
 ///  `answerOfHostCommand` reports a refused start as a problem rather than a refusal.
 ///
@@ -387,7 +400,9 @@ fn host_problem_outcome(problem: String) -> GuestHostCommandOutcome {
 /// What:
 ///  The status or refusal of one grouped step wait.
 /// Why:
-///  A signal answers minus one, an exit keeps its status, a refused start is a
+///  A signal answers minus one,
+///  an exit keeps its status,
+///  a refused start is a
 ///  plain refusal and an expired deadline is a `GuestDriverError` naming the bound.
 ///
 /// In TS you'd write (pseudocode):
