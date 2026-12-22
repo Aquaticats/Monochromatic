@@ -11,9 +11,9 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell inside the invented project folder.
+ Prompt of the recorded shell.
  */
-const PROMPT = 'recorder@recording:~/phone$ ';
+const PROMPT = 'recorder@recording:~$ ';
 
 /**
  Appops operation the recorded CLI manages.
@@ -33,7 +33,6 @@ function bashrcText(): string {
     'chmod u+x "$HOME/stand-in/adb.ts"',
     'ln --symbolic --force -- "$HOME/stand-in/adb.ts" "$HOME/bin/adb"',
     'export PATH="$HOME/bin:$PATH"',
-    'cd "$HOME/phone"',
     '',
   ].join('\n',);
 }
@@ -63,10 +62,6 @@ const scenario: Scenario = {
         'com.invented.maps,com.invented.notes,com.invented.photos,com.invented.radio',
         'com.invented.notes',
       ].join(' ',)}\n`,
-    },
-    {
-      path: 'phone/node_modules/sample-installed-package.js',
-      content: "export const installed = 'sample';\n",
     },
   ],
   steps: [
