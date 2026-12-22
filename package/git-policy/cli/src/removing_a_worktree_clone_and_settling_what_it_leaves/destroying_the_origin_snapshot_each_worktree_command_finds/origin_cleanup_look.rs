@@ -44,7 +44,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_acquisition::{
     ListedRecordRead,
-    acquire_a_listed_cleanup_record,
+    acquire_the_current_cleanup_record,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::{
     CleanupListing,
@@ -322,7 +322,13 @@ fn report_listed_origins(
     }
     for (name, listed_identity) in &listing.identities {
         let path = folder.join(name);
-        let record = match acquire_a_listed_cleanup_record(common_dir, name, listed_identity) {
+        // A writer is authorized for the listed identity only. Doctor has no write to make
+        // and reports the latest record it can validate at this name.
+        let current = match listed_identity {
+            Ok(_) => acquire_the_current_cleanup_record(common_dir, name),
+            Err(failure) => Err(failure.clone()),
+        };
+        let record = match current {
             Ok(ListedRecordRead::Record {
                 record,
                 ..
