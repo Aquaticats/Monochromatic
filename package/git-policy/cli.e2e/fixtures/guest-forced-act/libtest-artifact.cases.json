@@ -1,0 +1,83 @@
+{
+  "cases": [
+    {
+      "input": {
+        "name": "one-library-artifact",
+        "buildLog": "progress\n{\"reason\":\"compiler-artifact\",\"executable\":\"/opt/forced-act/target/a\",\"target\":{\"kind\":[\"lib\"]}}\n",
+        "logName": "host-libtest-build.log"
+      },
+      "expected": {
+        "ok": "/opt/forced-act/target/a"
+      }
+    },
+    {
+      "input": {
+        "name": "last-artifact-wins",
+        "buildLog": "{\"reason\":\"compiler-artifact\",\"executable\":\"/first\",\"target\":{\"kind\":[\"lib\"]}}\n{\"reason\":\"compiler-artifact\",\"executable\":\"/second\",\"target\":{\"kind\":[\"lib\"]}}\n",
+        "logName": "host-libtest-build.log"
+      },
+      "expected": {
+        "ok": "/second"
+      }
+    },
+    {
+      "input": {
+        "name": "test-artifact-skipped",
+        "buildLog": "{\"reason\":\"compiler-artifact\",\"executable\":\"/test\",\"target\":{\"kind\":[\"test\"]}}\n{\"reason\":\"compiler-artifact\",\"executable\":\"/lib\",\"target\":{\"kind\":[\"bin\",\"lib\"]}}\n",
+        "logName": "host-libtest-build.log"
+      },
+      "expected": {
+        "ok": "/lib"
+      }
+    },
+    {
+      "input": {
+        "name": "no-artifact",
+        "buildLog": "progress only\n",
+        "logName": "host-libtest-build.log"
+      },
+      "expected": {
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the container's build reported no executable for the library's test target, so there is no binary for the arm to start; the whole of its output is in host-libtest-build.log"
+        }
+      }
+    },
+    {
+      "input": {
+        "name": "malformed-artifact-line",
+        "buildLog": "{\"reason\":\"compiler-artifact\",\"executable\":",
+        "logName": "host-libtest-build.log"
+      },
+      "expected": {
+        "error": {
+          "name": "GuestDriverError",
+          "message": "cargo wrote an artifact line this reading cannot parse: {\"reason\":\"compiler-artifact\",\"executable\":"
+        }
+      }
+    },
+    {
+      "input": {
+        "name": "non-object-artifact-shape",
+        "buildLog": "{\"reason\":\"compiler-artifact\",\"executable\":\"/lib\",\"target\":{\"kind\":[\"lib\"]}}\n",
+        "logName": "host-libtest-build.log"
+      },
+      "expected": {
+        "ok": "/lib"
+      }
+    },
+    {
+      "input": {
+        "name": "empty-log",
+        "buildLog": "",
+        "logName": "empty.log"
+      },
+      "expected": {
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the container's build reported no executable for the library's test target, so there is no binary for the arm to start; the whole of its output is in empty.log"
+        }
+      }
+    }
+  ]
+}

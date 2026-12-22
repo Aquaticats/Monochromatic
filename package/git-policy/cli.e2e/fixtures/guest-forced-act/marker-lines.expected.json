@@ -1,0 +1,52 @@
+{
+  "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+  "driverMarkers": [
+    "FORCEDACT phase=path-holder-asked",
+    "FORCEDACT phase=path-holder-killed",
+    "FORCEDACT phase=namespace-way8-systemd-shape",
+    "FORCEDACT phase=namespace-way8-peer-sent-to-way7",
+    "FORCEDACT phase=namespace-way7-repaired",
+    "FORCEDACT phase=namespace-way7-shared",
+    "FORCEDACT phase=locked-holder-refused",
+    "FORCEDACT phase=locked-holder-stopped-through-its-unit",
+    "FORCEDACT phase=locked-unit-report-names-the-stop",
+    "FORCEDACT phase=taskless-namespace",
+    "FORCEDACT phase=locked-unit-fallback",
+    "FORCEDACT phase=other-account-task-ended",
+    "FORCEDACT phase=system-unit-task-ended",
+    "FORCEDACT phase=arm-finished"
+  ],
+  "armPhasesByFile": {
+    "the_forced_act_guest_arms_locked_unit_fallback_tests.rs": [
+      "locked-unit-fallback"
+    ],
+    "the_forced_act_guest_arms_locked_unit_tests.rs": [
+      "locked-holder-stopped-through-its-unit"
+    ],
+    "the_forced_act_guest_arms_tests.rs": [
+      "arm-finished",
+      "other-account-task-ended",
+      "system-unit-task-ended",
+      "path-holder-killed",
+      "path-holder-asked",
+      "namespace-way8-systemd-shape",
+      "namespace-way8-peer-sent-to-way7",
+      "namespace-way7-shared",
+      "namespace-way7-repaired",
+      "locked-holder-refused",
+      "taskless-namespace-unlistable",
+      "taskless-namespace-control",
+      "taskless-namespace"
+    ],
+    "the_forced_act_guest_arms_the_stops_report_tests.rs": [
+      "locked-unit-report-names-the-stop"
+    ]
+  },
+  "statedPhaseCount": 13,
+  "formatterLinePresent": true,
+  "specialPhasesWithoutOwnLine": [
+    "taskless-namespace",
+    "taskless-namespace-unlistable",
+    "taskless-namespace-control"
+  ]
+}
