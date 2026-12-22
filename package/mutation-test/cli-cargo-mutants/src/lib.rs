@@ -1385,3 +1385,37 @@ pub mod mutation_units_podman;
 /// import { runLauncherMain } from './launcher-main.ts';
 /// ```
 pub mod mutation_units_launcher_main;
+
+/// What:
+///  The typed failure record of the parallel launcher flow.
+/// Why:
+///  Option refusals,
+///  unit failures and directory errors keep their distinct error class names and messages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // CargoMutantsToolingError | TypeError | Error
+/// ```
+pub mod mutation_launcher_error;
+
+/// What:
+///  Creating the launcher's log and temporary directories with Node-compatible errors.
+/// Why:
+///  The launcher makes both directories recursively before starting any unit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await mkdir(path, { recursive: true });
+/// ```
+pub mod mutation_launcher_directory;
+
+/// What:
+///  The parallel mutation launcher flow from parsed options through unit starts.
+/// Why:
+///  The executable reads process state while this one async function orders every effect.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // bin/mutation-parallel.ts: main()
+/// ```
+pub mod mutation_launcher_run;
