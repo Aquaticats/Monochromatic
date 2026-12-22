@@ -1,0 +1,336 @@
+{
+  "about": "Checkout lines, fetch script text and anonymous Git environment from native-rented-commit-checkout.ts.",
+  "captureRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "sources": [
+    "package/git-policy/cli/bin/native-rented-commit-checkout.ts",
+    "package/git-policy/cli/bin/native-rented-commit-remote.ts",
+    "package/git-policy/cli/bin/mvm-guest-command-line.ts",
+    "package/git-policy/cli/bin/native-gate-paths.ts"
+  ],
+  "normalizedFields": "None for line and script text. Shell run cases replace fixture root with <root>, bare remote path with <bare> and commit hash with <commit>; the rejection shell case sorts stderr lines because Git upload-pack writes its two refusal lines in nondeterministic order, and records status and file presence booleans.",
+  "cases": [
+    {
+      "name": "commitCheckoutLinesOf:{\"repositoryDir\":\"/m/repository\",\"remoteUrl\":\"https://example.invalid/owner/repo.git\",\"commit\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+      "input": {
+        "repositoryDir": "/m/repository",
+        "remoteUrl": "https://example.invalid/owner/repo.git",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "export GIT_ASKPASS=''",
+          "export GIT_TERMINAL_PROMPT=0",
+          "export GIT_CONFIG_GLOBAL=/dev/null",
+          "export GIT_CONFIG_NOSYSTEM=1",
+          "export GIT_LFS_SKIP_SMUDGE=1",
+          "if ! test -d /m/repository/.git; then",
+          "  rm --recursive --force /m/repository",
+          "  mkdir --parents /m/repository",
+          "  git -C /m/repository init --quiet",
+          "fi",
+          "if ! git -C /m/repository remote get-url origin > /dev/null 2>&1; then",
+          "  git -C /m/repository remote add origin 'https://example.invalid/owner/repo.git'",
+          "else",
+          "  git -C /m/repository remote set-url origin 'https://example.invalid/owner/repo.git'",
+          "fi",
+          "if test \"$(git -C /m/repository rev-parse HEAD 2>/dev/null)\" != 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'; then",
+          "  git -C /m/repository fetch --quiet --depth=1 origin 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'",
+          "  git -C /m/repository checkout --quiet --force --detach 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'",
+          "fi",
+          "git -C /m/repository reset --hard --quiet 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'",
+          "git -C /m/repository clean --force -x --quiet",
+          "if test \"$(git -C /m/repository rev-parse HEAD)\" != 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'; then",
+          "  rm --recursive --force /m/repository",
+          "  exit 1",
+          "fi",
+          "unset GIT_ASKPASS GIT_TERMINAL_PROMPT GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_LFS_SKIP_SMUDGE"
+        ]
+      }
+    },
+    {
+      "name": "commitFetchScriptOf:{\"repositoryDir\":\"/m/repository\",\"remoteUrl\":\"https://example.invalid/owner/repo.git\",\"commit\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+      "input": {
+        "repositoryDir": "/m/repository",
+        "remoteUrl": "https://example.invalid/owner/repo.git",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "outcome": {
+        "ok": true,
+        "value": "set -eu\nexport GIT_ASKPASS=''\nexport GIT_TERMINAL_PROMPT=0\nexport GIT_CONFIG_GLOBAL=/dev/null\nexport GIT_CONFIG_NOSYSTEM=1\nexport GIT_LFS_SKIP_SMUDGE=1\nif ! test -d /m/repository/.git; then\n  rm --recursive --force /m/repository\n  mkdir --parents /m/repository\n  git -C /m/repository init --quiet\nfi\nif ! git -C /m/repository remote get-url origin > /dev/null 2>&1; then\n  git -C /m/repository remote add origin 'https://example.invalid/owner/repo.git'\nelse\n  git -C /m/repository remote set-url origin 'https://example.invalid/owner/repo.git'\nfi\nif test \"$(git -C /m/repository rev-parse HEAD 2>/dev/null)\" != 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'; then\n  git -C /m/repository fetch --quiet --depth=1 origin 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'\n  git -C /m/repository checkout --quiet --force --detach 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'\nfi\ngit -C /m/repository reset --hard --quiet 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'\ngit -C /m/repository clean --force -x --quiet\nif test \"$(git -C /m/repository rev-parse HEAD)\" != 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'; then\n  rm --recursive --force /m/repository\n  exit 1\nfi\nunset GIT_ASKPASS GIT_TERMINAL_PROMPT GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_LFS_SKIP_SMUDGE\nprintf '%s\\n' 'RENTED-MACHINE: checked out commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'\n"
+      }
+    },
+    {
+      "name": "commitCheckoutLinesOf:{\"repositoryDir\":\"/m/repository\",\"remoteUrl\":\"https://github.com/owner/repo.git\",\"commit\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"}",
+      "input": {
+        "repositoryDir": "/m/repository",
+        "remoteUrl": "https://github.com/owner/repo.git",
+        "commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "export GIT_ASKPASS=''",
+          "export GIT_TERMINAL_PROMPT=0",
+          "export GIT_CONFIG_GLOBAL=/dev/null",
+          "export GIT_CONFIG_NOSYSTEM=1",
+          "export GIT_LFS_SKIP_SMUDGE=1",
+          "if ! test -d /m/repository/.git; then",
+          "  rm --recursive --force /m/repository",
+          "  mkdir --parents /m/repository",
+          "  git -C /m/repository init --quiet",
+          "fi",
+          "if ! git -C /m/repository remote get-url origin > /dev/null 2>&1; then",
+          "  git -C /m/repository remote add origin 'https://github.com/owner/repo.git'",
+          "else",
+          "  git -C /m/repository remote set-url origin 'https://github.com/owner/repo.git'",
+          "fi",
+          "if test \"$(git -C /m/repository rev-parse HEAD 2>/dev/null)\" != 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'; then",
+          "  git -C /m/repository fetch --quiet --depth=1 origin 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'",
+          "  git -C /m/repository checkout --quiet --force --detach 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'",
+          "fi",
+          "git -C /m/repository reset --hard --quiet 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'",
+          "git -C /m/repository clean --force -x --quiet",
+          "if test \"$(git -C /m/repository rev-parse HEAD)\" != 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'; then",
+          "  rm --recursive --force /m/repository",
+          "  exit 1",
+          "fi",
+          "unset GIT_ASKPASS GIT_TERMINAL_PROMPT GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_LFS_SKIP_SMUDGE"
+        ]
+      }
+    },
+    {
+      "name": "commitFetchScriptOf:{\"repositoryDir\":\"/m/repository\",\"remoteUrl\":\"https://github.com/owner/repo.git\",\"commit\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"}",
+      "input": {
+        "repositoryDir": "/m/repository",
+        "remoteUrl": "https://github.com/owner/repo.git",
+        "commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "outcome": {
+        "ok": true,
+        "value": "set -eu\nexport GIT_ASKPASS=''\nexport GIT_TERMINAL_PROMPT=0\nexport GIT_CONFIG_GLOBAL=/dev/null\nexport GIT_CONFIG_NOSYSTEM=1\nexport GIT_LFS_SKIP_SMUDGE=1\nif ! test -d /m/repository/.git; then\n  rm --recursive --force /m/repository\n  mkdir --parents /m/repository\n  git -C /m/repository init --quiet\nfi\nif ! git -C /m/repository remote get-url origin > /dev/null 2>&1; then\n  git -C /m/repository remote add origin 'https://github.com/owner/repo.git'\nelse\n  git -C /m/repository remote set-url origin 'https://github.com/owner/repo.git'\nfi\nif test \"$(git -C /m/repository rev-parse HEAD 2>/dev/null)\" != 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'; then\n  git -C /m/repository fetch --quiet --depth=1 origin 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'\n  git -C /m/repository checkout --quiet --force --detach 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'\nfi\ngit -C /m/repository reset --hard --quiet 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'\ngit -C /m/repository clean --force -x --quiet\nif test \"$(git -C /m/repository rev-parse HEAD)\" != 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'; then\n  rm --recursive --force /m/repository\n  exit 1\nfi\nunset GIT_ASKPASS GIT_TERMINAL_PROMPT GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_LFS_SKIP_SMUDGE\nprintf '%s\\n' 'RENTED-MACHINE: checked out commit eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'\n"
+      }
+    },
+    {
+      "name": "commitCheckoutLinesOf:{\"repositoryDir\":\"/m/repository\",\"remoteUrl\":\"https://example.invalid/owner/repo.git\",\"commit\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"gitPrefix\":\"runuser --user ubuntu -- \",\"beforeInitLines\":[\"chown ubuntu:ubuntu /m/repository\"]}",
+      "input": {
+        "repositoryDir": "/m/repository",
+        "remoteUrl": "https://example.invalid/owner/repo.git",
+        "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "gitPrefix": "runuser --user ubuntu -- ",
+        "beforeInitLines": [
+          "chown ubuntu:ubuntu /m/repository"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "export GIT_ASKPASS=''",
+          "export GIT_TERMINAL_PROMPT=0",
+          "export GIT_CONFIG_GLOBAL=/dev/null",
+          "export GIT_CONFIG_NOSYSTEM=1",
+          "export GIT_LFS_SKIP_SMUDGE=1",
+          "if ! test -d /m/repository/.git; then",
+          "  rm --recursive --force /m/repository",
+          "  mkdir --parents /m/repository",
+          "  chown ubuntu:ubuntu /m/repository",
+          "  runuser --user ubuntu -- git -C /m/repository init --quiet",
+          "fi",
+          "if ! runuser --user ubuntu -- git -C /m/repository remote get-url origin > /dev/null 2>&1; then",
+          "  runuser --user ubuntu -- git -C /m/repository remote add origin 'https://example.invalid/owner/repo.git'",
+          "else",
+          "  runuser --user ubuntu -- git -C /m/repository remote set-url origin 'https://example.invalid/owner/repo.git'",
+          "fi",
+          "if test \"$(runuser --user ubuntu -- git -C /m/repository rev-parse HEAD 2>/dev/null)\" != 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'; then",
+          "  runuser --user ubuntu -- git -C /m/repository fetch --quiet --depth=1 origin 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'",
+          "  runuser --user ubuntu -- git -C /m/repository checkout --quiet --force --detach 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'",
+          "fi",
+          "runuser --user ubuntu -- git -C /m/repository reset --hard --quiet 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'",
+          "runuser --user ubuntu -- git -C /m/repository clean --force -x --quiet",
+          "if test \"$(runuser --user ubuntu -- git -C /m/repository rev-parse HEAD)\" != 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'; then",
+          "  rm --recursive --force /m/repository",
+          "  exit 1",
+          "fi",
+          "unset GIT_ASKPASS GIT_TERMINAL_PROMPT GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_LFS_SKIP_SMUDGE"
+        ]
+      }
+    },
+    {
+      "name": "commitCheckoutLinesOf:{\"repositoryDir\":\"/m/repository-for-owner's\",\"remoteUrl\":\"https://example.invalid/owner/repo.git?x='y'\",\"commit\":\"c'c\",\"gitPrefix\":\"\",\"beforeInitLines\":[]}",
+      "input": {
+        "repositoryDir": "/m/repository-for-owner's",
+        "remoteUrl": "https://example.invalid/owner/repo.git?x='y'",
+        "commit": "c'c",
+        "gitPrefix": "",
+        "beforeInitLines": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "export GIT_ASKPASS=''",
+          "export GIT_TERMINAL_PROMPT=0",
+          "export GIT_CONFIG_GLOBAL=/dev/null",
+          "export GIT_CONFIG_NOSYSTEM=1",
+          "export GIT_LFS_SKIP_SMUDGE=1",
+          "if ! test -d /m/repository-for-owner's/.git; then",
+          "  rm --recursive --force /m/repository-for-owner's",
+          "  mkdir --parents /m/repository-for-owner's",
+          "  git -C /m/repository-for-owner's init --quiet",
+          "fi",
+          "if ! git -C /m/repository-for-owner's remote get-url origin > /dev/null 2>&1; then",
+          "  git -C /m/repository-for-owner's remote add origin 'https://example.invalid/owner/repo.git?x='\\''y'\\'''",
+          "else",
+          "  git -C /m/repository-for-owner's remote set-url origin 'https://example.invalid/owner/repo.git?x='\\''y'\\'''",
+          "fi",
+          "if test \"$(git -C /m/repository-for-owner's rev-parse HEAD 2>/dev/null)\" != 'c'\\''c'; then",
+          "  git -C /m/repository-for-owner's fetch --quiet --depth=1 origin 'c'\\''c'",
+          "  git -C /m/repository-for-owner's checkout --quiet --force --detach 'c'\\''c'",
+          "fi",
+          "git -C /m/repository-for-owner's reset --hard --quiet 'c'\\''c'",
+          "git -C /m/repository-for-owner's clean --force -x --quiet",
+          "if test \"$(git -C /m/repository-for-owner's rev-parse HEAD)\" != 'c'\\''c'; then",
+          "  rm --recursive --force /m/repository-for-owner's",
+          "  exit 1",
+          "fi",
+          "unset GIT_ASKPASS GIT_TERMINAL_PROMPT GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_LFS_SKIP_SMUDGE"
+        ]
+      }
+    },
+    {
+      "name": "commitCheckoutLinesOf:{\"repositoryDir\":\"/m/repository\",\"remoteUrl\":\"https://example.invalid/owner/repo.git\",\"commit\":\"dddddddddddddddddddddddddddddddddddddddd\"}",
+      "input": {
+        "repositoryDir": "/m/repository",
+        "remoteUrl": "https://example.invalid/owner/repo.git",
+        "commit": "dddddddddddddddddddddddddddddddddddddddd"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "export GIT_ASKPASS=''",
+          "export GIT_TERMINAL_PROMPT=0",
+          "export GIT_CONFIG_GLOBAL=/dev/null",
+          "export GIT_CONFIG_NOSYSTEM=1",
+          "export GIT_LFS_SKIP_SMUDGE=1",
+          "if ! test -d /m/repository/.git; then",
+          "  rm --recursive --force /m/repository",
+          "  mkdir --parents /m/repository",
+          "  git -C /m/repository init --quiet",
+          "fi",
+          "if ! git -C /m/repository remote get-url origin > /dev/null 2>&1; then",
+          "  git -C /m/repository remote add origin 'https://example.invalid/owner/repo.git'",
+          "else",
+          "  git -C /m/repository remote set-url origin 'https://example.invalid/owner/repo.git'",
+          "fi",
+          "if test \"$(git -C /m/repository rev-parse HEAD 2>/dev/null)\" != 'dddddddddddddddddddddddddddddddddddddddd'; then",
+          "  git -C /m/repository fetch --quiet --depth=1 origin 'dddddddddddddddddddddddddddddddddddddddd'",
+          "  git -C /m/repository checkout --quiet --force --detach 'dddddddddddddddddddddddddddddddddddddddd'",
+          "fi",
+          "git -C /m/repository reset --hard --quiet 'dddddddddddddddddddddddddddddddddddddddd'",
+          "git -C /m/repository clean --force -x --quiet",
+          "if test \"$(git -C /m/repository rev-parse HEAD)\" != 'dddddddddddddddddddddddddddddddddddddddd'; then",
+          "  rm --recursive --force /m/repository",
+          "  exit 1",
+          "fi",
+          "unset GIT_ASKPASS GIT_TERMINAL_PROMPT GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_LFS_SKIP_SMUDGE"
+        ]
+      }
+    },
+    {
+      "name": "commitFetchScriptOf:{\"repositoryDir\":\"/m/repository\",\"remoteUrl\":\"https://example.invalid/owner/repo.git\",\"commit\":\"dddddddddddddddddddddddddddddddddddddddd\"}",
+      "input": {
+        "repositoryDir": "/m/repository",
+        "remoteUrl": "https://example.invalid/owner/repo.git",
+        "commit": "dddddddddddddddddddddddddddddddddddddddd"
+      },
+      "outcome": {
+        "ok": true,
+        "value": "set -eu\nexport GIT_ASKPASS=''\nexport GIT_TERMINAL_PROMPT=0\nexport GIT_CONFIG_GLOBAL=/dev/null\nexport GIT_CONFIG_NOSYSTEM=1\nexport GIT_LFS_SKIP_SMUDGE=1\nif ! test -d /m/repository/.git; then\n  rm --recursive --force /m/repository\n  mkdir --parents /m/repository\n  git -C /m/repository init --quiet\nfi\nif ! git -C /m/repository remote get-url origin > /dev/null 2>&1; then\n  git -C /m/repository remote add origin 'https://example.invalid/owner/repo.git'\nelse\n  git -C /m/repository remote set-url origin 'https://example.invalid/owner/repo.git'\nfi\nif test \"$(git -C /m/repository rev-parse HEAD 2>/dev/null)\" != 'dddddddddddddddddddddddddddddddddddddddd'; then\n  git -C /m/repository fetch --quiet --depth=1 origin 'dddddddddddddddddddddddddddddddddddddddd'\n  git -C /m/repository checkout --quiet --force --detach 'dddddddddddddddddddddddddddddddddddddddd'\nfi\ngit -C /m/repository reset --hard --quiet 'dddddddddddddddddddddddddddddddddddddddd'\ngit -C /m/repository clean --force -x --quiet\nif test \"$(git -C /m/repository rev-parse HEAD)\" != 'dddddddddddddddddddddddddddddddddddddddd'; then\n  rm --recursive --force /m/repository\n  exit 1\nfi\nunset GIT_ASKPASS GIT_TERMINAL_PROMPT GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_LFS_SKIP_SMUDGE\nprintf '%s\\n' 'RENTED-MACHINE: checked out commit dddddddddddddddddddddddddddddddddddddddd'\n"
+      }
+    },
+    {
+      "name": "anonymousGitEnvironmentLinesOf",
+      "input": {},
+      "outcome": {
+        "ok": true,
+        "value": [
+          "export GIT_ASKPASS=''",
+          "export GIT_TERMINAL_PROMPT=0",
+          "export GIT_CONFIG_GLOBAL=/dev/null",
+          "export GIT_CONFIG_NOSYSTEM=1",
+          "export GIT_LFS_SKIP_SMUDGE=1"
+        ]
+      }
+    },
+    {
+      "name": "anonymousGitEnvironmentUnsetLineOf",
+      "input": {},
+      "outcome": {
+        "ok": true,
+        "value": "unset GIT_ASKPASS GIT_TERMINAL_PROMPT GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_LFS_SKIP_SMUDGE"
+      }
+    },
+    {
+      "name": "pushCommandOf:{\"remote\":\"origin\",\"commit\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+      "input": {
+        "remote": "origin",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "outcome": {
+        "ok": true,
+        "value": "git push origin aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:refs/heads/rented-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "pushCommandOf:{\"remote\":\"origin\",\"commit\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"branch\":\"main\"}",
+      "input": {
+        "remote": "origin",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "branch": "main"
+      },
+      "outcome": {
+        "ok": true,
+        "value": "git push origin main"
+      }
+    },
+    {
+      "name": "commitFetchScriptOf:accepted-checks-out-exact-commit-from-local-bare-remote",
+      "input": {
+        "repositoryDir": "<root>/machine/repository",
+        "remoteUrl": "file://<bare>",
+        "commit": "<commit>"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "stdout": "RENTED-MACHINE: checked out commit <commit>\n",
+          "stderr": "",
+          "headEqualsCommit": true,
+          "tracked": "one\n",
+          "repositoryPresent": true
+        }
+      }
+    },
+    {
+      "name": "commitFetchScriptOf:rejected-commit-not-held-leaves-no-tree-to-build-from",
+      "input": {
+        "repositoryDir": "<root>/machine/repository",
+        "remoteUrl": "file://<bare>",
+        "commit": "ffffffffffffffffffffffffffffffffffffffff"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "statusIsZero": false,
+          "statusIsOne": false,
+          "statusCode": 128,
+          "stdout": "",
+          "stderr": "fatal: git upload-pack: not our ref ffffffffffffffffffffffffffffffffffffffff\nfatal: remote error: upload-pack: not our ref ffffffffffffffffffffffffffffffffffffffff\n",
+          "trackedExists": false,
+          "repositoryPresent": true,
+          "gitDirectoryPresent": true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,418 @@
+{
+  "about": "Published commit, remote name, branch holding and commit source planning against disposable local repositories.",
+  "captureRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "sources": [
+    "package/git-policy/cli/bin/native-rented-commit-source.ts",
+    "package/git-policy/cli/bin/native-rented-commit-published.ts",
+    "package/git-policy/cli/bin/native-rented-commit-remote.ts",
+    "package/git-policy/cli/bin/native-rented-commit-address.ts",
+    "package/git-policy/cli/bin/native-rented-git-query.ts",
+    "package/git-policy/cli/bin/native-rented-machine-error.ts"
+  ],
+  "normalizedFields": "Fixture folder is replaced by <root>, fixture bare remote path by <bare>, and the fixture commit hash by <commit>. Credentialed URL case also asserts the output never contains the secret words in its input.",
+  "cases": [
+    {
+      "name": "commitSourceOf:accepted-fetch-with-credentials-stripped",
+      "input": {
+        "originKind": "credentialed-github-shaped-rewritten-to-bare",
+        "pushed": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "fetch",
+          "commit": "<commit>",
+          "remoteUrl": "https://example.invalid/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "commitSourceOf:rejected-unpushed-commit-names-branch-push",
+      "input": {
+        "originKind": "github-shaped-rewritten-to-bare",
+        "pushed": false
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the commit <commit> is not pushed to 'origin', so no machine is made: push it with 'git push origin main' and run this call again"
+        }
+      }
+    },
+    {
+      "name": "commitSourceOf:accepted-push-when-remote-does-not-answer",
+      "input": {
+        "originKind": "nonexistent-local-file-url",
+        "pushed": false
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "push",
+          "reason": "the remote 'origin' did not answer, so this call pushes the worktree snapshot as before"
+        }
+      }
+    },
+    {
+      "name": "commitSourceOf:accepted-push-when-repository-names-no-remote",
+      "input": {
+        "originKind": "no-remote",
+        "pushed": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "push",
+          "reason": "the repository names no remote, so this call pushes the worktree snapshot as before"
+        }
+      }
+    },
+    {
+      "name": "commitSourceOf:accepted-push-when-remote-url-is-local",
+      "input": {
+        "originKind": "local-bare-path",
+        "pushed": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "push",
+          "reason": "the remote 'origin' cannot be fetched anonymously from the machine, so this call pushes the worktree snapshot as before"
+        }
+      }
+    },
+    {
+      "name": "headCommitOf:accepted-worktree-head",
+      "input": {
+        "repoKind": "github-shaped-rewritten-to-bare",
+        "pushed": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": "<commit>"
+      }
+    },
+    {
+      "name": "headCommitOf:rejected-empty-repository",
+      "input": {
+        "repoKind": "empty"
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the worktree at '<root>/checkout' names no commit that can be fetched: git rev-parse HEAD exited 128"
+        }
+      }
+    },
+    {
+      "name": "remoteNameOf:accepted-first-remote-without-origin",
+      "input": {
+        "repoKind": "config-only",
+        "config": [],
+        "detached": false,
+        "remotes": [
+          [
+            "upstream",
+            "https://example.invalid/owner/repo.git"
+          ]
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "upstream"
+      }
+    },
+    {
+      "name": "remoteNameOf:accepted-origin-over-other-remotes",
+      "input": {
+        "repoKind": "config-only",
+        "config": [],
+        "detached": false,
+        "remotes": [
+          [
+            "upstream",
+            "https://example.invalid/owner/repo.git"
+          ],
+          [
+            "origin",
+            "https://example.invalid/owner/repo.git"
+          ]
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "origin"
+      }
+    },
+    {
+      "name": "remoteNameOf:accepted-branch-remote",
+      "input": {
+        "repoKind": "config-only",
+        "config": [
+          [
+            "branch.main.remote",
+            "upstream"
+          ]
+        ],
+        "detached": false,
+        "remotes": [
+          [
+            "upstream",
+            "https://example.invalid/owner/repo.git"
+          ],
+          [
+            "origin",
+            "https://example.invalid/owner/repo.git"
+          ]
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "upstream"
+      }
+    },
+    {
+      "name": "remoteNameOf:accepted-branch-remote-dot-falls-through",
+      "input": {
+        "repoKind": "config-only",
+        "config": [
+          [
+            "branch.main.remote",
+            "."
+          ]
+        ],
+        "detached": false,
+        "remotes": [
+          [
+            "origin",
+            "https://example.invalid/owner/repo.git"
+          ]
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "origin"
+      }
+    },
+    {
+      "name": "remoteNameOf:accepted-push-default-over-branch-remote",
+      "input": {
+        "repoKind": "config-only",
+        "config": [
+          [
+            "branch.main.remote",
+            "upstream"
+          ],
+          [
+            "remote.pushDefault",
+            "pushremote"
+          ]
+        ],
+        "detached": false,
+        "remotes": [
+          [
+            "upstream",
+            "https://example.invalid/owner/repo.git"
+          ],
+          [
+            "pushremote",
+            "https://example.invalid/owner/repo.git"
+          ],
+          [
+            "origin",
+            "https://example.invalid/owner/repo.git"
+          ]
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "pushremote"
+      }
+    },
+    {
+      "name": "remoteNameOf:accepted-branch-push-remote-over-push-default",
+      "input": {
+        "repoKind": "config-only",
+        "config": [
+          [
+            "remote.pushDefault",
+            "pushremote"
+          ],
+          [
+            "branch.main.pushRemote",
+            "branchpush"
+          ]
+        ],
+        "detached": false,
+        "remotes": [
+          [
+            "pushremote",
+            "https://example.invalid/owner/repo.git"
+          ],
+          [
+            "branchpush",
+            "https://example.invalid/owner/repo.git"
+          ],
+          [
+            "origin",
+            "https://example.invalid/owner/repo.git"
+          ]
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "branchpush"
+      }
+    },
+    {
+      "name": "remoteNameOf:accepted-push-default-on-detached-head",
+      "input": {
+        "repoKind": "config-only",
+        "config": [
+          [
+            "remote.pushDefault",
+            "pushremote"
+          ]
+        ],
+        "detached": true,
+        "remotes": [
+          [
+            "pushremote",
+            "https://example.invalid/owner/repo.git"
+          ],
+          [
+            "origin",
+            "https://example.invalid/owner/repo.git"
+          ]
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "pushremote"
+      }
+    },
+    {
+      "name": "remoteNameOf:accepted-none-without-remotes",
+      "input": {
+        "repoKind": "config-only",
+        "config": [],
+        "detached": false,
+        "remotes": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "not-found"
+        }
+      }
+    },
+    {
+      "name": "branchHoldingOf:accepted-current-branch",
+      "input": {
+        "repoKind": "on-main"
+      },
+      "outcome": {
+        "ok": true,
+        "value": "main"
+      }
+    },
+    {
+      "name": "branchHoldingOf:accepted-detached-branch-contains-commit",
+      "input": {
+        "repoKind": "detached-on-main"
+      },
+      "outcome": {
+        "ok": true,
+        "value": "main"
+      }
+    },
+    {
+      "name": "branchHoldingOf:accepted-not-found-without-branch",
+      "input": {
+        "repoKind": "detached-and-main-deleted"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "not-found"
+        }
+      }
+    },
+    {
+      "name": "isPublishedAtRemoteOf:accepted-sha-in-remote-refs",
+      "input": {
+        "repoKind": "on-main",
+        "shasIncluded": [
+          "commit"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "isPublishedAtRemoteOf:accepted-remote-tracking-ref-contains-commit",
+      "input": {
+        "repoKind": "remote-tracking-descendant"
+      },
+      "outcome": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "isPublishedAtRemoteOf:rejected-empty-remote-refs",
+      "input": {
+        "repoKind": "on-main",
+        "shasIncluded": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "isPublishedAtRemoteOf:rejected-remote-refs-lack-commit",
+      "input": {
+        "repoKind": "on-main",
+        "shasIncluded": [
+          "zero"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "remoteRefsOf:accepted-local-remote-answers",
+      "input": {
+        "repoKind": "pushed-local-remote"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "read",
+          "shas": [
+            "<commit>"
+          ]
+        }
+      }
+    },
+    {
+      "name": "remoteRefsOf:accepted-remote-unanswered",
+      "input": {
+        "repoKind": "nonexistent-local-remote"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "unanswered"
+        }
+      }
+    }
+  ]
+}

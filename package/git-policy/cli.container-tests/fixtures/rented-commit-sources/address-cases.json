@@ -1,0 +1,1051 @@
+{
+  "about": "Full commit hash recognition and anonymous remote URL derivation from native-rented-commit-address.ts.",
+  "captureRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "sources": [
+    "package/git-policy/cli/bin/native-rented-commit-address.ts"
+  ],
+  "normalizedFields": "None.",
+  "cases": [
+    {
+      "name": "isFullCommitHashOf:accepted-sha1-lowercase",
+      "input": {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "outcome": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "isFullCommitHashOf:accepted-sha1-digits",
+      "input": {
+        "text": "0123456789abcdef0123456789abcdef01234567"
+      },
+      "outcome": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "isFullCommitHashOf:accepted-sha256-lowercase",
+      "input": {
+        "text": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "outcome": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "isFullCommitHashOf:rejected-empty",
+      "input": {
+        "text": ""
+      },
+      "outcome": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "isFullCommitHashOf:rejected-uppercase",
+      "input": {
+        "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "outcome": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "isFullCommitHashOf:rejected-mixed-case",
+      "input": {
+        "text": "aBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      },
+      "outcome": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "isFullCommitHashOf:rejected-short-sha1",
+      "input": {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "outcome": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "isFullCommitHashOf:rejected-long-sha1",
+      "input": {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "outcome": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "isFullCommitHashOf:rejected-short-sha256",
+      "input": {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "outcome": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "isFullCommitHashOf:rejected-long-sha256",
+      "input": {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "outcome": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "isFullCommitHashOf:rejected-non-hex-letter",
+      "input": {
+        "text": "aggggggggggggggggggggggggggggggggggggggg"
+      },
+      "outcome": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "isFullCommitHashOf:rejected-newline",
+      "input": {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+      },
+      "outcome": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "isFullCommitHashOf:rejected-space",
+      "input": {
+        "text": " aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "outcome": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://user:token@github.com/owner/repo.git?token=secret#fragment\"",
+      "input": {
+        "url": "https://user:token@github.com/owner/repo.git?token=secret#fragment"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://github.com/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"http://example.invalid:8080/owner/repo.git\"",
+      "input": {
+        "url": "http://example.invalid:8080/owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "http://example.invalid:8080/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"http://example.invalid:80/owner/repo.git\"",
+      "input": {
+        "url": "http://example.invalid:80/owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "http://example.invalid/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://example.invalid:443/owner/repo.git\"",
+      "input": {
+        "url": "https://example.invalid:443/owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://example.invalid/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://user@example.invalid/owner/repo.git\"",
+      "input": {
+        "url": "https://user@example.invalid/owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://example.invalid/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://user:pass@example.invalid:8443/a/b.git?x=1#f\"",
+      "input": {
+        "url": "https://user:pass@example.invalid:8443/a/b.git?x=1#f"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://example.invalid:8443/a/b.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://example.invalid/owner/repo.git\"",
+      "input": {
+        "url": "https://example.invalid/owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://example.invalid/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://Example.COM/Owner/Repo.git\"",
+      "input": {
+        "url": "https://Example.COM/Owner/Repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://example.com/Owner/Repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://example.invalid:bad/a\"",
+      "input": {
+        "url": "https://example.invalid:bad/a"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://user:pass@/owner/repo.git\"",
+      "input": {
+        "url": "https://user:pass@/owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://example.invalid:/a\"",
+      "input": {
+        "url": "https://example.invalid:/a"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://example.invalid/a"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https:///owner/repo.git\"",
+      "input": {
+        "url": "https:///owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://example.invalid/\"",
+      "input": {
+        "url": "https://example.invalid/"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://example.invalid\"",
+      "input": {
+        "url": "https://example.invalid"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://example.invalid/owner/repo.git/\"",
+      "input": {
+        "url": "https://example.invalid/owner/repo.git/"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://example.invalid/owner/repo.git/"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://example.invalid/owner/repo.git?\"",
+      "input": {
+        "url": "https://example.invalid/owner/repo.git?"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://example.invalid/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://example.invalid:443\"",
+      "input": {
+        "url": "https://example.invalid:443"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"http://host/a\\\\b\"",
+      "input": {
+        "url": "http://host/a\\b"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "http://host/a/b"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://host/a/../b\"",
+      "input": {
+        "url": "https://host/a/../b"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://host/b"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://host/a%2fb\"",
+      "input": {
+        "url": "https://host/a%2fb"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://host/a%2fb"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://host/a b\"",
+      "input": {
+        "url": "https://host/a b"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://host/a%20b"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://[::1]:8080/a\"",
+      "input": {
+        "url": "https://[::1]:8080/a"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://[::1]:8080/a"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://ex%61mple.com/a\"",
+      "input": {
+        "url": "https://ex%61mple.com/a"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://example.com/a"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://bad_host/a\"",
+      "input": {
+        "url": "https://bad_host/a"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://bad_host/a"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://host!a/a\"",
+      "input": {
+        "url": "https://host!a/a"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://host!a/a"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://ho st/a\"",
+      "input": {
+        "url": "https://ho st/a"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://host%zz/a\"",
+      "input": {
+        "url": "https://host%zz/a"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"HTTPS://Example.Invalid/Owner/Repo.git\"",
+      "input": {
+        "url": "HTTPS://Example.Invalid/Owner/Repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://example.invalid/Owner/Repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"ssh://git@github.com/owner/repo.git\"",
+      "input": {
+        "url": "ssh://git@github.com/owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://github.com/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"ssh://git@github.com:22/owner/repo.git\"",
+      "input": {
+        "url": "ssh://git@github.com:22/owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://github.com/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"ssh://git@github.com:2222/owner/repo.git?x=1#f\"",
+      "input": {
+        "url": "ssh://git@github.com:2222/owner/repo.git?x=1#f"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://github.com/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"ssh://Git@GitHub.COM/Owner/Repo.git\"",
+      "input": {
+        "url": "ssh://Git@GitHub.COM/Owner/Repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://GitHub.COM/Owner/Repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"git://github.com/owner/repo.git\"",
+      "input": {
+        "url": "git://github.com/owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://github.com/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"git://user@github.com:9418/owner/repo.git\"",
+      "input": {
+        "url": "git://user@github.com:9418/owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://github.com/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"ssh://Host_Name/a\"",
+      "input": {
+        "url": "ssh://Host_Name/a"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://Host_Name/a"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"ssh://bad host/a\"",
+      "input": {
+        "url": "ssh://bad host/a"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"ssh://host!a/a\"",
+      "input": {
+        "url": "ssh://host!a/a"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://host!a/a"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"ssh:///owner/repo.git\"",
+      "input": {
+        "url": "ssh:///owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"ssh://user:pass@host/a\"",
+      "input": {
+        "url": "ssh://user:pass@host/a"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://host/a"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"ssh://user@host:abc/a\"",
+      "input": {
+        "url": "ssh://user@host:abc/a"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"ssh://user@host:99999/a\"",
+      "input": {
+        "url": "ssh://user@host:99999/a"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://example.invalid:99999/a\"",
+      "input": {
+        "url": "https://example.invalid:99999/a"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://example.invalid:65535/a\"",
+      "input": {
+        "url": "https://example.invalid:65535/a"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://example.invalid:65535/a"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"ssh://example.invalid\"",
+      "input": {
+        "url": "ssh://example.invalid"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://example.invalid"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"ssh://example.invalid/\"",
+      "input": {
+        "url": "ssh://example.invalid/"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"git://host\"",
+      "input": {
+        "url": "git://host"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://host"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"git://host?x\"",
+      "input": {
+        "url": "git://host?x"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://host"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"ssh://host/a\\\\b\"",
+      "input": {
+        "url": "ssh://host/a\\b"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://host/a\\b"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"ssh://host/a/../b\"",
+      "input": {
+        "url": "ssh://host/a/../b"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://host/b"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"ssh://host/a b\"",
+      "input": {
+        "url": "ssh://host/a b"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://host/a%20b"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"git@github.com:owner/repo.git\"",
+      "input": {
+        "url": "git@github.com:owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://github.com/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"git@github.com:/owner/repo.git\"",
+      "input": {
+        "url": "git@github.com:/owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://github.com/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"git@github.com:\"",
+      "input": {
+        "url": "git@github.com:"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"github.com:owner/repo.git\"",
+      "input": {
+        "url": "github.com:owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://github.com/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"user.name@example.invalid:owner/repo.git\"",
+      "input": {
+        "url": "user.name@example.invalid:owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://example.invalid/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"user+tag@example.invalid:owner/repo.git\"",
+      "input": {
+        "url": "user+tag@example.invalid:owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"user@bad_host:owner/repo.git\"",
+      "input": {
+        "url": "user@bad_host:owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://bad_host/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"user@bad host:owner/repo.git\"",
+      "input": {
+        "url": "user@bad host:owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"@github.com:owner/repo.git\"",
+      "input": {
+        "url": "@github.com:owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://github.com/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"user@github.com:owner/repo.git\"",
+      "input": {
+        "url": "user@github.com:owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://github.com/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"user:pass@github.com:owner/repo.git\"",
+      "input": {
+        "url": "user:pass@github.com:owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://user/pass@github.com:owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"/some/local/repo\"",
+      "input": {
+        "url": "/some/local/repo"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"file:///some/local/repo\"",
+      "input": {
+        "url": "file:///some/local/repo"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"ftp://example.invalid/owner/repo.git\"",
+      "input": {
+        "url": "ftp://example.invalid/owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"\"",
+      "input": {
+        "url": ""
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"   \"",
+      "input": {
+        "url": "   "
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"not a url\"",
+      "input": {
+        "url": "not a url"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://\"",
+      "input": {
+        "url": "https://"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://?x\"",
+      "input": {
+        "url": "https://?x"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"https://host\"",
+      "input": {
+        "url": "https://host"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "refused"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"git://host:9418/owner/repo.git\"",
+      "input": {
+        "url": "git://host:9418/owner/repo.git"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://host/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "anonymousRemoteUrlOf:\"ssh://git@github.com:22/owner/repo.git?x#y\"",
+      "input": {
+        "url": "ssh://git@github.com:22/owner/repo.git?x#y"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "anonymous",
+          "url": "https://github.com/owner/repo.git"
+        }
+      }
+    }
+  ]
+}
