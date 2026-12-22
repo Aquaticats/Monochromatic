@@ -55,6 +55,9 @@ A moved entry file or build command also needs a change in the package's `asset/
 A package that another session is rebuilding is recorded after that work lands.
 Known now:
 
+- `package/git-policy/cli` waits for issue 6360,
+  which moves its tooling to Rust and edits its `README.md`,
+  `package.json` and `tsconfig.json` over several rounds.
 - `package/windows-firewall/cli` comes last,
   after its session says that the commands have settled.
   The `.cast` files in `doc/planning/windows-firewall-wfwc-design-round-2026-12-22/recording/` are mock-ups of designs
