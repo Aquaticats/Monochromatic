@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "about": "Recorded TypeScript behavior of native-gate-arguments, native-gate-caps, native-gate-error, native-gate-test-filter, native-gate-unit-name and native-gate-clippy-toolchain.",
-  "captureCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "captureCommit": "bc9b00326893d684f2b5fdc695f28229780d1825",
   "sourceFiles": [
     "package/git-policy/cli/bin/native-gate-arguments.ts",
     "package/git-policy/cli/bin/native-gate-caps.ts",
@@ -24,7 +24,6 @@
   "normalizedFields": [
     "clippy-toolchain filesystem paths under the disposable fixture root are written as <root>.",
     "clippy-toolchain no-lock refusals name the start directory as <start>.",
-    "clippy-toolchain spawn failures replace the runtime error sentence with <runtime-error>.",
     "clippy-toolchain invalid JSON replaces the parser sentence with <JSON.parse error>.",
     "localStamp cases recorded through child Node processes name their TZ time zone."
   ],
@@ -5073,7 +5072,7 @@
       "expected": {
         "kind": "error",
         "name": "NativeVerificationError",
-        "message": "The gate's Clippy step asks the repository's locked Rust toolchain for its sysroot with `rustup which --toolchain nightly-2026-11-16 rustc`, which could not run: <runtime-error>. Install rustup and the lock's tools with `pants --no-pantsd run //:chromapm.install`, then run the gate again.",
+        "message": "The gate's Clippy step asks the repository's locked Rust toolchain for its sysroot with `rustup which --toolchain nightly-2026-11-16 rustc`, which could not run: NativeVerificationError: rustup which could not start or its output could not be read.. Install rustup and the lock's tools with `pants --no-pantsd run //:chromapm.install`, then run the gate again.",
         "calls": []
       }
     },
@@ -5504,7 +5503,7 @@
       "expected": {
         "kind": "error",
         "name": "NativeVerificationError",
-        "message": "The gate's Clippy step asks the repository's locked Rust toolchain for its sysroot with `rustup which --toolchain nightly-2026-11-16 rustc`, which could not run: <runtime-error>. Install rustup and the lock's tools with `pants --no-pantsd run //:chromapm.install`, then run the gate again.",
+        "message": "The gate's Clippy step asks the repository's locked Rust toolchain for its sysroot with `rustup which --toolchain nightly-2026-11-16 rustc`, which could not run: NativeVerificationError: rustup which could not start or its output could not be read.. Install rustup and the lock's tools with `pants --no-pantsd run //:chromapm.install`, then run the gate again.",
         "calls": []
       }
     },

@@ -108,7 +108,6 @@ Only these normalizations were applied:
 
 - Filesystem paths under the disposable clippy fixture root are rewritten as `<root>`.
 - The no-lock refusal rewrites its start directory as `<start>`.
-- A `rustup` spawn failure rewrites the runtime error sentence as `<runtime-error>`.
 - An invalid lock JSON parser sentence is rewritten as `<JSON.parse error>`.
 - `localStamp` cases run in child Node processes with a named `TZ` time zone;
   each stores the zone, the instant in epoch milliseconds, the stamp and the local parts.
