@@ -38,6 +38,21 @@ fn an_inbound_refusal_names_the_local_port_and_the_caller() {
 }
 
 #[test]
+fn many_addresses_of_one_program_make_one_entry() {
+    let mut other = event("a");
+    other
+        .data
+        .insert("SourceAddress".to_string(), "192.0.2.8".to_string());
+    let list = summarize(
+        &[event("b"), other],
+        &|path| return path.to_string(),
+        &|address| return address == "192.0.2.1",
+    );
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].addresses, 2);
+}
+
+#[test]
 fn the_ends_are_told_apart_even_when_the_fields_are_the_other_way_round() {
     let mut swapped = event("a");
     for (field, value) in [

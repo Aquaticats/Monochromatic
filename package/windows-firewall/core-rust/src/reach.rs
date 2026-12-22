@@ -121,6 +121,10 @@ pub fn matches(
     if !rule.detail.package_id.is_empty() {
         return false;
     }
+    // A rule limited to certain accounts, such as a sandbox's, says nothing about everyone else.
+    if !rule.detail.user_authorized.is_empty() {
+        return false;
+    }
     // A service rule applies only when that service is in the process; `*` stands for any service.
     if let Some(service) = &rule.service {
         let hosted = traffic
