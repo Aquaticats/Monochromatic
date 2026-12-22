@@ -137,6 +137,21 @@ pub mod planted_evidence_obligation_validation;
 /// ```
 pub mod planted_evidence_ensure;
 
+/// Reconciles deferred planted controls into description lines and an exit verdict.
+///
+/// What:
+///  Lists campaign evidence directories,
+///  validates them through the planted-evidence layer,
+///  and reports whether all are validated.
+/// Why:
+///  The reconcile command and tests share one operation over chosen streams and inspector.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import * as reconcile from './native-planted-controls-reconcile.ts';
+/// ```
+pub mod planted_reports_command_reconcile;
+
 /// What:
 ///  The native wrapper's mutation option defaults over the shared parsers.
 /// Why:
