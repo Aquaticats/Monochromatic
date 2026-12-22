@@ -59,6 +59,14 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::tree
 // import { fromHex } from './object-shapes-and-zlib';
 // ```
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::from_hex;
+// What:     `is_line_feed_byte` answers whether one byte is the line feed that ends a line.
+// Why:      Git's branch tree listing is split into lines by the crate's one shared answer to that question.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { isLineFeedByte } from './the-bytes-that-separate-lines-paths-and-words.ts';
+// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 // What:     `use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;`
 //           imports the object format of a repository.
 // Why:      Object names are twenty bytes for SHA-1 and thirty-two for SHA-256.
@@ -136,19 +144,6 @@ const REPOSITORY_VARIABLES: &[&str] = &[
     "GIT_OBJECT_DIRECTORY",
     "GIT_ALTERNATE_OBJECT_DIRECTORIES",
 ];
-
-/// What:
-///  Whether a byte of Git's line listing is the line feed that ends one line.
-/// Why:
-///  The branch tree listing is split into lines by one named test instead of a closure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isLineFeed(byte: number): boolean;
-/// ```
-fn is_line_feed(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
 
 /// What:
 ///  Whether the files of this indexless worktree equal the root tree of a commit a branch reaches.
@@ -235,7 +230,7 @@ pub(crate) fn files_equal_a_branch_commit(
     }
     let tree_bytes: &[u8] = tree.as_bytes();
     let mut held: bool = false;
-    for line in listed.stdout.split(is_line_feed) {
+    for line in listed.stdout.split(is_line_feed_byte) {
         if line == tree_bytes {
             held = true;
             break;

@@ -15,6 +15,9 @@
 //!  so it proves in both directions whether the command still waits:
 //!  a claim whose owner lives and whose attempt has not ended may be answered,
 //!  while an ended or dead claim proves the command gave up.
+//!  A plan that cannot be read proves nothing either way,
+//!  so the staging claim decides then:
+//!  a removal given a force goes past such a plan and still needs its unmount (issue 7218).
 //!  A removal cut off by a kill after it recorded its plan is still answered,
 //!  because the plan carries the same request nonce and proves the command reached its destruction plan.
 //!  A kill before the plan is finishable by `cancel-worktree-removal`,
@@ -39,10 +42,15 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     SweepContext,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount;
+/// A tagged warning on standard error.
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use std::io::ErrorKind;
 
 /// The step word a refusal of this read answers with.
 const THE_READ_STEP: &str = "removal-request";
+
+/// The tag of this file's own log lines.
+const TAG: &str = "sweepUnmountRequestMayBeAnswered";
 
 /// Whether the command that wrote this unmount request still waits for its answer,
 /// or a destruction plan for the same request stands.
@@ -60,17 +68,25 @@ pub(super) fn refuse_unless_the_request_may_be_answered(
     ) {
         Ok(Some(found)) => found.unmount_nonce == request.nonce.as_str(),
         Ok(None) => false,
+        // What: a plan that cannot be read answers `false`,
+        //  as a missing one does.
+        // Why:  the staging claim read next proves by itself whether the command still waits,
+        //  and refusing here kept a forced removal from ever going past such a plan (issue 7218).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // catch { return false; }
+        // ```
         Err(refusal) => {
-            return Some(refuse_an_unmount(
-                context,
-                verified,
-                request,
-                THE_READ_STEP,
+            warn(
+                TAG,
                 format!(
-                    "the destruction plan could not be read, so this sweep cannot prove the command that wrote the unmount request reached its plan: {}",
-                    refusal.sentence
-                ),
-            ));
+                    "the destruction plan of {} could not be read, so the staging claim alone decides whether its unmount request is answered: {}",
+                    verified.dataset_name, refusal.sentence
+                )
+                .as_str(),
+            );
+            false
         }
     };
     if plan {

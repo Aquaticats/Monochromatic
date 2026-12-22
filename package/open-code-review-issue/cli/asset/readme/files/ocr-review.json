@@ -1,0 +1,7 @@
+{
+  "status": "complete",
+  "comments": [
+    {"path": "src/retry.js", "content": "The retry delay waits before the last attempt.", "start_line": 12, "end_line": 12, "category": "bug"},
+    {"path": "src/auth.js", "content": "The session token is written to the log.", "start_line": 7, "end_line": 7, "category": "security"}
+  ]
+}

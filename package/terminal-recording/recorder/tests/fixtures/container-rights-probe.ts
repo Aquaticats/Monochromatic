@@ -18,6 +18,7 @@
     { command: 'sops', args: ['--version',], },
     { command: 'age', args: ['--version',], },
     { command: 'age-keygen', args: ['--version',], },
+    { command: 'rg', args: ['--version',], },
     { command: 'cargo', args: ['--version',], },
     { command: 'rustc', args: ['--version',], },
     { command: 'rustdoc', args: ['--version',], },

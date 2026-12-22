@@ -267,8 +267,9 @@ async function fakeGitFixture({
     mkdir(worktree, { recursive: true, },),
     mkdir(state, { recursive: true, },),
     writeFile(log, '',),
-    writeFile(join(bin, 'package.json',), '{"type":"commonjs"}\n',),
   ],);
+  // After its folder: written beside the `mkdir`, this file sometimes came first and failed.
+  await writeFile(join(bin, 'package.json',), '{"type":"commonjs"}\n',);
   const program = join(bin, 'git',);
   await writeFile(program, fakeGitSource(),);
   await chmod(program, 0o755,);

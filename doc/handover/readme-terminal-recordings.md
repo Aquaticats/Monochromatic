@@ -15,10 +15,6 @@ their `README.md`,
 `package.json` and `tsconfig.json` are being edited there:
 
 - `package/deps-update/cli`.
-- `package/dependency-catalog/cli-cube`.
-- `package/llm/image-diff`.
-- `package/open-code-review-issue/cli`.
-- `package/rgffplay/cli`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
@@ -51,7 +47,11 @@ and may change `package/terminal-recording`.
 `package/terminal-exec/cli`,
 `package/repository-link/check`,
 `package/llm/token-count`,
-`package/search-fetch/cli` and `package/claude-code-plugin/session-transcript`.
+`package/search-fetch/cli`,
+`package/claude-code-plugin/session-transcript`,
+`package/llm/image-diff`,
+`package/open-code-review-issue/cli`,
+`package/dependency-catalog/cli-cube` and `package/rgffplay/cli`.
 
 ## When you change the output of a recorded tool
 

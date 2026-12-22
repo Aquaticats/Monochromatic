@@ -737,8 +737,8 @@ run_shell_command(
 # Workspace: runs host programs or toolchains from the workspace
 run_shell_command(
     name="native.rented.test",
-    command="exec node bin/native-rented-machine.ts test \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin manage_remote_machine -- test \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
 )
 
@@ -746,8 +746,8 @@ run_shell_command(
 # Workspace: runs host programs or toolchains from the workspace
 run_shell_command(
     name="native.rented.test.binary",
-    command="exec node bin/native-rented-machine.ts test-binary \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin manage_remote_machine -- test-binary \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
 )
 
@@ -755,8 +755,8 @@ run_shell_command(
 # Workspace: runs host programs or toolchains from the workspace
 run_shell_command(
     name="native.rented.destroy",
-    command="exec node bin/native-rented-machine.ts destroy \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin manage_remote_machine -- destroy \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
 )
 
@@ -764,8 +764,8 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="native.rented.branch",
-    command="exec node bin/native-rented-branch.ts \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin check_remote_branch -- \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
 )
 
@@ -773,8 +773,8 @@ run_shell_command(
 # Workspace: runs host programs or toolchains from the workspace
 run_shell_command(
     name="native.rented.gate",
-    command="exec node bin/native-rented-gate.ts \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin run_remote_gate -- \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
 )
 

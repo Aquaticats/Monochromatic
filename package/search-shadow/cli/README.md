@@ -1485,7 +1485,8 @@ search-shadow link .cache/search-shadow-bin
 
 The recording's container carries GNU `grep`,
 `find` and `du`,
-so `link` links those names and lists the rest as skipped.
+plus `rg`,
+so `link` links those tools and lists the rest as skipped.
 Its staged copy of `search-shadow` sits at `/recording/input/bin/search-shadow`,
 so the links name that path.
 The command `grep --version > /dev/null` discards GNU grep's version text
