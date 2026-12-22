@@ -2020,3 +2020,64 @@ mod concurrent_live_workloads;
 
 /// Run the catalog with a real per-scenario service, repository and observations.
 pub mod concurrent_live_catalog;
+
+/// What:
+///  The fixed names,
+///  paths,
+///  bounds and marker lines of the managed-Git-lock guest driver.
+/// Why:
+///  Its steps and scripts share one set of words and paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CRATE_DIR, EXPECTED_MARKERS } from './managed-git-lock-guest.ts';
+/// ```
+pub mod check_guest_git_lock_constants;
+
+/// What:
+///  The three guest shell scripts the managed-Git-lock driver sends.
+/// Why:
+///  The captured reference corpus compares each script byte for byte.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pool = ['set -eu', ...].join('\n');
+/// ```
+pub mod check_guest_git_lock_scripts;
+
+/// What:
+///  The line sink the managed-Git-lock driver writes progress and refusals to.
+/// Why:
+///  The binary prints as lines happen while tests collect the same lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.log(line); console.error(line);
+/// ```
+pub mod check_guest_git_lock_output;
+
+/// What:
+///  The pool,
+///  arm,
+///  recipe and whole-run steps of the managed-Git-lock guest driver.
+/// Why:
+///  Each step uses the shared guest execution and backend operations.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await guest({ chosen, script, log, timeoutMilliseconds });
+/// ```
+pub mod check_guest_git_lock_steps;
+
+/// What:
+///  The managed-Git-lock driver's command line,
+///  defaults,
+///  log folder and step dispatch.
+/// Why:
+///  The runnable binary and its caller tests share this tested entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = guestDriverOptions({ argv, defaultName, defaultLogDir });
+/// ```
+pub mod check_guest_git_lock_cli;
