@@ -957,6 +957,42 @@
           "parent_module_long"
         ]
       },
+      "name": "split_from_joins_shorter_prefix_when_longer_lacks_underscore",
+      "operation": "splitFrom"
+    },
+    {
+      "expected": {},
+      "input": {
+        "data": {
+          "decided": {},
+          "folderTargets": {},
+          "level": "",
+          "placements": {
+            "other_module": {
+              "crate": "cli",
+              "file": "other_module",
+              "folder": "other_folder"
+            },
+            "parent_module": {
+              "crate": "cli",
+              "file": "parent_module",
+              "folder": "split_folder"
+            },
+            "parent_module_long": {
+              "crate": "cli",
+              "file": "parent_module_long",
+              "folder": "split_folder"
+            }
+          },
+          "stands": null
+        },
+        "folder": "split_folder",
+        "module": "parent_modulelong_child",
+        "standing": [
+          "parent_module",
+          "parent_module_long"
+        ]
+      },
       "name": "split_from_ignores_module_without_underscore",
       "operation": "splitFrom"
     },

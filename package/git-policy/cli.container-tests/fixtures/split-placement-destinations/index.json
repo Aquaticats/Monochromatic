@@ -1,12 +1,12 @@
 {
   "about": "Deterministic reference corpus for split placement destinations captured from the TypeScript implementation.",
   "captureRevision": "01d55b912ae30d722a780a88bb96adcc417120cd",
-  "caseCount": 89,
+  "caseCount": 90,
   "fixtures": [
     {
-      "bytes": 206906,
+      "bytes": 207886,
       "path": "cases.json",
-      "sha256": "1d85dcb85a0abc05121c26ec81bd5a92f0e2065858ae8871ad6c8ac65cb13424"
+      "sha256": "ad916c24d89c78aaca8d35297100fe26d55c659122cfe4c3ddac96a28bd258fe"
     }
   ],
   "normalization": [
