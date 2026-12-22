@@ -215,6 +215,13 @@ impl ConcurrentCatalogScenarioRuntime for LiveCatalog {
                     "checking {} before observing the repository: {} scratch directories, {} remaining after {:?}",
                     repository.root.display(), pending.len(), standing.len(), started.elapsed()
                 );
+                if !standing.is_empty() {
+                    for line in scenario.service.log().lines() {
+                        if line.contains("scratch") || line.contains("could not be started") {
+                            eprintln!("cleanup from the scenario service: {line}");
+                        }
+                    }
+                }
             }
             return observe_run(&self.reads, &repository, ledger, &hooks, expectations).await;
         });
