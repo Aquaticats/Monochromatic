@@ -1,0 +1,2 @@
+[dependencies]
+foo = { path = "../foo", version = "1", features = ["a", { b = "c" }], default-features = false }

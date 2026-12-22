@@ -1,0 +1,3688 @@
+{
+  "sourceRevision": "41063927c02320efe81bf309daab4bad328c72aa",
+  "sourceFiles": [
+    "package/git-policy/cli/bin/the-crate-split-rounds-left-manifest-names.ts",
+    "package/git-policy/cli/bin/the-crate-split-rounds-left-manifest-tables.ts",
+    "package/git-policy/cli/bin/the-crate-split-rounds-left-manifest-dependency-lines-the-dependency-entries.ts",
+    "package/git-policy/cli/bin/the-crate-split-rounds-left-manifest-dependency-lines.ts",
+    "package/git-policy/cli/bin/the-crate-split-rounds-left-path-dependencies-in-a-manifest.ts"
+  ],
+  "nameLength": [
+    {
+      "name": "empty",
+      "input": "",
+      "expected": 0
+    },
+    {
+      "name": "crate_with_hyphens",
+      "input": "monochromatic-safe-file-saving = \"=0.1.0\"",
+      "expected": 30
+    },
+    {
+      "name": "stops_at_space",
+      "input": "sysinfo = \"0.30\"",
+      "expected": 7
+    },
+    {
+      "name": "stops_at_colon",
+      "input": "sysinfo::System",
+      "expected": 7
+    },
+    {
+      "name": "underscore_and_digits",
+      "input": "a_1-b",
+      "expected": 5
+    },
+    {
+      "name": "leading_hyphen",
+      "input": "-thing",
+      "expected": 6
+    },
+    {
+      "name": "unicode_after_ascii",
+      "input": "abé = 1",
+      "expected": 2
+    },
+    {
+      "name": "quoted_starts",
+      "input": "\"sysinfo\" = 1",
+      "expected": 0
+    },
+    {
+      "name": "equals_at_start",
+      "input": "= \"0.30\"",
+      "expected": 0
+    },
+    {
+      "name": "only_comment",
+      "input": "# sysinfo = 1",
+      "expected": 0
+    },
+    {
+      "name": "tab_start",
+      "input": "\tsysinfo = 1",
+      "expected": 0
+    }
+  ],
+  "namesOfPath": [
+    {
+      "name": "target_quoted_dot",
+      "input": "target.'cfg(unix)'.dependencies",
+      "expected": [
+        "target",
+        "'cfg(unix)'",
+        "dependencies"
+      ]
+    },
+    {
+      "name": "double_quoted_target",
+      "input": "target.\"a.b\".dependencies",
+      "expected": [
+        "target",
+        "\"a.b\"",
+        "dependencies"
+      ]
+    },
+    {
+      "name": "single_name",
+      "input": "dependencies",
+      "expected": [
+        "dependencies"
+      ]
+    },
+    {
+      "name": "quoted_name",
+      "input": "\"sysinfo\"",
+      "expected": [
+        "\"sysinfo\""
+      ]
+    },
+    {
+      "name": "dotted_key",
+      "input": "sysinfo.workspace",
+      "expected": [
+        "sysinfo",
+        "workspace"
+      ]
+    },
+    {
+      "name": "triple",
+      "input": "target.'cfg(unix)'.build-dependencies.sysinfo",
+      "expected": [
+        "target",
+        "'cfg(unix)'",
+        "build-dependencies",
+        "sysinfo"
+      ]
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "expected": [
+        ""
+      ]
+    },
+    {
+      "name": "leading_dot",
+      "input": ".a",
+      "expected": [
+        "",
+        "a"
+      ]
+    },
+    {
+      "name": "trailing_dot",
+      "input": "a.",
+      "expected": [
+        "a",
+        ""
+      ]
+    },
+    {
+      "name": "double_dot",
+      "input": "a..b",
+      "expected": [
+        "a",
+        "",
+        "b"
+      ]
+    },
+    {
+      "name": "quote_with_dot",
+      "input": "'a.b'.c",
+      "expected": [
+        "'a.b'",
+        "c"
+      ]
+    },
+    {
+      "name": "unclosed_quote",
+      "input": "target.'cfg(unix).dependencies",
+      "expected": [
+        "target",
+        "'cfg(unix).dependencies"
+      ]
+    },
+    {
+      "name": "single_quote_in_double",
+      "input": "\"a'b.c\"",
+      "expected": [
+        "\"a'b.c\""
+      ]
+    },
+    {
+      "name": "escaped_quote_like",
+      "input": "\"a\\\"b\".c",
+      "expected": [
+        "\"a\\\"b\".c"
+      ]
+    },
+    {
+      "name": "double_dot_in_quotes",
+      "input": "\"a.b.c\"",
+      "expected": [
+        "\"a.b.c\""
+      ]
+    },
+    {
+      "name": "quoted_empty_segment",
+      "input": "a.\"\".b",
+      "expected": [
+        "a",
+        "\"\"",
+        "b"
+      ]
+    }
+  ],
+  "isQuoted": [
+    {
+      "name": "double_quoted",
+      "input": "\"sysinfo\"",
+      "expected": true
+    },
+    {
+      "name": "single_quoted",
+      "input": "'sysinfo'",
+      "expected": true
+    },
+    {
+      "name": "mismatched_quotes",
+      "input": "\"sysinfo'",
+      "expected": false
+    },
+    {
+      "name": "empty_double_quotes",
+      "input": "\"\"",
+      "expected": true
+    },
+    {
+      "name": "one_double_quote",
+      "input": "\"",
+      "expected": false
+    },
+    {
+      "name": "quoted_dot",
+      "input": "'a.b'",
+      "expected": true
+    },
+    {
+      "name": "bare",
+      "input": " abc ",
+      "expected": false
+    },
+    {
+      "name": "padded_quoted",
+      "input": " \"x\" ",
+      "expected": true
+    },
+    {
+      "name": "inner_quote",
+      "input": "\"a\"b\"",
+      "expected": true
+    },
+    {
+      "name": "one_single_quote",
+      "input": "'",
+      "expected": false
+    },
+    {
+      "name": "triple_single",
+      "input": "'x''",
+      "expected": true
+    },
+    {
+      "name": "double_single_mismatch",
+      "input": "\"a'",
+      "expected": false
+    }
+  ],
+  "unquoted": [
+    {
+      "name": "double_quoted",
+      "input": "\"sysinfo\"",
+      "expected": "sysinfo"
+    },
+    {
+      "name": "single_quoted",
+      "input": "'sysinfo'",
+      "expected": "sysinfo"
+    },
+    {
+      "name": "mismatched_quotes",
+      "input": "\"sysinfo'",
+      "expected": "\"sysinfo'"
+    },
+    {
+      "name": "empty_double_quotes",
+      "input": "\"\"",
+      "expected": ""
+    },
+    {
+      "name": "one_double_quote",
+      "input": "\"",
+      "expected": "\""
+    },
+    {
+      "name": "quoted_dot",
+      "input": "'a.b'",
+      "expected": "a.b"
+    },
+    {
+      "name": "bare",
+      "input": " abc ",
+      "expected": "abc"
+    },
+    {
+      "name": "padded_quoted",
+      "input": " \"x\" ",
+      "expected": "x"
+    },
+    {
+      "name": "inner_quote",
+      "input": "\"a\"b\"",
+      "expected": "a\"b"
+    },
+    {
+      "name": "one_single_quote",
+      "input": "'",
+      "expected": "'"
+    },
+    {
+      "name": "triple_single",
+      "input": "'x''",
+      "expected": "x'"
+    },
+    {
+      "name": "double_single_mismatch",
+      "input": "\"a'",
+      "expected": "\"a'"
+    }
+  ],
+  "fieldsOfValue": [
+    {
+      "name": "workspace_true",
+      "input": "{ workspace = true }",
+      "expected": [
+        {
+          "field": "workspace",
+          "text": "true"
+        }
+      ]
+    },
+    {
+      "name": "workspace_and_features",
+      "input": "{ workspace = true, features = [\"serde\"] }",
+      "expected": [
+        {
+          "field": "workspace",
+          "text": "true"
+        },
+        {
+          "field": "features",
+          "text": "[\"serde\"]"
+        }
+      ]
+    },
+    {
+      "name": "package_and_path",
+      "input": "{ package = \"monochromatic-git-policy-cli\", path = \"../..\" }",
+      "expected": [
+        {
+          "field": "package",
+          "text": "\"monochromatic-git-policy-cli\""
+        },
+        {
+          "field": "path",
+          "text": "\"../..\""
+        }
+      ]
+    },
+    {
+      "name": "plain_version",
+      "input": "\"0.30\"",
+      "expected": []
+    },
+    {
+      "name": "empty_table",
+      "input": "{}",
+      "expected": []
+    },
+    {
+      "name": "spaced_empty_table",
+      "input": "{ }",
+      "expected": []
+    },
+    {
+      "name": "trailing_comma",
+      "input": "{ workspace = true, }",
+      "expected": [
+        {
+          "field": "workspace",
+          "text": "true"
+        }
+      ]
+    },
+    {
+      "name": "nested_table",
+      "input": "{ a = { b = \"c\", d = 1 }, e = 2 }",
+      "expected": [
+        {
+          "field": "a",
+          "text": "{ b = \"c\", d = 1 }"
+        },
+        {
+          "field": "e",
+          "text": "2"
+        }
+      ]
+    },
+    {
+      "name": "nested_array",
+      "input": "{ features = [\"a\", \"b\"], workspace = true }",
+      "expected": [
+        {
+          "field": "features",
+          "text": "[\"a\", \"b\"]"
+        },
+        {
+          "field": "workspace",
+          "text": "true"
+        }
+      ]
+    },
+    {
+      "name": "quotes_holding_separators",
+      "input": "{ a = \"{,}\", b = 'x#', c = { d = 1, e = [1, 2] } }",
+      "expected": [
+        {
+          "field": "a",
+          "text": "\"{,}\""
+        },
+        {
+          "field": "b",
+          "text": "'x#'"
+        },
+        {
+          "field": "c",
+          "text": "{ d = 1, e = [1, 2] }"
+        }
+      ]
+    },
+    {
+      "name": "no_name",
+      "input": "{ = value }",
+      "expected": []
+    },
+    {
+      "name": "empty_value",
+      "input": "{ key = }",
+      "expected": [
+        {
+          "field": "key",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "no_equals",
+      "input": "{ key }",
+      "expected": []
+    },
+    {
+      "name": "quoted_field",
+      "input": "{ \"package\" = \"x\" }",
+      "expected": [
+        {
+          "field": "package",
+          "text": "\"x\""
+        }
+      ]
+    },
+    {
+      "name": "equals_in_value",
+      "input": "{ key = \"a=b\" }",
+      "expected": [
+        {
+          "field": "key",
+          "text": "\"a=b\""
+        }
+      ]
+    },
+    {
+      "name": "trailing_comment_after_table",
+      "input": "{ a = b } #",
+      "expected": []
+    },
+    {
+      "name": "open_brace_only",
+      "input": "{",
+      "expected": []
+    },
+    {
+      "name": "double_braces",
+      "input": "{{ a = 1 }}",
+      "expected": [
+        {
+          "field": "{ a",
+          "text": "1 }"
+        }
+      ]
+    },
+    {
+      "name": "array_only",
+      "input": "[ \"a\", \"b\" ]",
+      "expected": []
+    },
+    {
+      "name": "unclosed_quote",
+      "input": "{ package = \"x }",
+      "expected": [
+        {
+          "field": "package",
+          "text": "\"x"
+        }
+      ]
+    },
+    {
+      "name": "extra_closing_array_bracket",
+      "input": "{ a = [1, 2]], b = 3 }",
+      "expected": [
+        {
+          "field": "a",
+          "text": "[1, 2]], b = 3"
+        }
+      ]
+    },
+    {
+      "name": "single_quoted_field",
+      "input": "{ 'package' = \"x\" }",
+      "expected": [
+        {
+          "field": "package",
+          "text": "\"x\""
+        }
+      ]
+    },
+    {
+      "name": "comment_in_table",
+      "input": "{ workspace = true # comment\n}",
+      "expected": [
+        {
+          "field": "workspace",
+          "text": "true # comment"
+        }
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "name": "dependencies",
+      "input": "[dependencies]",
+      "expected": {
+        "name": "dependencies"
+      }
+    },
+    {
+      "name": "dev_dependencies_indented",
+      "input": "  [dev-dependencies]  ",
+      "expected": {
+        "name": "dev-dependencies"
+      }
+    },
+    {
+      "name": "target_dependencies",
+      "input": "[target.'cfg(unix)'.dependencies]",
+      "expected": {
+        "name": "target.'cfg(unix)'.dependencies"
+      }
+    },
+    {
+      "name": "array_table_bin",
+      "input": "[[bin]]",
+      "expected": {
+        "name": "[bin"
+      }
+    },
+    {
+      "name": "open_only",
+      "input": "[",
+      "expected": {}
+    },
+    {
+      "name": "empty_brackets",
+      "input": "[]",
+      "expected": {
+        "name": ""
+      }
+    },
+    {
+      "name": "comment_header",
+      "input": "# [dependencies]",
+      "expected": {}
+    },
+    {
+      "name": "trailing_comment",
+      "input": "[dependencies] # comment",
+      "expected": {
+        "name": "dependencies"
+      }
+    },
+    {
+      "name": "dotted",
+      "input": "[a.b]",
+      "expected": {
+        "name": "a.b"
+      }
+    },
+    {
+      "name": "array_table_test",
+      "input": "[[test]]",
+      "expected": {
+        "name": "[test"
+      }
+    },
+    {
+      "name": "package",
+      "input": "[package]",
+      "expected": {
+        "name": "package"
+      }
+    },
+    {
+      "name": "padded_name",
+      "input": " [ dependencies ] ",
+      "expected": {
+        "name": " dependencies "
+      }
+    }
+  ],
+  "dependencyTables": [
+    {
+      "name": "dependencies",
+      "input": "dependencies",
+      "expected": {
+        "table": {
+          "kind": "table",
+          "path": "dependencies",
+          "shared": false
+        }
+      }
+    },
+    {
+      "name": "dev_dependencies",
+      "input": "dev-dependencies",
+      "expected": {
+        "table": {
+          "kind": "table",
+          "path": "dev-dependencies",
+          "shared": false
+        }
+      }
+    },
+    {
+      "name": "build_dependencies",
+      "input": "build-dependencies",
+      "expected": {
+        "table": {
+          "kind": "table",
+          "path": "build-dependencies",
+          "shared": false
+        }
+      }
+    },
+    {
+      "name": "target_dependencies",
+      "input": "target.'cfg(unix)'.dependencies",
+      "expected": {
+        "table": {
+          "kind": "table",
+          "path": "target.cfg(unix).dependencies",
+          "shared": false
+        }
+      }
+    },
+    {
+      "name": "target_x_dev",
+      "input": "target.x.dev-dependencies",
+      "expected": {
+        "table": {
+          "kind": "table",
+          "path": "target.x.dev-dependencies",
+          "shared": false
+        }
+      }
+    },
+    {
+      "name": "target_build",
+      "input": "target.'cfg(unix)'.build-dependencies",
+      "expected": {
+        "table": {
+          "kind": "table",
+          "path": "target.cfg(unix).build-dependencies",
+          "shared": false
+        }
+      }
+    },
+    {
+      "name": "crate_own_dependencies",
+      "input": "dependencies.sysinfo",
+      "expected": {
+        "table": {
+          "kind": "crate",
+          "path": "dependencies",
+          "crate": "sysinfo",
+          "shared": false
+        }
+      }
+    },
+    {
+      "name": "crate_own_dev",
+      "input": "dev-dependencies.sysinfo",
+      "expected": {
+        "table": {
+          "kind": "crate",
+          "path": "dev-dependencies",
+          "crate": "sysinfo",
+          "shared": false
+        }
+      }
+    },
+    {
+      "name": "crate_own_build",
+      "input": "build-dependencies.foo",
+      "expected": {
+        "table": {
+          "kind": "crate",
+          "path": "build-dependencies",
+          "crate": "foo",
+          "shared": false
+        }
+      }
+    },
+    {
+      "name": "target_crate_own",
+      "input": "target.'cfg(unix)'.dependencies.sysinfo",
+      "expected": {
+        "table": {
+          "kind": "crate",
+          "path": "target.cfg(unix).dependencies",
+          "crate": "sysinfo",
+          "shared": false
+        }
+      }
+    },
+    {
+      "name": "target_double_quoted_crate",
+      "input": "target.\"cfg(windows)\".dev-dependencies.sysinfo",
+      "expected": {
+        "table": {
+          "kind": "crate",
+          "path": "target.cfg(windows).dev-dependencies",
+          "crate": "sysinfo",
+          "shared": false
+        }
+      }
+    },
+    {
+      "name": "deeper_features",
+      "input": "dependencies.sysinfo.features",
+      "expected": {
+        "table": {
+          "kind": "crate",
+          "path": "dependencies",
+          "crate": "sysinfo",
+          "shared": false
+        }
+      }
+    },
+    {
+      "name": "target_deeper_features",
+      "input": "target.'cfg(unix)'.dependencies.sysinfo.features",
+      "expected": {
+        "table": {
+          "kind": "crate",
+          "path": "target.cfg(unix).dependencies",
+          "crate": "sysinfo",
+          "shared": false
+        }
+      }
+    },
+    {
+      "name": "workspace_dependencies",
+      "input": "workspace.dependencies",
+      "expected": {
+        "table": {
+          "kind": "table",
+          "path": "workspace.dependencies",
+          "shared": true
+        }
+      }
+    },
+    {
+      "name": "workspace_crate",
+      "input": "workspace.dependencies.program",
+      "expected": {
+        "table": {
+          "kind": "crate",
+          "path": "workspace.dependencies",
+          "crate": "program",
+          "shared": true
+        }
+      }
+    },
+    {
+      "name": "workspace_deeper",
+      "input": "workspace.dependencies.program.features",
+      "expected": {
+        "table": {
+          "kind": "crate",
+          "path": "workspace.dependencies",
+          "crate": "program",
+          "shared": true
+        }
+      }
+    },
+    {
+      "name": "workspace_package",
+      "input": "workspace.package",
+      "expected": {}
+    },
+    {
+      "name": "package_metadata_binstall",
+      "input": "package.metadata.binstall",
+      "expected": {}
+    },
+    {
+      "name": "lints_rust",
+      "input": "lints.rust",
+      "expected": {}
+    },
+    {
+      "name": "profile_release",
+      "input": "profile.release",
+      "expected": {}
+    },
+    {
+      "name": "patch_crates_io",
+      "input": "patch.crates-io",
+      "expected": {}
+    },
+    {
+      "name": "dependencies_extra",
+      "input": "dependencies_extra",
+      "expected": {}
+    },
+    {
+      "name": "dependencies2",
+      "input": "dependencies2",
+      "expected": {}
+    },
+    {
+      "name": "target_other",
+      "input": "target.x.other",
+      "expected": {}
+    },
+    {
+      "name": "target_dependencies_two_names",
+      "input": "target.dependencies",
+      "expected": {}
+    },
+    {
+      "name": "target_two_names",
+      "input": "target.x",
+      "expected": {}
+    },
+    {
+      "name": "trailing_dot_dependencies",
+      "input": "dependencies.",
+      "expected": {}
+    },
+    {
+      "name": "double_dot_dependencies",
+      "input": "dependencies..",
+      "expected": {}
+    },
+    {
+      "name": "workspace_trailing_dot",
+      "input": "workspace.dependencies.",
+      "expected": {}
+    },
+    {
+      "name": "quoted_dependencies",
+      "input": "\"dependencies\"",
+      "expected": {
+        "table": {
+          "kind": "table",
+          "path": "dependencies",
+          "shared": false
+        }
+      }
+    },
+    {
+      "name": "single_quoted_dev",
+      "input": "'dev-dependencies'",
+      "expected": {
+        "table": {
+          "kind": "table",
+          "path": "dev-dependencies",
+          "shared": false
+        }
+      }
+    },
+    {
+      "name": "quoted_target_dot_name",
+      "input": "target.\"a.b\".dependencies",
+      "expected": {
+        "table": {
+          "kind": "table",
+          "path": "target.a.b.dependencies",
+          "shared": false
+        }
+      }
+    },
+    {
+      "name": "quoted_crate_with_dot",
+      "input": "target.'cfg(unix)'.dependencies.\"a.b\"",
+      "expected": {
+        "table": {
+          "kind": "crate",
+          "path": "target.cfg(unix).dependencies",
+          "crate": "a.b",
+          "shared": false
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "expected": {}
+    },
+    {
+      "name": "empty_target_name",
+      "input": "target..dependencies",
+      "expected": {
+        "table": {
+          "kind": "table",
+          "path": "target..dependencies",
+          "shared": false
+        }
+      }
+    },
+    {
+      "name": "target_crate_trailing_dot",
+      "input": "target.x.dependencies.",
+      "expected": {}
+    }
+  ],
+  "crateOfLines": [
+    {
+      "name": "basic",
+      "input": "sysinfo = \"0.30\"",
+      "expected": {
+        "crate": "sysinfo"
+      }
+    },
+    {
+      "name": "no_spaces",
+      "input": "sysinfo=\"0.30\"",
+      "expected": {
+        "crate": "sysinfo"
+      }
+    },
+    {
+      "name": "single_quoted",
+      "input": "'sysinfo' = \"0.30\"",
+      "expected": {
+        "crate": "sysinfo"
+      }
+    },
+    {
+      "name": "double_quoted",
+      "input": "\"sysinfo\" = \"0.30\"",
+      "expected": {
+        "crate": "sysinfo"
+      }
+    },
+    {
+      "name": "dotted",
+      "input": "sysinfo.workspace = true",
+      "expected": {
+        "crate": "sysinfo"
+      }
+    },
+    {
+      "name": "quoted_dotted",
+      "input": "\"sysinfo\".version = \"0.30\"",
+      "expected": {
+        "crate": "sysinfo"
+      }
+    },
+    {
+      "name": "inline_table",
+      "input": "sysinfo = { workspace = true }",
+      "expected": {
+        "crate": "sysinfo"
+      }
+    },
+    {
+      "name": "leading_spaces",
+      "input": "   sysinfo = \"0.30\"",
+      "expected": {
+        "crate": "sysinfo"
+      }
+    },
+    {
+      "name": "leading_tab",
+      "input": "\tsysinfo = \"0.30\"",
+      "expected": {
+        "crate": "sysinfo"
+      }
+    },
+    {
+      "name": "comment",
+      "input": "# sysinfo = \"0.30\"",
+      "expected": {}
+    },
+    {
+      "name": "blank",
+      "input": "",
+      "expected": {}
+    },
+    {
+      "name": "no_equals",
+      "input": "sysinfo",
+      "expected": {}
+    },
+    {
+      "name": "equals_at_start",
+      "input": "= \"0.30\"",
+      "expected": {}
+    },
+    {
+      "name": "quoted_equals_in_key",
+      "input": "\"a=b\" = \"0.30\"",
+      "expected": {
+        "crate": "a=b"
+      }
+    },
+    {
+      "name": "bare_invalid_space",
+      "input": "sys info = \"0.30\"",
+      "expected": {}
+    },
+    {
+      "name": "quoted_invalid_space",
+      "input": "\"sys info\" = \"0.30\"",
+      "expected": {
+        "crate": "sys info"
+      }
+    },
+    {
+      "name": "hyphenated",
+      "input": "monochromatic-safe-file-saving = \"=0.1.0\"",
+      "expected": {
+        "crate": "monochromatic-safe-file-saving"
+      }
+    },
+    {
+      "name": "underscore",
+      "input": "foo_bar = \"1\"",
+      "expected": {
+        "crate": "foo_bar"
+      }
+    },
+    {
+      "name": "double_dot_key",
+      "input": "a..b = \"1\"",
+      "expected": {
+        "crate": "a"
+      }
+    },
+    {
+      "name": "quoted_key_with_dot",
+      "input": "\"a.b\" = \"1\"",
+      "expected": {
+        "crate": "a.b"
+      }
+    },
+    {
+      "name": "empty_value",
+      "input": "sysinfo =",
+      "expected": {
+        "crate": "sysinfo"
+      }
+    },
+    {
+      "name": "empty_double_quoted_key",
+      "input": "\"\" = \"1\"",
+      "expected": {}
+    },
+    {
+      "name": "empty_single_quoted_key",
+      "input": "' = \"1\"",
+      "expected": {}
+    },
+    {
+      "name": "unclosed_quoted_key",
+      "input": "\"unclosed = \"1\"",
+      "expected": {}
+    },
+    {
+      "name": "leading_hyphen",
+      "input": "- = \"1\"",
+      "expected": {
+        "crate": "-"
+      }
+    },
+    {
+      "name": "bare_unicode",
+      "input": "é = \"1\"",
+      "expected": {}
+    },
+    {
+      "name": "quoted_unicode",
+      "input": "\"é\" = \"1\"",
+      "expected": {
+        "crate": "é"
+      }
+    },
+    {
+      "name": "carriage_return",
+      "input": "sysinfo = \"0.30\"\r",
+      "expected": {
+        "crate": "sysinfo"
+      }
+    },
+    {
+      "name": "tab_after_key",
+      "input": "sysinfo\t=\t\"0.30\"",
+      "expected": {
+        "crate": "sysinfo"
+      }
+    }
+  ],
+  "dependencyOns": [
+    {
+      "name": "entry_matches",
+      "line": "monochromatic-safe-file-saving = \"=0.1.0\"",
+      "libraries": [
+        "safe-file-saving",
+        "disposable-test-folders",
+        "parallel-work-within-a-budget"
+      ],
+      "expected": {
+        "library": "safe-file-saving"
+      }
+    },
+    {
+      "name": "tight_entry_matches",
+      "line": "monochromatic-disposable-test-folders=\"0.1\"",
+      "libraries": [
+        "safe-file-saving",
+        "disposable-test-folders",
+        "parallel-work-within-a-budget"
+      ],
+      "expected": {
+        "library": "disposable-test-folders"
+      }
+    },
+    {
+      "name": "entry_other_crate",
+      "line": "serde_json = \"1\"",
+      "libraries": [
+        "safe-file-saving",
+        "disposable-test-folders",
+        "parallel-work-within-a-budget"
+      ],
+      "expected": {}
+    },
+    {
+      "name": "crate_header_matches",
+      "line": "[dependencies.monochromatic-safe-file-saving]",
+      "libraries": [
+        "safe-file-saving",
+        "disposable-test-folders",
+        "parallel-work-within-a-budget"
+      ],
+      "expected": {
+        "library": "safe-file-saving"
+      }
+    },
+    {
+      "name": "target_crate_header_matches",
+      "line": "[target.'cfg(unix)'.dependencies.monochromatic-parallel-work-within-a-budget]",
+      "libraries": [
+        "safe-file-saving",
+        "disposable-test-folders",
+        "parallel-work-within-a-budget"
+      ],
+      "expected": {
+        "library": "parallel-work-within-a-budget"
+      }
+    },
+    {
+      "name": "workspace_crate_header_matches",
+      "line": "[workspace.dependencies.monochromatic-safe-file-saving]",
+      "libraries": [
+        "safe-file-saving",
+        "disposable-test-folders",
+        "parallel-work-within-a-budget"
+      ],
+      "expected": {
+        "library": "safe-file-saving"
+      }
+    },
+    {
+      "name": "other_crate_header",
+      "line": "[dependencies.other]",
+      "libraries": [
+        "safe-file-saving",
+        "disposable-test-folders",
+        "parallel-work-within-a-budget"
+      ],
+      "expected": {}
+    },
+    {
+      "name": "comment_entry",
+      "line": "# monochromatic-safe-file-saving = \"1\"",
+      "libraries": [
+        "safe-file-saving",
+        "disposable-test-folders",
+        "parallel-work-within-a-budget"
+      ],
+      "expected": {}
+    },
+    {
+      "name": "comment_header",
+      "line": "# [dependencies.monochromatic-safe-file-saving]",
+      "libraries": [
+        "safe-file-saving",
+        "disposable-test-folders",
+        "parallel-work-within-a-budget"
+      ],
+      "expected": {}
+    },
+    {
+      "name": "quoted_key_matches",
+      "line": "\"monochromatic-safe-file-saving\" = \"1\"",
+      "libraries": [
+        "safe-file-saving",
+        "disposable-test-folders",
+        "parallel-work-within-a-budget"
+      ],
+      "expected": {
+        "library": "safe-file-saving"
+      }
+    },
+    {
+      "name": "dotted_key_matches",
+      "line": "monochromatic-safe-file-saving.workspace = true",
+      "libraries": [
+        "safe-file-saving",
+        "disposable-test-folders",
+        "parallel-work-within-a-budget"
+      ],
+      "expected": {
+        "library": "safe-file-saving"
+      }
+    },
+    {
+      "name": "renamed_package_does_not_match",
+      "line": "renamed = { package = \"monochromatic-safe-file-saving\" }",
+      "libraries": [
+        "safe-file-saving",
+        "disposable-test-folders",
+        "parallel-work-within-a-budget"
+      ],
+      "expected": {}
+    },
+    {
+      "name": "empty_libraries",
+      "line": "monochromatic-safe-file-saving = \"1\"",
+      "libraries": [],
+      "expected": {}
+    },
+    {
+      "name": "duplicate_libraries",
+      "line": "monochromatic-safe-file-saving = \"1\"",
+      "libraries": [
+        "safe-file-saving",
+        "safe-file-saving"
+      ],
+      "expected": {
+        "library": "safe-file-saving"
+      }
+    },
+    {
+      "name": "table_header_alone",
+      "line": "[dependencies]",
+      "libraries": [
+        "safe-file-saving",
+        "disposable-test-folders",
+        "parallel-work-within-a-budget"
+      ],
+      "expected": {}
+    },
+    {
+      "name": "deeper_crate_header_matches",
+      "line": "[dependencies.monochromatic-safe-file-saving.features]",
+      "libraries": [
+        "safe-file-saving",
+        "disposable-test-folders",
+        "parallel-work-within-a-budget"
+      ],
+      "expected": {
+        "library": "safe-file-saving"
+      }
+    },
+    {
+      "name": "invalid_key_no_match",
+      "line": "\"monochromatic safe-file-saving\" = \"1\"",
+      "libraries": [
+        "safe-file-saving",
+        "disposable-test-folders",
+        "parallel-work-within-a-budget"
+      ],
+      "expected": {}
+    },
+    {
+      "name": "whether_library_left_dependency_named",
+      "line": "monochromatic-disposable-test-folders = \"=0.0.0\"",
+      "libraries": [
+        "disposable-test-folders",
+        "parallel-work-within-a-budget"
+      ],
+      "expected": {
+        "library": "disposable-test-folders"
+      }
+    },
+    {
+      "name": "whether_library_left_dependency_absent",
+      "line": "serde = \"1\"",
+      "libraries": [
+        "disposable-test-folders",
+        "parallel-work-within-a-budget"
+      ],
+      "expected": {}
+    },
+    {
+      "name": "round_thirteen_library_line_named",
+      "line": "monochromatic-parallel-work-within-a-budget = { path = \"../../parallel-work-within-a-budget/core-rust\", version = \"=0.0.0\" }",
+      "libraries": [
+        "parallel-work-within-a-budget"
+      ],
+      "expected": {
+        "library": "parallel-work-within-a-budget"
+      }
+    }
+  ],
+  "entriesWalked": [
+    {
+      "name": "empty",
+      "lines": [],
+      "shared": false,
+      "expected": []
+    },
+    {
+      "name": "empty_shared",
+      "lines": [],
+      "shared": true,
+      "expected": []
+    },
+    {
+      "name": "tables_and_fields",
+      "lines": [
+        "[dependencies]",
+        "sysinfo = \"0.30\"",
+        "foo.bar = { workspace = true }",
+        "baz = {",
+        "  package = \"x\",",
+        "}",
+        "[dependencies.serde]",
+        "version = \"1\"",
+        "features = [",
+        " \"derive\",",
+        "]",
+        "[dependencies.serde.features]",
+        "default = []",
+        "[dev-dependencies]",
+        "serde = \"1\"",
+        "[target.'cfg(unix)'.build-dependencies]",
+        "cc = \"1\"",
+        "[workspace.dependencies]",
+        "program = { package = \"pkg\" }",
+        "[package]",
+        "name = \"x\"",
+        "[[bin]]",
+        "path = \"src/main.rs\""
+      ],
+      "shared": false,
+      "expected": [
+        {
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "line": "sysinfo = \"0.30\"",
+          "fields": [],
+          "spansLines": false
+        },
+        {
+          "table": "dependencies",
+          "crate": "foo",
+          "line": "foo.bar = { workspace = true }",
+          "fields": [
+            {
+              "field": "bar",
+              "text": "{ workspace = true }"
+            }
+          ],
+          "spansLines": false
+        },
+        {
+          "table": "dependencies",
+          "crate": "baz",
+          "line": "baz = {",
+          "fields": [],
+          "spansLines": true
+        },
+        {
+          "table": "dependencies",
+          "crate": "package",
+          "line": "package = \"x\",",
+          "fields": [],
+          "spansLines": false
+        },
+        {
+          "table": "dependencies",
+          "crate": "serde",
+          "line": "[dependencies.serde]",
+          "fields": [],
+          "spansLines": false
+        },
+        {
+          "table": "dependencies",
+          "crate": "serde",
+          "line": "version = \"1\"",
+          "fields": [
+            {
+              "field": "version",
+              "text": "\"1\""
+            }
+          ],
+          "spansLines": false
+        },
+        {
+          "table": "dependencies",
+          "crate": "serde",
+          "line": "features = [",
+          "fields": [
+            {
+              "field": "features",
+              "text": "["
+            }
+          ],
+          "spansLines": false
+        },
+        {
+          "table": "dependencies",
+          "crate": "serde",
+          "line": "[dependencies.serde.features]",
+          "fields": [],
+          "spansLines": false
+        },
+        {
+          "table": "dependencies",
+          "crate": "serde",
+          "line": "default = []",
+          "fields": [
+            {
+              "field": "default",
+              "text": "[]"
+            }
+          ],
+          "spansLines": false
+        },
+        {
+          "table": "dev-dependencies",
+          "crate": "serde",
+          "line": "serde = \"1\"",
+          "fields": [],
+          "spansLines": false
+        },
+        {
+          "table": "target.cfg(unix).build-dependencies",
+          "crate": "cc",
+          "line": "cc = \"1\"",
+          "fields": [],
+          "spansLines": false
+        }
+      ]
+    },
+    {
+      "name": "tables_and_fields_shared",
+      "lines": [
+        "[dependencies]",
+        "sysinfo = \"0.30\"",
+        "[workspace.dependencies]",
+        "program = { package = \"pkg\" }",
+        "[workspace.dependencies.sysinfo]",
+        "version = \"0.30\"",
+        "[package]",
+        "name = \"x\""
+      ],
+      "shared": true,
+      "expected": [
+        {
+          "table": "workspace.dependencies",
+          "crate": "program",
+          "line": "program = { package = \"pkg\" }",
+          "fields": [
+            {
+              "field": "package",
+              "text": "\"pkg\""
+            }
+          ],
+          "spansLines": false
+        },
+        {
+          "table": "workspace.dependencies",
+          "crate": "sysinfo",
+          "line": "[workspace.dependencies.sysinfo]",
+          "fields": [],
+          "spansLines": false
+        },
+        {
+          "table": "workspace.dependencies",
+          "crate": "sysinfo",
+          "line": "version = \"0.30\"",
+          "fields": [
+            {
+              "field": "version",
+              "text": "\"0.30\""
+            }
+          ],
+          "spansLines": false
+        }
+      ]
+    },
+    {
+      "name": "malformed_lines",
+      "lines": [
+        "[dependencies]",
+        "= \"x\"",
+        "sys info = 1",
+        "\"ok key\" = 1",
+        "\"\" = 1",
+        "# comment",
+        "#",
+        "",
+        "no_equals",
+        "\"a=b\" = 2",
+        "sysinfo = { version = \"1\" } # {",
+        "target.'cfg(unix)'.dependencies"
+      ],
+      "shared": false,
+      "expected": [
+        {
+          "table": "dependencies",
+          "crate": "ok key",
+          "line": "\"ok key\" = 1",
+          "fields": [],
+          "spansLines": false
+        },
+        {
+          "table": "dependencies",
+          "crate": "a=b",
+          "line": "\"a=b\" = 2",
+          "fields": [],
+          "spansLines": false
+        },
+        {
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "line": "sysinfo = { version = \"1\" } # {",
+          "fields": [],
+          "spansLines": false
+        }
+      ]
+    },
+    {
+      "name": "workspace_crate_header_shared",
+      "lines": [
+        "[workspace.dependencies]",
+        "program = { workspace = true }",
+        "[workspace.dependencies.sysinfo]",
+        "version = \"0.30\"",
+        "[workspace.dependencies.extra]",
+        "package = \"renamed\""
+      ],
+      "shared": true,
+      "expected": [
+        {
+          "table": "workspace.dependencies",
+          "crate": "program",
+          "line": "program = { workspace = true }",
+          "fields": [
+            {
+              "field": "workspace",
+              "text": "true"
+            }
+          ],
+          "spansLines": false
+        },
+        {
+          "table": "workspace.dependencies",
+          "crate": "sysinfo",
+          "line": "[workspace.dependencies.sysinfo]",
+          "fields": [],
+          "spansLines": false
+        },
+        {
+          "table": "workspace.dependencies",
+          "crate": "sysinfo",
+          "line": "version = \"0.30\"",
+          "fields": [
+            {
+              "field": "version",
+              "text": "\"0.30\""
+            }
+          ],
+          "spansLines": false
+        },
+        {
+          "table": "workspace.dependencies",
+          "crate": "extra",
+          "line": "[workspace.dependencies.extra]",
+          "fields": [],
+          "spansLines": false
+        },
+        {
+          "table": "workspace.dependencies",
+          "crate": "extra",
+          "line": "package = \"renamed\"",
+          "fields": [
+            {
+              "field": "package",
+              "text": "\"renamed\""
+            }
+          ],
+          "spansLines": false
+        }
+      ]
+    },
+    {
+      "name": "crate_headers_shared_skip",
+      "lines": [
+        "[workspace.dependencies.sysinfo]",
+        "version = \"0.30\""
+      ],
+      "shared": false,
+      "expected": []
+    },
+    {
+      "name": "workspace_table_not_shared",
+      "lines": [
+        "[workspace.dependencies]",
+        "program = { package = \"pkg\" }"
+      ],
+      "shared": false,
+      "expected": []
+    },
+    {
+      "name": "headerless_tables",
+      "lines": [
+        "dependencies.sysinfo = \"0.30\"",
+        "dependencies = { sysinfo = \"0.30\" }"
+      ],
+      "shared": false,
+      "expected": []
+    }
+  ],
+  "packageOfs": [
+    {
+      "name": "no_fields",
+      "entry": {
+        "table": "dependencies",
+        "crate": "sysinfo",
+        "line": "sysinfo = \"1\"",
+        "fields": [],
+        "spansLines": false
+      },
+      "expected": "sysinfo",
+      "expectedText": "sysinfo"
+    },
+    {
+      "name": "package_inline",
+      "entry": {
+        "table": "dependencies",
+        "crate": "sys",
+        "line": "sys = { package = \"sysinfo\" }",
+        "fields": [
+          {
+            "field": "package",
+            "text": "\"sysinfo\""
+          }
+        ],
+        "spansLines": false
+      },
+      "expected": "sysinfo",
+      "expectedText": "sysinfo"
+    },
+    {
+      "name": "package_single_quoted",
+      "entry": {
+        "table": "dependencies",
+        "crate": "sys",
+        "line": "sys = { package = 'sysinfo' }",
+        "fields": [
+          {
+            "field": "package",
+            "text": "'sysinfo'"
+          }
+        ],
+        "spansLines": false
+      },
+      "expected": "sysinfo",
+      "expectedText": "sysinfo"
+    },
+    {
+      "name": "package_padded",
+      "entry": {
+        "table": "dependencies",
+        "crate": "sys",
+        "line": "sys = { package = \" sysinfo \" }",
+        "fields": [
+          {
+            "field": "package",
+            "text": " \" sysinfo \" "
+          }
+        ],
+        "spansLines": false
+      },
+      "expected": " sysinfo ",
+      "expectedText": " sysinfo "
+    },
+    {
+      "name": "first_package_wins",
+      "entry": {
+        "table": "dependencies",
+        "crate": "sys",
+        "line": "sys = { package = \"one\", package = \"two\" }",
+        "fields": [
+          {
+            "field": "package",
+            "text": "\"one\""
+          },
+          {
+            "field": "package",
+            "text": "\"two\""
+          }
+        ],
+        "spansLines": false
+      },
+      "expected": "one",
+      "expectedText": "one"
+    },
+    {
+      "name": "empty_package_text",
+      "entry": {
+        "table": "dependencies",
+        "crate": "sys",
+        "line": "sys = { package = }",
+        "fields": [
+          {
+            "field": "package",
+            "text": ""
+          }
+        ],
+        "spansLines": false
+      },
+      "expected": "",
+      "expectedText": ""
+    }
+  ],
+  "dependencyLines": [
+    {
+      "name": "dependency_lines_empty",
+      "manifest": "manifests/dependency_lines_empty/Cargo.toml.fixture",
+      "expected": []
+    },
+    {
+      "name": "dependency_lines_without_trailing_newline",
+      "manifest": "manifests/dependency_lines_without_trailing_newline/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "sysinfo = \"0.30\"",
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_crlf",
+      "manifest": "manifests/dependency_lines_crlf/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "sysinfo = \"0.30\"",
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_three_tables_and_targets",
+      "manifest": "manifests/dependency_lines_three_tables_and_targets/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde = \"1\"",
+          "table": "dependencies",
+          "crate": "serde",
+          "package": "serde"
+        },
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dev-dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "cc = \"1\"",
+          "table": "build-dependencies",
+          "crate": "cc",
+          "package": "cc"
+        },
+        {
+          "line": "sysinfo = \"0.30\"",
+          "table": "target.cfg(unix).dev-dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        },
+        {
+          "line": "winapi = \"1\"",
+          "table": "target.cfg(windows).build-dependencies",
+          "crate": "winapi",
+          "package": "winapi"
+        },
+        {
+          "line": "[target.cfg(unix).dependencies.sysinfo]",
+          "table": "target.cfg(unix).dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_crate_own_table",
+      "manifest": "manifests/dependency_lines_crate_own_table/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "[dependencies.sysinfo]",
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_dotted_quoted_and_tight",
+      "manifest": "manifests/dependency_lines_dotted_quoted_and_tight/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json=\"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "sysinfo.workspace = true",
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        },
+        {
+          "line": "\"foo_bar\" = '1.0'",
+          "table": "dependencies",
+          "crate": "foo_bar",
+          "package": "foo_bar"
+        },
+        {
+          "line": "'foo-bar'.version = \"0.2\"",
+          "table": "dependencies",
+          "crate": "foo-bar",
+          "package": "foo-bar"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_renamed_package",
+      "manifest": "manifests/dependency_lines_renamed_package/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "program = { package = \"monochromatic-git-policy-cli\", path = \"../..\", features = [\"a\", \"b\"] }",
+          "table": "dependencies",
+          "crate": "program",
+          "package": "monochromatic-git-policy-cli"
+        },
+        {
+          "line": "foo.package = \"other\"",
+          "table": "dependencies",
+          "crate": "foo",
+          "package": "other"
+        },
+        {
+          "line": "bar = { package = 'third', workspace = true }",
+          "table": "dependencies",
+          "crate": "bar",
+          "package": "third"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_workspace_shared",
+      "manifest": "manifests/dependency_lines_workspace_shared/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "program = { workspace = true }",
+          "table": "dependencies",
+          "crate": "program",
+          "package": "monochromatic-git-policy-cli"
+        },
+        {
+          "line": "other.workspace = true",
+          "table": "dependencies",
+          "crate": "other",
+          "package": "renamed-other"
+        },
+        {
+          "line": "own = \"1\"",
+          "table": "dependencies",
+          "crate": "own",
+          "package": "own"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_workspace_missing_shared",
+      "manifest": "manifests/dependency_lines_workspace_missing_shared/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "program = { workspace = true }",
+          "table": "dependencies",
+          "crate": "program",
+          "package": "program"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_workspace_shared_spanning",
+      "manifest": "manifests/dependency_lines_workspace_shared_spanning/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "program.workspace = true",
+          "table": "dependencies",
+          "crate": "program",
+          "package": "program",
+          "spansLines": true
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_workspace_own_package_precedence",
+      "manifest": "manifests/dependency_lines_workspace_own_package_precedence/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "program = { package = \"own-package\", workspace = true }",
+          "table": "dependencies",
+          "crate": "program",
+          "package": "own-package"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_package_first_wins_across_lines",
+      "manifest": "manifests/dependency_lines_package_first_wins_across_lines/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "program = { package = \"first\" }",
+          "table": "dependencies",
+          "crate": "program",
+          "package": "first"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_duplicate_table_and_crate",
+      "manifest": "manifests/dependency_lines_duplicate_table_and_crate/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde = \"1\"",
+          "table": "dependencies",
+          "crate": "serde",
+          "package": "serde"
+        },
+        {
+          "line": "sysinfo = \"0.30\"",
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        },
+        {
+          "line": "serde = \"3\"",
+          "table": "dev-dependencies",
+          "crate": "serde",
+          "package": "serde"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_spans_lines_inline",
+      "manifest": "manifests/dependency_lines_spans_lines_inline/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "program = {",
+          "table": "dependencies",
+          "crate": "program",
+          "package": "program",
+          "spansLines": true
+        },
+        {
+          "line": "package = \"x\",",
+          "table": "dependencies",
+          "crate": "package",
+          "package": "package"
+        },
+        {
+          "line": "path = \"../x\",",
+          "table": "dependencies",
+          "crate": "path",
+          "package": "path"
+        },
+        {
+          "line": "other = { package = \"y\" } # {",
+          "table": "dependencies",
+          "crate": "other",
+          "package": "other"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_spans_quoted_brace",
+      "manifest": "manifests/dependency_lines_spans_quoted_brace/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "sysinfo = { version = \"{\" }",
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        },
+        {
+          "line": "sysinfo2 = \"{\" # {",
+          "table": "dependencies",
+          "crate": "sysinfo2",
+          "package": "sysinfo2"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_comment_and_other_sections",
+      "manifest": "manifests/dependency_lines_comment_and_other_sections/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde = \"1\" # sysinfo",
+          "table": "dependencies",
+          "crate": "serde",
+          "package": "serde"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_no_header_dotted_table",
+      "manifest": "manifests/dependency_lines_no_header_dotted_table/Cargo.toml.fixture",
+      "expected": []
+    },
+    {
+      "name": "dependency_lines_inline_top_level_table",
+      "manifest": "manifests/dependency_lines_inline_top_level_table/Cargo.toml.fixture",
+      "expected": []
+    },
+    {
+      "name": "dependency_lines_patch_and_replace",
+      "manifest": "manifests/dependency_lines_patch_and_replace/Cargo.toml.fixture",
+      "expected": []
+    },
+    {
+      "name": "dependency_lines_target_quoted_dot",
+      "manifest": "manifests/dependency_lines_target_quoted_dot/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "sysinfo = \"0.30\"",
+          "table": "target.a.b.dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        },
+        {
+          "line": "serde = \"1\"",
+          "table": "target.cfg(unix).dependencies",
+          "crate": "serde",
+          "package": "serde"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_target_escaped_quote",
+      "manifest": "manifests/dependency_lines_target_escaped_quote/Cargo.toml.fixture",
+      "expected": []
+    },
+    {
+      "name": "dependency_lines_quoted_table_names",
+      "manifest": "manifests/dependency_lines_quoted_table_names/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "\"sys info\" = \"1\"",
+          "table": "dependencies",
+          "crate": "sys info",
+          "package": "sys info"
+        },
+        {
+          "line": "[dependencies.\"a.b\"]",
+          "table": "dependencies",
+          "crate": "a.b",
+          "package": "a.b"
+        },
+        {
+          "line": "[dependencies.'c d']",
+          "table": "dependencies",
+          "crate": "c d",
+          "package": "c d"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_deeper_table_once",
+      "manifest": "manifests/dependency_lines_deeper_table_once/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "[dependencies.sysinfo]",
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_workspace_and_metadata_elsewhere",
+      "manifest": "manifests/dependency_lines_workspace_and_metadata_elsewhere/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_same_crate_across_three_tables",
+      "manifest": "manifests/dependency_lines_same_crate_across_three_tables/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde = \"1\"",
+          "table": "dependencies",
+          "crate": "serde",
+          "package": "serde"
+        },
+        {
+          "line": "serde = \"2\"",
+          "table": "dev-dependencies",
+          "crate": "serde",
+          "package": "serde"
+        },
+        {
+          "line": "serde = \"3\"",
+          "table": "build-dependencies",
+          "crate": "serde",
+          "package": "serde"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_crate_header_renamed_workspace_path",
+      "manifest": "manifests/dependency_lines_crate_header_renamed_workspace_path/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "[dependencies.foo]",
+          "table": "dependencies",
+          "crate": "foo",
+          "package": "bar"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_malformed_entry_lines",
+      "manifest": "manifests/dependency_lines_malformed_entry_lines/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "\"ok key\" = 1",
+          "table": "dependencies",
+          "crate": "ok key",
+          "package": "ok key"
+        },
+        {
+          "line": "\"a=b\" = 2",
+          "table": "dependencies",
+          "crate": "a=b",
+          "package": "a=b"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_workspace_false_and_quoted_true",
+      "manifest": "manifests/dependency_lines_workspace_false_and_quoted_true/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "foo = { workspace = false }",
+          "table": "dependencies",
+          "crate": "foo",
+          "package": "foo"
+        },
+        {
+          "line": "bar = { workspace = \"true\" }",
+          "table": "dependencies",
+          "crate": "bar",
+          "package": "bar-package"
+        },
+        {
+          "line": "baz = { workspace = true # comment }",
+          "table": "dependencies",
+          "crate": "baz",
+          "package": "baz",
+          "spansLines": true
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_workspace_entry_shared_package_spanning",
+      "manifest": "manifests/dependency_lines_workspace_entry_shared_package_spanning/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "program.workspace = true",
+          "table": "dependencies",
+          "crate": "program",
+          "package": "program",
+          "spansLines": true
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_spans_shared_spanning_but_no_workspace",
+      "manifest": "manifests/dependency_lines_spans_shared_spanning_but_no_workspace/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "program = \"1\"",
+          "table": "dependencies",
+          "crate": "program",
+          "package": "program"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_other_fields_ignored",
+      "manifest": "manifests/dependency_lines_other_fields_ignored/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "foo = { path = \"../foo\", version = \"1\", features = [\"a\", { b = \"c\" }], default-features = false }",
+          "table": "dependencies",
+          "crate": "foo",
+          "package": "foo"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_incomplete_inline_tables",
+      "manifest": "manifests/dependency_lines_incomplete_inline_tables/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "foo = { package = \"x\", features = [",
+          "table": "dependencies",
+          "crate": "foo",
+          "package": "foo",
+          "spansLines": true
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_trailing_comment_in_inline_table",
+      "manifest": "manifests/dependency_lines_trailing_comment_in_inline_table/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "foo = { package = \"x\" } # comment",
+          "table": "dependencies",
+          "crate": "foo",
+          "package": "foo"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_hash_inside_quote_inline",
+      "manifest": "manifests/dependency_lines_hash_inside_quote_inline/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "foo = { package = \"x#y\", workspace = true }",
+          "table": "dependencies",
+          "crate": "foo",
+          "package": "x#y"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_name_invalid_bare_unicode",
+      "manifest": "manifests/dependency_lines_name_invalid_bare_unicode/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "\"é\" = \"2\"",
+          "table": "dependencies",
+          "crate": "é",
+          "package": "é"
+        }
+      ]
+    },
+    {
+      "name": "dependency_lines_quoted_empty_key",
+      "manifest": "manifests/dependency_lines_quoted_empty_key/Cargo.toml.fixture",
+      "expected": []
+    },
+    {
+      "name": "dependency_lines_workspace_deeper_crate_header",
+      "manifest": "manifests/dependency_lines_workspace_deeper_crate_header/Cargo.toml.fixture",
+      "expected": []
+    },
+    {
+      "name": "round_five_manifest_own_name",
+      "manifest": "manifests/round_five_manifest_own_name/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "monochromatic-git-policy-cli = { path = \"../../git-policy/cli\" }",
+          "table": "dependencies",
+          "crate": "monochromatic-git-policy-cli",
+          "package": "monochromatic-git-policy-cli"
+        }
+      ]
+    },
+    {
+      "name": "round_five_manifest_renamed",
+      "manifest": "manifests/round_five_manifest_renamed/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "program = { package = \"monochromatic-git-policy-cli\", path = \"../../git-policy/cli\" }",
+          "table": "dependencies",
+          "crate": "program",
+          "package": "monochromatic-git-policy-cli"
+        }
+      ]
+    },
+    {
+      "name": "round_five_manifest_workspace",
+      "manifest": "manifests/round_five_manifest_workspace/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "program = { workspace = true }",
+          "table": "dependencies",
+          "crate": "program",
+          "package": "monochromatic-git-policy-cli"
+        }
+      ]
+    },
+    {
+      "name": "round_five_manifest_dev",
+      "manifest": "manifests/round_five_manifest_dev/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "monochromatic-git-policy-cli = { path = \"../../git-policy/cli\" }",
+          "table": "dev-dependencies",
+          "crate": "monochromatic-git-policy-cli",
+          "package": "monochromatic-git-policy-cli"
+        }
+      ]
+    },
+    {
+      "name": "round_five_manifest_below",
+      "manifest": "manifests/round_five_manifest_below/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "monochromatic-second-library = { path = \"../second-library/core-rust\" }",
+          "table": "dependencies",
+          "crate": "monochromatic-second-library",
+          "package": "monochromatic-second-library"
+        }
+      ]
+    },
+    {
+      "name": "round_five_manifest_above",
+      "manifest": "manifests/round_five_manifest_above/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "monochromatic-first-library = { path = \"../first-library/core-rust\" }",
+          "table": "dependencies",
+          "crate": "monochromatic-first-library",
+          "package": "monochromatic-first-library"
+        }
+      ]
+    },
+    {
+      "name": "round_five_manifest_fuzz",
+      "manifest": "manifests/round_five_manifest_fuzz/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "monochromatic-git-policy-cli-fuzz = { path = \"../../git-policy/cli.fuzz\" }",
+          "table": "dependencies",
+          "crate": "monochromatic-git-policy-cli-fuzz",
+          "package": "monochromatic-git-policy-cli-fuzz"
+        }
+      ]
+    },
+    {
+      "name": "round_five_manifest_absent",
+      "manifest": "manifests/round_five_manifest_absent/Cargo.toml.fixture",
+      "expected": []
+    },
+    {
+      "name": "round_five_manifest_extern",
+      "manifest": "manifests/round_five_manifest_extern/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "monochromatic-git-policy-cli = { path = \"../../git-policy/cli\" }",
+          "table": "dependencies",
+          "crate": "monochromatic-git-policy-cli",
+          "package": "monochromatic-git-policy-cli"
+        }
+      ]
+    },
+    {
+      "name": "round_five_manifest_alias",
+      "manifest": "manifests/round_five_manifest_alias/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "monochromatic-git-policy-cli = { path = \"../../git-policy/cli\" }",
+          "table": "dependencies",
+          "crate": "monochromatic-git-policy-cli",
+          "package": "monochromatic-git-policy-cli"
+        }
+      ]
+    },
+    {
+      "name": "round_five_manifest_bare_use",
+      "manifest": "manifests/round_five_manifest_bare_use/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "monochromatic-git-policy-cli = { path = \"../../git-policy/cli\" }",
+          "table": "dependencies",
+          "crate": "monochromatic-git-policy-cli",
+          "package": "monochromatic-git-policy-cli"
+        }
+      ]
+    },
+    {
+      "name": "round_five_manifest_renamed_file",
+      "manifest": "manifests/round_five_manifest_renamed_file/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "program = { package = \"monochromatic-git-policy-cli\", path = \"../../git-policy/cli\" }",
+          "table": "dependencies",
+          "crate": "program",
+          "package": "monochromatic-git-policy-cli"
+        }
+      ]
+    },
+    {
+      "name": "round_five_manifest_spans_lines",
+      "manifest": "manifests/round_five_manifest_spans_lines/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "program = {",
+          "table": "dependencies",
+          "crate": "program",
+          "package": "program",
+          "spansLines": true
+        },
+        {
+          "line": "package = \"monochromatic-git-policy-cli\",",
+          "table": "dependencies",
+          "crate": "package",
+          "package": "package"
+        },
+        {
+          "line": "path = \"../../git-policy/cli\",",
+          "table": "dependencies",
+          "crate": "path",
+          "package": "path"
+        }
+      ]
+    },
+    {
+      "name": "round_five_manifest_shared_spans_lines",
+      "manifest": "manifests/round_five_manifest_shared_spans_lines/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "program.workspace = true",
+          "table": "dependencies",
+          "crate": "program",
+          "package": "program",
+          "spansLines": true
+        }
+      ]
+    },
+    {
+      "name": "round_five_manifest_closes_on_its_line",
+      "manifest": "manifests/round_five_manifest_closes_on_its_line/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "sysinfo = { version = \"1\" } # {",
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        },
+        {
+          "line": "[dependencies.serde]",
+          "table": "dependencies",
+          "crate": "serde",
+          "package": "serde"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_taken_table_of_its_own",
+      "manifest": "manifests/round_thirteen_taken_table_of_its_own/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "[dependencies.sysinfo]",
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_taken_dev_dependencies_table",
+      "manifest": "manifests/round_thirteen_taken_dev_dependencies_table/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "[dev-dependencies.sysinfo]",
+          "table": "dev-dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_taken_build_dependencies_table",
+      "manifest": "manifests/round_thirteen_taken_build_dependencies_table/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "[build-dependencies.sysinfo]",
+          "table": "build-dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_taken_target_dependencies_table",
+      "manifest": "manifests/round_thirteen_taken_target_dependencies_table/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "[target.'cfg(unix)'.dependencies.sysinfo]",
+          "table": "target.cfg(unix).dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_taken_dotted_workspace",
+      "manifest": "manifests/round_thirteen_taken_dotted_workspace/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "sysinfo.workspace = true",
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_taken_dotted_version",
+      "manifest": "manifests/round_thirteen_taken_dotted_version/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "sysinfo.version = \"0.30\"",
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_taken_quoted_key",
+      "manifest": "manifests/round_thirteen_taken_quoted_key/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "\"sysinfo\" = \"0.30\"",
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_taken_target_dev_dependencies_bare",
+      "manifest": "manifests/round_thirteen_taken_target_dev_dependencies_bare/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "sysinfo = \"0.30\"",
+          "table": "target.cfg(unix).dev-dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_taken_target_build_dependencies_bare",
+      "manifest": "manifests/round_thirteen_taken_target_build_dependencies_bare/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "sysinfo = \"0.30\"",
+          "table": "target.cfg(unix).build-dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_taken_target_dev_dependencies_table",
+      "manifest": "manifests/round_thirteen_taken_target_dev_dependencies_table/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "[target.'cfg(unix)'.dev-dependencies.sysinfo]",
+          "table": "target.cfg(unix).dev-dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_taken_target_build_dependencies_table",
+      "manifest": "manifests/round_thirteen_taken_target_build_dependencies_table/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "[target.'cfg(unix)'.build-dependencies.sysinfo]",
+          "table": "target.cfg(unix).build-dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_taken_target_dev_dependencies_dotted",
+      "manifest": "manifests/round_thirteen_taken_target_dev_dependencies_dotted/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "sysinfo.workspace = true",
+          "table": "target.cfg(unix).dev-dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_taken_target_build_dependencies_quoted",
+      "manifest": "manifests/round_thirteen_taken_target_build_dependencies_quoted/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "\"sysinfo\" = \"0.30\"",
+          "table": "target.cfg(unix).build-dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_library_shape_table",
+      "manifest": "manifests/round_thirteen_library_shape_table/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "[dependencies.monochromatic-parallel-work-within-a-budget]",
+          "table": "dependencies",
+          "crate": "monochromatic-parallel-work-within-a-budget",
+          "package": "monochromatic-parallel-work-within-a-budget"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_library_shape_dotted",
+      "manifest": "manifests/round_thirteen_library_shape_dotted/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "monochromatic-parallel-work-within-a-budget.path = \"../../parallel-work-within-a-budget/core-rust\"",
+          "table": "dependencies",
+          "crate": "monochromatic-parallel-work-within-a-budget",
+          "package": "monochromatic-parallel-work-within-a-budget"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_library_shape_quoted",
+      "manifest": "manifests/round_thirteen_library_shape_quoted/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "\"monochromatic-parallel-work-within-a-budget\" = { path = \"../../parallel-work-within-a-budget/core-rust\", version = \"=0.0.0\" }",
+          "table": "dependencies",
+          "crate": "monochromatic-parallel-work-within-a-budget",
+          "package": "monochromatic-parallel-work-within-a-budget"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_commented_shape",
+      "manifest": "manifests/round_thirteen_commented_shape/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\" # [dependencies.sysinfo]",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_deeper_shape",
+      "manifest": "manifests/round_thirteen_deeper_shape/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "[dependencies.sysinfo]",
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_workspace_and_metadata_shape",
+      "manifest": "manifests/round_thirteen_workspace_and_metadata_shape/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = \"1\"",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_fixture_program_manifest",
+      "manifest": "manifests/round_thirteen_fixture_program_manifest/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = { workspace = true }",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "sysinfo = { workspace = true }",
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_program_manifest_with_library_line",
+      "manifest": "manifests/round_thirteen_program_manifest_with_library_line/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = { workspace = true }",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "sysinfo = { workspace = true }",
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        },
+        {
+          "line": "monochromatic-parallel-work-within-a-budget = { path = \"../../parallel-work-within-a-budget/core-rust\", version = \"=0.0.0\" }",
+          "table": "dependencies",
+          "crate": "monochromatic-parallel-work-within-a-budget",
+          "package": "monochromatic-parallel-work-within-a-budget"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_program_manifest_with_bytes_line",
+      "manifest": "manifests/round_thirteen_program_manifest_with_bytes_line/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = { workspace = true }",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "sysinfo = { workspace = true }",
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        },
+        {
+          "line": "bytes = { workspace = true }",
+          "table": "dependencies",
+          "crate": "bytes",
+          "package": "bytes"
+        }
+      ]
+    },
+    {
+      "name": "round_thirteen_binstall_gone_manifest",
+      "manifest": "manifests/round_thirteen_binstall_gone_manifest/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde_json = { workspace = true }",
+          "table": "dependencies",
+          "crate": "serde_json",
+          "package": "serde_json"
+        },
+        {
+          "line": "sysinfo = { workspace = true }",
+          "table": "dependencies",
+          "crate": "sysinfo",
+          "package": "sysinfo"
+        }
+      ]
+    },
+    {
+      "name": "round_six_manifest_of_a_package",
+      "manifest": "manifests/round_six_manifest_of_a_package/Cargo.toml.fixture",
+      "expected": []
+    },
+    {
+      "name": "round_six_manifest_of_no_package",
+      "manifest": "manifests/round_six_manifest_of_no_package/Cargo.toml.fixture",
+      "expected": []
+    },
+    {
+      "name": "round_two_manifest_of_a_package",
+      "manifest": "manifests/round_two_manifest_of_a_package/Cargo.toml.fixture",
+      "expected": []
+    },
+    {
+      "name": "round_two_manifest_of_no_package",
+      "manifest": "manifests/round_two_manifest_of_no_package/Cargo.toml.fixture",
+      "expected": []
+    },
+    {
+      "name": "whether_library_left_program_manifest",
+      "manifest": "manifests/whether_library_left_program_manifest/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde = \"1\"",
+          "table": "dependencies",
+          "crate": "serde",
+          "package": "serde"
+        }
+      ]
+    },
+    {
+      "name": "whether_library_left_program_manifest_with_library",
+      "manifest": "manifests/whether_library_left_program_manifest_with_library/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "monochromatic-disposable-test-folders = \"=0.0.0\"",
+          "table": "dependencies",
+          "crate": "monochromatic-disposable-test-folders",
+          "package": "monochromatic-disposable-test-folders"
+        },
+        {
+          "line": "serde = \"1\"",
+          "table": "dependencies",
+          "crate": "serde",
+          "package": "serde"
+        }
+      ]
+    },
+    {
+      "name": "read_from_tree_program_manifest",
+      "manifest": "manifests/read_from_tree_program_manifest/Cargo.toml.fixture",
+      "expected": [
+        {
+          "line": "serde = \"1\"",
+          "table": "dependencies",
+          "crate": "serde",
+          "package": "serde"
+        },
+        {
+          "line": "monochromatic-dependent-version-bump-check = \"=0.0.0\"",
+          "table": "dependencies",
+          "crate": "monochromatic-dependent-version-bump-check",
+          "package": "monochromatic-dependent-version-bump-check"
+        }
+      ]
+    }
+  ],
+  "packageNames": [
+    {
+      "name": "package_name_basic",
+      "manifest": "manifests/package_name_basic/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "package_name_no_package",
+      "manifest": "manifests/package_name_no_package/Cargo.toml.fixture",
+      "expected": {}
+    },
+    {
+      "name": "package_name_section_without_name",
+      "manifest": "manifests/package_name_section_without_name/Cargo.toml.fixture",
+      "expected": {}
+    },
+    {
+      "name": "package_name_single_quoted",
+      "manifest": "manifests/package_name_single_quoted/Cargo.toml.fixture",
+      "expected": {
+        "name": "mono"
+      }
+    },
+    {
+      "name": "package_name_spaces_trimmed",
+      "manifest": "manifests/package_name_spaces_trimmed/Cargo.toml.fixture",
+      "expected": {
+        "name": "  mono  "
+      }
+    },
+    {
+      "name": "package_name_metadata_ignored",
+      "manifest": "manifests/package_name_metadata_ignored/Cargo.toml.fixture",
+      "expected": {}
+    },
+    {
+      "name": "package_name_after_metadata",
+      "manifest": "manifests/package_name_after_metadata/Cargo.toml.fixture",
+      "expected": {}
+    },
+    {
+      "name": "package_name_array_header_ignored",
+      "manifest": "manifests/package_name_array_header_ignored/Cargo.toml.fixture",
+      "expected": {}
+    },
+    {
+      "name": "package_name_padded_header_ignored",
+      "manifest": "manifests/package_name_padded_header_ignored/Cargo.toml.fixture",
+      "expected": {}
+    },
+    {
+      "name": "package_name_first_wins",
+      "manifest": "manifests/package_name_first_wins/Cargo.toml.fixture",
+      "expected": {
+        "name": "first"
+      }
+    },
+    {
+      "name": "package_name_equals_in_value",
+      "manifest": "manifests/package_name_equals_in_value/Cargo.toml.fixture",
+      "expected": {
+        "name": "a=b"
+      }
+    },
+    {
+      "name": "package_name_empty_single_quoted",
+      "manifest": "manifests/package_name_empty_single_quoted/Cargo.toml.fixture",
+      "expected": {
+        "name": ""
+      }
+    },
+    {
+      "name": "package_name_trailing_comment",
+      "manifest": "manifests/package_name_trailing_comment/Cargo.toml.fixture",
+      "expected": {
+        "name": "\"x\" # comment"
+      }
+    },
+    {
+      "name": "package_name_empty_value",
+      "manifest": "manifests/package_name_empty_value/Cargo.toml.fixture",
+      "expected": {
+        "name": ""
+      }
+    },
+    {
+      "name": "package_name_no_equals",
+      "manifest": "manifests/package_name_no_equals/Cargo.toml.fixture",
+      "expected": {}
+    },
+    {
+      "name": "package_name_comment_before",
+      "manifest": "manifests/package_name_comment_before/Cargo.toml.fixture",
+      "expected": {
+        "name": "y"
+      }
+    },
+    {
+      "name": "package_name_outside_package",
+      "manifest": "manifests/package_name_outside_package/Cargo.toml.fixture",
+      "expected": {}
+    },
+    {
+      "name": "package_name_crlf",
+      "manifest": "manifests/package_name_crlf/Cargo.toml.fixture",
+      "expected": {
+        "name": "mono"
+      }
+    },
+    {
+      "name": "package_name_blank_before",
+      "manifest": "manifests/package_name_blank_before/Cargo.toml.fixture",
+      "expected": {
+        "name": "mono"
+      }
+    },
+    {
+      "name": "round_five_manifest_own_name",
+      "manifest": "manifests/round_five_manifest_own_name/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-first-library"
+      }
+    },
+    {
+      "name": "round_five_manifest_renamed",
+      "manifest": "manifests/round_five_manifest_renamed/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-first-library"
+      }
+    },
+    {
+      "name": "round_five_manifest_workspace",
+      "manifest": "manifests/round_five_manifest_workspace/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-first-library"
+      }
+    },
+    {
+      "name": "round_five_manifest_dev",
+      "manifest": "manifests/round_five_manifest_dev/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-first-library"
+      }
+    },
+    {
+      "name": "round_five_manifest_below",
+      "manifest": "manifests/round_five_manifest_below/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-first-library"
+      }
+    },
+    {
+      "name": "round_five_manifest_above",
+      "manifest": "manifests/round_five_manifest_above/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-first-library"
+      }
+    },
+    {
+      "name": "round_five_manifest_fuzz",
+      "manifest": "manifests/round_five_manifest_fuzz/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-first-library"
+      }
+    },
+    {
+      "name": "round_five_manifest_absent",
+      "manifest": "manifests/round_five_manifest_absent/Cargo.toml.fixture",
+      "expected": {}
+    },
+    {
+      "name": "round_five_manifest_extern",
+      "manifest": "manifests/round_five_manifest_extern/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-first-library"
+      }
+    },
+    {
+      "name": "round_five_manifest_alias",
+      "manifest": "manifests/round_five_manifest_alias/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-first-library"
+      }
+    },
+    {
+      "name": "round_five_manifest_bare_use",
+      "manifest": "manifests/round_five_manifest_bare_use/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-first-library"
+      }
+    },
+    {
+      "name": "round_five_manifest_renamed_file",
+      "manifest": "manifests/round_five_manifest_renamed_file/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-first-library"
+      }
+    },
+    {
+      "name": "round_five_manifest_spans_lines",
+      "manifest": "manifests/round_five_manifest_spans_lines/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-first-library"
+      }
+    },
+    {
+      "name": "round_five_manifest_shared_spans_lines",
+      "manifest": "manifests/round_five_manifest_shared_spans_lines/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-first-library"
+      }
+    },
+    {
+      "name": "round_five_manifest_closes_on_its_line",
+      "manifest": "manifests/round_five_manifest_closes_on_its_line/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-first-library"
+      }
+    },
+    {
+      "name": "round_thirteen_taken_table_of_its_own",
+      "manifest": "manifests/round_thirteen_taken_table_of_its_own/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_taken_dev_dependencies_table",
+      "manifest": "manifests/round_thirteen_taken_dev_dependencies_table/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_taken_build_dependencies_table",
+      "manifest": "manifests/round_thirteen_taken_build_dependencies_table/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_taken_target_dependencies_table",
+      "manifest": "manifests/round_thirteen_taken_target_dependencies_table/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_taken_dotted_workspace",
+      "manifest": "manifests/round_thirteen_taken_dotted_workspace/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_taken_dotted_version",
+      "manifest": "manifests/round_thirteen_taken_dotted_version/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_taken_quoted_key",
+      "manifest": "manifests/round_thirteen_taken_quoted_key/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_taken_target_dev_dependencies_bare",
+      "manifest": "manifests/round_thirteen_taken_target_dev_dependencies_bare/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_taken_target_build_dependencies_bare",
+      "manifest": "manifests/round_thirteen_taken_target_build_dependencies_bare/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_taken_target_dev_dependencies_table",
+      "manifest": "manifests/round_thirteen_taken_target_dev_dependencies_table/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_taken_target_build_dependencies_table",
+      "manifest": "manifests/round_thirteen_taken_target_build_dependencies_table/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_taken_target_dev_dependencies_dotted",
+      "manifest": "manifests/round_thirteen_taken_target_dev_dependencies_dotted/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_taken_target_build_dependencies_quoted",
+      "manifest": "manifests/round_thirteen_taken_target_build_dependencies_quoted/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_library_shape_table",
+      "manifest": "manifests/round_thirteen_library_shape_table/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_library_shape_dotted",
+      "manifest": "manifests/round_thirteen_library_shape_dotted/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_library_shape_quoted",
+      "manifest": "manifests/round_thirteen_library_shape_quoted/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_commented_shape",
+      "manifest": "manifests/round_thirteen_commented_shape/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_deeper_shape",
+      "manifest": "manifests/round_thirteen_deeper_shape/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_workspace_and_metadata_shape",
+      "manifest": "manifests/round_thirteen_workspace_and_metadata_shape/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_fixture_program_manifest",
+      "manifest": "manifests/round_thirteen_fixture_program_manifest/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_program_manifest_with_library_line",
+      "manifest": "manifests/round_thirteen_program_manifest_with_library_line/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_program_manifest_with_bytes_line",
+      "manifest": "manifests/round_thirteen_program_manifest_with_bytes_line/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_thirteen_binstall_gone_manifest",
+      "manifest": "manifests/round_thirteen_binstall_gone_manifest/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "round_six_manifest_of_a_package",
+      "manifest": "manifests/round_six_manifest_of_a_package/Cargo.toml.fixture",
+      "expected": {
+        "name": "dependent-version-bump-check"
+      }
+    },
+    {
+      "name": "round_six_manifest_of_no_package",
+      "manifest": "manifests/round_six_manifest_of_no_package/Cargo.toml.fixture",
+      "expected": {}
+    },
+    {
+      "name": "round_two_manifest_of_a_package",
+      "manifest": "manifests/round_two_manifest_of_a_package/Cargo.toml.fixture",
+      "expected": {
+        "name": "dependent-version-bump-check"
+      }
+    },
+    {
+      "name": "round_two_manifest_of_no_package",
+      "manifest": "manifests/round_two_manifest_of_no_package/Cargo.toml.fixture",
+      "expected": {}
+    },
+    {
+      "name": "whether_library_left_program_manifest",
+      "manifest": "manifests/whether_library_left_program_manifest/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "whether_library_left_program_manifest_with_library",
+      "manifest": "manifests/whether_library_left_program_manifest_with_library/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "read_from_tree_program_manifest",
+      "manifest": "manifests/read_from_tree_program_manifest/Cargo.toml.fixture",
+      "expected": {
+        "name": "monochromatic-git-policy-cli"
+      }
+    }
+  ],
+  "pathDependencies": [
+    {
+      "name": "path_dependency_empty",
+      "manifest": "manifests/path_dependency_empty/Cargo.toml.fixture",
+      "crate": "monochromatic-safe-file-saving",
+      "expected": {
+        "named": false,
+        "path": false,
+        "pinned": false
+      }
+    },
+    {
+      "name": "path_dependency_other_crate",
+      "manifest": "manifests/path_dependency_other_crate/Cargo.toml.fixture",
+      "crate": "monochromatic-safe-file-saving",
+      "expected": {
+        "named": false,
+        "path": false,
+        "pinned": false
+      }
+    },
+    {
+      "name": "path_dependency_table_pinned",
+      "manifest": "manifests/path_dependency_table_pinned/Cargo.toml.fixture",
+      "crate": "monochromatic-safe-file-saving",
+      "expected": {
+        "named": true,
+        "path": true,
+        "pinned": true
+      }
+    },
+    {
+      "name": "path_dependency_table_unpinned",
+      "manifest": "manifests/path_dependency_table_unpinned/Cargo.toml.fixture",
+      "crate": "monochromatic-safe-file-saving",
+      "expected": {
+        "named": true,
+        "path": true,
+        "pinned": false
+      }
+    },
+    {
+      "name": "path_dependency_table_version_only",
+      "manifest": "manifests/path_dependency_table_version_only/Cargo.toml.fixture",
+      "crate": "monochromatic-safe-file-saving",
+      "expected": {
+        "named": true,
+        "path": false,
+        "pinned": true
+      }
+    },
+    {
+      "name": "path_dependency_dotted_key",
+      "manifest": "manifests/path_dependency_dotted_key/Cargo.toml.fixture",
+      "crate": "monochromatic-safe-file-saving",
+      "expected": {
+        "named": true,
+        "path": true,
+        "pinned": false
+      }
+    },
+    {
+      "name": "path_dependency_quoted_inline",
+      "manifest": "manifests/path_dependency_quoted_inline/Cargo.toml.fixture",
+      "crate": "monochromatic-safe-file-saving",
+      "expected": {
+        "named": true,
+        "path": true,
+        "pinned": true
+      }
+    },
+    {
+      "name": "path_dependency_renamed_by_package",
+      "manifest": "manifests/path_dependency_renamed_by_package/Cargo.toml.fixture",
+      "crate": "monochromatic-safe-file-saving",
+      "expected": {
+        "named": true,
+        "path": true,
+        "pinned": true
+      }
+    },
+    {
+      "name": "path_dependency_renamed_query_key",
+      "manifest": "manifests/path_dependency_renamed_query_key/Cargo.toml.fixture",
+      "crate": "safe",
+      "expected": {
+        "named": true,
+        "path": true,
+        "pinned": true
+      }
+    },
+    {
+      "name": "path_dependency_workspace_shared",
+      "manifest": "manifests/path_dependency_workspace_shared/Cargo.toml.fixture",
+      "crate": "monochromatic-safe-file-saving",
+      "expected": {
+        "named": true,
+        "path": false,
+        "pinned": false
+      }
+    },
+    {
+      "name": "path_dependency_deeper_header",
+      "manifest": "manifests/path_dependency_deeper_header/Cargo.toml.fixture",
+      "crate": "monochromatic-safe-file-saving",
+      "expected": {
+        "named": true,
+        "path": true,
+        "pinned": true
+      }
+    },
+    {
+      "name": "path_dependency_dev_dependencies",
+      "manifest": "manifests/path_dependency_dev_dependencies/Cargo.toml.fixture",
+      "crate": "monochromatic-safe-file-saving",
+      "expected": {
+        "named": true,
+        "path": true,
+        "pinned": true
+      }
+    },
+    {
+      "name": "path_dependency_target_table",
+      "manifest": "manifests/path_dependency_target_table/Cargo.toml.fixture",
+      "crate": "monochromatic-safe-file-saving",
+      "expected": {
+        "named": true,
+        "path": true,
+        "pinned": true
+      }
+    },
+    {
+      "name": "path_dependency_duplicate_tables_first",
+      "manifest": "manifests/path_dependency_duplicate_tables_first/Cargo.toml.fixture",
+      "crate": "monochromatic-safe-file-saving",
+      "expected": {
+        "named": true,
+        "path": false,
+        "pinned": false
+      }
+    },
+    {
+      "name": "path_dependency_single_quoted_version",
+      "manifest": "manifests/path_dependency_single_quoted_version/Cargo.toml.fixture",
+      "crate": "monochromatic-safe-file-saving",
+      "expected": {
+        "named": true,
+        "path": true,
+        "pinned": true
+      }
+    },
+    {
+      "name": "path_dependency_range_version",
+      "manifest": "manifests/path_dependency_range_version/Cargo.toml.fixture",
+      "crate": "monochromatic-safe-file-saving",
+      "expected": {
+        "named": true,
+        "path": true,
+        "pinned": false
+      }
+    },
+    {
+      "name": "path_dependency_version_comment",
+      "manifest": "manifests/path_dependency_version_comment/Cargo.toml.fixture",
+      "crate": "monochromatic-safe-file-saving",
+      "expected": {
+        "named": true,
+        "path": true,
+        "pinned": false
+      }
+    },
+    {
+      "name": "path_dependency_inline_spanning",
+      "manifest": "manifests/path_dependency_inline_spanning/Cargo.toml.fixture",
+      "crate": "foo",
+      "expected": {
+        "named": true,
+        "path": true,
+        "pinned": false
+      }
+    },
+    {
+      "name": "path_dependency_malformed_lines",
+      "manifest": "manifests/path_dependency_malformed_lines/Cargo.toml.fixture",
+      "crate": "monochromatic-safe-file-saving",
+      "expected": {
+        "named": true,
+        "path": true,
+        "pinned": true
+      }
+    },
+    {
+      "name": "path_dependency_renamed_crate_other_package",
+      "manifest": "manifests/path_dependency_renamed_crate_other_package/Cargo.toml.fixture",
+      "crate": "foo",
+      "expected": {
+        "named": true,
+        "path": false,
+        "pinned": false
+      }
+    },
+    {
+      "name": "round_thirteen_library_shape_table_monochromatic_parallel_work_within_a_budget",
+      "manifest": "manifests/round_thirteen_library_shape_table/Cargo.toml.fixture",
+      "crate": "monochromatic-parallel-work-within-a-budget",
+      "expected": {
+        "named": true,
+        "path": true,
+        "pinned": true
+      }
+    },
+    {
+      "name": "round_thirteen_library_shape_dotted_monochromatic_parallel_work_within_a_budget",
+      "manifest": "manifests/round_thirteen_library_shape_dotted/Cargo.toml.fixture",
+      "crate": "monochromatic-parallel-work-within-a-budget",
+      "expected": {
+        "named": true,
+        "path": true,
+        "pinned": false
+      }
+    },
+    {
+      "name": "round_thirteen_library_shape_quoted_monochromatic_parallel_work_within_a_budget",
+      "manifest": "manifests/round_thirteen_library_shape_quoted/Cargo.toml.fixture",
+      "crate": "monochromatic-parallel-work-within-a-budget",
+      "expected": {
+        "named": true,
+        "path": true,
+        "pinned": true
+      }
+    },
+    {
+      "name": "round_thirteen_program_manifest_with_library_line_monochromatic_parallel_work_within_a_budget",
+      "manifest": "manifests/round_thirteen_program_manifest_with_library_line/Cargo.toml.fixture",
+      "crate": "monochromatic-parallel-work-within-a-budget",
+      "expected": {
+        "named": true,
+        "path": true,
+        "pinned": true
+      }
+    },
+    {
+      "name": "read_from_tree_program_manifest_monochromatic_dependent_version_bump_check",
+      "manifest": "manifests/read_from_tree_program_manifest/Cargo.toml.fixture",
+      "crate": "monochromatic-dependent-version-bump-check",
+      "expected": {
+        "named": true,
+        "path": false,
+        "pinned": false
+      }
+    }
+  ]
+}

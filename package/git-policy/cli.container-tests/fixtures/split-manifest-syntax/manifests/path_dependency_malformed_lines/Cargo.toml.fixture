@@ -1,0 +1,5 @@
+[dependencies.monochromatic-safe-file-saving]
+no_equals
+= "x"
+path = "../safe-file-saving/core-rust"
+version = "=0.1.0"

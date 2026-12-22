@@ -1,0 +1,8 @@
+[dependencies]
+serde = "1"
+
+[dev-dependencies]
+serde = "2"
+
+[build-dependencies]
+serde = "3"

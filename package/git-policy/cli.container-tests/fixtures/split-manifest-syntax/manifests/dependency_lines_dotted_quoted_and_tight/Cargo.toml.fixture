@@ -1,0 +1,5 @@
+[dependencies]
+serde_json="1"
+sysinfo.workspace = true
+"foo_bar" = '1.0'
+'foo-bar'.version = "0.2"

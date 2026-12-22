@@ -1,0 +1,8 @@
+[dependencies]
+serde_json = "1"
+
+[dependencies.sysinfo]
+version = "0.30"
+
+[dependencies.sysinfo.features]
+default = []
