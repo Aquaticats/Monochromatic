@@ -2,7 +2,7 @@
 
 Status: unapproved and non-final.
 Captured from the live TypeScript before any Rust edit.
-Open: the Rust port and its test binding.
+Open: owner acceptance and final module bindings.
 
 ## Boundary and revision
 
@@ -88,6 +88,12 @@ Two complete runs wrote `capture-one-final/cases.json` and `capture-two-final/ca
 and both files had SHA-256
 `01854d2029c7c52674a92c2cd3998d4dc068c97c2660b0fa2590b10429ffd4d6`.
 The logs are `keep/capture-run-one-final.log` and `keep/capture-run-two-final.log`.
+
+## Rust binding
+
+`tests/remote_machine_reference_corpus.rs` replays every committed case.
+The `remote_machine_` modules under `src/` hold the Rust port,
+and `src/bin/manage_remote_machine.rs` is the CLI entry.
 
 ## Normalization and limits
 
