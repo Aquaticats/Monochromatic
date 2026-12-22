@@ -861,7 +861,9 @@ A failed,
 interrupted or unreadable create removes its instance and any labelled disk it left;
 a name-conflict refusal leaves another caller's machine alone.
 The default image family is `ubuntu-2404-lts-amd64` in `ubuntu-os-cloud`,
-with a 20 GiB boot disk whose type follows the machine family:
+with a 50 GiB boot disk,
+the size a guest on this host gets too,
+whose type follows the machine family:
 N4,
 N4A,
 N4D,
@@ -4122,7 +4124,7 @@ see [Choosing a machine's size](#choosing-a-machines-size).
 
 - 4 vCPUs
 - 8 GiB RAM (8,192 MiB)
-- 20 GiB root disk (thin-provisioned via qcow2)
+- 50 GiB root disk (thin-provisioned via qcow2)
 - Serial console auto-login (disconnect with `Ctrl+]`)
 - Outbound internet access through QEMU user-mode networking (SLIRP),
   which `--network none` takes away by leaving the network device out of the definition;

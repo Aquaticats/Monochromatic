@@ -16,6 +16,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  DEFAULT_LINUX_DISK_GIB,
   DEFAULT_MEMORY_MIB,
   DEFAULT_VCPUS,
   MEBIBYTES_PER_GIBIBYTE,
@@ -85,7 +86,7 @@ await describe({
          */
         const linux = await sizes({ image: 'ubuntu', },);
         expect(windows.lines[1],).toContain('a 40G disk',);
-        expect(linux.lines[1],).toContain('a 20G disk',);
+        expect(linux.lines[1],).toContain(`a ${String(DEFAULT_LINUX_DISK_GIB,)}G disk`,);
       },
     },),
 
