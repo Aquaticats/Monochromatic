@@ -218,7 +218,8 @@ pub enum SpeechOutcome {
 pub struct SpeechRecord {
     /// Monotonic message number assigned by the recording module.
     pub sequence: u64,
-    /// The text a client asked to speak, cleaned of speech-dispatcher markup.
+    /// The text a client asked to speak,
+    /// cleaned of speech-dispatcher markup.
     pub text: String,
     /// Whether the utterance finished,
     ///  was interrupted,
@@ -247,7 +248,8 @@ struct CapturedMessage {
     text: String,
     /// Wall-clock begin time in Unix milliseconds.
     started_ms: u64,
-    /// Natural end or stop time, absent while the message is still active.
+    /// Natural end or stop time,
+    /// absent while the message is still active.
     finished: Option<MessageFinish>,
 }
 

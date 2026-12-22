@@ -76,7 +76,8 @@ pub const ORCA_NAME: &str = "orca";
 /// What:
 ///      `pub const BUBBLEWRAP_NAME: &str = "bubblewrap"`.
 /// Why:
-///       The host's executable is `bwrap`; the package name in errors names what to install.
+///       The host's executable is `bwrap`;
+///      the package name in errors names what to install.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,7 +90,8 @@ pub const BUBBLEWRAP_NAME: &str = "bubblewrap";
 /// What:
 ///      `const BUBBLEWRAP_PROGRAM: &str = "bwrap"`.
 /// Why:
-///       The executable is `bwrap`, while the package and user-facing name is bubblewrap.
+///       The executable is `bwrap`,
+///      while the package and user-facing name is bubblewrap.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -283,7 +285,8 @@ pub struct OrcaProcess {
     control: Option<OwnedFd>,
     /// Process number of the supervised `bwrap` process.
     helper_pid: u32,
-    /// Orca's debug log file, kept for diagnosis.
+    /// Orca's debug log file,
+    /// kept for diagnosis.
     debug_log: PathBuf,
     /// The stderr log receiving `bwrap` and Orca errors.
     stderr_log: PathBuf,

@@ -195,7 +195,9 @@ pub mod speech_capture;
 /// Listing applications registered with the private accessibility registry.
 pub mod a11y_applications;
 
-/// The temporary Orca home, its keyfile settings, and its kept diagnostic logs.
+/// The temporary Orca home,
+/// its keyfile settings,
+/// and its kept diagnostic logs.
 pub mod orca_layout;
 
 /// Finding and starting the host's Orca inside its bubblewrap sandbox.
@@ -210,7 +212,10 @@ pub mod orca_sandbox;
 /// The per-session Orca GSettings keyfile.
 pub mod orca_settings;
 
-/// The combined screen reader session: speech capture, Orca, and its readiness proof.
+/// The combined screen reader session:
+/// speech capture,
+/// Orca,
+/// and its readiness proof.
 pub mod screen_reader;
 
 /// Starting the hosted command only once the screen reader is ready.

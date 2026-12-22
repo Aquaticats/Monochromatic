@@ -23,7 +23,10 @@ fn the_documented_form_parses() {
     assert_eq!(command, expected);
 }
 
-/// Joined spellings, option order, timeout, and the status flag all parse.
+/// Joined spellings,
+/// option order,
+/// timeout,
+/// and the status flag all parse.
 #[test]
 fn options_parse_in_any_order_and_joined_form() {
     let command = parse_command(
@@ -41,7 +44,10 @@ fn options_parse_in_any_order_and_joined_form() {
     );
 }
 
-/// Missing, repeated, unknown, and out-of-range options fail with a clear message.
+/// Missing,
+/// repeated,
+/// unknown,
+/// and out-of-range options fail with a clear message.
 #[test]
 fn malformed_speech_options_are_rejected() {
     for (line, expected) in [

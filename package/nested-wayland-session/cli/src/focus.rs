@@ -281,7 +281,8 @@ pub fn schedule_mapped_focus(
 ///      `fn on_initial_focus_timer(_deadline: Instant, _metadata: &mut (), state: &mut Compositor) -> TimeoutAction`.
 ///  Takes the pending surface,
 ///  skips it when it was destroyed or already focused,
-///  and otherwise calls [`focus_surface`], then drops the timer.
+///  and otherwise calls [`focus_surface`],
+///      then drops the timer.
 /// Why:
 ///       A named function fills calloop's callback signature without a closure.
 fn on_initial_focus_timer(

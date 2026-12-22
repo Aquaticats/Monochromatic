@@ -2,8 +2,11 @@
 
 ## Symptom
 
-In a nested session, `zenity --question --title "Question dialogue"` opens,
-Orca announces `Yes button`, `Y`, and `Alt+Y` from the `a11y` tree,
+In a nested session,
+`zenity --question --title "Question dialogue"` opens,
+Orca announces `Yes button`,
+`Y`,
+and `Alt+Y` from the `a11y` tree,
 but the Orca debug log has no `SPEECH OUTPUT: 'Question dialogue ...'` line
 and the control-socket speech records omit the dialog title.
 
@@ -43,7 +46,8 @@ The measured run showed exactly that sequence:
 and the active event dequeued later as `[DEAD]` without a title speech line.
 In a run with a slower gap of about 180 ms between the `showing` event and the active event,
 the active event resolved to `[dialog: 'Question dialogue']`,
-got `priority level: HIGHEST`, and Orca spoke `Question dialogue dialogue`.
+got `priority level: HIGHEST`,
+and Orca spoke `Question dialogue dialogue`.
 
 The session supplied keyboard focus at the client's first buffer commit.
 GTK then mapped the window and emitted its active and focused events before its
@@ -76,14 +80,18 @@ and the Orca debug log contained `SPEECH OUTPUT` for the title.
 
 Failing catalog:
 with immediate focus at the first buffer commit,
-the speech transcript held `Screen reader on.`, `Yes button`, `Y`, and `Alt+Y`
-but no title,
+the speech transcript held `Screen reader on.`,
+`Yes button`,
+`Y`,
+and `Alt+Y` but no title,
 and the debug log's active event source was `[DEAD]` with priority `NORMAL`.
 
 ## Verified workarounds
 
-In screen reader sessions only, the compositor schedules the first keyboard focus of a mapped toplevel 100 ms
-after its first buffer commit, once per window (`package/nested-wayland-session/cli/src/focus.rs`,
+In screen reader sessions only,
+the compositor schedules the first keyboard focus of a mapped toplevel 100 ms
+after its first buffer commit,
+once per window (`package/nested-wayland-session/cli/src/focus.rs`,
 `schedule_mapped_focus` and `on_initial_focus_timer`):
 the configure is still sent before focus,
 and the keyboard focus still precedes focus handoff to other windows.

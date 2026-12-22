@@ -7,7 +7,9 @@
 ///  A closed set of screen readers;
 ///  `Orca` is the only value this version accepts.
 /// Why:
-///       The configuration, the startup code, and the control answers name one
+///       The configuration,
+///      the startup code,
+///      and the control answers name one
 ///  typed choice instead of a raw string that could be misspelled later.
 ///
 /// In TS you'd write (pseudocode):

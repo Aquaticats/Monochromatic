@@ -19,10 +19,12 @@ use super::Command;
 /// ```
 pub const DEFAULT_SPEECH_TIMEOUT_MS: u64 = 15_000;
 
-/// Largest timeout a speech read accepts, matching the other control-command waits.
+/// Largest timeout a speech read accepts,
+/// matching the other control-command waits.
 const MAXIMUM_SPEECH_TIMEOUT_MS: u64 = 600_000;
 
-/// Largest quiet window a speech read accepts, matching the other control-command waits.
+/// Largest quiet window a speech read accepts,
+/// matching the other control-command waits.
 const MAXIMUM_SPEECH_QUIET_MS: u64 = 600_000;
 
 /// One parsed `speech` read request.

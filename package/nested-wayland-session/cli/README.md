@@ -132,7 +132,10 @@ At run time (present on virtually every Linux desktop):
 `--accessibility`,
 or `--screen-reader` is used,
 `at-spi2-registryd` (from `at-spi2-core`) and `speech-dispatcher` when `--accessibility` or `--screen-reader` is used,
-and `orca`, `bubblewrap`, `procps` (`pgrep`), and the Orca GSettings schema when `--screen-reader orca` is used,
+and `orca`,
+`bubblewrap`,
+`procps` (`pgrep`),
+and the Orca GSettings schema when `--screen-reader orca` is used,
 and either a running parent session
 (the default is a nested winit client of an existing compositor) or,
 with `--headless`,
@@ -238,7 +241,8 @@ monochromatic-nested-wayland-session --list-gpus
 - `--screen-reader-settings PATH` loads an Orca GSettings keyfile into the per-session settings file,
   on top of the defaults (`--screen-reader orca` only).
   `PATH` uses the GLib keyfile group and key syntax,
-  such as `[org/gnome/orca/default/speech]` and `verbosity-level=0`; see [Screen reader (Orca)](#screen-reader-orca).
+  such as `[org/gnome/orca/default/speech]` and `verbosity-level=0`;
+  see [Screen reader (Orca)](#screen-reader-orca).
 - `--repeat-rate PER_SECOND` (default `25`) and `--repeat-delay MS` (default `200`) are the key repeat pair
   announced to clients with `wl_keyboard.repeat_info`.
   A rate of `0` tells clients not to repeat;
@@ -2215,7 +2219,8 @@ starts the private `speech-dispatcher` and its recording module,
 and starts the host's `orca` inside `bubblewrap`.
 Orca runs in its own process namespace (`--unshare-pid`) and mount namespace,
 with a private `/proc` when the kernel permits mounting one inside the sandbox
-(a rootless container falls back to the process namespace without `/proc`, where Orca's `pgrep` check finds no other process),
+(a rootless container falls back to the process namespace without `/proc`,
+where Orca's `pgrep` check finds no other process),
 with an empty temporary `HOME` and `XDG_*` directories,
 so its one-instance check does not see a desktop Orca or another session,
 and its settings,
@@ -2223,7 +2228,8 @@ extensions,
 and logs cannot reach the real Orca home.
 The sandbox has a minimal `/dev` with no audio devices,
 and Orca's speech output points at the session's private `speech-dispatcher` socket.
-Several screen reader sessions can run at once, also beside a desktop Orca:
+Several screen reader sessions can run at once,
+also beside a desktop Orca:
 each sandboxed Orca sees only its own processes,
 and the session never looks for or stops an Orca outside it.
 
@@ -2263,7 +2269,10 @@ printf 'speech --since 0 --quiet-ms 500\n' | nc -U /tmp/nws.sock
 requires no active utterance and no new event for `M` milliseconds,
 returns the records after sequence `N`,
 and errors at `--timeout-ms T` (default 15000) when quiet is not reached.
-Each record names its outcome: `spoken`, `interrupted` (stopped and replaced within 500 ms), or `cancelled`.
+Each record names its outcome:
+`spoken`,
+`interrupted` (stopped and replaced within 500 ms),
+or `cancelled`.
 Silence is never taken as a pass for a broken part:
 an exited speech helper,
 registry helper,
@@ -2274,7 +2283,11 @@ with `--unregistered-app=status` it answers `ok status=unregistered` instead,
 so a test can query whether the hosted app registered without mistaking silence for success.
 
 At run time the task needs `orca` 51 (with its GSettings schema),
-`bubblewrap`, `procps` (`pgrep`), `dbus-daemon`, `at-spi2-core`, and `speech-dispatcher`.
+`bubblewrap`,
+`procps` (`pgrep`),
+`dbus-daemon`,
+`at-spi2-core`,
+and `speech-dispatcher`.
 The `test` task runs a real Orca with a `zenity` GTK 4 dialog and asserts that its title and focused
 button are spoken and that the dialog has a focused widget.
 

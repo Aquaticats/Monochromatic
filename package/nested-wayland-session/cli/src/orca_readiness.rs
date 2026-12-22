@@ -144,7 +144,8 @@ pub struct OrcaReadinessMonitor {
     thread: Option<JoinHandle<()>>,
 }
 
-/// Locks the readiness state, recovering the value if an earlier lock panicked.
+/// Locks the readiness state,
+/// recovering the value if an earlier lock panicked.
 fn lock_state(state: &Mutex<OrcaReadinessState>) -> MutexGuard<'_, OrcaReadinessState> {
     return state.lock().unwrap_or_else(PoisonError::into_inner);
 }
@@ -197,7 +198,9 @@ fn record_registry_call(
     return None;
 }
 
-/// Runs the monitor loop on its thread until readiness, bus closure, or the stop flag.
+/// Runs the monitor loop on its thread until readiness,
+/// bus closure,
+/// or the stop flag.
 ///
 /// What:
 ///      `fn run_monitor(messages: MessageStream, state: &Arc<Mutex<OrcaReadinessState>>, stop: &Arc<AtomicBool>)`.
@@ -348,7 +351,8 @@ impl OrcaReadinessMonitor {
         return lock_state(&self.state).ready_sender.clone();
     }
 
-    /// A failure that stopped the monitor before readiness, if any.
+    /// A failure that stopped the monitor before readiness,
+    /// if any.
     ///
     /// What:
     ///      `pub fn error(&self) -> Option<String>`.

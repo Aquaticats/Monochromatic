@@ -101,7 +101,8 @@ pub struct ScreenReaderStart<'a> {
     pub settings_file: Option<&'a Path>,
 }
 
-/// Locks the shared accessibility service, recovering from a panic in an earlier holder.
+/// Locks the shared accessibility service,
+/// recovering from a panic in an earlier holder.
 fn lock_accessibility(accessibility: &Mutex<A11yService>) -> MutexGuard<'_, A11yService> {
     return accessibility.lock().unwrap_or_else(PoisonError::into_inner);
 }
@@ -135,7 +136,8 @@ pub struct ScreenReader {
     speech: SpeechCapture,
     /// Temporary home and kept diagnostic logs.
     layout: OrcaLayout,
-    /// The unique bus name of the completed listener registration, once ready.
+    /// The unique bus name of the completed listener registration,
+    /// once ready.
     orca_bus_name: Option<String>,
     /// Instant after which an unready Orca fails startup with a timeout error.
     ready_deadline: Instant,

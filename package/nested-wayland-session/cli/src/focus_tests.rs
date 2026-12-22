@@ -62,7 +62,8 @@ fn first_configure_is_sent_before_keyboard_focus() {
     assert_eq!(steps.into_inner(), vec!["configure", "focus"]);
 }
 
-/// A surface's delayed first focus is claimed once, so a later commit cannot take focus back.
+/// A surface's delayed first focus is claimed once,
+/// so a later commit cannot take focus back.
 #[test]
 fn first_mapped_focus_is_claimed_only_once_per_surface() {
     let first = smithay::utils::user_data::UserDataMap::new();

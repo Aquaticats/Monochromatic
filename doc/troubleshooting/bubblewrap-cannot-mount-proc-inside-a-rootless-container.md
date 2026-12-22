@@ -58,8 +58,11 @@ podman run --rm --security-opt label=disable --volume /usr/bin/bwrap:/usr/bin/bw
 
 Working catalog:
 the same command without `--proc /proc` exits 0 after adding the system
-bind mounts (`--ro-bind /usr /usr`, the `/bin` and `/lib` symlinks,
-`--ro-bind /etc /etc`, `--dev /dev`, `--tmpfs /tmp`);
+bind mounts (`--ro-bind /usr /usr`,
+the `/bin` and `/lib` symlinks,
+`--ro-bind /etc /etc`,
+`--dev /dev`,
+`--tmpfs /tmp`);
 and the full Orca integration test passes with `--proc /proc` omitted
 on this host,
 with Orca's `pgrep -u <uid> -x orca` finding no process because `/proc` is

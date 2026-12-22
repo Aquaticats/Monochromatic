@@ -58,7 +58,8 @@ const KEYFILE_NAME: &str = "keyfile";
 ///      `pub fn settings_path(config_home: &Path) -> PathBuf`.
 ///  `config_home/glib-2.0/settings/keyfile`.
 /// Why:
-///       The writer and the tests both need the same path, formed once.
+///       The writer and the tests both need the same path,
+///      formed once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

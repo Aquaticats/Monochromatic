@@ -55,7 +55,8 @@ use crate::orca_layout::OrcaLayout;
 /// };
 /// ```
 pub struct OrcaSandboxContext<'a> {
-    /// `XDG_RUNTIME_DIR`, where the nested Wayland socket lives.
+    /// `XDG_RUNTIME_DIR`,
+    /// where the nested Wayland socket lives.
     pub runtime_directory: &'a Path,
     /// Path of the nested compositor's Wayland socket.
     pub wayland_socket: &'a Path,
@@ -71,7 +72,9 @@ pub struct OrcaSandboxContext<'a> {
     pub speech_directory: &'a Path,
     /// Address a client sets in `SPEECHD_ADDRESS`.
     pub speech_address: &'a str,
-    /// The temporary home, settings, and kept log paths.
+    /// The temporary home,
+    /// settings,
+    /// and kept log paths.
     pub layout: &'a OrcaLayout,
 }
 
@@ -295,7 +298,10 @@ fn sorted_by_depth(directories: BTreeSet<PathBuf>) -> Vec<PathBuf> {
 /// What:
 ///      `pub fn build_bubblewrap_arguments(context: &OrcaSandboxContext, orca_program: &Path, mount_proc: bool) -> Vec<OsString>`.
 ///  Produces the arguments for `bwrap` after the executable name,
-///  ending with `--`, `orca`, `--debug-file`, and the kept debug log path.
+///  ending with `--`,
+///      `orca`,
+///      `--debug-file`,
+///      and the kept debug log path.
 ///  `mount_proc` controls whether a private `/proc` is mounted inside the process namespace;
 ///  a rootless container whose kernel refuses proc mounts uses the `false` form.
 /// Why:

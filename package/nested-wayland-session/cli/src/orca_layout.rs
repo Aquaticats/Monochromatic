@@ -69,9 +69,11 @@ static ORCA_LAYOUT_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 pub struct OrcaLayout {
     /// Temporary home bound as `HOME` inside the sandbox.
     home_dir: PathBuf,
-    /// `XDG_CONFIG_HOME`, with GLib's keyfile settings below it.
+    /// `XDG_CONFIG_HOME`,
+    /// with GLib's keyfile settings below it.
     config_home: PathBuf,
-    /// `XDG_DATA_HOME`, where Orca creates its preferences directory.
+    /// `XDG_DATA_HOME`,
+    /// where Orca creates its preferences directory.
     data_home: PathBuf,
     /// `XDG_CACHE_HOME`.
     cache_home: PathBuf,
@@ -85,7 +87,8 @@ pub struct OrcaLayout {
     stderr_log: PathBuf,
 }
 
-/// Creates one private directory, replacing any stale directory at the same path.
+/// Creates one private directory,
+/// replacing any stale directory at the same path.
 ///
 /// What:
 ///      `fn create_private_directory(path: &Path) -> Result<()>`.

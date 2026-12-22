@@ -2,8 +2,10 @@
 //!
 //! `speech-dispatcher` starts output modules as child processes and speaks a line protocol over
 //!  their stdin and stdout.
-//! This module runs from the same shipped binary, selected before the command-line parser by
-//!  [`SPEECH_RECORDING_MODULE_VARIABLE`], and never passes client text through a shell.
+//! This module runs from the same shipped binary,
+//!  selected before the command-line parser by
+//!  [`SPEECH_RECORDING_MODULE_VARIABLE`],
+//!  and never passes client text through a shell.
 //! It accepts a message,
 //!  reports `701 BEGIN`,
 //!  holds it for a speech-like duration so a follow-up message can interrupt it,
@@ -44,7 +46,11 @@ use std::fs::{
     OpenOptions,
 };
 
-/// Imports `BufRead`, `Read`, and `Write` for stdin lines, record appends, and protocol replies.
+/// Imports `BufRead`,
+/// `Read`,
+/// and `Write` for stdin lines,
+/// record appends,
+/// and protocol replies.
 use std::io::{
     BufRead,
     BufReader,
@@ -106,7 +112,8 @@ const MINIMUM_HOLD_KEY: &str = "minimum-hold-ms";
 /// What:
 ///      `const HOLD_PER_CHARACTER_KEY: &str = "hold-ms-per-character";`.
 /// Why:
-///       Longer utterances hold longer, matching the time speech would take.
+///       Longer utterances hold longer,
+///      matching the time speech would take.
 const HOLD_PER_CHARACTER_KEY: &str = "hold-ms-per-character";
 
 /// Configuration key naming the longest hold in milliseconds.
@@ -117,7 +124,8 @@ const HOLD_PER_CHARACTER_KEY: &str = "hold-ms-per-character";
 ///       A long utterance must still end so a quiet read finishes in a test.
 const MAXIMUM_HOLD_KEY: &str = "maximum-hold-ms";
 
-/// Shortest time one recorded message is held, in milliseconds.
+/// Shortest time one recorded message is held,
+/// in milliseconds.
 ///
 /// What:
 ///      `pub(crate) const MINIMUM_HOLD_MILLISECONDS: u64 = 200;`.
@@ -125,7 +133,8 @@ const MAXIMUM_HOLD_KEY: &str = "maximum-hold-ms";
 ///       Even a short word occupies the module briefly so a rapid second message interrupts it.
 pub(crate) const MINIMUM_HOLD_MILLISECONDS: u64 = 200;
 
-/// Speech time added per spoken character, in milliseconds.
+/// Speech time added per spoken character,
+/// in milliseconds.
 ///
 /// What:
 ///      `pub(crate) const HOLD_MILLISECONDS_PER_CHARACTER: u64 = 25;`.
@@ -134,7 +143,8 @@ pub(crate) const MINIMUM_HOLD_MILLISECONDS: u64 = 200;
 ///  enough for an interruption to arrive while speech is active.
 pub(crate) const HOLD_MILLISECONDS_PER_CHARACTER: u64 = 25;
 
-/// Longest time one recorded message is held, in milliseconds.
+/// Longest time one recorded message is held,
+/// in milliseconds.
 ///
 /// What:
 ///      `pub(crate) const MAXIMUM_HOLD_MILLISECONDS: u64 = 1500;`.
@@ -474,7 +484,8 @@ fn start_stdin_line_reader() -> Result<mpsc::Receiver<std::io::Result<String>>> 
     return Ok(receiver);
 }
 
-/// Receives one stdin line, blocking until it arrives.
+/// Receives one stdin line,
+/// blocking until it arrives.
 ///
 /// What:
 ///      `fn receive_line(receiver: &mpsc::Receiver<std::io::Result<String>>) -> Result<Option<String>>`.
@@ -498,7 +509,9 @@ fn receive_line(receiver: &mpsc::Receiver<std::io::Result<String>>) -> Result<Op
 /// What:
 ///      `fn command_word(line: &str) -> &str`.
 /// Why:
-///       `speech-dispatcher` sends `STOP\n`, `QUIT\n`, and space-separated `LIST VOICES` lines.
+///       `speech-dispatcher` sends `STOP\n`,
+///      `QUIT\n`,
+///      and space-separated `LIST VOICES` lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -513,7 +526,9 @@ fn command_word(line: &str) -> &str {
 /// What:
 ///      `fn read_parameter_block(receiver: &mpsc::Receiver<std::io::Result<String>>) -> Result<Vec<String>>`.
 /// Why:
-///       `SET`, `AUDIO`, and `LOGLEVEL` each send a block ended by `.\n`;
+///       `SET`,
+///      `AUDIO`,
+///      and `LOGLEVEL` each send a block ended by `.\n`;
 ///  reading the block keeps the next command aligned.
 ///
 /// # Errors
@@ -533,7 +548,10 @@ fn read_parameter_block(receiver: &mpsc::Receiver<std::io::Result<String>>) -> R
     }
 }
 
-/// Reads the message text of `SPEAK`, `CHAR`, `KEY`, or `SOUND_ICON`.
+/// Reads the message text of `SPEAK`,
+/// `CHAR`,
+/// `KEY`,
+/// or `SOUND_ICON`.
 ///
 /// What:
 ///      `fn read_message_text(receiver: &mpsc::Receiver<std::io::Result<String>>) -> Result<String>`.
@@ -601,7 +619,9 @@ fn handle_audio(receiver: &mpsc::Receiver<std::io::Result<String>>) -> Result<()
 ///  Reads the message,
 ///  records its begin,
 ///  announces speaking,
-///  and waits until the hold expires or `STOP`, `PAUSE`, or `QUIT` arrives.
+///  and waits until the hold expires or `STOP`,
+///      `PAUSE`,
+///      or `QUIT` arrives.
 /// Why:
 ///       Holding the message for a speech-like time lets a later message or a cancel stop it,
 ///  which is what makes interruption records possible.

@@ -270,7 +270,8 @@ fn all_descendants(root: u32) -> Vec<u32> {
     return descendants;
 }
 
-/// Answers whether one process's name is `sleep`, the hosted client in the kill test.
+/// Answers whether one process's name is `sleep`,
+/// the hosted client in the kill test.
 fn is_sleep_process(pid: u32) -> bool {
     return matches!(proc_stat_name_and_state(&pid.to_string()), Some((name, _)) if name == "sleep");
 }

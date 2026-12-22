@@ -95,7 +95,8 @@ pub(crate) enum SpeechLogEvent {
         sequence: u64,
         /// Wall-clock time of the line in Unix milliseconds.
         at_ms: u64,
-        /// The text the client asked to speak, cleaned of server markup.
+        /// The text the client asked to speak,
+        /// cleaned of server markup.
         text: String,
     },
     /// A message reached its natural end.
@@ -158,7 +159,8 @@ pub(crate) fn encode_event(event: &SpeechLogEvent) -> String {
 ///
 /// What:
 ///      `pub(crate) fn parse_event_line(line: &str) -> Result<SpeechLogEvent, String>`.
-///  Returns the event that line names, or an error with the malformed line.
+///  Returns the event that line names,
+///      or an error with the malformed line.
 /// Why:
 ///       A torn or corrupt line must not be silently read as a different utterance.
 ///
@@ -331,7 +333,9 @@ pub(crate) fn encode_hex(bytes: &[u8]) -> String {
 ///
 /// # Errors
 ///
-/// Fails for an odd length or any byte outside `0-9`, `a-f`, `A-F`.
+/// Fails for an odd length or any byte outside `0-9`,
+/// `a-f`,
+/// `A-F`.
 pub(crate) fn decode_hex(hex: &str) -> Result<Vec<u8>, String> {
     let bytes = hex.as_bytes();
     if bytes.len() % 2 != 0 {
@@ -384,7 +388,9 @@ fn hex_value(byte: u8) -> Result<u8, String> {
 ///      `pub(crate) fn clean_delivered_text(delivered: &str) -> String`.
 ///  `speech-dispatcher` 0.12.1 wraps every plain `SPEAK` message in `<speak>...</speak>`
 ///  and inserts `<mark name="__spd_N"/>` at sentence boundaries,
-///  while escaping `&`, `<`, and `>` in text mode.
+///  while escaping `&`,
+///      `<`,
+///      and `>` in text mode.
 ///  A record should hold the utterance a reader would compare with Orca's speech,
 ///  not those wire markers.
 /// Why:
@@ -466,8 +472,11 @@ fn remove_speechd_marks(text: &str) -> String {
 /// What:
 ///      `fn unescape_text_mode_entities(text: &str) -> String`.
 /// Why:
-///       `insert_index_marks` in `speech-dispatcher` escapes literal `&`, `<`, and `>` when the
-///  message is not SSML; decoding restores the client's characters.
+///       `insert_index_marks` in `speech-dispatcher` escapes literal `&`,
+///      `<`,
+///      and `>` when the
+///  message is not SSML;
+///      decoding restores the client's characters.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

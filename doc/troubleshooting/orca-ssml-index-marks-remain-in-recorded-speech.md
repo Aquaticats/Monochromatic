@@ -46,7 +46,9 @@ The real Orca integration test reads the speech over the control socket and asse
 
 Working catalog:
 removing every `<mark name="..."/>` tag before storing the utterance leaves
-`Screen reader on.`, `Question dialogue dialog`, and `Yes button` in the records.
+`Screen reader on.`,
+`Question dialogue dialog`,
+and `Yes button` in the records.
 
 Failing catalog:
 removing only `<mark name="__spd_` markers leaves Orca's

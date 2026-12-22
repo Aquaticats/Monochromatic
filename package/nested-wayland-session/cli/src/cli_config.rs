@@ -183,7 +183,8 @@ pub struct Config {
     /// Whether to serve the private accessibility bus.
     pub accessibility: bool,
 
-    /// The screen reader to host, when `--screen-reader` names one.
+    /// The screen reader to host,
+    /// when `--screen-reader` names one.
     ///
     /// What:
     ///      `None` unless the option is given;
