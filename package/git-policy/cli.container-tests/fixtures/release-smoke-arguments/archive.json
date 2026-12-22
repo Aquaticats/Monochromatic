@@ -1,0 +1,209 @@
+{
+  "about": "Release archive extraction reference cases captured from the TypeScript archive module using real GNU tar fixtures.",
+  "captureRevision": "a7c5042df5536aaa9debc6f8c26679c8d3376b61",
+  "sources": {
+    "package/git-policy/cli/bin/native-release-smoke-archive.ts": "3f983016e1d6c1a0df414befcd5c2154daa480a21dcadbafe4931f99e8334cf4",
+    "package/git-policy/cli/bin/native-release-smoke-arguments.ts": "d1db664d5c11184d03424b1bd9df946c038e665f2485fbcfdcc5ee5a43e64de2",
+    "package/git-policy/cli/bin/native-release-smoke-checks.ts": "bc0b279d60e21b8c95236bf34cedd3865fab6178652d9e37ffbc2418485e039b",
+    "package/git-policy/cli/bin/native-release-smoke-error.ts": "203e2a36a45005ba7907392850852f4fa549f945e69b49113c8f010ad457a3e8",
+    "package/git-policy/cli/bin/native-release-smoke-run.ts": "9432a163f13e8d62a07e0effa73e1470495a15e772172a54b93a0cd8671bbc5c"
+  },
+  "recordKind": "filesystem cases",
+  "normalizedFields": [
+    "The disposable fixture root path is replaced with <work-root>.",
+    "The random mkdtemp suffix of the extraction folder native-release-smoke-<random> is replaced with native-release-smoke-<random>."
+  ],
+  "hostRequirements": {
+    "tar": "GNU tar 1.35 on Linux, with gzip support; run on the same host as the captured TypeScript."
+  },
+  "cases": [
+    {
+      "name": "accepted-good-archive",
+      "operation": "extractReleaseArchive",
+      "input": {
+        "archiveName": "monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz",
+        "entries": [
+          {
+            "kind": "executable",
+            "relativePath": "monochromatic-git-policy-cli",
+            "text": "#!/bin/sh\nexit 0\n"
+          },
+          {
+            "kind": "text",
+            "relativePath": "README.md",
+            "text": "# the crate's README, which the packaging step copies beside the executable\n"
+          }
+        ],
+        "rawText": null
+      },
+      "expected": {
+        "accepted": true,
+        "executableRelativePath": "native-release-smoke-<random>/monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu/monochromatic-git-policy-cli",
+        "isFile": true
+      }
+    },
+    {
+      "name": "accepted-executable-nested-below-top-folder",
+      "operation": "extractReleaseArchive",
+      "input": {
+        "archiveName": "monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz",
+        "entries": [
+          {
+            "kind": "executable",
+            "relativePath": "inner/monochromatic-git-policy-cli",
+            "text": "#!/bin/sh\nexit 0\n"
+          },
+          {
+            "kind": "text",
+            "relativePath": "inner/README.md",
+            "text": "# nested\n"
+          }
+        ],
+        "rawText": null
+      },
+      "expected": {
+        "accepted": true,
+        "executableRelativePath": "native-release-smoke-<random>/monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu/inner/monochromatic-git-policy-cli",
+        "isFile": true
+      }
+    },
+    {
+      "name": "rejected-no-executable",
+      "operation": "extractReleaseArchive",
+      "input": {
+        "archiveName": "monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz",
+        "entries": [
+          {
+            "kind": "text",
+            "relativePath": "README.md",
+            "text": "# the crate's README, which the packaging step copies beside the executable\n"
+          }
+        ],
+        "rawText": null
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeError",
+        "message": "the archive <work-root>/archive-rejected-no-executable/monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz holds no monochromatic-git-policy-cli: a release of this crate carries that one executable beside its README, and an archive without it fails every install that does not compile"
+      }
+    },
+    {
+      "name": "rejected-two-executables",
+      "operation": "extractReleaseArchive",
+      "input": {
+        "archiveName": "monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz",
+        "entries": [
+          {
+            "kind": "executable",
+            "relativePath": "monochromatic-git-policy-cli",
+            "text": "#!/bin/sh\nexit 0\n"
+          },
+          {
+            "kind": "text",
+            "relativePath": "README.md",
+            "text": "# the crate's README, which the packaging step copies beside the executable\n"
+          },
+          {
+            "kind": "executable",
+            "relativePath": "extra/monochromatic-git-policy-cli",
+            "text": "#!/bin/sh\nexit 0\n"
+          }
+        ],
+        "rawText": null
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeError",
+        "message": "the archive <work-root>/archive-rejected-two-executables/monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz holds 2 files named monochromatic-git-policy-cli, and a release carries one: <work-root>/archive-rejected-two-executables/native-release-smoke-<random>/monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu/monochromatic-git-policy-cli, <work-root>/archive-rejected-two-executables/native-release-smoke-<random>/monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu/extra/monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "rejected-executable-is-symlink",
+      "operation": "extractReleaseArchive",
+      "input": {
+        "archiveName": "monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz",
+        "entries": [
+          {
+            "kind": "symlink",
+            "relativePath": "monochromatic-git-policy-cli",
+            "target": "README.md"
+          },
+          {
+            "kind": "text",
+            "relativePath": "README.md",
+            "text": "# target\n"
+          }
+        ],
+        "rawText": null
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeError",
+        "message": "the archive <work-root>/archive-rejected-executable-is-symlink/monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz holds no monochromatic-git-policy-cli: a release of this crate carries that one executable beside its README, and an archive without it fails every install that does not compile"
+      }
+    },
+    {
+      "name": "rejected-executable-is-directory",
+      "operation": "extractReleaseArchive",
+      "input": {
+        "archiveName": "monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz",
+        "entries": [
+          {
+            "kind": "directory",
+            "relativePath": "monochromatic-git-policy-cli"
+          },
+          {
+            "kind": "text",
+            "relativePath": "README.md",
+            "text": "# target\n"
+          }
+        ],
+        "rawText": null
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeError",
+        "message": "the archive <work-root>/archive-rejected-executable-is-directory/monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz holds no monochromatic-git-policy-cli: a release of this crate carries that one executable beside its README, and an archive without it fails every install that does not compile"
+      }
+    },
+    {
+      "name": "accepted-executable-without-execute-mode",
+      "operation": "extractReleaseArchive",
+      "input": {
+        "archiveName": "monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz",
+        "entries": [
+          {
+            "kind": "text",
+            "relativePath": "monochromatic-git-policy-cli",
+            "text": "#!/bin/sh\nexit 0\n"
+          },
+          {
+            "kind": "text",
+            "relativePath": "README.md",
+            "text": "# readable only\n"
+          }
+        ],
+        "rawText": null
+      },
+      "expected": {
+        "accepted": true,
+        "executableRelativePath": "native-release-smoke-<random>/monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu/monochromatic-git-policy-cli",
+        "isFile": true
+      }
+    },
+    {
+      "name": "rejected-not-an-archive",
+      "operation": "extractReleaseArchive",
+      "input": {
+        "archiveName": "monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz",
+        "entries": [],
+        "rawText": "this is not a gzip archive\n"
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeError",
+        "message": "the archive <work-root>/archive-rejected-not-an-archive/monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz could not be unpacked (tar exited with status 2): gzip: stdin: not in gzip format\ntar: Child returned status 1\ntar: Error is not recoverable: exiting now"
+      }
+    }
+  ]
+}
