@@ -199,7 +199,8 @@ fn edited_plans() -> Vec<WorkerPlan> {
 /// What:
 ///  Rewrite the two paths and commit them with the scripted editor trailer.
 /// Why:
-///  This is the editor trailer baseline: every attempt passes `-e` and trailer mode.
+///  This is the editor trailer baseline:
+///  every attempt passes `-e` and trailer mode.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -271,7 +272,8 @@ async fn run_hooked_attempts(
 /// What:
 ///  Run the SSH signing baseline workload.
 /// Why:
-///  Signing is configured by repository options; the workload commits the two paths sequentially.
+///  Signing is configured by repository options;
+///  the workload commits the two paths sequentially.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

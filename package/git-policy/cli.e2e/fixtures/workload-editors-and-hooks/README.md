@@ -41,17 +41,28 @@ Captured at commit
 with the TypeScript sources of `package/git-policy/cli/e2e` at that revision.
 The last change to each captured source file is recorded in `fileRevisions` inside each JSON file:
 
-- `scenario-baseline-editor-fixture.ts`: `05ebeceef77c305fc473a743cab99ed153af6618`
-- `scenario-baseline-hook-fixture.ts`: `cb72400c00836a76cfc8d3cf4cce97a66eb006c3`
-- `scenario-helper-fixture.ts`: `f4c77274de734c29dd1312445c296ce586c7693d`
-- `worker-fixture.ts`: `cb72400c00836a76cfc8d3cf4cce97a66eb006c3`
-- `editor-attempt-fixture.ts`: `c42134210cf04260586b70c3507eb05f34393f51`
-- `hooks-ignored-fixture.ts`: `2c177d224eee1ab5af58168a9ea89a5b1006b706`
-- `leftover-fixture.ts`: `05ebeceef77c305fc473a743cab99ed153af6618`
-- `service-settle-fixture.ts`: `e048b1feb51cdd0b1a4d82509da60f96391b3a72`
-- `landed-commit-fixture.ts`: `cb72400c00836a76cfc8d3cf4cce97a66eb006c3`
-- `work-record-fixture.ts`: `248356eaaeb017d7402299f82746b7c785e92131`
-- `scenario-setup-fixture.ts`: `ab3f51a3d008cded5b1ab94725d0af7c22eb5ccc`
+- `scenario-baseline-editor-fixture.ts`:
+  `05ebeceef77c305fc473a743cab99ed153af6618`
+- `scenario-baseline-hook-fixture.ts`:
+  `cb72400c00836a76cfc8d3cf4cce97a66eb006c3`
+- `scenario-helper-fixture.ts`:
+  `f4c77274de734c29dd1312445c296ce586c7693d`
+- `worker-fixture.ts`:
+  `cb72400c00836a76cfc8d3cf4cce97a66eb006c3`
+- `editor-attempt-fixture.ts`:
+  `c42134210cf04260586b70c3507eb05f34393f51`
+- `hooks-ignored-fixture.ts`:
+  `2c177d224eee1ab5af58168a9ea89a5b1006b706`
+- `leftover-fixture.ts`:
+  `05ebeceef77c305fc473a743cab99ed153af6618`
+- `service-settle-fixture.ts`:
+  `e048b1feb51cdd0b1a4d82509da60f96391b3a72`
+- `landed-commit-fixture.ts`:
+  `cb72400c00836a76cfc8d3cf4cce97a66eb006c3`
+- `work-record-fixture.ts`:
+  `248356eaaeb017d7402299f82746b7c785e92131`
+- `scenario-setup-fixture.ts`:
+  `ab3f51a3d008cded5b1ab94725d0af7c22eb5ccc`
 
 The capture ran with Node v26.15.1.
 The capture driver stayed in the run's scratch folder and is not committed.
