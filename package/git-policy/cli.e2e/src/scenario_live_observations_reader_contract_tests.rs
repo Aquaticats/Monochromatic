@@ -11,7 +11,8 @@
 
 /// Import the live reader and its typed settlement future.
 /// What:
-///     `ScenarioLiveObservationReads`, `SettleServiceWorkFuture` and the trait method are under test.
+///     `ScenarioLiveObservationReads`,
+/// `SettleServiceWorkFuture` and the trait method are under test.
 /// Why:
 ///     These controls prove the caller's settlement function is called and its answer returned.
 ///

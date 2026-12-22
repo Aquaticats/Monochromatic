@@ -36,7 +36,8 @@ use std::collections::BTreeMap;
 /// What:
 ///     `Value` holds the recipe object passed unchanged to the existing repository materializer.
 /// Why:
-///     The recipe already has a shared typed reader, so this module does not duplicate it.
+///     The recipe already has a shared typed reader,
+/// so this module does not duplicate it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

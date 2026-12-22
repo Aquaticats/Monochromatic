@@ -58,19 +58,32 @@ Captured from the checked-out tree at
 `b10f477d443beeb6f903828f4caeb265ba246aed`.
 The last changes to the captured TypeScript files are:
 
-- `git-read-fixture.ts`: `75e8c15fd5999d391e687bddd43bc32b76a2be4a`
-- `observation-fixture.ts`: `c8a5c30d661342654e448deb87025d4fad25e0e2`
-- `observation-fixture-the-observations.ts`: `c8a5c30d661342654e448deb87025d4fad25e0e2`
-- `observation-attempt-fixture.ts`: `ab3f51a3d008cded5b1ab94725d0af7c22eb5ccc`
-- `observation-attempt-fixture-the-attempt-parts.ts`: `915faf3b3d72341dcb5ea68da30afcb14b246108`
-- `push-notice-fixture.ts`: `7aed53446452e9592b83068b1e09c466ff06881a`
-- `push-rejection-fixture.ts`: `7aed53446452e9592b83068b1e09c466ff06881a`
-- `process-fixture.ts`: `36564f0129771d874ce07fedfc3d0597320bad44`
-- `leftover-fixture.ts`: `05ebeceef77c305fc473a743cab99ed153af6618`
-- `worker-fixture.ts`: `cb72400c00836a76cfc8d3cf4cce97a66eb006c3`
-- `repository-fixture.ts`: `36564f0129771d874ce07fedfc3d0597320bad44`
-- `repository-model-fixture.ts`: `a201a397940556aa4f8e19920090805da67d00b2`
-- `ledger-fixture.ts`: `a9f7c49881f7e80dad14731384b115034468e8ac`
+- `git-read-fixture.ts`:
+  `75e8c15fd5999d391e687bddd43bc32b76a2be4a`
+- `observation-fixture.ts`:
+  `c8a5c30d661342654e448deb87025d4fad25e0e2`
+- `observation-fixture-the-observations.ts`:
+  `c8a5c30d661342654e448deb87025d4fad25e0e2`
+- `observation-attempt-fixture.ts`:
+  `ab3f51a3d008cded5b1ab94725d0af7c22eb5ccc`
+- `observation-attempt-fixture-the-attempt-parts.ts`:
+  `915faf3b3d72341dcb5ea68da30afcb14b246108`
+- `push-notice-fixture.ts`:
+  `7aed53446452e9592b83068b1e09c466ff06881a`
+- `push-rejection-fixture.ts`:
+  `7aed53446452e9592b83068b1e09c466ff06881a`
+- `process-fixture.ts`:
+  `36564f0129771d874ce07fedfc3d0597320bad44`
+- `leftover-fixture.ts`:
+  `05ebeceef77c305fc473a743cab99ed153af6618`
+- `worker-fixture.ts`:
+  `cb72400c00836a76cfc8d3cf4cce97a66eb006c3`
+- `repository-fixture.ts`:
+  `36564f0129771d874ce07fedfc3d0597320bad44`
+- `repository-model-fixture.ts`:
+  `a201a397940556aa4f8e19920090805da67d00b2`
+- `ledger-fixture.ts`:
+  `a9f7c49881f7e80dad14731384b115034468e8ac`
 
 The capture ran with Node v26.15.1 and Git 2.56.1.
 The capture driver stayed in the run's scratch folder and is not committed.
