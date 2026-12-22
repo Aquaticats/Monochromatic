@@ -2,7 +2,8 @@
 //!  Shared readers and disposable fixture writers for the resource-limit observation controls.
 //! Why:
 //!  Both controls read one committed TypeScript capture and build their own fixture trees below
-//!  the package target folder, so neither touches host control groups or another test's files.
+//!  the package target folder,
+//!  so neither touches host control groups or another test's files.
 
 /// Import the JSON value type used to read cases and write fixture scope files.
 use serde_json::Value;

@@ -3,7 +3,8 @@
 //!  disposable killed and survived fixture scopes.
 //! Why:
 //!  The container-run fixture injects a captured kill line and never feeds the production
-//!  `GateLivePairMemoryWatch` a killed reading, so this control proves its `last_read` to
+//!  `GateLivePairMemoryWatch` a killed reading,
+//!  so this control proves its `last_read` to
 //!  `container_memory_killed_line` wiring for both roles and for a survived reading.
 
 /// Import the production live-pair watch and its trait's kill-line method.
@@ -105,7 +106,9 @@ fn write_scope_files(
     }
 }
 
-/// Wait, bounded, until the production watch has kept a whole fixture sample.
+/// Wait,
+/// bounded,
+/// until the production watch has kept a whole fixture sample.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

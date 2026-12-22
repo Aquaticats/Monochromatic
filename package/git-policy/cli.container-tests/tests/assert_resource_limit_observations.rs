@@ -1,6 +1,7 @@
 //! What:
 //!  Controls the production gate peak recorder's process-reader path and count against the
-//!  captured TypeScript observation, and reads a disposable fixture scope with this test process.
+//!  captured TypeScript observation,
+//!  and reads a disposable fixture scope with this test process.
 //! Why:
 //!  The TypeScript peak test wrote `cgroup.procs` into each role's scope and read it back,
 //!  so the Rust test must assert the role scope path and named-process limit production passes
@@ -43,7 +44,8 @@ use std::path::{
     PathBuf,
 };
 
-/// The fixture poll interval in milliseconds, matching the captured TypeScript test.
+/// The fixture poll interval in milliseconds,
+/// matching the captured TypeScript test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
