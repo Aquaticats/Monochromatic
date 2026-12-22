@@ -34,7 +34,7 @@ adhoc_tool(
 )
 
 adhoc_tool(
-    name="lock",
+    name="lock.members",
     runnable="//:cargo",
     args=["update", "--workspace", "--offline"],
     execution_dependencies=[":rust_lock_inputs", "//:gitignore"],
