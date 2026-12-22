@@ -15,7 +15,8 @@ The corpus covers:
   limits and the pass-one selection,
 - accepted and rejected arguments through the shared option parsers,
 - gate proof lookup for the baseline decision,
-- `beforeBuild` planted controls decisions: skip,
+- `beforeBuild` planted controls decisions:
+  skip,
   existing proof,
   deferred beside unit,
   ended beside unit,
@@ -61,10 +62,14 @@ It used a closed fake `PATH` containing no programs,
 an isolated `HOME` and `XDG_RUNTIME_DIR` below the disposable capture root,
 and a disposable Node loader that replaced only these imports with local inert stand-ins:
 
-- `@monochromatic-dev/mutation-test-cli-cargo-mutants/ts` `runCampaign`: records the definition instead of running containers,
-- `native-planted-controls-harness.ts`: supplies the fixture harness identity `harness-fixture-a`,
-- `native-planted-controls.ts`: supplies the fixture controls table and records or fails the control run instead of running Podman,
-- `native-planted-controls-unit.ts`: answers unit state from the case input instead of asking systemd.
+- `@monochromatic-dev/mutation-test-cli-cargo-mutants/ts` `runCampaign`:
+  records the definition instead of running containers,
+- `native-planted-controls-harness.ts`:
+  supplies the fixture harness identity `harness-fixture-a`,
+- `native-planted-controls.ts`:
+  supplies the fixture controls table and records or fails the control run instead of running Podman,
+- `native-planted-controls-unit.ts`:
+  answers unit state from the case input instead of asking systemd.
 
 Every case ran in a fresh disposable working directory below `$HOME/temp/agent`.
 The capture ran twice into separate output and work folders.
@@ -106,7 +111,8 @@ random value or user name is part of an expected result.
   Their own fixtures cover those modules.
 - The Rust workflow tests compare the gate proof decision and error mapping.
   The shared gate proof reader writes its diagnostic lines to process standard output and exposes no public
-  sink-taking entry point, so the captured baseline diagnostic lines are not replayed through an injected sink.
+  sink-taking entry point,
+  so the captured baseline diagnostic lines are not replayed through an injected sink.
 - The shared gate proof limit reader and gate proof reader write some diagnostic lines to process streams.
   The capture keeps its stderr line from the limit reader,
   while the Rust replay filters that shared-reader stderr line because the workflow effects cannot intercept it.

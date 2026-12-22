@@ -27,7 +27,8 @@ use git_policy_cli_mutation::run_git_container_campaign_effects::{
 };
 /// Import the JSON value type for parsing the run mode.
 use serde_json::Value;
-/// Import sorted maps, mutexes and shared references.
+/// Import sorted maps,
+/// mutexes and shared references.
 use std::collections::BTreeMap;
 use std::sync::{
     Arc,
