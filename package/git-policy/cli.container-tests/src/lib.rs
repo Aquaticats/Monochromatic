@@ -3508,3 +3508,50 @@ pub mod split_file_and_library_readings_round_eleven;
 /// Why:
 ///  Follow-up bindings import every round and record from one path.
 pub mod split_file_and_library_readings;
+
+/// What:
+///  The typed failures of the btrfs host command wrapper.
+/// Why:
+///  Usage, failed child start and stream errors print the same sentences as
+///  `native-test-host-btrfs.ts`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new Error('usage: native-test-host-btrfs.ts <program> [words...]');
+/// ```
+pub mod btrfs_host_command_error;
+
+/// What:
+///  The real-time `CONTROL NOT RUN` line filter for one child stream.
+/// Why:
+///  Split chunks and unfinished lines keep the same marker lines as the
+///  TypeScript pending buffer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const buffer = { pending: '' };
+/// ```
+pub mod btrfs_host_command_not_run_filter;
+
+/// What:
+///  The supervised child start, live tee, wait, cleanup and not-run summary.
+/// Why:
+///  Program control comes from `starting-and-watching-programs` while output
+///  is forwarded as each chunk arrives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const child = spawn(program, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+/// ```
+pub mod btrfs_host_command_supervised_tee;
+
+/// What:
+///  The clap word grammar and main catch of the btrfs host test wrapper.
+/// Why:
+///  The runnable binary and fixture tests share one command-line entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [program, ...args] = process.argv.slice(2);
+/// ```
+pub mod btrfs_host_command_cli;
