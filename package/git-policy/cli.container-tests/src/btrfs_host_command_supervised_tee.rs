@@ -25,7 +25,9 @@
 ///  refused start to Node's `spawn <program> <code>` sentence;
 ///  the sibling `String` would lose the start channel.
 /// Why:
-///  this module returns one typed error for start, pipe, write and wait failures.
+///  this module returns one typed error for start,
+///  pipe,
+///  write and wait failures.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -84,7 +86,8 @@ use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_an
 ///  fails;
 ///  the sibling raw `Child` would leave a child running on an early return.
 /// Why:
-///  cleanup on write, read or wait errors relies on the owned child's drop.
+///  cleanup on write,
+///  read or wait errors relies on the owned child's drop.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -172,7 +175,8 @@ use tokio::net::unix::pipe::Receiver;
 ///  `Sleep` is pinned in an `Option` when the child ends;
 ///  the sibling duration alone has no deadline anchored to the end moment.
 /// Why:
-///  the drain bound starts when the child ended, not when the wrapper started.
+///  the drain bound starts when the child ended,
+///  not when the wrapper started.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -205,7 +209,8 @@ const READ_CHUNK_BYTES: usize = 64 * 1024;
 ///  the sibling `tokio::io::stdout` needs a tokio feature this crate does not enable.
 /// Why:
 ///  the CLI writes only a chunk already read from a pipe and flushed before the
-///  next read, while tests use the same async writer interface.
+///  next read,
+///  while tests use the same async writer interface.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -219,8 +224,10 @@ pub struct BlockingStreamWriter<Stream> {
 /// Methods that wrap and poll one blocking stream.
 ///
 /// What:
-///  `new` takes ownership of the stream, and the `AsyncWrite` impl delegates
-///  `write`, `flush` and shutdown to it;
+///  `new` takes ownership of the stream,
+///  and the `AsyncWrite` impl delegates
+///  `write`,
+///  `flush` and shutdown to it;
 ///  the sibling implementing `AsyncWrite` directly on `std::io::Stdout` is
 ///  forbidden because the type is foreign.
 /// Why:
@@ -260,7 +267,8 @@ impl<Stream> BlockingStreamWriter<Stream> {
 /// Implement the async write methods over one blocking writer.
 ///
 /// What:
-///  each poll performs the blocking write, flush or shutdown and returns ready;
+///  each poll performs the blocking write,
+///  flush or shutdown and returns ready;
 ///  the sibling returning pending would need a thread pool this crate lacks.
 /// Why:
 ///  the wrapper drains child pipes on the runtime and writes to the process streams.
@@ -276,7 +284,8 @@ where
     /// Write one buffer to the wrapped stream.
     ///
     /// What:
-    ///  `self` is pinned but the stream is `Unpin`, so `get_mut` reaches it;
+    ///  `self` is pinned but the stream is `Unpin`,
+    ///  so `get_mut` reaches it;
     ///  the sibling taking `&mut self` cannot implement a foreign trait method.
     /// Why:
     ///  `AsyncWriteExt::write_all` calls this for every chunk.
@@ -511,7 +520,8 @@ where
 ///  `program` and `argument_words` are borrowed because the child command owns
 ///  its copies;
 ///  the two writers are borrowed mutably because output arrives through them
-///  before, during and after the wait;
+///  before,
+///  during and after the wait;
 ///  the sibling returning captured `String`s would lose live output.
 /// Why:
 ///  this is the asynchronous body of `native-test-host-btrfs.ts`.

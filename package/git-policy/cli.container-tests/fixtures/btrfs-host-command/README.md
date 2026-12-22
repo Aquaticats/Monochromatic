@@ -94,7 +94,9 @@ The not-executable start case replaces its disposable case-folder path in the
 error sentence with `<case-root>`.
 The large repeated output is stored as a repeated text rule whose expanded bytes
 are the captured stream.
-No clock, random value, host name or environment value appears in the corpus.
+No clock,
+random value,
+host name or environment value appears in the corpus.
 The committed stand-in scenario describes behavior only;
 the Rust test materializes it through the crate's native stand-in program,
 never through Node or a shell script.

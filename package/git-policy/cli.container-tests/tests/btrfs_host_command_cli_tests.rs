@@ -12,7 +12,8 @@
 //! if (program === undefined || program.length === 0) throw new Error(usage);
 //! ```
 
-/// Import the parser, invocation choice and message helper under test.
+/// Import the parser,
+/// invocation choice and message helper under test.
 ///
 /// What:
 ///  `parse_btrfs_host_command_words` returns the typed choice;

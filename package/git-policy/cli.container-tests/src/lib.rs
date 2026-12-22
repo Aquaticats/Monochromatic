@@ -3512,7 +3512,8 @@ pub mod split_file_and_library_readings;
 /// What:
 ///  The typed failures of the btrfs host command wrapper.
 /// Why:
-///  Usage, failed child start and stream errors print the same sentences as
+///  Usage,
+///  failed child start and stream errors print the same sentences as
 ///  `native-test-host-btrfs.ts`.
 ///
 /// In TS you'd write (pseudocode):
@@ -3534,7 +3535,10 @@ pub mod btrfs_host_command_error;
 pub mod btrfs_host_command_not_run_filter;
 
 /// What:
-///  The supervised child start, live tee, wait, cleanup and not-run summary.
+///  The supervised child start,
+///  live tee,
+///  wait,
+///  cleanup and not-run summary.
 /// Why:
 ///  Program control comes from `starting-and-watching-programs` while output
 ///  is forwarded as each chunk arrives.

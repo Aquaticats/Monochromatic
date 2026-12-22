@@ -29,7 +29,8 @@
 /// type Scenario = { steps: Step[]; exitCode?: number; signal?: string };
 /// ```
 use serde::Deserialize;
-/// Import file reading, appending and writing for calls and process ids.
+/// Import file reading,
+/// appending and writing for calls and process ids.
 ///
 /// What:
 ///  `read_to_string` loads the scenario,
@@ -227,7 +228,8 @@ struct BtrfsHostCommandStandInRepeat {
 ///
 /// What:
 ///  `stream` chooses standard output or error,
-///  `text`, `bytes` and `repeat` choose the bytes,
+///  `text`,
+///  `bytes` and `repeat` choose the bytes,
 ///  and `sleep_milliseconds` waits before the write;
 ///  the sibling one field per step kind would make every fixture carry all fields.
 /// Why:
@@ -240,7 +242,8 @@ struct BtrfsHostCommandStandInRepeat {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct BtrfsHostCommandStandInStep {
-    /// The stream word, `stdout` when absent and `stderr` when named.
+    /// The stream word,
+    /// `stdout` when absent and `stderr` when named.
     stream: Option<String>,
     /// Text written to the stream as UTF-8.
     text: Option<String>,

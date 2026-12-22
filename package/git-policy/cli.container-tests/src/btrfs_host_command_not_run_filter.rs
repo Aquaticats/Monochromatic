@@ -3,8 +3,8 @@
 //!  child's output chunks without changing the bytes teed to the caller.
 //! Why:
 //!  The TypeScript wrapper appends each chunk's lossy UTF-8 text to a pending
-//!  line buffer and keeps every complete line holding the marker, then checks
-//!  the unfinished tail at end of stream.
+//!  line buffer and keeps every complete line holding the marker,
+//!  then checks the unfinished tail at end of stream.
 //!  This module holds that state machine so tests can feed split chunks,
 //!  invalid UTF-8 and unfinished lines without starting a child.
 //!

@@ -84,7 +84,9 @@ pub enum BtrfsHostCommandError {
         /// The Node errno word such as `ENOENT` or `EACCES`.
         code: String,
     },
-    /// A pipe, stream write, wait or runtime call failed.
+    /// A pipe,
+    /// stream write,
+    /// wait or runtime call failed.
     Io {
         /// The sentence reported to the caller.
         message: String,
@@ -166,7 +168,9 @@ impl BtrfsHostCommandError {
     ///  `error` is taken by value so the standard error message is read once;
     ///  the sibling borrowing it would need a clone anyway.
     /// Why:
-    ///  pipe setup, reads, writes and waits all report through one sentence channel.
+    ///  pipe setup,
+    ///  reads,
+    ///  writes and waits all report through one sentence channel.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -232,8 +236,11 @@ pub fn start_failure(
 ///  `error` is borrowed to read its raw errno and message;
 ///  the sibling returning `&'static str` cannot carry an unknown message.
 /// Why:
-///  Node's spawn error sentence uses words such as `ENOENT`, `ENOEXEC`,
-///  `EACCES`, `ENOTDIR` and `ELOOP`, and falls back to the error sentence.
+///  Node's spawn error sentence uses words such as `ENOENT`,
+///  `ENOEXEC`,
+///  `EACCES`,
+///  `ENOTDIR` and `ELOOP`,
+///  and falls back to the error sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

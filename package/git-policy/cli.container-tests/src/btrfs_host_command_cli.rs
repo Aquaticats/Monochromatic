@@ -5,7 +5,9 @@
 //!  every remaining word as its arguments,
 //!  throws the usage sentence when that program word is missing or empty,
 //!  and prints a caught error sentence on standard error with status one.
-//!  `clap` parses the words while keeping flags, separators, empty words and
+//!  `clap` parses the words while keeping flags,
+//!  separators,
+//!  empty words and
 //!  non-ASCII words byte for byte.
 //!
 //! In TS you'd write (pseudocode):
@@ -100,7 +102,8 @@ const PARSER_PROGRAM_NAME: &str = "run_btrfs_host_tests";
 ///  the sibling parsing the raw words directly would let clap consume a leading
 ///  `--` as its options terminator.
 /// Why:
-///  the TypeScript treats `--` as a program or argument word, so the Rust CLI
+///  the TypeScript treats `--` as a program or argument word,
+///  so the Rust CLI
 ///  must keep every word unchanged.
 ///
 /// In TS you'd write (pseudocode):
@@ -129,7 +132,8 @@ const ARGUMENT_SENTINEL: &str = "btrfs-host-command-first-word";
     disable_version_flag = true
 )]
 struct BtrfsHostCommandWords {
-    /// Every word after the program name, preserved in order.
+    /// Every word after the program name,
+    /// preserved in order.
     #[arg(trailing_var_arg = true, allow_hyphen_values = true, value_name = "WORDS")]
     words: Vec<String>,
 }
@@ -166,7 +170,8 @@ pub enum BtrfsHostCommandInvocation {
 ///  `raw_words` is borrowed because the caller prints the same words in errors;
 ///  the sibling taking `Vec<String>` would consume them.
 ///  A sentinel first word keeps a leading `--` and any hyphen word as positional
-///  values for clap, and is removed before the program word is read.
+///  values for clap,
+///  and is removed before the program word is read.
 /// Why:
 ///  the TypeScript slices `process.argv` from index two and takes the first
 ///  remaining word as the program without interpreting flags.

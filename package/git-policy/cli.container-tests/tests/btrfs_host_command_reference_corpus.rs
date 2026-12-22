@@ -13,7 +13,8 @@
 /// Import filesystem and permission helpers for disposable cases.
 ///
 /// What:
-///  `fs` reads the fixture and writes scenario, call and non-executable files;
+///  `fs` reads the fixture and writes scenario,
+///  call and non-executable files;
 ///  `PermissionsExt` sets the non-executable mode independently of the umask.
 /// Why:
 ///  every case owns one fresh folder under the package build directory.
@@ -173,7 +174,8 @@ fn string_list(value: &Value) -> Vec<String> {
 ///  `expected` and `stream` are borrowed because one expectation is read once;
 ///  the sibling returning `String` would lose invalid UTF-8 bytes.
 /// Why:
-///  the corpus records text, raw byte arrays or one repeated text rule.
+///  the corpus records text,
+///  raw byte arrays or one repeated text rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

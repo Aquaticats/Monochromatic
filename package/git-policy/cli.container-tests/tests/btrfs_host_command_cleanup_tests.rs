@@ -40,7 +40,8 @@ use std::io::Read;
 /// Import path types for case files.
 ///
 /// What:
-///  `PathBuf` owns joined paths for scenario, pid and call files;
+///  `PathBuf` owns joined paths for scenario,
+///  pid and call files;
 ///  the sibling `String` would make joining fragile.
 /// Why:
 ///  every case owns one disposable folder.
@@ -87,7 +88,10 @@ use std::time::{
 /// Import rustix process signalling for cleaning up started descendants.
 ///
 /// What:
-///  `Pid`, `Signal`, `getpid`, `kill_process` and `test_kill_process` name and end
+///  `Pid`,
+///  `Signal`,
+///  `getpid`,
+///  `kill_process` and `test_kill_process` name and end
 ///  only the helper processes this test recorded;
 ///  the sibling signalling by process name could reach another user process.
 /// Why:
@@ -185,7 +189,9 @@ fn wrapper_command(
     return (scratch, command);
 }
 
-/// Wait, bounded, for a recorded process number to disappear.
+/// Wait,
+/// bounded,
+/// for a recorded process number to disappear.
 ///
 /// What:
 ///  takes the number and polls `test_kill_process` until absent or the deadline;
