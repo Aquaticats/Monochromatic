@@ -14,18 +14,22 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  attemptTokensInSubject,
-  isKeptReferenceName,
   KEPT_REFERENCE_NAMESPACE,
   KEPT_REFERENCE_PRUNED_WHY_REACHED_BRANCH,
   KEPT_REFERENCE_RESCUE_SUFFIX,
   type KeptReferenceRead,
+  parseKeptRecoveryLog,
   parsePrunedKeptReferences,
   PRUNED_KEPT_REFERENCE_LOG_NAME,
+  recoveredKeptReferenceIdentities,
   SCRATCH_REFERENCE_NAMESPACE,
-  subjectCarriesOneOfAttemptTokens,
 } from './scenario-kept-reference-fixture.ts';
-import { judgeKeptReferences, } from './scenario-kept-reference-judge-fixture.ts';
+import {
+  attemptTokensInSubject,
+  isKeptReferenceName,
+  judgeKeptReferences,
+  subjectCarriesOneOfAttemptTokens,
+} from './scenario-kept-reference-judge-fixture.ts';
 import { PHASE_KILL_SCENARIOS, } from './scenario-phase-kill-fixture.ts';
 
 //region Constants
@@ -87,6 +91,22 @@ const PRUNE_ANSWERS_SOURCE = resolve(
 );
 
 /**
+ Rust source that writes the keep line of a batch dropped before its intent.
+ */
+const DROPPED_BATCH_SOURCE = resolve(
+  THE_CRATE_FOLDER,
+  'src/the_background_commit_helper/landing_commits/service_scratch_ref_of_a_dropped_batch.rs',
+);
+
+/**
+ Rust source that writes the keep lines of a dropped open batch.
+ */
+const KEPT_COMMIT_SOURCE = resolve(
+  THE_CRATE_FOLDER,
+  'src/the_background_commit_helper/landing_commits/service_land_kept_commit.rs',
+);
+
+/**
  The five fault points of the phase-kill scenarios, in the order a batch reaches them.
  */
 const EXPECTED_FAULT_POINTS: readonly string[] = [
@@ -104,6 +124,26 @@ const AGENT_TOKENS: readonly string[] = [
   'E2E-TOKEN-victim',
   'E2E-TOKEN-bystander',
 ];
+
+/**
+ Commit that the recovery line of a scenario kept.
+ */
+const RECOVERED_COMMIT = '1'.repeat(40,);
+
+/**
+ Commit a replaced final reference names instead of the recovered one.
+ */
+const REPLACED_COMMIT = '2'.repeat(40,);
+
+/**
+ Service line a recovery writes when it keeps a batch killed after its objects.
+ */
+const AFTER_OBJECTS_KEEP_LINE = `monochromatic-git-policy-cli-service: batch 1797911117350975 in the repository at /work/repo: the commit ${RECOVERED_COMMIT} of a batch that did not land is kept at refs/cli-git/kept/1797911117350975 at_ms=1797911117351\n`;
+
+/**
+ Service line a recovery writes when it keeps a batch killed after its intent.
+ */
+const AFTER_INTENT_KEEP_LINE = `monochromatic-git-policy-cli-service: batch 1797911117903277 in the repository at /work/repo is not on its branch, so its commit ${RECOVERED_COMMIT} is kept at refs/cli-git/kept/1797911117903277 at_ms=1797911117903\n`;
 
 //endregion Constants
 
@@ -448,10 +488,74 @@ await describe({
               duringRecovery: [readableKept({},),],
               final: [],
               pruned: [reachedPrune({},),],
+              reachable: new Set([RECOVERED_COMMIT,],),
               tokens: AGENT_TOKENS,
             },);
             expect(holdsOf(pruned, 'the-unlanded-commit-is-kept',),).toBe(true,);
             expect(holdsOf(pruned, 'the-kept-commit-carries-an-agents-token',),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'rejects a reached-a-branch pruning record no branch, remote or tag reaches',
+          fn: async () => {
+            const fabricated = judgeKeptReferences({
+              beforeTheBranchMoved: true,
+              duringRecovery: [readableKept({},),],
+              final: [],
+              pruned: [reachedPrune({},),],
+              reachable: new Set([REPLACED_COMMIT,],),
+              tokens: AGENT_TOKENS,
+            },);
+            expect(holdsOf(fabricated, 'the-unlanded-commit-is-kept',),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'takes the recovered identity from the service keep line, not from a replaced final reference',
+          fn: async () => {
+            const replaced = {
+              beforeTheBranchMoved: true,
+              serviceLog: AFTER_OBJECTS_KEEP_LINE,
+              kept: [readableKept({
+                name: 'refs/cli-git/kept/1797911117350975',
+                object: REPLACED_COMMIT,
+              },),],
+              pruned: [],
+            };
+            expect(recoveredKeptReferenceIdentities(replaced,),).toEqual([
+              [
+                'refs/cli-git/kept/1797911117350975',
+                RECOVERED_COMMIT,
+              ],
+            ],);
+          },
+        },),
+        it({
+          name: 'reads both service keep lines for a correct recovery without consulting the end state',
+          fn: async () => {
+            const afterObjects = {
+              beforeTheBranchMoved: true,
+              serviceLog: AFTER_OBJECTS_KEEP_LINE,
+              kept: [],
+              pruned: [],
+            };
+            expect(recoveredKeptReferenceIdentities(afterObjects,),).toEqual([
+              [
+                'refs/cli-git/kept/1797911117350975',
+                RECOVERED_COMMIT,
+              ],
+            ],);
+            const afterIntent = {
+              beforeTheBranchMoved: true,
+              serviceLog: AFTER_INTENT_KEEP_LINE,
+              kept: [],
+              pruned: [],
+            };
+            expect(recoveredKeptReferenceIdentities(afterIntent,),).toEqual([
+              [
+                'refs/cli-git/kept/1797911117903277',
+                RECOVERED_COMMIT,
+              ],
+            ],);
           },
         },),
         it({
@@ -619,6 +723,30 @@ await describe({
               source: answers,
               declaration: 'WhyPruned::ReachedABranch => return',
             },),).toBe(KEPT_REFERENCE_PRUNED_WHY_REACHED_BRANCH,);
+          },
+        },),
+        it({
+          name: 'holds the service keep-line markers to the Rust sources and reads no failure line as kept',
+          fn: async () => {
+            const dropped = await sourceOf(DROPPED_BATCH_SOURCE,);
+            expect(dropped,).toContain('batch {} {}: the commit {tip} of a batch that did not land is kept at {kept}',);
+            const kept = await sourceOf(KEPT_COMMIT_SOURCE,);
+            expect(kept,).toContain('batch {} {repository} is not on its branch, so its commit {} is kept at {kept}',);
+            expect(kept,).toContain('batch {} {repository} is not on its branch, and its commit {} is already kept at {kept}',);
+            expect(parseKeptRecoveryLog(AFTER_OBJECTS_KEEP_LINE,),).toEqual([{
+              reference: 'refs/cli-git/kept/1797911117350975',
+              commit: RECOVERED_COMMIT,
+            },],);
+            expect(parseKeptRecoveryLog(AFTER_INTENT_KEEP_LINE,),).toEqual([{
+              reference: 'refs/cli-git/kept/1797911117903277',
+              commit: RECOVERED_COMMIT,
+            },],);
+            expect(parseKeptRecoveryLog(`monochromatic-git-policy-cli-service: batch 7 in the repository at /work/repo: the commit ${RECOVERED_COMMIT} of a batch that did not land could not be kept at refs/cli-git/kept/7 at_ms=1\n`,),)
+              .toEqual([],);
+            expect(dropped.replace(
+              'a batch that did not land is kept at {kept}',
+              'a batch that did not land is left at {kept}',
+            ),).not.toContain('a batch that did not land is kept at {kept}',);
           },
         },),
         it({

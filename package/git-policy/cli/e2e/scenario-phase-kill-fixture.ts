@@ -232,15 +232,15 @@ async function killServiceAt({
   const {
     kept,
     pruned,
+    reachable,
   } = await settledKeptReferences(context,);
   /**
-   The kept commit the recovery wrote: the reference still there, or the commit a pruning record names when a branch reached it.
+   The kept commit the recovery wrote, read from the service's own keep line and its commit object.
    */
   const duringRecovery = await recoveredKeptReferences({
     context,
     beforeTheBranchMoved,
-    kept,
-    pruned,
+    serviceLog: service.log(),
   },);
   return [
     {
@@ -263,6 +263,7 @@ async function killServiceAt({
       duringRecovery,
       final: kept,
       pruned,
+      reachable,
       tokens: [
         victim.token,
         bystander.token,

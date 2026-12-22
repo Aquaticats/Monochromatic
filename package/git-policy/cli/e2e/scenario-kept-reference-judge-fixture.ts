@@ -8,12 +8,162 @@
  */
 
 import {
-  isKeptReferenceName,
+  KEPT_REFERENCE_NAMESPACE,
   KEPT_REFERENCE_PRUNED_WHY_REACHED_BRANCH,
+  KEPT_REFERENCE_RESCUE_SUFFIX,
   type KeptReferenceRead,
   type PrunedKeptReference,
-  subjectCarriesOneOfAttemptTokens,
 } from './scenario-kept-reference-fixture.ts';
+
+//region Constants
+
+/**
+ Prefix of every attempt token the harness puts in a commit message.
+ */
+const ATTEMPT_TOKEN_PREFIX = 'E2E-TOKEN-';
+
+//endregion Constants
+
+//region Names and tokens
+
+/**
+ Whether a reference name is one kept reference of the wrapper: `refs/cli-git/kept/<number>` or its `-rescue` form.
+
+ @param name - full reference name
+
+ @returns true when the name is a kept reference the wrapper writes
+
+ @example
+ ```ts
+ isKeptReferenceName('refs/cli-git/kept/7'); // => true
+ ```
+ */
+export function isKeptReferenceName(name: string,): boolean {
+  if (!name.startsWith(KEPT_REFERENCE_NAMESPACE,))
+    return false;
+  /**
+   The name's own last segment.
+   */
+  const rest = name.slice(KEPT_REFERENCE_NAMESPACE.length,);
+  if ((rest === '') || rest.includes('/',))
+    return false;
+  /**
+   Batch digits, with the rescue suffix removed when present.
+   */
+  const digits = rest.endsWith(KEPT_REFERENCE_RESCUE_SUFFIX,)
+    ? rest.slice(
+      0,
+      -KEPT_REFERENCE_RESCUE_SUFFIX.length,
+    )
+    : rest;
+  if (digits === '')
+    return false;
+  for (const character of digits) {
+    if ((character < '0') || (character > '9'))
+      return false;
+  }
+  return true;
+}
+
+/**
+ Every `[E2E-TOKEN-...]` marker in a commit subject, in order.
+
+ @param subject - commit subject
+
+ @returns the markers without their brackets
+
+ @example
+ ```ts
+ attemptTokensInSubject('e2e victim [E2E-TOKEN-victim]'); // => ['E2E-TOKEN-victim']
+ ```
+ */
+export function attemptTokensInSubject(subject: string,): readonly string[] {
+  /**
+   Markers found, as texts between their brackets.
+   */
+  const found: string[] = [];
+  /**
+   Where the scan resumes.
+   */
+  let cursor = 0;
+  while (cursor < subject.length) {
+    /**
+     Where the next bracketed marker may open.
+     */
+    const open = subject.indexOf(
+      '[',
+      cursor,
+    );
+    if (open === (-1))
+      break;
+    /**
+     Where the token prefix would start after that bracket.
+     */
+    const contentStart = open + 1;
+    if (!subject.startsWith(
+      ATTEMPT_TOKEN_PREFIX,
+      contentStart,
+    )) {
+      cursor = contentStart;
+      continue;
+    }
+    /**
+     Where the marker closes.
+     */
+    const close = subject.indexOf(
+      ']',
+      contentStart,
+    );
+    if (close === (-1))
+      break;
+    found.push(subject.slice(
+      contentStart,
+      close,
+    ),);
+    cursor = close + 1;
+  }
+  return found;
+}
+
+/**
+ Whether a commit subject carries exactly one attempt token and it is one of the allowed ones.
+
+ @param subject - commit subject
+
+ @param tokens - tokens of the attempts that could have built the kept commit
+
+ @returns true when exactly one marker stands in the subject and names one of those tokens
+
+ @example
+ ```ts
+ subjectCarriesOneOfAttemptTokens({ subject: 'e2e victim [E2E-TOKEN-victim]', tokens: ['E2E-TOKEN-victim'] }); // => true
+ ```
+ */
+export function subjectCarriesOneOfAttemptTokens({
+  subject,
+  tokens,
+}: Readonly<{
+  subject: string;
+  tokens: readonly string[];
+}>): boolean {
+  /**
+   Markers the subject carries.
+   */
+  const found = attemptTokensInSubject(subject,);
+  /**
+   The only marker, when there is exactly one.
+   */
+  const [only,] = found;
+  /**
+   Whether the subject holds one marker.
+   */
+  const exactlyOne = found.length === 1;
+  return exactlyOne
+    && (only !== undefined)
+    && tokens.includes(only,);
+}
+
+//endregion Names and tokens
 
 //region Types
 
@@ -56,6 +206,10 @@ export type KeptReferenceVerdictInput = Readonly<{
    */
   pruned?: readonly PrunedKeptReference[];
   /**
+   Commit IDs any local branch, remote-tracking reference or tag reaches.
+   */
+  reachable?: ReadonlySet<string>;
+  /**
    Tokens of the agents that could have built the kept commit.
    */
   tokens: readonly string[];
@@ -88,21 +242,25 @@ type Preserved = Readonly<{
 
  @param pruned - pruned kept reference log records
 
+ @param reachable - commit IDs any local branch, remote-tracking reference or tag reaches
+
  @returns whether the commit is accounted for and why
 
  @example
  ```ts
- preservedOf({ target, final: [], pruned: [] });
+ preservedOf({ target, final: [], pruned: [], reachable: new Set() });
  ```
  */
 function preservedOf({
   target,
   final,
   pruned,
+  reachable,
 }: Readonly<{
   target: KeptReferenceRead;
   final: readonly KeptReferenceRead[];
   pruned: readonly PrunedKeptReference[];
+  reachable: ReadonlySet<string>;
 }>): Preserved {
   if (final.length === 1) {
     /**
@@ -151,6 +309,11 @@ function preservedOf({
       holds: false,
       detail: `${target.name} at ${target.object} was pruned as ${record.why}`,
     };
+  if (!reachable.has(target.object,))
+    return {
+      holds: false,
+      detail: `${target.name} at ${target.object} was recorded as pruned for reached-a-branch, but no local branch, remote-tracking reference or tag reaches ${target.object}`,
+    };
   return {
     holds: true,
     detail: `${target.name} at ${target.object} was pruned once a branch reached it`,
@@ -172,6 +335,8 @@ function preservedOf({
 
  @param pruned - pruned kept reference log records
 
+ @param reachable - commit IDs any local branch, remote-tracking reference or tag reaches
+
  @param tokens - tokens of the agents that could have built the kept commit
 
  @returns expectations about the unlanded commit, its token, and the final kept references
@@ -186,6 +351,7 @@ export function judgeKeptReferences({
   duringRecovery,
   final,
   pruned = [],
+  reachable = new Set<string>(),
   tokens,
 }: KeptReferenceVerdictInput,): readonly KeptReferenceExpectation[] {
   if (!beforeTheBranchMoved) {
@@ -285,6 +451,7 @@ export function judgeKeptReferences({
     target,
     final,
     pruned,
+    reachable,
   },);
   return [
     {
