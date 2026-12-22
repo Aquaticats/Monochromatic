@@ -134,6 +134,36 @@ Codex removed the disconnected copy and checked the generated locks, sidecar bui
 No mutation campaign ran.
 No owner acceptance of the implementation is recorded.
 
+## Repaired concurrent reference and integrated readers at 2026-12-21T23:54:34-05:00
+
+Codex kept [the original failures][seed-results] and [the corrected reports][current-results].
+The TypeScript source at `18ac538f812` produced the same catalog for seeds `0`, `1` and `4294967295`.
+Each report has 37 passes and two skips for an older Git.
+The repaired probes now observe the branch identity,
+the live push claim and each killed client's abandoned scratch.
+The scratch control ages only disposable abandoned files and asks the actual sweep to collect them.
+Pi is checking the retained commit against the branch history separately from a pruning record
+and against the identity observed when recovery finishes.
+These checks precede the Rust comparison of each scenario.
+
+Pi supplied the workload and trace readers, observations, hook and editor executables,
+container arguments, guest commands, placement and lock readers and shared mutation code.
+Codex combined them in `392d0f685a7`.
+The integrated nextest checks passed 388 container tests,
+106 concurrent tool tests and 262 shared mutation tests with zero skips.
+The Rust Cargo fixture executable and the literal source fixtures are part of these checks.
+The results cover components.
+They do not prove a complete Rust catalog replay or a live campaign.
+
+At `ec6b6c876e6` the wrapper has 606 TypeScript files under `bin` and 207 under `e2e`.
+Comparing `git ls-files` with `git diff --name-status 510c6a18617 ec6b6c876e6`
+shows the one release test removed and 14 TypeScript additions from the suite repair.
+Every addition remains in scope.
+Codex checked the merged branches on both local and remote `main` before removing the completed working refs.
+No owner acceptance of the new implementation is recorded.
+
+[current-results]: ../../package/git-policy/cli.e2e/fixtures/concurrent-commit-suite/current-service/README.md
+
 [seed-results]: ../../package/git-policy/cli.e2e/fixtures/concurrent-commit-suite/before-repair/README.md
 [concurrent-defects]: https://github.com/Aquaticats/Monochromatic/issues/7161
 

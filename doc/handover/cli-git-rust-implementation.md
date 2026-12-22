@@ -52,9 +52,12 @@ Use a fresh run for verification because a running guard retains the source it c
 The [current Rust port](../planning/git-wrapper-rust-port-current-work.md) covers all of issue 6360.
 The [original answer](../decision/git-wrapper-typescript-port-and-current-scope.md) includes the recommended choices.
 The release list guard is on Rust.
+The wrapper has 813 TypeScript files as of `ec6b6c876e6`,
+including the new [concurrent suite checks](https://github.com/Aquaticats/Monochromatic/issues/7161).
+All required TypeScript seeds have passing reference reports.
+Check the retained commit against actual branch reachability and its value at recovery.
+Compare the Rust scenarios against the captured reports and account for each name before removing old code.
 Check every other caller against the current graph and both sets of fixtures before its old source goes.
-[The original concurrent suite](https://github.com/Aquaticats/Monochromatic/issues/7161) had failures on every seed.
-Correct the observations and actual cleanup defects before comparing Rust scenario by scenario.
 Keep the separate mutation campaign hold and native platform holds.
 
 #### Check delivery and ordinary use
@@ -92,7 +95,10 @@ Keep the separate mutation campaign hold and native platform holds.
   The installed release records ignored entries for issue 7159.
   Check ordinary use with caller-specific exclusions.
   The [held backup push](https://github.com/Aquaticats/Monochromatic/issues/7160) reached a live Pi cleanup.
-  Verify the working directory fix in the release and on ordinary worktree removal.
+  The linked backup now passes the held upload and server tests.
+  Check the release and ordinary worktree removal after publication.
+  The conditional include, staged LFS input and changed working file controls failed before the repairs
+  and passed in `7080bf83995`.
 - **Check Pi use after the router change.**
   The live `auto` refusal and reply for issue 6966 are [recorded with the Qwen decision][router].
   Keep using the [post-merge start][pi-start] after driver changes.
