@@ -123,18 +123,20 @@ pub fn format_tree(nodes: &[Node]) -> String {
 /// Answer `a11y`.
 ///
 /// What:
-///      `pub fn response(state: &Compositor) -> Response`.
+///      `pub fn response(state: &mut Compositor) -> Response`.
 ///  `ok 0` when no application has registered yet.
 /// Why:
 ///       The command a test or reviewer uses to see what a screen reader would.
+///  It reads from the real registry on the private accessibility bus,
+///  and takes the state mutably to check the helper processes before the read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function response(state: Compositor): Response { ... }
 /// ```
 #[must_use]
-pub fn response(state: &Compositor) -> Response {
-    let Some(service) = state.a11y.as_ref() else {
+pub fn response(state: &mut Compositor) -> Response {
+    let Some(service) = state.a11y.as_mut() else {
         return Response::Err("no accessibility service (start with --accessibility)".to_string());
     };
     match read_all(service) {

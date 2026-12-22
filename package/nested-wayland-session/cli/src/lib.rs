@@ -179,8 +179,15 @@ pub mod wire_text;
 
 /// The private session bus shared by the appearance portal,
 ///  the launcher listener,
-///  and the fake services.
+///  and the fake services,
+///  and the private accessibility bus.
 pub mod private_bus;
+
+/// Starting helper processes so they never outlive the session process.
+pub mod helper_process_lifetime;
+
+/// The system at-spi2-registryd supervised on the private accessibility bus.
+pub mod registry_daemon;
 
 /// What:
 ///      `pub mod dnd;`.

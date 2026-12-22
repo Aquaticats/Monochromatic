@@ -128,7 +128,9 @@ At run time (present on virtually every Linux desktop):
 `dbus-daemon` when `--color-scheme`,
 `--accent-color`,
 `--notifications`,
-or `--launcher-log` is used,
+`--launcher-log`,
+or `--accessibility` is used,
+`at-spi2-registryd` (from `at-spi2-core`) when `--accessibility` is used,
 and either a running parent session
 (the default is a nested winit client of an existing compositor) or,
 with `--headless`,
@@ -214,8 +216,11 @@ monochromatic-nested-wayland-session --list-gpus
   see [Observe taskbar progress](#observe-taskbar-progress).
   The record is kept whenever the private bus runs,
    so `--color-scheme` alone also records it.
-- `--accessibility` serves a private AT-SPI accessibility bus on the private session bus.
-  The `a11y` control command then reads the tree the app publishes;
+- `--accessibility` serves a real private AT-SPI accessibility bus.
+  It starts a second private `dbus-daemon` with a socket under `XDG_RUNTIME_DIR` and no service directories,
+  starts the host's `at-spi2-registryd` explicitly on that bus,
+  and keeps answering `org.a11y.Bus` (with the new bus address) and `org.a11y.Status` on the private session bus.
+  The `a11y` control command reads the tree from that bus through the real registry;
   see [Read the accessibility tree](#read-the-accessibility-tree).
 - `--repeat-rate PER_SECOND` (default `25`) and `--repeat-delay MS` (default `200`) are the key repeat pair
   announced to clients with `wl_keyboard.repeat_info`.
@@ -1578,21 +1583,35 @@ Move onto the control first with `move`.
 
 ### Read the accessibility tree
 
-`--accessibility` serves,
-on the private session bus,
-the three pieces of the AT-SPI accessibility bus that a toolkit needs:
-`org.a11y.Bus.GetAddress` (the private bus itself is the accessibility bus),
-`org.a11y.Status` (`IsEnabled` and `ScreenReaderEnabled` are true),
-and the registry's `org.a11y.atspi.Socket.Embed`.
+`--accessibility` gives the hosted app a real private AT-SPI accessibility bus,
+separate from the private session bus.
+A second `dbus-daemon` listens on its own socket under `XDG_RUNTIME_DIR` (never in `/tmp`)
+and reads a configuration with no service directories.
+The host's `at-spi2-registryd` is started explicitly on that bus and owns `org.a11y.atspi.Registry` there;
+the session no longer serves its own registry stub.
+On the private session bus,
+`org.a11y.Bus.GetAddress` answers with that bus's address,
+and `org.a11y.Status` reports `IsEnabled` and `ScreenReaderEnabled` as true.
+The hosted client also receives the address as `AT_SPI_BUS_ADDRESS`.
 AccessKit,
 which Slint's winit backend uses,
-sees an enabled screen reader,
-connects,
-registers its application root,
+connects to that bus,
+registers its application root with `org.a11y.atspi.Socket.Embed` on the real registry,
 and serves its tree from its own bus name.
 The compositor implements no screen reader and routes no events.
+A missing or exiting helper is an error that names it:
+startup fails when `at-spi2-registryd` is missing or exits before registering,
+and a helper that exits while the session runs ends the session with an error naming it
+and makes `a11y` answer `err`.
+No helper process outlives the session,
+also when the compositor is killed:
+the private `dbus-daemon` processes receive the kernel's parent-death signal,
+and `at-spi2-registryd` runs under a supervisor process of the session binary that kills it when the session's pipe closes,
+because its AppArmor profile clears the parent-death signal at exec
+(see `doc/troubleshooting/at-spi2-registryd-apparmor-profile-clears-the-parent-death-signal.md`).
 
-`a11y` walks that tree depth first and answers the count and one record per object:
+`a11y` asks the registry for the registered applications and walks each tree depth first,
+answering the count and one record per object:
 `depth=N role=... name=... states=a,b bounds=x,y,w,h`.
 Role names are the AT-SPI role names (`push button`,
 `check box`,
@@ -2111,10 +2130,14 @@ and why.
   text ranges,
   and change events:
   `a11y` reads the tree only.
-- Screen readers, such as Orca:
-  `--accessibility` does not support one.
-  Orca 51.2 started inside a headless session cannot list the applications,
-  because the registry serves only `org.a11y.atspi.Socket.Embed`.
+- Screen readers,
+  such as Orca:
+  `--accessibility` provides the private accessibility bus,
+  registry daemon,
+  and `org.a11y.Bus` answer that Orca needs,
+  but this version has no `--screen-reader` option,
+  speech capture,
+  or keyboard monitor.
 
 ## Changes in 0.6.2
 

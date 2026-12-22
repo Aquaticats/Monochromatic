@@ -101,6 +101,55 @@ const HEALTHY_BUDGET: Duration = super::READ_BUDGET;
 /// How many times the short budget the stalled read may take before it counts as late.
 const LATE_FACTOR: u32 = 10;
 
+/// A fake application's `org.a11y.atspi.Application` interface,
+/// which real toolkits serve at the root.
+struct FakeApplication;
+
+// The zbus::interface expansion below calls Result::unwrap, which the repository clippy.toml bans;
+// the allow covers only this block. The reason is in
+// doc/troubleshooting/zbus-interface-macro-clippy-disallowed-unwrap.md.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "zbus::interface expands to writeln!(..).unwrap() in its generated introspection method"
+)]
+const _: () = {
+    /// The properties a toolkit exposes on its application root.
+    #[zbus::interface(name = "org.a11y.atspi.Application")]
+    impl FakeApplication {
+        /// The toolkit name.
+        #[zbus(property)]
+        async fn toolkit_name(&self) -> String {
+            return "fake-toolkit".to_owned();
+        }
+
+        /// The toolkit version.
+        #[zbus(property)]
+        async fn version(&self) -> String {
+            return "1".to_owned();
+        }
+
+        /// The AT-SPI version.
+        #[zbus(property)]
+        async fn atspi_version(&self) -> String {
+            return "2.1".to_owned();
+        }
+
+        /// The application id the registry sets.
+        #[zbus(property)]
+        async fn id(&self) -> i32 {
+            return 0;
+        }
+
+        /// Accepts the application id the registry sets.
+        #[zbus(property)]
+        async fn set_id(
+            &mut self,
+            _id: i32,
+        ) {
+        }
+    }
+};
+
 /// A fake application root that answers every `Accessible` call.
 struct AnsweringRoot;
 
@@ -161,14 +210,16 @@ const _: () = {
     }
 };
 
-/// Starts the service and one fake application that has registered its root on it.
+/// Starts the service and one fake application registered with the real registry on the new bus.
 fn service_with_application(
     root: impl zbus::object_server::Interface
 ) -> anyhow::Result<(A11yService, zbus::Connection)> {
     let bus = Arc::new(PrivateBus::start()?);
     let service = A11yService::start(Arc::clone(&bus))?;
     let application = crate::bus_step_bound::build_bounded(
-        zbus::connection::Builder::address(bus.address()).serve_at(ROOT_PATH, root),
+        zbus::connection::Builder::address(service.accessibility_address())
+            .serve_at(ROOT_PATH, root)
+            .serve_at(ROOT_PATH, FakeApplication),
         "starting the fake application",
     )?;
     let unique = application
@@ -181,10 +232,11 @@ fn service_with_application(
         ROOT_PATH,
         "org.a11y.atspi.Socket",
     )?;
-    let _desktop: (String, zbus::OwnedObjectPath) = registry.call(
-        "Embed",
-        &(unique, zbus::OwnedObjectPath::try_from(ROOT_PATH)?),
-    )?;
+    // D-Bus `Embed` takes one argument that is a struct `(so)`; `DynamicTuple` keeps that
+    // struct as the single argument instead of flattening it into two.
+    let plug = (unique, zbus::OwnedObjectPath::try_from(ROOT_PATH)?);
+    let _desktop: (String, zbus::OwnedObjectPath) =
+        registry.call("Embed", &zbus::DynamicTuple((plug,)))?;
     return Ok((service, application));
 }
 
@@ -192,8 +244,8 @@ fn service_with_application(
 ///  This is the positive control for the stalled read.
 #[test]
 fn an_answering_application_is_read_into_a_node() -> anyhow::Result<()> {
-    let (service, _application) = service_with_application(AnsweringRoot)?;
-    let nodes = read_all_within(&service, HEALTHY_BUDGET)?;
+    let (mut service, _application) = service_with_application(AnsweringRoot)?;
+    let nodes = read_all_within(&mut service, HEALTHY_BUDGET)?;
     assert_eq!(nodes.len(), 1);
     assert_eq!(nodes[0].role, role_name(APPLICATION_ROLE));
     assert_eq!(nodes[0].name, "Fake App");
@@ -204,9 +256,9 @@ fn an_answering_application_is_read_into_a_node() -> anyhow::Result<()> {
 ///  and the read thread is not left waiting.
 #[test]
 fn a_stalled_application_ends_the_read_at_the_budget() -> anyhow::Result<()> {
-    let (service, _application) = service_with_application(StalledRoot)?;
+    let (mut service, _application) = service_with_application(StalledRoot)?;
     let started = std::time::Instant::now();
-    let outcome = read_all_within(&service, SHORT_BUDGET);
+    let outcome = read_all_within(&mut service, SHORT_BUDGET);
     let elapsed = started.elapsed();
     let message = format!(
         "{:#}",
