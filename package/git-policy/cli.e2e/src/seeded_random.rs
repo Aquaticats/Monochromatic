@@ -1447,6 +1447,12 @@ where
     });
 }
 
+/// Test the parser's empty input rule before opening the random source.
+/// A replay with an explicit seed works without a random device.
+pub fn seed_is_supplied(text: &str) -> bool {
+    return !trim_javascript_whitespace(text).is_empty();
+}
+
 /// What:
 ///  Unit tests for the seeded random generator and its fixtures.
 /// Why:
@@ -1456,12 +1462,6 @@ where
 /// ```ts
 /// // see seeded_random_tests.rs
 /// ```
-/// Test the parser's empty input rule before opening the random source.
-/// A replay with an explicit seed works without a random device.
-pub fn seed_is_supplied(text: &str) -> bool {
-    return !trim_javascript_whitespace(text).is_empty();
-}
-
 #[cfg(test)]
 #[path = "seeded_random_tests.rs"]
 mod tests;
