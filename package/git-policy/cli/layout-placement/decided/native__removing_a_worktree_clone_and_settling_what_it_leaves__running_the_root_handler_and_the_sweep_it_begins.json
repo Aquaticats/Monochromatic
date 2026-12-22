@@ -1,4 +1,10 @@
 {
+  "native/removing_a_worktree_clone_and_settling_what_it_leaves/running_the_root_handler_and_the_sweep_it_begins/sweep_unmount_already_happened.rs": {
+    "crate": "cli",
+    "folder": "running_the_root_handler_and_the_sweep_it_begins",
+    "file": "sweep_unmount_already_happened",
+    "why": "It answers an unmount request whose clone is already unmounted, which only the sweep's unmount turn asks for, so it stands with that turn."
+  },
   "native/removing_a_worktree_clone_and_settling_what_it_leaves/running_the_root_handler_and_the_sweep_it_begins/sweep_unmount_request_may_be_answered.rs": {
     "crate": "cli",
     "folder": "running_the_root_handler_and_the_sweep_it_begins",
