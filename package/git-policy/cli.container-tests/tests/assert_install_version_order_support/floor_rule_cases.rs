@@ -3,7 +3,8 @@
 //!  describes how the floor decides the root-mode check.
 //! Why:
 //!  The TypeScript test pins the floor rule in its source text and proves an
-//!  unlisted newer release answers by its place; the Rust control does the same
+//!  unlisted newer release answers by its place;
+//!  the Rust control does the same
 //!  against the Rust release module without reading the TypeScript surface.
 //!
 //! In TS you'd write (pseudocode):
@@ -46,7 +47,8 @@ use serde_json::Value;
 ///  `rust_release_version_source` returns the Rust release module text the
 ///  document guard reads.
 /// Why:
-///  `include_str!` follows the module at compile time, so the guard cannot drift
+///  `include_str!` follows the module at compile time,
+///  so the guard cannot drift
 ///  to another file and rebuilds when the enclosed rule text changes.
 ///
 /// In TS you'd write (pseudocode):
@@ -63,8 +65,8 @@ fn rust_release_version_source() -> &'static str {
 ///  `the_floor_rule_is_documented_and_decides_unlisted_releases_by_their_place`
 ///  verifies every captured floor answer and the ported Rust rule sentence.
 /// Why:
-///  The floor alone decides whether an install checks the root modes; the
-///  witness list and an older installed release must not replace that rule.
+///  The floor alone decides whether an install checks the root modes;
+///  the witness list and an older installed release must not replace that rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

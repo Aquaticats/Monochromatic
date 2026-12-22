@@ -2,7 +2,8 @@
 //!  Rust controls for the install release floor and machine-global lock version
 //!  order captured from `native-install.unit.test.ts`.
 //! Why:
-//!  The floor decides the root-mode check by a release's place, and equal or
+//!  The floor decides the root-mode check by a release's place,
+//!  and equal or
 //!  newer machine-global lock rows stay untouched through the installer.
 //!
 //! In TS you'd write (pseudocode):
@@ -32,8 +33,10 @@ mod assert_install_version_order_support;
 ///  `the_floor_rule_is_documented_and_decides_unlisted_releases_by_their_place`
 ///  checks every captured root-mode floor answer and the Rust rule sentence.
 /// Why:
-///  The floor alone decides the root-mode check, including for a release no
-///  witness-list entry names, and the Rust module states that rule.
+///  The floor alone decides the root-mode check,
+///  including for a release no
+///  witness-list entry names,
+///  and the Rust module states that rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

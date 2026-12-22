@@ -2,8 +2,8 @@
 //!  Replays captured equal and newer machine-global lock rows through the Rust
 //!  install command fixture.
 //! Why:
-//!  The TypeScript control loops both rows through the installer; the captured
-//!  oracle holds the equal row beside the newer row with status,
+//!  The TypeScript control loops both rows through the installer;
+//!  the captured oracle holds the equal row beside the newer row with status,
 //!  unchanged lock text and zero chromapm calls.
 //!
 //! In TS you'd write (pseudocode):
