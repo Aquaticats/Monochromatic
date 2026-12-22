@@ -64,7 +64,7 @@ use std::path::{
 ///   | { kind: 'retired' }
 ///   | { kind: 'replaced' };
 /// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Debug)]
 pub(crate) enum ListedRecordRead {
     /// The listed file still stood and held this record.
     Record {
@@ -72,6 +72,8 @@ pub(crate) enum ListedRecordRead {
         record: Box<OriginCleanupRecord>,
         /// Which file the record was read from.
         identity: FileIdentity,
+        /// Keep the exact inode alive through the last operation on its name.
+        file: std::fs::File,
     },
     /// The listed entry was gone before this read.
     Retired,
@@ -162,8 +164,9 @@ fn open_a_private_record(
 pub(crate) fn acquire_a_listed_cleanup_record(
     common_dir: &Path,
     name: &str,
-    listed: FileIdentity,
+    reading: &Result<FileIdentity, CleanupRefusal>,
 ) -> Result<ListedRecordRead, CleanupRefusal> {
+    let listed: FileIdentity = reading.clone()?;
     if !is_a_record_name(name) {
         return Err(CleanupRefusal::at(
             CleanupRefusalCause::NotCanonical,
@@ -210,5 +213,6 @@ pub(crate) fn acquire_a_listed_cleanup_record(
     return Ok(ListedRecordRead::Record {
         record: Box::new(record),
         identity,
+        file,
     });
 }

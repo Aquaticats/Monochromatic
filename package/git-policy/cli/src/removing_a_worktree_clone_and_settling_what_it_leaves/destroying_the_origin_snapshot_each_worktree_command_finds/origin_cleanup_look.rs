@@ -48,7 +48,6 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::{
     CleanupListing,
-    FileIdentity,
     list_the_origin_cleanups,
     origin_cleanups_folder,
 };
@@ -304,11 +303,8 @@ pub(crate) fn doctor_origin_report(common_dir: &Path) -> String {
         ).as_str());
     }
     let live: OnceCell<Result<LiveRemovalReads, String>> = OnceCell::new();
-    for name in &listing.records {
+    for (name, listed_identity) in &listing.identities {
         let path = folder.join(name);
-        let Some(listed_identity): Option<FileIdentity> = listing.listed_identity(name) else {
-            continue;
-        };
         let record = match acquire_a_listed_cleanup_record(common_dir, name, listed_identity) {
             Ok(ListedRecordRead::Record {
                 record,

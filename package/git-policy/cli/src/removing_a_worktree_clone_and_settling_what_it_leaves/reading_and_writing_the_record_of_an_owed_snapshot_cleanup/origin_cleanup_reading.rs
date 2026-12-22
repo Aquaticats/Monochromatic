@@ -36,6 +36,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
     ORIGIN_CLEANUPS_FOLDER,
     ORIGIN_SNAPSHOT_PREFIX,
 };
+use std::collections::BTreeMap;
 use std::path::{
     Path,
     PathBuf,
@@ -200,9 +201,8 @@ pub struct CleanupListing {
     pub foreign: Vec<String>,
     /// The staging names a killed writer left.
     pub staging: Vec<String>,
-    /// The file identity each listed record held,
-    /// sorted by name.
-    pub(crate) identities: Vec<(String, FileIdentity)>,
+    /// Keep a failed metadata read with the one name it affects.
+    pub(crate) identities: BTreeMap<String, Result<FileIdentity, CleanupRefusal>>,
 }
 
 impl CleanupListing {
@@ -211,18 +211,6 @@ impl CleanupListing {
         return self.records.is_empty() && self.foreign.is_empty() && self.staging.is_empty();
     }
 
-    /// The identity the listing saw for one record name.
-    pub(crate) fn listed_identity(
-        &self,
-        name: &str,
-    ) -> Option<FileIdentity> {
-        for (listed, identity) in &self.identities {
-            if listed == name {
-                return Some(*identity);
-            }
-        }
-        return None;
-    }
 }
 
 /// What:
@@ -261,31 +249,27 @@ pub(crate) fn list_with_metadata(
         records: Vec::new(),
         foreign: Vec::new(),
         staging: Vec::new(),
-        identities: Vec::new(),
+        identities: BTreeMap::new(),
     };
     for listed in entries {
         let held: std::fs::DirEntry = listed.map_err(the_folder_could_not_be_read)?;
         let name: String = held.file_name().to_string_lossy().into_owned();
         if is_a_record_name(name.as_str()) {
-            let metadata: std::fs::Metadata = match metadata_of(&held) {
+            let identity = match metadata_of(&held) {
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-                Err(error) => return Err(the_file_could_not_be_read(error)),
-                Ok(found) => found,
+                Err(error) => Err(the_file_could_not_be_read(error)),
+                Ok(found) => Ok(file_identity_of(&found)),
             };
-            listing
-                .identities
-                .push((name.clone(), file_identity_of(&metadata)));
-            listing.records.push(name);
+            listing.identities.insert(name, identity);
         } else if is_a_staging_name(name.as_str()) {
             listing.staging.push(name);
         } else {
             listing.foreign.push(name);
         }
     }
-    listing.records.sort();
+    listing.records.extend(listing.identities.keys().cloned());
     listing.foreign.sort();
     listing.staging.sort();
-    listing.identities.sort();
     return Ok(Some(listing));
 }
 
