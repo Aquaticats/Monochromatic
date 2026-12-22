@@ -49,10 +49,11 @@ wrapper invocation or real user state was used.
   the base lines of the unit-test shared file,
   `adjacentEditContent` for every line from the minimum to the maximum first line and every placement,
   one sample built from the scenario's shared base-line text,
-  and direct `applyFirstLineEdit` and `applySecondLineEdit` cases covering ordinary and negative indexes and the out-of-range rejections.
+  and direct `applyFirstLineEdit` and `applySecondLineEdit` cases.
+  Those direct cases cover ordinary and negative indexes and the out-of-range rejections.
 - `adjacent_expectations_cases.json`:
-  seven adjacent runs and their `adjacentExpectations` records plus the direct `preparedContentExpectation` result.
-  The cases are the five TypeScript unit-test cases,
+  adjacent runs and their `adjacentExpectations` records plus the direct `preparedContentExpectation` result.
+  The cases include the TypeScript unit-test cases,
   one success at the maximum line with the before placement,
   and one success at a middle line with the insert placement.
 
