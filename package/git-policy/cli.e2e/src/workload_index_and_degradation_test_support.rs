@@ -27,7 +27,8 @@ use crate::workload_index_and_degradation_recording_process::{
 };
 /// Import the fixture reader and typed records.
 /// What:
-///     `parse_fixture`, `WorkloadFixture` and the case records are the captured oracle types.
+///     `parse_fixture`,
+/// `WorkloadFixture` and the case records are the captured oracle types.
 /// Why:
 ///     Every control reads one committed document through the same parser.
 ///
@@ -117,8 +118,10 @@ use crate::concurrent_report_ledger::{
 use crate::concurrent_repository_model::RepositoryHookMode;
 /// Import repository option types and helpers.
 /// What:
-///     `RepositoryOptions`, `RepositoryOverrides`, `ScenarioRepository`, `ScenarioService`
-///     and the worktree and hook words build the scenario checkout record.
+///     `RepositoryOptions`,
+/// `RepositoryOverrides`,
+/// `ScenarioRepository`,
+/// `ScenarioService` and the worktree and hook words build the scenario checkout record.
 /// Why:
 ///     The workload reads the concrete live repository record.
 ///
@@ -136,7 +139,8 @@ use crate::concurrent_repository_model::{
 };
 /// Import attempt and auxiliary normalization helpers.
 /// What:
-///     `normalize_attempt`, `normalize_auxiliary` and `normalize_outcome` zero timing fields.
+///     `normalize_attempt`,
+/// `normalize_auxiliary` and `normalize_outcome` zero timing fields.
 /// Why:
 ///     Captured ledger rows have zeroed start time and durations.
 ///
@@ -159,7 +163,8 @@ use crate::seeded_random::{
     SeededRandom,
     derive_seed_from_number,
 };
-/// Import maps, filesystem and paths.
+/// Import maps,
+/// filesystem and paths.
 /// What:
 ///     `BTreeMap` is the sorted environment map,
 ///     `fs` creates fixture folders and reads worktree files and

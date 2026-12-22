@@ -12,7 +12,8 @@
 
 /// Import the shared fixture and case helpers.
 /// What:
-///     `fixture`, `fixture_root_for_controls` and `repository_for_controls` build captured cases and controls.
+///     `fixture`,
+/// `fixture_root_for_controls` and `repository_for_controls` build captured cases and controls.
 /// Why:
 ///     These tests read the fixture rows and build disposable repositories.
 ///
@@ -63,7 +64,8 @@ use crate::concurrent_catalog_report_verification::parse_saved_report;
 use crate::concurrent_catalog_scenario_catalog::scenario_catalog;
 /// Import the scenario outcome builder and ledger records.
 /// What:
-///     `all_succeeded`, `create_ledger` and the attempt records build planted guard controls.
+///     `all_succeeded`,
+/// `create_ledger` and the attempt records build planted guard controls.
 /// Why:
 ///     The planted controls prove the expectations can fail.
 ///

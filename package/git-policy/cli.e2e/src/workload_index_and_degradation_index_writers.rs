@@ -88,7 +88,8 @@ use crate::concurrent_report_ledger_model::{
 /// import type { ScenarioRepository } from './repository-fixture';
 /// ```
 use crate::concurrent_repository_model::ScenarioRepository;
-/// Import attempt launch, auxiliary wrapper runs and worktree writes.
+/// Import attempt launch,
+/// auxiliary wrapper runs and worktree writes.
 /// What:
 ///     `start_attempt` launches a commit attempt,
 ///     `run_wrapper` runs one wrapper command and records it,

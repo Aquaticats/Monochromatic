@@ -110,8 +110,8 @@ use crate::seeded_random::SeededRandom;
 mod index_writers;
 /// Import the replay degradation constants and workloads.
 /// What:
-///     `REPLAY_BURST_MAX_WORKERS`, `run_replay_fails_fast` and
-///     `run_replay_burst` serve both replay degradation scenarios.
+///     `REPLAY_BURST_MAX_WORKERS`,
+/// `run_replay_fails_fast` and `run_replay_burst` serve both replay degradation scenarios.
 /// Why:
 ///     Repository options and workload dispatch share the burst worker bound.
 ///

@@ -159,7 +159,8 @@ use crate::concurrent_worker_repository::real_git_output;
 use crate::concurrent_worker_worktree::write_worktree;
 /// Import worker plan and disjoint run helpers.
 /// What:
-///     `disjoint_plans`, `run_disjoint_workers` and `SEED_TEXT_BYTES`
+///     `disjoint_plans`,
+/// `run_disjoint_workers` and `SEED_TEXT_BYTES`
 ///     start the burst's committed files and rewrite them with seeded text.
 /// Why:
 ///     The burst scenario uses the shared disjoint worker helper directly.

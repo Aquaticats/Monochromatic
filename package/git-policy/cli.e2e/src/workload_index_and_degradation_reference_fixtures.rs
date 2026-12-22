@@ -22,7 +22,8 @@
 use crate::commit_invariants_observation::ExpectationObservation;
 /// Import captured bytes and ledger records.
 /// What:
-///     `AttemptRecord`, `AuxiliaryRecord` and `CapturedBytes` are the shared ledger shapes.
+///     `AttemptRecord`,
+/// `AuxiliaryRecord` and `CapturedBytes` are the shared ledger shapes.
 /// Why:
 ///     Fixture cases store ledger snapshots and Node Buffer wire bytes through these types.
 ///

@@ -13,7 +13,9 @@
 
 /// Import the worker process boundary types.
 /// What:
-///     `ConcurrentWorkerProcess`, `ProcessSpec`, `RunningWorkerProcess` and `WorkerFuture`
+///     `ConcurrentWorkerProcess`,
+/// `ProcessSpec`,
+/// `RunningWorkerProcess` and `WorkerFuture`
 ///     are the typed start and query contract.
 /// Why:
 ///     Workloads depend on this trait instead of the concrete supervisor.
@@ -53,7 +55,8 @@ use crate::concurrent_worker_test_support::{
 /// { kind; command; args; cwd; env }
 /// ```
 use crate::workload_index_and_degradation_reference_fixtures::FixtureInvocation;
-/// Import the sorted environment map, paths and the invocation lock.
+/// Import the sorted environment map,
+/// paths and the invocation lock.
 /// What:
 ///     `BTreeMap<String, String>` is the sorted environment map,
 ///     `Path` and `PathBuf` name program paths and

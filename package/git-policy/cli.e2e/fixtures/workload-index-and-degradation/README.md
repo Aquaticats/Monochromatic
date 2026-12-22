@@ -42,7 +42,8 @@ The capture driver stayed in the run's scratch folder and is not committed.
   `normalization` listing the normalized fields,
   `repositoryOptions` and `workloads`.
   `repositoryOptions` holds the exact options of all three scenarios
-  for seeds `0`, `1` and `4294967295`,
+  for seeds `0`,
+  `1` and `4294967295`,
   derived with the suite's route `deriveSeed(seed, `${name}@2.56.1`)`
   and then `random.fork('repository')`.
   Each row records the scenario seed,
@@ -117,7 +118,13 @@ Normalization applied before writing:
    fork `repository` and call the scenario's `repository`.
 3. For each workload case,
    create a fresh disposable root with
-   `home`, `markers`, `logs`, `runtime`, `wrapbin`, `standin`, `repo` and `tools` folders,
+   `home`,
+   `markers`,
+   `logs`,
+   `runtime`,
+   `wrapbin`,
+   `standin`,
+   `repo` and `tools` folders,
    write the two stand-in executables,
    and write the case's mode file.
 4. Build the repository record,
