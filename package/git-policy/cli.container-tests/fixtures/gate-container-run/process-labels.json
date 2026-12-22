@@ -1,0 +1,142 @@
+{
+  "about": "processLabelOf naming rule for nextest exact-filter processes and other programs.",
+  "captureCommit": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-container-processes.ts"
+  ],
+  "normalizedFields": [
+    "No timing, process number or host path beyond the fixed synthetic argv is recorded."
+  ],
+  "cases": [
+    {
+      "name": "names nextest test from exact filter",
+      "input": {
+        "argv": [
+          "/work/package/git-policy/cli/target/debug/build/monochromatic-git-policy-cli/85367b807f819bb5/out/git_policy_cli-85367b807f819bb5",
+          "--exact",
+          "reading_what_git_saved_on_disk::reading_git_settings_from_files::typed_configuration_values::tests::an_empty_value_over_every_documented_key_declines_or_equals_git",
+          "--nocapture"
+        ]
+      },
+      "expected": {
+        "kind": "label",
+        "label": "reading_what_git_saved_on_disk::reading_git_settings_from_files::typed_configuration_values::tests::an_empty_value_over_every_documented_key_declines_or_equals_git"
+      }
+    },
+    {
+      "name": "names other program by own name and first argument",
+      "input": {
+        "argv": [
+          "/usr/bin/git",
+          "diff-tree",
+          "--root",
+          "--no-commit-id"
+        ]
+      },
+      "expected": {
+        "kind": "label",
+        "label": "git diff-tree"
+      }
+    },
+    {
+      "name": "names program with no argument by own name alone",
+      "input": {
+        "argv": [
+          "/usr/bin/cat"
+        ]
+      },
+      "expected": {
+        "kind": "label",
+        "label": "cat"
+      }
+    },
+    {
+      "name": "answers nothing for empty argv",
+      "input": {
+        "argv": []
+      },
+      "expected": {
+        "kind": "no-label"
+      }
+    },
+    {
+      "name": "exact filter with nothing after it names nothing",
+      "input": {
+        "argv": [
+          "/w/test-bin",
+          "--exact"
+        ]
+      },
+      "expected": {
+        "kind": "no-label"
+      }
+    },
+    {
+      "name": "first exact filter wins",
+      "input": {
+        "argv": [
+          "/w/test-bin",
+          "--exact",
+          "first::name",
+          "--exact",
+          "second::name"
+        ]
+      },
+      "expected": {
+        "kind": "label",
+        "label": "first::name"
+      }
+    },
+    {
+      "name": "empty program with one argument keeps the leading space",
+      "input": {
+        "argv": [
+          "",
+          "x"
+        ]
+      },
+      "expected": {
+        "kind": "label",
+        "label": " x"
+      }
+    },
+    {
+      "name": "root path basename is empty text",
+      "input": {
+        "argv": [
+          "/"
+        ]
+      },
+      "expected": {
+        "kind": "label",
+        "label": ""
+      }
+    },
+    {
+      "name": "relative program keeps its first argument",
+      "input": {
+        "argv": [
+          "node",
+          "script.js"
+        ]
+      },
+      "expected": {
+        "kind": "label",
+        "label": "node script.js"
+      }
+    },
+    {
+      "name": "program with trailing slash uses last component",
+      "input": {
+        "argv": [
+          "/usr/bin/git/",
+          "status"
+        ]
+      },
+      "expected": {
+        "kind": "label",
+        "label": "git status"
+      }
+    }
+  ]
+}

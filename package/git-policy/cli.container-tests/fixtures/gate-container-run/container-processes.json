@@ -1,0 +1,92 @@
+{
+  "about": "containerProcesses over sterile control-group listings with live child observations normalized.",
+  "captureCommit": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-container-processes.ts"
+  ],
+  "normalizedFields": [
+    "The disposable case directory is recorded as <root>.",
+    "Live child process numbers are recorded as <live-pid> or <other-pid>.",
+    "A positive resident set size is recorded as <positive-rss>."
+  ],
+  "cases": [
+    {
+      "name": "missing scope answers no processes",
+      "input": {},
+      "expected": {
+        "ok": true,
+        "processes": []
+      }
+    },
+    {
+      "name": "empty cgroup.procs answers no processes",
+      "input": {},
+      "expected": {
+        "ok": true,
+        "processes": []
+      }
+    },
+    {
+      "name": "missing process records are skipped",
+      "input": {
+        "count": 8,
+        "livePid": "<live-pid>"
+      },
+      "expected": {
+        "ok": true,
+        "processes": [
+          {
+            "pid": "<live-pid>",
+            "rssBytes": "<positive-rss>",
+            "label": "node --no-warnings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "both process lists deduplicate one live pid",
+      "input": {
+        "count": 8,
+        "livePid": "<live-pid>"
+      },
+      "expected": {
+        "ok": true,
+        "processes": [
+          {
+            "pid": "<live-pid>",
+            "rssBytes": "<positive-rss>",
+            "label": "fixture::processes::tests::one"
+          }
+        ]
+      }
+    },
+    {
+      "name": "narrows to one of two heaviest-listed live processes",
+      "input": {
+        "count": 1,
+        "livePids": "<live-pids>"
+      },
+      "expected": {
+        "ok": true,
+        "processes": [
+          {
+            "pid": "<live-pid>",
+            "rssBytes": "<positive-rss>",
+            "label": "fixture::processes::tests::same"
+          }
+        ]
+      }
+    },
+    {
+      "name": "directory in cgroup.procs place reports EISDIR",
+      "input": {},
+      "expected": {
+        "ok": false,
+        "error": {
+          "code": "EISDIR",
+          "name": "Error"
+        }
+      }
+    }
+  ]
+}

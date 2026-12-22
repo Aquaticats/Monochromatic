@@ -1,0 +1,252 @@
+{
+  "about": "containerIdWhenWritten and announceContainerId over disposable ID files and injected wait and client settlement.",
+  "captureCommit": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-container-id-file.ts",
+    "package/git-policy/cli/bin/native-gate-container-identity.ts",
+    "package/git-policy/cli/bin/native-verification-process.ts"
+  ],
+  "normalizedFields": [
+    "The disposable case root is recorded as <root>.",
+    "Text after the colon in an unreadable-file refusal is recorded as <runtime-error>.",
+    "Naming line text is recorded as input computed from the live identity module."
+  ],
+  "waitCases": [
+    {
+      "name": "answers at once with an ID already written",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "initialFile": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\n",
+        "ended": false,
+        "waitAction": "none",
+        "deadlineMilliseconds": 20
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "written",
+          "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        }
+      }
+    },
+    {
+      "name": "trims whitespace around the written ID",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "initialFile": "  3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e  \n",
+        "ended": false,
+        "waitAction": "none",
+        "deadlineMilliseconds": 20
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "written",
+          "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        }
+      }
+    },
+    {
+      "name": "reads an ID written while waiting",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "initialFile": null,
+        "ended": false,
+        "waitAction": "write-async",
+        "deadlineMilliseconds": 20
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "written",
+          "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        }
+      }
+    },
+    {
+      "name": "looks once more when the client ended immediately after writing",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "initialFile": null,
+        "ended": true,
+        "waitAction": "write-sync",
+        "deadlineMilliseconds": 120000
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "written",
+          "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        }
+      }
+    },
+    {
+      "name": "reports client ended when no ID was ever written",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "initialFile": null,
+        "ended": true,
+        "waitAction": "none",
+        "deadlineMilliseconds": 120000
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "client-ended"
+        }
+      }
+    },
+    {
+      "name": "reports deadline when client neither ends nor writes",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "initialFile": null,
+        "ended": false,
+        "waitAction": "none",
+        "deadlineMilliseconds": 20
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "deadline"
+        }
+      }
+    },
+    {
+      "name": "treats empty whitespace ID file as absent",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "initialFile": "  \n",
+        "ended": true,
+        "waitAction": "none",
+        "deadlineMilliseconds": 120000
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "client-ended"
+        }
+      }
+    },
+    {
+      "name": "refuses an unreadable ID file path",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "initialFile": "directory",
+        "ended": false,
+        "waitAction": "none",
+        "deadlineMilliseconds": 20
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "The ID file <root>/suite.cid of this gate's container is there and could not be read, so the container cannot be named by its ID:<runtime-error>"
+        }
+      }
+    }
+  ],
+  "announceCases": [
+    {
+      "name": "prints ID and hands it to onStarted",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "initialFile": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\n",
+        "ended": false,
+        "deadlineMilliseconds": 20,
+        "naming": {
+          "identity": {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          },
+          "cidFile": "<root>/suite.cid",
+          "containerArguments": [
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          ],
+          "containerLine": "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "idLine": "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "notCreatedLine": "Gate container suite: its client ended before writing an ID to <root>/suite.cid, so it created no container, and podman's own failure is what the gate refuses with.",
+          "noIdLine": "Gate container suite: no ID reached <root>/suite.cid in 20 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+        }
+      },
+      "expected": {
+        "lines": [
+          "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)"
+        ],
+        "started": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ]
+      }
+    },
+    {
+      "name": "prints that a client ended before writing an ID",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "initialFile": null,
+        "ended": true,
+        "deadlineMilliseconds": 120000,
+        "naming": {
+          "identity": {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          },
+          "cidFile": "<root>/suite.cid",
+          "containerArguments": [
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          ],
+          "containerLine": "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "idLine": "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "notCreatedLine": "Gate container suite: its client ended before writing an ID to <root>/suite.cid, so it created no container, and podman's own failure is what the gate refuses with.",
+          "noIdLine": "Gate container suite: no ID reached <root>/suite.cid in 120000 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+        }
+      },
+      "expected": {
+        "lines": [
+          "Gate container suite: its client ended before writing an ID to <root>/suite.cid, so it created no container, and podman's own failure is what the gate refuses with."
+        ],
+        "started": []
+      }
+    },
+    {
+      "name": "prints the wait bound when no ID arrives",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "initialFile": null,
+        "ended": false,
+        "deadlineMilliseconds": 20,
+        "naming": {
+          "identity": {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          },
+          "cidFile": "<root>/suite.cid",
+          "containerArguments": [
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          ],
+          "containerLine": "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "idLine": "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "notCreatedLine": "Gate container suite: its client ended before writing an ID to <root>/suite.cid, so it created no container, and podman's own failure is what the gate refuses with.",
+          "noIdLine": "Gate container suite: no ID reached <root>/suite.cid in 20 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+        }
+      },
+      "expected": {
+        "lines": [
+          "Gate container suite: no ID reached <root>/suite.cid in 20 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+        ],
+        "started": []
+      }
+    }
+  ]
+}
