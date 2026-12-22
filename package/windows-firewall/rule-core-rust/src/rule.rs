@@ -390,6 +390,7 @@ impl Networks {
 
 /// What:
 ///     `Rule` is the one stored answer:
+///     its caller-given id,
 ///     what it does,
 ///     what it covers,
 ///     and how long it lasts.
@@ -400,6 +401,7 @@ impl Networks {
 /// ```ts
 /// class Rule {
 ///   constructor(
+///     readonly id: string,
 ///     readonly action: Action,
 ///     readonly target: Target,
 ///     readonly expiry: Expiry,
@@ -408,6 +410,9 @@ impl Networks {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Rule {
+    /// The caller-given id of this answer;
+    /// rule-core never makes random numbers.
+    pub id: String,
     /// Whether matching traffic is allowed or blocked.
     pub action: Action,
     /// What the rule covers,
@@ -420,22 +425,28 @@ pub struct Rule {
 /// Building and checking a rule.
 impl Rule {
     /// What:
-    ///     `Rule::new` builds a rule from its action,
+    ///     `Rule::new` builds a rule from its caller-given id,
+    ///     action,
     ///     target and expiry.
     /// Why:
-    ///     Callers name the one target and duration they chose without extra empty fields.
+    ///     Callers name the one target and duration they chose without extra empty fields,
+    ///     and the id is part of every Windows rule made for this answer.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static new(action: Action, target: Target, expiry: Expiry): Rule
+    /// static new(id: string, action: Action, target: Target, expiry: Expiry): Rule
     /// ```
     pub fn new(
+        id: &str,
         action: Action,
         target: Target,
         expiry: Expiry,
     ) -> Self {
-        // `Self { ... }` builds the record from the three fields.
+        // `.to_string()` owns the caller's id text in the stored answer.
+        let owned_id: String = id.to_string();
+        // `Self { ... }` builds the record from the four fields.
         return Self {
+            id: owned_id,
             action,
             target,
             expiry,

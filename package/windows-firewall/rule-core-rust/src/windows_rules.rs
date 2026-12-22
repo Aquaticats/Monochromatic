@@ -17,6 +17,16 @@
 //! ```
 
 /// What:
+///     `crate::answer_name::windows_rule_name` builds the safe name every Windows rule for one answer carries.
+/// Why:
+///     The name is part of each exact Windows rule and identifies which stored answer owns it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { windowsRuleName } from './answer_name.ts';
+/// ```
+use crate::answer_name::windows_rule_name;
+/// What:
 ///     `crate::answer_replacement::is_hidden_by_ending` says whether an active answer with an end
 ///     hides a lasting answer for the same thing.
 /// Why:
@@ -159,6 +169,9 @@ pub struct PresentFile {
 /// ```
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 pub struct WindowsRule {
+    /// The Windows Firewall display name every rule for one stored answer carries;
+    /// it is part of comparing what exists with what must exist.
+    pub name: String,
     /// Whether traffic leaves this PC or arrives at it.
     pub direction: Direction,
     /// The exact program file,
@@ -441,7 +454,9 @@ fn windows_rule_for_file(
     let (protocol, remote_port, address) = fields_for_limit(limit);
     // `.clone()` copies the borrowed path into the owned Windows rule.
     let program: Option<WindowsPath> = Some(file_path.clone());
+    let name: String = windows_rule_name(rule);
     return Some(WindowsRule {
+        name,
         direction: Direction::Outgoing,
         program,
         action: rule.action,
@@ -510,7 +525,9 @@ fn windows_rule_for_port(rule: &Rule) -> Option<WindowsRule> {
     };
     // `.to_string()` allocates the owned address text for the Windows rule.
     let address: Option<String> = Some(HOME_REMOTE_ADDRESS.to_string());
+    let name: String = windows_rule_name(rule);
     return Some(WindowsRule {
+        name,
         direction: Direction::Incoming,
         program: None,
         action: rule.action,

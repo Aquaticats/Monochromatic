@@ -19,11 +19,14 @@
 //!   matching a program across version folder changes with the same valid signer.
 //! - `rule.rs`:
 //!   the one stored rule,
-//!   its action,
+//!   its id,
+//!   action,
 //!   target,
 //!   expiry,
 //!   direction,
 //!   protocol and networks.
+//! - `answer_name.rs`:
+//!   the safe Windows rule name one stored answer gives its Windows rules.
 //! - `answer_replacement.rs`:
 //!   putting a new answer in place of the stored answer for the same thing.
 //! - `precedence.rs`:
@@ -88,6 +91,7 @@
 //! export { WindowsPath } from './windows_path.ts';
 //! export { followsUpdate } from './update_following.ts';
 //! export { Action, Direction, Expiry, Limit, Networks, PortLimit, PortProtocol, Protocol, Rule, Target, removeEnded } from './rule.ts';
+//! export { windowsRuleName } from './answer_name.ts';
 //! export { AnswerReplacement, ReplacedRule, putAnswer } from './answer_replacement.ts';
 //! export { answersForFile } from './precedence.ts';
 //! export { DesiredRules, PresentFile, RuleChanges, RuleConflict, WindowsRule, computeWindowsRules, planChanges, reconcile } from './windows_rules.ts';
@@ -97,6 +101,17 @@
 //! export * as screen from './screen.ts';
 //! ```
 
+/// What:
+///     `mod answer_name` declares the file `src/answer_name.rs`,
+///     which builds the safe Windows rule name one stored answer gives its Windows rules.
+/// Why:
+///     The Windows piece and the rule comparison both read this one name from the stored answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as answer_name from './answer_name.ts';
+/// ```
+pub mod answer_name;
 /// What:
 ///     `mod answer_replacement` declares the file `src/answer_replacement.rs`,
 ///     which puts a new answer in place of the stored answer for the same thing.
@@ -223,6 +238,16 @@ pub mod word_lookup_text;
 /// ```
 pub mod word_lookup_types;
 
+/// What:
+///     `pub use answer_name::windows_rule_name` passes the Windows rule name builder at the crate root.
+/// Why:
+///     Callers name Windows rules for answers through this one function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { windowsRuleName } from './answer_name.ts';
+/// ```
+pub use answer_name::windows_rule_name;
 /// What:
 /// What:
 ///     `put_answer` puts a new answer into the stored rules,

@@ -38,6 +38,7 @@ fn program_rule(
     limit: Option<Limit>,
 ) -> Rule {
     return Rule::new(
+        "T1",
         action,
         Target::Program {
             path: WindowsPath::new(path),
@@ -56,6 +57,7 @@ fn folder_rule(
     action: Action,
 ) -> Rule {
     return Rule::new(
+        "T1",
         action,
         Target::Folder {
             path: WindowsPath::new(path),
@@ -87,12 +89,14 @@ fn present_real(
     };
 }
 
-/// Builds one exact outgoing Windows rule for a program file.
-fn exact_program(
+/// Builds one exact outgoing Windows rule for a program file with an explicit name.
+fn exact_program_named(
+    name: &str,
     path: &str,
     action: Action,
 ) -> WindowsRule {
     return WindowsRule {
+        name: name.to_string(),
         direction: Direction::Outgoing,
         program: Some(WindowsPath::new(path)),
         action,
@@ -102,6 +106,33 @@ fn exact_program(
         address: None,
         networks: Networks::ALL,
     };
+}
+
+/// Builds one exact outgoing Windows rule for a program file carrying the name of the stored answer it comes from.
+fn exact_program_for(
+    rule: &Rule,
+    path: &str,
+) -> WindowsRule {
+    return exact_program_named(windows_rule_name(rule).as_str(), path, rule.action);
+}
+
+/// Builds one exact outgoing Windows rule for a program file with the test id name.
+fn exact_program(
+    path: &str,
+    action: Action,
+) -> WindowsRule {
+    let name = format!(
+        "wfwc T1 {} {}",
+        match action {
+            Action::Allow => "allow",
+            Action::Block => "block",
+        },
+        match path.rsplit('\\').next() {
+            Some(name) => name,
+            None => path,
+        },
+    );
+    return exact_program_named(name.as_str(), path, action);
 }
 
 /// Sorts Windows rules so expected lists compare in the reconciliation order.
@@ -121,13 +152,13 @@ fn folder_block_expands_to_present_files_only() {
         present(r"C:\Games2\b.exe", None),
         present(r"C:\Games\Sub\c.exe", Some("Contoso")),
     ];
-    let desired: DesiredRules = compute_windows_rules(&[folder], &files, 0, 50);
+    let desired: DesiredRules = compute_windows_rules(std::slice::from_ref(&folder), &files, 0, 50);
     assert!(desired.conflicts.is_empty());
     assert_eq!(
         desired.rules,
         vec![
-            exact_program(r"C:\Games\a.exe", Action::Block),
-            exact_program(r"C:\Games\Sub\c.exe", Action::Block),
+            exact_program_for(&folder, r"C:\Games\a.exe"),
+            exact_program_for(&folder, r"C:\Games\Sub\c.exe"),
         ]
     );
 }
@@ -142,29 +173,29 @@ fn allow_inside_blocked_folder_removes_that_files_block() {
         None,
         None,
     );
-    let rules: Vec<Rule> = vec![folder, program];
+    let rules: Vec<Rule> = vec![folder.clone(), program.clone()];
     let files: Vec<PresentFile> = vec![
         present(r"C:\Program Files\Adobe\Acrobat.exe", None),
         present(r"C:\Program Files\Adobe\Other.exe", None),
     ];
     let existing: Vec<WindowsRule> = vec![
-        exact_program(r"C:\Program Files\Adobe\Acrobat.exe", Action::Block),
-        exact_program(r"C:\Program Files\Adobe\Other.exe", Action::Block),
+        exact_program_for(&folder, r"C:\Program Files\Adobe\Acrobat.exe"),
+        exact_program_for(&folder, r"C:\Program Files\Adobe\Other.exe"),
     ];
     let changes: RuleChanges = reconcile(&rules, &files, &existing, 0, 50);
     assert!(changes.conflicts.is_empty());
     assert_eq!(
         changes.additions,
-        vec![exact_program(
+        vec![exact_program_for(
+            &program,
             r"C:\Program Files\Adobe\Acrobat.exe",
-            Action::Allow
         )]
     );
     assert_eq!(
         changes.removals,
-        vec![exact_program(
+        vec![exact_program_for(
+            &folder,
             r"C:\Program Files\Adobe\Acrobat.exe",
-            Action::Block
         )]
     );
 }
@@ -179,7 +210,7 @@ fn program_allow_inside_blocked_folder_survives_repeated_checks() {
         None,
         None,
     );
-    let rules: Vec<Rule> = vec![folder, program];
+    let rules: Vec<Rule> = vec![folder.clone(), program.clone()];
     let files: Vec<PresentFile> = vec![
         present(r"C:\Program Files\Adobe\Acrobat.exe", None),
         present(r"C:\Program Files\Adobe\Other.exe", None),
@@ -194,13 +225,13 @@ fn program_allow_inside_blocked_folder_survives_repeated_checks() {
     assert_eq!(
         first.rules,
         vec![
-            exact_program(r"C:\Program Files\Adobe\Acrobat.exe", Action::Allow),
-            exact_program(r"C:\Program Files\Adobe\Other.exe", Action::Block),
+            exact_program_for(&program, r"C:\Program Files\Adobe\Acrobat.exe"),
+            exact_program_for(&folder, r"C:\Program Files\Adobe\Other.exe"),
         ]
     );
-    assert!(!first.rules.contains(&exact_program(
+    assert!(!first.rules.contains(&exact_program_for(
+        &folder,
         r"C:\Program Files\Adobe\Acrobat.exe",
-        Action::Block
     )));
 }
 
@@ -220,15 +251,16 @@ fn limited_block_beside_allow_and_limited_allow_alone() {
             },
         }),
     );
-    let rules: Vec<Rule> = vec![allow, block_443];
+    let rules: Vec<Rule> = vec![allow.clone(), block_443.clone()];
     let files: Vec<PresentFile> = vec![present(r"C:\Apps\app.exe", None)];
     let desired: DesiredRules = compute_windows_rules(&rules, &files, 0, 50);
     assert!(desired.conflicts.is_empty());
     assert_eq!(
         sorted(desired.rules),
         sorted(vec![
-            exact_program(r"C:\Apps\app.exe", Action::Allow),
+            exact_program_for(&allow, r"C:\Apps\app.exe"),
             WindowsRule {
+                name: windows_rule_name(&block_443),
                 direction: Direction::Outgoing,
                 program: Some(WindowsPath::new(r"C:\Apps\app.exe")),
                 action: Action::Block,
@@ -252,11 +284,13 @@ fn limited_block_beside_allow_and_limited_allow_alone() {
             },
         }),
     );
-    let alone: DesiredRules = compute_windows_rules(&[limited_allow], &files, 0, 50);
+    let alone: DesiredRules =
+        compute_windows_rules(std::slice::from_ref(&limited_allow), &files, 0, 50);
     assert!(alone.conflicts.is_empty());
     assert_eq!(
         alone.rules,
         vec![WindowsRule {
+            name: windows_rule_name(&limited_allow),
             direction: Direction::Outgoing,
             program: Some(WindowsPath::new(r"C:\Apps\app.exe")),
             action: Action::Allow,
@@ -290,7 +324,7 @@ fn limited_allow_under_program_block_reports_conflict_and_keeps_block() {
     let desired: DesiredRules = compute_windows_rules(&rules, &files, 0, 50);
     assert_eq!(
         desired.rules,
-        vec![exact_program(r"C:\Apps\app.exe", Action::Block)]
+        vec![exact_program_for(&block, r"C:\Apps\app.exe")]
     );
     assert_eq!(
         desired.conflicts,
@@ -303,11 +337,11 @@ fn limited_allow_under_program_block_reports_conflict_and_keeps_block() {
     let changes: RuleChanges = reconcile(&rules, &files, &[], 0, 50);
     assert_eq!(
         changes.additions,
-        vec![exact_program(r"C:\Apps\app.exe", Action::Block)]
+        vec![exact_program_for(&block, r"C:\Apps\app.exe")]
     );
     assert!(changes.removals.is_empty());
     assert_eq!(changes.conflicts, desired.conflicts);
-    let existing: Vec<WindowsRule> = vec![exact_program(r"C:\Apps\app.exe", Action::Block)];
+    let existing: Vec<WindowsRule> = vec![exact_program_for(&block, r"C:\Apps\app.exe")];
     let steady: RuleChanges = reconcile(&rules, &files, &existing, 0, 50);
     assert!(steady.additions.is_empty());
     assert!(steady.removals.is_empty());
@@ -332,20 +366,20 @@ fn limited_allow_under_folder_block_reports_conflict_and_keeps_block() {
     let desired: DesiredRules = compute_windows_rules(&rules, &files, 0, 50);
     assert_eq!(
         desired.rules,
-        vec![exact_program(r"C:\Games\a.exe", Action::Block)]
+        vec![exact_program_for(&folder, r"C:\Games\a.exe")]
     );
     assert_eq!(
         desired.conflicts,
         vec![RuleConflict {
             file: WindowsPath::new(r"C:\Games\a.exe"),
-            block: folder,
-            allow,
+            block: folder.clone(),
+            allow: allow.clone(),
         }]
     );
     let changes: RuleChanges = reconcile(&rules, &files, &[], 0, 50);
     assert_eq!(
         changes.additions,
-        vec![exact_program(r"C:\Games\a.exe", Action::Block)]
+        vec![exact_program_for(&folder, r"C:\Games\a.exe")]
     );
     assert!(changes.removals.is_empty());
     assert_eq!(changes.conflicts.len(), 1);
@@ -360,14 +394,15 @@ fn program_block_inside_allowed_folder_gives_both_rules() {
         present(r"C:\Games\cheat.exe", None),
         present(r"C:\Games\play.exe", None),
     ];
-    let desired: DesiredRules = compute_windows_rules(&[folder, program], &files, 0, 50);
+    let desired: DesiredRules =
+        compute_windows_rules(&[folder.clone(), program.clone()], &files, 0, 50);
     assert!(desired.conflicts.is_empty());
     assert_eq!(
-        desired.rules,
-        vec![
-            exact_program(r"C:\Games\cheat.exe", Action::Block),
-            exact_program(r"C:\Games\play.exe", Action::Allow),
-        ]
+        sorted(desired.rules),
+        sorted(vec![
+            exact_program_for(&program, r"C:\Games\cheat.exe"),
+            exact_program_for(&folder, r"C:\Games\play.exe"),
+        ])
     );
 }
 
@@ -381,13 +416,14 @@ fn inner_folder_overrides_outer_folder() {
         present(r"C:\Games\Untrusted\bad.exe", None),
         present(r"C:\Games\good.exe", None),
     ];
-    let desired: DesiredRules = compute_windows_rules(&[outer, inner], &files, 0, 50);
+    let desired: DesiredRules =
+        compute_windows_rules(&[outer.clone(), inner.clone()], &files, 0, 50);
     assert!(desired.conflicts.is_empty());
     assert_eq!(
         desired.rules,
         vec![
-            exact_program(r"C:\Games\good.exe", Action::Allow),
-            exact_program(r"C:\Games\Untrusted\bad.exe", Action::Block),
+            exact_program_for(&outer, r"C:\Games\good.exe"),
+            exact_program_for(&inner, r"C:\Games\Untrusted\bad.exe"),
         ]
     );
 }
@@ -401,16 +437,16 @@ fn signed_update_reconciles_old_rule_to_new_path() {
         r"C:\Users\user\AppData\Local\Programs\Junie\versions\4327.10\junie\junie.exe";
     let program: Rule = program_rule(old_path, Action::Allow, Some("JetBrains"), None);
     let files: Vec<PresentFile> = vec![present(new_path, Some("JetBrains"))];
-    let existing: Vec<WindowsRule> = vec![exact_program(old_path, Action::Allow)];
-    let changes: RuleChanges = reconcile(&[program], &files, &existing, 0, 50);
+    let existing: Vec<WindowsRule> = vec![exact_program_for(&program, old_path)];
+    let changes: RuleChanges = reconcile(std::slice::from_ref(&program), &files, &existing, 0, 50);
     assert!(changes.conflicts.is_empty());
     assert_eq!(
         changes.additions,
-        vec![exact_program(new_path, Action::Allow)]
+        vec![exact_program_for(&program, new_path)]
     );
     assert_eq!(
         changes.removals,
-        vec![exact_program(old_path, Action::Allow)]
+        vec![exact_program_for(&program, old_path)]
     );
 }
 
@@ -424,12 +460,12 @@ fn unsigned_or_differently_signed_update_is_not_followed() {
         r"C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.79\LenovoVantageService.exe";
     let program: Rule = program_rule(old_path, Action::Allow, Some("Lenovo"), None);
     let files: Vec<PresentFile> = vec![present(new_path, Some("Fabrikam"))];
-    let existing: Vec<WindowsRule> = vec![exact_program(old_path, Action::Allow)];
-    let changes: RuleChanges = reconcile(&[program], &files, &existing, 0, 50);
+    let existing: Vec<WindowsRule> = vec![exact_program_for(&program, old_path)];
+    let changes: RuleChanges = reconcile(std::slice::from_ref(&program), &files, &existing, 0, 50);
     assert!(changes.additions.is_empty());
     assert_eq!(
         changes.removals,
-        vec![exact_program(old_path, Action::Allow)]
+        vec![exact_program_for(&program, old_path)]
     );
 
     let unsigned_files: Vec<PresentFile> = vec![present(new_path, None)];
@@ -442,6 +478,7 @@ fn unsigned_or_differently_signed_update_is_not_followed() {
 #[test]
 fn ports_directions_protocols_and_networks() {
     let visitor: Rule = Rule::new(
+        "T1",
         Action::Allow,
         Target::Port {
             port: 25565,
@@ -450,6 +487,7 @@ fn ports_directions_protocols_and_networks() {
         Expiry::Forever,
     );
     let narrowed_visitor: Rule = Rule::new(
+        "T1",
         Action::Block,
         Target::Port {
             port: 25566,
@@ -481,7 +519,12 @@ fn ports_directions_protocols_and_networks() {
         present(r"C:\Apps\other.exe", None),
     ];
     let desired: DesiredRules = compute_windows_rules(
-        &[visitor, narrowed_visitor, program, addressed],
+        &[
+            visitor.clone(),
+            narrowed_visitor.clone(),
+            program.clone(),
+            addressed.clone(),
+        ],
         &files,
         0,
         50,
@@ -491,6 +534,7 @@ fn ports_directions_protocols_and_networks() {
         sorted(desired.rules),
         sorted(vec![
             WindowsRule {
+                name: windows_rule_name(&program),
                 direction: Direction::Outgoing,
                 program: Some(WindowsPath::new(r"C:\Apps\server.exe")),
                 action: Action::Allow,
@@ -501,6 +545,7 @@ fn ports_directions_protocols_and_networks() {
                 networks: Networks::ALL,
             },
             WindowsRule {
+                name: windows_rule_name(&addressed),
                 direction: Direction::Outgoing,
                 program: Some(WindowsPath::new(r"C:\Apps\other.exe")),
                 action: Action::Block,
@@ -511,6 +556,7 @@ fn ports_directions_protocols_and_networks() {
                 networks: Networks::ALL,
             },
             WindowsRule {
+                name: windows_rule_name(&visitor),
                 direction: Direction::Incoming,
                 program: None,
                 action: Action::Allow,
@@ -521,6 +567,7 @@ fn ports_directions_protocols_and_networks() {
                 networks: Networks::HOME,
             },
             WindowsRule {
+                name: windows_rule_name(&narrowed_visitor),
                 direction: Direction::Incoming,
                 program: None,
                 action: Action::Block,
@@ -548,6 +595,7 @@ fn ports_directions_protocols_and_networks() {
 fn ended_rules_do_not_contribute() {
     let files: Vec<PresentFile> = vec![present(r"C:\Games\a.exe", None)];
     let timed: Rule = Rule::new(
+        "T1",
         Action::Block,
         Target::Folder {
             path: WindowsPath::new(r"C:\Games"),
@@ -562,6 +610,7 @@ fn ended_rules_do_not_contribute() {
             .is_empty()
     );
     let restart: Rule = Rule::new(
+        "T1",
         Action::Block,
         Target::Folder {
             path: WindowsPath::new(r"C:\Games"),
@@ -580,8 +629,8 @@ fn ended_rules_do_not_contribute() {
     assert_eq!(same_boot.rules.len(), 1);
     let forever: Rule = folder_rule(r"C:\Games", Action::Block);
     assert_eq!(
-        compute_windows_rules(&[forever], &files, 0, 9_000).rules,
-        vec![exact_program(r"C:\Games\a.exe", Action::Block)]
+        compute_windows_rules(std::slice::from_ref(&forever), &files, 0, 9_000).rules,
+        vec![exact_program_for(&forever, r"C:\Games\a.exe")]
     );
 }
 
@@ -594,21 +643,13 @@ fn duplicates_collapse_and_extra_existing_copies_are_removed() {
         present(r"C:\Games\a.exe", None),
         present(r"c:\games\A.EXE", None),
     ];
-    let desired: DesiredRules = compute_windows_rules(&[folder], &files, 0, 50);
-    assert_eq!(
-        desired.rules,
-        vec![exact_program(r"C:\Games\a.exe", Action::Block)]
-    );
-    let existing: Vec<WindowsRule> = vec![
-        exact_program(r"C:\Games\a.exe", Action::Block),
-        exact_program(r"C:\Games\a.exe", Action::Block),
-    ];
+    let desired: DesiredRules = compute_windows_rules(std::slice::from_ref(&folder), &files, 0, 50);
+    let expected: WindowsRule = exact_program_for(&folder, r"C:\Games\a.exe");
+    assert_eq!(desired.rules, vec![expected.clone()]);
+    let existing: Vec<WindowsRule> = vec![expected.clone(), expected.clone()];
     let changes: RuleChanges = plan_changes(&desired.rules, &existing);
     assert!(changes.additions.is_empty());
-    assert_eq!(
-        changes.removals,
-        vec![exact_program(r"C:\Games\a.exe", Action::Block)]
-    );
+    assert_eq!(changes.removals, vec![expected]);
     assert!(changes.conflicts.is_empty());
 }
 
@@ -672,13 +713,14 @@ fn ending_answer_hides_lasting_one_for_every_kind_and_direction() {
     ];
     for (target, files) in weighted_target_scenarios() {
         for &(lasting_action, ending_action) in &directions {
-            let lasting: Rule = Rule::new(lasting_action, target.clone(), Expiry::Forever);
+            let lasting: Rule = Rule::new("T1", lasting_action, target.clone(), Expiry::Forever);
             let mut rules: Vec<Rule> = vec![lasting];
             let before: DesiredRules = compute_windows_rules(&rules, &files, 50, 4);
             assert!(before.conflicts.is_empty());
             assert_eq!(before.rules.len(), 1);
             assert_eq!(before.rules[0].action, lasting_action);
             let ending: Rule = Rule::new(
+                "T1",
                 ending_action,
                 target.clone(),
                 Expiry::At {
@@ -708,13 +750,14 @@ fn until_restart_answer_hides_lasting_one_until_boot_changes() {
     ];
     for (target, files) in weighted_target_scenarios() {
         for &(lasting_action, ending_action) in &directions {
-            let lasting: Rule = Rule::new(lasting_action, target.clone(), Expiry::Forever);
+            let lasting: Rule = Rule::new("T1", lasting_action, target.clone(), Expiry::Forever);
             let mut rules: Vec<Rule> = vec![lasting];
             let before: DesiredRules = compute_windows_rules(&rules, &files, 50, 4);
             assert!(before.conflicts.is_empty());
             assert_eq!(before.rules.len(), 1);
             assert_eq!(before.rules[0].action, lasting_action);
             let ending: Rule = Rule::new(
+                "T1",
                 ending_action,
                 target.clone(),
                 Expiry::UntilRestart {
@@ -741,10 +784,10 @@ fn paths_with_spaces_and_non_ascii_expand() {
     let folder: Rule = folder_rule(r"C:\Program Files (x86)\Übung", Action::Allow);
     let files: Vec<PresentFile> = vec![present(r"c:\program files (x86)\übung\Café.exe", None)];
     assert_eq!(
-        compute_windows_rules(&[folder], &files, 0, 50).rules,
-        vec![exact_program(
+        compute_windows_rules(std::slice::from_ref(&folder), &files, 0, 50).rules,
+        vec![exact_program_for(
+            &folder,
             r"c:\program files (x86)\übung\Café.exe",
-            Action::Allow
         )]
     );
 }
@@ -759,11 +802,11 @@ fn windows_rule_for_file_uses_real_path_under_found_folder() {
         r"C:\Shared\a.exe",
         None,
     )];
-    let desired: DesiredRules = compute_windows_rules(&[folder], &files, 0, 50);
+    let desired: DesiredRules = compute_windows_rules(std::slice::from_ref(&folder), &files, 0, 50);
     assert!(desired.conflicts.is_empty());
     assert_eq!(
         desired.rules,
-        vec![exact_program(r"C:\Shared\a.exe", Action::Block)]
+        vec![exact_program_for(&folder, r"C:\Shared\a.exe")]
     );
 }
 
@@ -775,11 +818,11 @@ fn same_real_file_found_twice_gives_one_rule() {
         present(r"C:\Games\a.exe", None),
         present_real(r"C:\Games\link\a.exe", r"C:\Games\a.exe", None),
     ];
-    let desired: DesiredRules = compute_windows_rules(&[folder], &files, 0, 50);
+    let desired: DesiredRules = compute_windows_rules(std::slice::from_ref(&folder), &files, 0, 50);
     assert!(desired.conflicts.is_empty());
     assert_eq!(
         desired.rules,
-        vec![exact_program(r"C:\Games\a.exe", Action::Block)]
+        vec![exact_program_for(&folder, r"C:\Games\a.exe")]
     );
 }
 
@@ -796,7 +839,7 @@ fn two_folders_reaching_one_real_file_report_block_conflict() {
     let desired: DesiredRules = compute_windows_rules(&rules, &files, 0, 50);
     assert_eq!(
         desired.rules,
-        vec![exact_program(r"C:\Shared\a.exe", Action::Block)]
+        vec![exact_program_for(&block_folder, r"C:\Shared\a.exe")]
     );
     assert_eq!(
         desired.conflicts,
@@ -806,4 +849,49 @@ fn two_folders_reaching_one_real_file_report_block_conflict() {
             allow: allow_folder,
         }]
     );
+}
+
+/// Every Windows rule made for one folder answer carries the same answer name,
+/// and changing the answer action changes the name while its id stays.
+#[test]
+fn folder_answer_rules_share_one_name_and_changed_action_changes_it() {
+    let block: Rule = folder_rule(r"C:\Games", Action::Block);
+    let files: Vec<PresentFile> = vec![
+        present(r"C:\Games\a.exe", None),
+        present(r"C:\Games\b.exe", None),
+    ];
+    let desired: DesiredRules = compute_windows_rules(std::slice::from_ref(&block), &files, 0, 50);
+    assert_eq!(desired.rules.len(), 2);
+    assert_eq!(desired.rules[0].name, windows_rule_name(&block));
+    assert_eq!(desired.rules[0].name, desired.rules[1].name);
+    let allow: Rule = folder_rule(r"C:\Games", Action::Allow);
+    let changed: DesiredRules = compute_windows_rules(std::slice::from_ref(&allow), &files, 0, 50);
+    assert_ne!(desired.rules[0].name, changed.rules[0].name);
+    assert_eq!(block.id, allow.id);
+}
+
+/// A different answer name makes the same fields a different exact Windows rule.
+#[test]
+fn answer_name_is_part_of_exact_rule_comparison() {
+    let old: WindowsRule =
+        exact_program_named("wfwc OLD block a.exe", r"C:\Games\a.exe", Action::Block);
+    let new: WindowsRule =
+        exact_program_named("wfwc NEW block a.exe", r"C:\Games\a.exe", Action::Block);
+    let changes: RuleChanges = plan_changes(std::slice::from_ref(&new), std::slice::from_ref(&old));
+    assert_eq!(changes.additions, vec![new]);
+    assert_eq!(changes.removals, vec![old]);
+}
+
+/// A stored program answer keeps its id and Windows rule name when the program follows an update.
+#[test]
+fn followed_update_keeps_the_answer_id_and_name() {
+    let old_path: &str = r"C:\Programs\App\versions\1.0\app.exe";
+    let new_path: &str = r"C:\Programs\App\versions\2.0\app.exe";
+    let program: Rule = program_rule(old_path, Action::Allow, Some("Contoso"), None);
+    let files: Vec<PresentFile> = vec![present(new_path, Some("Contoso"))];
+    let desired: DesiredRules =
+        compute_windows_rules(std::slice::from_ref(&program), &files, 0, 50);
+    assert_eq!(desired.rules.len(), 1);
+    assert_eq!(desired.rules[0].name, windows_rule_name(&program));
+    assert_eq!(program.id, "T1");
 }

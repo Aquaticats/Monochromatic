@@ -42,6 +42,7 @@ fn program_rule(
     action: Action,
 ) -> Rule {
     return Rule::new(
+        "T1",
         action,
         Target::Program {
             path: WindowsPath::new(path),
@@ -58,6 +59,7 @@ fn folder_rule(
     action: Action,
 ) -> Rule {
     return Rule::new(
+        "T1",
         action,
         Target::Folder {
             path: WindowsPath::new(path),
@@ -73,6 +75,7 @@ fn port_rule(
     action: Action,
 ) -> Rule {
     return Rule::new(
+        "T1",
         action,
         Target::Port {
             port,
@@ -122,6 +125,7 @@ fn undo_put(
 #[test]
 fn put_answer_replaces_program_with_same_path_and_limit() {
     let stored: Rule = Rule::new(
+        "T1",
         Action::Allow,
         Target::Program {
             path: WindowsPath::new(r"C:\Games\a.exe"),
@@ -309,8 +313,8 @@ fn ending_answer_keeps_lasting_answer_beside_it() {
     ];
     for target in targets {
         for expiry in &endings {
-            let lasting: Rule = Rule::new(Action::Block, target.clone(), Expiry::Forever);
-            let ending: Rule = Rule::new(Action::Allow, target.clone(), *expiry);
+            let lasting: Rule = Rule::new("T1", Action::Block, target.clone(), Expiry::Forever);
+            let ending: Rule = Rule::new("T1", Action::Allow, target.clone(), *expiry);
             let mut rules: Vec<Rule> = vec![lasting.clone()];
             let replacement: AnswerReplacement = put_answer(&mut rules, ending.clone());
             assert_eq!(replacement.inserted_at, 1);
@@ -328,14 +332,15 @@ fn lasting_answer_replaces_ending_and_lasting_answers() {
         path: WindowsPath::new(r"C:\Games"),
     };
     let old_ending: Rule = Rule::new(
+        "T1",
         Action::Allow,
         target.clone(),
         Expiry::At {
             unix_seconds: 100,
         },
     );
-    let old_lasting: Rule = Rule::new(Action::Block, target.clone(), Expiry::Forever);
-    let incoming: Rule = Rule::new(Action::Block, target, Expiry::Forever);
+    let old_lasting: Rule = Rule::new("T1", Action::Block, target.clone(), Expiry::Forever);
+    let incoming: Rule = Rule::new("T1", Action::Block, target, Expiry::Forever);
     let mut rules: Vec<Rule> = vec![old_ending.clone(), old_lasting.clone()];
     let replacement: AnswerReplacement = put_answer(&mut rules, incoming.clone());
     assert_eq!(replacement.inserted_at, 0);
@@ -353,8 +358,9 @@ fn ending_answer_replaces_only_earlier_ending_answer() {
     let target: Target = Target::Folder {
         path: WindowsPath::new(r"C:\Games"),
     };
-    let lasting: Rule = Rule::new(Action::Block, target.clone(), Expiry::Forever);
+    let lasting: Rule = Rule::new("T1", Action::Block, target.clone(), Expiry::Forever);
     let old_ending: Rule = Rule::new(
+        "T1",
         Action::Allow,
         target.clone(),
         Expiry::At {
@@ -362,6 +368,7 @@ fn ending_answer_replaces_only_earlier_ending_answer() {
         },
     );
     let new_ending: Rule = Rule::new(
+        "T1",
         Action::Allow,
         target,
         Expiry::At {
@@ -405,17 +412,18 @@ fn answer_replacement_restores_earlier_state_exactly() {
     };
     let unrelated: Rule = port_rule(53, PortProtocol::Udp, Action::Allow);
     let old_ending: Rule = Rule::new(
+        "T1",
         Action::Allow,
         folder.clone(),
         Expiry::At {
             unix_seconds: 100,
         },
     );
-    let old_lasting: Rule = Rule::new(Action::Block, folder.clone(), Expiry::Forever);
+    let old_lasting: Rule = Rule::new("T1", Action::Block, folder.clone(), Expiry::Forever);
     let original_lasting_to_ending: Vec<Rule> =
         vec![old_ending.clone(), unrelated.clone(), old_lasting.clone()];
     let mut lasting_rules: Vec<Rule> = original_lasting_to_ending.clone();
-    let incoming_lasting: Rule = Rule::new(Action::Block, folder.clone(), Expiry::Forever);
+    let incoming_lasting: Rule = Rule::new("T1", Action::Block, folder.clone(), Expiry::Forever);
     let lasting_replacement: AnswerReplacement =
         put_answer(&mut lasting_rules, incoming_lasting.clone());
     let removed_lasting_answer: Rule = undo_put(&mut lasting_rules, &lasting_replacement);
@@ -425,6 +433,7 @@ fn answer_replacement_restores_earlier_state_exactly() {
     let original_ending_to_ending: Vec<Rule> = vec![old_ending.clone(), unrelated, old_lasting];
     let mut ending_rules: Vec<Rule> = original_ending_to_ending.clone();
     let incoming_ending: Rule = Rule::new(
+        "T1",
         Action::Block,
         folder,
         Expiry::At {
@@ -436,4 +445,30 @@ fn answer_replacement_restores_earlier_state_exactly() {
     let removed_ending_answer: Rule = undo_put(&mut ending_rules, &ending_replacement);
     assert_eq!(removed_ending_answer, incoming_ending);
     assert_eq!(ending_rules, original_ending_to_ending);
+}
+
+/// Changing an answer's action keeps the caller-given id on the stored answer.
+#[test]
+fn changed_answer_keeps_the_caller_given_id() {
+    let old: Rule = Rule::new(
+        "KEEP",
+        Action::Block,
+        Target::Folder {
+            path: WindowsPath::new(r"C:\Games"),
+        },
+        Expiry::Forever,
+    );
+    let changed: Rule = Rule::new(
+        "KEEP",
+        Action::Allow,
+        Target::Folder {
+            path: WindowsPath::new(r"C:\Games"),
+        },
+        Expiry::Forever,
+    );
+    let mut rules: Vec<Rule> = vec![old];
+    let _replacement = put_answer(&mut rules, changed);
+    assert_eq!(rules.len(), 1);
+    assert_eq!(rules[0].id, "KEEP");
+    assert_eq!(rules[0].action, Action::Allow);
 }

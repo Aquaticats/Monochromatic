@@ -67,6 +67,7 @@ fn test_folder(name: &str) -> PathBuf {
 /// Builds one stored rule of each target shape and limit.
 fn sample_rules() -> Vec<Rule> {
     let folder: Rule = Rule::new(
+        "T1",
         Action::Block,
         Target::Folder {
             path: WindowsPath::new(r"C:\Program Files\Adobe"),
@@ -76,6 +77,7 @@ fn sample_rules() -> Vec<Rule> {
         },
     );
     let program: Rule = Rule::new(
+        "T1",
         Action::Allow,
         Target::Program {
             path: WindowsPath::new(r"C:\Apps\app.exe"),
@@ -89,6 +91,7 @@ fn sample_rules() -> Vec<Rule> {
         },
     );
     let port: Rule = Rule::new(
+        "T1",
         Action::Allow,
         Target::Port {
             port: 25565,
@@ -108,6 +111,7 @@ fn rules_round_trip_through_versioned_json_file() {
     write_rules_file(&path, &stored).expect("the rules file is written");
     let text: String = fs::read_to_string(&path).expect("the rules file is readable");
     assert!(text.contains("\"version\": 1"));
+    assert!(text.contains("\"id\": \"T1\""));
     assert!(text.contains("\"kind\": \"folder\""));
     assert!(text.contains("\"until_restart\""));
     assert!(text.contains("\"boot_id\": 4"));
@@ -313,6 +317,7 @@ fn valid_existing_file_is_replaced_without_leaving_a_temporary_file() {
     let first: StoredRules = StoredRules::new(sample_rules());
     write_rules_file(&path, &first).expect("the first write works");
     let second: StoredRules = StoredRules::new(vec![Rule::new(
+        "T1",
         Action::Allow,
         Target::Port {
             port: 53,

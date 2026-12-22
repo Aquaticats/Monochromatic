@@ -31,7 +31,7 @@ fn rule_keeps_action_target_and_expiry() {
     };
     // `Rule::new` builds the rule from its three fields;
     // `Some(...)` wraps the port protocol and the limit.
-    let rule: Rule = Rule::new(Action::Allow, target, Expiry::Forever);
+    let rule: Rule = Rule::new("T1", Action::Allow, target, Expiry::Forever);
     assert_eq!(rule.action, Action::Allow);
     assert_eq!(
         rule.target.limit(),
@@ -58,7 +58,7 @@ fn rule_keeps_action_target_and_expiry() {
 /// a limit stored by an older spelling is ignored.
 #[test]
 fn folder_rule_has_no_limit() {
-    let stored_text: &str = r#"{"action":"block","target":{"kind":"folder","path":"C:\\Games","limit":{"kind":"port","port":{"port":443,"protocol":"tcp"}}},"expiry":"forever"}"#;
+    let stored_text: &str = r#"{"id":"T1","action":"block","target":{"kind":"folder","path":"C:\\Games","limit":{"kind":"port","port":{"port":443,"protocol":"tcp"}}},"expiry":"forever"}"#;
     let rule: Rule = serde_json::from_str(stored_text).expect("a folder rule parses");
     assert_eq!(rule.target.limit(), None);
 }
@@ -66,7 +66,7 @@ fn folder_rule_has_no_limit() {
 /// An answer until restart stores Windows' boot id and lasts only while that id is the same.
 #[test]
 fn until_restart_compares_boot_id_for_equality() {
-    let stored_text: &str = r#"{"action":"block","target":{"kind":"folder","path":"C:\\Games"},"expiry":{"until_restart":{"boot_id":4}}}"#;
+    let stored_text: &str = r#"{"id":"T1","action":"block","target":{"kind":"folder","path":"C:\\Games"},"expiry":{"until_restart":{"boot_id":4}}}"#;
     let rule: Rule = serde_json::from_str(stored_text).expect("an until-restart rule parses");
     assert!(rule.is_active(5_000, 4));
     assert!(!rule.is_active(5_000, 5));
@@ -81,6 +81,7 @@ fn expiry_kinds_and_boot_identity() {
     };
     // `Rule::is_active` takes the time instead of reading a clock.
     let at_rule: Rule = Rule::new(
+        "T1",
         Action::Block,
         Target::Port {
             port: 80,
@@ -93,6 +94,7 @@ fn expiry_kinds_and_boot_identity() {
     assert!(!at_rule.is_active(1_001, 50));
 
     let until_restart: Rule = Rule::new(
+        "T1",
         Action::Allow,
         Target::Port {
             port: 81,
@@ -111,6 +113,7 @@ fn expiry_kinds_and_boot_identity() {
     assert!(!until_restart.is_active(5_000, 3));
 
     let forever: Rule = Rule::new(
+        "T1",
         Action::Allow,
         Target::Port {
             port: 82,
@@ -129,6 +132,7 @@ fn remove_ended_keeps_active_rules() {
     // `vec!` builds the mutable list the function changes; each entry is one rule.
     let mut rules: Vec<Rule> = vec![
         Rule::new(
+            "T1",
             Action::Allow,
             Target::Port {
                 port: 80,
@@ -139,6 +143,7 @@ fn remove_ended_keeps_active_rules() {
             },
         ),
         Rule::new(
+            "T1",
             Action::Allow,
             Target::Port {
                 port: 81,
@@ -149,6 +154,7 @@ fn remove_ended_keeps_active_rules() {
             },
         ),
         Rule::new(
+            "T1",
             Action::Allow,
             Target::Port {
                 port: 82,

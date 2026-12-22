@@ -41,6 +41,7 @@ fn program_rule(
     limit: Option<Limit>,
 ) -> Rule {
     return Rule::new(
+        "T1",
         action,
         Target::Program {
             path: WindowsPath::new(path),
@@ -58,6 +59,7 @@ fn folder_rule(
     action: Action,
 ) -> Rule {
     return Rule::new(
+        "T1",
         action,
         Target::Folder {
             path: WindowsPath::new(path),
@@ -130,6 +132,7 @@ fn similar_folder_name_does_not_cover() {
 fn expired_and_other_boot_rules_do_not_answer() {
     let file: WindowsPath = WindowsPath::new(r"C:\Games\a.exe");
     let timed: Rule = Rule::new(
+        "T1",
         Action::Block,
         Target::Folder {
             path: WindowsPath::new(r"C:\Games"),
@@ -139,6 +142,7 @@ fn expired_and_other_boot_rules_do_not_answer() {
         },
     );
     let restart: Rule = Rule::new(
+        "T1",
         Action::Allow,
         Target::Folder {
             path: WindowsPath::new(r"C:\Games"),
@@ -192,6 +196,7 @@ fn signed_update_unlimited_beats_folder_but_unsigned_does_not() {
 fn exact_program_path_and_port_target() {
     let program: Rule = program_rule(r"C:\Games\a.exe", Action::Allow, None, None);
     let port: Rule = Rule::new(
+        "T1",
         Action::Block,
         Target::Port {
             port: 80,
@@ -206,6 +211,7 @@ fn exact_program_path_and_port_target() {
     assert_eq!(answers[0].action, Action::Allow);
 
     let port_only: Vec<Rule> = vec![Rule::new(
+        "T1",
         Action::Block,
         Target::Port {
             port: 80,
@@ -250,12 +256,13 @@ fn ending_program_answer_hides_lasting_answer_until_it_ends() {
             signer: None,
             limit: limit.clone(),
         };
-        let lasting: Rule = Rule::new(lasting_action, target.clone(), Expiry::Forever);
+        let lasting: Rule = Rule::new("T1", lasting_action, target.clone(), Expiry::Forever);
         let mut rules: Vec<Rule> = vec![lasting];
         let before: Vec<&Rule> = answers_for_file(&rules, &file, None, 50, 4);
         assert_eq!(before.len(), 1);
         assert_eq!(before[0].action, lasting_action);
         let ending: Rule = Rule::new(
+            "T1",
             ending_action,
             target,
             Expiry::At {
@@ -284,12 +291,13 @@ fn ending_folder_answer_hides_lasting_answer_until_restart() {
         let target: Target = Target::Folder {
             path: WindowsPath::new(r"C:\Games"),
         };
-        let lasting: Rule = Rule::new(lasting_action, target.clone(), Expiry::Forever);
+        let lasting: Rule = Rule::new("T1", lasting_action, target.clone(), Expiry::Forever);
         let mut rules: Vec<Rule> = vec![lasting];
         let before: Vec<&Rule> = answers_for_file(&rules, &file, None, 50, 4);
         assert_eq!(before.len(), 1);
         assert_eq!(before[0].action, lasting_action);
         let ending: Rule = Rule::new(
+            "T1",
             ending_action,
             target,
             Expiry::UntilRestart {

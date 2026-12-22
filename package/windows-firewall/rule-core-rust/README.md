@@ -10,10 +10,15 @@ two and three of the design G build:
 
 ## One kind of rule
 
-A [`Rule`](src/rule.rs) has one action,
+A [`Rule`](src/rule.rs) has a caller-given id,
+one action,
 `allow` or `block`,
 one target,
 and one expiry.
+The id is kept in the rules file,
+kept when a program follows an update,
+and kept when an answer is changed.
+Rule-core never makes random numbers.
 
 A target is one program file,
 a folder with everything under it,
@@ -93,6 +98,12 @@ TCP or UDP,
 the private network profile,
 and the local subnet address `LocalSubnet`.
 
+Every Windows rule made for one stored answer carries the same name,
+`wfwc <id>` followed by the action and what it is about in readable words,
+made from characters safe in COM names,
+command arguments and script lines.
+That name is part of each exact `WindowsRule`,
+so comparing what exists with what must exist sees which answer owns each rule.
 All applying answers count.
 A limited block beside a wider allow gives both Windows rules,
 and a limited allow with no wider block gives the allow.

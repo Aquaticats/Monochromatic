@@ -112,6 +112,7 @@ pub(super) fn program_rule(
     expiry: Expiry,
 ) -> Rule {
     return Rule::new(
+        "T1",
         action,
         Target::Program {
             path: path(path_text),
@@ -129,6 +130,7 @@ pub(super) fn folder_rule(
     expiry: Expiry,
 ) -> Rule {
     return Rule::new(
+        "T1",
         action,
         Target::Folder {
             path: path(path_text),
@@ -144,6 +146,7 @@ pub(super) fn port_rule(
     expiry: Expiry,
 ) -> Rule {
     return Rule::new(
+        "T1",
         action,
         Target::Port {
             port: port_number,
