@@ -29,6 +29,9 @@ use std::time::{
 /// The longest a control waits for the removal to end.
 const PATIENCE: Duration = Duration::from_secs(30);
 
+/// Share the existing filesystem poll interval for both sides of a held deletion.
+const REMOVAL_POLL: Duration = Duration::from_millis(20);
+
 /// Whether `path` is gone within the patience.
 fn wait_until_gone(path: &Path) -> bool {
     let began: Instant = Instant::now();
@@ -36,7 +39,7 @@ fn wait_until_gone(path: &Path) -> bool {
         if began.elapsed() >= PATIENCE {
             return false;
         }
-        std::thread::sleep(Duration::from_millis(20));
+        std::thread::sleep(REMOVAL_POLL);
     }
     return true;
 }
@@ -138,4 +141,67 @@ fn the_line_of_a_removal_that_did_not_finish_names_the_sweep_that_reaches_a_draw
         "the line does not send a person to a sweep that never reaches a drawn tree: {line}"
     );
     remove(root.as_path());
+}
+
+/// One ordinary slow deletion must not cause the other released trees to wait for an age sweep.
+/// Hold the only blocking job and the actual removal thread together. Observe the queue before
+/// releasing the first tree so a fast filesystem cannot hide the missed deletion.
+#[test]
+fn a_released_client_tree_waits_for_the_busy_removal_place_off_the_landing_path() {
+    use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::{
+        SCRATCH_REMOVAL_CEILING,
+        remove_within,
+        test_hold::hold_the_next_removal_for_a_control,
+        unfinished_removals,
+    };
+    use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::{
+        blocking_jobs_within_the_budget::{
+            jobs_waiting_for_a_place::wait_until_a_job_waits,
+            run_blocking_job_within_the_budget,
+        },
+        lazy_runtime::spawn_on_runtime,
+        parallel_test_support::ONE_PLACE,
+        process_wide_state_child_test_support::{
+            hold_the_blocking_jobs_to,
+            run_the_body_in_a_child_of_its_own,
+        },
+    };
+    run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "a_released_client_tree_waits_for_the_busy_removal_place_off_the_landing_path",
+        || {
+            hold_the_blocking_jobs_to(ONE_PLACE);
+            let root = fixture("concurrent-tree-releases");
+            let first = root.join("first");
+            let next = root.join("next");
+            for tree in [&first, &next] {
+                std::fs::create_dir_all(tree).expect("the released tree exists");
+                std::fs::write(tree.join("captured.index"), b"index").expect("the client's copy");
+            }
+            let release = hold_the_next_removal_for_a_control();
+            let held = first.clone();
+            let (done, result) = std::sync::mpsc::channel();
+            let worker = spawn_on_runtime(async move {
+                let removed = run_blocking_job_within_the_budget(move || {
+                    return remove_within(&held, SCRATCH_REMOVAL_CEILING);
+                }).await;
+                let _sent = done.send(removed);
+            });
+            assert!(worker.is_some(), "the worker holding the removal place must start");
+            let began = Instant::now();
+            while unfinished_removals() == 0 {
+                assert!(began.elapsed() < PATIENCE, "the first deletion never began");
+                std::thread::sleep(REMOVAL_POLL);
+            }
+            start(next.clone());
+            let queued = wait_until_a_job_waits(PATIENCE);
+            let _released = release.send(());
+            let removed = result.recv_timeout(PATIENCE).expect("the first job returned")
+                .expect("the first deletion ran");
+            assert!(removed.finished() && !first.exists());
+            assert!(queued, "no removal waited for a place and the client tree remains: {}", next.exists());
+            assert!(wait_until_gone(&next), "the released tree still needs a later sweep");
+            remove(&root);
+        },
+    );
 }
