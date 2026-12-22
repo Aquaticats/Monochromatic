@@ -1,0 +1,5 @@
+use crate::alpha::alpha_value;
+
+pub fn beta_value() -> u32 {
+    alpha_value()
+}

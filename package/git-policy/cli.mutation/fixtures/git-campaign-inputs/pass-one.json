@@ -1,0 +1,695 @@
+{
+  "sourceCommit": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
+  "module": "package/git-policy/cli/bin/native-pass-one.ts",
+  "sharedModule": "package/mutation-test/cli-cargo-mutants/src/campaign-files.ts",
+  "constants": {
+    "slowTestTargets": [
+      "native_binary"
+    ]
+  },
+  "cases": [
+    {
+      "id": "alpha selects importer closure and other target",
+      "operation": "passOneFor",
+      "input": {
+        "scopes": [
+          "src/alpha.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:alpha|beta|gamma)::/)) | binary(=other_target)",
+            "--cargo-test-arg=--no-tests=pass",
+            "--",
+            "--",
+            "--skip",
+            "x"
+          ],
+          "scope": {
+            "libraryModules": [
+              "alpha",
+              "beta",
+              "gamma"
+            ],
+            "libraryModuleCount": 6,
+            "testTargets": [
+              "other_target"
+            ],
+            "mutatedModules": [
+              "alpha"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:alpha|beta|gamma)::/)) | binary(=other_target)"
+        }
+      }
+    },
+    {
+      "id": "delta selects unrelated target and leaves out slow binary",
+      "operation": "passOneFor",
+      "input": {
+        "scopes": [
+          "src/delta.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:delta)::/)) | binary(=unrelated_target)",
+            "--cargo-test-arg=--no-tests=pass",
+            "--",
+            "--",
+            "--skip",
+            "x"
+          ],
+          "scope": {
+            "libraryModules": [
+              "delta"
+            ],
+            "libraryModuleCount": 6,
+            "testTargets": [
+              "unrelated_target"
+            ],
+            "mutatedModules": [
+              "delta"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:delta)::/)) | binary(=unrelated_target)"
+        }
+      }
+    },
+    {
+      "id": "beta selects its importer gamma and no test target",
+      "operation": "passOneFor",
+      "input": {
+        "scopes": [
+          "src/beta.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:beta|gamma)::/))",
+            "--cargo-test-arg=--no-tests=pass",
+            "--",
+            "--",
+            "--skip",
+            "x"
+          ],
+          "scope": {
+            "libraryModules": [
+              "beta",
+              "gamma"
+            ],
+            "libraryModuleCount": 6,
+            "testTargets": [],
+            "mutatedModules": [
+              "beta"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:beta|gamma)::/))"
+        }
+      }
+    },
+    {
+      "id": "nested module file selects its top-level module",
+      "operation": "passOneFor",
+      "input": {
+        "scopes": [
+          "src/nested/thing.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:nested)::/)) | binary(=other_target)",
+            "--cargo-test-arg=--no-tests=pass",
+            "--",
+            "--",
+            "--skip",
+            "x"
+          ],
+          "scope": {
+            "libraryModules": [
+              "nested"
+            ],
+            "libraryModuleCount": 6,
+            "testTargets": [
+              "other_target"
+            ],
+            "mutatedModules": [
+              "nested"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:nested)::/)) | binary(=other_target)"
+        }
+      }
+    },
+    {
+      "id": "island has no importer and no target",
+      "operation": "passOneFor",
+      "input": {
+        "scopes": [
+          "src/island.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:island)::/))",
+            "--cargo-test-arg=--no-tests=pass",
+            "--",
+            "--",
+            "--skip",
+            "x"
+          ],
+          "scope": {
+            "libraryModules": [
+              "island"
+            ],
+            "libraryModuleCount": 6,
+            "testTargets": [],
+            "mutatedModules": [
+              "island"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:island)::/))"
+        }
+      }
+    },
+    {
+      "id": "gamma has no importer and no target",
+      "operation": "passOneFor",
+      "input": {
+        "scopes": [
+          "src/gamma.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:gamma)::/))",
+            "--cargo-test-arg=--no-tests=pass",
+            "--",
+            "--",
+            "--skip",
+            "x"
+          ],
+          "scope": {
+            "libraryModules": [
+              "gamma"
+            ],
+            "libraryModuleCount": 6,
+            "testTargets": [],
+            "mutatedModules": [
+              "gamma"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:gamma)::/))"
+        }
+      }
+    },
+    {
+      "id": "several scopes union modules and targets",
+      "operation": "passOneFor",
+      "input": {
+        "scopes": [
+          "src/alpha.rs",
+          "src/delta.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:alpha|beta|delta|gamma)::/)) | binary(=other_target) | binary(=unrelated_target)",
+            "--cargo-test-arg=--no-tests=pass",
+            "--",
+            "--",
+            "--skip",
+            "x"
+          ],
+          "scope": {
+            "libraryModules": [
+              "alpha",
+              "beta",
+              "delta",
+              "gamma"
+            ],
+            "libraryModuleCount": 6,
+            "testTargets": [
+              "other_target",
+              "unrelated_target"
+            ],
+            "mutatedModules": [
+              "alpha",
+              "delta"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:alpha|beta|delta|gamma)::/)) | binary(=other_target) | binary(=unrelated_target)"
+        }
+      }
+    },
+    {
+      "id": "command without bare separator still extends",
+      "operation": "passOneFor",
+      "input": {
+        "scopes": [
+          "src/alpha.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:alpha|beta|gamma)::/)) | binary(=other_target)",
+            "--cargo-test-arg=--no-tests=pass"
+          ],
+          "scope": {
+            "libraryModules": [
+              "alpha",
+              "beta",
+              "gamma"
+            ],
+            "libraryModuleCount": 6,
+            "testTargets": [
+              "other_target"
+            ],
+            "mutatedModules": [
+              "alpha"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:alpha|beta|gamma)::/)) | binary(=other_target)"
+        }
+      }
+    },
+    {
+      "id": "empty command receives selection at the end",
+      "operation": "passOneFor",
+      "input": {
+        "scopes": [
+          "src/alpha.rs"
+        ],
+        "command": []
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "command": [
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:alpha|beta|gamma)::/)) | binary(=other_target)",
+            "--cargo-test-arg=--no-tests=pass"
+          ],
+          "scope": {
+            "libraryModules": [
+              "alpha",
+              "beta",
+              "gamma"
+            ],
+            "libraryModuleCount": 6,
+            "testTargets": [
+              "other_target"
+            ],
+            "mutatedModules": [
+              "alpha"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:alpha|beta|gamma)::/)) | binary(=other_target)"
+        }
+      }
+    },
+    {
+      "id": "no scope rejected",
+      "operation": "passOneFor",
+      "input": {
+        "scopes": [],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes 2 needs at least one --file scope, because the tests that reach a file are found from the file."
+      }
+    },
+    {
+      "id": "star glob rejected",
+      "operation": "passOneFor",
+      "input": {
+        "scopes": [
+          "src/alpha*.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes 2 needs literal --file paths, but src/alpha*.rs is a glob; name each file, or run one pass."
+      }
+    },
+    {
+      "id": "question glob rejected",
+      "operation": "passOneFor",
+      "input": {
+        "scopes": [
+          "src/alpha?.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes 2 needs literal --file paths, but src/alpha?.rs is a glob; name each file, or run one pass."
+      }
+    },
+    {
+      "id": "bracket glob rejected",
+      "operation": "passOneFor",
+      "input": {
+        "scopes": [
+          "src/alpha[ab].rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes 2 needs literal --file paths, but src/alpha[ab].rs is a glob; name each file, or run one pass."
+      }
+    },
+    {
+      "id": "brace glob rejected",
+      "operation": "passOneFor",
+      "input": {
+        "scopes": [
+          "src/alpha{a,b}.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes 2 needs literal --file paths, but src/alpha{a,b}.rs is a glob; name each file, or run one pass."
+      }
+    },
+    {
+      "id": "missing module rejected",
+      "operation": "passOneFor",
+      "input": {
+        "scopes": [
+          "src/no_such_module.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes 2 found no library module for src/no_such_module.rs; the file is not declared by the library, so run one pass."
+      }
+    },
+    {
+      "id": "several missing modules rejected with joined names",
+      "operation": "passOneFor",
+      "input": {
+        "scopes": [
+          "src/no_such_module.rs",
+          "src/another_missing.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes 2 found no library module for src/no_such_module.rs, src/another_missing.rs; the file is not declared by the library, so run one pass."
+      }
+    },
+    {
+      "id": "existing and missing module uses the existing one",
+      "operation": "passOneFor",
+      "input": {
+        "scopes": [
+          "src/alpha.rs",
+          "src/no_such_module.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:alpha|beta|gamma)::/)) | binary(=other_target)",
+            "--cargo-test-arg=--no-tests=pass",
+            "--",
+            "--",
+            "--skip",
+            "x"
+          ],
+          "scope": {
+            "libraryModules": [
+              "alpha",
+              "beta",
+              "gamma"
+            ],
+            "libraryModuleCount": 6,
+            "testTargets": [
+              "other_target"
+            ],
+            "mutatedModules": [
+              "alpha"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:alpha|beta|gamma)::/)) | binary(=other_target)"
+        }
+      }
+    },
+    {
+      "id": "selection inserts before first bare separator",
+      "operation": "selectTestsArguments",
+      "input": {
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ],
+        "filterset": "(kind(lib) & test(/^(?:alpha)::/))"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "cargo",
+          "mutants",
+          "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:alpha)::/))",
+          "--cargo-test-arg=--no-tests=pass",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      }
+    },
+    {
+      "id": "selection appends without bare separator",
+      "operation": "selectTestsArguments",
+      "input": {
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "filterset": "binary(=other_target)"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "cargo",
+          "mutants",
+          "--cargo-test-arg=--filterset=binary(=other_target)",
+          "--cargo-test-arg=--no-tests=pass"
+        ]
+      }
+    },
+    {
+      "id": "empty selection rejected",
+      "operation": "selectTestsArguments",
+      "input": {
+        "command": [
+          "cargo",
+          "mutants",
+          "--"
+        ],
+        "filterset": ""
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "A test selection needs a nextest filterset expression, but it is empty."
+      }
+    },
+    {
+      "id": "whitespace selection rejected",
+      "operation": "selectTestsArguments",
+      "input": {
+        "command": [
+          "cargo",
+          "mutants",
+          "--"
+        ],
+        "filterset": "  \t\n "
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "A test selection needs a nextest filterset expression, but it is empty."
+      }
+    }
+  ]
+}
