@@ -184,7 +184,7 @@ use std::path::{
 };
 
 /// Keep the branch and the saved evidence together for all removal paths.
-pub(crate) use super::worktree_branch_tips_merged_into_a_destination::{
+use super::worktree_branch_tips_merged_into_a_destination::{
     RememberedKept,
     landing_still_stands,
 };

@@ -14,7 +14,7 @@ use super::{
     sweep_landed_worktrees,
     sweep_landed_worktrees_for_record,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::forget_kept;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::forget_kept;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::holds_its_own_commits;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_one_candidate::{
     Examined,
@@ -4270,7 +4270,7 @@ fn a_new_worktree_at_a_kept_path_is_not_taken_by_the_older_retry_record() {
     );
     assert_eq!(first.kept.len(), 1, "the first sweep kept it: {first:?}");
     assert_eq!(
-        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::remembered_kept(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept(
             landed.common.as_path()
         )
         .len(),
@@ -4315,7 +4315,7 @@ fn a_new_worktree_at_a_kept_path_is_not_taken_by_the_older_retry_record() {
         "the new worktree and its files stand"
     );
     assert!(
-        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::remembered_kept(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept(
             landed.common.as_path()
         )
         .is_empty(),
@@ -4384,7 +4384,7 @@ fn a_kept_worktree_whose_registration_changed_identity_is_left_alone() {
         "the worktree and its files stand"
     );
     assert!(
-        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::remembered_kept(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept(
             landed.common.as_path()
         )
         .is_empty(),

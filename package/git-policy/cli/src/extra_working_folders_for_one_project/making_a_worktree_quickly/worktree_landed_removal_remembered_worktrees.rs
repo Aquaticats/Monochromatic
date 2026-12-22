@@ -15,11 +15,11 @@
 //! ```
 
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::RegisteredWorktree;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::{
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::{
     RememberedKept,
-    forget_kept,
     landing_still_stands,
 };
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::forget_kept;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_examined_outcome::{
     OutcomeOfOne,
     record_examined,

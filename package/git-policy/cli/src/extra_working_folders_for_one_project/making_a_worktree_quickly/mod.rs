@@ -664,10 +664,6 @@ pub mod worktree_landed_removal_records;
 /// The durable record a merge writes for the landed sweep the commit service runs.
 pub mod worktree_landed_sweep_record;
 
-/// The durable record of a landed worktree a sweep kept,
-/// which a later landed sweep examines again.
-pub(crate) use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry;
-
 /// Which branches the merge that just ran landed,
 /// and which of them hold a commit of their own.
 pub mod worktree_landed_removal_landed_branches;

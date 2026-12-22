@@ -240,7 +240,7 @@ pub(crate) fn examine_and_remove(
     registered: &[RegisteredWorktree],
     operations: &dyn RemoveOperations,
     past: &mut Vec<String>,
-    landing: Option<&super::worktree_landed_kept_retry::RememberedKept>,
+    landing: Option<&crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept>,
 ) -> Examined {
     let Some(creation) = creation_for_removal(place.common_dir, &one.admin, &one.worktree) else {
         return Examined::Unproven;
@@ -249,7 +249,7 @@ pub(crate) fn examine_and_remove(
     // finishes immediately may retire the record before the sweep returns.
     let source_root = match landing {
         Some(record) => {
-            if let Err(reason) = super::worktree_landed_kept_retry::remember_kept(place.common_dir, record) {
+            if let Err(reason) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(place.common_dir, record) {
                 return Examined::Kept(reason);
             }
             record.source_root.as_deref()
@@ -285,7 +285,7 @@ pub(crate) fn examine_and_remove(
     // can retire a retry without cancelling a removal already in flight.
     if let Some(record) = landing {
         // Even a first sweep may have waited in the queue through a rewind.
-        match super::worktree_landed_kept_retry::landing_still_stands(
+        match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::landing_still_stands(
             place.context, place.common_dir, record,
         ) {
             Ok(true) => {}
@@ -297,7 +297,7 @@ pub(crate) fn examine_and_remove(
             }
             Err(reason) => return Examined::Kept(reason),
         }
-        if let Err(reason) = super::worktree_landed_kept_retry::remember_kept(&one.admin, record) {
+        if let Err(reason) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(&one.admin, record) {
             return Examined::Kept(reason);
         }
     }

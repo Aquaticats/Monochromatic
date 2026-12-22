@@ -39,7 +39,7 @@ use std::ffi::OsString;
 use std::path::Path;
 
 /// Query shared with a retry after landing.
-pub(crate) use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::{
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::{
     Landing,
     branches_merged_into,
 };

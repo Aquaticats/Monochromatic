@@ -11,8 +11,8 @@
 //! forgetKept(common, worktree); expect(rememberedKept(common)).toEqual([]);
 //! ```
 
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept;
 use super::{
-    RememberedKept,
     forget_kept,
     kept_retry_directory,
     remember_kept,
