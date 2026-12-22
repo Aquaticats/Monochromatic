@@ -61,10 +61,16 @@
             "directory": true
           },
           "entries": [],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": false
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": false
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": false
+            }
+          ]
         }
       }
     },
@@ -119,10 +125,16 @@
             "directory": true
           },
           "entries": [],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": false
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": false
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": false
+            }
+          ]
         }
       }
     },
@@ -177,10 +189,16 @@
             "directory": true
           },
           "entries": [],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": false
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": false
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": false
+            }
+          ]
         }
       }
     },
@@ -239,10 +257,16 @@
             "directory": true
           },
           "entries": [],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": false
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": false
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": false
+            }
+          ]
         }
       }
     },
@@ -295,10 +319,16 @@
             "directory": true
           },
           "entries": [],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": false
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": false
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": false
+            }
+          ]
         }
       }
     },
@@ -513,10 +543,16 @@
               "content": "echo \"$$\" > /mnt/shared/slot-state-crate-build.log.started\ntimeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-slot-state\nmkdir --parents /opt/git-policy-cli-slot-state\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-slot-state\nmkdir --parents /var/lib/git-policy-cli-slot-state-fixture\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name git-policy-cli-slot-state > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/git-policy-cli-slot-state-fixture/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none git-policy-cli-slot-state /var/lib/git-policy-cli-slot-state-fixture/pool.img\nfi\nmkdir --parents /root/slot-state-checkout\ncd /opt/git-policy-cli-slot-state/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo build --release --test native_binary --locked --features test-only-switches -j 2 > /root/slot-state-build.log 2>&1\ntail --lines=3 /root/slot-state-build.log' > /mnt/shared/slot-state-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/slot-state-crate-build.log\n"
             }
           ],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": true
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": true
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": true
+            }
+          ]
         }
       }
     },
@@ -709,10 +745,16 @@
               "content": "echo \"$$\" > /mnt/shared/slot-state-crate-build.log.started\ntimeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-slot-state\nmkdir --parents /opt/git-policy-cli-slot-state\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-slot-state\nmkdir --parents /var/lib/git-policy-cli-slot-state-fixture\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name git-policy-cli-slot-state > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/git-policy-cli-slot-state-fixture/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none git-policy-cli-slot-state /var/lib/git-policy-cli-slot-state-fixture/pool.img\nfi\nmkdir --parents /root/slot-state-checkout\ncd /opt/git-policy-cli-slot-state/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo build --release --test native_binary --locked --features test-only-switches -j 2 > /root/slot-state-build.log 2>&1\ntail --lines=3 /root/slot-state-build.log' > /mnt/shared/slot-state-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/slot-state-crate-build.log\n"
             }
           ],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": true
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": true
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": true
+            }
+          ]
         }
       }
     },
@@ -808,10 +850,16 @@
               "content": ""
             }
           ],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": true
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": true
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": true
+            }
+          ]
         }
       }
     },
@@ -1082,10 +1130,16 @@
               "content": "echo \"$$\" > /mnt/shared/slot-state-crate-build.log.started\nsudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-slot-state\nmkdir --parents /opt/git-policy-cli-slot-state\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-slot-state\nmkdir --parents /var/lib/git-policy-cli-slot-state-fixture\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name git-policy-cli-slot-state > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/git-policy-cli-slot-state-fixture/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none git-policy-cli-slot-state /var/lib/git-policy-cli-slot-state-fixture/pool.img\nfi\nmkdir --parents /root/slot-state-checkout\ncd /opt/git-policy-cli-slot-state/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo build --release --test native_binary --locked --features test-only-switches -j 2 > /root/slot-state-build.log 2>&1\ntail --lines=3 /root/slot-state-build.log' > /mnt/shared/slot-state-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/slot-state-crate-build.log\n"
             }
           ],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": true
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": true
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": true
+            }
+          ]
         }
       }
     },
@@ -1146,10 +1200,16 @@
             "directory": true
           },
           "entries": [],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": false
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": false
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": false
+            }
+          ]
         }
       }
     },
@@ -1211,10 +1271,16 @@
             "directory": true
           },
           "entries": [],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": false
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": false
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": false
+            }
+          ]
         }
       }
     },
@@ -1290,10 +1356,16 @@
             "directory": true
           },
           "entries": [],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": false
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": false
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": false
+            }
+          ]
         }
       }
     },
@@ -1411,10 +1483,16 @@
               "content": ""
             }
           ],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": true
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": true
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": true
+            }
+          ]
         }
       }
     },
@@ -1454,10 +1532,16 @@
             "exists": false
           },
           "entries": [],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": false
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": false
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": false
+            }
+          ]
         }
       }
     },
@@ -1497,10 +1581,16 @@
             "exists": false
           },
           "entries": [],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": false
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": false
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": false
+            }
+          ]
         }
       }
     },
@@ -1542,10 +1632,16 @@
             "exists": false
           },
           "entries": [],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": false
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": false
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": false
+            }
+          ]
         }
       }
     },
@@ -1585,10 +1681,16 @@
             "exists": false
           },
           "entries": [],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": false
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": false
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": false
+            }
+          ]
         }
       }
     },
@@ -1851,10 +1953,16 @@
               "content": "echo \"$$\" > /mnt/shared/slot-state-crate-build.log.started\ntimeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-slot-state\nmkdir --parents /opt/git-policy-cli-slot-state\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-slot-state\nmkdir --parents /var/lib/git-policy-cli-slot-state-fixture\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name git-policy-cli-slot-state > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/git-policy-cli-slot-state-fixture/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none git-policy-cli-slot-state /var/lib/git-policy-cli-slot-state-fixture/pool.img\nfi\nmkdir --parents /root/slot-state-checkout\ncd /opt/git-policy-cli-slot-state/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo build --release --test native_binary --locked --features test-only-switches -j 2 > /root/slot-state-build.log 2>&1\ntail --lines=3 /root/slot-state-build.log' > /mnt/shared/slot-state-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/slot-state-crate-build.log\n"
             }
           ],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": true
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": true
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": true
+            }
+          ]
         }
       }
     },
@@ -2100,10 +2208,16 @@
               "content": "echo \"$$\" > /mnt/shared/slot-state-crate-build.log.started\nsudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-slot-state\nmkdir --parents /opt/git-policy-cli-slot-state\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-slot-state\nmkdir --parents /var/lib/git-policy-cli-slot-state-fixture\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name git-policy-cli-slot-state > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/git-policy-cli-slot-state-fixture/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none git-policy-cli-slot-state /var/lib/git-policy-cli-slot-state-fixture/pool.img\nfi\nmkdir --parents /root/slot-state-checkout\ncd /opt/git-policy-cli-slot-state/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo build --release --test native_binary --locked --features test-only-switches -j 2 > /root/slot-state-build.log 2>&1\ntail --lines=3 /root/slot-state-build.log' > /mnt/shared/slot-state-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/slot-state-crate-build.log\n"
             }
           ],
-          "snapshotMarker": {
-            "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml/entry.txt",
-            "exists": true
-          }
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": true
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": true
+            }
+          ]
         }
       }
     }

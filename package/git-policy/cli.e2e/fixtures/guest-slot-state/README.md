@@ -54,7 +54,7 @@ Only these normalizations were applied:
 
 - The disposable case directory appears as `<case>`.
 - The disposable repository copy root appears as `<repo>`.
-- Only the existence of the snapshot marker file is recorded;
+- Only the existence of the copied snapshot's `package/git-policy/cli/Cargo.toml` and `package/git-policy/cli/src/lib.rs` is recorded;
   the rest of the copied wrapper tree and its modes are not compared.
 
 ## Reproduction
