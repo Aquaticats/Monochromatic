@@ -187,7 +187,9 @@ fn run_container(
     return emit_role(scenario, "clippy");
 }
 
-/// Write one stream past the capture limit, wait, then leave a marker.
+/// Write one stream past the capture limit,
+/// wait,
+/// then leave a marker.
 fn write_overflow_response(config: &serde_json::Value) -> ExitCode {
     let bytes: usize = config
         .get("bytes")

@@ -3,7 +3,8 @@
 //!  caller-supplied environment and check bound.
 //! Why:
 //!  Direct library calls need an environment different from the probe's own
-//!  process environment so a leak is observable, and a short deadline so a
+//!  process environment so a leak is observable,
+//!  and a short deadline so a
 //!  cancelled descendant control finishes in seconds.
 //!
 //! In TS you'd write (pseudocode):

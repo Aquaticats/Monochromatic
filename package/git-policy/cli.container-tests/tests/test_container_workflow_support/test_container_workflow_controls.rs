@@ -3,8 +3,10 @@
 //!  and inert native stand-ins.
 //! Why:
 //!  The captured corpus proves the deterministic acceptance and refusal paths;
-//!  these controls prove live output, descendant cancellation, capped stream
-//!  reads, closed local environments and preparation rejection without a real
+//!  these controls prove live output,
+//!  descendant cancellation,
+//!  capped stream reads,
+//!  closed local environments and preparation rejection without a real
 //!  container engine or service.
 //!
 //! In TS you'd write (pseudocode):
@@ -14,7 +16,8 @@
 
 /// Import ordered environment maps.
 use std::collections::BTreeMap;
-/// Import filesystem operations for scenarios, markers and pid files.
+/// Import filesystem operations for scenarios,
+/// markers and pid files.
 use std::fs;
 /// Import executable permissions for the host sentinel links.
 use std::os::unix::fs::PermissionsExt;
@@ -362,7 +365,8 @@ struct PidGuard {
     pid: u32,
 }
 
-/// End the recorded process when the control returns, whether it passed or failed.
+/// End the recorded process when the control returns,
+/// whether it passed or failed.
 impl Drop for PidGuard {
     fn drop(&mut self) {
         let Some(raw_pid) = i32::try_from(self.pid).ok() else {
