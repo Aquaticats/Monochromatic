@@ -48,6 +48,18 @@ RUN curl --fail --location --show-error "${ASCIINEMA_URL}" --output /usr/local/b
     && chmod 0755 /usr/local/bin/asciinema \
     && asciinema --version
 
+# WireGuard's wg tool, plus copies of wg and ip under /usr/local/bin.
+# On a workstation AppArmor profiles match /usr/bin/wg and /usr/bin/ip by path
+# and reach into containers, refusing files those programs need; a copy in
+# /usr/local/bin matches no profile and works on the workstation and on a
+# GitHub runner alike.
+RUN pacman --sync --refresh --noconfirm --needed wireguard-tools \
+    && cp /usr/bin/wg /usr/local/bin/wg \
+    && cp /usr/bin/ip /usr/local/bin/ip \
+    && pacman --sync --clean --clean --noconfirm \
+    && wg --version \
+    && /usr/local/bin/ip -V
+
 # node-pty 1.1.0 and node-addon-api 7.1.1 from the registry tarballs, each
 # verified with the integrity the pnpm lock holds. They live at /recording/node_modules,
 # where the recorder bundle under /recording/input finds them and a recorded program in the home
@@ -83,8 +95,20 @@ RUN cd /recording/node_modules/node-pty \
 # /etc/passwd inside this rootless image build.
 RUN printf '%s\n' 'recorder:x:1000:1000:recorder:/home/recorder:/bin/bash' >> /etc/passwd \
     && printf '%s\n' 'recorder:x:1000:' >> /etc/group \
+    && printf '%s\n' 'recorder:!*:20800::::::' >> /etc/shadow \
     && mkdir --parents /home/recorder \
     && chown 1000:1000 /home/recorder
+
+# The recorded user relaunches only the staged wg-quicker through sudo as root;
+# wg-quicker refuses to run its root-only lifecycle under the invented uid.
+# pam_systemd is left out of sudo's session stack: with a terminal it writes
+# an OSC 3008 session sequence that carries the kernel boot id, which the
+# container shares with the host and no recording may show.
+RUN sed --in-place '/pam_systemd\.so/d' /etc/pam.d/sudo \
+    && ! grep --quiet pam_systemd /etc/pam.d/sudo \
+    && printf '%s\n' 'recorder ALL=(root) NOPASSWD: /opt/node/bin/node /recording/input/bin/wg-quicker *' > /etc/sudoers.d/recorder \
+    && chmod 0440 /etc/sudoers.d/recorder \
+    && visudo --check --file /etc/sudoers.d/recorder
 
 ENV HOME=/home/recorder
 ENV USER=recorder

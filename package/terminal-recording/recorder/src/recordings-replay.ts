@@ -19,11 +19,18 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
   compareCasts,
-  type CastDifference,
 } from './compare.ts';
+import type {
+  CastDifference,
+  DefectLineAbsence,
+} from './comparison-difference.ts';
 import type {
   RecordingEnvironment,
 } from './environment.ts';
+import {
+  isMissingContainerRequirementError,
+  type ContainerRequirementKind,
+} from './errors.ts';
 import type {
   PrivateDataScanOptions,
 } from './private-data-scan.ts';
@@ -41,6 +48,9 @@ import {
 import {
   replayScenarioToCastText,
 } from './replay-scenario.ts';
+import {
+  loadScenarioFile,
+} from './record.ts';
 
 /**
  Result of checking one committed recording.
@@ -51,6 +61,7 @@ export type RecordingReplayResult =
     readonly packagePath: string;
     readonly scenarioPath: string;
     readonly castPath: string;
+    readonly absentDefectLines?: readonly DefectLineAbsence[];
   }
     | {
       readonly kind: 'changed';
@@ -58,6 +69,16 @@ export type RecordingReplayResult =
       readonly scenarioPath: string;
       readonly castPath: string;
       readonly difference: CastDifference;
+      readonly absentDefectLines?: readonly DefectLineAbsence[];
+    }
+    | {
+      readonly kind: 'missing-requirement';
+      readonly packagePath: string;
+      readonly scenarioPath: string;
+      readonly castPath: string;
+      readonly requirementKind: ContainerRequirementKind;
+      readonly requirementName: string;
+      readonly reason: string;
     }
     | {
       readonly kind: 'unreplayable';
@@ -263,6 +284,11 @@ export async function replayRecordings(
       );
       try {
         /**
+         Validated scenario whose unordered lines guide the comparison.
+         */
+        // oxlint-disable-next-line eslint/no-await-in-loop -- each scenario is loaded before its replay.
+        const scenario = await loadScenarioFile(scenarioFilePath,);
+        /**
          Committed cast text that the replay is compared with.
          */
         // oxlint-disable-next-line eslint/no-await-in-loop -- each recording is replayed one at a time.
@@ -277,6 +303,7 @@ export async function replayRecordings(
         const replayedText = await replayScenarioToCastText({
           scenarioFilePath,
           committedCastPath,
+          scenario,
           cliExecutablePath: resolve(
             pkg.packageDirectory,
             manifest.entry,
@@ -295,13 +322,27 @@ export async function replayRecordings(
           right: replayedText,
           leftName: castPath,
           rightName: `replay of ${castPath}`,
+          ...scenario.unorderedLines === undefined
+            ? {}
+            : { unorderedLines: scenario.unorderedLines, },
+          ...scenario.knownDefectLines === undefined
+            ? {}
+            : { knownDefectLines: scenario.knownDefectLines, },
         },);
+        /**
+         Known-defect lines absent from the replay, reported without making
+         the recording outdated.
+         */
+        const { absentDefectLines, } = comparison;
         if (comparison.equal) {
           results.push({
             kind: 'match',
             packagePath: pkg.packagePath,
             scenarioPath,
             castPath,
+            ...absentDefectLines.length === 0
+              ? {}
+              : { absentDefectLines, },
           },);
           continue;
         }
@@ -320,9 +361,24 @@ export async function replayRecordings(
           scenarioPath,
           castPath,
           difference,
+          ...absentDefectLines.length === 0
+            ? {}
+            : { absentDefectLines, },
         },);
       }
       catch (error) {
+        if (isMissingContainerRequirementError(error,)) {
+          results.push({
+            kind: 'missing-requirement',
+            packagePath: pkg.packagePath,
+            scenarioPath,
+            castPath,
+            requirementKind: error.requirementKind,
+            requirementName: error.requirementName,
+            reason: error.requirementDetail,
+          },);
+          continue;
+        }
         results.push(unreplayableResult({
           packagePath: pkg.packagePath,
           scenarioPath,
@@ -366,13 +422,52 @@ export function replayReportHasProblems(report: ReplayReport,): boolean {
  console.log(describeReplayResult(result));
  ```
  */
+/**
+ Formats known-defect lines absent from a replay for terminal output.
+
+ @param absentDefectLines - declared defect lines seen fewer times on replay
+
+ @returns note appended to the result line, or empty text when none are absent
+ */
+function absentDefectLinesNote(
+  absentDefectLines: readonly DefectLineAbsence[],
+): string {
+  if (absentDefectLines.length === 0)
+    return '';
+  /**
+   Rendered absence details joined into one note.
+   */
+  const details = absentDefectLines
+    .map(function defectAbsenceDetail(absence,): string {
+      return `issue #${String(absence.issue)}, saw ${String(absence.presentInRight)} of at most ${String(absence.maxOccurrences)}: ${absence.text}`;
+    },)
+    .join('; ',);
+  return ` (known-defect line absent: ${details})`;
+}
+
+/**
+ Formats one replay result for terminal output.
+
+ @param result - one recorded result
+
+ @returns one line naming the cast and its result
+
+ @example
+ ```ts
+ console.log(describeReplayResult(result));
+ ```
+ */
 export function describeReplayResult(result: RecordingReplayResult,): string {
-  if (result.kind === 'match')
-    return `match: ${result.castPath}`;
+  if (result.kind === 'match') {
+    return `match: ${result.castPath}${absentDefectLinesNote(result.absentDefectLines ?? [],)}`;
+  }
   if (result.kind === 'changed') {
     return `outdated: ${result.castPath} (package ${result.packagePath}; ${result.difference
       .region} line ${String(result.difference
-        .line,)})`;
+        .line,)})${absentDefectLinesNote(result.absentDefectLines ?? [],)}`;
+  }
+  if (result.kind === 'missing-requirement') {
+    return `missing-requirement: ${result.castPath} (package ${result.packagePath}): ${result.requirementKind} ${result.requirementName} is missing: ${result.reason}`;
   }
   return `unreplayable: ${result.castPath} (package ${result.packagePath}): ${result.reason}`;
 }

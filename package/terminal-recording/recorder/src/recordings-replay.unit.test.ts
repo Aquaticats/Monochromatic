@@ -24,7 +24,9 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  describeReplayResult,
   loadReplayManifest,
+  MissingContainerRequirementError,
   parseReplayManifest,
   replayRecordings,
   type RecordingEnvironment,
@@ -164,6 +166,10 @@ function manifestFor({
 
  @param manifest - recordings manifest, or absent to test a missing manifest
 
+ @param unorderedLines - scenario-declared lines that may appear in any order
+
+ @param knownDefectLines - scenario-declared known-defect lines
+
  @returns manifest path and cast paths
  */
 async function writeFixturePackage({
@@ -171,11 +177,19 @@ async function writeFixturePackage({
   packagePath,
   scenarios,
   manifest,
+  unorderedLines,
+  knownDefectLines,
 }: {
   readonly root: string;
   readonly packagePath: string;
   readonly scenarios: readonly (readonly [string, string])[];
   readonly manifest?: ReplayManifest;
+  readonly unorderedLines?: readonly string[];
+  readonly knownDefectLines?: readonly {
+    readonly issue: number;
+    readonly text: string;
+    readonly maxOccurrences: number;
+  }[];
 },): Promise<{
   readonly packageDirectory: string;
   readonly castPaths: readonly string[];
@@ -224,13 +238,25 @@ async function writeFixturePackage({
       `${name}.cast`,
     );
   },);
+  /**
+   Optional scenario field carrying declared unordered lines.
+   */
+  const unorderedLineField = unorderedLines === undefined
+    ? ''
+    : `\n  unorderedLines: ${JSON.stringify(unorderedLines,)},`;
+  /**
+   Optional scenario field carrying declared known-defect lines.
+   */
+  const knownDefectLineField = knownDefectLines === undefined
+    ? ''
+    : `\n  knownDefectLines: ${JSON.stringify(knownDefectLines,)},`;
   await Promise.all(scenarios.map(async function writeScenario([name, committed,],): Promise<void> {
     await writeFile(
       join(
         readmeDirectory,
         `${name}.scenario.ts`,
       ),
-      `export default {\n  name: '${name}',\n  title: '${name}',\n  steps: [{ kind: 'waitForExit' }],\n};\n`,
+      `export default {\n  name: '${name}',\n  title: '${name}',${unorderedLineField}${knownDefectLineField}\n  steps: [{ kind: 'waitForExit' }],\n};\n`,
       'utf8',
     );
     await writeFile(
@@ -586,6 +612,173 @@ await describe({
           },
         },),
         it({
+          name: 'uses a scenario unorderedLines declaration to accept reordered replay lines',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-unordered-',
+              ),
+            );
+            /**
+             Declared lines allowed to swap in this fixture.
+             */
+            const declared = [
+              'first declared line',
+              'second declared line',
+            ];
+            /**
+             Committed cast text with the declared lines in one order.
+             */
+            const committed = castText('keep\nfirst declared line\nsecond declared line\nend\n',);
+            /**
+             Replayed cast text with the declared lines in the other order.
+             */
+            const replayed = castText('keep\nsecond declared line\nfirst declared line\nend\n',);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [
+                [
+                  'ordered',
+                  committed,
+                ],
+              ],
+              manifest: manifestFor(),
+              unorderedLines: declared,
+            },);
+            /**
+             Replay report allowing the declared line reorder.
+             */
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              packagePaths: [
+                'package/demo/cli',
+              ],
+              recorderBundlePath: join(
+                directory.path,
+                'recorder.mjs',
+              ),
+              stagingRoot: join(
+                directory.path,
+                'staging',
+              ),
+              environment: fakeEnvironment(new Map([
+                [
+                  'ordered.cast',
+                  replayed,
+                ],
+              ],),),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(report.results,).toEqual([
+              {
+                kind: 'match',
+                packagePath: 'package/demo/cli',
+                scenarioPath: 'package/demo/cli/asset/readme/ordered.scenario.ts',
+                castPath: 'package/demo/cli/asset/readme/ordered.cast',
+              },
+            ],);
+          },
+        },),
+        it({
+          name: 'reports an absent known-defect line as a match with a note',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-known-defect-',
+              ),
+            );
+            /**
+             Declared known-defect line whose replay presence may vary.
+             */
+            const defectText = 'known defect line';
+            /**
+             Committed cast text containing the defect line.
+             */
+            const committed = castText(`keep\n${defectText}\nend\n`,);
+            /**
+             Replayed cast text without the defect line.
+             */
+            const replayed = castText('keep\nend\n',);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [
+                [
+                  'defect',
+                  committed,
+                ],
+              ],
+              manifest: manifestFor(),
+              knownDefectLines: [
+                {
+                  issue: 7_184,
+                  text: defectText,
+                  maxOccurrences: 1,
+                },
+              ],
+            },);
+            /**
+             Replay report for the absent known-defect line.
+             */
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              packagePaths: [
+                'package/demo/cli',
+              ],
+              recorderBundlePath: join(
+                directory.path,
+                'recorder.mjs',
+              ),
+              stagingRoot: join(
+                directory.path,
+                'staging',
+              ),
+              environment: fakeEnvironment(new Map([
+                [
+                  'defect.cast',
+                  replayed,
+                ],
+              ],),),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(report.results,).toEqual([
+              {
+                kind: 'match',
+                packagePath: 'package/demo/cli',
+                scenarioPath: 'package/demo/cli/asset/readme/defect.scenario.ts',
+                castPath: 'package/demo/cli/asset/readme/defect.cast',
+                absentDefectLines: [
+                  {
+                    issue: 7_184,
+                    text: defectText,
+                    maxOccurrences: 1,
+                    presentInLeft: 1,
+                    presentInRight: 0,
+                    absentOccurrences: 1,
+                  },
+                ],
+              },
+            ],);
+            /**
+             Result formatted for terminal output.
+             */
+            const [result,] = report.results;
+            if (result === undefined)
+              throw new Error('fixture produced no replay result',);
+            /**
+             Terminal line shown for the matching replay.
+             */
+            const line = describeReplayResult(result,);
+            expect(line,).toContain('match: package/demo/cli/asset/readme/defect.cast',);
+            expect(line,).toContain('known-defect line absent',);
+            expect(line,).toContain('issue #7184',);
+            expect(line,).not.toContain('outdated',);
+          },
+        },),
+        it({
           name: 'gives build steps an environment without GITHUB_TOKEN',
           fn: async () => {
             await using directory = await mkdtempDisposable(
@@ -725,6 +918,85 @@ await describe({
               castPath,
               'utf8',
             ),).toBe(committed,);
+          },
+        },),
+        it({
+          name: 'reports a missing container requirement as its own kind of result and still checks later scenarios',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-missing-requirement-',
+              ),
+            );
+            /**
+             Fine cast text for the second scenario.
+             */
+            const matching = castText('still checked\n',);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [
+                [
+                  'a-missing',
+                  castText('first\n',),
+                ],
+                [
+                  'b-matches',
+                  matching,
+                ],
+              ],
+              manifest: manifestFor(),
+            },);
+            /**
+             Replay report with one unavailable scenario and one matching scenario.
+             */
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              recorderBundlePath: join(
+                directory.path,
+                'recorder.mjs',
+              ),
+              stagingRoot: join(
+                directory.path,
+                'staging',
+              ),
+              environment: fakeEnvironment(new Map<string, string | Error>([
+                [
+                  'a-missing.cast',
+                  new MissingContainerRequirementError({
+                    kind: 'kernel-module',
+                    name: 'wireguard',
+                    detail: 'RTNETLINK answers: Operation not supported',
+                  },),
+                ],
+                [
+                  'b-matches.cast',
+                  matching,
+                ],
+              ],),),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            /**
+             Missing-requirement first scenario result.
+             */
+            const missing = resultFor(
+              report.results,
+              'a-missing.cast',
+            );
+            expect(missing,).toEqual({
+              kind: 'missing-requirement',
+              packagePath: 'package/demo/cli',
+              scenarioPath: 'package/demo/cli/asset/readme/a-missing.scenario.ts',
+              castPath: 'package/demo/cli/asset/readme/a-missing.cast',
+              requirementKind: 'kernel-module',
+              requirementName: 'wireguard',
+              reason: 'RTNETLINK answers: Operation not supported',
+            },);
+            expect(resultFor(
+              report.results,
+              'b-matches.cast',
+            ).kind,).toBe('match',);
           },
         },),
         it({

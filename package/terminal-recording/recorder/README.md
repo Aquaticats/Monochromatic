@@ -51,6 +51,24 @@ It carries the exact approved versions:
 The GPL asciinema binary exists only in this local image and is never
 committed to the repository.
 
+### Programs and the workstation's AppArmor profiles
+
+The image installs `wireguard-tools` from the CachyOS repositories and copies
+`/usr/bin/wg` and `/usr/bin/ip` to `/usr/local/bin/wg` and `/usr/local/bin/ip`.
+Those copies are there because AppArmor on a workstation matches those programs by path and reaches into containers:
+its `ip` profile refused to open a batch file under `/home/recorder` with
+`Cannot open file ... for reading: Permission denied`,
+and its `wg` profile allows only `/etc/wireguard`,
+so `wg addconf` could not read the temporary config under the home folder.
+A copy under `/usr/local/bin` matches no profile,
+and works on a workstation and on a GitHub runner alike.
+
+The image also lets only `recorder` run the staged `wg-quicker` through sudo without a password,
+which is the narrowest rule that lets `wg-quicker` relaunch its root-only lifecycle in the throwaway container.
+`pam_systemd` is removed from `/etc/pam.d/sudo` there because with a terminal
+it writes an OSC 3008 sequence carrying the kernel boot id,
+which a container shares with its host.
+
 ### Install behaviour on macOS and Windows
 
 `node-pty` is a `dependencies` entry marked optional in `dependenciesMeta`,
@@ -66,7 +84,11 @@ The recorder itself also refuses any platform other than Linux x64.
 A scenario is a committed `.ts` file whose default export holds `name`,
 `title`,
 optional `columns` and `rows` (default 100 by 30),
-optional pacing settings and sample files,
+optional pacing settings,
+sample files,
+optional container requirements,
+optional `unorderedLines`,
+optional `knownDefectLines`,
 and `steps`.
 The last step must be `waitForExit`,
 so writing stops before the program exits and the exit event is awaited
@@ -173,6 +195,141 @@ a `waitFor` step can override `readingPauseMs`,
 and a `waitForExit` step can override `endPauseMs`.
 All are non-negative integers in milliseconds,
 and unit tests inject the clock instead of waiting.
+
+### Lines that may come in any order
+
+A scenario may declare `unorderedLines`:
+the exact session line texts that may appear in any order in a replay,
+spelled after the comparison masks are applied.
+This is right only when separate writers print independent whole lines to the same terminal
+and their relative order has no meaning to the viewer,
+such as a parent process and its privileged child each reporting a logger fallback while a start notice prints.
+It is not right for lines from one sequential writer,
+for partial lines sharing one line,
+for lines whose order matters to the reader,
+or for hiding a timing or synchronization defect that changes what is shown.
+
+```ts
+// package/demo/asset/readme/demo.scenario.ts
+const scenario: Scenario = {
+  name: 'demo',
+  title: 'Concurrent writers',
+  unorderedLines: [
+    'first concurrent warning',
+    "second warning opened '<log-file>'",
+  ],
+  steps: [{ kind: 'waitForExit' }],
+};
+```
+
+The comparison checks that every declared line occurs the same number of times on both sides,
+allowing those lines in any order within each gap between all other lines.
+Undeclared lines keep their order,
+so a missing,
+new,
+repeated a different number of times,
+changed or otherwise moved line is still reported.
+A declared line matches after the declared comparison masks are applied,
+and terminal control sequences at the start of a line and a trailing carriage return are ignored,
+because they can attach to whichever concurrent writer printed first.
+An empty array declares no unordered lines,
+and a malformed,
+empty,
+repeated or multi-line entry is refused when the scenario loads.
+
+### Lines that belong to a known defect
+
+A scenario may declare `knownDefectLines` for a session line that belongs to an open known defect
+and whose presence varies between runs.
+This is right only when the line comes from a defect with an open issue
+and its absence in a replay loses no other information,
+such as a non-root process failing to append a log file only when it writes after its privileged child.
+It is not right for normal output,
+for a line whose absence loses information the viewer needs,
+or for hiding a defect that changes other lines.
+The issue number is required,
+and the declaration is removed once that issue is closed,
+so the line returns to normal comparison.
+
+```ts
+// package/demo/asset/readme/demo.scenario.ts
+const scenario: Scenario = {
+  name: 'demo',
+  title: 'Known defect',
+  knownDefectLines: [
+    {
+      issue: 7184,
+      text: "logger internal error: failed '<log-file>'",
+      maxOccurrences: 1,
+    },
+  ],
+  steps: [{ kind: 'waitForExit' }],
+};
+```
+
+Each entry carries a positive integer `issue`,
+a single-line `text` spelled after the comparison masks are applied,
+and a positive integer `maxOccurrences`,
+the most times the line may appear in the recording or its replay.
+The comparison allows the line from zero up to `maxOccurrences` times on both sides,
+and still reports any extra occurrence,
+any changed line,
+any missing or new undeclared line,
+and any occurrence moved between separate gaps when the other lines do not explain it.
+When the replay has fewer occurrences than the recorded cast,
+the recording still matches and the replay output names the absent line and its issue.
+A line declared in both `unorderedLines` and `knownDefectLines` is refused when the scenario loads,
+as are a missing or malformed issue,
+empty or multi-line text,
+a non-positive count and repeated lines.
+
+### Container rights, packages and kernel modules
+
+A scenario that needs more than the default container asks for each right,
+package or kernel module by name in an optional `container` field:
+
+```ts
+// package/demo/asset/readme/demo.scenario.ts
+const scenario: Scenario = {
+  name: 'demo',
+  title: 'Demo with network rights',
+  container: {
+    capabilities: ['NET_ADMIN'],
+    sysctls: ['net.ipv4.conf.all.src_valid_mark=1'],
+    packages: ['wireguard-tools'],
+    kernelModules: ['wireguard'],
+  },
+  steps: [{ kind: 'waitForExit' }],
+};
+```
+
+The recorder refuses a name it does not know.
+The known capabilities are `NET_ADMIN`,
+the known sysctls are `net.ipv4.conf.all.src_valid_mark=1`,
+the known package is `wireguard-tools`,
+and the known kernel module is `wireguard`.
+Capabilities become `--cap-add` flags and sysctls become `--sysctl` arguments;
+requested packages name what the image built from `Containerfile` carries;
+kernel modules are checked in the container's own kernel.
+The container still runs with `--network=none`,
+a read-only root,
+no `--privileged`,
+and its default limits,
+and a scenario that asks for nothing keeps its arguments unchanged.
+
+Before recording starts,
+the container checks each requested facility:
+`NET_ADMIN` in `/proc/self/status`,
+each sysctl value in `/proc/sys`,
+`wg --version` for `wireguard-tools`,
+and for each kernel module,
+that `ip link add dev wgqprobe0 type <module>` succeeds and is removed again.
+When one is absent,
+the container writes `missing-container-requirement.json` into the output folder,
+exits nonzero,
+and the host throws `MissingContainerRequirementError` naming the kind and value.
+A replay reports that as its `missing-requirement` result,
+not as a changed recording.
 
 ### Sample files and outside changes
 
@@ -299,7 +456,8 @@ The scan refuses:
   the host home folder,
   host name,
   `/etc/machine-id`,
-  the boot id and the host working folder;
+  the boot id,
+  the boot id without hyphens and the host working folder;
 - any home-folder path under `/home/` or `/Users/` other than `/home/recorder`;
 - credential-shaped strings:
   private key blocks,
@@ -332,6 +490,9 @@ It then applies these declared masks to both sides:
 
 - `clock`:
   ISO 8601 date-times and times of day with seconds.
+- `log-file`:
+  generated logger file paths with their day folder,
+  timestamp and UUID.
 - `duration`:
   numbers followed by a time unit from nanoseconds to hours.
 - `version`:
@@ -342,7 +503,13 @@ It then applies these declared masks to both sides:
   `PID` or `process` followed by a number.
 
 A declared change outside those masks is reported.
+`compare` takes two casts and has no scenario,
+so it compares every session line in order;
+`replay` passes the scenario's `unorderedLines` and `knownDefectLines` declarations to the comparison.
 The unit tests cover each mask,
+the declared line orders,
+known-defect line presence,
+and still-reporting cases,
 the header timestamp,
 the rebuilt image digest,
 a changed image name,
@@ -388,21 +555,32 @@ node package/terminal-recording/recorder/dist/final/node/cli.mjs replay package/
 The `replay` command builds each selected package's program once from current source,
 replays each scenario in the throwaway recording environment,
 scans the replay cast,
-and compares it with the committed `.cast` using the declared masks.
+and compares it with the committed `.cast` using the declared masks and the
+scenario's optional `unorderedLines` and `knownDefectLines` declarations.
 It never writes the committed cast.
 Each scenario produces one result:
 
 - `match`:
-the masked replay equals the committed cast.
+the masked replay equals the committed cast;
+a match appends a note naming any declared known-defect line absent from the replay,
+with its issue number and counts,
+without calling the recording outdated.
 - `outdated`:
 the replay differs and the result names the first differing region and line.
+- `missing-requirement`:
+the recording container lacked a capability,
+sysctl,
+package or kernel module its scenario asks for;
+the result names which one and its diagnostic,
+and this is never reported as a changed recording.
 - `unreplayable`:
 loading,
 building,
 replaying or comparing failed;
 this is never reported as unchanged and does not stop later scenarios.
 
-`replay` exits 0 when every recording matches and 1 when any is outdated or unreplayable.
+`replay` exits 0 when every recording matches and 1 when any is outdated,
+missing a requirement or unreplayable.
 `--report <file>` writes the results as JSON.
 `--update-issue` opens one GitHub issue,
 updates the open issue owned by the check,
@@ -429,7 +607,8 @@ Podman and recording child processes receive an environment without `GITHUB_TOKE
 
 The issue body names each outdated package,
 recording and first differing line,
-and lists recordings that could not be replayed as their own section.
+lists recordings whose container lacks a requirement as their own section naming what is missing,
+and lists recordings that could not be replayed as another section.
 Recording text goes in fenced blocks as data,
 with a fence longer than any backtick run it holds,
 `@` defanged so no mention notifies a person,
@@ -452,6 +631,8 @@ interface:
   a staging folder,
   the recorder bundle path,
   and optional image and container bounds.
+- the scenario's checked container requirements become `--cap-add` and `--sysctl` arguments,
+  while the network stays off and container checks verify requested packages and kernel modules.
 - it returns the staged cast path and the digest-qualified image reference.
 
 Later work for stand-in services,
@@ -469,6 +650,12 @@ pants --no-pantsd export-codegen //package/terminal-recording/recorder:test.cont
 ```
 
 The unit tests cover scenario validation,
+including refused unknown container rights,
+packages and kernel modules,
+the container requirement probe and missing-requirement report,
+the declared unordered session lines,
+the known-defect lines and every order and presence the `wg-quicker` writers produce for `up` and `down`,
+and what both declarations still report,
 the viewing pace with an injected clock,
 the pseudo-terminal driver with a prompt that never appears and an early exit,
 sample files from text and beside the scenario,
@@ -482,6 +669,7 @@ the rebuilt image digest,
 manifest validation,
 a matching replay,
 a changed first line,
+a missing-requirement replay result,
 a failed replay and build failures that leave later recordings checked,
 hostile text in the issue body,
 personal token refusal,
@@ -493,6 +681,9 @@ updating and closing the issue against a stand-in for the GitHub API.
 `test.container` records the committed sample fixture twice in the container,
 matches the replays,
 places sample files and records an outside change with its caption,
+grants a scenario the capability,
+sysctl,
+package and kernel module it names,
 reports a planted change,
 and checks the missing-prompt,
 early-exit and private-data failure paths with the real `node-pty` and
@@ -515,5 +706,6 @@ asciinema.
   final run with the viewing pace;
   the 30 second step deadline leaves room for a slow CI host.
 - The manifest declares build commands and command naming only;
-  a package that needs container network rights or capabilities extends the
-  recording environment and manifest together.
+  a package that needs other container rights,
+  packages or kernel modules
+  extends the recording environment and manifest together.

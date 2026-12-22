@@ -37,6 +37,7 @@ import {
   README_RECORDING_ISSUE_TEXT_LIMIT,
   renderRecordingsIssueBody,
   updateRecordingsIssue,
+  type ContainerRequirementKind,
   type RecordingReplayResult,
   type ReplayReport,
 } from '../dist/final/node/index.mjs';
@@ -632,6 +633,41 @@ function unreplayableResult({
   };
 }
 
+/**
+ Builds a missing-requirement recording result for fixtures.
+
+ @param packagePath - package folder named in the result
+
+ @param requirementKind - kind of requirement the container lacked
+
+ @param requirementName - name of the missing requirement
+
+ @param reason - detail from the requirement probe
+
+ @returns missing-requirement result
+ */
+function missingRequirementResult({
+  packagePath,
+  requirementKind,
+  requirementName,
+  reason,
+}: {
+  readonly packagePath: string;
+  readonly requirementKind: ContainerRequirementKind;
+  readonly requirementName: string;
+  readonly reason: string;
+},): RecordingReplayResult {
+  return {
+    kind: 'missing-requirement',
+    packagePath,
+    scenarioPath: `${packagePath}/asset/readme/demo.scenario.ts`,
+    castPath: `${packagePath}/asset/readme/demo.cast`,
+    requirementKind,
+    requirementName,
+    reason,
+  };
+}
+
 await describe({
   name: '',
   children: [
@@ -671,6 +707,41 @@ await describe({
             expect(body,).toContain('package/broken/cli',);
             expect(body,).toContain('prompt never appeared',);
             expect(body,).toContain('not counted as unchanged',);
+          },
+        },),
+        it({
+          name: 'reports missing container requirements as their own section naming what is missing',
+          fn: async () => {
+            /**
+             Report holding one changed recording, one missing requirement and one failed replay.
+             */
+            const report: ReplayReport = {
+              results: [
+                changedResult({
+                  packagePath: 'package/demo/cli',
+                  left: 'old line',
+                  right: 'new line',
+                },),
+                missingRequirementResult({
+                  packagePath: 'package/network/cli',
+                  requirementKind: 'kernel-module',
+                  requirementName: 'wireguard',
+                  reason: 'ip link add dev wgqprobe0 type wireguard failed: Operation not supported',
+                },),
+                unreplayableResult({
+                  packagePath: 'package/broken/cli',
+                  reason: 'prompt never appeared',
+                },),
+              ],
+            };
+            /**
+             Rendered issue body.
+             */
+            const body = renderRecordingsIssueBody(report,);
+            expect(body,).toContain('## Recordings whose container lacks a requirement',);
+            expect(body,).toContain('Missing kernel-module: `wireguard`.',);
+            expect(body,).toContain('ip link add dev wgqprobe0 type wireguard failed',);
+            expect(body,).toContain('## Recordings that could not be replayed',);
           },
         },),
         it({

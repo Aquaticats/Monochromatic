@@ -400,6 +400,198 @@ await describe({
           },
         },),
         it({
+          name: 'keeps named container rights and packages a scenario asks for',
+          fn: async () => {
+            const scenario = validateScenario({
+              name: 'rights',
+              title: 'Rights',
+              container: {
+                capabilities: ['NET_ADMIN',],
+                sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
+                packages: ['wireguard-tools',],
+                kernelModules: ['wireguard',],
+              },
+              steps: [{ kind: 'waitForExit', },],
+            },);
+            expect(scenario.container,).toEqual({
+              capabilities: ['NET_ADMIN',],
+              sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
+              packages: ['wireguard-tools',],
+              kernelModules: ['wireguard',],
+            },);
+          },
+        },),
+        it({
+          name: 'refuses unknown, malformed and repeated container requirements',
+          fn: async () => {
+            const failures: string[] = [];
+            const cases: unknown[] = [
+              { capabilities: ['SYS_ADMIN',], },
+              { sysctls: ['net.ipv4.ip_forward=1',], },
+              { packages: ['nftables',], },
+              { kernelModules: ['tun',], },
+              { capabilities: 'NET_ADMIN', },
+              { packages: ['wireguard-tools', 'wireguard-tools',], },
+              { capabilities: [7,], },
+            ];
+            for (const container of cases) {
+              try {
+                validateScenario({
+                  name: 'bad',
+                  title: 'Bad',
+                  container,
+                  steps: [{ kind: 'waitForExit', },],
+                },);
+              }
+              catch (error) {
+                failures.push(caughtValueText(error,),);
+              }
+            }
+            expect(failures,).toHaveLength(cases.length,);
+            expect(failures[0],).toContain('does not know "SYS_ADMIN"',);
+            expect(failures[0],).toContain('NET_ADMIN',);
+            expect(failures[1],).toContain('does not know "net.ipv4.ip_forward=1"',);
+            expect(failures[2],).toContain('does not know "nftables"',);
+            expect(failures[3],).toContain('does not know "tun"',);
+            expect(failures[4],).toContain('must be an array',);
+            expect(failures[5],).toContain('repeats "wireguard-tools"',);
+            expect(failures[6],).toContain('entries must be strings',);
+          },
+        },),
+        it({
+          name: 'keeps declared unordered session lines and refuses malformed or repeated ones',
+          fn: async () => {
+            const scenario = validateScenario({
+              name: 'ordered',
+              title: 'Order',
+              unorderedLines: [
+                'logger file sink: fallback',
+                'logger internal error: failed',
+              ],
+              steps: [{ kind: 'waitForExit', },],
+            },);
+            expect(scenario.unorderedLines,).toEqual([
+              'logger file sink: fallback',
+              'logger internal error: failed',
+            ],);
+            const failures: string[] = [];
+            const cases: unknown[] = [
+              'not-array',
+              [7,],
+              ['',],
+              ['line one\nline two',],
+              ['same line', 'same line',],
+            ];
+            for (const unorderedLines of cases) {
+              try {
+                validateScenario({
+                  name: 'bad',
+                  title: 'Bad',
+                  unorderedLines,
+                  steps: [{ kind: 'waitForExit', },],
+                },);
+              }
+              catch (error) {
+                failures.push(caughtValueText(error,),);
+              }
+            }
+            expect(failures,).toHaveLength(cases.length,);
+            expect(failures[0],).toContain('must be an array',);
+            expect(failures[1],).toContain('non-empty strings',);
+            expect(failures[2],).toContain('non-empty strings',);
+            expect(failures[3],).toContain('single lines without line breaks',);
+            expect(failures[4],).toContain('repeats "same line"',);
+          },
+        },),
+        it({
+          name: 'keeps known-defect session lines and refuses malformed, repeated or overlapping declarations',
+          fn: async () => {
+            /**
+             Scenario declaring one known-defect line with its issue and count.
+             */
+            const scenario = validateScenario({
+              name: 'defect',
+              title: 'Defect',
+              knownDefectLines: [
+                {
+                  issue: 7_184,
+                  text: 'logger internal error: failed',
+                  maxOccurrences: 2,
+                },
+              ],
+              steps: [{ kind: 'waitForExit', },],
+            },);
+            expect(scenario.knownDefectLines,).toEqual([
+              {
+                issue: 7_184,
+                text: 'logger internal error: failed',
+                maxOccurrences: 2,
+              },
+            ],);
+            /**
+             Failure messages from malformed known-defect declarations.
+             */
+            const failures: string[] = [];
+            /**
+             Malformed known-defect field values.
+             */
+            const cases: unknown[] = [
+              'not-array',
+              [7,],
+              [{ text: 'line', maxOccurrences: 1, },],
+              [{ issue: 0, text: 'line', maxOccurrences: 1, },],
+              [{ issue: 7_184, text: '', maxOccurrences: 1, },],
+              [{ issue: 7_184, text: 'one\ntwo', maxOccurrences: 1, },],
+              [{ issue: 7_184, text: 'line', maxOccurrences: 0, },],
+              [
+                { issue: 7_184, text: 'line', maxOccurrences: 1, },
+                { issue: 7_184, text: 'line', maxOccurrences: 1, },
+              ],
+            ];
+            for (const knownDefectLines of cases) {
+              try {
+                validateScenario({
+                  name: 'bad',
+                  title: 'Bad',
+                  knownDefectLines,
+                  steps: [{ kind: 'waitForExit', },],
+                },);
+              }
+              catch (error) {
+                failures.push(caughtValueText(error,),);
+              }
+            }
+            expect(failures,).toHaveLength(cases.length,);
+            expect(failures[0],).toContain('must be an array',);
+            expect(failures[1],).toContain('must be an object',);
+            expect(failures[2],).toContain('"issue" must be a positive integer',);
+            expect(failures[3],).toContain('"issue" must be a positive integer',);
+            expect(failures[4],).toContain('"text" must be a non-empty string',);
+            expect(failures[5],).toContain('single line without line breaks',);
+            expect(failures[6],).toContain('"maxOccurrences" must be a positive integer',);
+            expect(failures[7],).toContain('repeats "line"',);
+            /**
+             Failure when one line is declared in both line fields.
+             */
+            let overlap = '';
+            try {
+              validateScenario({
+                name: 'overlap',
+                title: 'Overlap',
+                unorderedLines: ['same line',],
+                knownDefectLines: [
+                  { issue: 7_184, text: 'same line', maxOccurrences: 1, },
+                ],
+                steps: [{ kind: 'waitForExit', },],
+              },);
+            }
+            catch (error) {
+              overlap = caughtValueText(error,);
+            }
+            expect(overlap,).toContain('declared in both',);
+          },
+        },),
+        it({
           name: 'names the viewing pace defaults in milliseconds',
           fn: async () => {
             expect(DEFAULT_TYPE_CHARACTER_INTERVAL_MS,).toBeLessThan(

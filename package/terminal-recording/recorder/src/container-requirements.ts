@@ -1,0 +1,385 @@
+/**
+ Named extra container rights, packages and kernel modules a scenario can
+ request.
+
+ A scenario that needs more than the recorder's default container asks for
+ each capability, sysctl, package and kernel module by name. Only the names
+ in these lists are accepted, so a scenario cannot ask for an arbitrary
+ capability, an arbitrary sysctl, a package the recording image does not
+ carry or a module it does not know how to check.
+
+ Capabilities and sysctls become Podman arguments in
+ {@link containerRequirementArguments}; packages name what the recording
+ image built from `Containerfile` already carries, and kernel modules name
+ what the host kernel must provide. The container stays on `--network=none`
+ with its default limits either way.
+ */
+
+import { ScenarioError, } from './errors.ts';
+import { isUnknownRecord, } from './unknown-record.ts';
+
+/**
+ Linux capabilities a recording scenario may request.
+
+ `NET_ADMIN` lets the recorded program create and inspect network links,
+ routes, rules and nftables tables inside the throwaway container.
+ */
+export const KNOWN_CONTAINER_CAPABILITIES = ['NET_ADMIN',] as const;
+
+/**
+ Sysctl assignments a recording scenario may request.
+
+ `net.ipv4.conf.all.src_valid_mark=1` lets WireGuard's marked packets keep
+ their source address when the kernel validates the reverse path.
+ */
+export const KNOWN_CONTAINER_SYSCTLS = [
+  'net.ipv4.conf.all.src_valid_mark=1',
+] as const;
+
+/**
+ Extra packages the recording image carries for scenarios that ask for them.
+
+ `wireguard-tools` supplies the `wg` program.
+ */
+export const KNOWN_CONTAINER_PACKAGES = ['wireguard-tools',] as const;
+
+/**
+ Kernel modules a recording scenario may require from its container's host
+ kernel.
+
+ `wireguard` supplies the interface type `ip link add type wireguard`
+ creates; a rootless container cannot load a missing module itself.
+ */
+export const KNOWN_CONTAINER_KERNEL_MODULES = ['wireguard',] as const;
+
+/**
+ One Linux capability a scenario may request.
+ */
+export type ContainerCapability = (typeof KNOWN_CONTAINER_CAPABILITIES)[number];
+
+/**
+ One sysctl assignment a scenario may request.
+ */
+export type ContainerSysctl = (typeof KNOWN_CONTAINER_SYSCTLS)[number];
+
+/**
+ One extra package a scenario may request.
+ */
+export type ContainerPackage = (typeof KNOWN_CONTAINER_PACKAGES)[number];
+
+/**
+ One kernel module a scenario may require.
+ */
+export type ContainerKernelModule =
+  (typeof KNOWN_CONTAINER_KERNEL_MODULES)[number];
+
+/**
+ Sentinel returned when a scenario declares no container requirements.
+ */
+export const NO_CONTAINER_REQUIREMENTS: unique symbol = Symbol(
+  'scenario declares no container requirements',
+);
+
+/**
+ Sentinel returned when an optional requirement list is absent.
+ */
+const NO_KNOWN_VALUES: unique symbol = Symbol(
+  'optional container requirement list is absent',
+);
+
+/**
+ Extra container rights and packages requested by a scenario.
+ */
+export type ContainerRequirements = {
+  /**
+   Linux capabilities added to the container.
+   */
+  readonly capabilities?: readonly ContainerCapability[];
+
+  /**
+   Sysctl assignments set when the container starts.
+   */
+  readonly sysctls?: readonly ContainerSysctl[];
+
+  /**
+   Extra packages the scenario relies on.
+   */
+  readonly packages?: readonly ContainerPackage[];
+
+  /**
+   Kernel modules the container's host kernel must provide.
+   */
+  readonly kernelModules?: readonly ContainerKernelModule[];
+};
+
+/**
+ Reports whether a value is one of the known capabilities.
+
+ @param value - candidate capability name
+
+ @returns whether the value can be requested
+
+ @example
+ ```ts
+ isContainerCapability('NET_ADMIN'); // true
+ ```
+ */
+export function isContainerCapability(value: string,): value is ContainerCapability {
+  return KNOWN_CONTAINER_CAPABILITIES.some(function matches(candidate,): boolean {
+    return candidate === value;
+  },);
+}
+
+/**
+ Reports whether a value is one of the known sysctl assignments.
+
+ @param value - candidate sysctl assignment
+
+ @returns whether the value can be requested
+
+ @example
+ ```ts
+ isContainerSysctl('net.ipv4.conf.all.src_valid_mark=1'); // true
+ ```
+ */
+export function isContainerSysctl(value: string,): value is ContainerSysctl {
+  return KNOWN_CONTAINER_SYSCTLS.some(function matches(candidate,): boolean {
+    return candidate === value;
+  },);
+}
+
+/**
+ Reports whether a value is one of the known packages.
+
+ @param value - candidate package name
+
+ @returns whether the value can be requested
+
+ @example
+ ```ts
+ isContainerPackage('wireguard-tools'); // true
+ ```
+ */
+export function isContainerPackage(value: string,): value is ContainerPackage {
+  return KNOWN_CONTAINER_PACKAGES.some(function matches(candidate,): boolean {
+    return candidate === value;
+  },);
+}
+
+/**
+ Reports whether a value is one of the known kernel modules.
+
+ @param value - candidate kernel module name
+
+ @returns whether the value can be required
+
+ @example
+ ```ts
+ isContainerKernelModule('wireguard'); // true
+ ```
+ */
+export function isContainerKernelModule(
+  value: string,
+): value is ContainerKernelModule {
+  return KNOWN_CONTAINER_KERNEL_MODULES.some(function matches(candidate,): boolean {
+    return candidate === value;
+  },);
+}
+
+/**
+ Validates one list of named container requirements.
+
+ @param value - raw field value from the scenario
+
+ @param field - field name shown in errors
+
+ @param where - scenario or field description shown in errors
+
+ @param isKnown - membership test for the allowlist
+
+ @param known - allowlist names for the error message
+
+ @returns checked names, or undefined when the field is absent
+
+ @throws ScenarioError when the field is malformed, unknown or repeats a name
+ */
+function validateKnownList<const Requirement extends string>({
+  value,
+  field,
+  where,
+  isKnown,
+  known,
+}: {
+  readonly value: unknown;
+  readonly field: string;
+  readonly where: string;
+  readonly isKnown: (candidate: string,) => candidate is Requirement;
+  readonly known: readonly string[];
+},): readonly Requirement[] | typeof NO_KNOWN_VALUES {
+  if (value === undefined)
+    return NO_KNOWN_VALUES;
+  if (!Array.isArray(value,)) {
+    throw new ScenarioError(`${where}: "${field}" must be an array`,);
+  }
+  /**
+   Checked names in declaration order.
+   */
+  const checked: Requirement[] = [];
+  /**
+   Names already seen, so one request cannot repeat a right or package.
+   */
+  const seen = new Set<Requirement>();
+  for (const entry of value as readonly unknown[]) {
+    if ((typeof entry) !== 'string') {
+      throw new ScenarioError(`${where}: "${field}" entries must be strings`,);
+    }
+    if (!isKnown(entry,)) {
+      throw new ScenarioError(
+        `${where}: "${field}" does not know ${JSON.stringify(entry,)}; known values are ${known.join(', ',)}`,
+      );
+    }
+    if (seen.has(entry,)) {
+      throw new ScenarioError(`${where}: "${field}" repeats ${JSON.stringify(entry,)}`,);
+    }
+    seen.add(entry,);
+    checked.push(entry,);
+  }
+  return checked;
+}
+
+/**
+ Validates a scenario's optional container requirements.
+
+ @param value - raw `container` field from a scenario object
+
+ @returns checked requirements, or undefined when absent
+
+ @throws ScenarioError when the field is malformed or names an unknown right or package
+
+ @example
+ ```ts
+ const requirements = validateContainerRequirements({
+   capabilities: ['NET_ADMIN'],
+ });
+ ```
+ */
+export function validateContainerRequirements(
+  value: unknown,
+): ContainerRequirements | typeof NO_CONTAINER_REQUIREMENTS {
+  if (value === undefined)
+    return NO_CONTAINER_REQUIREMENTS;
+  if (!isUnknownRecord(value,)) {
+    throw new ScenarioError('scenario: "container" must be an object',);
+  }
+  /**
+   Field description used in validation errors.
+   */
+  const where = 'scenario: "container"';
+  /**
+   Checked capability names.
+   */
+  const capabilities = validateKnownList({
+    value: value.capabilities,
+    field: 'capabilities',
+    where,
+    isKnown: isContainerCapability,
+    known: KNOWN_CONTAINER_CAPABILITIES,
+  },);
+  /**
+   Checked sysctl assignments.
+   */
+  const sysctls = validateKnownList({
+    value: value.sysctls,
+    field: 'sysctls',
+    where,
+    isKnown: isContainerSysctl,
+    known: KNOWN_CONTAINER_SYSCTLS,
+  },);
+  /**
+   Checked package names.
+   */
+  const packages = validateKnownList({
+    value: value.packages,
+    field: 'packages',
+    where,
+    isKnown: isContainerPackage,
+    known: KNOWN_CONTAINER_PACKAGES,
+  },);
+  /**
+   Checked kernel module names.
+   */
+  const kernelModules = validateKnownList({
+    value: value.kernelModules,
+    field: 'kernelModules',
+    where,
+    isKnown: isContainerKernelModule,
+    known: KNOWN_CONTAINER_KERNEL_MODULES,
+  },);
+  return {
+    ...capabilities === NO_KNOWN_VALUES ? {} : { capabilities, },
+    ...sysctls === NO_KNOWN_VALUES ? {} : { sysctls, },
+    ...packages === NO_KNOWN_VALUES ? {} : { packages, },
+    ...kernelModules === NO_KNOWN_VALUES ? {} : { kernelModules, },
+  };
+}
+
+/**
+ Builds the optional scenario field carrying validated container requirements.
+
+ @param value - raw `container` field from a scenario object
+
+ @returns an object with `container` when the scenario declared it, or an empty object
+
+ @throws ScenarioError when the field is malformed or names an unknown right or package
+
+ @example
+ ```ts
+ const field = containerFieldOf({ capabilities: ['NET_ADMIN'] });
+ ```
+ */
+export function containerFieldOf(value: unknown,): {
+  readonly container?: ContainerRequirements;
+} {
+  /**
+   Validated requirements or the absence sentinel.
+   */
+  const requirements = validateContainerRequirements(value,);
+  if (requirements === NO_CONTAINER_REQUIREMENTS)
+    return {};
+  return { container: requirements, };
+}
+
+/**
+ Builds the Podman arguments for a scenario's requested container rights.
+
+ Capabilities become `--cap-add` flags and sysctls become `--sysctl`
+ arguments. Packages are checked by validation and supplied by the recording
+ image, so they add no run argument; the network stays `--network=none`.
+
+ @param requirements - checked container requirements, or absent for none
+
+ @returns Podman arguments for the requested extra rights
+
+ @example
+ ```ts
+ const args = containerRequirementArguments({ capabilities: ['NET_ADMIN'] });
+ ```
+ */
+export function containerRequirementArguments(
+  requirements: ContainerRequirements = {},
+): readonly string[] {
+  /**
+   Podman arguments in deterministic order.
+   */
+  const args: string[] = [];
+  for (const capability of requirements.capabilities ?? []) {
+    args.push(`--cap-add=${capability}`,);
+  }
+  for (const sysctl of requirements.sysctls ?? []) {
+    args.push(
+      '--sysctl',
+      sysctl,
+    );
+  }
+  return args;
+}

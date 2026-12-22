@@ -13,6 +13,10 @@ import {
   type ContainerLimits,
 } from '@monochromatic-dev/container-limit-core/ts';
 
+import {
+  containerRequirementArguments,
+  type ContainerRequirements,
+} from './container-requirements.ts';
 import type { Scenario, } from './scenario.ts';
 
 /**
@@ -172,6 +176,8 @@ export function isSafeCommandName(name: string,): boolean {
  
  @param limits - container memory, CPU and process bounds
 
+ @param container - extra rights the scenario asks for, absent for none
+
  @returns the complete argument list after the `podman` program name
 
  @example
@@ -185,12 +191,14 @@ export function buildPodmanRunArguments({
   stagingDirectory,
   castFileName,
   limits,
+  container,
 }: {
   readonly image: string;
   readonly imageReference: string;
   readonly stagingDirectory: string;
   readonly castFileName: string;
   readonly limits: ContainerLimits;
+  readonly container?: ContainerRequirements;
 },): readonly string[] {
   /**
    Host input folder mounted read-only inside the container.
@@ -233,6 +241,7 @@ export function buildPodmanRunArguments({
     '--rm',
     '--network=none',
     '--read-only',
+    ...containerRequirementArguments(container,),
     userNamespace,
     '--user',
     containerUser,

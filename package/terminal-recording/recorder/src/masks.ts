@@ -3,7 +3,8 @@
 
  The comparison applies every mask to both casts before it compares them.
  Each mask states what it covers so a reader can tell which differences a
- match ignores: clocks, durations, versions and process numbers. The cast
+ match ignores: clocks, generated logger file paths, durations, versions and
+ process numbers. The cast
  header's wall-clock timestamp is handled beside the header comparison in
  `compare.ts`.
  */
@@ -58,6 +59,16 @@ const VERSION_PATTERN = /\bv?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?\b/gu;
 const PROCESS_PATTERN = /\b(?:pid|PID|process)\s*[:=#]?\s*\d+\b/gu;
 
 /**
+ Generated logger file paths: the day folder, timestamp and UUID in each
+ logger-owned JSONL file name.
+
+ Two replays of a program that reports a failed log file open name a fresh
+ file, so the path differs although the session did not change.
+ */
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed logger file name shape over one recorded session; linear scan.
+const LOG_FILE_PATTERN = /\d{4}-\d{2}-\d{2}\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}(?:\.\d+)?Z\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.log\.jsonl/gu;
+
+/**
  Declared mask for clocks.
  */
 export const CLOCK_MASK: TextMask = {
@@ -68,6 +79,20 @@ export const CLOCK_MASK: TextMask = {
     return text.replaceAll(
       CLOCK_PATTERN,
       '<clock>',
+    );
+  },
+};
+
+/**
+ Declared mask for generated logger file paths.
+ */
+export const LOG_FILE_MASK: TextMask = {
+  name: 'log-file',
+  description: 'generated logger file paths with their day, timestamp and UUID',
+  apply: function applyLogFileMask(text,): string {
+    return text.replaceAll(
+      LOG_FILE_PATTERN,
+      '<log-file>',
     );
   },
 };
@@ -120,11 +145,12 @@ export const PROCESS_MASK: TextMask = {
  @example
  ```ts
  COMPARISON_MASKS.map(mask => mask.name);
- // ['clock', 'duration', 'version', 'process']
+ // ['clock', 'log-file', 'duration', 'version', 'process']
  ```
  */
 export const COMPARISON_MASKS: readonly TextMask[] = [
   CLOCK_MASK,
+  LOG_FILE_MASK,
   DURATION_MASK,
   VERSION_MASK,
   PROCESS_MASK,

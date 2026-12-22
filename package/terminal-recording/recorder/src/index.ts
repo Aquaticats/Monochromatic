@@ -5,9 +5,48 @@
  */
 
 export {
+  containerFieldOf,
+  containerRequirementArguments,
+  isContainerCapability,
+  isContainerKernelModule,
+  isContainerPackage,
+  isContainerSysctl,
+  KNOWN_CONTAINER_CAPABILITIES,
+  KNOWN_CONTAINER_KERNEL_MODULES,
+  KNOWN_CONTAINER_PACKAGES,
+  KNOWN_CONTAINER_SYSCTLS,
+  NO_CONTAINER_REQUIREMENTS,
+  validateContainerRequirements,
+  type ContainerCapability,
+  type ContainerKernelModule,
+  type ContainerPackage,
+  type ContainerRequirements,
+  type ContainerSysctl,
+} from './container-requirements.ts';
+export {
+  CONTAINER_PROBE_ENVIRONMENT,
+  type ProbeCommandRequest,
+  type ProbeCommandResult,
+  type RequirementProbeEnvironment,
+} from './container-requirement-command.ts';
+export {
+  checkContainerRequirements,
+} from './container-requirement-probe.ts';
+export {
+  MISSING_CONTAINER_REQUIREMENT_FILE,
+  NO_MISSING_CONTAINER_REQUIREMENT,
+  readMissingContainerRequirementReport,
+  writeMissingContainerRequirementReport,
+  type MissingContainerRequirementRead,
+  type MissingContainerRequirementReport,
+} from './container-requirement-report.ts';
+export {
   CastFormatError,
   CliUsageError,
+  isMissingContainerRequirementError,
+  MissingContainerRequirementError,
   PrivateDataError,
+  type ContainerRequirementKind,
   RecordingBuildError,
   RecordingEnvironmentError,
   RecordingPathError,
@@ -29,6 +68,7 @@ export {
   CLOCK_MASK,
   COMPARISON_MASKS,
   DURATION_MASK,
+  LOG_FILE_MASK,
   PROCESS_MASK,
   VERSION_MASK,
   type TextMask,
@@ -36,8 +76,11 @@ export {
 export {
   compareCasts,
   type CastComparison,
-  type CastDifference,
 } from './compare.ts';
+export type {
+  CastDifference,
+  DefectLineAbsence,
+} from './comparison-difference.ts';
 export {
   environmentWithoutGithubToken,
   GITHUB_TOKEN_VARIABLE,
@@ -160,15 +203,11 @@ export {
   type ResolvedScenarioSampleFile,
 } from './sample-files.ts';
 export {
-  DEFAULT_COLUMNS,
   DEFAULT_END_PAUSE_MS,
   DEFAULT_READING_PAUSE_MS,
-  DEFAULT_ROWS,
   DEFAULT_STEP_TIMEOUT_MS,
   DEFAULT_TYPE_CHARACTER_INTERVAL_MS,
   DEFAULT_TYPE_ENTER_PAUSE_MS,
-  scenarioColumns,
-  scenarioRows,
   validateScenario,
   type KeyStep,
   type Scenario,
@@ -179,6 +218,15 @@ export {
   type WaitForStep,
   type WriteFileStep,
 } from './scenario.ts';
+export {
+  type ScenarioDefectLine,
+} from './scenario-defect-lines.ts';
+export {
+  DEFAULT_COLUMNS,
+  DEFAULT_ROWS,
+  scenarioColumns,
+  scenarioRows,
+} from './scenario-dimensions.ts';
 export {
   keyBytesOf,
   SCENARIO_KEYS,

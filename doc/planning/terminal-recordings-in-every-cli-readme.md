@@ -210,11 +210,44 @@ Probed on 2026-12-22.
   Its `wg` profile reads only `/etc/wireguard`,
   and `ip` was refused a file there,
   so `up` failed with "Permission denied" while `wg` and `ip` stood at `/usr/bin`.
-  With copies of the programs in the container's `/usr/local/bin` it worked.
-  That was a diagnosis;
-  the recording needs either such an image or a wider local profile,
-  which is to be settled when `wg-quicker` is recorded.
-  Whether a GitHub runner has these profiles was not checked.
+  With copies of the programs in the container's `/usr/local/bin` it worked,
+  and the recording image now carries those copies.
+  The [`ubuntu-latest` readme](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2604-Readme.md)
+  documents Ubuntu 26.04.1 LTS with kernel 7.0.0-1024-azure and Podman 5.7.0.
+  AppArmor is enabled by default on the Ubuntu images ([issue 10015](https://github.com/actions/runner-images/issues/10015)),
+  and their [container-tools script](https://github.com/actions/runner-images/blob/main/images/ubuntu/scripts/build/install-container-tools.sh)
+  patches the `pasta` profile for rootless Podman ([issue 15182](https://github.com/actions/runner-images/issues/15182));
+  it does not document a WireGuard kernel module.
+  Scenarios now name required capabilities,
+  sysctls,
+  packages and kernel modules,
+  and the recorder checks each in the container before recording.
+  A container lacking one writes a report and the replay reports a `missing-requirement` result
+  naming the kind and value,
+  not a changed recording.
+  On the [weekly run from the wg-quicker branch](https://github.com/Aquaticats/Monochromatic/actions/runs/51032953492)
+  the container got its rights and the WireGuard module,
+  and `mistyped-name` matched;
+  `up` and `down` were reported outdated at line 2
+  because a parent process and its privileged child print the start notice,
+  two logger fallback notices and the logger append error concurrently in varying order.
+  Scenarios now declare `unorderedLines` for whole lines whose relative order has no
+  meaning to a viewer;
+  the comparison still checks their counts and every other line's order.
+  On the [next weekly run](https://github.com/Aquaticats/Monochromatic/actions/runs/51058334453)
+  `up` and `down` were reported outdated at line 5
+  because the replay lacked the logger append error line
+  ([issue 7184](https://github.com/Aquaticats/Monochromatic/issues/7184));
+  the non-root parent only fails that append when its privileged child creates the day folder first.
+  Scenarios now declare `knownDefectLines` with the defect's issue number and a maximum occurrence count,
+  so the line may be present or absent without calling the recording outdated;
+  `replay` still names an absent line and its issue in its match output,
+  and the declaration is removed once the issue is closed.
+  Issue [7185](https://github.com/Aquaticats/Monochromatic/issues/7185) reports that line endings of these
+  concurrent logger lines depend on the terminal mode while the child runs;
+  the comparison ignores trailing carriage returns on declared lines.
+  Replays at CPU limits from 0.5 to 8 with three runs each for `up` and `down`
+  all kept the same line order and presence locally.
 - `watch-restart`:
   one restart followed a changed file,
   none followed a touched file or a write of the same bytes,

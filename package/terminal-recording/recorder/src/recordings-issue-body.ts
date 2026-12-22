@@ -236,6 +236,19 @@ function isChanged(
 }
 
 /**
+ Whether a result is a recording whose container lacks a requirement.
+
+ @param result - replay result
+
+ @returns whether the container lacked a requirement
+ */
+function isMissingRequirement(
+  result: RecordingReplayResult,
+): result is Extract<RecordingReplayResult, { readonly kind: 'missing-requirement' }> {
+  return result.kind === 'missing-requirement';
+}
+
+/**
  Whether a result is a recording that could not be replayed.
 
  @param result - replay result
@@ -285,6 +298,43 @@ function changedSection(
       fencedIssueBlock({
         raw: difference.right,
         heading: 'Replayed recording line',
+      },),
+      '',
+    );
+  }
+  return lines;
+}
+
+/**
+ Renders the missing-requirement recording section.
+
+ @param results - missing-requirement recording results
+
+ @returns Markdown lines for the missing-requirement section
+ */
+function missingRequirementSection(
+  results: readonly Extract<RecordingReplayResult, { readonly kind: 'missing-requirement' }>[],
+): readonly string[] {
+  /**
+   Lines collected for this section.
+   */
+  const lines: string[] = [
+    '## Recordings whose container lacks a requirement',
+    '',
+    'These recordings were not compared because the container lacks a facility their scenario asks for.',
+    '',
+  ];
+  for (const result of results) {
+    lines.push(
+      `### \`${result.packagePath}\`: \`${result.castPath}\``,
+      '',
+      `Package: \`${result.packagePath}\`. Scenario: \`${result.scenarioPath}\`.`,
+      '',
+      `Missing ${result.requirementKind}: \`${result.requirementName}\`.`,
+      '',
+      fencedIssueBlock({
+        raw: result.reason,
+        heading: 'Reason',
       },),
       '',
     );
@@ -347,6 +397,11 @@ export function renderRecordingsIssueBody(report: ReplayReport,): string {
   const changed = report.results
     .filter(isChanged,);
   /**
+   Recordings whose container lacked a requirement in report order.
+   */
+  const missingRequirement = report.results
+    .filter(isMissingRequirement,);
+  /**
    Recordings whose replay failed in report order.
    */
   const unreplayable = report.results
@@ -362,12 +417,16 @@ export function renderRecordingsIssueBody(report: ReplayReport,): string {
     `Recording text is shown as data, cut to ${String(README_RECORDING_ISSUE_TEXT_LIMIT,)} characters per block, with mentions defanged.`,
     '',
   ];
-  if ((changed.length === 0) && (unreplayable.length === 0)) {
+  if ((changed.length === 0)
+    && (missingRequirement.length === 0)
+    && (unreplayable.length === 0)) {
     lines.push('All committed README recordings match the current source.',);
     return lines.join('\n',);
   }
   if (changed.length > 0)
     lines.push(...changedSection(changed,),);
+  if (missingRequirement.length > 0)
+    lines.push(...missingRequirementSection(missingRequirement,),);
   if (unreplayable.length > 0)
     lines.push(...unreplayableSection(unreplayable,),);
   return lines.join('\n',);

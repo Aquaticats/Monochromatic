@@ -29,6 +29,9 @@ import {
   defaultPrivateDataScanOptions,
   loadScenarioFile,
 } from './record.ts';
+import type {
+  Scenario,
+} from './scenario.ts';
 
 /**
  What one scenario replay needs.
@@ -39,6 +42,7 @@ export type ReplayScenarioRequest = {
   readonly cliExecutablePath: string;
   readonly commandName: string;
   readonly recorderBundlePath: string;
+  readonly scenario?: Scenario;
   readonly stagingRoot?: string;
   readonly environment?: RecordingEnvironment;
   readonly scanOptions?: PrivateDataScanOptions;
@@ -85,9 +89,9 @@ export async function replayScenarioToCastText(
    */
   const castFileName = basename(request.committedCastPath,);
   /**
-   Validated scenario loaded from the committed module.
+   Validated scenario loaded from the committed module, or supplied by replay.
    */
-  const scenario = await loadScenarioFile(scenarioFilePath,);
+  const scenario = request.scenario ?? await loadScenarioFile(scenarioFilePath,);
   /**
    Temporary host folder holding staged inputs and the replay cast.
    */

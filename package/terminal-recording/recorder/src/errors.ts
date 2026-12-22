@@ -67,6 +67,83 @@ export class RecordingEnvironmentError extends Error {
 }
 
 /**
+ What kind of container requirement one recording lacked.
+ */
+export type ContainerRequirementKind =
+  | 'capability'
+    | 'sysctl'
+    | 'package'
+    | 'kernel-module';
+
+/**
+ Raised when a recording container lacks a capability, sysctl, package or
+ kernel module the scenario asked for.
+
+ It extends {@link RecordingEnvironmentError} so recording fails as an
+ environment error; the replay check reports it as its own result kind and
+ names the missing requirement.
+ */
+export class MissingContainerRequirementError extends RecordingEnvironmentError {
+  /**
+   Kind of requirement that was missing.
+   */
+  readonly requirementKind: ContainerRequirementKind;
+
+  /**
+   Requirement name that was missing.
+   */
+  readonly requirementName: string;
+
+  /**
+   What was observed while checking the requirement.
+   */
+  readonly requirementDetail: string;
+
+  /**
+   Builds the error naming the missing requirement.
+
+   @param kind - requirement kind that is missing
+
+   @param name - requirement name that is missing
+
+   @param detail - observation from the requirement check
+   */
+  constructor({
+    kind,
+    name,
+    detail,
+  }: {
+    readonly kind: ContainerRequirementKind;
+    readonly name: string;
+    readonly detail: string;
+  },) {
+    super(`missing container requirement: ${kind} ${name}: ${detail}`,);
+    this.name = 'MissingContainerRequirementError';
+    this.requirementKind = kind;
+    this.requirementName = name;
+    this.requirementDetail = detail;
+  }
+}
+
+/**
+ Reports whether a caught value is a missing container requirement error.
+
+ @param error - caught value
+
+ @returns whether the value is {@link MissingContainerRequirementError}
+
+ @example
+ ```ts
+ isMissingContainerRequirementError(new Error('x')); // false
+ ```
+ */
+export function isMissingContainerRequirementError(
+  error: unknown,
+): error is MissingContainerRequirementError {
+  return error instanceof MissingContainerRequirementError;
+}
+
+/**
  Raised when a cast file cannot be read as an asciicast-v3 document.
 
  @example

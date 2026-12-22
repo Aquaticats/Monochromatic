@@ -11,6 +11,9 @@ into asciinema's input.
 import {
   environmentWithoutGithubToken,
 } from './child-environment.ts';
+import {
+  checkContainerRequirements,
+} from './container-requirement-probe.ts';
 import { RecordingEnvironmentError, } from './errors.ts';
 import {
   INVENTED_IDENTITY,
@@ -34,8 +37,8 @@ import type {
 import {
   scenarioColumns,
   scenarioRows,
-  type Scenario,
-} from './scenario.ts';
+} from './scenario-dimensions.ts';
+import type { Scenario, } from './scenario.ts';
 
 /**
  The asciinema release binary inside the recording image.
@@ -331,6 +334,9 @@ export async function runScenarioInContainer({
   readonly castPath: string;
   readonly sampleFiles?: readonly ResolvedScenarioSampleFile[];
 },): Promise<PtyExit> {
+  if (scenario.container !== undefined) {
+    await checkContainerRequirements({ requirements: scenario.container, },);
+  }
   await placeScenarioSampleFiles({
     homeDirectory: INVENTED_IDENTITY.home,
     files: sampleFiles,

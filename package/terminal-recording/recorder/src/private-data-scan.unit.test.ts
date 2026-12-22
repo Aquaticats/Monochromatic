@@ -24,6 +24,7 @@ import {
 
 import {
   assertNoPrivateData,
+  defaultHostPrivateValues,
   describePrivateDataFindings,
   recordScenarioToReadme,
   scanCastText,
@@ -137,6 +138,29 @@ await describe({
             expect(description,).not.toContain(plantedHost,);
             expect(description,).not.toContain(token,);
             expect(description,).not.toContain('/home/planted-person',);
+          },
+        },),
+        it({
+          name: 'also forbids the host boot id without hyphens',
+          fn: async () => {
+            const values = await defaultHostPrivateValues();
+            const bootId = values.find(function isBootId(entry,): boolean {
+              return entry.label === 'host boot id';
+            },);
+            if ((bootId === undefined) || (!bootId.value.includes('-',)))
+              return;
+            const bare = values.find(function isBareBootId(entry,): boolean {
+              return entry.label === 'host boot id without hyphens';
+            },);
+            expect(bare?.value,).toBe(bootId.value.replaceAll('-', '',),);
+            const findings = scanCastText({
+              text: castWithLines([`session bootid=${bare?.value ?? ''}`,],),
+              options: {
+                forbiddenValues: bare === undefined ? [] : [bare,],
+              },
+            },);
+            expect(findings,).toHaveLength(1,);
+            expect(findings[0]?.kind,).toBe('forbidden-value',);
           },
         },),
         it({
