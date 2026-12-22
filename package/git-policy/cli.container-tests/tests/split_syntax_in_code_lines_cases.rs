@@ -1,4 +1,6 @@
-//! Captured TypeScript cases for the captured TypeScript line, name, path and folding cases.
+//! Captured TypeScript cases for the captured TypeScript line,
+//! name,
+//! path and folding cases.
 
 mod split_syntax_in_code_support;
 

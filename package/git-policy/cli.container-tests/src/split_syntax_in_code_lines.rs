@@ -1,7 +1,11 @@
 //! What:
-//!  The line, name, path and folding readers the split's syntax scans share.
+//!  The line,
+//!  name,
+//!  path and folding readers the split's syntax scans share.
 //! Why:
-//!  The lines, comments, declarations and code-scan helpers all split text the same way,
+//!  The lines,
+//!  comments,
+//!  declarations and code-scan helpers all split text the same way,
 //!  and the Rust port must keep the TypeScript regular-expression-free scans and UTF-16 positions.
 //!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-lines.ts`.
 //!
@@ -28,7 +32,8 @@ pub use crate::source_placement_text_lines::{
 };
 /// Import the existing ASCII name-character test under a distinct local name.
 /// What:
-///     `is_name_character` from the placement line module accepts one byte and tests ASCII letters, digits and underscore.
+///     `is_name_character` from the placement line module accepts one byte and tests ASCII letters,
+/// digits and underscore.
 ///     The sibling in this module accepts a line and a UTF-16 code-unit position instead.
 /// Why:
 ///     Reusing its byte predicate keeps the accepted character set in one place while this module supplies the code-unit lookup.
@@ -40,11 +45,13 @@ pub use crate::source_placement_text_lines::{
 use crate::source_placement_text_lines::is_name_character as is_name_byte;
 /// Import the already ported Node POSIX base-name helper.
 /// What:
-///     `basename_posix` keeps the last slash-separated component, or empty text for a root or empty path.
+///     `basename_posix` keeps the last slash-separated component,
+/// or empty text for a root or empty path.
 ///     Its sibling `Path::file_name` returns `None` for `..` and resolves no trailing slash rules.
 /// Why:
 ///     The captured `lastSegmentOf` calls `node:path` `basename`,
-///     so this helper supplies the same answers for root, empty and slash-ended paths.
+///     so this helper supplies the same answers for root,
+/// empty and slash-ended paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,7 +76,8 @@ use crate::source_move_visibility_source_paths::relative_path;
 /// Import the shared ECMAScript trimming rule.
 /// What:
 ///     `trim_javascript_whitespace` removes ECMAScript WhiteSpace and LineTerminator code points from both ends.
-///     The sibling `str::trim` uses Rust's Unicode whitespace, which keeps U+FEFF and trims U+0085 differently.
+///     The sibling `str::trim` uses Rust's Unicode whitespace,
+/// which keeps U+FEFF and trims U+0085 differently.
 /// Why:
 ///     The captured helpers call JavaScript `String.prototype.trim` and `trimStart`,
 ///     so entry lines and re-export indents must use the ECMAScript set.
@@ -84,7 +92,8 @@ use crate::rented_options_javascript_text::trim_javascript_whitespace;
 ///     `Path` is a borrowed filesystem path view and `PathBuf` is its owned sibling.
 ///     `Path` avoids copying the caller's path while `PathBuf` would take ownership.
 /// Why:
-///     The path helpers take borrowed inputs, as the repository's API preference asks.
+///     The path helpers take borrowed inputs,
+/// as the repository's API preference asks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -92,7 +101,11 @@ use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// ```
 use std::path::Path;
 
-/// The space, tab, line-feed, carriage-return, form-feed and vertical-tab bytes.
+/// The space,
+/// tab,
+/// line-feed,
+/// carriage-return,
+/// form-feed and vertical-tab bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -118,8 +131,11 @@ const NAMED_NAMES: usize = 3;
 /// Whether one UTF-16 code unit may stand in a Rust name.
 ///
 /// What:
-///     accepts ASCII letters, digits and underscore through the shared byte predicate;
-///     every unit above ASCII, including a surrogate half, is rejected.
+///     accepts ASCII letters,
+///     digits and underscore through the shared byte predicate;
+///     every unit above ASCII,
+///     including a surrogate half,
+///     is rejected.
 /// Why:
 ///     JavaScript `String.prototype.at` reads one code unit,
 ///     so non-ASCII code units can never match the captured ASCII character set.
@@ -201,7 +217,9 @@ pub fn is_name_character(
     };
 }
 
-/// The non-comment, non-blank entry lines of one record file, each trimmed.
+/// The non-comment,
+/// non-blank entry lines of one record file,
+/// each trimmed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -292,7 +310,8 @@ pub fn name_in_tree(
     return relative_path(root, path);
 }
 
-/// The first few names of one list, with an ellipsis when more exist.
+/// The first few names of one list,
+/// with an ellipsis when more exist.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

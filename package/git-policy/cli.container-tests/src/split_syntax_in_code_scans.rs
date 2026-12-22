@@ -34,7 +34,8 @@ use crate::split_syntax_in_code_lines::{
 };
 /// Import the non-code piece scanner from the comments module.
 /// What:
-///     `non_code_pieces_in` finds every literal, line comment and block comment with UTF-16 positions.
+///     `non_code_pieces_in` finds every literal,
+/// line comment and block comment with UTF-16 positions.
 ///     The sibling `source_placement_code_regions::code_in` replaces each piece with one space and drops line feeds,
 ///     so it would not keep every line at its own length.
 /// Why:
@@ -86,7 +87,8 @@ const BEFORE_A_DECLARATION: [&str; 7] = [
     "unsafe",
 ];
 
-/// The three visibility spellings a re-export line may carry, with their keyword.
+/// The three visibility spellings a re-export line may carry,
+/// with their keyword.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,14 +100,16 @@ const RE_EXPORT_KEYWORDS: [&str; 3] = [
     "pub(super) use ",
 ];
 
-/// Code unit of line feed, which a blanked piece keeps so every line stays in place.
+/// Code unit of line feed,
+/// which a blanked piece keeps so every line stays in place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const LINE_FEED = 10;
 /// ```
 const LINE_FEED: u16 = 10;
-/// Code unit of a space, which replaces every other code unit of a blanked piece.
+/// Code unit of a space,
+/// which replaces every other code unit of a blanked piece.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -121,7 +125,8 @@ const SPACE: u16 = 32;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReExportedPath {
-    /// The path text after the visibility and `use` keyword, trimmed at both ends.
+    /// The path text after the visibility and `use` keyword,
+    /// trimmed at both ends.
     pub path: String,
     /// The UTF-16 code-unit position in the original line where the path begins.
     pub at: usize,
@@ -248,7 +253,8 @@ pub fn writes_parameter(
     }
 }
 
-/// The path one line's re-export writes, with its visibility and keyword taken off.
+/// The path one line's re-export writes,
+/// with its visibility and keyword taken off.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -305,7 +311,8 @@ pub fn re_exports_a_name(line: &str) -> bool {
     return re_exported_path_of(line).is_some();
 }
 
-/// One text with every literal and comment blanked, keeping every line feed.
+/// One text with every literal and comment blanked,
+/// keeping every line feed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

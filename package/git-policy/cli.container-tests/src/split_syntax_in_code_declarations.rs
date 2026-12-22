@@ -2,7 +2,9 @@
 //!  The declaration of one item in one file's code and every item name a code text declares.
 //! Why:
 //!  Step 2 of the crate split names item declarations and their signatures,
-//!  and a comment, doc line, string or `use` line must not count as a declaration.
+//!  and a comment,
+//!  doc line,
+//!  string or `use` line must not count as a declaration.
 //!  The captured scanner reads lines through modifiers and reports UTF-16 code-unit positions,
 //!  so this port walks code units without regular expressions.
 //!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-declarations-in-a-text.ts`.
@@ -12,7 +14,8 @@
 //! // import { declarationOf, declaredItemsIn, type ItemDeclaration } from './the-crate-split-rounds-left-declarations-in-a-text.ts';
 //! ```
 
-/// Import the line splitter, word scanner and name-unit predicate shared with the syntax scans.
+/// Import the line splitter,
+/// word scanner and name-unit predicate shared with the syntax scans.
 /// What:
 ///     `lines_of` and `words_of` come from the placement line module,
 ///     and `is_name_unit` tests one ASCII UTF-16 code unit as a Rust name character.
@@ -311,7 +314,8 @@ fn signature_from(
     return trim_javascript_whitespace(&written).to_string();
 }
 
-/// The declaration of one item read from one file's code, or nothing when no line declares it.
+/// The declaration of one item read from one file's code,
+/// or nothing when no line declares it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -353,7 +357,8 @@ pub fn declaration_of(
     return None;
 }
 
-/// Every item name one file's code declares, in line and word order.
+/// Every item name one file's code declares,
+/// in line and word order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,7 +1,8 @@
 //! What:
 //!  Literal and comment pieces of one text and where a block comment ends.
 //! Why:
-//!  The split's path readers need every literal, line comment and block comment with UTF-16 positions,
+//!  The split's path readers need every literal,
+//!  line comment and block comment with UTF-16 positions,
 //!  and Rust block comments may hold another block comment.
 //!  The captured TypeScript counts code units and lets literal and comment readers take turns.
 //!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-comments-of-a-text.ts`.
@@ -13,7 +14,8 @@
 
 /// Import the shared comment-piece record and the ASCII-only piece scanner.
 /// What:
-///     `NonCodePiece` and `NonCodeKind` are the crate's existing record of a literal, line comment or block comment,
+///     `NonCodePiece` and `NonCodeKind` are the crate's existing record of a literal,
+/// line comment or block comment,
 ///     and `non_code_pieces_in` finds them with byte offsets for ASCII text.
 ///     A local duplicate record would force consumers to convert between two shapes.
 /// Why:
@@ -36,70 +38,80 @@ pub use crate::source_placement_code_regions::{
 /// ```
 use crate::source_placement_code_regions::non_code_pieces_in as non_code_pieces_in_ascii;
 
-/// Code unit of a line feed, which ends a line comment and survives blanking.
+/// Code unit of a line feed,
+/// which ends a line comment and survives blanking.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const LINE_FEED = 10;
 /// ```
 pub(crate) const LINE_FEED: u16 = 10;
-/// Code unit of a solidus, which opens a comment.
+/// Code unit of a solidus,
+/// which opens a comment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const SOLIDUS = 47;
 /// ```
 const SOLIDUS: u16 = 47;
-/// Code unit of an asterisk, which closes a block comment.
+/// Code unit of an asterisk,
+/// which closes a block comment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const ASTERISK = 42;
 /// ```
 const ASTERISK: u16 = 42;
-/// Code unit of a double quote, which opens a string literal.
+/// Code unit of a double quote,
+/// which opens a string literal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const DOUBLE_QUOTE = 34;
 /// ```
 const DOUBLE_QUOTE: u16 = 34;
-/// Code unit of a single quote, which opens a character literal or lifetime.
+/// Code unit of a single quote,
+/// which opens a character literal or lifetime.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const SINGLE_QUOTE = 39;
 /// ```
 const SINGLE_QUOTE: u16 = 39;
-/// Code unit of a reverse solidus, which escapes the next code unit in a literal.
+/// Code unit of a reverse solidus,
+/// which escapes the next code unit in a literal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const REVERSE_SOLIDUS = 92;
 /// ```
 const REVERSE_SOLIDUS: u16 = 92;
-/// Code unit of a number sign, which a raw string's delimiters count.
+/// Code unit of a number sign,
+/// which a raw string's delimiters count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const NUMBER_SIGN = 35;
 /// ```
 const NUMBER_SIGN: u16 = 35;
-/// Code unit of lowercase r, which opens a raw string.
+/// Code unit of lowercase r,
+/// which opens a raw string.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const LOWERCASE_R = 114;
 /// ```
 const LOWERCASE_R: u16 = 114;
-/// Code unit of lowercase b, which prefixes a byte string or byte character.
+/// Code unit of lowercase b,
+/// which prefixes a byte string or byte character.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const LOWERCASE_B = 98;
 /// ```
 const LOWERCASE_B: u16 = 98;
-/// How many code units a simple character literal occupies, quotes included.
+/// How many code units a simple character literal occupies,
+/// quotes included.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,7 +126,8 @@ const CHARACTER_LITERAL_LENGTH: usize = 3;
 /// ```
 const BLOCK_COMMENT_END_LENGTH: usize = 2;
 
-/// The code unit at one position, or zero past the text's end.
+/// The code unit at one position,
+/// or zero past the text's end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -130,7 +143,8 @@ fn unit_at(
     };
 }
 
-/// Where one quoted literal ends, past its closing quote or at the text's end.
+/// Where one quoted literal ends,
+/// past its closing quote or at the text's end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -164,7 +178,8 @@ fn after_quoted(
     return units.len();
 }
 
-/// Where one raw string ends, or nothing when the `r` opens no raw string.
+/// Where one raw string ends,
+/// or nothing when the `r` opens no raw string.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -208,7 +223,8 @@ fn after_raw_string(
     return Some(units.len());
 }
 
-/// Where one character literal ends, or a lifetime advances one code unit.
+/// Where one character literal ends,
+/// or a lifetime advances one code unit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -227,7 +243,8 @@ fn after_quote(
     return at + 1;
 }
 
-/// Where one string, raw string or character literal ends when one starts here.
+/// Where one string,
+/// raw string or character literal ends when one starts here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -277,7 +294,8 @@ fn after_literal(
     return None;
 }
 
-/// Where one block comment ends, following the block comments it holds.
+/// Where one block comment ends,
+/// following the block comments it holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -330,7 +348,8 @@ fn block_comment_end_of_units(
     return units.len();
 }
 
-/// Every piece of one text that is not code, in the order the text writes them.
+/// Every piece of one text that is not code,
+/// in the order the text writes them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -351,7 +370,8 @@ pub fn non_code_pieces_in(text: &str) -> Vec<NonCodePiece> {
     return non_code_pieces_in_units(&units);
 }
 
-/// Every piece of one text that is not code, walked in UTF-16 code units.
+/// Every piece of one text that is not code,
+/// walked in UTF-16 code units.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

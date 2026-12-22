@@ -14,7 +14,8 @@
 //! // import { commentHeldAt, isTheCommentsMargin, type CommentKind } from './the-crate-split-rounds-left-comments-of-a-text.ts';
 //! ```
 
-/// Import the piece record, kind and line-feed code unit from the pieces module.
+/// Import the piece record,
+/// kind and line-feed code unit from the pieces module.
 /// What:
 ///     `NonCodePiece` and `NonCodeKind` are the shared literal and comment record,
 ///     and `LINE_FEED` is the one code unit a line comment stops before.
@@ -46,8 +47,10 @@ pub use crate::split_syntax_in_code_pieces::{
 };
 /// Import the shared UTF-16 length helper.
 /// What:
-///     `utf16_len` counts UTF-16 code units, the positions JavaScript strings use.
-///     Its sibling `str::len` counts UTF-8 bytes, which differs after any non-ASCII character.
+///     `utf16_len` counts UTF-16 code units,
+/// the positions JavaScript strings use.
+///     Its sibling `str::len` counts UTF-8 bytes,
+/// which differs after any non-ASCII character.
 /// Why:
 ///     every offset this module returns is a UTF-16 code-unit position.
 ///
@@ -70,7 +73,8 @@ use crate::module_index_text_units::utf16_len;
 /// ```
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
 
-/// Code unit of an asterisk, the glob entry's character and a block comment's margin.
+/// Code unit of an asterisk,
+/// the glob entry's character and a block comment's margin.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -86,11 +90,14 @@ const GLOB: u16 = 42;
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CommentKind {
-    /// The place is code, or inside a literal, not a comment.
+    /// The place is code,
+    /// or inside a literal,
+    /// not a comment.
     None,
     /// A line comment and the comment lines continuing it.
     Line,
-    /// A block comment, which may hold another block comment.
+    /// A block comment,
+    /// which may hold another block comment.
     Block,
 }
 
@@ -102,7 +109,8 @@ pub enum CommentKind {
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CommentHeld {
-    /// The kind of comment holding the place, or `None` for code and literals.
+    /// The kind of comment holding the place,
+    /// or `None` for code and literals.
     pub kind: CommentKind,
     /// The UTF-16 code-unit position where the holding comment ends.
     pub end: usize,
@@ -136,7 +144,8 @@ fn piece_index_before(
     return Some(low - 1);
 }
 
-/// Where a line comment that holds one place ends, with the comment lines continuing it.
+/// Where a line comment that holds one place ends,
+/// with the comment lines continuing it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -196,7 +205,8 @@ fn line_comment_run_end(
     return run_end;
 }
 
-/// Which comment holds one place of a text, and where that comment ends.
+/// Which comment holds one place of a text,
+/// and where that comment ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

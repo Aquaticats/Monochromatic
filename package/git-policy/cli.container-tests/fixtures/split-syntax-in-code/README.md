@@ -19,7 +19,8 @@ The boundary covers these four TypeScript modules:
 - `the-crate-split-rounds-left-declarations-in-a-text.ts`
 - `the-crate-split-rounds-left-code-scans.ts`
 
-The corpus holds one JSON file, `cases.json`.
+The corpus holds one JSON file,
+`cases.json`.
 Each case names an operation,
 its input and the exact TypeScript answer.
 Operations are the exported functions of those modules:
