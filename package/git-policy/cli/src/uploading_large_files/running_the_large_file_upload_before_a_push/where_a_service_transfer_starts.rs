@@ -121,7 +121,6 @@ pub(super) fn outside(
     });
 }
 
-
 /// A program found on an absolute PATH or given by absolute path can be run
 /// from the shared repository. A relative file, a shell expression or an
 /// unrecognized invocation still needs the caller's directory.
@@ -129,11 +128,7 @@ fn independent_program(value: &str) -> bool {
     if value.is_empty() {
         return true;
     }
-    if value.contains(['\n', '\r', '\t', ' ', '\'', '"', '\\', ';', '|', ' run without accessing a real remote.
-#[cfg(test)]
-#[path = "where_a_service_transfer_starts_tests.rs"]
-mod tests;
-, '&', '`', '<', '>', '(', ')']) {
+    if value.contains(['\n', '\r', '\t', ' ', '\'', '"', '\\', ';', '|', '$', '&', '`', '<', '>', '(', ')']) {
         return false;
     }
     return Path::new(value).is_absolute() || (!value.contains('/') && !matches!(value, "." | ".."));
