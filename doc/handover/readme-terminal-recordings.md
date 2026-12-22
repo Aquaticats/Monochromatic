@@ -16,7 +16,6 @@ their `README.md`,
 
 - `package/async-prompt/cli` (one recording again, on the branch `docs/async-prompt-changed-files-recording`).
 - `package/fy/cli-rust`.
-- `package/search-shadow/cli`.
 - `package/cargo-shadow/cli`.
 - `package/chromapm/cli`.
 - `package/environment/launcher`.
@@ -42,7 +41,8 @@ and may change `package/terminal-recording`.
 `package/file-enforcer/cli`,
 `package/dependency-catalog/cli-tighten`,
 `package/pnpm-shadow/cli`,
-`package/fy/cli` and `package/before-enter/cli`.
+`package/fy/cli`,
+`package/before-enter/cli` and `package/search-shadow/cli`.
 
 ## When you change the output of a recorded tool
 
