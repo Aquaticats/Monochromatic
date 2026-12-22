@@ -422,6 +422,24 @@ an error name and a first text,
 and the reader gives back exactly those fields;
 every prefix of that message is read without a panic as well.
 
+### Verification records
+
+The verification targets call the same readers as the commands.
+Each target owns its named seed folder and dictionary.
+
+- `commit_shape_log` checks that empty separators preserve commit boundaries and that a parsed path stays in one record.
+- `commit_shape_trace` checks path identifiers and round trips accepted traces through the serializer.
+- `policy_events` checks that ordinary output cannot change the events,
+  conceal a sequence error or turn a trust warning into a policy event.
+- `gate_record` accepts JSON objects,
+  distinguishes other JSON values and rejects trailing non-JSON input.
+- `controls_record` checks the recorded digest and sorted names.
+  Changing the digest or retaining a non-string name cannot prove a match.
+
+The test suite uses separate examples to prove that both successful and refused inputs reach the readers.
+It leaves campaign seeds to the instrumented targets.
+Neither evidence reader starts a job or changes a recorded result.
+
 ## Controls
 
 `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:test` runs the generator controls.
